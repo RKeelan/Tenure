@@ -1,0 +1,9 @@
+[package]
+name = "tenure-export"
+description = "Draws Tenure's flat maps as SVG"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true

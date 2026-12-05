@@ -1,0 +1,12 @@
+[package]
+name = "tenure"
+description = "The Tenure command-line program"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+tenure-core = { path = "../tenure-core" }

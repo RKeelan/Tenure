@@ -1,0 +1,19 @@
+[graph]
+targets = []
+
+[bans]
+# Deny wildcard version requirements such as "*".
+wildcards = "deny"
+# Path dependencies between the workspace's unpublished crates have no version.
+allow-wildcard-paths = true
+multiple-versions = "warn"
+
+[licenses]
+# The workspace's own crates are unpublished and all rights reserved.
+private = { ignore = true }
+allow = ["MIT", "Apache-2.0", "BSD-3-Clause", "ISC", "Unicode-3.0"]
+unused-allowed-license = "allow"
+
+[advisories]
+unmaintained = "all"
+yanked = "deny"

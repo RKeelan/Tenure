@@ -1,0 +1,15 @@
+//! The data model: the city document, the ruleset, geometry, identifiers, queries and static
+//! validation. It holds no simulation.
+
+/// The version of Tenure, shared by every crate in the workspace.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn version_matches_the_manifest() {
+        assert_eq!(VERSION, "0.1.0");
+    }
+}

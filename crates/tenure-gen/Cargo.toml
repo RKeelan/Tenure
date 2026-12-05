@@ -1,0 +1,9 @@
+[package]
+name = "tenure-gen"
+description = "Generates filler parcels, buildings and establishments for the unauthored parts of a city"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true

@@ -1,0 +1,9 @@
+[package]
+name = "tenure-core"
+description = "Tenure's data model: the city document, rulesets, geometry, identifiers, queries and validation"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true

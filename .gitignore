@@ -1,0 +1,15 @@
+# Rust
+/target
+*.profraw
+lcov.info
+
+# Client
+node_modules/
+/client/dist/
+*.tsbuildinfo
+
+# Editors and agents
+.vscode/
+.idea/
+.claude/settings.local.json
+.claude/worktrees/

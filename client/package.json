@@ -1,0 +1,21 @@
+{
+  "name": "tenure-client",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "lint": "biome lint .",
+    "lint:pkg": "npmPkgJsonLint .",
+    "build": "bun build ./index.html --outdir dist"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/bun": "1.4.5",
+    "@types/three": "0.187.0",
+    "npm-package-json-lint": "11.4.0"
+  }
+}
