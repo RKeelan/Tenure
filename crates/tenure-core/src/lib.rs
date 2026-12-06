@@ -1,8 +1,14 @@
 //! The data model: the city document, the ruleset, geometry, identifiers, queries and static
 //! validation. It holds no simulation.
 
+pub mod directory;
+pub mod document;
 pub mod fixed;
 pub mod geom;
+pub mod height_grid;
+pub mod layers;
+pub mod place;
+pub mod query;
 pub mod random;
 pub mod table;
 
