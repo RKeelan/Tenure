@@ -1,73 +1,83 @@
-//! Fixed-point amounts of coin, quantity and price.
+//! Fixed-point amounts of money, quantity and price.
 //!
-//! - [`Coin`] is a whole number of the smallest unit of coin the ruleset declares, such as a
-//!   quarter of an as or half a denier. Every balance, wage, rent, levy and total is a `Coin`.
+//! - [`Money`] is a whole number of the base unit of money the ruleset declares, a fraction of
+//!   its money of account such as a hundredth of a denier or of an as. Every balance, wage, rent,
+//!   levy and total is a `Money`.
 //! - [`Quantity`] is a whole number of a good's unit, as the ruleset declares it for that good.
-//! - [`Price`] is coin per unit of a good, with 32 fractional bits, so it can be far finer than
-//!   the smallest coin. There is one price for each good in the city.
+//! - [`Price`] is money per unit of a good, with 32 fractional bits, so it can be far finer than
+//!   the base unit. There is one price for each good in the city.
 //!
 //! All three are signed, so a difference between two balances, totals or prices is a value of
 //! the same type.
 //!
+//! The simulation keeps accounts in money of account and does not model coins. The base unit is
+//! finer than any coin a ruleset's period used, so rounding a payment to it changes the cost of
+//! even a small daily purchase by a negligible fraction.
+//!
 //! # The rounding rule
 //!
-//! The coin a price times a quantity comes to, [`Price::cost`], is the exact product rounded to
-//! the nearest whole unit of coin, with halves rounded to the even unit (banker's rounding).
+//! The money a price times a quantity comes to, [`Price::cost`], is the exact product rounded to
+//! the nearest whole base unit, with halves rounded to the even unit (banker's rounding).
 //! [`Price::from_ratio`] and [`Price::checked_mul_ratio`] round in the same way to the nearest
-//! 2⁻³² of a unit of coin. This is the only rounding in the module:
+//! 2⁻³² of a base unit. This is the only rounding in the module:
 //!
 //! - It is symmetric: the cost of `-q` is minus the cost of `q`, so reversing a movement reverses
-//!   its coin exactly.
+//!   its money exactly.
 //! - It is unbiased: across many movements it rounds up as often as down, so totals by period do
 //!   not drift from price times quantity, and a price adjusted by a ratio every day does not
 //!   creep in one direction.
-//! - A purchase of goods worth less than half the smallest coin costs nothing, and one worth
-//!   exactly half costs nothing or one unit as the even rule decides.
+//! - A purchase of goods worth less than half a base unit costs nothing, and one worth exactly
+//!   half costs nothing or one unit as the even rule decides.
 //!
-//! Coin is conserved because a movement computes its cost once and moves that [`Coin`]: the
+//! Money is conserved because a movement computes its cost once and moves that [`Money`]: the
 //! same value leaves one balance and arrives in another. Rounding never creates or destroys
-//! coin, but the cost of a movement depends on how it is divided: buying 3 units at a price of
-//! half a coin costs 2, while buying them one at a time costs 0 each. A system therefore rounds
-//! once for each movement it records, never for parts of it.
+//! money, but the cost of a movement depends on how it is divided: buying 3 units at a price of
+//! half a base unit costs 2, while buying them one at a time costs 0 each. A system therefore
+//! rounds once for each movement it records, never for parts of it.
 //!
 //! To divide an amount among several parties, such as stock rationed in proportion to what each
-//! buyer sought or a levy apportioned by assessed wealth, use [`Coin::apportion`] or
+//! buyer sought or a levy apportioned by assessed wealth, use [`Money::apportion`] or
 //! [`Quantity::apportion`], whose shares always sum exactly to the whole.
 //!
 //! # Overflow
 //!
-//! `Coin` and `Quantity` are 64-bit, and products are formed in 128 bits before rounding. The
+//! `Money` and `Quantity` are 64-bit, and products are formed in 128 bits before rounding. The
 //! operators (`+`, `-`, unary `-`, `* i64`, `Price * Quantity` and `Sum`) panic on overflow in
-//! every build profile, since a wrapped balance would silently break the conservation of coin.
+//! every build profile, since a wrapped balance would silently break the conservation of money.
 //! The `checked_` methods return `None` instead, for code that has a sensible response.
 //!
 //! The limits are far from anything a city reaches. A 64-bit amount holds up to about 9.2 × 10¹⁸
-//! units. At the design ceiling of 250,000 people, an income of 10 million of the smallest unit a
-//! year for every person (625,000 sestertii, in quarters of an as) accumulated for a thousand
-//! years is 2.5 × 10¹⁵, more than three thousand times below the limit. A price holds up to
-//! 2³¹ − 1, about 2.1 billion, of the smallest unit of coin per unit of a good.
+//! units. At the design ceiling of 250,000 people, an income of 100,000 sestertii a year for
+//! every person (40 million units, in hundredths of an as) accumulated for a thousand years is
+//! 10¹⁶, more than 900 times below the limit. A price holds up to 2³¹ − 1, about 2.1 billion,
+//! base units per unit of a good: about 89,000 livres parisis, or 5.4 million sestertii.
 //!
 //! # Why the price is binary
 //!
 //! A price has 32 binary fractional bits rather than a decimal scale. Rounding a product to whole
-//! coin is then a shift and a mask, with no division, which matters because the cost of a
-//! purchase is computed for every household every day. A step of 2⁻³² of a coin lets the daily
-//! damped adjustment move even the price of a cheap good by a small fraction, and a price read
-//! from a ruleset as a decimal is rounded once, on load, to within 2⁻³³ of a coin, which changes
-//! the cost of fewer than 2³² units by less than half a coin.
+//! money is then a shift and a mask, with no division, which matters because the cost of a
+//! purchase is computed for every household every day. A step of 2⁻³² of a base unit lets the
+//! daily damped adjustment move even the price of a cheap good by a small fraction, and a price
+//! read from a ruleset as a decimal is rounded once, on load, to within 2⁻³³ of a base unit,
+//! which changes the cost of fewer than 2³² units by less than half a base unit.
+//!
+//! Prices can be below one base unit, as they are when a ruleset counts a cheap good in a small
+//! unit, such as grain by the gram. The step stays below a millionth of the price for any
+//! price of at least 2⁻¹² of a base unit, so a ruleset should choose units of goods that keep
+//! their prices above that.
 
 use std::iter::Sum;
 use std::ops::{Add, AddAssign, Mul, Neg, Sub, SubAssign};
 
-/// An amount of coin, as a whole number of the smallest unit of coin the ruleset declares.
+/// An amount of money, as a whole number of the base unit of money the ruleset declares.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Coin(pub i64);
+pub struct Money(pub i64);
 
 /// An amount of a good, as a whole number of the unit the ruleset declares for that good.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Quantity(pub i64);
 
-/// A value that can weight the shares of [`Coin::apportion`] and [`Quantity::apportion`].
+/// A value that can weight the shares of [`Money::apportion`] and [`Quantity::apportion`].
 pub trait Weight: Copy {
     /// The weight as an integer. A share is in proportion to it.
     fn weight(self) -> i64;
@@ -85,7 +95,7 @@ impl Weight for u32 {
     }
 }
 
-impl Weight for Coin {
+impl Weight for Money {
     fn weight(self) -> i64 {
         self.0
     }
@@ -262,7 +272,7 @@ macro_rules! integer_amount {
     };
 }
 
-integer_amount!(Coin, "coin");
+integer_amount!(Money, "money");
 integer_amount!(Quantity, "quantity");
 
 /// Divides `total` into shares in proportion to `weights` by the largest-remainder method.
@@ -347,9 +357,9 @@ const fn narrow(value: i128) -> Option<i64> {
     }
 }
 
-/// Coin per unit of a good, with 32 fractional bits.
+/// Money per unit of a good, with 32 fractional bits.
 ///
-/// The raw value is the price in the smallest unit of coin times 2³², so a price of one coin per
+/// The raw value is the price in base units times 2³², so a price of one base unit per
 /// unit has the raw value 2³² ([`Price::ONE`]). Prices compare as the amounts they represent.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Price(i64);
@@ -359,43 +369,43 @@ impl Price {
     pub const FRACTION_BITS: u32 = 32;
     /// A price of nothing.
     pub const ZERO: Self = Self(0);
-    /// A price of one smallest unit of coin per unit of the good.
+    /// A price of one base unit of money per unit of the good.
     pub const ONE: Self = Self(1 << Self::FRACTION_BITS);
-    /// The smallest step between prices: 2⁻³² of the smallest unit of coin per unit.
+    /// The smallest step between prices: 2⁻³² of a base unit per unit.
     pub const EPSILON: Self = Self(1);
-    /// The highest price, just under 2³¹ of the smallest unit of coin per unit.
+    /// The highest price, just under 2³¹ base units per unit.
     pub const MAX: Self = Self(i64::MAX);
 
-    /// The price whose raw value, the price in coin times 2³², is `raw`.
+    /// The price whose raw value, the price in base units times 2³², is `raw`.
     #[inline]
     #[must_use]
     pub const fn from_raw(raw: i64) -> Self {
         Self(raw)
     }
 
-    /// The price in coin times 2³².
+    /// The price in base units times 2³².
     #[inline]
     #[must_use]
     pub const fn raw(self) -> i64 {
         self.0
     }
 
-    /// A price of a whole amount of coin per unit, or `None` if its magnitude is 2³¹ or more.
+    /// A price of a whole amount of money per unit, or `None` if its magnitude is 2³¹ or more.
     #[inline]
     #[must_use]
-    pub const fn from_coin(coin: Coin) -> Option<Self> {
-        match coin.0.checked_mul(1 << Self::FRACTION_BITS) {
+    pub const fn from_money(money: Money) -> Option<Self> {
+        match money.0.checked_mul(1 << Self::FRACTION_BITS) {
             Some(raw) => Some(Self(raw)),
             None => None,
         }
     }
 
-    /// The price at which `quantity` costs `coin`: their ratio, rounded to the nearest 2⁻³² of a
-    /// coin with halves rounded to even. `None` if the quantity is zero or the price is out of
-    /// range.
+    /// The price at which `quantity` costs `money`: their ratio, rounded to the nearest 2⁻³² of
+    /// a base unit with halves rounded to even. `None` if the quantity is zero or the price is
+    /// out of range.
     #[must_use]
-    pub const fn from_ratio(coin: Coin, quantity: Quantity) -> Option<Self> {
-        Self::ONE.checked_mul_ratio(coin.0, quantity.0)
+    pub const fn from_ratio(money: Money, quantity: Quantity) -> Option<Self> {
+        Self::ONE.checked_mul_ratio(money.0, quantity.0)
     }
 
     /// The sum, or `None` on overflow.
@@ -418,36 +428,36 @@ impl Price {
         }
     }
 
-    /// The coin that `quantity` costs at this price, under the module's rounding rule, or `None`
+    /// The money that `quantity` costs at this price, under the module's rounding rule, or `None`
     /// if it is out of range.
     #[inline]
     #[must_use]
-    pub const fn checked_cost(self, quantity: Quantity) -> Option<Coin> {
+    pub const fn checked_cost(self, quantity: Quantity) -> Option<Money> {
         let exact = self.0 as i128 * quantity.0 as i128;
         match narrow(shift_round_half_even(exact)) {
-            Some(v) => Some(Coin(v)),
+            Some(v) => Some(Money(v)),
             None => None,
         }
     }
 
-    /// The coin that `quantity` costs at this price: the exact product rounded to the nearest
-    /// unit of coin, with halves rounded to even. `price * quantity` is the same.
+    /// The money that `quantity` costs at this price: the exact product rounded to the nearest
+    /// base unit, with halves rounded to even. `price * quantity` is the same.
     ///
     /// # Panics
     ///
     /// If the cost is out of range.
     #[inline]
     #[must_use]
-    pub const fn cost(self, quantity: Quantity) -> Coin {
+    pub const fn cost(self, quantity: Quantity) -> Money {
         match self.checked_cost(quantity) {
             Some(v) => v,
-            None => panic!("coin overflowed in the cost of a quantity"),
+            None => panic!("money overflowed in the cost of a quantity"),
         }
     }
 
-    /// The price times `numerator / denominator`, rounded to the nearest 2⁻³² of a coin with
-    /// halves rounded to even, as in a damped daily adjustment. `None` if the denominator is
-    /// zero or the result is out of range.
+    /// The price times `numerator / denominator`, rounded to the nearest 2⁻³² of a base unit
+    /// with halves rounded to even, as in a damped daily adjustment. `None` if the denominator
+    /// is zero or the result is out of range.
     #[must_use]
     pub const fn checked_mul_ratio(self, numerator: i64, denominator: i64) -> Option<Self> {
         if denominator == 0 {
@@ -497,7 +507,7 @@ impl Sub for Price {
 }
 
 impl Mul<Quantity> for Price {
-    type Output = Coin;
+    type Output = Money;
 
     /// The same as [`Price::cost`].
     ///
@@ -505,7 +515,7 @@ impl Mul<Quantity> for Price {
     ///
     /// If the cost is out of range.
     #[inline]
-    fn mul(self, quantity: Quantity) -> Coin {
+    fn mul(self, quantity: Quantity) -> Money {
         self.cost(quantity)
     }
 }
@@ -515,7 +525,7 @@ mod tests {
     use super::*;
     use crate::random::{Purpose, Seed, Stream};
 
-    const HALF_COIN: Price = Price::from_raw(1 << 31);
+    const HALF_UNIT: Price = Price::from_raw(1 << 31);
 
     /// A deterministic source of test inputs.
     fn inputs(purpose: u32) -> Stream {
@@ -549,29 +559,32 @@ mod tests {
         ];
         for (quantity, expected) in cases {
             assert_eq!(
-                HALF_COIN.cost(Quantity(quantity)),
-                Coin(expected),
+                HALF_UNIT.cost(Quantity(quantity)),
+                Money(expected),
                 "{quantity}"
             );
         }
     }
 
     #[test]
-    fn cost_rounds_to_the_nearest_coin() {
-        let third = Price::from_ratio(Coin(1), Quantity(3)).unwrap();
-        assert_eq!(third.cost(Quantity(1)), Coin(0));
-        assert_eq!(third.cost(Quantity(2)), Coin(1));
-        assert_eq!(third.cost(Quantity(3)), Coin(1));
-        assert_eq!(third.cost(Quantity(300)), Coin(100));
+    fn cost_rounds_to_the_nearest_unit() {
+        let third = Price::from_ratio(Money(1), Quantity(3)).unwrap();
+        assert_eq!(third.cost(Quantity(1)), Money(0));
+        assert_eq!(third.cost(Quantity(2)), Money(1));
+        assert_eq!(third.cost(Quantity(3)), Money(1));
+        assert_eq!(third.cost(Quantity(300)), Money(100));
         let just_over_half = Price::from_raw((1 << 31) + 1);
-        assert_eq!(just_over_half.cost(Quantity(1)), Coin(1));
+        assert_eq!(just_over_half.cost(Quantity(1)), Money(1));
         let just_under_half = Price::from_raw((1 << 31) - 1);
-        assert_eq!(just_under_half.cost(Quantity(1)), Coin(0));
-        assert_eq!(Price::from_coin(Coin(7)).unwrap() * Quantity(6), Coin(42));
+        assert_eq!(just_under_half.cost(Quantity(1)), Money(0));
+        assert_eq!(
+            Price::from_money(Money(7)).unwrap() * Quantity(6),
+            Money(42)
+        );
     }
 
     #[test]
-    fn cost_is_the_nearest_coin_to_the_exact_product() {
+    fn cost_is_the_nearest_unit_to_the_exact_product() {
         let mut stream = inputs(1);
         for _ in 0..100_000 {
             let price = Price::from_raw(spread(&mut stream));
@@ -595,7 +608,7 @@ mod tests {
     }
 
     #[test]
-    fn cost_rises_with_quantity_and_divides_within_a_coin() {
+    fn cost_rises_with_quantity_and_divides_within_a_unit() {
         let mut stream = inputs(2);
         for _ in 0..10_000 {
             let price = Price::from_raw((stream.next_u64() >> 24) as i64);
@@ -610,65 +623,65 @@ mod tests {
 
     #[test]
     fn cost_overflow_is_detected() {
-        assert_eq!(Price::ONE.cost(Quantity::MAX), Coin::MAX);
-        assert_eq!(Price::ONE.cost(Quantity::MIN), Coin::MIN);
+        assert_eq!(Price::ONE.cost(Quantity::MAX), Money::MAX);
+        assert_eq!(Price::ONE.cost(Quantity::MIN), Money::MIN);
         assert_eq!(Price::MAX.checked_cost(Quantity::MAX), None);
         assert_eq!(Price::from_raw(i64::MIN).checked_cost(Quantity::MIN), None);
-        let two = Price::from_coin(Coin(2)).unwrap();
+        let two = Price::from_money(Money(2)).unwrap();
         assert_eq!(
             two.checked_cost(Quantity(i64::MAX / 2)),
-            Some(Coin(i64::MAX - 1))
+            Some(Money(i64::MAX - 1))
         );
         assert_eq!(two.checked_cost(Quantity(i64::MAX / 2 + 1)), None);
     }
 
     #[test]
-    #[should_panic(expected = "coin overflowed in the cost of a quantity")]
+    #[should_panic(expected = "money overflowed in the cost of a quantity")]
     fn cost_panics_on_overflow() {
         let _ = Price::MAX * Quantity::MAX;
     }
 
     #[test]
-    fn prices_are_made_from_coin_and_ratios() {
-        assert_eq!(Price::from_coin(Coin(1)), Some(Price::ONE));
+    fn prices_are_made_from_money_and_ratios() {
+        assert_eq!(Price::from_money(Money(1)), Some(Price::ONE));
         assert_eq!(
-            Price::from_coin(Coin((1 << 31) - 1)).map(Price::raw),
+            Price::from_money(Money((1 << 31) - 1)).map(Price::raw),
             Some(((1 << 31) - 1) << 32)
         );
         assert_eq!(
-            Price::from_coin(Coin(-(1 << 31))).map(Price::raw),
+            Price::from_money(Money(-(1 << 31))).map(Price::raw),
             Some(i64::MIN)
         );
-        assert_eq!(Price::from_coin(Coin(1 << 31)), None);
+        assert_eq!(Price::from_money(Money(1 << 31)), None);
         assert_eq!(
-            Price::from_ratio(Coin(1), Quantity(3)).map(Price::raw),
+            Price::from_ratio(Money(1), Quantity(3)).map(Price::raw),
             Some(1_431_655_765)
         );
         assert_eq!(
-            Price::from_ratio(Coin(2), Quantity(3)).map(Price::raw),
+            Price::from_ratio(Money(2), Quantity(3)).map(Price::raw),
             Some(2_863_311_531)
         );
         assert_eq!(
-            Price::from_ratio(Coin(-1), Quantity(3)).map(Price::raw),
+            Price::from_ratio(Money(-1), Quantity(3)).map(Price::raw),
             Some(-1_431_655_765)
         );
         assert_eq!(
-            Price::from_ratio(Coin(1), Quantity(-3)).map(Price::raw),
+            Price::from_ratio(Money(1), Quantity(-3)).map(Price::raw),
             Some(-1_431_655_765)
         );
         assert_eq!(
-            Price::from_ratio(Coin(5), Quantity(2)).map(Price::raw),
+            Price::from_ratio(Money(5), Quantity(2)).map(Price::raw),
             Some(5 << 31)
         );
-        assert_eq!(Price::from_ratio(Coin(1), Quantity(0)), None);
-        assert_eq!(Price::from_ratio(Coin(1 << 31), Quantity(1)), None);
-        // 1 / 2³³ coin is exactly half a step, and rounds to the even step, zero; 3 / 2³³ to 2.
+        assert_eq!(Price::from_ratio(Money(1), Quantity(0)), None);
+        assert_eq!(Price::from_ratio(Money(1 << 31), Quantity(1)), None);
+        // 1 / 2³³ of a unit is half a step, and rounds to the even step, zero; 3 / 2³³ to 2.
         assert_eq!(
-            Price::from_ratio(Coin(1), Quantity(1 << 33)),
+            Price::from_ratio(Money(1), Quantity(1 << 33)),
             Some(Price::ZERO)
         );
         assert_eq!(
-            Price::from_ratio(Coin(3), Quantity(1 << 33)),
+            Price::from_ratio(Money(3), Quantity(1 << 33)),
             Some(Price::from_raw(2))
         );
     }
@@ -731,11 +744,11 @@ mod tests {
 
     #[test]
     fn prices_add_and_subtract() {
-        assert_eq!(Price::ONE + HALF_COIN, Price::from_raw(3 << 31));
-        assert_eq!(Price::ONE - HALF_COIN, HALF_COIN);
+        assert_eq!(Price::ONE + HALF_UNIT, Price::from_raw(3 << 31));
+        assert_eq!(Price::ONE - HALF_UNIT, HALF_UNIT);
         assert_eq!(Price::MAX.checked_add(Price::EPSILON), None);
         assert_eq!(Price::from_raw(i64::MIN).checked_sub(Price::EPSILON), None);
-        assert!(HALF_COIN < Price::ONE);
+        assert!(HALF_UNIT < Price::ONE);
     }
 
     #[test]
@@ -752,41 +765,44 @@ mod tests {
 
     #[test]
     fn amounts_add_subtract_and_multiply() {
-        let mut balance = Coin(10);
-        balance += Coin(5);
-        balance -= Coin(20);
-        assert_eq!(balance, Coin(-5));
-        assert_eq!(-balance, Coin(5));
-        assert_eq!(Coin(3) * 4, Coin(12));
-        assert_eq!([Coin(1), Coin(2), Coin(3)].iter().sum::<Coin>(), Coin(6));
+        let mut balance = Money(10);
+        balance += Money(5);
+        balance -= Money(20);
+        assert_eq!(balance, Money(-5));
+        assert_eq!(-balance, Money(5));
+        assert_eq!(Money(3) * 4, Money(12));
+        assert_eq!(
+            [Money(1), Money(2), Money(3)].iter().sum::<Money>(),
+            Money(6)
+        );
         assert_eq!(
             [Quantity(1), Quantity(2)].into_iter().sum::<Quantity>(),
             Quantity(3)
         );
-        assert_eq!(Coin::MAX.checked_add(Coin(1)), None);
-        assert_eq!(Coin::MIN.checked_sub(Coin(1)), None);
-        assert_eq!(Coin::MIN.checked_neg(), None);
-        assert_eq!(Coin::MAX.checked_mul(2), None);
+        assert_eq!(Money::MAX.checked_add(Money(1)), None);
+        assert_eq!(Money::MIN.checked_sub(Money(1)), None);
+        assert_eq!(Money::MIN.checked_neg(), None);
+        assert_eq!(Money::MAX.checked_mul(2), None);
         assert_eq!(Quantity::MAX.checked_add(Quantity(1)), None);
         assert_eq!(Quantity(7) - Quantity(9), Quantity(-2));
     }
 
     #[test]
-    #[should_panic(expected = "coin overflowed in addition")]
-    fn coin_addition_panics_on_overflow() {
-        let _ = Coin::MAX + Coin(1);
+    #[should_panic(expected = "money overflowed in addition")]
+    fn money_addition_panics_on_overflow() {
+        let _ = Money::MAX + Money(1);
     }
 
     #[test]
-    #[should_panic(expected = "coin overflowed in subtraction")]
-    fn coin_subtraction_panics_on_overflow() {
-        let _ = Coin::MIN - Coin(1);
+    #[should_panic(expected = "money overflowed in subtraction")]
+    fn money_subtraction_panics_on_overflow() {
+        let _ = Money::MIN - Money(1);
     }
 
     #[test]
-    #[should_panic(expected = "coin overflowed in negation")]
-    fn coin_negation_panics_on_overflow() {
-        let _ = -Coin::MIN;
+    #[should_panic(expected = "money overflowed in negation")]
+    fn money_negation_panics_on_overflow() {
+        let _ = -Money::MIN;
     }
 
     #[test]
@@ -796,66 +812,66 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "coin overflowed in addition")]
+    #[should_panic(expected = "money overflowed in addition")]
     fn a_sum_panics_on_overflow() {
-        let _: Coin = [Coin::MAX, Coin(1)].into_iter().sum();
+        let _: Money = [Money::MAX, Money(1)].into_iter().sum();
     }
 
     #[test]
     fn apportion_gives_left_over_units_to_the_largest_remainders() {
         assert_eq!(
-            Coin(10).apportion(&[1_i64, 1, 1]),
-            Some(vec![Coin(4), Coin(3), Coin(3)])
+            Money(10).apportion(&[1_i64, 1, 1]),
+            Some(vec![Money(4), Money(3), Money(3)])
         );
         assert_eq!(
-            Coin(5).apportion(&[1_i64, 1, 4]),
-            Some(vec![Coin(1), Coin(1), Coin(3)])
+            Money(5).apportion(&[1_i64, 1, 4]),
+            Some(vec![Money(1), Money(1), Money(3)])
         );
         assert_eq!(
-            Coin(5).apportion(&[4_i64, 1, 1]),
-            Some(vec![Coin(3), Coin(1), Coin(1)])
+            Money(5).apportion(&[4_i64, 1, 1]),
+            Some(vec![Money(3), Money(1), Money(1)])
         );
         assert_eq!(
-            Coin(10).apportion(&[2_i64, 3, 5]),
-            Some(vec![Coin(2), Coin(3), Coin(5)])
+            Money(10).apportion(&[2_i64, 3, 5]),
+            Some(vec![Money(2), Money(3), Money(5)])
         );
-        assert_eq!(Coin(0).apportion(&[2_i64, 3, 5]), Some(vec![Coin(0); 3]));
+        assert_eq!(Money(0).apportion(&[2_i64, 3, 5]), Some(vec![Money(0); 3]));
     }
 
     #[test]
     fn apportion_breaks_ties_by_the_earliest_weight() {
         assert_eq!(
-            Coin(1).apportion(&[1_u32, 1, 1]),
-            Some(vec![Coin(1), Coin(0), Coin(0)])
+            Money(1).apportion(&[1_u32, 1, 1]),
+            Some(vec![Money(1), Money(0), Money(0)])
         );
         assert_eq!(
-            Coin(2).apportion(&[1_u32, 1, 1]),
-            Some(vec![Coin(1), Coin(1), Coin(0)])
+            Money(2).apportion(&[1_u32, 1, 1]),
+            Some(vec![Money(1), Money(1), Money(0)])
         );
         assert_eq!(
-            Coin(2).apportion(&[1_u32, 0, 1, 1]),
-            Some(vec![Coin(1), Coin(0), Coin(1), Coin(0)])
+            Money(2).apportion(&[1_u32, 0, 1, 1]),
+            Some(vec![Money(1), Money(0), Money(1), Money(0)])
         );
     }
 
     #[test]
     fn apportion_of_a_negative_amount_negates_the_shares() {
         assert_eq!(
-            Coin(-10).apportion(&[1_i64, 1, 1]),
-            Some(vec![Coin(-4), Coin(-3), Coin(-3)])
+            Money(-10).apportion(&[1_i64, 1, 1]),
+            Some(vec![Money(-4), Money(-3), Money(-3)])
         );
-        assert_eq!(Coin::MIN.apportion(&[1_i64]), Some(vec![Coin::MIN]));
+        assert_eq!(Money::MIN.apportion(&[1_i64]), Some(vec![Money::MIN]));
         assert_eq!(
-            Coin::MIN.apportion(&[1_i64, 1]),
-            Some(vec![Coin(i64::MIN / 2), Coin(i64::MIN / 2)])
+            Money::MIN.apportion(&[1_i64, 1]),
+            Some(vec![Money(i64::MIN / 2), Money(i64::MIN / 2)])
         );
     }
 
     #[test]
     fn apportion_handles_the_largest_amounts_and_weights() {
         assert_eq!(
-            Coin::MAX.apportion(&[i64::MAX, i64::MAX]),
-            Some(vec![Coin(i64::MAX / 2 + 1), Coin(i64::MAX / 2)])
+            Money::MAX.apportion(&[i64::MAX, i64::MAX]),
+            Some(vec![Money(i64::MAX / 2 + 1), Money(i64::MAX / 2)])
         );
         assert_eq!(
             Quantity(3).apportion(&[Quantity::MAX, Quantity(1)]),
@@ -865,10 +881,10 @@ mod tests {
 
     #[test]
     fn apportion_refuses_weights_it_cannot_divide_by() {
-        assert_eq!(Coin(5).apportion::<i64>(&[]), None);
-        assert_eq!(Coin(5).apportion(&[0_i64, 0]), None);
-        assert_eq!(Coin(5).apportion(&[2_i64, -1]), None);
-        assert_eq!(Coin(5).apportion(&[Coin(1), Coin(-1)]), None);
+        assert_eq!(Money(5).apportion::<i64>(&[]), None);
+        assert_eq!(Money(5).apportion(&[0_i64, 0]), None);
+        assert_eq!(Money(5).apportion(&[2_i64, -1]), None);
+        assert_eq!(Money(5).apportion(&[Money(1), Money(-1)]), None);
     }
 
     #[test]

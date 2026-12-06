@@ -114,7 +114,8 @@ A ruleset is a directory, loaded from a path, with a manifest that names it and 
 
 A ruleset contains:
 
-* goods, each with its unit, and the smallest unit of coin;
+* goods, each with its unit, which is an SI unit or a count;
+* the money of account: its named units, their ratios and a base unit finer than any coin;
 * building types, recipes and occupations;
 * statuses of person and kinds of tenure, such as free and unfree;
 * kinds of corporate actor (a commune, a guild, a chapter, a lord) and their offices;
@@ -184,21 +185,21 @@ The monthly flow is computed by a worker through the next-step table and takes e
 
 The economy is specified as a circuit: for each class of actor, what it receives, by what rule it spends, and what it does with a surplus and a deficit. Every implementation decision about money has to keep the circuit closed.
 
-* Households earn wages and the takings of the establishments they run. They spend on needs in a fixed order of priority, as far as their coin goes, and pay rent, dues and levies. A surplus is spent further up a ladder of wants the ruleset gives. A deficit becomes arrears, and then eviction or leaving the city.
+* Households earn wages and the takings of the establishments they run. They spend on needs in a fixed order of priority, as far as their money goes, and pay rent, dues and levies. A surplus is spent further up a ladder of wants the ruleset gives. A deficit becomes arrears, and then eviction or leaving the city.
 * Establishments buy inputs, pay wages and pass what remains to whoever runs them. One that cannot cover its wages sheds labour and then closes.
 * Corporate actors receive rents, dues and levies, and spend on wages for their offices, on upkeep and building, and on the consumption of their own households. Each kind has a rule in the ruleset for a surplus and for a deficit, which includes going into arrears.
 * Rural units sell their surplus and are paid for the cart legs of its carriage. They buy the city's manufactures with what they hold above a target balance, and pay rents, tithes and dues to the actors in the city who hold them, which is how much of a city's food was paid for.
-* The outside world is one account, the only place coin enters or leaves the system. Trade beyond the hinterland passes through it at prices set by the ruleset or the scenario, limited by the capacity of each gateway, and it is paid for carriage by river and sea. Unlimited imports are an explicit option in Builder mode, and every report states how much the city depended on outside trade.
+* The outside world is one account, the only place money enters or leaves the system. Trade beyond the hinterland passes through it at prices set by the ruleset or the scenario, limited by the capacity of each gateway, and it is paid for carriage by river and sea. Unlimited imports are an explicit option in Builder mode, and every report states how much the city depended on outside trade.
 
 Goods are always somewhere: in an establishment's stock, in a household's, on a market, or in a shipment. Trade follows the goods. Carriage brings goods from producers, stockholders and gateways to each market, as far as the day's carriage allows, toward the level that market's buyers usually take. A household buys at the market it is assigned to, from the stock on that market, with the hours of the trip already allotted. When a market is short, its stock is rationed among its own buyers in proportion to what they sought, and what is unsold stays on the market.
 
-There is one price for each good in the city, in a fixed-point form finer than the smallest coin. Each day it moves by a damped step, set by the supply of the good against a target, and the ruleset gives the damping. Supply is the stock in the whole city, held back or not, together with the surplus that rural units hold and would deliver at the current price. For a good that is harvested, the target is the days remaining until the next harvest plus a carry-over, so the price is lowest after the harvest and rises as the stock is eaten, without collapsing each autumn.
+There is one price for each good in the city, in a fixed-point form finer than the base unit of money. Each day it moves by a damped step, set by the supply of the good against a target, and the ruleset gives the damping. Supply is the stock in the whole city, held back or not, together with the surplus that rural units hold and would deliver at the current price. For a good that is harvested, the target is the days remaining until the next harvest plus a carry-over, so the price is lowest after the harvest and rises as the stock is eaten, without collapsing each autumn.
 
 A harvest arrives once a year and has to last. Stockholders, such as merchants, granaries and households themselves, release stock at the rate that would make it last to the next harvest, and faster as the price rises. Harvests vary from year to year, with the variation and its correlation across the hinterland given by the ruleset, since a run of bad years is what a food supply has to survive.
 
 Wages and rents are fixed by the ruleset in the first version, by occupation and by tenure and class of dwelling. Wages and rents that respond to supply are further feedback loops, and are added once the first is stable.
 
-Coin and goods are integers in the units the ruleset declares, with one stated rounding rule for a price times a quantity. Balances of coin and stocks of goods are kept for each household, establishment and actor. Every movement is also added into totals by district, category, class of actor and period, and those totals are the reports: the gap between the garrison's pay and the toll receipts is the difference of two of them. Production, consumption, spoilage and the outside world are accounts like any other, so the conservation of coin and of each good is an identity the test suite asserts every day of every test run.
+Money and goods are integers in the units the ruleset declares, with one stated rounding rule for a price times a quantity. Money is money of account, as the period's own records kept it, and the simulation does not model coins. Goods are measured in SI units, or counted where they are discrete, such as tiles or livestock; a period's own measures are used only to read its sources, and a ruleset converts their figures. Balances of money and stocks of goods are kept for each household, establishment and actor. Every movement is also added into totals by district, category, class of actor and period, and those totals are the reports: the gap between the garrison's pay and the toll receipts is the difference of two of them. Production, consumption, spoilage and the outside world are accounts like any other, so the conservation of money and of each good is an identity the test suite asserts every day of every test run.
 
 Individual movements are not stored. To trace one household or actor in detail, the run is replayed from the nearest snapshot with tracing switched on for it.
 
@@ -241,7 +242,7 @@ Dynamic findings come from metrics crossing the ruleset's thresholds during a ru
 
 In an assessment the place is fixed and the population responds. Nothing is built: actors keep up what they have, and their rule for a surplus applies to what they would otherwise have spent on building. People die, leave and arrive, so the findings include the gap between the people the city was drawn for and the people it sustained.
 
-The simulation is tested by experiment as well as against the record. The historical rulesets carry reference cities with expected ranges for density, mortality and grain consumed per head. Until generation exists, the reference cities are hand-made towns of a few thousand people, and checks at the scale of a city wait for it. Beside those, tests close a gateway, halve a harvest, withhold wages, foul a well, and remove an input, and check the direction, size and timing of what follows. Two further tests guard the circuit: the coin held by each class of actor settles into a stable band over a long run, and under constant harvests the price of grain does not swing with the month and is lowest after the harvest.
+The simulation is tested by experiment as well as against the record. The historical rulesets carry reference cities with expected ranges for density, mortality and grain consumed per head. Until generation exists, the reference cities are hand-made towns of a few thousand people, and checks at the scale of a city wait for it. Beside those, tests close a gateway, halve a harvest, withhold wages, foul a well, and remove an input, and check the direction, size and timing of what follows. Two further tests guard the circuit: the money held by each class of actor settles into a stable band over a long run, and under constant harvests the price of grain does not swing with the month and is lowest after the harvest.
 
 ## Server and protocol
 

@@ -96,13 +96,13 @@ pub use slots::{Iter, Slots};
 /// #[derive(Default)]
 /// struct HouseholdColumns {
 ///     size: Vec<u8>,
-///     coin: Vec<i64>,
+///     money: Vec<i64>,
 /// }
 ///
 /// #[derive(Clone, Copy, Debug, PartialEq)]
 /// struct HouseholdRow {
 ///     size: u8,
-///     coin: i64,
+///     money: i64,
 /// }
 ///
 /// impl Columns for HouseholdColumns {
@@ -110,23 +110,23 @@ pub use slots::{Iter, Slots};
 ///
 ///     fn put(&mut self, slot: usize, row: HouseholdRow) {
 ///         self.size.put(slot, row.size);
-///         self.coin.put(slot, row.coin);
+///         self.money.put(slot, row.money);
 ///     }
 ///
 ///     fn row(&self, slot: usize) -> HouseholdRow {
-///         HouseholdRow { size: self.size.row(slot), coin: self.coin.row(slot) }
+///         HouseholdRow { size: self.size.row(slot), money: self.money.row(slot) }
 ///     }
 ///
 ///     fn gather(&mut self, order: &[usize]) {
 ///         self.size.gather(order);
-///         self.coin.gather(order);
+///         self.money.gather(order);
 ///     }
 /// }
 ///
 /// struct Household;
 /// let mut households = Table::<Household, HouseholdColumns>::new();
-/// let h = households.insert(HouseholdRow { size: 4, coin: 120 });
-/// assert_eq!(households.columns().coin[h.slot()], 120);
+/// let h = households.insert(HouseholdRow { size: 4, money: 120 });
+/// assert_eq!(households.columns().money[h.slot()], 120);
 /// ```
 pub trait Columns: Default {
     /// The values of one row, one for each column.
