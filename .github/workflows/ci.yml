@@ -58,7 +58,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo check -p tenure-sim --target wasm32-unknown-unknown
+      - run: cargo check -p tenure-core -p tenure-sim --target wasm32-unknown-unknown
       - run: scripts/check-lint-fixture.sh
 
   client:
