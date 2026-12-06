@@ -76,7 +76,7 @@ The layers, from the bottom:
 * establishments: what is produced or done where, and who runs it;
 * the gazetteer of named places.
 
-The upper layers are in the document so that a builder can state specific facts: that a named family holds a named house, that a citadel has a garrison of four hundred, that these manors belong to that abbey, etc. For the rest of a city, `tenure-gen` generates the place up to its establishments and their owners. Ordinary households and people are never in the document. They are created when a run is populated, from the seed, and they are run state. So an owner or operator in the document is either an actor or left open with a tenure and a class, such as owner-occupied or let by a private landlord, and populating a run assigns ordinary households to the open ones.
+The upper layers are in the document so that a builder can state specific facts: that a named family holds a named house, that a citadel has a garrison of four hundred, that these manors belong to that abbey, etc. For the rest of a city, `tenure-gen` generates the place up to its establishments and their owners. Ordinary households and people are never in the document. They are created when a run is populated, from the seed, and they are run state. So an owner or operator in the document is either an actor or left open with a tenure and a kind of owner, such as owner-occupied or let by a private landlord, and populating a run assigns ordinary households to the open ones.
 
 Each layer is a JSON Lines file with one feature to a line, sorted by identifier, so that a change to one feature is a change to one line. Generated features are kept in separate files from authored ones, one file per block for the layers inside blocks and one per layer otherwise. Generated features are stored, not regenerated on load, so that a change to the generator cannot silently change a city. A generated feature's identifier is derived from its block's identifier, a generation counter stored on the block, and an index, so regenerating a block never reuses an identifier.
 
@@ -118,12 +118,14 @@ A ruleset contains:
 
 * goods, each with its unit, which is an SI unit or a count;
 * the money of account: its named units, their ratios and a base unit finer than any coin;
-* building types, recipes and occupations;
-* statuses of person and kinds of tenure, such as free and unfree;
+* building types, recipes, and occupations with their terms of hire;
+* kinds of tenure;
+* statuses of person, such as free and unfree, or estates, such as nobility, clergy and commons;
+* classes, and the rule by which a household's class is set and changes;
 * kinds of corporate actor (a commune, a guild, a chapter, a lord) and their offices;
 * levies and transfers: who gives what to whom, on what base, at what rate and when;
 * the numbers: yields and how they vary from year to year, wages, rents, household sizes, fertility and mortality, disease parameters, carrying capacities and the costs of carriage by road, river and sea;
-* priors for plausibility and for generation, such as street widths by class and plot proportions;
+* priors for plausibility and for generation, such as street widths by street rank, plot proportions and building types by location;
 * thresholds that turn a metric into a finding;
 * a calendar: its seasons, feasts and due dates, and for an invented world its own year, months and weeks;
 * a tileset.
@@ -145,6 +147,23 @@ The simulation tracks every person: age, sex, status, occupation, health and hou
 The household is the unit that decides and acts. It occupies a dwelling, earns, buys, eats, pays rent and dues, falls sick and moves away. A building holds one dwelling or many, as a Roman insula does. A household includes its resident dependants, such as servants, apprentices and slaves, each with a status. An institutional household is one whose members are not kin and whose keeper is a corporate actor: a garrison, a religious house, a hospital, a college. Households form and end on the monthly calendar, through marriage, children leaving, death and inheritance.
 
 An establishment is a unit of production or service in a building or on a field, such as a bakery, a smithy, a well, a market or a holding of arable. A household or a corporate actor runs it, and it employs people. Corporate actors own property, collect levies, fill offices and pay for walls and garrisons.
+
+### Status and class
+
+A ruleset defines status and class separately. A person's status, or estate where the ruleset has estates, is legal standing: the rights, obligations and law they are under, and the levies they owe. A household's class is social standing, and it governs how the household lives: its dwelling, its consumption, its make-up and its ladder of wants.
+
+A class belongs to an estate where the ruleset has estates, and is defined by occupations and tenures, or by the lack of them, as for the destitute and vagrants. Each class has:
+
+* a precedence, which says who defers to whom, kept separate from the class's typical income and wealth, since a physician may rank above a richer merchant;
+* grades, where it has them, such as apprentice, journeyman and master;
+* the dependants its households typically keep, such as servants, apprentices and slaves;
+* its ladder of wants;
+* the dwellings it seeks, each a kind of building and a share of one: a whole house, a floor, a room or a bed in a lodging house;
+* where it tends to live: on a main street's frontage, in the back lanes, in the outer wards or outside the walls.
+
+The ruleset sets how a household's class is fixed: by birth, with very little movement between classes; by occupation and tenure; or by wealth, as when a rich merchant enters a town's patriciate. Where class can change, it is re-evaluated yearly, and a household whose class changes looks for a dwelling to match. Moving house and crowding follow from this rather than being set.
+
+Class shows in how a building is occupied as well as in what is built. The same row house may hold one wealthy household, with its business below and its servants in the attic, or several poor households, each renting a floor or a room. So when a run is populated, a building whose dwellings the document does not give is divided into dwellings to suit the classes of the households placed in it, within the limits of its building type.
 
 ### The day is the step
 
@@ -187,9 +206,9 @@ The monthly flow is computed by a worker through the next-step table and takes e
 
 ### The economy
 
-The economy is specified as a circuit: for each class of actor, what it receives, by what rule it spends, and what it does with a surplus and a deficit. Every implementation decision about money has to keep the circuit closed.
+The economy is specified as a circuit: for each kind of actor, what it receives, by what rule it spends, and what it does with a surplus and a deficit. Every implementation decision about money has to keep the circuit closed.
 
-* Households earn wages and the takings of the establishments they run. They spend on needs in a fixed order of priority, as far as their money goes, and pay rent, dues and levies. A surplus is spent further up a ladder of wants the ruleset gives. A deficit becomes arrears, and then eviction or leaving the city.
+* Households earn wages and the takings of the establishments they run. They spend on needs in a fixed order of priority, as far as their money goes, and pay rent, dues and levies. A surplus is spent further up its class's ladder of wants. A deficit becomes arrears, and then eviction or leaving the city.
 * Establishments buy inputs, pay wages and pass what remains to whoever runs them. One that cannot cover its wages sheds labour and then closes.
 * Corporate actors receive rents, dues and levies, and spend on wages for their offices, on upkeep and building, and on the consumption of their own households. Each kind has a rule in the ruleset for a surplus and for a deficit, which includes going into arrears.
 * Rural units sell their surplus and are paid for the cart legs of its carriage. They buy the city's manufactures with what they hold above a target balance, and pay rents, tithes and dues to the actors in the city who hold them, which is how much of a city's food was paid for.
@@ -201,9 +220,9 @@ There is one price for each good in the city, in a fixed-point form finer than t
 
 A harvest arrives once a year and has to last. Stockholders, such as merchants, granaries and households themselves, release stock at the rate that would make it last to the next harvest, and faster as the price rises. Harvests vary from year to year, with the variation and its correlation across the hinterland given by the ruleset, since a run of bad years is what a food supply has to survive.
 
-Wages and rents are fixed by the ruleset in the first version, by occupation and by tenure and class of dwelling. Wages and rents that respond to supply are further feedback loops, and are added once the first is stable.
+Wages and rents are fixed by the ruleset in the first version, by occupation and by tenure and class of dwelling. Each occupation states its terms of hire: by the year with keep, as for servants and farm servants, or by the day, as for casual labour. How many days a worker is paid for follows from hiring and is not a parameter. Wages and rents that respond to supply are further feedback loops, and are added once the first is stable.
 
-Money and goods are integers in the units the ruleset declares, with one stated rounding rule for a price times a quantity. Money is money of account, as the period's own records kept it, and the simulation does not model coins. Goods are measured in SI units and held in thousandths of the unit, so that a daily ration loses nothing to rounding, or counted where they are discrete, such as tiles or livestock. Balances of money and stocks of goods are kept for each household, establishment and actor. Every movement is also added into totals by district, category, class of actor and period, and those totals are the reports: the gap between the garrison's pay and the toll receipts is the difference of two of them. Production, consumption, spoilage and the outside world are accounts like any other, so the conservation of money and of each good is an identity the test suite asserts every day of every test run.
+Money and goods are integers in the units the ruleset declares, with one stated rounding rule for a price times a quantity. Money is money of account, as the period's own records kept it, and the simulation does not model coins. Goods are measured in SI units and held in thousandths of the unit, so that a daily ration loses nothing to rounding, or counted where they are discrete, such as tiles or livestock. Balances of money and stocks of goods are kept for each household, establishment and actor. Every movement is also added into totals by district, category, kind of actor and period, and those totals are the reports: the gap between the garrison's pay and the toll receipts is the difference of two of them. Production, consumption, spoilage and the outside world are accounts like any other, so the conservation of money and of each good is an identity the test suite asserts every day of every test run.
 
 Individual movements are not stored. To trace one household or actor in detail, the run is replayed from the nearest snapshot with tracing switched on for it.
 
@@ -246,7 +265,7 @@ Dynamic findings come from metrics crossing the ruleset's thresholds during a ru
 
 In an assessment the place is fixed and the population responds. Nothing is built: actors keep up what they have, and their rule for a surplus applies to what they would otherwise have spent on building. People die, leave and arrive, so the findings include the gap between the people the city was drawn for and the people it sustained.
 
-The simulation is tested by experiment as well as against the record. The historical rulesets carry reference cities with expected ranges for density, mortality and grain consumed per head. Until generation exists, the reference cities are hand-made towns of a few thousand people, and checks at the scale of a city wait for it. Beside those, tests close a gateway, halve a harvest, withhold wages, foul a well, and remove an input, and check the direction, size and timing of what follows. Two further tests guard the circuit: the money held by each class of actor settles into a stable band over a long run, and under constant harvests the price of grain does not swing with the month and is lowest after the harvest.
+The simulation is tested by experiment as well as against the record. The historical rulesets carry reference cities with expected ranges for density, mortality and grain consumed per head. Until generation exists, the reference cities are hand-made towns of a few thousand people, and checks at the scale of a city wait for it. Beside those, tests close a gateway, halve a harvest, withhold wages, foul a well, and remove an input, and check the direction, size and timing of what follows. Two further tests guard the circuit: the money held by each kind of actor settles into a stable band over a long run, and under constant harvests the price of grain does not swing with the month and is lowest after the harvest.
 
 ## Server and protocol
 
@@ -294,7 +313,7 @@ A tileset is therefore rules, materials, a set of parts, figures with their anim
 
 People are drawn with instancing: one draw call per kind of figure, with the animation baked into a texture and read in the vertex stage by a custom shader.
 
-A web page cannot measure its own memory, so the client's budget is set in things it can count: the bytes of geometry and texture it has allocated, the chunks it holds at each level of detail, the triangles and draw calls in a frame, and the figures drawn. Each has a limit for each class of device, and the client disposes of what leaves view to stay inside them. The starting limits are 5,000 figures and 512 MB of geometry and texture on a desktop, and 500 figures and 128 MB on a phone. The client also measures its frame time and lowers shadow quality, drawing distance and the cap on figures to hold its frame rate.
+A web page cannot measure its own memory, so the client's budget is set in things it can count: the bytes of geometry and texture it has allocated, the chunks it holds at each level of detail, the triangles and draw calls in a frame, and the figures drawn. Each has a limit for each kind of device, and the client disposes of what leaves view to stay inside them. The starting limits are 5,000 figures and 512 MB of geometry and texture on a desktop, and 500 figures and 128 MB on a phone. The client also measures its frame time and lowers shadow quality, drawing distance and the cap on figures to hold its frame rate.
 
 Lighting is computed live, so time of day and season can change. The phone gets the same client with lower limits. If full play proves too much for it, watching and light editing are an acceptable result.
 
@@ -352,6 +371,6 @@ The server protects the machine even if the simulation misbehaves.
 
 Builder and Scenario mode are the same simulation with different rules about commands. In Builder mode construction is free and immediate and anything can be placed anywhere, subject to validation. The simulation itself runs as it always does, and the townspeople still have to eat. In Scenario mode a command is checked against money, materials and labour, and construction takes time. A scenario is a city document, a ruleset, a goal and a set of starting conditions.
 
-Filling in a city is a command to `tenure-gen`: subdivide these blocks into parcels, build on them, and give the buildings establishments and owners, using the ruleset's priors and a seed. Everything it makes is marked generated. It runs when asked, never on its own.
+Filling in a city is a command to `tenure-gen`: subdivide these blocks into parcels, build on them, and give the buildings establishments and owners, using the ruleset's priors and a seed. It picks each lot's building type from priors keyed on the lot's location: the rank of its street, its frontage, its distance to a market or the centre, and whether it lies inside or outside the walls. Everything it makes is marked generated. It runs when asked, never on its own.
 
 The queries (what is at a point, where a point lies along a street, the distance and walking time between two places), the labelled true-scale review sheet and the reader-facing map are commands in `tenure`, and they need neither the server nor the simulation. Validation of an edit is incremental, using a spatial index, so that checking one change to a city of 100,000 parcels does not recheck the city.
