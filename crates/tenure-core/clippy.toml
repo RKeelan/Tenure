@@ -1,0 +1,67 @@
+# Determinism lints. The same snapshot and commands must give the same result on every system, so
+# this crate uses neither hash tables seeded at random nor the platform's mathematical functions.
+# `sqrt` and `mul_add` stay allowed because IEEE 754 requires them to be correctly rounded.
+#
+# tenure-sim's clippy.toml repeats these entries. scripts/check-lint-fixture.sh checks that clippy
+# reports every entry in both files.
+
+disallowed-types = [
+    { path = "std::collections::HashMap", reason = "iteration order is random; use BTreeMap or a table" },
+    { path = "std::collections::HashSet", reason = "iteration order is random; use BTreeSet or a table" },
+    { path = "std::hash::RandomState", reason = "seeded at random; use the stable hashes in tenure_core::random" },
+]
+
+disallowed-methods = [
+    { path = "f32::sin", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::cos", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::tan", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::asin", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::acos", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::atan", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::atan2", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::sinh", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::cosh", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::tanh", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::asinh", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::acosh", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::atanh", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::exp", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::exp2", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::exp_m1", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::ln", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::log", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::log2", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::log10", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::ln_1p", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::powf", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::powi", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::cbrt", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::hypot", reason = "results differ between platforms; use integers or libm" },
+    { path = "f32::sin_cos", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::sin", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::cos", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::tan", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::asin", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::acos", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::atan", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::atan2", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::sinh", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::cosh", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::tanh", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::asinh", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::acosh", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::atanh", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::exp", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::exp2", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::exp_m1", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::ln", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::log", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::log2", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::log10", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::ln_1p", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::powf", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::powi", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::cbrt", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::hypot", reason = "results differ between platforms; use integers or libm" },
+    { path = "f64::sin_cos", reason = "results differ between platforms; use integers or libm" },
+]

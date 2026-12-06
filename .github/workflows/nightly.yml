@@ -1,0 +1,63 @@
+# Runs the full suite on main each night that main has changed since the last successful run, so
+# a failed night is retried every night until it passes. A failure opens an issue labelled
+# nightly-failure, or comments on the one already open.
+name: Nightly
+
+on:
+  schedule:
+    # 07:00 UTC is 02:00 Eastern Standard Time and 03:00 Eastern Daylight Time.
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changed:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          last="$(gh run list --workflow nightly.yml --branch main --status success --limit 1 \
+            --json headSha --jq '.[0].headSha // ""')"
+          if [[ "$last" == "$HEAD_SHA" ]]; then
+            echo "The last successful nightly run already tested $HEAD_SHA."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    needs: changed
+    if: needs.changed.outputs.changed == 'true'
+    uses: ./.github/workflows/full-suite.yml
+
+  report:
+    needs: test
+    if: always() && needs.test.result == 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          body="The nightly run failed on $HEAD_SHA: $RUN_URL"
+          issue="$(gh issue list --label nightly-failure --state open --limit 1 \
+            --json number --jq '.[0].number // ""')"
+          if [[ -n "$issue" ]]; then
+            gh issue comment "$issue" --body "$body"
+          else
+            gh issue create --label nightly-failure --title "Nightly run failed" --body "$body"
+          fi
