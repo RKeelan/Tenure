@@ -3,9 +3,14 @@
 //! - [`Money`] is a whole number of the base unit of money the ruleset declares, a fraction of
 //!   its money of account such as a hundredth of a denier or of an as. Every balance, wage, rent,
 //!   levy and total is a `Money`.
-//! - [`Quantity`] is a whole number of a good's unit, as the ruleset declares it for that good.
-//! - [`Price`] is money per unit of a good, with 32 fractional bits, so it can be far finer than
-//!   the base unit. There is one price for each good in the city.
+//! - [`Quantity`] is an amount of a good. A good measured in an SI unit, such as the kilogram,
+//!   litre or cubic metre, is counted in thousandths of that unit, so a daily ration of 0.65 kg
+//!   is 650 and nothing is lost to rounding. A good that is counted, such as livestock or shoes,
+//!   is a whole number of items.
+//! - [`Price`] is money per unit of [`Quantity`], a thousandth of a unit or one item, with 32
+//!   fractional bits, so it can be far finer than the base unit of money. There is one price for
+//!   each good in the city. A ruleset states prices per SI unit or per item, and they are
+//!   divided by a thousand on load where the good is measured.
 //!
 //! All three are signed, so a difference between two balances, totals or prices is a value of
 //! the same type.
@@ -49,8 +54,9 @@
 //! The limits are far from anything a city reaches. A 64-bit amount holds up to about 9.2 × 10¹⁸
 //! units. At the design ceiling of 250,000 people, an income of 100,000 sestertii a year for
 //! every person (40 million units, in hundredths of an as) accumulated for a thousand years is
-//! 10¹⁶, more than 900 times below the limit. A price holds up to 2³¹ − 1, about 2.1 billion,
-//! base units per unit of a good: about 89,000 livres parisis, or 5.4 million sestertii.
+//! 10¹⁶, more than 900 times below the limit. A quantity in thousandths holds up to about 9.2 ×
+//! 10¹² tonnes. A price holds up to 2³¹ − 1, about 2.1 billion, base units of money per unit of
+//! quantity: about 89 million livres parisis a kilogram, or 89,000 livres an item.
 //!
 //! # Why the price is binary
 //!
@@ -61,10 +67,11 @@
 //! read from a ruleset as a decimal is rounded once, on load, to within 2⁻³³ of a base unit,
 //! which changes the cost of fewer than 2³² units by less than half a base unit.
 //!
-//! Prices can be below one base unit, as they are when a ruleset counts a cheap good in a small
-//! unit, such as grain by the gram. The step stays below a millionth of the price for any
-//! price of at least 2⁻¹² of a base unit, so a ruleset should choose units of goods that keep
-//! their prices above that.
+//! Most prices are below one base unit of money, because they are per thousandth of a unit:
+//! wheat at a denier parisis a kilogram is 0.1 base units a gram. The step stays below a
+//! millionth of the price for any price of at least 2⁻¹² base units per unit of quantity, about
+//! a quarter of a base unit per kilogram or litre, which is far below the price of the cheapest
+//! good a ruleset trades.
 
 use std::iter::Sum;
 use std::ops::{Add, AddAssign, Mul, Neg, Sub, SubAssign};
@@ -73,7 +80,7 @@ use std::ops::{Add, AddAssign, Mul, Neg, Sub, SubAssign};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Money(pub i64);
 
-/// An amount of a good, as a whole number of the unit the ruleset declares for that good.
+/// An amount of a good: thousandths of its SI unit, or whole items for a good that is counted.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Quantity(pub i64);
 
