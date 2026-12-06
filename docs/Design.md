@@ -123,8 +123,10 @@ A ruleset contains:
 * the numbers: yields and how they vary from year to year, wages, rents, household sizes, fertility and mortality, disease parameters, carrying capacities and the costs of carriage by road, river and sea;
 * priors for plausibility and for generation, such as street widths by class and plot proportions;
 * thresholds that turn a metric into a finding;
-* a calendar;
+* a calendar: its seasons, feasts and due dates, and for an invented world its own year, months and weeks;
 * a tileset.
+
+A historical ruleset describes the economy and institutions of a period across a broad region, such as High Medieval Latin Europe, rather than those of one city. Its goods, levies, tenures and military obligations are stylised systems that apply roughly anywhere in that region. Its numbers are calibrated on a reference region whose sources are good, and that region's institutions serve as examples. A historical ruleset gives its dates in the modern calendar, and every ruleset gives quantities in SI units; a period's own calendar and measures are used only to read its sources.
 
 Rulesets are JSON, like city documents, so one set of tools serves both. Any number in a ruleset may carry a note and a source, and reports can cite them.
 
@@ -199,7 +201,7 @@ A harvest arrives once a year and has to last. Stockholders, such as merchants, 
 
 Wages and rents are fixed by the ruleset in the first version, by occupation and by tenure and class of dwelling. Wages and rents that respond to supply are further feedback loops, and are added once the first is stable.
 
-Money and goods are integers in the units the ruleset declares, with one stated rounding rule for a price times a quantity. Money is money of account, as the period's own records kept it, and the simulation does not model coins. Goods are measured in SI units, or counted where they are discrete, such as tiles or livestock; a period's own measures are used only to read its sources, and a ruleset converts their figures. Balances of money and stocks of goods are kept for each household, establishment and actor. Every movement is also added into totals by district, category, class of actor and period, and those totals are the reports: the gap between the garrison's pay and the toll receipts is the difference of two of them. Production, consumption, spoilage and the outside world are accounts like any other, so the conservation of money and of each good is an identity the test suite asserts every day of every test run.
+Money and goods are integers in the units the ruleset declares, with one stated rounding rule for a price times a quantity. Money is money of account, as the period's own records kept it, and the simulation does not model coins. Goods are measured in SI units, or counted where they are discrete, such as tiles or livestock. Balances of money and stocks of goods are kept for each household, establishment and actor. Every movement is also added into totals by district, category, class of actor and period, and those totals are the reports: the gap between the garrison's pay and the toll receipts is the difference of two of them. Production, consumption, spoilage and the outside world are accounts like any other, so the conservation of money and of each good is an identity the test suite asserts every day of every test run.
 
 Individual movements are not stored. To trace one household or actor in detail, the run is replayed from the nearest snapshot with tracing switched on for it.
 
