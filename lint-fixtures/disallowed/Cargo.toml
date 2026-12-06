@@ -1,0 +1,10 @@
+[package]
+name = "tenure-lint-fixture"
+description = "One use of every path that tenure-core's and tenure-sim's clippy.toml files disallow"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# The fixture breaks the lints on purpose, so it is a workspace of its own rather than a member of
+# Tenure's.
+[workspace]

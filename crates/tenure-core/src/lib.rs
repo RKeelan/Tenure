@@ -1,6 +1,11 @@
 //! The data model: the city document, the ruleset, geometry, identifiers, queries and static
 //! validation. It holds no simulation.
 
+pub mod fixed;
+pub mod geom;
+pub mod random;
+pub mod table;
+
 /// The version of Tenure, shared by every crate in the workspace.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 

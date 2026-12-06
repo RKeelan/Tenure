@@ -1,0 +1,17 @@
+# Runs the nightly suite on a pull request labelled full-ci, when the label is added and on every
+# push while it stays.
+name: Full CI
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'full-ci') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'full-ci')
+    uses: ./.github/workflows/full-suite.yml

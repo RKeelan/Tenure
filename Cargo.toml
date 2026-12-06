@@ -9,3 +9,16 @@ edition = "2024"
 license-file = "LICENSE"
 repository = "https://github.com/RKeelan/Tenure"
 publish = false
+
+# Optimise the workspace a little and its dependencies more, so that debug builds of the
+# simulation run at a usable speed.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.release]
+debug = false

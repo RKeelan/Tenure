@@ -13,3 +13,7 @@ node_modules/
 .idea/
 .claude/settings.local.json
 .claude/worktrees/
+
+# Build output and lock files of the lint fixtures, which have no dependencies
+/lint-fixtures/*/target
+/lint-fixtures/*/Cargo.lock
