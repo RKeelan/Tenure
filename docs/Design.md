@@ -21,6 +21,8 @@ The reference machine is a Core i5-13500 with 32 GB of memory. On that machine, 
 * Play and fast-forward use one core for the simulation.
 * The browser client holds 60 frames a second on the desktop and 30 on a recent phone.
 
+A city may be larger than the ceiling, up to a supported maximum of 1,000,000 people, about the size of Imperial Rome. At the maximum, the counts of people, households, buildings, dwellings, parcels, establishments, facilities, streets and rural units are four times those above, while the number of goods and the size of the city plane stay the same. At the maximum, each budget may grow in proportion to the city, to four times its value at the ceiling and no more: a year in 48 seconds, 108 ms for each day's step, and 2 GB for the city's state. So no part of the system may cost more than in proportion to the size of the city. The client's budgets are set by the device, not the city, and do not change.
+
 The section on staying inside the budgets divides these among the parts of the system and says how they are measured and enforced.
 
 ## The shape of the system
@@ -324,9 +326,9 @@ The 512 MB of state is divided the same way: 160 MB for the place and its geomet
 
 ### Measuring
 
-The budgets are measured as soon as the simulation's kernel exists, before its content does. A throwaway generator produces a synthetic city with the ceiling's counts. Every system in the day's list is present from the start. The parts most likely to dominate are written for real at once, against adversarial inputs: resolving competing claims, allotting carriage among shipments, creating and cancelling shipments, and rationing at markets. The rest are stand-ins that read and write the tables the real system will, in the same passes, with placeholder arithmetic. Each stand-in is then replaced under a budget that already exists.
+The budgets are measured as soon as the simulation's kernel exists, before its content does. A throwaway generator produces synthetic cities with the ceiling's counts and with the supported maximum's. Every system in the day's list is present from the start. The parts most likely to dominate are written for real at once, against adversarial inputs: resolving competing claims, allotting carriage among shipments, creating and cancelling shipments, and rationing at markets. The rest are stand-ins that read and write the tables the real system will, in the same passes, with placeholder arithmetic. Each stand-in is then replaced under a budget that already exists.
 
-The benchmark command steps the synthetic city through several years, including a famine, an epidemic, a fire and a burst of edits to the street graph. It measures, for each system:
+The benchmark command steps each synthetic city through several years, including a famine, an epidemic, a fire and a burst of edits to the street graph. It measures, for each system:
 
 * its time per day, average and worst, with the process pinned to one performance core, taking the least of several repetitions, which is steady even on a machine in use;
 * the rows it touched per day, which is the same on any machine;
