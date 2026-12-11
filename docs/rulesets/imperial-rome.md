@@ -705,7 +705,7 @@ These priors are by kind of city, with Pompeii as the example of a town and Rome
 
 ## What the mechanisms must express
 
-Candidate mechanisms implied by this sketch, for M1.3 to reconcile with the France sketch, each with its parameters and a guess at whether it is general or specific to the Roman ruleset.
+Candidate mechanisms implied by this sketch, for the mechanism set to reconcile with the other sketches, each with its parameters and a guess at whether other rulesets need it.
 
 - Money of account: named units of account with their ratios, the unit accounts are kept in, and the base unit every sum is counted in. Parameters: units, ratios, unit of account, base unit. General.
 - Festival days: dates in the modern calendar on which work stops or is reduced, or that bring public spending, set by each city. Parameters: dates, share of labour withdrawn, spending. General. There is no parameter for days worked a year: that is a result of hiring.
