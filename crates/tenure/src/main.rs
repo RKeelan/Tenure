@@ -6,6 +6,7 @@
 //! standard error instead (see [`error::Error`]) and exits with status 1. Errors in the command line
 //! itself are reported by clap, as text, with status 2.
 
+mod city;
 mod commands;
 mod error;
 mod output;
