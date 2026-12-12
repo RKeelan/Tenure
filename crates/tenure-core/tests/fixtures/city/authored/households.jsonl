@@ -1,0 +1,6 @@
+{"id":"abbey-community","status":"canon","kind":"religious-house","keeper":"eastfield-abbey","size":24}
+{"id":"castle-garrison","status":"canon","kind":"garrison","keeper":"crown","size":400}
+{"id":"mercer-household","status":"canon","class":"merchant","size":6}
+{"id":"northby-hall","status":"placeholder","family_of":"lord-of-northby","class":"gentry"}
+{"id":"pilgrims","status":"placeholder","kind":"gathering","size":50}
+{"id":"widow-household","status":"placeholder","class":"destitute","size":1}

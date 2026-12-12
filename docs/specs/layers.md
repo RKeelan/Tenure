@@ -151,7 +151,7 @@ The city blocks are read before the other layers, so that the generated features
 
 - A city block's generated file for a city block the document does not have is an error naming the file.
 - A generated feature, of any layer, whose identifier's scope is a city block and whose generation is later than that city block's counter is an error, since a later generation of the city block could make its identifier again. A generated feature of a layer on the plane may have a scope that is not a city block.
-- A generated parcel whose `city_block` is not its identifier's scope is an error: a city block's generation makes parcels only inside it.
+- A generated parcel whose `city_block` is not its identifier's scope is an error: a city block's generation makes parcels only inside it. So is a generated structure on a parcel that lies in a city block other than its scope.
 
 Loading checks nothing else of the geometry or the graph. These are static validation, which reports findings rather than refusing the document:
 
@@ -165,7 +165,7 @@ Loading checks nothing else of the geometry or the graph. These are static valid
 
 Saving writes each row back as a feature, with each reference as the identifier of the feature it resolves to. A document in the canonical form saves back to the same bytes.
 
-Saving checks what loading checks of generated features, so that a document it writes loads again: a generated feature whose scope is a city block that has not reached its generation, a generated feature of a layer inside city blocks whose scope is not a city block, and a generated parcel in a city block other than its scope are errors naming the feature. So is a reference to a feature no longer in the place, naming the feature that makes it.
+Saving checks what loading checks of generated features, so that a document it writes loads again: a generated feature whose scope is a city block that has not reached its generation, a generated feature of a layer inside city blocks whose scope is not a city block, and a generated parcel or structure in a city block other than its scope are errors naming the feature. So is a reference to a feature no longer in the place, naming the feature that makes it.
 
 ## Reordering
 

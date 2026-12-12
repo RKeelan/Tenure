@@ -1,12 +1,14 @@
-//! The gazetteer of named places. Each entry gives a name to one or more features of the layers
-//! beneath it, such as a street made of several segments, a ward or a village, so that the names
-//! of a city live in one layer rather than in a field of every other. A feature has at most one
-//! name, which [`NameIndex`] looks up by the feature's identifier.
+//! The gazetteer of named places and people. Each entry gives a name to one or more features of
+//! the layers beneath it, such as a street made of several segments, a ward, a village or a
+//! person, so that the names of a city live in one layer rather than in a field of every other. A
+//! feature has at most one name, which [`NameIndex`] looks up by the feature's identifier.
 
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use super::actors::{self, ActorRemaps, Actors};
+use super::dwellings::{self, Dwellings};
 use super::region::{self, Region, RegionRemaps};
 use super::{
     Generations, PhysicalLayers, PhysicalRemaps, cadastre, columns, districts, fortifications,
@@ -16,7 +18,7 @@ use crate::document::{
     DocumentWriter, FeatureTable, Id, Layer, LayerSpec, LoadError, ParsedDocument, Placement,
     SaveError, build_table,
 };
-use crate::table::{Handle, StaleReference};
+use crate::table::{Handle, Remap, StaleReference};
 
 /// The gazetteer's layer, and the kind of its rows.
 pub struct Name;
@@ -46,6 +48,10 @@ pub struct Beneath<'a> {
     pub physical: &'a PhysicalLayers,
     /// The region.
     pub region: &'a Region,
+    /// The dwellings.
+    pub dwellings: &'a Dwellings,
+    /// The actors and authored households.
+    pub actors: &'a Actors,
 }
 
 /// Defines [`Named`], with a variant for each layer beneath the gazetteer, and the functions that
@@ -129,12 +135,18 @@ named! {
     RouteLeg(region::RouteLeg), "route-legs", region.route_legs, region.route_legs;
     Route(region::Route), "routes", region.routes, region.routes;
     Channel(region::Channel), "channels", region.channels, region.channels;
+    Dwelling(dwellings::Dwelling), "dwellings", dwellings, dwellings;
+    Actor(actors::Actor), "actors", actors.actors, actors.actors;
+    Household(actors::Household), "households", actors.households, actors.households;
+    Person(actors::Person), "persons", actors.persons, actors.persons;
 }
 
 /// The reorders of the layers beneath the gazetteer.
 pub(crate) struct Remaps<'a> {
     pub physical: &'a PhysicalRemaps,
     pub region: &'a RegionRemaps,
+    pub dwellings: &'a Remap<dwellings::Dwelling>,
+    pub actors: &'a ActorRemaps,
 }
 
 columns! {
