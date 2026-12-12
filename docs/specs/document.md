@@ -65,7 +65,7 @@ A feature is stored in exactly one of these files, which its status, its layer a
 
 A layer with no file has no features of that kind. A file with no features is not written; saving the document gives the full set of layer files, and any layer file of the directory not in the set is removed. So regenerating a city block rewrites its one file, and clearing it removes the file.
 
-Only files whose names end in `.jsonl` in these three directories are read. Other files there, other directories and the rest of the city directory are left alone, so temporary files written beside layer files while saving must not end in `.jsonl`. A `.jsonl` file whose name is not a layer of the document, or, in `generated/blocks`, not an identifier, is an error, as is a file for a layer inside city blocks in `generated` itself.
+Only files whose names end in `.jsonl` in these three directories are read. Other files there, other directories and the rest of the city directory are left alone, so temporary files written beside layer files while saving must not end in `.jsonl`. [The city directory](directory.md) specifies how saving writes the files. A `.jsonl` file whose name is not a layer of the document, or, in `generated/blocks`, not an identifier, is an error, as is a file for a layer inside city blocks in `generated` itself.
 
 Paths in errors and in the code are relative to the city directory, with `/` between their parts.
 
