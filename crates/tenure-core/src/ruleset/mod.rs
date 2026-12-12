@@ -4,6 +4,9 @@
 //! - [`manifest`] holds `ruleset.json`, which names the ruleset and gives its format number.
 //! - [`number`] holds [`number::Number`], the form of every number a ruleset gives.
 //! - [`calendar`] holds the calendar (M1).
+//! - [`working_time`] holds working time (M2).
+//! - [`switch`] holds switches (M3), and the forms by which any parameter or instance depends on
+//!   one.
 //! - [`mechanisms`] holds the sections of the mechanisms, one file each, and the frame for the
 //!   instances a ruleset declares.
 //!
@@ -14,6 +17,8 @@ pub mod calendar;
 pub mod manifest;
 pub mod mechanisms;
 pub mod number;
+pub mod switch;
+pub mod working_time;
 
 use std::collections::BTreeMap;
 use std::fmt;

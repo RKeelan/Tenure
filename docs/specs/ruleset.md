@@ -87,6 +87,54 @@ The integer is in the unit its field states, which follows the conventions of [m
 
 A quantity that the sources give with a fraction is therefore stated in the finer unit, as 0.65 kg is 650. Each field's schema gives its bounds, and a number outside them is an error. A number that is part of a date or the length of a month is still a number, and may carry a note and a source like any other. The format number in the manifest is not: it is a plain integer.
 
+## Values that depend on a switch
+
+A switch ([M3](mechanisms.md#m3-switch), [below](#switches)) is a named choice whose value can change during a run. A parameter may take a value for each of a switch's values, and an instance may be present only while a switch has certain values. Each section says which of its fields take a switched value and which of its instances may have a condition. The code is in `crates/tenure-core/src/ruleset/switch.rs`.
+
+### Switched values
+
+A field that takes a switched value is written either in its ordinary form or as an object with:
+
+- `switch`: the switch it depends on;
+- `values`: an object with a key for each value of the switch that has a value of its own, holding the field's value under it;
+- `default`: optional. The field's value under every value of the switch not in `values`.
+
+```json
+"allowance": 60
+"allowance": { "switch": "dearth", "values": { "declared": 0 }, "default": 30 }
+"allowance": { "switch": "dearth", "values": { "normal": 30, "declared": { "value": 0, "note": "every hour of light is worked" } } }
+```
+
+The form applies to a field of any type, not only to numbers: a flag, a list of identifiers or an object may be switched in the same way. The two forms are told apart by the key `switch`, wherever it comes in the object, so a type whose own object has a key `switch` cannot be switched. A value under a switch, and the default, are in the field's ordinary form, so a switched value does not nest. Where a parameter depends on two switches, the instance is declared once for each value of one switch, each with a condition on it and the parameter switched on the other.
+
+Loading checks a switched value in this order, naming the field:
+
+- the switch is declared;
+- `values` is not empty, and each of its keys is a value of the switch;
+- each value of the switch is in `values` or there is a default, and there is a default only if some value of the switch is not in `values`;
+- each value, in the order of the switch's values, and then the default, meets the field's own rules, such as its bounds.
+
+So an error under a value names it as a key, as `working_time.seasons[0].allowance.values.declared`.
+
+### Conditions
+
+An instance that may be conditioned on a switch has an optional `when`:
+
+- `switch`: the switch;
+- `values`: the values under which the instance is present, at least one, each given once, and not every value of the switch, since a condition that always holds is no condition.
+
+```json
+"when": { "switch": "charter", "values": ["granted"] }
+```
+
+Without `when`, the instance is always present. An instance switched off creates no new obligations, and those already created stand ([M3](mechanisms.md#m3-switch)).
+
+### What cannot vary
+
+The declarations that fix the accounts cannot depend on a switch: the money of account and its units, the money good and its par, the units of goods, and the labour groups. Their fields keep their plain types and those instances have no `when`, so a ruleset that puts one under a switch does not match the schema and is refused when it is read. A plain number given in the switched form is refused with an error that says the number cannot depend on a switch.
+
+Nor can the switches themselves: a switch's values, default, scope and setters are plain, so that every switched value and condition is checked against a fixed set of values. A trigger may have a condition, which is how a trigger's numbers differ from one value of a switch to another. The calendar takes no switched values, since the dates of the year ahead are resolved once; a date that differs under a switch is written as a mark for each value, each with a condition. Daylight is the sun's and does not vary.
+
 ## The JSON Schema
 
 The game publishes a JSON Schema (draft 2020-12) of the format, so that agents can write rulesets against it. It describes the directory as one object with a property for each file, named for the file and holding the file's content; each file's schema is a definition within it. It is generated from the types that read the ruleset, so it cannot drift from them, and:
@@ -117,13 +165,17 @@ time.json: calendar.marks[michaelmas].date.month: 13 is not a month of the moder
 
 ### References between sections
 
-Each section's checks resolve the references within it. References from one section to another, such as a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. That pass also refuses loops of references across sections, such as a mark whose date is a crop's harvest when the crop's harvest is dated by that mark. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
+Each section's checks resolve the references within it. The switches are declared in `time.json`, which is checked first, and each later section's checks resolve its references to them. Other references from one section to another, such as a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. That pass also refuses loops of references across sections, such as a mark whose date is a crop's harvest when the crop's harvest is dated by that mark. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
 
 ## Time and changing rules
 
 `time.json` holds the section of time and changing rules:
 
 - `calendar`: the calendar ([M1](mechanisms.md#m1-calendar)).
+- `working_time`: working time ([M2](mechanisms.md#m2-working-time)).
+- `switches`: optional. The switches ([M3](mechanisms.md#m3-switch)).
+
+Loading checks the calendar, then the switches, then the marks' conditions, which name switches, then working time, which names marks of the calendar and switches.
 
 ### The calendar
 
@@ -273,6 +325,7 @@ A mark is a named date expression that several mechanisms share, such as a feast
 - `date`: a date expression;
 - `tags`: optional. Identifiers that reports group marks by, such as `feast` or `term-day`;
 - `settlement_kinds`: optional. The kinds of settlement it applies to ([M52](mechanisms.md#m52-standing)). Absent or empty, it applies to all.
+- `when`: optional. A [condition](#conditions), such as `{"switch": "reform", "values": ["old"]}` for a feast that a reform abolishes. While it does not hold, no rule falls on the mark's days; a date expression that names the mark still finds its days through it.
 
 A mark is a slot if its date is a `slot`.
 
@@ -284,7 +337,7 @@ Loading checks the calendar in this order, and reports the first failure, naming
 - Each cycle: its length is at least 1; it has a name for each day and no name twice; its epoch is a date that exists, in a reckoning the calendar has.
 - The lunisolar reckoning: the base year is the Earth's; there is a table or a rule; each year of the table begins on a modern or Julian date that exists and on the day after the year before ends, has 12 or 13 months of 29 or 30 days, and has an intercalary month if and only if it has 13, at a position from 2 to 13.
 - Marks do not refer to one another in a loop.
-- Each mark: no tag or kind of settlement is given twice, and its expression passes the checks below.
+- Each mark: no tag or kind of settlement is given twice, and its expression passes the checks below. Its condition is checked after the switches, as [above](#values-that-depend-on-a-switch).
 
 A date expression is checked against the calendar that holds it:
 
@@ -297,3 +350,157 @@ A date expression is checked against the calendar that holds it:
 - `from-start` is held only by an obligation, and `slot` only as a mark's whole expression.
 
 The crop a harvest anchor names, and the kinds of settlement a mark names, are references to other sections, resolved by the pass described under [References between sections](#references-between-sections).
+
+### Working time
+
+Working time bounds the minutes a person can work on a day: daylight less a seasonal allowance, and stoppages on marked days, when a share of the labour of those a stoppage binds is withdrawn or the day is cut short. Working out each day's minutes is the simulation's work. Times are in minutes, the finer unit, so that an allowance of an hour and a half is 90.
+
+```json
+{
+  "working_time": {
+    "daylight": { "kind": "latitude" },
+    "allowance": 60,
+    "seasons": [
+      { "mark": "winter", "allowance": { "switch": "dearth", "values": { "declared": 0 }, "default": 30 } }
+    ],
+    "after_dark": ["bakery"],
+    "stoppages": [
+      { "id": "sunday-rest", "mark": "sunday", "share": 1000, "markets_close": true },
+      {
+        "id": "michaelmas-fair",
+        "when": { "switch": "charter", "values": ["granted"] },
+        "mark": "michaelmas",
+        "occupations": ["labourer"],
+        "area": "town",
+        "share": 500
+      }
+    ]
+  }
+}
+```
+
+- `daylight`: how long the day is light, an object whose `kind` is one of:
+    - `latitude`: daylight at the city's latitude, which is a fact of the city, through the base year; in a world year it follows the fraction of the year elapsed between its equinoxes and solstices.
+    - `table`: `months`, the minutes of daylight in each month of the base year, in order, with one more entry for the extra days of a year that has them; each at most 1440.
+- `allowance`: optional, 0 if absent. The minutes of daylight not worked on a day that falls in no season, at most 1440. A switched value.
+- `seasons`: optional. Allowances by season, in order of preference: a day takes the allowance of the first season whose mark it falls in. Each has:
+    - `mark`: the mark whose days are the season, given once in the list;
+    - `allowance`: the minutes of daylight not worked, at most 1440. A switched value.
+- `after_dark`: optional. The kinds of establishment that may work or trade after dark ([M30](mechanisms.md#m30-occupation-and-posts)), each given once; absent, none may. A switched value. What a body forbids its members is a parameter of the body ([M35](mechanisms.md#m35-corporate-actor)).
+- `stoppages`: optional. The stoppages, each a rule on a mark. A stoppage may have a [condition](#conditions).
+
+A day's working minutes are its daylight less its allowance, and never fewer than 0. The days anyone works in a year are a result of hiring, not a parameter.
+
+#### Stoppages
+
+A stoppage has:
+
+- `id`;
+- `when`: optional. A [condition](#conditions).
+- `mark`: the mark on whose days it falls.
+- `establishment_kinds` and `occupations`: optional. Whom it binds: whoever works in an establishment of one of the kinds or at one of the occupations ([M30](mechanisms.md#m30-occupation-and-posts)), each given once. With neither, it binds everyone.
+- `area`: optional. `town`, the settlement on the city plane, or `country`, the rural units. Absent, it binds both.
+- `share`: optional, 0 if absent. The share of their labour withdrawn, in thousandths, at most 1000. A switched value.
+- `cut`: optional, 0 if absent. The minutes cut from the end of the day, at most 1440. A switched value.
+- `markets_close`: optional, false if absent. Whether markets close. A switched value.
+- `owed_labour`: optional, false if absent. Whether owed labour ([M33](mechanisms.md#m33-labour-obligation)) may be called. A switched value.
+
+The withdrawn minutes are not delivered and their day wages are not paid; hire by the term is paid as usual ([M2](mechanisms.md#m2-working-time)).
+
+#### Checks
+
+Loading checks working time in this order, and reports the first failure, naming the field:
+
+- A daylight table has one entry for each month of the base year and one for its extra days, if it has them, and each is at most 1440.
+- The allowance is at most 1440 under every value.
+- Each season: its mark is not a season earlier in the list and is a mark of the calendar, and its allowance is at most 1440 under every value.
+- No kind that works after dark is given twice under any value.
+- Each stoppage: its condition, its mark is a mark of the calendar, no kind of establishment or occupation is given twice, its share is at most 1000 and its cut at most 1440 under every value, and its flags are switched values that check.
+
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch). The kinds of establishment and the occupations are references to the section of work, resolved by the pass described under [References between sections](#references-between-sections).
+
+### Switches
+
+A switch is a named choice with two or more values, declared by the ruleset and set from outside it: by the scenario, by a command, or by a trigger, a rule by which each actor of a kind sets the switch while a condition holds. Changing a switch is not changing the ruleset: the values are declared in the ruleset, the value in force is run state, and each change is journalled as a command and takes effect at a day boundary. The ruleset gives the switches and their triggers; evaluating a trigger's condition, its delay and its end, and setting the switch, are the simulation's work, specified with the simulation.
+
+```json
+{
+  "switches": [
+    {
+      "id": "dearth",
+      "values": ["normal", "declared"],
+      "default": "normal",
+      "scope": "jurisdiction",
+      "set_by": ["command", "player-command"],
+      "triggers": [
+        {
+          "id": "dear-bread",
+          "actor_kind": "commune",
+          "condition": { "kind": "price", "good": "wheat", "multiple": { "above": 2000 }, "days": 14 },
+          "ends": { "kind": "next-harvest" },
+          "delay": 3,
+          "value": "declared",
+          "scenario": "raises-finding"
+        }
+      ]
+    }
+  ]
+}
+```
+
+A switch has:
+
+- `id`, by which switched values and conditions name it;
+- `values`: its values, at least two, each an identifier given once;
+- `default`: the value in force until something sets another, one of `values`;
+- `scope`: optional, `run` if absent. Whether one value is held for the run (`run`), one for each place (`place`), or one for each actor's jurisdiction (`jurisdiction`).
+  Only a switch held by jurisdiction has triggers: a trigger is an actor setting the value of its own jurisdiction, and has no meaning for a value held by the run or by each place.
+- `set_by`: optional. Who besides its triggers may set it, each given once:
+    - `scenario-start`: the scenario, at the start of the run, as a regional variant;
+    - `scenario-schedule`: the scenario, by a schedule of dates;
+    - `command`: a command in Builder mode;
+    - `player-command`: a player's command in Scenario mode.
+- `triggers`: optional. Its triggers. A switch with triggers may be set by them; a switch with neither triggers nor `set_by` is refused, since nothing could set it.
+
+#### Triggers
+
+A trigger is a rule on a kind of actor, which each actor of the kind applies in its jurisdiction:
+
+- `id`, unique among the switch's triggers;
+- `actor_kind`: the kind of actor ([M35](mechanisms.md#m35-corporate-actor));
+- `when`: optional. A [condition](#conditions) on a switch, under which the trigger is in force. A trigger whose numbers differ from one value of a switch to another is written as one trigger for each, each with a condition.
+- `condition`: the condition on which the actor acts.
+- `ends`: what ends it.
+- `delay`: optional, 0 if absent. The days from the condition's holding to the switch's being set.
+- `value`: the value it sets, one of the switch's values.
+- `scenario`: optional, `acts` if absent. In Scenario mode, `acts` sets the switch as in Builder mode, and `raises-finding` raises a finding for the player, who may take the measure in the trigger's place. A trigger raises a finding only on a switch that `set_by` lets a player set with `player-command`.
+
+A threshold is an object with one key, `above` or `below`, holding a number: `{"above": 2000}`. A condition is measured in the actor's jurisdiction and is an object whose `kind` is one of:
+
+- `price`: a good's price: `good`; exactly one of `multiple`, a threshold on the price in thousandths of the good's reference price ([M18](mechanisms.md#m18-price-rule)), at least 1, and `amount`, a threshold on the price of one unit in money; and `days`, optional, 1 if absent, the days in a row it must hold, at least 1.
+- `supply`: the days a good in the actor's stores would last at the jurisdiction's use: `good` and `days`, a threshold.
+- `harvest`: the assessed harvest of a crop on the jurisdiction's units ([M15](mechanisms.md#m15-harvest-variation)): `crop` and `factor`, a threshold on the harvest factor in thousandths.
+- `households`: the count of households in the jurisdiction: `count`, a threshold.
+- `revenue`: the actor's revenue in the last completed month: `amount`, a threshold in money.
+- `arrears`: the arrears owed to the actor by those in its jurisdiction: `amount`, a threshold in money.
+- `work`: the condition of the worst of the actor's works of a kind ([M55](mechanisms.md#m55-work)): `work_kind` and `condition`, a threshold in thousandths of sound, at most 1000.
+- `hazard`: the share a hazard destroyed in its last occurrence ([M58](mechanisms.md#m58-hazard)): `hazard`; `of`, `buildings` or `land`; and `share`, a threshold in thousandths, at most 1000.
+- `outbreak`: an outbreak of a disease ([M61](mechanisms.md#m61-disease)): `disease`, and `at`, `here` for the jurisdiction or `behind-gateway` for behind one of its gateways ([M23](mechanisms.md#m23-gateway-and-outside-market)).
+- `recourse`: the count of households in the jurisdiction at a step of recourse ([M50](mechanisms.md#m50-recourse)): `step` and `households`, a threshold.
+
+What ends a trigger is an object whose `kind` is one of:
+
+- `next-harvest`: the jurisdiction's next harvest;
+- `margin`: the condition's measure back on the other side of its threshold by `margin`, in thousandths of the threshold, at most 1000. Every condition but `outbreak` has a threshold; an outbreak has none, so it cannot end by a margin;
+- `term`: `days` from the switch's being set, at least 1.
+
+#### Checks
+
+Loading checks each switch in the order the ruleset gives them, and reports the first failure, naming the field:
+
+- It has at least two values, none given twice, and its default is one of them.
+- No setter is given twice, and it has a setter or a trigger.
+- A switch with triggers is held by jurisdiction.
+- Each trigger: its condition, if it has one; its condition's bounds: a price has exactly one of `multiple` and `amount`, a multiple and a run of days are at least 1, and a work's condition and a hazard's share are at most 1000; its end: a margin ends only a condition with a threshold and is at most 1000, and a term is at least 1 day; its value is one of the switch's values; and it raises a finding only if the switch is set by `player-command`.
+
+The kinds of actor, goods, crops, kinds of work, hazards, diseases and steps of recourse that triggers name are references to other sections, resolved by the pass described under [References between sections](#references-between-sections).

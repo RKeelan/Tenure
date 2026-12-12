@@ -74,6 +74,21 @@
         }
       ]
     },
+    "Area": {
+      "description": "Where a stoppage binds.",
+      "oneOf": [
+        {
+          "const": "town",
+          "description": "The settlement on the city plane.",
+          "type": "string"
+        },
+        {
+          "const": "country",
+          "description": "The rural units.",
+          "type": "string"
+        }
+      ]
+    },
     "BaseYear": {
       "description": "The base solar year, in which every day has a place.",
       "oneOf": [
@@ -640,6 +655,47 @@
       ],
       "type": "object"
     },
+    "Daylight": {
+      "description": "How long the day is light.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Daylight at the city's latitude, a fact of the city, through the base year.",
+          "properties": {
+            "kind": {
+              "const": "latitude",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The minutes of daylight in each month of the base year.",
+          "properties": {
+            "kind": {
+              "const": "table",
+              "type": "string"
+            },
+            "months": {
+              "description": "The minutes of daylight, one entry for each month of the base year in order, and one more for the extra days of a year that has them; each at most 1440.",
+              "items": {
+                "$ref": "#/$defs/Count"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "months"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Direction": {
       "description": "Which day of a cycle an anchored day moves to.",
       "oneOf": [
@@ -678,6 +734,21 @@
         "days"
       ],
       "type": "object"
+    },
+    "HazardShare": {
+      "description": "What a hazard's share is of.",
+      "oneOf": [
+        {
+          "const": "buildings",
+          "description": "The buildings.",
+          "type": "string"
+        },
+        {
+          "const": "land",
+          "description": "The land.",
+          "type": "string"
+        }
+      ]
     },
     "Id": {
       "description": "A kebab-case identifier: one or more segments of lowercase ASCII letters and digits joined by single hyphens, at most 128 bytes, and not a name Windows reserves for a device (aux, con, nul, prn, or com or lpt followed by one digit).",
@@ -901,6 +972,17 @@
             "$ref": "#/$defs/Id"
           },
           "type": "array"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which the mark holds, such as a feast that a reform abolishes; absent, it always does. The calendar is checked before the switches, so the condition is checked with them, by [`Calendar::check_conditions`]."
         }
       },
       "required": [
@@ -908,6 +990,36 @@
         "date"
       ],
       "type": "object"
+    },
+    "Money": {
+      "anyOf": [
+        {
+          "maximum": 9223372036854775807,
+          "minimum": -9223372036854775808,
+          "type": "integer"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "note": {
+              "$ref": "#/$defs/Text"
+            },
+            "source": {
+              "$ref": "#/$defs/Text"
+            },
+            "value": {
+              "maximum": 9223372036854775807,
+              "minimum": -9223372036854775808,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "An amount of money in whole base units of the money of account. It is the integer, or an object with the integer as `value` and an optional `note` and `source` that reports can cite."
     },
     "Month": {
       "additionalProperties": false,
@@ -963,6 +1075,21 @@
       ],
       "description": "A month or a day of a cycle, given by its number from 1 or by its name."
     },
+    "OutbreakPlace": {
+      "description": "Where an outbreak is.",
+      "oneOf": [
+        {
+          "const": "here",
+          "description": "In the jurisdiction.",
+          "type": "string"
+        },
+        {
+          "const": "behind-gateway",
+          "description": "Behind a gateway (M23) of the jurisdiction.",
+          "type": "string"
+        }
+      ]
+    },
     "Reckoning": {
       "description": "A way of writing dates.",
       "oneOf": [
@@ -988,22 +1115,878 @@
         }
       ]
     },
+    "ScenarioAction": {
+      "description": "What a trigger does in Scenario mode.",
+      "oneOf": [
+        {
+          "const": "acts",
+          "description": "The actor sets the switch, as in Builder mode.",
+          "type": "string"
+        },
+        {
+          "const": "raises-finding",
+          "description": "The actor raises a finding for the player, who may take the measure in its place.",
+          "type": "string"
+        }
+      ]
+    },
+    "Scope": {
+      "description": "Where a switch holds one value.",
+      "oneOf": [
+        {
+          "const": "run",
+          "description": "One value for the whole run.",
+          "type": "string"
+        },
+        {
+          "const": "place",
+          "description": "One value for each place: each settlement, district or ward, and rural unit.",
+          "type": "string"
+        },
+        {
+          "const": "jurisdiction",
+          "description": "One value for each actor's jurisdiction.",
+          "type": "string"
+        }
+      ]
+    },
+    "Season": {
+      "additionalProperties": false,
+      "description": "The allowance in a season.",
+      "properties": {
+        "allowance": {
+          "$ref": "#/$defs/Switched_Count",
+          "description": "The minutes of daylight not worked, at most 1440."
+        },
+        "mark": {
+          "$ref": "#/$defs/Id",
+          "description": "The mark whose days are the season."
+        }
+      },
+      "required": [
+        "mark",
+        "allowance"
+      ],
+      "type": "object"
+    },
+    "Setter": {
+      "description": "Who may set a switch, besides its triggers.",
+      "oneOf": [
+        {
+          "const": "scenario-start",
+          "description": "The scenario, at the start of the run, as a regional variant.",
+          "type": "string"
+        },
+        {
+          "const": "scenario-schedule",
+          "description": "The scenario, by a schedule of dates.",
+          "type": "string"
+        },
+        {
+          "const": "command",
+          "description": "A command in Builder mode.",
+          "type": "string"
+        },
+        {
+          "const": "player-command",
+          "description": "A player's command in Scenario mode.",
+          "type": "string"
+        }
+      ]
+    },
+    "Stoppage": {
+      "additionalProperties": false,
+      "description": "A stoppage: on the days of a mark, a share of the labour of those it binds is withdrawn, or the day is cut short, or both.",
+      "properties": {
+        "area": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Area"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether it binds the town or the country; absent, both."
+        },
+        "cut": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The minutes cut from the end of the day, at most 1440; 0 if absent."
+        },
+        "establishment_kinds": {
+          "description": "The kinds of establishment whose workers it binds (M30). With `occupations`, it binds whoever works in one of these kinds or at one of those occupations; with neither, it binds everyone.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The stoppage's identifier."
+        },
+        "mark": {
+          "$ref": "#/$defs/Id",
+          "description": "The mark on whose days it falls."
+        },
+        "markets_close": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether markets close; false if absent."
+        },
+        "occupations": {
+          "description": "The occupations whose workers it binds (M30).",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "owed_labour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether owed labour (M33) may be called; false if absent."
+        },
+        "share": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of their labour withdrawn, in thousandths, at most 1000; 0 if absent."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which the stoppage holds; absent, it always does."
+        }
+      },
+      "required": [
+        "id",
+        "mark"
+      ],
+      "type": "object"
+    },
+    "Switch": {
+      "additionalProperties": false,
+      "description": "A switch: a named choice whose value can change during a run.",
+      "properties": {
+        "default": {
+          "$ref": "#/$defs/Id",
+          "description": "The value in force until something sets another."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The switch's identifier, by which switched values and conditions name it."
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope",
+          "description": "Whether one value is held for the run, or one for each place or each jurisdiction. Absent, it is `run`."
+        },
+        "set_by": {
+          "description": "Who other than its triggers may set it.",
+          "items": {
+            "$ref": "#/$defs/Setter"
+          },
+          "type": "array"
+        },
+        "triggers": {
+          "description": "The rules by which actors set it while a condition holds.",
+          "items": {
+            "$ref": "#/$defs/Trigger"
+          },
+          "type": "array"
+        },
+        "values": {
+          "description": "Its values, at least two, each an identifier.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "values",
+        "default"
+      ],
+      "type": "object"
+    },
+    "SwitchCondition": {
+      "additionalProperties": false,
+      "description": "The condition of an instance on a switch: the instance is present only while the switch has one of `values`. In JSON it is the instance's `when`.",
+      "properties": {
+        "switch": {
+          "$ref": "#/$defs/Id",
+          "description": "The switch."
+        },
+        "values": {
+          "description": "The values under which the instance is present: at least one, and not every value.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "switch",
+        "values"
+      ],
+      "type": "object"
+    },
+    "Switched_Array_of_Id": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "switch": {
+              "$ref": "#/$defs/Id"
+            },
+            "values": {
+              "additionalProperties": {
+                "items": {
+                  "$ref": "#/$defs/Id"
+                },
+                "type": "array"
+              },
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "switch",
+            "values"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
+    },
+    "Switched_Count": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Count"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "$ref": "#/$defs/Count"
+            },
+            "switch": {
+              "$ref": "#/$defs/Id"
+            },
+            "values": {
+              "additionalProperties": {
+                "$ref": "#/$defs/Count"
+              },
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "switch",
+            "values"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
+    },
+    "Switched_boolean": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "type": "boolean"
+            },
+            "switch": {
+              "$ref": "#/$defs/Id"
+            },
+            "values": {
+              "additionalProperties": {
+                "type": "boolean"
+              },
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "switch",
+            "values"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
+    },
     "Text": {
       "description": "A string that is not empty.",
       "minLength": 1,
       "type": "string"
     },
+    "Threshold_Count": {
+      "description": "A threshold: `above` or `below` a number.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "above": {
+              "$ref": "#/$defs/Count"
+            }
+          },
+          "required": [
+            "above"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "below": {
+              "$ref": "#/$defs/Count"
+            }
+          },
+          "required": [
+            "below"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Threshold_Money": {
+      "description": "A threshold: `above` or `below` a number.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "above": {
+              "$ref": "#/$defs/Money"
+            }
+          },
+          "required": [
+            "above"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "below": {
+              "$ref": "#/$defs/Money"
+            }
+          },
+          "required": [
+            "below"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Time": {
       "additionalProperties": false,
-      "description": "The section of time and changing rules: the calendar (M1).",
+      "description": "The section of time and changing rules: the calendar (M1), working time (M2) and switches (M3).",
       "properties": {
         "calendar": {
           "$ref": "#/$defs/Calendar",
           "description": "The calendar (M1): the base year, cycles, any lunisolar reckoning, and the marks."
+        },
+        "switches": {
+          "description": "The switches (M3), each with its triggers.",
+          "items": {
+            "$ref": "#/$defs/Switch"
+          },
+          "type": "array"
+        },
+        "working_time": {
+          "$ref": "#/$defs/WorkingTime",
+          "description": "Working time (M2): daylight, its allowances, and the stoppages on marked days."
         }
       },
       "required": [
-        "calendar"
+        "calendar",
+        "working_time"
+      ],
+      "type": "object"
+    },
+    "Trigger": {
+      "additionalProperties": false,
+      "description": "A rule by which each actor of a kind sets a switch in its jurisdiction while a condition holds.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor that acts on it (M35)."
+        },
+        "condition": {
+          "$ref": "#/$defs/TriggerCondition",
+          "description": "The condition on which the actor acts."
+        },
+        "delay": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Days from the condition's holding to the switch's being set; 0 if absent."
+        },
+        "ends": {
+          "$ref": "#/$defs/TriggerEnd",
+          "description": "What ends it."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The trigger's identifier, unique among the switch's triggers."
+        },
+        "scenario": {
+          "$ref": "#/$defs/ScenarioAction",
+          "description": "What it does in Scenario mode. Absent, it is `acts`."
+        },
+        "value": {
+          "$ref": "#/$defs/Id",
+          "description": "The value it sets."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which the trigger is in force; absent, it always is."
+        }
+      },
+      "required": [
+        "id",
+        "actor_kind",
+        "condition",
+        "ends",
+        "value"
+      ],
+      "type": "object"
+    },
+    "TriggerCondition": {
+      "description": "The condition on which a trigger acts, measured in the actor's jurisdiction.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A good's price, as a multiple of its reference price (M18) or as a sum of money, for a number of days.",
+          "properties": {
+            "amount": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Threshold_Money"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The price of one unit of the good in money."
+            },
+            "days": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The days in a row it must hold, at least 1; 1 if absent."
+            },
+            "good": {
+              "$ref": "#/$defs/Id",
+              "description": "The good."
+            },
+            "kind": {
+              "const": "price",
+              "type": "string"
+            },
+            "multiple": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Threshold_Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The price in thousandths of the reference price. Exactly one of `multiple` and `amount` is given."
+            }
+          },
+          "required": [
+            "kind",
+            "good"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The days a good in the actor's stores would last at the jurisdiction's daily use.",
+          "properties": {
+            "days": {
+              "$ref": "#/$defs/Threshold_Count",
+              "description": "The days of supply."
+            },
+            "good": {
+              "$ref": "#/$defs/Id",
+              "description": "The good."
+            },
+            "kind": {
+              "const": "supply",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "good",
+            "days"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The assessed harvest (M15) of a crop on the jurisdiction's units.",
+          "properties": {
+            "crop": {
+              "$ref": "#/$defs/Id",
+              "description": "The crop."
+            },
+            "factor": {
+              "$ref": "#/$defs/Threshold_Count",
+              "description": "The harvest factor in thousandths."
+            },
+            "kind": {
+              "const": "harvest",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "crop",
+            "factor"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The count of households in the jurisdiction.",
+          "properties": {
+            "count": {
+              "$ref": "#/$defs/Threshold_Count",
+              "description": "The count."
+            },
+            "kind": {
+              "const": "households",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The actor's revenue in the last completed month.",
+          "properties": {
+            "amount": {
+              "$ref": "#/$defs/Threshold_Money",
+              "description": "The revenue."
+            },
+            "kind": {
+              "const": "revenue",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The arrears owed to the actor by those in its jurisdiction.",
+          "properties": {
+            "amount": {
+              "$ref": "#/$defs/Threshold_Money",
+              "description": "The arrears."
+            },
+            "kind": {
+              "const": "arrears",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The condition of the actor's works of a kind (M55), the worst of them.",
+          "properties": {
+            "condition": {
+              "$ref": "#/$defs/Threshold_Count",
+              "description": "The condition in thousandths of sound."
+            },
+            "kind": {
+              "const": "work",
+              "type": "string"
+            },
+            "work_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of work."
+            }
+          },
+          "required": [
+            "kind",
+            "work_kind",
+            "condition"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The share of the jurisdiction's buildings or land a hazard (M58) destroyed in its last occurrence.",
+          "properties": {
+            "hazard": {
+              "$ref": "#/$defs/Id",
+              "description": "The hazard."
+            },
+            "kind": {
+              "const": "hazard",
+              "type": "string"
+            },
+            "of": {
+              "$ref": "#/$defs/HazardShare",
+              "description": "Whether the share is of buildings or of land."
+            },
+            "share": {
+              "$ref": "#/$defs/Threshold_Count",
+              "description": "The share in thousandths."
+            }
+          },
+          "required": [
+            "kind",
+            "hazard",
+            "of",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An outbreak of a disease (M61), in the jurisdiction or behind one of its gateways.",
+          "properties": {
+            "at": {
+              "$ref": "#/$defs/OutbreakPlace",
+              "description": "Where the outbreak is."
+            },
+            "disease": {
+              "$ref": "#/$defs/Id",
+              "description": "The disease."
+            },
+            "kind": {
+              "const": "outbreak",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "disease",
+            "at"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The count of households in the jurisdiction at a step of recourse (M50).",
+          "properties": {
+            "households": {
+              "$ref": "#/$defs/Threshold_Count",
+              "description": "The count."
+            },
+            "kind": {
+              "const": "recourse",
+              "type": "string"
+            },
+            "step": {
+              "$ref": "#/$defs/Id",
+              "description": "The step."
+            }
+          },
+          "required": [
+            "kind",
+            "step",
+            "households"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "TriggerEnd": {
+      "description": "What ends a trigger's setting of its switch.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The jurisdiction's next harvest.",
+          "properties": {
+            "kind": {
+              "const": "next-harvest",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The condition's measure back on the other side of its threshold by a margin.",
+          "properties": {
+            "kind": {
+              "const": "margin",
+              "type": "string"
+            },
+            "margin": {
+              "$ref": "#/$defs/Count",
+              "description": "The margin in thousandths of the threshold, at most 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "margin"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A term of days from the switch's being set.",
+          "properties": {
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "The days, at least 1."
+            },
+            "kind": {
+              "const": "term",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "days"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "WorkingTime": {
+      "additionalProperties": false,
+      "description": "Working time: one daylight rule per ruleset, with its allowances and stoppages.",
+      "properties": {
+        "after_dark": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_Array_of_Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kinds of establishment that may work or trade after dark (M30). Absent, none may."
+        },
+        "allowance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The minutes of daylight not worked, on a day in no season of `seasons`; 0 if absent."
+        },
+        "daylight": {
+          "$ref": "#/$defs/Daylight",
+          "description": "How long the day is light."
+        },
+        "seasons": {
+          "description": "The allowance in seasons, each a mark. A day takes the allowance of the first season in the list whose mark it falls in.",
+          "items": {
+            "$ref": "#/$defs/Season"
+          },
+          "type": "array"
+        },
+        "stoppages": {
+          "description": "The stoppages: rules on marked days that withdraw labour or cut the day short.",
+          "items": {
+            "$ref": "#/$defs/Stoppage"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "daylight"
       ],
       "type": "object"
     }

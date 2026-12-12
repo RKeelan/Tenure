@@ -33,8 +33,64 @@
       {
         "id": "market-day",
         "date": { "kind": "slot", "default": { "kind": "cycle-day", "cycle": "week", "day": 5 } },
-        "settlement_kinds": ["town"]
+        "settlement_kinds": ["town"],
+        "when": { "switch": "charter", "values": ["granted"] }
+      },
+      {
+        "id": "winter",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "reckoning": "julian", "month": 11, "day": 1 },
+          "to": { "kind": "date", "reckoning": "julian", "month": 1, "day": 31 }
+        },
+        "tags": ["season"]
       }
     ]
-  }
+  },
+  "working_time": {
+    "daylight": { "kind": "latitude" },
+    "allowance": { "value": 60, "note": "meals and the walk to work" },
+    "seasons": [
+      { "mark": "winter", "allowance": { "switch": "dearth", "values": { "declared": 0 }, "default": 30 } }
+    ],
+    "after_dark": ["bakery"],
+    "stoppages": [
+      { "id": "sunday-rest", "mark": "sunday", "share": 1000, "markets_close": true },
+      {
+        "id": "michaelmas-fair",
+        "when": { "switch": "charter", "values": ["granted"] },
+        "mark": "michaelmas",
+        "occupations": ["labourer"],
+        "area": "town",
+        "share": { "switch": "dearth", "values": { "normal": 500, "declared": 0 } },
+        "owed_labour": { "switch": "dearth", "values": { "declared": true }, "default": false }
+      }
+    ]
+  },
+  "switches": [
+    {
+      "id": "dearth",
+      "values": ["normal", "declared"],
+      "default": "normal",
+      "scope": "jurisdiction",
+      "set_by": ["command", "player-command"],
+      "triggers": [
+        {
+          "id": "dear-bread",
+          "actor_kind": "commune",
+          "condition": { "kind": "price", "good": "wheat", "multiple": { "above": 2000 }, "days": 14 },
+          "ends": { "kind": "next-harvest" },
+          "delay": 3,
+          "value": "declared",
+          "scenario": "raises-finding"
+        }
+      ]
+    },
+    {
+      "id": "charter",
+      "values": ["none", "granted"],
+      "default": "none",
+      "set_by": ["scenario-start", "scenario-schedule"]
+    }
+  ]
 }

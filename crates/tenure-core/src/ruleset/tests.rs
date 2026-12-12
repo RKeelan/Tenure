@@ -7,10 +7,13 @@ fn manifest() -> Value {
 }
 
 fn time() -> Value {
-    json!({"calendar": {
-        "year": {"kind": "modern"},
-        "marks": [{"id": "lady-day", "date": {"kind": "date", "month": 3, "day": 25}}],
-    }})
+    json!({
+        "calendar": {
+            "year": {"kind": "modern"},
+            "marks": [{"id": "lady-day", "date": {"kind": "date", "month": 3, "day": 25}}],
+        },
+        "working_time": {"daylight": {"kind": "latitude"}},
+    })
 }
 
 fn load(files: &[(&str, Value)]) -> Result<Ruleset, LoadError> {
@@ -164,6 +167,55 @@ fn a_field_that_breaks_a_rule_is_named_with_its_file() {
         error.to_string(),
         "time.json: calendar.marks[lady-day].date.month: 13 is not a month of the modern \
          calendar, which are numbered 1 to 12"
+    );
+}
+
+#[test]
+fn switches_are_checked_before_the_working_time_that_names_them() {
+    let mut time = time();
+    time["switches"] = json!([
+        {"id": "reform", "values": ["old", "new"], "default": "old", "set_by": ["command"]},
+    ]);
+    time["working_time"]["allowance"] =
+        json!({"switch": "reform", "values": {"old": 60, "new": 1441}});
+    assert_eq!(
+        load_error(&[("ruleset.json", manifest()), ("time.json", time.clone())]),
+        "time.json: working_time.allowance.values.new: 1441 is too large for a number of minutes \
+         in a day, which is at most 1440"
+    );
+    time["switches"][0]["default"] = json!("newer");
+    assert_eq!(
+        load_error(&[("ruleset.json", manifest()), ("time.json", time)]),
+        "time.json: switches[reform].default: `newer` is not one of the switch's values"
+    );
+}
+
+#[test]
+fn a_mark_may_hold_only_under_some_values_of_a_switch() {
+    let mut time = time();
+    time["switches"] = json!([
+        {"id": "reform", "values": ["old", "new"], "default": "old", "set_by": ["scenario-schedule"]},
+    ]);
+    time["calendar"]["marks"][0]["when"] = json!({"switch": "reform", "values": ["old"]});
+    let ruleset = load(&[("ruleset.json", manifest()), ("time.json", time.clone())]).unwrap();
+    let lady_day = ruleset
+        .mechanisms
+        .time
+        .calendar
+        .marks
+        .get("lady-day")
+        .unwrap();
+    assert_eq!(lady_day.when.as_ref().unwrap().switch.as_str(), "reform");
+    time["calendar"]["marks"][0]["when"] = json!({"switch": "reform", "values": ["abolished"]});
+    assert_eq!(
+        load_error(&[("ruleset.json", manifest()), ("time.json", time.clone())]),
+        "time.json: calendar.marks[lady-day].when.values[0]: `abolished` is not a value of the \
+         switch `reform`"
+    );
+    time["calendar"]["marks"][0]["when"] = json!({"switch": "reformation", "values": ["old"]});
+    assert_eq!(
+        load_error(&[("ruleset.json", manifest()), ("time.json", time)]),
+        "time.json: calendar.marks[lady-day].when.switch: there is no switch `reformation`"
     );
 }
 
