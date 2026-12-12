@@ -4,7 +4,7 @@ members = ["crates/*"]
 
 [workspace.package]
 version = "0.1.0"
-authors = ["Richard Keelan"]
+authors = ["RKeelan"]
 edition = "2024"
 license-file = "LICENSE"
 repository = "https://github.com/RKeelan/Tenure"

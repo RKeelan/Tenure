@@ -40,7 +40,7 @@ Tenure is a Rust workspace and a TypeScript web client.
 Rust is the choice for the server because the simulation is the performance-critical part. The client uses Three.js with and WebGL 2 as the renderer. Merged meshes and a few thousand instanced figures are within what WebGL 2 does well. WebGPU was considered but rejected because:
 
 * It is still described as experimental, and it costs more processor time for each separate object than the WebGL renderer does.
-* What WebGPU adds is compute shaders, which could animate and cull walkers on the graphics processor. They are faulty in Chrome on the phone's graphics processor, a PowerVR in a Pixel 10, whose WebGPU support is new.
+* What WebGPU adds is compute shaders, which could animate and cull walkers on the graphics processor. They are faulty in Chrome on the phone's graphics processor, a PowerVR, whose WebGPU support is new.
 * On that phone WebGPU runs on the weaker of its two graphics drivers.
 
 The WebGPU renderer does not run the WebGL renderer's custom shaders, which have to be rewritten in Three.js's node language. So that a later move stays cheap, the client keeps its custom shaders few and in one place. The case for moving is a desktop limited by its number of walkers, which the first client milestone will show.
