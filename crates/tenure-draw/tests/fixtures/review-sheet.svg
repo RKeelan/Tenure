@@ -19,12 +19,13 @@
 </g>
 <g id="city-blocks" fill="#f2ece0" stroke="#6e6250" stroke-width="3">
 <polygon points="1040,-600 1600,-600 1600,-1060 1040,-1060"/>
-<polygon points="100,-600 960,-600 960,-1060 100,-1060" stroke-dasharray="15 7.5"/>
+<polygon points="100,-600 960,-600 960,-1060 700,-1125 400,-1080 100,-1060" stroke-dasharray="15 7.5"/>
 </g>
 <g id="parcels" fill="#faf6ee" stroke="#9b8e78" stroke-width="1.5">
 <polygon points="1040,-600 1300,-600 1300,-900 1040,-900"/>
 <polygon points="1040,-900 1300,-900 1300,-1060 1040,-1060" stroke-dasharray="4 6"/>
-<polygon points="100,-600 960,-600 960,-1060 100,-1060" stroke-dasharray="4 6"/>
+<polygon points="1300,-600 1600,-600 1600,-1060 1300,-1060"/>
+<polygon points="100,-600 960,-600 960,-1060 700,-1125 400,-1080 100,-1060" stroke-dasharray="4 6"/>
 </g>
 <g id="street-casings" fill="none" stroke="#8a7f70" stroke-linejoin="round" stroke-linecap="round">
 <polyline points="400,-1100 700,-1150 1000,-1100" stroke-width="46"/>
@@ -44,7 +45,7 @@
 </g>
 <g id="frontages" fill="none" stroke="#2e8b57" stroke-width="4">
 <polyline points="1040,-600 1040,-900"/>
-<polyline points="1040,-1100 1040,-1400"/>
+<polyline points="1040,-900 1040,-1060"/>
 <polyline points="403.29,-1080.27 699.21,-1129.59"/>
 </g>
 <g id="structures" stroke="#3d3226" stroke-width="2">
@@ -79,10 +80,11 @@
 <text x="1000" y="-194" fill="#000000">river</text>
 <text x="300" y="-1244" fill="#000000">fish-pond</text>
 <text x="1050" y="-1032" fill="#000000" text-anchor="start">market-1</text>
-<text x="110" y="-1032" fill="#b35900" text-anchor="start">west-1</text>
+<text x="110" y="-1097" fill="#b35900" text-anchor="start">west-1</text>
 <text x="1170" y="-769" fill="#000000">guildhall</text>
 <text x="1170" y="-999" fill="#666666">market-1-g2-0</text>
-<text x="530" y="-849" fill="#666666">west-1-g1-0</text>
+<text x="1450" y="-849" fill="#000000">market-yard</text>
+<text x="530" y="-881.5" fill="#666666">west-1-g1-0</text>
 <text x="700" y="-1144" fill="#000000">back-lane</text>
 <text x="1000" y="-794" fill="#000000">high-street-1</text>
 <text x="1000" y="-1444" fill="#000000">high-street-2</text>

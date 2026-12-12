@@ -4,18 +4,25 @@
 //! dwellings and households fit what holds them, and whether the rules of loading that an edit can
 //! break still hold.
 //!
-//! The checks of references, cycles, ruleset keys and the rules of loading are made here. Each
-//! reads other features only through [`Context::get`] or [`Context::read`], and the features that
-//! name its subject through [`Context::referrers`], so that an edit rechecks every subject whose
-//! findings it can change.
+//! Each check reads other features only through [`Context::get`] or [`Context::read`], and the
+//! features that name its subject through [`Context::referrers`], so that an edit rechecks every
+//! subject whose findings it can change. The street graph is checked as a whole, as a check of the
+//! city.
 
+mod cadastre;
+mod graph;
 mod keys;
+mod lines;
 mod records;
 mod references;
 
 use super::Context;
 use super::features::NAMES;
+use crate::document::Id;
 use crate::finding::{Finding, Severity};
+use crate::geom::{Point, RingError, check_ring};
+use crate::layers::streets::{StreetNode, StreetNodes, StreetSegment, StreetSegmentRow};
+use crate::table::Handle;
 
 /// A reference to a feature that is no longer in the place.
 pub const DANGLING_REFERENCE: &str = "dangling-reference";
@@ -63,10 +70,37 @@ pub const NAME_EMPTY: &str = "name-empty";
 pub const NAME_NAMES_NOTHING: &str = "name-names-nothing";
 /// A feature named more than once, by one entry of the gazetteer or by several.
 pub const FEATURE_NAMED_TWICE: &str = "feature-named-twice";
+/// A position at an offset beyond the end of the line it lies along.
+pub const POSITION_BEYOND_END: &str = "position-beyond-end";
+/// A fortification placed `on` a fortification that is not given as a line.
+pub const POSITION_NOT_ON_LINE: &str = "position-not-on-line";
+/// A street node whose gate is not placed `on` a fortification.
+pub const GATE_NOT_PLACED_ON_WALL: &str = "gate-not-placed-on-wall";
+/// A span that does not end after it starts.
+pub const SPAN_EMPTY: &str = "span-empty";
+/// A span that runs beyond the end of the line it lies along.
+pub const SPAN_BEYOND_END: &str = "span-beyond-end";
+/// A parcel that does not lie within its city block.
+pub const PARCEL_OUTSIDE_BLOCK: &str = "parcel-outside-block";
+/// Two parcels of a city block that overlap.
+pub const PARCELS_OVERLAP: &str = "parcels-overlap";
+/// A city block that its parcels do not cover.
+pub const BLOCK_NOT_TILED: &str = "block-not-tiled";
+/// A structure that does not stand within its parcel.
+pub const STRUCTURE_OFF_PARCEL: &str = "structure-off-parcel";
+/// A frontage that does not lie along its parcel's edge, or faces the street from the other side.
+pub const FRONTAGE_OFF_PARCEL_EDGE: &str = "frontage-off-parcel-edge";
+/// A structure whose dwellings have more floor area than it holds.
+pub const DWELLINGS_EXCEED_STRUCTURE: &str = "dwellings-exceed-structure";
+/// A street graph whose gateways, gates, entrances and frontages are not all joined.
+pub const STREET_GRAPH_DISCONNECTED: &str = "street-graph-disconnected";
 
 /// Every topological finding of the subject of `context`, in the order of the checks. The city
-/// as a whole has none.
+/// as a whole has the findings of the street graph.
 pub(crate) fn check(context: &mut Context<'_>) -> Vec<Finding> {
+    if context.layer().is_none() {
+        return graph::check(context);
+    }
     let Some(handle) = context.handle() else {
         return Vec::new();
     };
@@ -77,6 +111,8 @@ pub(crate) fn check(context: &mut Context<'_>) -> Vec<Finding> {
     references::cycles(context, handle, &mut findings);
     keys::check(context, handle, &mut findings);
     records::rules(context, handle, &mut findings);
+    lines::check(context, handle, &mut findings);
+    cadastre::check(context, handle, &mut findings);
     findings
 }
 
@@ -140,6 +176,51 @@ fn error(
 /// A count or an index as a number of a finding.
 fn count(n: usize) -> i64 {
     i64::try_from(n).expect("a count fits in an i64")
+}
+
+/// A measure as a number of a finding, the greatest number for one too large to hold.
+fn measure(n: impl TryInto<i64>) -> i64 {
+    n.try_into().unwrap_or(i64::MAX)
+}
+
+/// Whether every point lies within the coordinate limit, so that the predicates of
+/// [`crate::geom`] can be used on them.
+fn within_limit(points: &[Point]) -> bool {
+    points.iter().all(|p| p.is_within_limit())
+}
+
+/// Whether a ring can be measured and compared with others: within the coordinate limit and
+/// simple, in either winding. A ring that is not has a finding of geometry.
+fn usable_ring(ring: &[Point]) -> bool {
+    within_limit(ring) && matches!(check_ring(ring), Ok(()) | Err(RingError::Clockwise))
+}
+
+/// The street segment `handle`, its identifier, and its line from its `from` node through its
+/// `via` vertices to its `to` node, reading the segment and its nodes. It is `None` if the segment
+/// or a node is not in the place, or a point of the line lies beyond the coordinate limit.
+fn segment_line(
+    context: &mut Context<'_>,
+    handle: Handle<StreetSegment>,
+) -> Option<(Id, StreetSegmentRow, Vec<Point>)> {
+    let streets = &context.layers().physical.streets;
+    let (_, row) = context.get(&streets.segments, handle)?;
+    let id = streets.segments.id(handle)?.clone();
+    let from = node_point(context, &streets.nodes, row.from)?;
+    let to = node_point(context, &streets.nodes, row.to)?;
+    let mut line = Vec::with_capacity(row.via.len() + 2);
+    line.push(from);
+    line.extend_from_slice(&row.via);
+    line.push(to);
+    within_limit(&line).then_some((id, row, line))
+}
+
+/// The point of the street node `handle`, reading it.
+fn node_point(
+    context: &mut Context<'_>,
+    nodes: &StreetNodes,
+    handle: Handle<StreetNode>,
+) -> Option<Point> {
+    context.get(nodes, handle).map(|(_, (at, _))| at)
 }
 
 #[cfg(test)]

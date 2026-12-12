@@ -1,1 +1,2 @@
 {"id":"guildhall","status":"canon","external":"plans/guildhall.pdf","city_block":"market-1","frontage":[{"along":"high-street-1","side":"right","from":100,"to":400}],"ring":[[1040,600],[1300,600],[1300,900],[1040,900]]}
+{"id":"market-yard","status":"canon","city_block":"market-1","ring":[[1300,600],[1600,600],[1600,1060],[1300,1060]]}

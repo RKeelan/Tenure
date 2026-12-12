@@ -138,7 +138,7 @@ pub fn piece_length(a: Point, b: Point) -> u64 {
 /// The straight pieces of a line, from each vertex to the next, leaving out those of zero length,
 /// where a vertex repeats the one before. A line whose vertices are all one point is one piece of
 /// zero length, and a line without vertices has no pieces.
-fn pieces(line: &[Point]) -> Vec<(Point, Point)> {
+pub(crate) fn pieces(line: &[Point]) -> Vec<(Point, Point)> {
     let pieces: Vec<_> = line
         .windows(2)
         .map(|w| (w[0], w[1]))
@@ -158,15 +158,15 @@ pub fn line_length(line: &[Point]) -> u64 {
 
 /// The nearest point of a line to a point.
 #[derive(Clone, Copy, Debug)]
-struct Projection {
+pub(crate) struct Projection {
     squared: SquaredDistance,
     offset: u64,
-    side: Side,
+    pub(crate) side: Side,
 }
 
 /// The nearest point of `line` to `p`: on the first piece at the least distance, at the offset of
 /// the foot of the perpendicular, or of the nearer end, measured as [`piece_length`] measures.
-fn project(line: &[Point], p: Point) -> Option<Projection> {
+pub(crate) fn project(line: &[Point], p: Point) -> Option<Projection> {
     let mut best: Option<Projection> = None;
     let mut start = 0;
     for (a, b) in pieces(line) {

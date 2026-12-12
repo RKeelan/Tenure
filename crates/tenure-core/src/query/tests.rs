@@ -341,18 +341,27 @@ fn a_route_between_points_on_one_street_does_not_pass_a_node() {
 #[test]
 fn a_route_runs_along_frontage_and_between_nodes() {
     let layers = fixture();
-    // The guildhall fronts the high street up to 200 dm short of the market cross, and the
-    // parcel behind it fronts the next stretch from the cross.
-    let parcels = route(&layers, &place("guildhall"), &place("market-1-g2-0"), None).unwrap();
-    assert_eq!(parcels.distance, 200);
+    // The parcel behind the guildhall fronts the high street up to 40 dm short of the market
+    // cross, and the parcel across the back lane fronts it up to 308 dm short of the cross.
+    let parcels = route(
+        &layers,
+        &place("market-1-g2-0"),
+        &place("west-1-g1-0"),
+        None,
+    )
+    .unwrap();
+    assert_eq!(parcels.distance, 348);
     assert_eq!(
         parcels.steps,
         vec![
-            step(at("high-street-1", 400), 0),
-            step(node("market-cross", Some("high-street-1")), 200),
-            step(at("high-street-2", 0), 200),
+            step(at("high-street-1", 560), 0),
+            step(node("market-cross", Some("high-street-1")), 40),
+            step(at("back-lane", 300), 348),
         ]
     );
+    // The guildhall's frontage meets that of the parcel behind it.
+    let next = route(&layers, &place("guildhall"), &place("market-1-g2-0"), None).unwrap();
+    assert_eq!(next.distance, 0);
     let nodes = route(
         &layers,
         &place("high-street-s"),

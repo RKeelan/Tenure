@@ -12,12 +12,13 @@
 </g>
 <g id="city-blocks" fill="#e9dcc0">
 <polygon points="1040,-600 1600,-600 1600,-1060 1040,-1060"/>
-<polygon points="100,-600 960,-600 960,-1060 100,-1060"/>
+<polygon points="100,-600 960,-600 960,-1060 700,-1125 400,-1080 100,-1060"/>
 </g>
 <g id="parcels" fill="none" stroke="#c9b48e" stroke-width="2.5">
 <polygon points="1040,-600 1300,-600 1300,-900 1040,-900"/>
 <polygon points="1040,-900 1300,-900 1300,-1060 1040,-1060"/>
-<polygon points="100,-600 960,-600 960,-1060 100,-1060"/>
+<polygon points="1300,-600 1600,-600 1600,-1060 1300,-1060"/>
+<polygon points="100,-600 960,-600 960,-1060 700,-1125 400,-1080 100,-1060"/>
 </g>
 <g id="street-casings" fill="none" stroke="#8a7f70" stroke-linejoin="round" stroke-linecap="round">
 <polyline points="400,-1100 700,-1150 1000,-1100" stroke-width="52.5"/>
