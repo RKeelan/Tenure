@@ -13,6 +13,7 @@ A ruleset directory holds one manifest and one file for each section of the mech
   money.json
   goods.json
   production.json
+  society.json
 ```
 
 - `ruleset.json` is the manifest.
@@ -20,6 +21,7 @@ A ruleset directory holds one manifest and one file for each section of the mech
 - `money.json` holds the section of money and obligations.
 - `goods.json` holds the goods of the section of goods and production.
 - `production.json` holds the production of the section of goods and production.
+- `society.json` holds the section of persons and households.
 
 Each section of [mechanisms.md](mechanisms.md) is one file, named for the section, except the section of goods and production, which is two: one for its goods and one for its production. Each file holds a JSON object with one key for each of its mechanisms that has parameters. A section's mechanisms are specified below under the section's own heading, and goods and production under one heading each.
 
@@ -172,7 +174,7 @@ time.json: calendar.marks[michaelmas].date.month: 13 is not a month of the moder
 
 ### References between sections
 
-Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, and recipes name the goods of `goods.json` and the marks of the calendar. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the goods that triggers' conditions name, the money good, the goods of the rate tables and the recipes of the mints. It refuses a flow good as the money good or in a trigger on price, since a flow good has a fee but no market price, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections, such as a mark whose date is a crop's harvest when the crop's harvest is dated by that mark. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
+Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, and recipes name the goods of `goods.json` and the marks of the calendar. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the goods that triggers' conditions name, the money good, the goods of the rate tables, the recipes of the mints, and the classes and statuses that `goods.json` names. It refuses a flow good as the money good or in a trigger on price, since a flow good has a fee but no market price, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections, such as a mark whose date is a crop's harvest when the crop's harvest is dated by that mark. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
 
 ## Time and changing rules
 
@@ -868,7 +870,7 @@ Loading checks the section in this order, and reports the first failure, naming 
 - Each need: it has a member; each member is a declared good, not given twice, with a quantity of at least 1, forbidden on marks of the calendar, each given once, to statuses each given once; each preference names a class, gives none twice and none that an earlier preference gives, and orders every member once and nothing else.
 - Each restriction: its condition; its first and last dates are days of the calendar, both of the declared year or neither, and the last is not before the first; it concerns a good, gives none twice, and each is declared; its place suits its act; it favours someone, and no one twice; what others may do suits its act: a fee only for an act charged on a sale or a shipment, a fee for a load only on a shipment, a fee's share from 1 to 1000 and a fee for a load at least 1; the compliance is at most 1000; and a leak factor of at least 1, other than 1000, is given if and only if the compliance is below 1000.
 
-Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The classes, statuses, kinds of actor, forms of market, kinds of leg, gateways, kinds of fund and labour obligations that the section names are references to other sections, resolved by the pass described under [References between sections](#references-between-sections).
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The classes and statuses that the section names, in the fees of flow goods under every value, the members and preferences of needs, and those restrictions favour, are declared in [`society.json`](#society) and resolved by the pass described under [References between sections](#references-between-sections). The kinds of actor, forms of market, kinds of leg, gateways, kinds of fund and labour obligations it names are references to sections not yet part of the format.
 
 ## Production
 
@@ -989,3 +991,111 @@ Loading checks the section in this order, and reports the first failure, naming 
 - Each cut: its condition; it limits a recipe, gives none twice, and each is declared; its good is an input of every one of its recipes; and its quantity is at least 0 under every value.
 
 Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). A recipe without outputs is checked by the final pass described under [References between sections](#references-between-sections), which refuses it unless a mint strikes money with it. The kinds of establishment, occupations and labour groups that the section names are references to other sections, resolved by the same pass. The kinds of site are named by the sites of the city document.
+
+## Society
+
+`society.json` holds the section of persons and households:
+
+- `dimensions`: the dimensions of status, at most six ([M25](mechanisms.md#m25-status)).
+- `statuses`: the statuses ([M25](mechanisms.md#m25-status)), each within a dimension.
+- `classes`: the classes ([M27](mechanisms.md#m27-class)), in order of precedence, highest first.
+- `dwelling_shares`: optional. The shares of a structure that a dwelling may be, from the largest down.
+
+Loading checks the section after the section of production, statuses first, then dimensions, whose birth rules and defaults name statuses, then classes. Nothing in it depends on a switch. The code is in `crates/tenure-core/src/ruleset/society.rs`.
+
+```json
+{
+  "dimensions": [
+    { "id": "freedom", "birth": { "kind": "mother" }, "default": "free" },
+    { "id": "estate", "birth": { "kind": "father" }, "default": "commoner" }
+  ],
+  "statuses": [
+    { "id": "free", "dimension": "freedom" },
+    { "id": "serf", "dimension": "freedom", "may_leave": false, "keys": [{ "id": "chevage" }] },
+    { "id": "commoner", "dimension": "estate", "keys": [{ "id": "taille" }] },
+    { "id": "noble", "dimension": "estate" },
+    { "id": "cleric", "dimension": "estate", "passes_to_children": false, "body": "church" }
+  ],
+  "dwelling_shares": [{ "id": "house" }, { "id": "floor" }, { "id": "room" }, { "id": "bed" }],
+  "classes": [
+    {
+      "id": "great",
+      "grades": [{ "id": "noble", "by": { "kind": "status", "status": "noble" } }, { "id": "patrician" }],
+      "tests": [{ "statuses": ["noble"] }, { "occupations": ["draper"], "wealth": { "at_least": 240000 } }],
+      "dependants": [{ "hire": "servant-by-year", "number": 12 }],
+      "dwellings": [{ "building_type": "hotel", "share": "house" }]
+    },
+    {
+      "id": "labourer",
+      "tests": [{ "occupations": ["porter", "day-labourer"] }],
+      "dwellings": [{ "building_type": "row-house", "share": "room" }, { "building_type": "lodging-house", "share": "bed" }]
+    },
+    { "id": "poor", "tests": [{ "idle": true }], "dwellings": [{ "building_type": "lodging-house", "share": "bed" }] }
+  ]
+}
+```
+
+The shares of statuses and classes in the population, the size of households and where a class tends to live are priors ([M63](mechanisms.md#m63-prior)), keyed by kind of settlement and by location, and belong to the section of generation and findings. Transitions between statuses ([M25](mechanisms.md#m25-status)), bonds ([M26](mechanisms.md#m26-bond)), ladders of wants ([M28](mechanisms.md#m28-ladder-of-wants)) and household consumption ([M29](mechanisms.md#m29-household-consumption)) are not yet part of the format.
+
+### Dimensions
+
+A dimension of status is a respect in which persons differ in legal standing, such as freedom, estate, civic standing, rank or religion. Every person holds one status in each dimension, and a household's status in each is its head's. A dimension has:
+
+- `id`;
+- `birth`: how a child's status in the dimension is set, an object whose `kind` is one of:
+    - `mother`, `father` or `household`: the mother's status, the father's, or that of the household the child is born into;
+    - `drawn`: held by a share of children whatever their parents' status, as boys were chosen in a levy for a ruler's service or a child was recognised as the holder of a religious office. It has `shares`, the statuses of the dimension, each given once, with the `share` of children that hold it, in thousandths, at least 1, the shares coming to 1000; `age`, optional, the age in years, at least 1, at which a child is found to hold its status by selection or testing, absent if it is drawn at birth; and `sex`, optional, `female` or `male`, the only sex drawn.
+- `default`: a status of the dimension, which a person holds when nothing else gives one: a child whose parent's status ends with its holder, a child not yet of the age at which a status is drawn, and a child of the sex not drawn.
+
+### Statuses
+
+A status is a person's legal standing in one dimension. It carries flags and keys that other mechanisms read. A status's identifier is unique across the ruleset, not only within its dimension, so that other sections name a status by its identifier alone. The city document gives a person's status with its dimension ([upper-layers.md](upper-layers.md#persons)). That the dimension is the status's own is a check of the topology tier of static validation ([validation.md](validation.md)), which resolves the document's ruleset keys against the ruleset. A status has:
+
+- `id`;
+- `dimension`: the dimension it is a status of.
+- The flags, each optional:
+    - `holds_property`: true if absent. Whether its holder may hold property.
+    - `bondable`: false if absent. Whether its holder may be held under a bond ([M26](mechanisms.md#m26-bond)).
+    - `own_wages`: true if absent. Whether its holder receives their own wages.
+    - `may_leave`: true if absent. Whether its holder may leave their rural unit, lord or master.
+    - `passes_to_children`: true if absent. Whether it passes to children, or ends with its holder, so that a child takes the dimension's default.
+- `quarters`: optional. The kinds of quarter its holders may live in, each given once, such as the quarters by status that a foundation template lays out ([M53](mechanisms.md#m53-foundation), [M63](mechanisms.md#m63-prior)). Absent, they may live anywhere.
+- `occupations`: optional. The occupations ([M30](mechanisms.md#m30-occupation-and-posts)) open to it, as `{"open": [...]}`, or closed to it, as `{"closed": [...]}`, each list naming at least one, each once. Absent, all are open.
+- `offices`: optional. The offices ([M36](mechanisms.md#m36-office)) open or closed to it, written as its occupations are.
+- `keys`: optional. The keys it gives, which levies, labour obligations, restrictions, distributions and exemptions read to find whom they apply to. Each has an `id` and a `rate`, optional, the rate at which the status bears the key, in thousandths, from 1 to 1000, 1000 if absent. A status that is exempt from something gives no key for it. A key is declared by the statuses that give it; a section that reads a key names one that a status gives.
+- `body`: optional. The kind of actor ([M35](mechanisms.md#m35-corporate-actor)) of the body through which its levies and orders pass.
+
+### Classes
+
+A class is a household's social standing, which governs its dwelling, consumption and make-up. Resident dependants take the class of the household that keeps them. The classes are listed in order of precedence, highest first, which is kept apart from income and wealth: a poor knight may take precedence over a richer merchant. A class has:
+
+- `id`;
+- `statuses`: optional. The statuses it sits within, each given once. In each dimension that one of them is of, a household's head holds one of them for the household to be in the class. Absent, the class is open to every status.
+- `grades`: optional. The grades within the class, highest first, each with an `id` and `by`, what places a household in it, an object whose `kind` is one of `status`, a `status` its head holds, such as a rank; `office`, an `office` ([M36](mechanisms.md#m36-office)) a member holds; and `occupation`, a `grade` of its head's `occupation` ([M30](mechanisms.md#m30-occupation-and-posts)). A household takes the first grade whose condition it meets. A grade without `by` takes every household of the class not in an earlier grade, so only the last may lack one, and no grade has the same condition as an earlier one, which would leave it unreachable. A grade's status, like a test's, is among the class's statuses of its dimension where the class names any. A household that meets no grade has none.
+- `by_birth`: optional, false if absent. Whether a household takes the class by birth, from its parents, and leaves it only by a status transition or by losing and regaining a place. Otherwise the class is defined by its tests, which are tried yearly from the highest precedence down, among the classes the household's status allows. A widow who carries on a craft or holding keeps its class.
+- `tests`: the tests that define the class, at least one, given if and only if it is not taken by birth. A household that meets any one of them meets the class. A test has one or more conditions, all of which a household meets:
+    - `statuses`: statuses, each given once, of which the head holds one. Where the class sits within statuses of the same dimension, each is one of them. A status here places a household in the class whatever its wealth.
+    - `occupations`: occupations, each given once, of which the head follows one.
+    - `tenure`: a holding under a `tenure` ([M38](mechanisms.md#m38-tenure)), with `area`, optional, its bounds in square metres.
+    - `wealth`: bounds on the household's wealth, in base units of the money of account.
+    - `idle`: optional, false if absent. Whether the head has no occupation and the household holds nothing. A test that is idle gives no occupations or tenure.
+
+  Bounds have `at_least`, the least value that meets them, and `below`, a value above every value that meets them. At least one is given, and if both are, the first is below the second. Wealth may be below nothing, since it is reckoned net of debts.
+- `dependants`: optional. The dependants its households keep, each with exactly one of `hire`, a term of hire ([M31](mechanisms.md#m31-term-of-hire)), and `bond`, a kind of bond ([M26](mechanisms.md#m26-bond)), by which they are kept, each given once in the class; `number`, the number a household keeps, at least 1; and `cap`, optional, the most a household may keep, at least the number.
+- `dwellings`: optional. The dwellings it seeks, in order, each a `building_type` and a `share` of one, a declared dwelling share, each pair given once. Absent, its households seek no dwelling of their own.
+
+An institutional household ([M34](mechanisms.md#m34-institutional-household)) has no class.
+
+### Dwelling shares
+
+A dwelling share is a share of a structure that a dwelling may be: a whole house, a floor, a room or a bed in a lodging house. A class seeks dwellings by building type and share, rent is set by them ([M42](mechanisms.md#m42-levy)), and the city document's dwellings name one ([upper-layers.md](upper-layers.md#dwellings)). Each has only an `id`, and they are listed from the largest share down to the smallest.
+
+### Checks
+
+Loading checks the section in this order, and reports the first failure, naming the field:
+
+- Each status: its dimension is declared; it gives no kind of quarter twice; its open or closed occupations and offices name at least one, none twice; and the rate of each key is from 1 to 1000.
+- The dimensions: there are at most six. Each dimension's default is a status of the dimension, and a drawn birth names at least one status, each of the dimension, none twice, with a share of at least 1, the shares coming to 1000, and an age of at least 1.
+- Each class: its statuses are declared, none twice; only the last grade lacks a condition, no grade's condition is an earlier grade's, and a grade's status is declared and, where the class names statuses of its dimension, one of them; it has tests if and only if it is not taken by birth; each test gives a condition, its statuses are declared, none twice, and each is among the class's statuses of its dimension where the class names any, its occupations are given once each, an idle test gives no occupations or tenure, and its bounds give a bound and admit a value; each dependant is kept by a term of hire or a bond and not both, given once, with a number of at least 1 and a cap of at least the number; and each dwelling's share is declared and no dwelling is given twice.
+
+The occupations, offices, kinds of actor, tenures, terms of hire, kinds of bond, building types and kinds of quarter that the section names are references to sections not yet part of the format.

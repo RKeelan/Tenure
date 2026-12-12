@@ -1,0 +1,90 @@
+{
+  "dimensions": [
+    { "id": "freedom", "birth": { "kind": "mother" }, "default": "free" },
+    { "id": "estate", "birth": { "kind": "father" }, "default": "commoner" },
+    { "id": "town", "birth": { "kind": "household" }, "default": "inhabitant" }
+  ],
+  "statuses": [
+    { "id": "free", "dimension": "freedom" },
+    {
+      "id": "serf",
+      "dimension": "freedom",
+      "may_leave": false,
+      "keys": [{ "id": "chevage" }, { "id": "mainmorte" }],
+      "occupations": { "closed": ["notary"] }
+    },
+    { "id": "commoner", "dimension": "estate", "keys": [{ "id": "taille" }] },
+    { "id": "noble", "dimension": "estate", "keys": [{ "id": "host-service" }] },
+    {
+      "id": "cleric",
+      "dimension": "estate",
+      "passes_to_children": false,
+      "body": "church"
+    },
+    { "id": "inhabitant", "dimension": "town", "keys": [{ "id": "watch", "rate": { "value": 500, "note": "illustrative: half the turns of a burgess" } }] },
+    {
+      "id": "burgess",
+      "dimension": "town",
+      "keys": [{ "id": "town-taille" }, { "id": "watch" }],
+      "offices": { "open": ["echevin", "juror"] }
+    }
+  ],
+  "dwelling_shares": [{ "id": "house" }, { "id": "floor" }, { "id": "room" }, { "id": "bed" }],
+  "classes": [
+    {
+      "id": "great",
+      "grades": [
+        { "id": "noble", "by": { "kind": "status", "status": "noble" } },
+        { "id": "prelate", "by": { "kind": "office", "office": "bishop" } },
+        { "id": "patrician" }
+      ],
+      "tests": [
+        { "statuses": ["noble"] },
+        {
+          "wealth": { "at_least": { "value": 240000, "note": "1,000 livres parisis, estimate" } },
+          "occupations": ["draper", "mercer"]
+        }
+      ],
+      "dependants": [{ "hire": "servant-by-year", "number": 12 }],
+      "dwellings": [{ "building_type": "hotel", "share": "house" }]
+    },
+    {
+      "id": "notable",
+      "tests": [{ "occupations": ["draper", "mercer", "notary", "physician"] }],
+      "dependants": [{ "hire": "servant-by-year", "number": 2, "cap": 4 }],
+      "dwellings": [{ "building_type": "town-house", "share": "house" }]
+    },
+    {
+      "id": "artisan",
+      "statuses": ["free", "inhabitant", "burgess"],
+      "grades": [
+        { "id": "master", "by": { "kind": "occupation", "occupation": "baker", "grade": "master" } },
+        { "id": "journeyman", "by": { "kind": "occupation", "occupation": "baker", "grade": "journeyman" } }
+      ],
+      "tests": [{ "occupations": ["baker", "weaver", "carter"] }],
+      "dependants": [{ "hire": "apprenticeship", "number": 1, "cap": 2 }],
+      "dwellings": [
+        { "building_type": "row-house", "share": "floor" },
+        { "building_type": "row-house", "share": "room" }
+      ]
+    },
+    {
+      "id": "smallholder",
+      "tests": [{ "tenure": { "tenure": "censive", "area": { "at_least": 10000, "below": 40000 } } }],
+      "dwellings": [{ "building_type": "cottage", "share": "house" }]
+    },
+    {
+      "id": "labourer",
+      "tests": [{ "occupations": ["porter", "water-carrier", "day-labourer"] }],
+      "dwellings": [
+        { "building_type": "row-house", "share": "room" },
+        { "building_type": "lodging-house", "share": "bed" }
+      ]
+    },
+    {
+      "id": "poor",
+      "tests": [{ "idle": true, "wealth": { "below": { "value": 60, "note": "less than a month's bread" } } }],
+      "dwellings": [{ "building_type": "lodging-house", "share": "bed" }]
+    }
+  ]
+}

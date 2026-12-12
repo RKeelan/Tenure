@@ -10,6 +10,7 @@ use tenure_core::ruleset::calendar::{DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Unit};
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::Venue;
+use tenure_core::ruleset::society::{Access, Birth, GradeBy};
 use tenure_core::ruleset::{LoadError, Ruleset, schema_text};
 
 fn manifest_dir() -> &'static Path {
@@ -178,6 +179,74 @@ fn the_fixture_has_recipes_and_cuts() {
             .outputs
             .is_empty()
     );
+}
+
+#[test]
+fn the_fixture_has_statuses_classes_and_dwelling_shares() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let society = &ruleset.mechanisms.society;
+    let estate = society.dimensions.get("estate").unwrap();
+    assert_eq!(estate.birth, Birth::Father {});
+    assert_eq!(estate.default.as_str(), "commoner");
+    let serf = society.statuses.get("serf").unwrap();
+    assert!(!serf.may_leave && serf.holds_property);
+    assert!(matches!(serf.occupations, Some(Access::Closed(_))));
+    let inhabitant = society.statuses.get("inhabitant").unwrap();
+    assert_eq!(
+        inhabitant
+            .keys
+            .get("watch")
+            .unwrap()
+            .rate
+            .as_ref()
+            .unwrap()
+            .get(),
+        500
+    );
+    assert!(!society.statuses.get("cleric").unwrap().passes_to_children);
+    let ids: Vec<&str> = society
+        .classes
+        .iter()
+        .map(|class| class.id.as_str())
+        .collect();
+    assert_eq!(
+        ids,
+        [
+            "great",
+            "notable",
+            "artisan",
+            "smallholder",
+            "labourer",
+            "poor"
+        ]
+    );
+    let great = society.classes.get("great").unwrap();
+    assert!(matches!(
+        great.grades.get("noble").unwrap().by,
+        Some(GradeBy::Status { .. })
+    ));
+    assert!(great.grades.get("patrician").unwrap().by.is_none());
+    assert_eq!(
+        great.tests[1]
+            .wealth
+            .as_ref()
+            .unwrap()
+            .at_least
+            .as_ref()
+            .unwrap()
+            .get(),
+        Money(240_000)
+    );
+    let poor = society.classes.get("poor").unwrap();
+    assert!(poor.tests[0].idle);
+    let shares: Vec<&str> = society
+        .dwelling_shares
+        .iter()
+        .map(|share| share.id.as_str())
+        .collect();
+    assert_eq!(shares, ["house", "floor", "room", "bed"]);
+    // The classes the goods' fees and preferences name are declared here.
+    assert!(society.classes.get("labourer").is_some());
 }
 
 #[test]

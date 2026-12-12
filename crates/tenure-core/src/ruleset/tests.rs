@@ -28,6 +28,10 @@ fn production() -> Value {
     json!({"recipes": []})
 }
 
+fn society() -> Value {
+    json!({"dimensions": [], "statuses": [], "classes": []})
+}
+
 fn load(files: &[(&str, Value)]) -> Result<Ruleset, LoadError> {
     Ruleset::from_files(
         files
@@ -48,6 +52,7 @@ fn a_ruleset_loads_from_its_files() {
         ("money.json", money()),
         ("goods.json", goods()),
         ("production.json", production()),
+        ("society.json", society()),
     ])
     .unwrap();
     assert_eq!(ruleset.manifest.name.as_str(), "Test");
@@ -150,6 +155,7 @@ fn missing_unexpected_and_malformed_files_are_named() {
         ("money.json", money()),
         ("goods.json", goods()),
         ("production.json", production()),
+        ("society.json", society()),
     ]);
     assert!(
         error.starts_with("ruleset.json: unknown field `author`"),
@@ -184,6 +190,7 @@ fn a_field_that_breaks_a_rule_is_named_with_its_file() {
         ("money.json", money()),
         ("goods.json", goods()),
         ("production.json", production()),
+        ("society.json", society()),
     ])
     .unwrap_err();
     assert_eq!(
@@ -217,6 +224,7 @@ fn switches_are_checked_before_the_working_time_that_names_them() {
             ("money.json", money()),
             ("goods.json", goods()),
             ("production.json", production()),
+            ("society.json", society()),
         ]),
         "time.json: working_time.allowance.values.new: 1441 is too large for a number of minutes \
          in a day, which is at most 1440"
@@ -229,6 +237,7 @@ fn switches_are_checked_before_the_working_time_that_names_them() {
             ("money.json", money()),
             ("goods.json", goods()),
             ("production.json", production()),
+            ("society.json", society()),
         ]),
         "time.json: switches[reform].default: `newer` is not one of the switch's values"
     );
@@ -247,6 +256,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
         ("money.json", money()),
         ("goods.json", goods()),
         ("production.json", production()),
+        ("society.json", society()),
     ])
     .unwrap();
     let lady_day = ruleset
@@ -265,6 +275,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
             ("money.json", money()),
             ("goods.json", goods()),
             ("production.json", production()),
+            ("society.json", society()),
         ]),
         "time.json: calendar.marks[lady-day].when.values[0]: `abolished` is not a value of the \
          switch `reform`"
@@ -277,6 +288,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
             ("money.json", money()),
             ("goods.json", goods()),
             ("production.json", production()),
+            ("society.json", society()),
         ]),
         "time.json: calendar.marks[lady-day].when.switch: there is no switch `reformation`"
     );
@@ -306,6 +318,7 @@ fn the_section_of_money_is_read_after_time_and_checked_against_its_switches() {
         ("money.json", money.clone()),
         ("goods.json", goods()),
         ("production.json", production()),
+        ("society.json", society()),
     ])
     .unwrap_err();
     assert_eq!(
@@ -319,6 +332,7 @@ fn the_section_of_money_is_read_after_time_and_checked_against_its_switches() {
         ("money.json", money),
         ("goods.json", goods()),
         ("production.json", strike()),
+        ("society.json", society()),
     ])
     .unwrap();
     assert_eq!(ruleset.mechanisms.money.mints.len(), 1);
@@ -349,6 +363,7 @@ fn the_section_of_production_is_read_after_goods_and_checked_against_them() {
         ];
         if let Some(production) = production {
             files.push(("production.json", production.clone()));
+            files.push(("society.json", society()));
         }
         load(&files).map(|_| ()).map_err(|error| error.to_string())
     };
@@ -395,6 +410,7 @@ fn the_recipes_of_mints_are_resolved_after_every_section_is_checked() {
             ("money.json", money.clone()),
             ("goods.json", goods()),
             ("production.json", production.clone()),
+            ("society.json", society()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -450,6 +466,7 @@ fn the_section_of_goods_is_read_after_money_and_checked_against_marks_and_switch
             ("money.json", money()),
             ("goods.json", goods.clone()),
             ("production.json", production()),
+            ("society.json", society()),
         ])
     };
     assert_eq!(
@@ -463,6 +480,7 @@ fn the_section_of_goods_is_read_after_money_and_checked_against_marks_and_switch
         ("money.json", money()),
         ("goods.json", goods),
         ("production.json", production()),
+        ("society.json", society()),
     ])
     .unwrap();
     assert!(ruleset.mechanisms.goods.needs.get("fish").is_some());
@@ -504,6 +522,7 @@ fn the_goods_that_earlier_sections_name_are_resolved_after_every_section_is_chec
             ("money.json", money.clone()),
             ("goods.json", goods.clone()),
             ("production.json", production()),
+            ("society.json", society()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -575,6 +594,63 @@ fn the_goods_that_earlier_sections_name_are_resolved_after_every_section_is_chec
                 .to_owned()
         )
     );
+}
+
+#[test]
+fn the_classes_and_statuses_that_goods_name_are_resolved_against_society() {
+    assert_eq!(
+        load_error(&[
+            ("ruleset.json", manifest()),
+            ("time.json", time()),
+            ("money.json", money()),
+            ("goods.json", goods()),
+            ("production.json", production()),
+        ]),
+        "society.json: the file is missing"
+    );
+    let goods = json!({
+        "goods": [{"id": "wheat", "unit": "kilogram", "mass": 1000}],
+        "restrictions": [{
+            "id": "bakers",
+            "goods": ["wheat"],
+            "act": "sell-retail",
+            "place": {"kind": "jurisdiction", "actor_kind": "commune"},
+            "favoured": [{"kind": "class", "class": "artisan"}],
+            "others": {"kind": "shut-out"},
+        }],
+    });
+    let mut society = json!({
+        "dimensions": [{"id": "freedom", "birth": {"kind": "mother"}, "default": "free"}],
+        "statuses": [{"id": "free", "dimension": "fredom"}],
+        "classes": [{"id": "labourer", "tests": [{"occupations": ["porter"]}]}],
+    });
+    let files = |society: &Value| {
+        load(&[
+            ("ruleset.json", manifest()),
+            ("time.json", time()),
+            ("money.json", money()),
+            ("goods.json", goods.clone()),
+            ("production.json", production()),
+            ("society.json", society.clone()),
+        ])
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+    };
+    // The section is checked before the references to it are resolved.
+    assert_eq!(
+        files(&society),
+        Err("society.json: statuses[free].dimension: there is no dimension `fredom`".to_owned())
+    );
+    society["statuses"][0]["dimension"] = json!("freedom");
+    assert_eq!(
+        files(&society),
+        Err(
+            "goods.json: restrictions[bakers].favoured[0].class: there is no class `artisan`"
+                .to_owned()
+        )
+    );
+    society["classes"][0]["id"] = json!("artisan");
+    assert_eq!(files(&society), Ok(()));
 }
 
 #[test]
