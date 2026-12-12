@@ -789,7 +789,7 @@ fn has_switch_key(schema: &Value) -> bool {
 
 /// Reads any JSON value, refusing a key given twice in any object, as every file of a ruleset
 /// does.
-struct StrictValue;
+pub(crate) struct StrictValue;
 
 impl<'de> DeserializeSeed<'de> for StrictValue {
     type Value = Value;

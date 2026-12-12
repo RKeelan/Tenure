@@ -265,6 +265,95 @@
       ],
       "type": "object"
     },
+    "ClaimBuyer": {
+      "description": "Who buys claims.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Dealers of an occupation (M30).",
+          "properties": {
+            "kind": {
+              "const": "occupation",
+              "type": "string"
+            },
+            "occupation": {
+              "$ref": "#/$defs/Id",
+              "description": "The occupation."
+            }
+          },
+          "required": [
+            "kind",
+            "occupation"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The lenders of M48.",
+          "properties": {
+            "kind": {
+              "const": "lenders",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ClaimDiscount": {
+      "additionalProperties": false,
+      "description": "The discount from a claim's face: a rate for the time to its due date, plus a share that rises with its issuer's outstanding claims.",
+      "properties": {
+        "by_issue": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_Array_of_IssueStep"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The discount by the issuer's outstanding claims, as steps in ascending order of the multiple. Absent, there is none."
+        },
+        "per_year": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The discount for each year to the due date, in thousandths of the face; 0 if absent."
+        }
+      },
+      "type": "object"
+    },
+    "ClaimSale": {
+      "additionalProperties": false,
+      "description": "The sale of claims: rows of the ledger whose creditor's side can be transferred.",
+      "properties": {
+        "buyers": {
+          "description": "Who buys claims, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/ClaimBuyer"
+          },
+          "type": "array"
+        },
+        "discount": {
+          "$ref": "#/$defs/ClaimDiscount",
+          "description": "The discount from a claim's face."
+        }
+      },
+      "required": [
+        "buyers",
+        "discount"
+      ],
+      "type": "object"
+    },
     "Count": {
       "anyOf": [
         {
@@ -801,6 +890,25 @@
         }
       ]
     },
+    "IssueStep": {
+      "additionalProperties": false,
+      "description": "A step of the discount by issue.",
+      "properties": {
+        "multiple": {
+          "$ref": "#/$defs/Count",
+          "description": "The issuer's outstanding claims from which the step applies, in thousandths of its yearly revenue."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The discount in thousandths of the face, at most 1000."
+        }
+      },
+      "required": [
+        "multiple",
+        "share"
+      ],
+      "type": "object"
+    },
     "LeapRule": {
       "additionalProperties": false,
       "description": "The leap rule of a declared or world year: the days added to or taken from one month in the years each rule picks. A year's change is the sum over the rules that pick it.",
@@ -991,6 +1099,51 @@
       ],
       "type": "object"
     },
+    "Mint": {
+      "additionalProperties": false,
+      "description": "A mint: a recipe (M13) whose product is money, struck from the issue account at face value.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor (M35) in whose establishments alone the recipe may be worked."
+        },
+        "face_value": {
+          "$ref": "#/$defs/Switched_Money",
+          "description": "The money a batch comes to, at least 1."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The mint's identifier."
+        },
+        "quota": {
+          "$ref": "#/$defs/Switched_Money",
+          "description": "The most money the mint may strike in a year, at least 1."
+        },
+        "recipe": {
+          "$ref": "#/$defs/Id",
+          "description": "The recipe (M13) whose inputs and labour make a batch."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which the mint works; absent, it always does."
+        }
+      },
+      "required": [
+        "id",
+        "recipe",
+        "actor_kind",
+        "face_value",
+        "quota"
+      ],
+      "type": "object"
+    },
     "Money": {
       "anyOf": [
         {
@@ -1020,6 +1173,124 @@
         }
       ],
       "description": "An amount of money in whole base units of the money of account. It is the integer, or an object with the integer as `value` and an optional `note` and `source` that reports can cite."
+    },
+    "MoneyGood": {
+      "additionalProperties": false,
+      "description": "The good the money is made of, which converts to and from money at par.",
+      "properties": {
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good (M9)."
+        },
+        "outside": {
+          "description": "The prices at which the outside world sells and buys the good at each gateway (M23).",
+          "items": {
+            "$ref": "#/$defs/OutsidePrice"
+          },
+          "type": "array"
+        },
+        "par": {
+          "$ref": "#/$defs/Money",
+          "description": "The base units of money to a thousandth of the good's unit, or to one item of a counted good; at least 1."
+        }
+      },
+      "required": [
+        "good",
+        "par"
+      ],
+      "type": "object"
+    },
+    "MoneyOfAccount": {
+      "additionalProperties": false,
+      "description": "The money of account: the units in which sums are stated, and the base unit in which they are held.",
+      "properties": {
+        "accounts_in": {
+          "$ref": "#/$defs/Id",
+          "description": "The unit accounts and reports are kept in: a named unit or the base unit."
+        },
+        "base_unit": {
+          "$ref": "#/$defs/Id",
+          "description": "The name of the base unit, the unit of [`Money`], finer than any coin."
+        },
+        "units": {
+          "description": "The named units, each a whole number of base units.",
+          "items": {
+            "$ref": "#/$defs/MoneyUnit"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "base_unit",
+        "accounts_in"
+      ],
+      "type": "object"
+    },
+    "MoneySection": {
+      "additionalProperties": false,
+      "description": "The section of money and obligations: the money of account (M4), the money good (M5), mints (M6), the sale of claims (M7) and rate tables (M8).",
+      "properties": {
+        "mints": {
+          "description": "The mints (M6), recipes whose product is money.",
+          "items": {
+            "$ref": "#/$defs/Mint"
+          },
+          "type": "array"
+        },
+        "money_good": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MoneyGood"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The money good (M5), if the money is made of a good."
+        },
+        "money_of_account": {
+          "$ref": "#/$defs/MoneyOfAccount",
+          "description": "The money of account (M4): the base unit, the named units and the unit of account."
+        },
+        "obligations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Obligations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Obligations (M7): who buys claims, and at what discount."
+        },
+        "rate_tables": {
+          "$ref": "#/$defs/RateTables",
+          "description": "Rate tables (M8) and the reckoning units their entries convert."
+        }
+      },
+      "required": [
+        "money_of_account"
+      ],
+      "type": "object"
+    },
+    "MoneyUnit": {
+      "additionalProperties": false,
+      "description": "A named unit of the money of account, which need not be a coin.",
+      "properties": {
+        "base_units": {
+          "$ref": "#/$defs/Money",
+          "description": "The base units in one of it, at least 1."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The unit's identifier."
+        }
+      },
+      "required": [
+        "id",
+        "base_units"
+      ],
+      "type": "object"
     },
     "Month": {
       "additionalProperties": false,
@@ -1064,6 +1335,20 @@
       ],
       "type": "object"
     },
+    "Obligations": {
+      "additionalProperties": false,
+      "description": "The ruleset's parameters of obligations themselves, as distinct from the terms each kind of obligation has.",
+      "properties": {
+        "claims": {
+          "$ref": "#/$defs/ClaimSale",
+          "description": "Who buys claims, and at what discount from their face."
+        }
+      },
+      "required": [
+        "claims"
+      ],
+      "type": "object"
+    },
     "Ordinal": {
       "anyOf": [
         {
@@ -1090,6 +1375,207 @@
         }
       ]
     },
+    "OutsidePrice": {
+      "additionalProperties": false,
+      "description": "The prices at which the outside world sells and buys the money good at one gateway.",
+      "properties": {
+        "buys": {
+          "$ref": "#/$defs/UnitPrice",
+          "description": "The price at which the outside world buys the good, at most the price at which it sells."
+        },
+        "gateway": {
+          "$ref": "#/$defs/Id",
+          "description": "The gateway (M23)."
+        },
+        "sells": {
+          "$ref": "#/$defs/UnitPrice",
+          "description": "The price at which the outside world sells the good."
+        }
+      },
+      "required": [
+        "gateway",
+        "sells",
+        "buys"
+      ],
+      "type": "object"
+    },
+    "Rate": {
+      "description": "The rate of an entry in a rate table.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A fixed price.",
+          "properties": {
+            "kind": {
+              "const": "fixed",
+              "type": "string"
+            },
+            "price": {
+              "$ref": "#/$defs/UnitPrice",
+              "description": "The price of the good or reckoning unit."
+            }
+          },
+          "required": [
+            "kind",
+            "price"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A table of rates by date, which the scenario gives.",
+          "properties": {
+            "kind": {
+              "const": "scenario",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The good's market price times a factor.",
+          "properties": {
+            "factor": {
+              "$ref": "#/$defs/Count",
+              "description": "The factor in thousandths, at least 1."
+            },
+            "kind": {
+              "const": "market",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "factor"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "RateBounds": {
+      "additionalProperties": false,
+      "description": "How far the poster of a rate table may revise a rate, in thousandths of the rate the table gives.",
+      "properties": {
+        "above": {
+          "$ref": "#/$defs/Count",
+          "description": "How far above it."
+        },
+        "below": {
+          "$ref": "#/$defs/Count",
+          "description": "How far below it, at most 1000."
+        }
+      },
+      "required": [
+        "below",
+        "above"
+      ],
+      "type": "object"
+    },
+    "RateEntry": {
+      "additionalProperties": false,
+      "description": "The rate of one good or reckoning unit in a rate table.",
+      "properties": {
+        "bounds": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RateBounds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How far the poster may revise the rate. Only an entry of a table an actor posts has them."
+        },
+        "good": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The good (M9). Exactly one of `good` and `unit` is given."
+        },
+        "rate": {
+          "$ref": "#/$defs/Switched_Rate",
+          "description": "The rate."
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The reckoning unit."
+        }
+      },
+      "required": [
+        "rate"
+      ],
+      "type": "object"
+    },
+    "RateTable": {
+      "additionalProperties": false,
+      "description": "A list of official rates at which goods and reckoning units convert to money in settling obligations.",
+      "properties": {
+        "entries": {
+          "description": "The entries, at least one.",
+          "items": {
+            "$ref": "#/$defs/RateEntry"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The table's identifier."
+        },
+        "posted_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kind of actor (M35) that posts the table. Absent, the ruleset posts it."
+        }
+      },
+      "required": [
+        "id",
+        "entries"
+      ],
+      "type": "object"
+    },
+    "RateTables": {
+      "additionalProperties": false,
+      "description": "The rate tables and the reckoning units their entries convert.",
+      "properties": {
+        "reckoning_units": {
+          "description": "The reckoning units: named units that nobody holds, in which obligations may be stated.",
+          "items": {
+            "$ref": "#/$defs/ReckoningUnit"
+          },
+          "type": "array"
+        },
+        "tables": {
+          "description": "The rate tables.",
+          "items": {
+            "$ref": "#/$defs/RateTable"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "Reckoning": {
       "description": "A way of writing dates.",
       "oneOf": [
@@ -1114,6 +1600,20 @@
           "type": "string"
         }
       ]
+    },
+    "ReckoningUnit": {
+      "additionalProperties": false,
+      "description": "A reckoning unit: a named unit that nobody holds, such as a second money at a moving rate.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The unit's identifier."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
     },
     "ScenarioAction": {
       "description": "What a trigger does in Scenario mode.",
@@ -1403,6 +1903,49 @@
       ],
       "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
     },
+    "Switched_Array_of_IssueStep": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/IssueStep"
+          },
+          "type": "array"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "items": {
+                "$ref": "#/$defs/IssueStep"
+              },
+              "type": "array"
+            },
+            "switch": {
+              "$ref": "#/$defs/Id"
+            },
+            "values": {
+              "additionalProperties": {
+                "items": {
+                  "$ref": "#/$defs/IssueStep"
+                },
+                "type": "array"
+              },
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "switch",
+            "values"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
+    },
     "Switched_Count": {
       "anyOf": [
         {
@@ -1420,6 +1963,74 @@
             "values": {
               "additionalProperties": {
                 "$ref": "#/$defs/Count"
+              },
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "switch",
+            "values"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
+    },
+    "Switched_Money": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Money"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "$ref": "#/$defs/Money"
+            },
+            "switch": {
+              "$ref": "#/$defs/Id"
+            },
+            "values": {
+              "additionalProperties": {
+                "$ref": "#/$defs/Money"
+              },
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "switch",
+            "values"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
+    },
+    "Switched_Rate": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Rate"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "$ref": "#/$defs/Rate"
+            },
+            "switch": {
+              "$ref": "#/$defs/Id"
+            },
+            "values": {
+              "additionalProperties": {
+                "$ref": "#/$defs/Rate"
               },
               "minProperties": 1,
               "propertyNames": {
@@ -1940,6 +2551,29 @@
         }
       ]
     },
+    "UnitPrice": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Money"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "money": {
+              "$ref": "#/$defs/Money"
+            },
+            "per": {
+              "$ref": "#/$defs/Count"
+            }
+          },
+          "required": [
+            "money"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "A price: whole base units of money for one unit of a good, an SI unit or an item, or an object with the base units as `money` and the number of units they buy as `per`."
+    },
     "WorkingTime": {
       "additionalProperties": false,
       "description": "Working time: one daylight rule per ruleset, with its allowances and stoppages.",
@@ -1995,6 +2629,10 @@
   "additionalProperties": false,
   "description": "A Tenure ruleset directory, as an object with one property for each of its files, named for the file and holding the file's content. Other `.json` files are refused, and files that do not end in `.json` are ignored.",
   "properties": {
+    "money.json": {
+      "$ref": "#/$defs/MoneySection",
+      "description": "Money and obligations."
+    },
     "ruleset.json": {
       "$ref": "#/$defs/Manifest",
       "description": "The manifest, which names the ruleset and gives the format it is written for."
@@ -2006,7 +2644,8 @@
   },
   "required": [
     "ruleset.json",
-    "time.json"
+    "time.json",
+    "money.json"
   ],
   "title": "Tenure ruleset, format 1",
   "type": "object"

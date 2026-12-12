@@ -10,10 +10,12 @@ A ruleset directory holds one manifest and one file for each section of the mech
 <root>/
   ruleset.json
   time.json
+  money.json
 ```
 
 - `ruleset.json` is the manifest.
 - `time.json` holds the section of time and changing rules.
+- `money.json` holds the section of money and obligations.
 
 Each section of [mechanisms.md](mechanisms.md) is one file, named for the section, holding a JSON object with one key for each of the section's mechanisms that has parameters. A section's mechanisms are specified below under the section's own heading.
 
@@ -81,6 +83,7 @@ An object with only `value` means the same as the bare integer. The source is fr
 The integer is in the unit its field states, which follows the conventions of [mechanisms.md](mechanisms.md) and the fixed-point types of `tenure_core::fixed`:
 
 - money is a whole number of the base unit of the money of account (`Money`);
+- a price is whole base units of money for a stated number of units of a good, one unless it says otherwise ([Prices](#prices));
 - an amount of a good is in thousandths of its SI unit, or whole items for a good that is counted (`Quantity`);
 - shares are in thousandths;
 - days, years, months and other counts are whole numbers.
@@ -131,7 +134,7 @@ Without `when`, the instance is always present. An instance switched off creates
 
 ### What cannot vary
 
-The declarations that fix the accounts cannot depend on a switch: the money of account and its units, the money good and its par, the units of goods, and the labour groups. Their fields keep their plain types and those instances have no `when`, so a ruleset that puts one under a switch does not match the schema and is refused when it is read. A plain number given in the switched form is refused with an error that says the number cannot depend on a switch.
+The declarations that fix the accounts cannot depend on a switch: the money of account and its units, the money good with its par and its prices at the gateways, the units of goods, and the labour groups. Their fields keep their plain types and those instances have no `when`, so a ruleset that puts one under a switch does not match the schema and is refused when it is read. A plain number given in the switched form is refused with an error that says the number cannot depend on a switch.
 
 Nor can the switches themselves: a switch's values, default, scope and setters are plain, so that every switched value and condition is checked against a fixed set of values. A trigger may have a condition, which is how a trigger's numbers differ from one value of a switch to another. The calendar takes no switched values, since the dates of the year ahead are resolved once; a date that differs under a switch is written as a mark for each value, each with a condition. Daylight is the sun's and does not vary.
 
@@ -504,3 +507,221 @@ Loading checks each switch in the order the ruleset gives them, and reports the 
 - Each trigger: its condition, if it has one; its condition's bounds: a price has exactly one of `multiple` and `amount`, a multiple and a run of days are at least 1, and a work's condition and a hazard's share are at most 1000; its end: a margin ends only a condition with a threshold and is at most 1000, and a term is at least 1 day; its value is one of the switch's values; and it raises a finding only if the switch is set by `player-command`.
 
 The kinds of actor, goods, crops, kinds of work, hazards, diseases and steps of recourse that triggers name are references to other sections, resolved by the pass described under [References between sections](#references-between-sections).
+
+## Money and obligations
+
+`money.json` holds the section of money and obligations:
+
+- `money_of_account`: the money of account ([M4](mechanisms.md#m4-money-of-account)).
+- `money_good`: optional. The money good ([M5](mechanisms.md#m5-money-good)).
+- `mints`: optional. The mints ([M6](mechanisms.md#m6-mint)).
+- `obligations`: optional. The sale of claims ([M7](mechanisms.md#m7-obligation)).
+- `rate_tables`: optional. The rate tables and their reckoning units ([M8](mechanisms.md#m8-rate-table)).
+
+The terms on which each kind of obligation is denominated and settled are not in this file: they are part of every instance that creates obligations, such as a wage, a rent, a levy or a loan, and are written in the [form below](#obligation-terms), which every section shares.
+
+Loading checks the section after time and changing rules, whose switches it names, in the order of the list above.
+
+```json
+{
+  "money_of_account": {
+    "base_unit": "hundredth-denier",
+    "units": [
+      { "id": "denier", "base_units": 100 },
+      { "id": "sou", "base_units": 1200 },
+      { "id": "livre", "base_units": 24000 }
+    ],
+    "accounts_in": "livre"
+  },
+  "money_good": {
+    "good": "silver",
+    "par": 22,
+    "outside": [{ "gateway": "river-port", "sells": 21500, "buys": { "money": 41000, "per": 2 } }]
+  },
+  "mints": [
+    {
+      "id": "royal-mint",
+      "recipe": "strike-deniers",
+      "actor_kind": "crown",
+      "face_value": { "switch": "coinage", "values": { "sound": 24000, "debased": 30000 } },
+      "quota": 2400000
+    }
+  ],
+  "obligations": {
+    "claims": {
+      "buyers": [{ "kind": "occupation", "occupation": "money-changer" }, { "kind": "lenders" }],
+      "discount": { "per_year": 80, "by_issue": [{ "multiple": 1000, "share": 100 }] }
+    }
+  },
+  "rate_tables": {
+    "reckoning_units": [{ "id": "livre-tournois" }],
+    "tables": [
+      {
+        "id": "lords-rates",
+        "posted_by": "lord",
+        "entries": [
+          { "good": "wheat", "rate": { "kind": "fixed", "price": { "money": 100, "per": 4 } }, "bounds": { "below": 200, "above": 500 } },
+          { "unit": "livre-tournois", "rate": { "kind": "scenario" } }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### Prices
+
+A price is written as whole base units of money for a stated number of units of a good, so that no price needs a fraction. A unit is the good's SI unit, such as the kilogram or the litre, or one item of a good that is counted ([M9](mechanisms.md#m9-good)). A price is either a [number](#numbers), the base units for one unit, or an object:
+
+- `money`: the base units, a number, at least 1;
+- `per`: optional, 1 if absent. The number of units they buy, a number, at least 1.
+
+```json
+120
+{ "money": 1, "per": 400 }
+```
+
+The first is 120 base units a kilogram, or an item; the second is 1 base unit for 400 kilograms, or 400 items. A price that the sources give as a fraction of a base unit for one unit is written for as many units as make it whole, so the base unit must divide only the price of some whole number of units ([M4](mechanisms.md#m4-money-of-account)).
+
+The simulation holds one price for each good as money per thousandth of an SI unit, or per item, with 32 fractional bits (`tenure_core::fixed::Price`). Loading divides a price from the ruleset into that form once, rounding to the nearest 2⁻³² of a base unit with halves rounded to even, which is the rule of `tenure_core::fixed` for every price. The precision of the price and the rounding of a price times a quantity are therefore the simulation's, not parameters of the ruleset. Because a price is checked before the goods it prices are known, it must suit any good: it is less than 2³¹ base units for one item, the highest price the simulation holds, and at least half of 2⁻³² of a base unit for a thousandth of an SI unit, so that it does not round to nothing.
+
+### The money of account
+
+The money of account is the units in which every sum is stated and the base unit in which every sum is held. Every amount of money in the ruleset is a whole number of base units.
+
+- `base_unit`: the name of the base unit, an identifier, such as `hundredth-denier`. It is finer than any coin.
+- `units`: optional. The named units, each with an `id` and its number of `base_units`, at least 1. A named unit need not be a coin. A word the period used for different counts is a unit for each count, and a second money at a fixed rate is further named units.
+- `accounts_in`: the unit accounts and reports are kept in, a named unit or the base unit.
+
+Because a named unit is a whole number of base units, the base unit divides it, and because a price is a whole number of base units for some number of units, the base unit divides it too.
+
+### The money good
+
+The money good is the good the money is made of, which converts to and from money at par. A ruleset has at most one.
+
+- `good`: the good ([M9](mechanisms.md#m9-good)).
+- `par`: the base units of money to a thousandth of the good's SI unit, or to one item of a good that is counted, at least 1. Conversion at par is therefore exact in both directions.
+- `outside`: optional. The prices at which the outside world sells and buys the good at a gateway ([M23](mechanisms.md#m23-gateway-and-outside-market)), each with `gateway`, given once in the list; `sells`, a [price](#prices); and `buys`, a price no higher than `sells`. A gateway not in the list does not trade the good.
+
+### Mints
+
+A mint is a recipe whose product is money, struck from the issue account at face value. Its inputs, labour and venue are those of a recipe ([M13](mechanisms.md#m13-recipe)), which the section of goods and production declares, and the mint adds what makes its product money:
+
+- `id`;
+- `when`: optional. A [condition](#conditions).
+- `recipe`: the recipe whose batch the mint works.
+- `actor_kind`: the kind of actor ([M35](mechanisms.md#m35-corporate-actor)) in whose establishments alone the recipe may be worked.
+- `face_value`: the money a batch comes to, at least 1. A switched value, so that a debasement, the same metal struck at a higher face, is a value of a switch.
+- `quota`: the most money the mint may strike in a year, at least 1. A switched value.
+
+### Obligations
+
+An obligation is a row of the ledger, which is run state. The ruleset gives the terms of each kind of obligation where it declares the instance that creates it, and here the rules for the sale of claims, rows whose creditor's side can be transferred:
+
+- `claims`:
+    - `buyers`: who buys claims, at least one, each given once: `{"kind": "occupation", "occupation": ...}` for dealers of an occupation ([M30](mechanisms.md#m30-occupation-and-posts)), and `{"kind": "lenders"}` for the lenders of [M48](mechanisms.md#m48-loan).
+    - `discount`: the discount from a claim's face, which is the sum of:
+        - `per_year`: optional, 0 if absent. Thousandths of the face for each year to the claim's due date. A switched value.
+        - `by_issue`: optional. Steps of the discount by the issuer's outstanding claims, measured as a multiple of its yearly revenue. Each step has `multiple`, in thousandths of the yearly revenue, and `share`, the discount in thousandths of the face, at most 1000. The multiples ascend and the shares do not fall from step to step. The discount is the share of the last step whose multiple the issuer's claims reach, and 0 below the first. A switched value.
+
+  A claim with no due date, such as a note, is discounted by the second part alone. The discount never exceeds the face.
+
+#### Obligation terms
+
+The terms of an obligation say what its amount is stated in, how the amount is divided into parts when a row is created, in what else each part may be settled and who chooses, when it falls due, where goods are delivered and who carries them, and whether the creditor's side can be sold. The amount, and when rows are created, are the instance's. Each section that holds terms says which of its instances have them. The code is in `crates/tenure-core/src/ruleset/obligation.rs`.
+
+```json
+{
+  "denomination": { "kind": "money" },
+  "components": [
+    { "share": 700, "denomination": { "kind": "money" } },
+    { "share": 300, "denomination": { "kind": "good", "good": "rice" }, "rate": { "kind": "table", "table": "receivers-rates" } }
+  ],
+  "settlement": {
+    "media": [{ "denomination": { "kind": "good", "good": "millet" }, "rate": { "kind": "market", "factor": 1100 } }],
+    "chosen_by": "payer"
+  },
+  "due": { "kind": "mark", "mark": "michaelmas" },
+  "delivery": { "place": { "kind": "store", "store_kind": "granary" }, "distance": 40000 }
+}
+```
+
+- `denomination`: what the amount is stated in.
+- `components`: optional. The parts the amount is divided into when a row is created, at least one, each with:
+    - `share`: the share of the amount, in thousandths, at least 1; the shares sum to 1000;
+    - `denomination`: what the part is stated in, given once in the list;
+    - `rate`: the [conversion](#conversions) from the obligation's denomination into the part's. A part in the obligation's own denomination has none, and a part in another must have one.
+
+  Absent, the whole is one part in the denomination. A switched value.
+- `settlement`: optional. What else each part may be settled in. Absent, a part is settled only in its own denomination. A switched value.
+    - `media`: the media of settlement in order of preference, at least one, each a `denomination`, given once in the list, and the `rate` that converts a part into it. A medium is not the denomination of every part.
+    - `chosen_by`: `payer` or `payee`, who chooses among a part's own denomination and the media.
+- `due`: optional. A [date expression](#date-expressions) for the days on which a row falls due, which may count `from-start`. Absent, a row falls due on the day it is created.
+- `delivery`: optional. Where goods are delivered and who carries them. Only terms under which a good is owed or paid have it; absent, the payer carries the goods to the payee. A switched value.
+    - `place`: `{"kind": "payee"}`, the payee's store; `{"kind": "payer"}`, the payer's store, or the field for a crop, where the payee takes them; or `{"kind": "store", "store_kind": ...}`, the payee's nearest store of a kind ([M20](mechanisms.md#m20-store)), such as a depot.
+    - `carriage`: optional, `payer` if absent. Who bears the carriage, `payer` or `payee`.
+    - `distance`: optional. The distance in metres, at least 1, beyond which the payer's duty to carry ends. Only a delivery the payer carries to a place other than its own has it; absent, the duty has no limit.
+- `transferable`: optional, false if absent. Whether the creditor's side can be transferred, which makes each row a claim that may be sold.
+- `redeemed`: optional. For a claim on an actor that is payable on presentation, such as a note: `fund`, the kind of fund ([M37](mechanisms.md#m37-fund)) of the issuer that redeems it, as far as the fund holds the money or the good, and `good`, optional, the good it is payable in, money if absent. Only a transferable obligation has it.
+
+A denomination is an object whose `kind` is one of:
+
+- `money`: the money of account, in base units;
+- `good`: `good`, in thousandths of its SI unit or in items;
+- `reckoning-unit`: `unit`, a reckoning unit of the rate tables;
+- `labour`: `group`, days of a labour group ([M32](mechanisms.md#m32-labour-budget)).
+
+The denomination of an obligation cannot depend on a switch: a row stays in its denomination until settled, and an instance whose denomination differs from one value of a switch to another is declared once for each value, each with a condition.
+
+##### Conversions
+
+A conversion values each side in money and gives as much of the other side as the same money buys: money at its amount, the money good at par, and a good or a reckoning unit at a rate. So a quantity owed in one good and paid in another is the quantity times the ratio of their rates. A conversion is an object whose `kind` is one of:
+
+- `table`: `table`, a rate table, which has an entry for every good and reckoning unit on either side other than the money good;
+- `market`: each good's market price times `factor`, in thousandths, at least 1. Neither side is a reckoning unit, which has no market price.
+
+Days of labour are never converted. They are served through the labour obligation ([M33](mechanisms.md#m33-labour-obligation)), so labour is neither converted into a part or a medium nor converted out of one.
+
+##### Checks
+
+Loading checks terms in this order, and reports the first failure, naming the field:
+
+- The denomination: a reckoning unit is declared.
+- The components, under every value: there is at least one part; each share is from 1 to 1000; each denomination names a declared reckoning unit, if it names one, and is not given twice; a part in the obligation's denomination has no rate and a part in another has one, which is a conversion that checks; the shares sum to 1000.
+- The settlement, under every value: there is at least one medium; each names a declared reckoning unit, if it names one, is not given twice, and is not the denomination of every part; its rate converts into it from the denomination of every other part, under any value of the components.
+- A conversion converts no labour; a table exists and has an entry for each good, other than the money good, and each reckoning unit on either side; a market conversion has no reckoning unit on either side and a factor of at least 1.
+- The due date is a date expression that checks, held by an obligation.
+- The delivery: a good is owed or paid under some value of the components or the settlement; under every value, a distance is at least 1 and is given only when the payer bears the carriage to a place other than its own.
+- Only a transferable obligation is redeemed.
+
+### Rate tables
+
+A rate table is a list of official rates at which goods and reckoning units convert to money in settling obligations. It does not set market prices. `rate_tables` has:
+
+- `reckoning_units`: optional. The reckoning units, each with an `id`: named units that nobody holds, such as a second money at a moving rate, declared so that obligations can be stated in them.
+- `tables`: optional. The rate tables.
+
+A table has:
+
+- `id`;
+- `posted_by`: optional. The kind of actor ([M35](mechanisms.md#m35-corporate-actor)) that posts it. Absent, the ruleset posts it.
+- `entries`: at least one, each with:
+    - `good` or `unit`, exactly one: the good ([M9](mechanisms.md#m9-good)), which is not the money good, or the reckoning unit. Each is given once in the table.
+    - `rate`: an object whose `kind` is one of `fixed`, with a [price](#prices) as `price`, for a reckoning unit the base units for `per` of the unit; `scenario`, a table of rates by date that the scenario gives; and `market`, for a good only, its market price times `factor`, in thousandths, at least 1. A switched value.
+    - `bounds`: optional. How far the poster may revise the rate as a step of its recourse ([M50](mechanisms.md#m50-recourse)): `below` and `above`, in thousandths of the rate the table gives, `below` at most 1000. Only an entry of a table an actor posts has bounds, and a rate the scenario gives is not revised.
+
+A rate table has no condition: a rate that changes under a switch is a switched value of its entry, so that an obligation that names the table always finds a rate.
+
+### Checks
+
+Loading checks the section in this order, and reports the first failure, naming the field:
+
+- The money of account: no named unit has the base unit's name, each has at least 1 base unit, and the unit of account is the base unit or a named unit.
+- The money good: its par is at least 1; no gateway is given twice; each price checks; and the outside world buys at no more than it sells.
+- Each mint: its condition, and its face value and quota are at least 1 under every value.
+- The sale of claims: there is at least one buyer and none is given twice; the discount for each year is a switched value that checks; and the steps of the discount by issue have shares of at most 1000, ascending multiples and shares that do not fall, under every value.
+- Each rate table: it has an entry; each entry has a good or a reckoning unit but not both, the good is not the money good and the reckoning unit is declared, and neither has an earlier entry; its rate is a fixed price that checks, the scenario's, or for a good a market factor of at least 1, under every value; and it has bounds only in a table an actor posts, for a rate that is not the scenario's under any value, with `below` at most 1000.
+
+A price checks if its money and `per` are at least 1, and it is within the bounds under [Prices](#prices).
+
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch). The goods, gateways, recipes, kinds of actor, occupations, kinds of store, kinds of fund and labour groups that the section and obligation terms name are references to other sections, resolved by the pass described under [References between sections](#references-between-sections).
