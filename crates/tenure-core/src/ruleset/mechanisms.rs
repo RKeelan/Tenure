@@ -2,8 +2,9 @@
 //! the calendar, which is in [`super::calendar`].
 //!
 //! The mechanisms are grouped in sections, following the sections of the specification, and each
-//! section is one file of the ruleset directory, holding a JSON object with one key for each of
-//! its mechanisms. [`Mechanisms`] has a field for each section and [`FILES`] names their files.
+//! section is one file of the ruleset directory, or two for goods and production, holding a JSON
+//! object with one key for each of its mechanisms. [`Mechanisms`] has a field for each file and
+//! [`FILES`] names them.
 //! A section is added by giving it a type with `validate`, a field of [`Mechanisms`], an entry in
 //! [`FILES`], and a line in each of [`Mechanisms::read`] and [`Mechanisms::validate`].
 //!
@@ -28,6 +29,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use super::calendar::Calendar;
 use super::goods::GoodsSection;
 use super::money::MoneySection;
+use super::production::{ProductionSection, Venue};
 use super::switch::{self, Switches, TriggerCondition};
 use super::working_time::WorkingTime;
 use super::{FieldError, Files, LoadError};
@@ -35,7 +37,7 @@ use crate::document::Id;
 
 /// The files of the ruleset directory that hold the sections of the mechanisms, in the order
 /// they are read.
-pub const FILES: &[&str] = &[TIME_FILE, MONEY_FILE, GOODS_FILE];
+pub const FILES: &[&str] = &[TIME_FILE, MONEY_FILE, GOODS_FILE, PRODUCTION_FILE];
 
 /// The file of the time section.
 pub const TIME_FILE: &str = "time.json";
@@ -46,7 +48,10 @@ pub const MONEY_FILE: &str = "money.json";
 /// The file of the section of goods.
 pub const GOODS_FILE: &str = "goods.json";
 
-/// Every section of the mechanisms, one file each.
+/// The file of the section of production.
+pub const PRODUCTION_FILE: &str = "production.json";
+
+/// Every section of the mechanisms, in its files.
 #[derive(Clone, Debug, PartialEq, Eq, JsonSchema)]
 pub struct Mechanisms {
     /// Time and changing rules.
@@ -58,6 +63,9 @@ pub struct Mechanisms {
     /// Goods, needs and restrictions.
     #[schemars(rename = "goods.json")]
     pub goods: GoodsSection,
+    /// Recipes and cuts.
+    #[schemars(rename = "production.json")]
+    pub production: ProductionSection,
 }
 
 impl Mechanisms {
@@ -67,6 +75,7 @@ impl Mechanisms {
             time: files.required(TIME_FILE)?,
             money: files.required(MONEY_FILE)?,
             goods: files.required(GOODS_FILE)?,
+            production: files.required(PRODUCTION_FILE)?,
         })
     }
 
@@ -82,17 +91,22 @@ impl Mechanisms {
         self.goods
             .validate(&self.time.calendar, &self.time.switches)
             .map_err(|error| error.in_file(GOODS_FILE))?;
+        self.production
+            .validate(&self.goods, &self.time.calendar, &self.time.switches)
+            .map_err(|error| error.in_file(PRODUCTION_FILE))?;
         self.resolve()
     }
 
     /// Resolves the references from each section to a later one, in the order of [`FILES`]: the
-    /// goods that triggers' conditions name, and the money good and the goods of rate tables.
+    /// goods that triggers' conditions name; the money good, the goods of rate tables and the
+    /// recipes of mints; and the mints that the recipes without outputs serve.
     ///
     /// # Errors
     ///
-    /// The first reference that does not resolve, in the file that holds it, or a good that
-    /// cannot be what names it: a flow good as the money good or in a trigger on price, or a flow
-    /// good that no cistern holds in a trigger on supply.
+    /// The first reference that does not resolve, in the file that holds it, or one that cannot
+    /// be what names it: a flow good as the money good or in a trigger on price, a flow good that
+    /// no cistern holds in a trigger on supply, or a mint's recipe that is not worked in an
+    /// establishment. A recipe that makes nothing and that no mint works is also refused.
     pub(super) fn resolve(&self) -> Result<(), LoadError> {
         for switch in &self.time.switches {
             for trigger in &switch.triggers {
@@ -159,6 +173,35 @@ impl Mechanisms {
                             .in_file(MONEY_FILE)
                     })?;
                 }
+            }
+        }
+        for mint in &self.money.mints {
+            let field = format!("mints[{}].recipe", mint.id);
+            let recipe = self
+                .production
+                .recipe(&mint.recipe, &field)
+                .map_err(|error| error.in_file(MONEY_FILE))?;
+            if !matches!(recipe.venue, Venue::Establishment { .. }) {
+                return Err(FieldError::new(
+                    field,
+                    format!(
+                        "the recipe `{}` is not worked in an establishment, so no actor's \
+                         establishment can strike money with it",
+                        recipe.id
+                    ),
+                )
+                .in_file(MONEY_FILE));
+            }
+        }
+        for recipe in &self.production.recipes {
+            if recipe.outputs.is_empty()
+                && !self.money.mints.iter().any(|mint| mint.recipe == recipe.id)
+            {
+                return Err(FieldError::new(
+                    format!("recipes[{}].outputs", recipe.id),
+                    "the recipe makes nothing, and no mint strikes money with it",
+                )
+                .in_file(PRODUCTION_FILE));
             }
         }
         Ok(())

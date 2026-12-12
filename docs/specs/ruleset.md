@@ -12,14 +12,16 @@ A ruleset directory holds one manifest and one file for each section of the mech
   time.json
   money.json
   goods.json
+  production.json
 ```
 
 - `ruleset.json` is the manifest.
 - `time.json` holds the section of time and changing rules.
 - `money.json` holds the section of money and obligations.
 - `goods.json` holds the goods of the section of goods and production.
+- `production.json` holds the production of the section of goods and production.
 
-Each section of [mechanisms.md](mechanisms.md) is one file, named for the section, holding a JSON object with one key for each of the section's mechanisms that has parameters. A section's mechanisms are specified below under the section's own heading.
+Each section of [mechanisms.md](mechanisms.md) is one file, named for the section, except the section of goods and production, which is two: one for its goods and one for its production. Each file holds a JSON object with one key for each of its mechanisms that has parameters. A section's mechanisms are specified below under the section's own heading, and goods and production under one heading each.
 
 Only the files directly in the directory whose names end in `.json` are read. Any other `.json` file there is an error, so a misspelt file name is caught rather than ignored. Files with other names, such as a README or a list of sources, and subdirectories are left alone.
 
@@ -170,7 +172,7 @@ time.json: calendar.marks[michaelmas].date.month: 13 is not a month of the moder
 
 ### References between sections
 
-Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the goods that triggers' conditions name, the money good and the goods of the rate tables. It refuses a flow good as the money good or in a trigger on price, since a flow good has a fee but no market price, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It also refuses loops of references across sections, such as a mark whose date is a crop's harvest when the crop's harvest is dated by that mark. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
+Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, and recipes name the goods of `goods.json` and the marks of the calendar. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the goods that triggers' conditions name, the money good, the goods of the rate tables and the recipes of the mints. It refuses a flow good as the money good or in a trigger on price, since a flow good has a fee but no market price, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections, such as a mark whose date is a crop's harvest when the crop's harvest is dated by that mark. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
 
 ## Time and changing rules
 
@@ -607,11 +609,11 @@ The money good is the good the money is made of, which converts to and from mone
 
 ### Mints
 
-A mint is a recipe whose product is money, struck from the issue account at face value. Its inputs, labour and venue are those of a recipe ([M13](mechanisms.md#m13-recipe)), which the section of goods and production declares, and the mint adds what makes its product money:
+A mint is a recipe whose product is money, struck from the issue account at face value. Its inputs, labour and venue are those of a recipe ([M13](mechanisms.md#m13-recipe)), which `production.json` declares, and the mint adds what makes its product money:
 
 - `id`;
 - `when`: optional. A [condition](#conditions).
-- `recipe`: the recipe whose batch the mint works.
+- `recipe`: the [recipe](#recipes) whose batch the mint works, which is worked in an establishment. Its outputs, if it has any, are made alongside the money.
 - `actor_kind`: the kind of actor ([M35](mechanisms.md#m35-corporate-actor)) in whose establishments alone the recipe may be worked.
 - `face_value`: the money a batch comes to, at least 1. A switched value, so that a debasement, the same metal struck at a higher face, is a value of a switch.
 - `quota`: the most money the mint may strike in a year, at least 1. A switched value.
@@ -726,7 +728,7 @@ Loading checks the section in this order, and reports the first failure, naming 
 
 A price checks if its money and `per` are at least 1, and it is within the bounds under [Prices](#prices).
 
-Every switched value and condition is checked as [above](#values-that-depend-on-a-switch). The money good and the goods of the rate tables are resolved by the final pass described under [References between sections](#references-between-sections), since the section of goods is checked after this one; obligation terms, which later sections hold, are checked against the section of goods directly. The gateways, recipes, kinds of actor, occupations, kinds of store, kinds of fund and labour groups that the section and obligation terms name are references to other sections, resolved by the same pass.
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch). The money good, the goods of the rate tables and the recipes of the mints are resolved by the final pass described under [References between sections](#references-between-sections), since the sections of goods and production are checked after this one; obligation terms, which later sections hold, are checked against the section of goods directly. The gateways, kinds of actor, occupations, kinds of store, kinds of fund and labour groups that the section and obligation terms name are references to other sections, resolved by the same pass.
 
 ## Goods
 
@@ -867,3 +869,123 @@ Loading checks the section in this order, and reports the first failure, naming 
 - Each restriction: its condition; its first and last dates are days of the calendar, both of the declared year or neither, and the last is not before the first; it concerns a good, gives none twice, and each is declared; its place suits its act; it favours someone, and no one twice; what others may do suits its act: a fee only for an act charged on a sale or a shipment, a fee for a load only on a shipment, a fee's share from 1 to 1000 and a fee for a load at least 1; the compliance is at most 1000; and a leak factor of at least 1, other than 1000, is given if and only if the compliance is below 1000.
 
 Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The classes, statuses, kinds of actor, forms of market, kinds of leg, gateways, kinds of fund and labour obligations that the section names are references to other sections, resolved by the pass described under [References between sections](#references-between-sections).
+
+## Production
+
+`production.json` holds the production of the section of goods and production:
+
+- `recipes`: the recipes ([M13](mechanisms.md#m13-recipe)).
+- `cuts`: optional. The cuts, each limiting under a switch an input of some recipes ([M13](mechanisms.md#m13-recipe)).
+
+Loading checks the section after goods, in the order of the list above. Its recipes name the goods of `goods.json` and marks of the calendar, and its conditions and cuts name switches. The code is in `crates/tenure-core/src/ruleset/production.rs`.
+
+```json
+{
+  "recipes": [
+    {
+      "id": "mill-wheat",
+      "venue": { "kind": "establishment", "establishment_kind": "water-mill" },
+      "custom": true,
+      "inputs": [{ "good": "wheat", "quantity": 100000 }],
+      "labour": [{ "occupation": "miller", "minutes": 60 }],
+      "outputs": [{ "good": "flour", "quantity": 80000 }, { "good": "bran", "quantity": 18000 }]
+    },
+    {
+      "id": "grind-at-home",
+      "venue": { "kind": "household" },
+      "inputs": [{ "good": "wheat", "quantity": 1000 }],
+      "capital": [{ "good": "quern", "quantity": 1, "hire": { "money": 1, "per": 2 } }],
+      "labour": [{ "group": "woman", "minutes": 12 }],
+      "outputs": [{ "good": "flour", "quantity": 850 }]
+    },
+    {
+      "id": "brew-sake",
+      "venue": { "kind": "establishment", "establishment_kind": "brewery" },
+      "inputs": [{ "good": "rice", "quantity": 100000 }],
+      "labour": [{ "occupation": "brewer", "minutes": 600 }],
+      "outputs": [{ "good": "sake", "quantity": 150000 }],
+      "season": "winter"
+    },
+    {
+      "id": "brew-shochu",
+      "venue": { "kind": "establishment", "establishment_kind": "brewery" },
+      "inputs": [{ "good": "rice", "quantity": 100000 }],
+      "labour": [{ "occupation": "brewer", "minutes": 900 }],
+      "outputs": [{ "good": "shochu", "quantity": 40000 }],
+      "season": "winter"
+    },
+    {
+      "id": "quarry-stone",
+      "venue": { "kind": "site", "site_kind": "quarry", "capacity": 40 },
+      "labour": [{ "occupation": "quarryman", "minutes": 480 }],
+      "outputs": [{ "good": "stone", "quantity": 1000 }]
+    },
+    {
+      "id": "night-soil",
+      "venue": { "kind": "household" },
+      "per_head": true,
+      "outputs": [{ "good": "night-soil", "quantity": 1200 }]
+    }
+  ],
+  "cuts": [
+    {
+      "id": "brewing-in-dearth",
+      "when": { "switch": "dearth", "values": ["short", "famine"] },
+      "recipes": ["brew-sake", "brew-shochu"],
+      "good": "rice",
+      "quantity": { "switch": "dearth", "values": { "short": 2000000 }, "default": 0 }
+    }
+  ]
+}
+```
+
+Crops, the field form of a recipe, and herds are not yet part of the format.
+
+### Recipes
+
+A recipe turns inputs into outputs in one step of work, a batch. The inputs are goods consumed, capital used without being consumed, and minutes of labour, and the outputs are one or more goods, by-products included. A recipe has:
+
+- `id`;
+- `when`: optional. A [condition](#conditions), under which the recipe may be worked.
+- `venue`: where it is worked, an object whose `kind` is one of:
+    - `establishment`: an establishment of a kind, `establishment_kind` ([M30](mechanisms.md#m30-occupation-and-posts));
+    - `household`: a household, for work done at home;
+    - `rural-unit`: a rural unit, for rural crafts;
+    - `site`: a site of extraction of a kind, `site_kind`, such as a mine, quarry, salt pan, fishery or forest, where output needs only labour; and `capacity`, the most batches one site yields in a day, at least 1. Which places are sites of a kind is a fact of the city document.
+- `per_head`: optional, false if absent. Whether it is the per-head form: worked by a household for each of its members each day, with no input, capital or labour, which is how night soil arises. Its outputs are what each member makes each day.
+- `custom`: optional, false if absent. Whether it is the custom form, in which an establishment works the recipe on a customer's goods and returns the outputs to the customer less a fee. The fee is a levy ([M42](mechanisms.md#m42-levy)) on the recipe, which the section of levies declares.
+- `inputs`: optional. The goods a batch consumes, each with a `good`, given once among the inputs, and a `quantity`, in thousandths of its unit or in items, at least 1. A flow good may be an input, taken on the day it is used.
+- `capital`: optional. The goods a batch uses without consuming them, each with:
+    - `good`: a good that can serve as capital ([M9](mechanisms.md#m9-good)), given once among the capital;
+    - `quantity`: the amount a batch uses, at least 1;
+    - `hire`: optional. A [price](#prices) for a day's use, at which an operator who lacks the good hires it from a household with some to spare. Absent, the good is not hired, and an operator without it does not work the recipe.
+
+  The capital wears at the good's own rate of wear.
+- `labour`: optional. The labour of a batch, each entry with exactly one of `occupation` ([M30](mechanisms.md#m30-occupation-and-posts)) and `group`, a labour group ([M32](mechanisms.md#m32-labour-budget)), given once among the entries, and `minutes`, at least 1. An establishment and a site state labour by occupation, and a household and a rural unit by labour group. Limits by status are stated once, on the occupation.
+- `outputs`: optional. The goods a batch makes, each with a `good`, given once among the outputs, and a `quantity`, at least 1. A flow good may be an output only of an establishment, whose output of it is the day's capacity. A recipe without outputs makes only money, and is the recipe of a [mint](#mints).
+- `season`: optional. The mark ([M1](mechanisms.md#m1-calendar)) whose days are the season in which it is worked. Absent, it is worked all year.
+
+No field of a recipe depends on a switch. What changes under a switch is whether the recipe may be worked, by its condition, and how much of an input one venue may use, by a cut.
+
+### Cuts
+
+A cut limits how much of an input one venue may use in a year in some recipes together while a switch has some values, as a decree that cuts brewing in a short year does. A cut has:
+
+- `id`;
+- `when`: a [condition](#conditions), under which the cut is in force. A cut always has one.
+- `recipes`: the recipes it limits, at least one, each given once. A cut names every recipe that uses the input for the same end, such as every kind of brewing from rice, so that a venue working several of them cannot escape the limit by moving the input from one to another.
+- `good`: the input it limits, an input of every one of the recipes.
+- `quantity`: the most of the good that one venue may use in all of the recipes together in a year, in thousandths of its unit or in items, at least 0, so that 0 stops them. A switched value.
+
+Where several cuts in force limit the same good at a venue, the venue keeps within each of them, so that where their recipes overlap the smallest limit binds. Cuts on the same good may name the same recipes and hold under the same values of a switch.
+
+A cut is the same quantity for every venue. A cut to a share of each venue's licensed quantity, such as a brewer's licence for a stated quantity of rice, needs licences, which are not yet part of the format.
+
+### Checks
+
+Loading checks the section in this order, and reports the first failure, naming the field:
+
+- Each recipe: its condition; a site's capacity is at least 1; a recipe of the per-head form is worked by a household, is not of the custom form, has no input, capital or labour, and has an output; a recipe of the custom form is worked by an establishment and has an input; a site's recipe has no input; each input is a declared good, given once, in a quantity of at least 1; each good of the capital is a declared good that can serve as capital, given once, in a quantity of at least 1, with a hire that checks; each entry of the labour has exactly one of an occupation and a labour group, as its venue requires, given once, with at least 1 minute; a recipe that is not of the per-head form has an input or labour; each output is a declared good, given once, in a quantity of at least 1, and a flow good only at an establishment; and its season is a mark of the calendar.
+- Each cut: its condition; it limits a recipe, gives none twice, and each is declared; its good is an input of every one of its recipes; and its quantity is at least 0 under every value.
+
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). A recipe without outputs is checked by the final pass described under [References between sections](#references-between-sections), which refuses it unless a mint strikes money with it. The kinds of establishment, occupations and labour groups that the section names are references to other sections, resolved by the same pass. The kinds of site are named by the sites of the city document.

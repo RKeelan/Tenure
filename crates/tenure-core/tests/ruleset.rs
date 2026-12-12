@@ -9,6 +9,7 @@ use tenure_core::fixed::{Money, Price, Quantity};
 use tenure_core::ruleset::calendar::{DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Unit};
 use tenure_core::ruleset::number::Number;
+use tenure_core::ruleset::production::Venue;
 use tenure_core::ruleset::{LoadError, Ruleset, schema_text};
 
 fn manifest_dir() -> &'static Path {
@@ -143,6 +144,40 @@ fn the_fixture_has_goods_needs_and_restrictions() {
     // The money good and the goods the rate tables and triggers name are declared here.
     let silver = &ruleset.mechanisms.money.money_good.as_ref().unwrap().good;
     assert!(goods.goods.get(silver.as_str()).is_some());
+}
+
+#[test]
+fn the_fixture_has_recipes_and_cuts() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let production = &ruleset.mechanisms.production;
+    let brew = production.recipes.get("brew-ale").unwrap();
+    assert_eq!(brew.inputs[0].quantity.get(), Quantity(55_000));
+    assert_eq!(brew.labour[0].minutes.get(), 300);
+    let hay = production.recipes.get("mow-hay").unwrap();
+    let Venue::Site { capacity, .. } = &hay.venue else {
+        panic!("a meadow is mown as a site");
+    };
+    assert_eq!(capacity.get(), 30);
+    assert_eq!(
+        hay.capital[0].hire.as_ref().unwrap().money.get(),
+        Money(150)
+    );
+    let cut = production.cuts.get("dearth-brewing").unwrap();
+    assert_eq!(cut.when.switch.as_str(), "dearth");
+    assert_eq!(
+        cut.quantity.get("declared").unwrap().get(),
+        Quantity(500_000)
+    );
+    // The mint's recipe is declared here, and makes nothing but the mint's money.
+    let mint = ruleset.mechanisms.money.mints.get("royal-mint").unwrap();
+    assert!(
+        production
+            .recipes
+            .get(mint.recipe.as_str())
+            .unwrap()
+            .outputs
+            .is_empty()
+    );
 }
 
 #[test]

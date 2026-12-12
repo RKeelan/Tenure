@@ -17,6 +17,7 @@
       "keeping": { "share": 200, "days": 365 },
       "measures": [{ "id": "muid", "quantity": 268000 }]
     },
+    { "id": "ale", "unit": "litre", "mass": 1100, "keeping": { "share": 500, "days": 14 } },
     { "id": "silver", "unit": "kilogram", "mass": 1000 },
     { "id": "bacon", "unit": "kilogram", "mass": 1000, "keeping": { "share": 100, "days": 180 } },
     { "id": "herring", "unit": { "count": "piece" }, "mass": 200, "keeping": { "share": 10, "days": 30 } },
