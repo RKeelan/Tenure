@@ -1,0 +1,4 @@
+{"id":"fish-pond","status":"canon","kind":"pond","ring":[[200,1200],[400,1200],[400,1300],[200,1300]]}
+{"id":"mill-leat","status":"canon","kind":"channel","fed_by":["river"],"line":[[600,200],[600,600]],"width":30}
+{"id":"river","status":"canon","external":"survey/river.geojson","kind":"river","line":[[0,200],[2000,200]],"width":300}
+{"id":"town-well","status":"placeholder","kind":"well","at":[1100,900]}

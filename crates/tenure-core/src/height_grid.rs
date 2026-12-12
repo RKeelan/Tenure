@@ -686,61 +686,95 @@ impl fmt::Display for Dm {
     }
 }
 
+impl BakeError {
+    /// The error as text, with each feature named by `name` rather than by its kind and index, as
+    /// the city document's terrain layers name features by their identifiers.
+    pub fn display_with<'a>(
+        &'a self,
+        name: &'a dyn Fn(TerrainFeature) -> String,
+    ) -> impl fmt::Display + 'a {
+        Named { error: self, name }
+    }
+}
+
+/// A [`BakeError`] with its features named by a function.
+struct Named<'a> {
+    error: &'a BakeError,
+    name: &'a dyn Fn(TerrainFeature) -> String,
+}
+
 impl fmt::Display for BakeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match *self {
-            Self::Plane(e) => e.fmt(f),
-            Self::NoTerrain => write!(f, "there is no terrain"),
-            Self::OutsidePlane { feature, point } => {
-                write!(
-                    f,
-                    "{feature} has a vertex outside the plane at {}",
-                    Dm(point)
-                )
+        self.display_with(&|feature| feature.to_string()).fmt(f)
+    }
+}
+
+impl fmt::Display for Named<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let name = self.name;
+        match *self.error {
+            BakeError::Plane(e) => e.fmt(f),
+            BakeError::NoTerrain => write!(f, "there is no terrain"),
+            BakeError::OutsidePlane { feature, point } => write!(
+                f,
+                "{} has a vertex outside the plane at {}",
+                name(feature),
+                Dm(point)
+            ),
+            BakeError::HeightOutOfRange { feature, height } => write!(
+                f,
+                "{} has a height of {height} cm, beyond the limit",
+                name(feature)
+            ),
+            BakeError::InvalidTerrace { feature, error } => {
+                write!(f, "{} is not a simple polygon: {error:?}", name(feature))
             }
-            Self::HeightOutOfRange { feature, height } => {
-                write!(f, "{feature} has a height of {height} cm, beyond the limit")
+            BakeError::TooFewVertices { feature } => {
+                write!(f, "{} has fewer than two vertices", name(feature))
             }
-            Self::InvalidTerrace { feature, error } => {
-                write!(f, "{feature} is not a simple polygon: {error:?}")
+            BakeError::ZeroLengthSegment { feature, point } => {
+                write!(f, "{} repeats the vertex at {}", name(feature), Dm(point))
             }
-            Self::TooFewVertices { feature } => write!(f, "{feature} has fewer than two vertices"),
-            Self::ZeroLengthSegment { feature, point } => {
-                write!(f, "{feature} repeats the vertex at {}", Dm(point))
-            }
-            Self::ConflictingHeights {
+            BakeError::ConflictingHeights {
                 point,
                 first,
                 second,
             } => write!(
                 f,
                 "{} gives {} cm and {} gives {} cm at {}",
-                first.0,
+                name(first.0),
                 first.1,
-                second.0,
+                name(second.0),
                 second.1,
                 Dm(point)
             ),
-            Self::VertexOnSegment {
+            BakeError::VertexOnSegment {
                 vertex,
                 point,
                 segment,
             } => write!(
                 f,
-                "the vertex of {vertex} at {} lies on an edge of {segment}",
-                Dm(point)
+                "the vertex of {} at {} lies on an edge of {}",
+                name(vertex),
+                Dm(point),
+                name(segment)
             ),
-            Self::CrossingSegments { first, second } => {
-                write!(f, "an edge of {first} crosses an edge of {second}")
-            }
-            Self::VertexInsideTerrace {
+            BakeError::CrossingSegments { first, second } => write!(
+                f,
+                "an edge of {} crosses an edge of {}",
+                name(first),
+                name(second)
+            ),
+            BakeError::VertexInsideTerrace {
                 vertex,
                 point,
                 terrace,
             } => write!(
                 f,
-                "the vertex of {vertex} at {} lies inside {terrace}",
-                Dm(point)
+                "the vertex of {} at {} lies inside {}",
+                name(vertex),
+                Dm(point),
+                name(terrace)
             ),
         }
     }

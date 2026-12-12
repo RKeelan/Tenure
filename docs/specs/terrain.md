@@ -14,7 +14,7 @@ Heights are whole centimetres in an `i32`, and every height, authored or baked, 
 - A breakline is a polyline of two or more vertices, each with a height. The ground follows the line, varying linearly along each segment, and no interpolation reaches across it, so the slope of the ground can change abruptly there. Ridges, valley floors, riverbanks, and the tops and feet of banks are breaklines. A breakline whose last vertex is its first is closed.
 - A terrace is a level platform: a simple polygon, in either winding, and a height. The ground inside the polygon is flat at that height, and the polygon's edge is a breakline at that height.
 
-The inputs carry no identifiers or status of their own; the city document's terrain layer wraps them as features. Errors name a feature by its kind and its index among the features of that kind.
+The inputs carry no identifiers or status of their own; the city document's terrain layers wrap them as features ([The physical layers](layers.md)). Errors name a feature by its kind and its index among the features of that kind, and the terrain layers name it by its identifier instead.
 
 The ground does not step. A wall, cliff or terrace face is authored as two breaklines close together, one along the top at the upper height and one along the foot at the lower, which at 4 m cells gives a step between neighbouring cells. Terraces do not nest. A lower platform with a higher one standing on it is a closed breakline around the lower platform's edge and another around the foot of the upper platform's face, both at the lower height, with the upper platform a terrace: the ground between the two closed breaklines is flat because every vertex around it is at the same height.
 

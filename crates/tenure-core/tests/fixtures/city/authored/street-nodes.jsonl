@@ -1,0 +1,4 @@
+{"id":"back-lane-w","status":"canon","at":[400,1100]}
+{"id":"high-street-n","status":"canon","gate":"north-gate","at":[1000,1800]}
+{"id":"high-street-s","status":"canon","at":[1000,500]}
+{"id":"market-cross","status":"canon","at":[1000,1100]}

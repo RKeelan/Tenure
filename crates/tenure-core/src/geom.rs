@@ -103,6 +103,21 @@ impl Point {
     }
 }
 
+/// A point is written as the JSON array `[x, y]`.
+impl serde::Serialize for Point {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        [self.x, self.y].serialize(serializer)
+    }
+}
+
+/// A point is read from the JSON array `[x, y]` of two integers.
+impl<'de> serde::Deserialize<'de> for Point {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let [x, y] = <[i32; 2]>::deserialize(deserializer)?;
+        Ok(Point { x, y })
+    }
+}
+
 /// An axis-aligned box, closed on every side, so that it contains its edges and corners.
 ///
 /// The corners are kept ordered: `min().x <= max().x` and `min().y <= max().y`. A box can have
