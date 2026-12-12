@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use tenure_core::fixed::Quantity;
+use tenure_core::fixed::{Money, Price, Quantity};
 use tenure_core::ruleset::calendar::{DateExpr, Ordinal};
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::{LoadError, Ruleset, schema_text};
@@ -70,6 +70,40 @@ fn the_fixture_has_working_time_and_switches() {
     assert_eq!(
         fair.owed_labour.as_ref().unwrap().get("declared"),
         Some(&true)
+    );
+}
+
+#[test]
+fn the_fixture_has_money_and_obligations() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let money = &ruleset.mechanisms.money;
+    let account = &money.money_of_account;
+    assert_eq!(account.accounts_in.as_str(), "livre");
+    assert_eq!(
+        account.units.get("livre").unwrap().base_units.get(),
+        Money(24000)
+    );
+    let good = money.money_good.as_ref().unwrap();
+    assert_eq!(good.par.get(), Money(22));
+    // The outside world buys silver at 20,500 base units a kilogram, 20.5 a gram.
+    let buys = good.outside[0].buys.to_price(false).unwrap();
+    assert_eq!(buys, Price::from_ratio(Money(41), Quantity(2)).unwrap());
+    let mint = money.mints.get("royal-mint").unwrap();
+    assert_eq!(mint.face_value.get("debased").unwrap().get(), Money(30000));
+    assert_eq!(mint.quota.get("sound").unwrap().get(), Money(2_400_000));
+    let claims = &money.obligations.as_ref().unwrap().claims;
+    assert_eq!(claims.buyers.len(), 2);
+    let tables = &money.rate_tables;
+    assert!(tables.reckoning_units.get("livre-tournois").is_some());
+    let wheat = &tables.tables.get("lords-rates").unwrap().entries[0];
+    assert_eq!(wheat.bounds.as_ref().unwrap().above.get(), 500);
+    assert_eq!(
+        tables.tables.get("assize").unwrap().entries[0]
+            .rate
+            .switch()
+            .unwrap()
+            .as_str(),
+        "coinage"
     );
 }
 

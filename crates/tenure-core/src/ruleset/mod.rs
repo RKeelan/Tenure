@@ -7,6 +7,10 @@
 //! - [`working_time`] holds working time (M2).
 //! - [`switch`] holds switches (M3), and the forms by which any parameter or instance depends on
 //!   one.
+//! - [`money`] holds the section of money and obligations (M4 to M8), and [`money::UnitPrice`],
+//!   the form of a price.
+//! - [`obligation`] holds the terms of an obligation (M7), which every section that creates
+//!   obligations shares.
 //! - [`mechanisms`] holds the sections of the mechanisms, one file each, and the frame for the
 //!   instances a ruleset declares.
 //!
@@ -16,7 +20,9 @@
 pub mod calendar;
 pub mod manifest;
 pub mod mechanisms;
+pub mod money;
 pub mod number;
+pub mod obligation;
 pub mod switch;
 pub mod working_time;
 

@@ -91,6 +91,12 @@
       "values": ["none", "granted"],
       "default": "none",
       "set_by": ["scenario-start", "scenario-schedule"]
+    },
+    {
+      "id": "coinage",
+      "values": ["sound", "debased"],
+      "default": "sound",
+      "set_by": ["scenario-schedule", "command"]
     }
   ]
 }

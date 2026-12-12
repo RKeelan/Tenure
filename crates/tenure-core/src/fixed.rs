@@ -9,8 +9,8 @@
 //!   is a whole number of items.
 //! - [`Price`] is money per unit of [`Quantity`], a thousandth of a unit or one item, with 32
 //!   fractional bits, so it can be far finer than the base unit of money. There is one price for
-//!   each good in the city. A ruleset states prices per SI unit or per item, and they are
-//!   divided by a thousand on load where the good is measured.
+//!   each good in the city. A ruleset states a price as whole base units for a number of SI units
+//!   or items, one unless it says otherwise, and it is divided into a `Price` once, on load.
 //!
 //! All three are signed, so a difference between two balances, totals or prices is a value of
 //! the same type.
@@ -63,9 +63,10 @@
 //! A price has 32 binary fractional bits rather than a decimal scale. Rounding a product to whole
 //! money is then a shift and a mask, with no division, which matters because the cost of a
 //! purchase is computed for every household every day. A step of 2⁻³² of a base unit lets the
-//! daily damped adjustment move even the price of a cheap good by a small fraction, and a price
-//! read from a ruleset as a decimal is rounded once, on load, to within 2⁻³³ of a base unit,
-//! which changes the cost of fewer than 2³² units by less than half a base unit.
+//! daily damped adjustment move even the price of a cheap good by a small fraction. A price read
+//! from a ruleset, whole base units for a number of units, is divided by the number of units of
+//! [`Quantity`] they make and rounded once, on load, to within 2⁻³³ of a base unit, which changes
+//! the cost of fewer than 2³² units by less than half a base unit.
 //!
 //! Most prices are below one base unit of money, because they are per thousandth of a unit:
 //! wheat at a denier parisis a kilogram is 0.1 base units a gram. The step stays below a

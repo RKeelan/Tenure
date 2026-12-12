@@ -27,6 +27,7 @@ use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::calendar::Calendar;
+use super::money::MoneySection;
 use super::switch::{self, Switches};
 use super::working_time::WorkingTime;
 use super::{FieldError, Files, LoadError};
@@ -34,10 +35,13 @@ use crate::document::Id;
 
 /// The files of the ruleset directory that hold the sections of the mechanisms, in the order
 /// they are read.
-pub const FILES: &[&str] = &[TIME_FILE];
+pub const FILES: &[&str] = &[TIME_FILE, MONEY_FILE];
 
 /// The file of the time section.
 pub const TIME_FILE: &str = "time.json";
+
+/// The file of the section of money and obligations.
+pub const MONEY_FILE: &str = "money.json";
 
 /// Every section of the mechanisms, one file each.
 #[derive(Clone, Debug, PartialEq, Eq, JsonSchema)]
@@ -45,6 +49,9 @@ pub struct Mechanisms {
     /// Time and changing rules.
     #[schemars(rename = "time.json")]
     pub time: Time,
+    /// Money and obligations.
+    #[schemars(rename = "money.json")]
+    pub money: MoneySection,
 }
 
 impl Mechanisms {
@@ -52,6 +59,7 @@ impl Mechanisms {
     pub(super) fn read(files: &Files) -> Result<Self, LoadError> {
         Ok(Self {
             time: files.required(TIME_FILE)?,
+            money: files.required(MONEY_FILE)?,
         })
     }
 
@@ -60,7 +68,10 @@ impl Mechanisms {
     pub(super) fn validate(&self) -> Result<(), LoadError> {
         self.time
             .validate()
-            .map_err(|error| error.in_file(TIME_FILE))
+            .map_err(|error| error.in_file(TIME_FILE))?;
+        self.money
+            .validate(&self.time.switches)
+            .map_err(|error| error.in_file(MONEY_FILE))
     }
 }
 

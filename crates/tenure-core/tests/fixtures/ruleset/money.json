@@ -1,0 +1,73 @@
+{
+  "money_of_account": {
+    "base_unit": "hundredth-denier",
+    "units": [
+      { "id": "denier", "base_units": 100 },
+      { "id": "sou", "base_units": { "value": 1200, "note": "twelve deniers" } },
+      { "id": "livre", "base_units": { "value": 24000, "note": "twenty sous" } }
+    ],
+    "accounts_in": "livre"
+  },
+  "money_good": {
+    "good": "silver",
+    "par": { "value": 22, "note": "about 4.5 g of silver to the sou" },
+    "outside": [
+      { "gateway": "river-port", "sells": 21500, "buys": { "money": 41000, "per": 2 } }
+    ]
+  },
+  "mints": [
+    {
+      "id": "royal-mint",
+      "recipe": "strike-deniers",
+      "actor_kind": "crown",
+      "face_value": {
+        "switch": "coinage",
+        "values": { "sound": 24000, "debased": { "value": 30000, "note": "the same silver struck at a higher face" } }
+      },
+      "quota": { "switch": "coinage", "values": { "debased": 4800000 }, "default": 2400000 }
+    }
+  ],
+  "obligations": {
+    "claims": {
+      "buyers": [{ "kind": "occupation", "occupation": "money-changer" }, { "kind": "lenders" }],
+      "discount": {
+        "per_year": { "switch": "coinage", "values": { "debased": 150 }, "default": 80 },
+        "by_issue": [
+          { "multiple": 500, "share": 0 },
+          { "multiple": 1000, "share": 100 },
+          { "multiple": 2000, "share": 400 }
+        ]
+      }
+    }
+  },
+  "rate_tables": {
+    "reckoning_units": [{ "id": "livre-tournois" }],
+    "tables": [
+      {
+        "id": "lords-rates",
+        "posted_by": "lord",
+        "entries": [
+          {
+            "good": "wheat",
+            "rate": { "kind": "fixed", "price": { "money": 100, "per": 4 } },
+            "bounds": { "below": 200, "above": 500 }
+          },
+          { "good": "oats", "rate": { "kind": "market", "factor": 900 } },
+          { "unit": "livre-tournois", "rate": { "kind": "scenario" } }
+        ]
+      },
+      {
+        "id": "assize",
+        "entries": [
+          {
+            "good": "wine",
+            "rate": {
+              "switch": "coinage",
+              "values": { "sound": { "kind": "fixed", "price": 150 }, "debased": { "kind": "market", "factor": 1000 } }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
