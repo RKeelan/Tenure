@@ -5,13 +5,17 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::cadastre::in_own_city_block;
 use super::cadastre::{Cadastre, Parcel};
 use super::position::Position;
 use super::streets::{StreetSegment, Streets};
-use super::{Generations, RulesetKey, check_points, columns, id_of, is_default, resolve};
+use super::{
+    Generations, RulesetKey, check_own_city_blocks, check_points, columns, id_of, is_default,
+    resolve,
+};
 use crate::document::{
     DocumentWriter, FeatureTable, Id, Layer, LayerSpec, LoadError, ParsedDocument, Placement,
-    SaveError, build_table,
+    SaveError, Status, build_table,
 };
 use crate::geom::Point;
 use crate::table::Handle;
@@ -76,7 +80,12 @@ pub(crate) fn load(
     streets: &Streets,
     cadastre: &Cadastre,
 ) -> Result<Structures, LoadError> {
-    build_table(generations.take::<Structure>(document)?, |_, record, _| {
+    let features = generations.take::<Structure>(document)?;
+    check_own_city_blocks(&features, |record| {
+        let parcel = cadastre.parcels.handle(record.parcel.as_str())?;
+        cadastre.city_block_of(parcel).ok()
+    })?;
+    build_table(features, |_, record, _| {
         check_points(&record.footprint)?;
         let entrances = record
             .entrances
@@ -99,7 +108,8 @@ pub(crate) fn load(
 ///
 /// # Errors
 ///
-/// As [`Generations::save`].
+/// As [`Generations::save`], a structure on a parcel no longer in the place, and a generated
+/// structure on a parcel in a city block other than its scope.
 pub(crate) fn save(
     structures: &Structures,
     generations: &Generations,
@@ -107,9 +117,13 @@ pub(crate) fn save(
     streets: &Streets,
     cadastre: &Cadastre,
 ) -> Result<(), SaveError> {
-    generations.save(structures, writer, |_, _, row| {
+    generations.save(structures, writer, |id, frame, row| {
+        let parcel = id_of(&cadastre.parcels, row.parcel, "parcel")?;
+        if frame.status == Status::Generated {
+            in_own_city_block(id, frame.status, &cadastre.city_block_of(row.parcel)?)?;
+        }
         Ok(StructureRecord {
-            parcel: id_of(&cadastre.parcels, row.parcel, "parcel")?,
+            parcel,
             kind: row.kind,
             height: row.height,
             entrances: row

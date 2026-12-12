@@ -613,7 +613,7 @@ fn reordering_rewrites_every_reference() {
 
 /// The upper layers of a small city above [`CANONICAL`], in the canonical form, using every
 /// optional field of every layer.
-const UPPER: [(&str, &str); 7] = [
+const UPPER: [(&str, &str); 13] = [
     (
         "authored/rural-units.jsonl",
         concat!(
@@ -653,6 +653,43 @@ const UPPER: [(&str, &str); 7] = [
     (
         "generated/names.jsonl",
         "{\"id\":\"block-g3-2\",\"status\":\"generated\",\"name\":\"Back Row\",\"of\":[\"block-g3-1\"]}\n",
+    ),
+    (
+        "authored/dwellings.jsonl",
+        "{\"id\":\"attic\",\"status\":\"canon\",\"structure\":\"house\",\"share\":\"room\",\"floor_area\":12}\n",
+    ),
+    (
+        "generated/blocks/block.jsonl",
+        concat!(
+            "{\"id\":\"block-g3-0\",\"layer\":\"parcels\",\"status\":\"generated\",\"city_block\":\"block\",\"ring\":[[70,0],[90,0],[90,40]]}\n",
+            "{\"id\":\"block-g3-1\",\"layer\":\"structures\",\"status\":\"generated\",\"parcel\":\"block-g3-0\",\"kind\":\"shed\",\"height\":200,\"footprint\":[[72,2],[80,2],[80,10]]}\n",
+            "{\"id\":\"block-g3-3\",\"layer\":\"dwellings\",\"status\":\"generated\",\"structure\":\"house\",\"share\":\"bed\",\"floor_area\":4}\n",
+        ),
+    ),
+    (
+        "authored/actors.jsonl",
+        concat!(
+            "{\"id\":\"guild\",\"status\":\"canon\",\"kind\":\"guild\",\"overlord\":\"lord\",\"jurisdiction\":[\"ward\",\"block\",\"village\",\"landing\",\"river-leg\"]}\n",
+            "{\"id\":\"lord\",\"status\":\"canon\",\"kind\":\"lord\",\"outside\":true}\n",
+        ),
+    ),
+    (
+        "generated/actors.jsonl",
+        "{\"id\":\"block-g3-4\",\"status\":\"generated\",\"kind\":\"ward\",\"jurisdiction\":[\"block\"]}\n",
+    ),
+    (
+        "authored/households.jsonl",
+        concat!(
+            "{\"id\":\"family\",\"status\":\"canon\",\"family_of\":\"lord\",\"class\":\"noble\",\"size\":5}\n",
+            "{\"id\":\"garrison\",\"status\":\"canon\",\"external\":\"muster 3\",\"kind\":\"garrison\",\"keeper\":\"lord\",\"size\":40}\n",
+        ),
+    ),
+    (
+        "authored/persons.jsonl",
+        concat!(
+            "{\"id\":\"heir\",\"status\":\"canon\",\"household\":\"family\",\"sex\":\"male\",\"born\":-12}\n",
+            "{\"id\":\"lady\",\"status\":\"canon\",\"household\":\"family\",\"head\":true,\"sex\":\"female\",\"born\":-40,\"statuses\":[{\"dimension\":\"freedom\",\"status\":\"free\"},{\"dimension\":\"rank\",\"status\":\"noble\"}],\"occupation\":\"landholder\"}\n",
+        ),
     ),
 ];
 
@@ -862,6 +899,10 @@ fn every_layer_beneath_the_gazetteer_can_be_named() {
         ("track", "route-legs"),
         ("village-route", "routes"),
         ("cut", "channels"),
+        ("attic", "dwellings"),
+        ("guild", "actors"),
+        ("garrison", "households"),
+        ("lady", "persons"),
     ];
     let of: Vec<String> = ids.iter().map(|(id, _)| format!("\"{id}\"")).collect();
     let text = format!(
@@ -1057,4 +1098,337 @@ fn reordering_rewrites_every_reference_of_the_upper_layers() {
     let route = layers.region.routes.handle("village-route").unwrap();
     let (_, route) = layers.region.routes.get(route).unwrap();
     assert_eq!(route.legs[0], track);
+}
+
+#[test]
+fn an_unresolvable_reference_of_a_dwelling_or_an_actor_names_the_feature_that_makes_it() {
+    let cases = [
+        (
+            "authored/dwellings.jsonl",
+            "{\"id\":\"attic\",\"status\":\"canon\",\"structure\":\"plot\",\"share\":\"room\",\"floor_area\":12}\n",
+            "authored/dwellings.jsonl line 1: `attic`: there is no structure `plot`",
+        ),
+        (
+            "authored/actors.jsonl",
+            "{\"id\":\"guild\",\"status\":\"canon\",\"kind\":\"guild\",\"overlord\":\"king\"}\n",
+            "authored/actors.jsonl line 1: `guild`: there is no corporate actor `king`",
+        ),
+        (
+            "authored/actors.jsonl",
+            "{\"id\":\"guild\",\"status\":\"canon\",\"kind\":\"guild\",\"overlord\":\"guild\"}\n",
+            "authored/actors.jsonl line 1: `guild`: it names itself in `overlord`",
+        ),
+        (
+            "authored/actors.jsonl",
+            "{\"id\":\"guild\",\"status\":\"canon\",\"kind\":\"guild\",\"jurisdiction\":[\"house\"]}\n",
+            "authored/actors.jsonl line 1: `guild`: there is no district, city block, rural unit, \
+             gateway or route leg `house`",
+        ),
+        (
+            "authored/households.jsonl",
+            "{\"id\":\"garrison\",\"status\":\"canon\",\"kind\":\"garrison\",\"keeper\":\"ward\"}\n",
+            "authored/households.jsonl line 1: `garrison`: there is no corporate actor `ward`",
+        ),
+        (
+            "authored/households.jsonl",
+            "{\"id\":\"family\",\"status\":\"canon\",\"family_of\":\"guild-hall\"}\n",
+            "authored/households.jsonl line 1: `family`: there is no corporate actor `guild-hall`",
+        ),
+        (
+            "authored/persons.jsonl",
+            "{\"id\":\"lady\",\"status\":\"canon\",\"household\":\"lord\",\"sex\":\"female\"}\n",
+            "authored/persons.jsonl line 1: `lady`: there is no household `lord`",
+        ),
+    ];
+    for (file, text, expected) in cases {
+        assert_eq!(error_all(with_all(file, text)), expected, "{file}");
+    }
+}
+
+#[test]
+fn actors_households_and_persons_check_their_records() {
+    let cases = [
+        (
+            "authored/actors.jsonl",
+            "{\"id\":\"lord\",\"status\":\"canon\",\"kind\":\"lord\",\"jurisdiction\":[\"ward\",\"block\",\"ward\"]}\n",
+            "`lord`: it gives the place `ward` twice",
+        ),
+        (
+            "authored/households.jsonl",
+            "{\"id\":\"garrison\",\"status\":\"canon\",\"kind\":\"garrison\",\"class\":\"noble\"}\n",
+            "`garrison`: an institutional household has no class",
+        ),
+        (
+            "authored/households.jsonl",
+            "{\"id\":\"garrison\",\"status\":\"canon\",\"kind\":\"garrison\",\"family_of\":\"lord\"}\n",
+            "`garrison`: an institutional household is not an actor's family household",
+        ),
+        (
+            "authored/households.jsonl",
+            "{\"id\":\"family\",\"status\":\"canon\",\"keeper\":\"lord\"}\n",
+            "`family`: only an institutional household has a keeper",
+        ),
+        (
+            "authored/households.jsonl",
+            "{\"id\":\"family\",\"status\":\"canon\",\"size\":0}\n",
+            "`family`: a household has at least one member",
+        ),
+        (
+            "authored/persons.jsonl",
+            "{\"id\":\"lady\",\"status\":\"canon\",\"household\":\"family\",\"sex\":\"female\",\"statuses\":[{\"dimension\":\"rank\",\"status\":\"noble\"},{\"dimension\":\"rank\",\"status\":\"gentle\"}]}\n",
+            "`lady`: it gives the dimension `rank` twice",
+        ),
+        (
+            "authored/persons.jsonl",
+            "{\"id\":\"heir\",\"status\":\"canon\",\"household\":\"family\",\"head\":true,\"sex\":\"male\"}\n{\"id\":\"lady\",\"status\":\"canon\",\"household\":\"family\",\"head\":true,\"sex\":\"female\"}\n",
+            "`lady`: the household `family` is already headed by `heir`",
+        ),
+    ];
+    for (file, text, expected) in cases {
+        let error = error_all(with_all(file, text));
+        assert!(error.ends_with(expected), "{error}");
+    }
+    // A sex other than the two, and a household with a field of neither kind.
+    for (file, text) in [
+        (
+            "authored/persons.jsonl",
+            "{\"id\":\"lady\",\"status\":\"canon\",\"household\":\"family\",\"sex\":\"f\"}\n",
+        ),
+        (
+            "authored/households.jsonl",
+            "{\"id\":\"family\",\"status\":\"canon\",\"members\":3}\n",
+        ),
+    ] {
+        assert!(error_all(with_all(file, text)).starts_with(&format!("{file} line 1: ")));
+    }
+}
+
+#[test]
+fn a_generated_dwelling_is_bounded_by_its_city_blocks_generation() {
+    let late = concat!(
+        "{\"id\":\"block-g3-0\",\"layer\":\"parcels\",\"status\":\"generated\",\"city_block\":\"block\",\"ring\":[[70,0],[90,0],[90,40]]}\n",
+        "{\"id\":\"block-g3-1\",\"layer\":\"structures\",\"status\":\"generated\",\"parcel\":\"block-g3-0\",\"kind\":\"shed\",\"height\":200,\"footprint\":[[72,2],[80,2],[80,10]]}\n",
+        "{\"id\":\"block-g4-0\",\"layer\":\"dwellings\",\"status\":\"generated\",\"structure\":\"house\",\"share\":\"bed\",\"floor_area\":4}\n",
+    );
+    assert_eq!(
+        error_all(with_all("generated/blocks/block.jsonl", late)),
+        "generated/blocks/block.jsonl line 3: `block-g4-0`: it is from generation 4 of the city \
+         block `block`, whose latest generation is 3"
+    );
+}
+
+#[test]
+fn saving_a_dwelling_or_an_actor_checks_its_references() {
+    type Remove = fn(&mut Layers);
+    let cases: [(Remove, &str); 4] = [
+        (
+            |layers| {
+                layers.physical.structures.remove_id("house");
+            },
+            "`attic`: it refers to a structure that is not in the place",
+        ),
+        (
+            |layers| {
+                layers.physical.districts.remove_id("ward");
+            },
+            "`guild`: it refers to a district that is not in the place",
+        ),
+        (
+            |layers| {
+                layers.actors.actors.remove_id("lord");
+            },
+            "`guild`: it refers to a corporate actor that is not in the place",
+        ),
+        (
+            |layers| {
+                layers.actors.households.remove_id("family");
+            },
+            "`heir`: it refers to a household that is not in the place",
+        ),
+    ];
+    for (remove, expected) in cases {
+        let mut layers = load_all(all_files()).unwrap();
+        remove(&mut layers);
+        let error = save_all(&layers).unwrap_err().to_string();
+        assert_eq!(error, expected);
+        assert!(layers.reorder().is_err(), "{expected}");
+    }
+}
+
+#[test]
+fn saving_households_and_persons_checks_what_loading_checks() {
+    let mut layers = load_all(all_files()).unwrap();
+    let households = &mut layers.actors.households;
+    let garrison = households.handle("garrison").unwrap();
+    let (frame, mut row) = households.get(garrison).unwrap();
+    row.class = Some(Id::new("noble").unwrap());
+    households.set(garrison, (frame, row));
+    assert_eq!(
+        save_all(&layers).unwrap_err().to_string(),
+        "`garrison`: an institutional household has no class"
+    );
+
+    let mut layers = load_all(all_files()).unwrap();
+    let persons = &mut layers.actors.persons;
+    let heir = persons.handle("heir").unwrap();
+    let (frame, mut row) = persons.get(heir).unwrap();
+    row.head = true;
+    persons.set(heir, (frame, row));
+    assert_eq!(
+        save_all(&layers).unwrap_err().to_string(),
+        "`lady`: the household `family` is already headed by `heir`"
+    );
+
+    let mut layers = load_all(all_files()).unwrap();
+    let actors = &mut layers.actors.actors;
+    let guild = actors.handle("guild").unwrap();
+    let (frame, mut row) = actors.get(guild).unwrap();
+    row.jurisdiction.push(row.jurisdiction[0]);
+    actors.set(guild, (frame, row));
+    assert_eq!(
+        save_all(&layers).unwrap_err().to_string(),
+        "`guild`: it gives the place `ward` twice"
+    );
+}
+
+#[test]
+fn reordering_rewrites_every_reference_of_dwellings_and_actors() {
+    let mut layers = load_all(all_files()).unwrap();
+    // Free and refill a slot of each table that dwellings, actors, households and persons refer
+    // to, and point the references at the refilled rows, so that rows move.
+    let structures = &mut layers.physical.structures;
+    let house = structures.get(structures.handle("house").unwrap()).unwrap();
+    structures.remove_id("house");
+    let house = structures.insert(Id::new("house").unwrap(), house).unwrap();
+    let dwellings = &mut layers.dwellings;
+    for id in ["attic", "block-g3-3"] {
+        let dwelling = dwellings.handle(id).unwrap();
+        let (frame, mut row) = dwellings.get(dwelling).unwrap();
+        row.structure = house;
+        dwellings.set(dwelling, (frame, row));
+    }
+
+    let districts = &mut layers.physical.districts;
+    let ward = districts.get(districts.handle("ward").unwrap()).unwrap();
+    districts.remove_id("ward");
+    let ward = districts.insert(Id::new("ward").unwrap(), ward).unwrap();
+
+    let actors = &mut layers.actors.actors;
+    let lord = actors.get(actors.handle("lord").unwrap()).unwrap();
+    actors.remove_id("lord");
+    let lord = actors.insert(Id::new("lord").unwrap(), lord).unwrap();
+    let guild = actors.handle("guild").unwrap();
+    let (frame, mut row) = actors.get(guild).unwrap();
+    row.overlord = Some(lord);
+    row.jurisdiction[0] = actors::Place::District(ward);
+    actors.set(guild, (frame, row));
+
+    let households = &mut layers.actors.households;
+    let family = households
+        .get(households.handle("family").unwrap())
+        .unwrap();
+    households.remove_id("family");
+    let family = households
+        .insert(Id::new("family").unwrap(), family)
+        .unwrap();
+    for id in ["family", "garrison"] {
+        let household = households.handle(id).unwrap();
+        let (frame, mut row) = households.get(household).unwrap();
+        row.keeper = row.keeper.map(|_| lord);
+        row.family_of = row.family_of.map(|_| lord);
+        households.set(household, (frame, row));
+    }
+    let persons = &mut layers.actors.persons;
+    for id in ["heir", "lady"] {
+        let person = persons.handle(id).unwrap();
+        let (frame, mut row) = persons.get(person).unwrap();
+        row.household = family;
+        persons.set(person, (frame, row));
+    }
+
+    layers.reorder().unwrap();
+    assert_same_files(&save_all(&layers).unwrap(), &all_files());
+    // Every row is in identifier order, in slots from 0.
+    let lord = layers.actors.actors.handle("lord").unwrap();
+    assert_eq!(lord.slot(), 2);
+    let guild = layers.actors.actors.handle("guild").unwrap();
+    let (_, guild) = layers.actors.actors.get(guild).unwrap();
+    assert_eq!(guild.overlord, Some(lord));
+    let family = layers.actors.households.handle("family").unwrap();
+    assert_eq!(family.slot(), 0);
+}
+
+/// The parcels of [`CANONICAL`] with `plot` moved to the city block `empty`.
+const PLOT_IN_EMPTY: &str = "{\"id\":\"plot\",\"status\":\"canon\",\"city_block\":\"empty\",\"ring\":[[50,0],[70,0],[70,40]]}\n";
+
+#[test]
+fn a_generated_structure_lies_in_the_city_block_that_generated_it() {
+    let mut files = with("authored/parcels.jsonl", PLOT_IN_EMPTY);
+    files.insert(
+        "generated/blocks/block.jsonl".to_owned(),
+        concat!(
+            "{\"id\":\"block-g3-0\",\"layer\":\"parcels\",\"status\":\"generated\",\"city_block\":\"block\",\"ring\":[[70,0],[90,0],[90,40]]}\n",
+            "{\"id\":\"block-g3-1\",\"layer\":\"structures\",\"status\":\"generated\",\"parcel\":\"plot\",\"kind\":\"shed\",\"height\":200,\"footprint\":[[72,2],[80,2],[80,10]]}\n",
+        )
+        .as_bytes()
+        .to_vec(),
+    );
+    assert_eq!(
+        error(files),
+        "generated/blocks/block.jsonl line 2: `block-g3-1`: it was generated by the city block \
+         `block` but lies in `empty`"
+    );
+
+    let mut layers = load(with("authored/parcels.jsonl", PLOT_IN_EMPTY)).unwrap();
+    let plot = layers.cadastre.parcels.handle("plot").unwrap();
+    let structures = &mut layers.structures;
+    let shed = structures.handle("block-g3-1").unwrap();
+    let (frame, mut row) = structures.get(shed).unwrap();
+    row.parcel = plot;
+    structures.set(shed, (frame, row));
+    assert_eq!(
+        save_error(&layers),
+        "`block-g3-1`: it was generated by the city block `block` but lies in `empty`"
+    );
+}
+
+#[test]
+fn a_generated_dwelling_lies_in_the_city_block_that_generated_it() {
+    // The dwelling `block-g3-3` is in the structure `house`, on the parcel `plot`.
+    assert_eq!(
+        error_all(with_all("authored/parcels.jsonl", PLOT_IN_EMPTY)),
+        "generated/blocks/block.jsonl line 3: `block-g3-3`: it was generated by the city block \
+         `block` but lies in `empty`"
+    );
+
+    let mut layers = load_all(all_files()).unwrap();
+    let empty = layers
+        .physical
+        .cadastre
+        .city_blocks
+        .handle("empty")
+        .unwrap();
+    let parcels = &mut layers.physical.cadastre.parcels;
+    let plot = parcels.handle("plot").unwrap();
+    let (frame, mut row) = parcels.get(plot).unwrap();
+    row.city_block = empty;
+    parcels.set(plot, (frame, row));
+    assert_eq!(
+        save_all(&layers).unwrap_err().to_string(),
+        "`block-g3-3`: it was generated by the city block `block` but lies in `empty`"
+    );
+}
+
+#[test]
+fn saving_an_actor_that_answers_to_itself_is_refused() {
+    let mut layers = load_all(all_files()).unwrap();
+    let actors = &mut layers.actors.actors;
+    let guild = actors.handle("guild").unwrap();
+    let (frame, mut row) = actors.get(guild).unwrap();
+    row.overlord = Some(guild);
+    actors.set(guild, (frame, row));
+    assert_eq!(
+        save_all(&layers).unwrap_err().to_string(),
+        "`guild`: it names itself in `overlord`"
+    );
 }

@@ -188,9 +188,21 @@ impl Cadastre {
     }
 }
 
-/// Checks that a generated parcel lies in the city block that generated it, which is its
+impl Cadastre {
+    /// The identifier of the city block the parcel `parcel` lies in, or an error if the parcel or
+    /// its city block is no longer in the place.
+    pub(crate) fn city_block_of(&self, parcel: Handle<Parcel>) -> Result<Id, String> {
+        let (_, row) = self
+            .parcels
+            .get(parcel)
+            .ok_or_else(|| "it refers to a parcel that is not in the place".to_owned())?;
+        id_of(&self.city_blocks, row.city_block, "city block")
+    }
+}
+
+/// Checks that a generated feature lies in the city block that generated it, which is its
 /// identifier's scope.
-fn in_own_city_block(id: &Id, status: Status, city_block: &Id) -> Result<(), String> {
+pub(crate) fn in_own_city_block(id: &Id, status: Status, city_block: &Id) -> Result<(), String> {
     match id.generated_parts() {
         Some(parts) if status == Status::Generated && parts.scope != city_block.as_str() => {
             Err(format!(

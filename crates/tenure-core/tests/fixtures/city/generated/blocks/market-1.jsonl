@@ -1,3 +1,5 @@
 {"id":"market-1-g2-0","layer":"parcels","status":"generated","city_block":"market-1","frontage":[{"along":"high-street-2","side":"right","from":0,"to":300}],"ring":[[1040,900],[1300,900],[1300,1060],[1040,1060]]}
 {"id":"market-1-g2-1","layer":"structures","status":"generated","parcel":"market-1-g2-0","kind":"row-house","height":750,"footprint":[[1050,910],[1150,910],[1150,1050],[1050,1050]]}
 {"id":"market-1-g2-2","layer":"structures","status":"generated","parcel":"guildhall","kind":"shed","height":300,"footprint":[[1260,610],[1290,610],[1290,640],[1260,640]]}
+{"id":"market-1-g2-4","layer":"dwellings","status":"generated","structure":"market-1-g2-1","share":"floor","floor_area":120}
+{"id":"market-1-g2-5","layer":"dwellings","status":"generated","structure":"market-1-g2-1","share":"floor","floor_area":110}

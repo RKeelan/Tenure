@@ -1,0 +1,4 @@
+{"id":"alice-mercer","status":"canon","household":"mercer-household","head":true,"sex":"female","born":1310,"statuses":[{"dimension":"freedom","status":"free"},{"dimension":"citizenship","status":"burgess"}],"occupation":"mercer"}
+{"id":"garrison-captain","status":"placeholder","household":"castle-garrison","sex":"male","statuses":[{"dimension":"freedom","status":"free"}],"occupation":"soldier"}
+{"id":"joan-widow","status":"placeholder","household":"widow-household","head":true,"sex":"female","born":1290}
+{"id":"tom-mercer","status":"canon","household":"mercer-household","sex":"male","born":1336,"occupation":"mercer"}

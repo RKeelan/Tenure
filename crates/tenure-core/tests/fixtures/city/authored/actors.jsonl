@@ -1,0 +1,5 @@
+{"id":"crown","status":"canon","kind":"crown","outside":true,"jurisdiction":["lower-river"]}
+{"id":"eastfield-abbey","status":"canon","kind":"abbey","overlord":"crown","jurisdiction":["eastfield"]}
+{"id":"lord-of-northby","status":"placeholder","kind":"lord","overlord":"crown","jurisdiction":["northby"]}
+{"id":"town-commune","status":"canon","external":"charters/1205.pdf","kind":"commune","overlord":"crown","jurisdiction":["town","north-road","south-quay"]}
+{"id":"weavers","status":"canon","kind":"guild","overlord":"town-commune","jurisdiction":["east-ward","market-1"]}
