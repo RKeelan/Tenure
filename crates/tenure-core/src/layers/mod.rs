@@ -11,3 +11,12 @@ pub mod streets;
 pub mod structures;
 pub mod terrain;
 pub mod water;
+
+// The upper layers, from the bottom: the region, dwellings, actors, holdings, establishments and
+// the gazetteer.
+pub mod actors;
+pub mod dwellings;
+pub mod establishments;
+pub mod gazetteer;
+pub mod holdings;
+pub mod region;
