@@ -1,4 +1,4 @@
-//! Tests of the validation framework and of tier 1, geometry.
+//! Tests of the validation framework and of tier 1, geometry. Tier 2 is tested in `topology/tests.rs`.
 
 use std::collections::BTreeMap;
 
@@ -18,7 +18,7 @@ fn validate(layers: &Layers) -> Vec<Finding> {
 
 /// A small city with no geometric faults, using every layer and every form of shape. The terrace
 /// runs clockwise, which a terrace may.
-const VALID: [(&str, &str); 11] = [
+pub(super) const VALID: [(&str, &str); 11] = [
     (
         "authored/districts.jsonl",
         concat!(
@@ -84,12 +84,12 @@ const VALID: [(&str, &str); 11] = [
 ];
 
 /// The valid city with `file` replaced by `text`.
-fn with(file: &str, text: &str) -> Layers {
+pub(super) fn with(file: &str, text: &str) -> Layers {
     with_files(&[(file, text)])
 }
 
 /// The valid city with each file of `replaced` replaced by its text.
-fn with_files(replaced: &[(&str, &str)]) -> Layers {
+pub(super) fn with_files(replaced: &[(&str, &str)]) -> Layers {
     let files: BTreeMap<String, Vec<u8>> = VALID
         .iter()
         .chain(replaced)
@@ -103,12 +103,12 @@ fn valid() -> Layers {
     with("authored/districts.jsonl", VALID[0].1)
 }
 
-fn id(text: &str) -> Id {
+pub(super) fn id(text: &str) -> Id {
     Id::new(text).unwrap()
 }
 
 /// The codes of the findings and the features each concerns.
-fn summary(findings: &[Finding]) -> Vec<(&'static str, Vec<&str>)> {
+pub(super) fn summary(findings: &[Finding]) -> Vec<(&'static str, Vec<&str>)> {
     findings
         .iter()
         .map(|f| (f.code, f.features.iter().map(Id::as_str).collect()))
@@ -128,12 +128,21 @@ fn a_valid_city_has_no_findings() {
 }
 
 #[test]
-fn the_fixture_city_has_no_geometric_findings() {
+fn the_fixture_city_has_no_findings_with_or_without_the_fixture_ruleset() {
+    let layers = fixture_city();
+    assert_eq!(validate(&layers), Vec::new());
+    assert_eq!(
+        super::validate(&layers, Some(&fixture_ruleset())),
+        Vec::new()
+    );
+}
+
+/// The fixture city of `tests/fixtures/city`.
+pub(super) fn fixture_city() -> Layers {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/city");
     let mut document =
         ParsedDocument::read_dir(std::path::Path::new(root), &crate::layers::LAYERS).unwrap();
-    let layers = Layers::load(&mut document).unwrap();
-    assert_eq!(validate(&layers), Vec::new());
+    Layers::load(&mut document).unwrap()
 }
 
 #[test]
@@ -371,7 +380,7 @@ fn revalidate(validation: &mut Validation, layers: &Layers, changed: &[&str]) ->
 
 /// Revalidates after an edit and checks that the findings are those of a full validation with
 /// the same checks, and that the findings removed and added are the difference.
-fn revalidate_with(
+pub(super) fn revalidate_with(
     validation: &mut Validation,
     layers: &Layers,
     ruleset: Option<&Ruleset>,
@@ -466,6 +475,7 @@ fn incremental_validation_matches_a_full_validation_after_each_edit() {
         summary(&validation.findings()),
         [
             (RING_TOO_FEW_VERTICES, vec!["new"]),
+            (topology::DANGLING_REFERENCE, vec!["ward"]),
             (LINE_ZERO_LENGTH, vec!["stub"]),
         ]
     );
@@ -486,12 +496,16 @@ fn a_street_segment_whose_node_is_removed_is_still_a_subject() {
     );
 
     // Removing the node leaves the segments without a line. Neither a full validation nor an
-    // incremental one panics or reports them; topology reports the missing node.
+    // incremental one panics or checks their lines; topology reports the missing node.
     layers.physical.streets.nodes.remove_id("b").unwrap();
     let rechecked = revalidate(&mut validation, &layers, &["b"]);
     assert!(rechecked.contains(&id("stub")));
     assert!(rechecked.contains(&id("lane")));
-    assert!(validation.findings().is_empty());
+    let dangling = topology::DANGLING_REFERENCE;
+    assert_eq!(
+        summary(&validation.findings()),
+        [(dangling, vec!["lane"]), (dangling, vec!["stub"])]
+    );
 
     // The segment's own vertices are still checked against the coordinate limit.
     let segments = &mut layers.physical.streets.segments;
@@ -502,15 +516,19 @@ fn a_street_segment_whose_node_is_removed_is_still_a_subject() {
     revalidate(&mut validation, &layers, &["lane"]);
     assert_eq!(
         summary(&validation.findings()),
-        [(COORDINATE_BEYOND_LIMIT, vec!["lane"])]
+        [
+            (COORDINATE_BEYOND_LIMIT, vec!["lane"]),
+            (dangling, vec!["lane"]),
+            (dangling, vec!["stub"])
+        ]
     );
 }
 
 /// A sequence of pseudo-random numbers, for the edits of a test.
-struct Sequence(u64);
+pub(super) struct Sequence(pub(super) u64);
 
 impl Sequence {
-    fn below(&mut self, n: u64) -> u64 {
+    pub(super) fn below(&mut self, n: u64) -> u64 {
         self.0 = self
             .0
             .wrapping_mul(6_364_136_223_846_793_005)
@@ -840,7 +858,7 @@ fn the_city_is_a_subject_listed_last_and_checked_after_every_edit() {
     );
 }
 
-fn fixture_ruleset() -> Ruleset {
+pub(super) fn fixture_ruleset() -> Ruleset {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/ruleset");
     Ruleset::read_dir(std::path::Path::new(root)).unwrap()
 }

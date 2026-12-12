@@ -81,15 +81,19 @@ fn version_prints_text_when_asked() {
 
 #[test]
 fn validate_prints_no_findings_for_a_valid_city() {
+    // The fixture city has ruleset keys, so without a ruleset the output notes that the checks
+    // that need one were not made.
+    let note = "No ruleset was given, so the checks that need one were not made. Give one with \
+                --ruleset.";
     let output = tenure(&["validate", &city()]);
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
         json_of(&output),
-        json!({ "errors": 0, "warnings": 0, "findings": [] })
+        json!({ "errors": 0, "warnings": 0, "findings": [], "note": note })
     );
     let output = tenure(&["--format", "text", "validate", &city()]);
     assert_eq!(output.status.code(), Some(0));
-    assert_eq!(stdout(&output), "0 errors, 0 warnings");
+    assert_eq!(stdout(&output), format!("0 errors, 0 warnings\n{note}"));
 }
 
 /// A city of one district whose ring runs clockwise and one whose ring crosses itself.
