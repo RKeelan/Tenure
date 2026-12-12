@@ -6,13 +6,13 @@
 use std::path::PathBuf;
 
 use tenure_core::document::ParsedDocument;
-use tenure_core::layers::{PHYSICAL_LAYERS, PhysicalLayers};
+use tenure_core::layers::{LAYERS, Layers, PhysicalLayers};
 use tenure_draw::{Scale, Sheet, map, review_sheet};
 
 fn layers() -> PhysicalLayers {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../tenure-core/tests/fixtures/city");
-    let mut document = ParsedDocument::read_dir(&root, &PHYSICAL_LAYERS).unwrap();
-    PhysicalLayers::load(&mut document).unwrap()
+    let mut document = ParsedDocument::read_dir(&root, &LAYERS).unwrap();
+    Layers::load(&mut document).unwrap().physical
 }
 
 fn check(sheet: &Sheet, name: &str) {

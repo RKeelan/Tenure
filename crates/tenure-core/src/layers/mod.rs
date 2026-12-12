@@ -4,13 +4,13 @@
 //! The physical layers, from the bottom, are districts, terrain, water, fortifications, streets,
 //! the cadastre of city blocks and parcels, and structures. `docs/specs/layers.md` specifies their
 //! records. Above them are the upper layers: the region, dwellings, actors, holdings,
-//! establishments and the gazetteer.
+//! establishments and the gazetteer, which `docs/specs/upper-layers.md` specifies.
 //!
-//! Each module of a physical layer defines its layers: a marker type that implements [`Layer`]
-//! and names the layer's rows, the record as it is written in a layer file, the columns of its
-//! table in the place, and the functions that load the table from a [`ParsedDocument`] and save
-//! it to a [`DocumentWriter`]. [`PhysicalLayers`] holds every physical layer's table and loads and
-//! saves them together.
+//! Each module of a layer defines its layers: a marker type that implements [`Layer`] and names
+//! the layer's rows, the record as it is written in a layer file, the columns of its table in the
+//! place, and the functions that load the table from a [`ParsedDocument`] and save it to a
+//! [`DocumentWriter`]. [`PhysicalLayers`] holds every physical layer's table and loads and saves
+//! them together, and [`Layers`] does the same for every layer of the document.
 
 // The physical layers, and the positions along their linear features.
 pub mod cadastre;
@@ -38,7 +38,7 @@ use crate::document::{
     LayerSpec, LoadError, ParsedDocument, Placement, SaveError, Status,
 };
 use crate::geom::{COORD_LIMIT, Point};
-use crate::table::{Columns, Handle, StaleReference};
+use crate::table::{Columns, Handle, Remap, StaleReference};
 
 /// A reference to something the ruleset declares, such as a kind of street segment, a street
 /// rank or a building type. It is kebab-case, as an identifier is, but names a declaration of the
@@ -487,29 +487,47 @@ impl PhysicalLayers {
     /// references of the tables rewritten before it are then rewritten and the rest are not, so
     /// the place should be discarded.
     pub fn reorder(&mut self) -> Result<(), StaleReference> {
-        let districts = self.districts.reorder_by_id();
-        self.terrain.terraces.reorder_by_id();
-        self.terrain.spot_heights.reorder_by_id();
-        self.terrain.breaklines.reorder_by_id();
-        let water = self.water.reorder_by_id();
-        let fortifications = self.fortifications.reorder_by_id();
-        let nodes = self.streets.nodes.reorder_by_id();
-        let segments = self.streets.segments.reorder_by_id();
-        let city_blocks = self.cadastre.city_blocks.reorder_by_id();
-        let parcels = self.cadastre.parcels.reorder_by_id();
-        self.structures.reorder_by_id();
+        self.reorder_tables().map(|_| ())
+    }
+
+    /// Reorders the tables as [`PhysicalLayers::reorder`] does, and returns the reorders, through
+    /// which the layers above rewrite their references.
+    pub(crate) fn reorder_tables(&mut self) -> Result<PhysicalRemaps, StaleReference> {
+        let remaps = PhysicalRemaps {
+            districts: self.districts.reorder_by_id(),
+            terraces: self.terrain.terraces.reorder_by_id(),
+            spot_heights: self.terrain.spot_heights.reorder_by_id(),
+            breaklines: self.terrain.breaklines.reorder_by_id(),
+            water: self.water.reorder_by_id(),
+            fortifications: self.fortifications.reorder_by_id(),
+            street_nodes: self.streets.nodes.reorder_by_id(),
+            street_segments: self.streets.segments.reorder_by_id(),
+            city_blocks: self.cadastre.city_blocks.reorder_by_id(),
+            parcels: self.cadastre.parcels.reorder_by_id(),
+            structures: self.structures.reorder_by_id(),
+        };
+        let PhysicalRemaps {
+            districts,
+            water,
+            fortifications,
+            street_nodes: nodes,
+            street_segments: segments,
+            city_blocks,
+            parcels,
+            ..
+        } = &remaps;
 
         self.districts
-            .rewrite_optional(&districts, |columns| &mut columns.1.within)?;
+            .rewrite_optional(districts, |columns| &mut columns.1.within)?;
         self.water.rewrite_nested(
-            &water,
+            water,
             |columns| &mut columns.1.fed_by,
             |fed_by, rewrite| {
                 fed_by.iter_mut().for_each(&mut *rewrite);
             },
         )?;
         self.fortifications.rewrite_nested(
-            &fortifications,
+            fortifications,
             |columns| &mut columns.1.shape,
             |shape, rewrite| {
                 if let fortifications::FortificationShape::On(on) = shape {
@@ -519,17 +537,17 @@ impl PhysicalLayers {
         )?;
         self.streets
             .nodes
-            .rewrite_optional(&fortifications, |columns| &mut (columns.1).1)?;
+            .rewrite_optional(fortifications, |columns| &mut (columns.1).1)?;
         self.streets
             .segments
-            .rewrite(&nodes, |columns| &mut columns.1.from)?;
+            .rewrite(nodes, |columns| &mut columns.1.from)?;
         self.streets
             .segments
-            .rewrite(&nodes, |columns| &mut columns.1.to)?;
+            .rewrite(nodes, |columns| &mut columns.1.to)?;
         let parcel_table = &mut self.cadastre.parcels;
-        parcel_table.rewrite(&city_blocks, |columns| &mut columns.1.city_block)?;
+        parcel_table.rewrite(city_blocks, |columns| &mut columns.1.city_block)?;
         parcel_table.rewrite_nested(
-            &segments,
+            segments,
             |columns| &mut columns.1.frontage,
             |frontage, rewrite| {
                 frontage
@@ -538,16 +556,151 @@ impl PhysicalLayers {
             },
         )?;
         self.structures
-            .rewrite(&parcels, |columns| &mut columns.1.parcel)?;
+            .rewrite(parcels, |columns| &mut columns.1.parcel)?;
         self.structures.rewrite_nested(
-            &segments,
+            segments,
             |columns| &mut columns.1.entrances,
             |entrances, rewrite| {
                 entrances
                     .iter_mut()
                     .for_each(|entrance| rewrite(&mut entrance.along));
             },
+        )?;
+        Ok(remaps)
+    }
+}
+
+/// The reorders of the physical layers' tables, through which references to them are rewritten.
+pub(crate) struct PhysicalRemaps {
+    pub districts: Remap<districts::District>,
+    pub terraces: Remap<terrain::TerraceLayer>,
+    pub spot_heights: Remap<terrain::SpotHeightLayer>,
+    pub breaklines: Remap<terrain::BreaklineLayer>,
+    pub water: Remap<water::Water>,
+    pub fortifications: Remap<fortifications::Fortification>,
+    pub street_nodes: Remap<streets::StreetNode>,
+    pub street_segments: Remap<streets::StreetSegment>,
+    pub city_blocks: Remap<cadastre::CityBlock>,
+    pub parcels: Remap<cadastre::Parcel>,
+    pub structures: Remap<structures::Structure>,
+}
+
+/// Every layer of the document, from the bottom, as the frame needs to know them: the physical
+/// layers of [`PHYSICAL_LAYERS`], then the upper layers.
+pub const LAYERS: [LayerSpec; 17] = [
+    districts::District::SPEC,
+    terrain::TerraceLayer::SPEC,
+    terrain::SpotHeightLayer::SPEC,
+    terrain::BreaklineLayer::SPEC,
+    water::Water::SPEC,
+    fortifications::Fortification::SPEC,
+    streets::StreetNode::SPEC,
+    streets::StreetSegment::SPEC,
+    cadastre::CityBlock::SPEC,
+    cadastre::Parcel::SPEC,
+    structures::Structure::SPEC,
+    region::RuralUnit::SPEC,
+    region::Gateway::SPEC,
+    region::RouteLeg::SPEC,
+    region::Route::SPEC,
+    region::Channel::SPEC,
+    gazetteer::Name::SPEC,
+];
+
+/// The tables of every layer of a city.
+#[derive(Clone)]
+pub struct Layers {
+    /// The physical layers.
+    pub physical: PhysicalLayers,
+    /// The region.
+    pub region: region::Region,
+    /// The gazetteer.
+    pub gazetteer: gazetteer::Gazetteer,
+}
+
+impl Layers {
+    /// Loads every layer of a document, from the bottom, taking their features from it. The
+    /// document must have been read with every layer of [`LAYERS`].
+    ///
+    /// # Errors
+    ///
+    /// The first error found, layer by layer from the bottom: those of [`PhysicalLayers::load`],
+    /// and for the upper layers a record that does not match its layer's schema, a reference that
+    /// does not resolve or that a feature makes to itself, a rural unit that gives a kind of land
+    /// twice, a route with no legs, an entry of the gazetteer with an empty name or naming no
+    /// feature, a feature named twice, or a generated feature from a generation its city block
+    /// has not reached. Each names the feature.
+    pub fn load(document: &mut ParsedDocument) -> Result<Self, LoadError> {
+        let physical = PhysicalLayers::load(document)?;
+        let generations = Generations::of_table(&physical.cadastre.city_blocks);
+        let region =
+            region::Region::load(document, &generations, &physical.water, &physical.streets)?;
+        let beneath = gazetteer::Beneath {
+            physical: &physical,
+            region: &region,
+        };
+        let gazetteer = gazetteer::load(document, &generations, beneath)?;
+        Ok(Self {
+            physical,
+            region,
+            gazetteer,
+        })
+    }
+
+    /// Adds every feature of every layer to `writer`, after checking what loading checks of
+    /// generated features and of the gazetteer, so that what is saved loads again.
+    ///
+    /// # Errors
+    ///
+    /// As [`PhysicalLayers::save`], and [`SaveError::Record`] naming a feature of an upper layer
+    /// that refers to a feature no longer in the place, an entry of the gazetteer that names a
+    /// feature another entry names, or a generated feature whose scope is a city block that has
+    /// not reached its generation.
+    pub fn save(&self, writer: &mut DocumentWriter) -> Result<(), SaveError> {
+        self.physical.save(writer)?;
+        let generations = Generations::of_table(&self.physical.cadastre.city_blocks);
+        self.region.save(
+            &generations,
+            writer,
+            &self.physical.water,
+            &self.physical.streets,
+        )?;
+        gazetteer::save(&self.gazetteer, &generations, writer, self.beneath())
+    }
+
+    /// Puts every table in identifier order, as a load does after edits have freed and reused
+    /// slots, and rewrites every reference through the reorders.
+    ///
+    /// # Errors
+    ///
+    /// As [`PhysicalLayers::reorder`]. The place should then be discarded.
+    pub fn reorder(&mut self) -> Result<(), StaleReference> {
+        let physical = self.physical.reorder_tables()?;
+        let region = self
+            .region
+            .reorder(&physical.water, &physical.street_nodes)?;
+        gazetteer::reorder(
+            &mut self.gazetteer,
+            &gazetteer::Remaps {
+                physical: &physical,
+                region: &region,
+            },
         )
+    }
+
+    /// The layers beneath the gazetteer.
+    #[must_use]
+    pub fn beneath(&self) -> gazetteer::Beneath<'_> {
+        gazetteer::Beneath {
+            physical: &self.physical,
+            region: &self.region,
+        }
+    }
+
+    /// The name the gazetteer gives each named feature, by the feature's identifier.
+    #[must_use]
+    pub fn names(&self) -> gazetteer::NameIndex {
+        gazetteer::NameIndex::new(&self.gazetteer, self.beneath())
     }
 }
 

@@ -5,12 +5,12 @@ use std::path::PathBuf;
 
 use super::*;
 use crate::document::ParsedDocument;
-use crate::layers::PHYSICAL_LAYERS;
+use crate::layers::{LAYERS, Layers, PHYSICAL_LAYERS};
 
 fn fixture() -> PhysicalLayers {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/city");
-    let mut document = ParsedDocument::read_dir(&root, &PHYSICAL_LAYERS).unwrap();
-    PhysicalLayers::load(&mut document).unwrap()
+    let mut document = ParsedDocument::read_dir(&root, &LAYERS).unwrap();
+    Layers::load(&mut document).unwrap().physical
 }
 
 /// A city of street nodes and segments only, each given as the lines of its file.
