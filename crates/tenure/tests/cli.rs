@@ -52,7 +52,7 @@ fn help_lists_every_subcommand() {
     let output = tenure(&["--help"]);
     assert!(output.status.success());
     let help = stdout(&output);
-    for subcommand in ["version", "query", "draw", "schema"] {
+    for subcommand in ["version", "query", "draw", "schema", "validate"] {
         assert!(help.contains(subcommand), "help does not list {subcommand}");
     }
 }
@@ -77,6 +77,20 @@ fn version_prints_text_when_asked() {
     let output = tenure(&["--format", "text", "version"]);
     assert!(output.status.success());
     assert_eq!(stdout(&output), "tenure 0.1.0");
+}
+
+#[test]
+fn unimplemented_commands_print_a_json_error_and_fail() {
+    let output = tenure(&["validate"]);
+    assert_eq!(
+        error_of(&output),
+        json!({
+            "error": {
+                "kind": "not-implemented",
+                "message": "tenure validate is not implemented yet",
+            }
+        })
+    );
 }
 
 fn checked_in_schema() -> String {

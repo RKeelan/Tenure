@@ -44,6 +44,8 @@ enum Command {
     Draw(commands::draw::Args),
     /// Print the JSON Schema of the ruleset format.
     Schema(commands::schema::Args),
+    /// Validate a city against its ruleset and print the findings.
+    Validate(commands::validate::Args),
 }
 
 fn main() -> ExitCode {
@@ -53,6 +55,7 @@ fn main() -> ExitCode {
         Command::Query(args) => commands::query::run(args),
         Command::Draw(args) => commands::draw::run(args),
         Command::Schema(args) => commands::schema::run(args),
+        Command::Validate(args) => commands::validate::run(args),
     };
     output::finish(cli.format, result)
 }

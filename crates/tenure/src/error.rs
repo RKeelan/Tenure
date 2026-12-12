@@ -26,6 +26,8 @@ pub enum ErrorKind {
     Write,
     /// The page a sheet needs at the scale asked for is too large.
     PageTooLarge,
+    /// The command exists but does nothing yet.
+    NotImplemented,
 }
 
 /// A failed command. In JSON it is printed as `{"error":{"kind":...,"message":...}}`.
@@ -46,6 +48,14 @@ impl Error {
     /// The error for a city directory that could not be read or loaded.
     pub fn invalid_city(error: LoadError) -> Self {
         Self::new(ErrorKind::InvalidCity, error.to_string())
+    }
+
+    /// The error for a subcommand that exists but does nothing yet.
+    pub fn not_implemented(command: &str) -> Self {
+        Self::new(
+            ErrorKind::NotImplemented,
+            format!("tenure {command} is not implemented yet"),
+        )
     }
 
     /// The error as one line of JSON.

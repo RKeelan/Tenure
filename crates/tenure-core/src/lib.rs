@@ -3,6 +3,7 @@
 
 pub mod directory;
 pub mod document;
+pub mod finding;
 pub mod fixed;
 pub mod geom;
 pub mod height_grid;
@@ -12,6 +13,7 @@ pub mod query;
 pub mod random;
 pub mod ruleset;
 pub mod table;
+pub mod validate;
 
 /// The version of Tenure, shared by every crate in the workspace.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
