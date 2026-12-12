@@ -71,7 +71,7 @@ pub(super) const VALID: [(&str, &str); 11] = [
     ),
     (
         "authored/city-blocks.jsonl",
-        "{\"id\":\"block\",\"status\":\"canon\",\"ring\":[[50,0],[90,0],[90,90]]}\n",
+        "{\"id\":\"block\",\"status\":\"canon\",\"ring\":[[50,0],[70,0],[70,20]]}\n",
     ),
     (
         "authored/parcels.jsonl",

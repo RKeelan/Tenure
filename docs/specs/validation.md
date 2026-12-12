@@ -24,7 +24,7 @@ error ring-clockwise house-17: The footprint of structure `house-17` runs clockw
 
 ## Tiers
 
-The checks come in four tiers. Tier 1, geometry, and tier 2, topology, are specified here. Of topology's checks, those of the street graph, of parcels, structures and frontages, of positions, spans and gates, and of the floor areas of dwellings are not yet made, and tiers 3 and 4 check nothing yet.
+The checks come in four tiers. Tier 1, geometry, and tier 2, topology, are specified here. Tiers 3 and 4 check nothing yet.
 
 - Tier 1, geometry, checks that every point lies within the coordinate limit, rings are valid, lines have at least two vertices and some length, breaklines repeat no vertex, and districts lie within the districts they name.
 - Tier 2, topology, checks that every reference resolves to a feature in the place; that the document's ruleset keys resolve against the ruleset, with a person's status in the dimension given with it; that there is no cycle, of one feature or more, of districts within one another, water fed by one another, fortifications placed on one another, channels fed by one another or actors answering to one another; that the street graph is connected where it must be; that parcels tile their city blocks, structures stand on their parcels and frontages lie along their parcels' edges; that positions and spans lie within the lines they lie along and gates are placed on walls; that the floor areas of a structure's dwellings fit within it and a household has no more persons than its size; and that the rules of loading listed below that an edit can break still hold.
@@ -119,7 +119,9 @@ Every line is checked: the lines of water and fortifications given as lines with
 
 ## Tier 2: topology
 
-Topology checks how features refer to one another and to the ruleset, and the rules of loading that an edit can break. The city as a whole has no finding of topology. Every finding of tier 2 is an error. A subject's findings come in the order of the sections below, and within a section in the order listed. Where an index is a number, it counts from 0 in the list the message names.
+Topology checks how features refer to one another and to the ruleset, the rules of loading that an edit can break, and how features lie along, on and within the features they name. The city as a whole has one finding of topology, that of the street graph. Every finding of tier 2 is an error. A subject's findings come in the order of the sections below, and within a section in the order listed. Where an index is a number, it counts from 0 in the list the message names.
+
+The checks of where features lie use the integer predicates of the geometry module, as tier 1 does. A check that would read a point beyond the coordinate limit, or compare or measure a ring that is not simple, in either winding, is not made, since the point or the ring has its finding of geometry. Nor is a check made that would read a feature no longer in the place, since the reference to it has its own finding.
 
 ### Identifiers and references
 
@@ -154,6 +156,40 @@ Each kind of land of a rural unit is resolved against the kinds of land of the r
 - `name-empty`: an entry of the gazetteer has an empty name. No numbers.
 - `name-names-nothing`: an entry of the gazetteer names no feature. No numbers.
 - `feature-named-twice`: the subject is named more than once by the gazetteer, by one entry or by several. It is found from the entries that name the subject. Its features are the subject and the entries that name it. Numbers: `names`, how many times it is named.
+
+### Positions, spans and gates
+
+Positions and spans are measured along lines as [the queries](queries.md#measuring-along-a-line) measure them, so a line's length is the sum of its pieces' lengths rounded to the decimetre. A street segment's line runs from its `from` node through its `via` vertices to its `to` node, and a fortification's is its `line`. A position lies within its line when its offset is at most the line's length, and a span when its `from` is less than its `to` and its `to` is at most the line's length. The checks are made of a structure's entrances, of a fortification placed `on` another, of a parcel's frontage, and of a street node's gate. Whether a gate's node stands at the gate's point along its wall is a matter for plausibility.
+
+- `position-beyond-end`: a position of the subject lies at an offset beyond the end of its line: an entrance of a structure along its street segment, or a fortification placed `on` a fortification given as a line. Its features are the subject and the feature the position lies along. Numbers: `index`, the entrance's position in `entrances`, for a structure; `offset`; `length`, the line's.
+- `position-not-on-line`: a fortification is placed `on` a fortification that is not given as a line: one given as a point or an area, or one placed `on` another in turn. A position is measured along a line, as a gate stands in a wall. Its features are the subject and the fortification it is placed on. No numbers.
+- `gate-not-placed-on-wall`: a street node's `gate` is a fortification that is not placed `on` another, so the street passes through no wall there. Its features are the node and the gate. No numbers.
+- `span-empty`: a span of a parcel's frontage has a `from` no less than its `to`. Its features are the parcel and the street segment, if that is in the place. Numbers: `index`, the span's position in `frontage`; `from`; `to`.
+- `span-beyond-end`: a span of a parcel's frontage has a `from` or a `to` beyond the end of its street segment's line. Its features are the parcel and the street segment. Numbers: `index`; `from`; `to`; `length`, the line's.
+
+### Parcels, structures and frontages
+
+Coordinates are whole decimetres, so parcels can share their vertices and edges with their city block and with one another exactly, and the parcels of a city block tile it exactly, with no tolerance: each lies within the city block, edges and vertices shared, no two overlap, and together they cover it. A city block divided along an edge with no whole-decimetre point where the division meets it is given a vertex there. A city block that no parcel names has not been divided, and is not checked. Parcels are compared only with the other parcels of their own city block.
+
+A span of frontage lies along its parcel's edge when the points of the street segment's line at its `from` and at its `to` each lie within half the segment's width and 1 m of the parcel's ring, and the parcel's centroid lies on the span's `side` of the line. The point at an offset lies on the first piece of the line whose measured stretch holds the offset, at the fraction of the piece's measured length that the offset lies past the piece's start, rounded to the nearest decimetre on each axis with halves up. The side of the centroid, rounded in the same way, is the side of the nearest piece of the line, as the query `along` decides it. A span on the `centre` of a street has no side to check, nor has a parcel whose rounded centroid lies on the line through the nearest piece, as one at the head of a dead-end street can. The reach of 1 m allows for a frontage on the edge of the street, half its width from the centreline, and a little more; how close a parcel lies to its street is otherwise a matter for plausibility. Only a span that lies within its line is checked.
+
+- `parcel-outside-block`: a parcel does not lie within its city block. Its features are the parcel and the city block. No numbers.
+- `parcels-overlap`: two parcels of a city block overlap. Parcels that share only edges or vertices do not. It is reported by the city block for each such pair, in identifier order. Its features are the city block and the two parcels. No numbers.
+- `block-not-tiled`: a city block's parcels lie within it without overlapping, but leave part of it uncovered. It is not reported while a parcel lies outside the city block, two of its parcels overlap, or a parcel's ring is not simple. Numbers: `uncovered`, the area its parcels leave uncovered, in square decimetres, rounded up.
+- `structure-off-parcel`: a structure's footprint does not lie within its parcel's ring, edges and vertices shared. Its features are the structure and the parcel. No numbers.
+- `frontage-off-parcel-edge`: a span of a parcel's frontage has an end that does not lie near the parcel's ring, or lies on the side of the street the parcel does not lie on. The message says which. Its features are the parcel and the street segment. Numbers: `index`, the span's position in `frontage`.
+
+### Dwellings
+
+The dwellings of a structure have, in all, no more floor area than the structure holds: the area of its footprint in square metres, rounded down, on each of its storeys. Until building types declare their storeys, a structure has one storey for each 200 cm of its height, rounded down, and at least one. A structure with no dwellings is not checked.
+
+- `dwellings-exceed-structure`: the floor areas of a structure's dwellings sum to more than it holds. It is found from the dwellings that name the structure. Its features are the structure and its dwellings. Numbers: `floor_area`, the sum, in square metres; `capacity`, what the structure holds.
+
+### The street graph
+
+The street graph is checked as a whole, as a check of the city. Every street segment joins its two nodes, whatever its kind; once the kinds of route leg declare which are by land and which by water, the graph of each will be checked apart. The nodes that must be reached are the node of every gateway, every node with a `gate`, and both nodes of every segment that an entrance or a span of frontage lies along, and they must all lie in one connected part of the graph. A node with no segments is not reported, nor is a part with none of these nodes. The check reads every street node, street segment, gateway, structure and parcel, and is made after every edit.
+
+- `street-graph-disconnected`: the nodes that must be reached lie in more than one part of the street graph. The part with the most of them is kept, and among parts with equally many, the one whose least identifier of them comes first. Its features are those nodes of the other parts, part by part in the order of their least identifiers of them, and in identifier order within each. The message names them part by part. Numbers: `parts`, the number of parts with nodes that must be reached.
 
 ## The command
 

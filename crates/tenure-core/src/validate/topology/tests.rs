@@ -4,12 +4,16 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::*;
 use crate::document::{FeatureTable, Frame, Status};
+use crate::geom::Point;
 use crate::layers::Layers;
 use crate::layers::actors::{PersonRow, PersonStatus, Sex};
+use crate::layers::cadastre::{CityBlockRow, ParcelRow};
+use crate::layers::dwellings::DwellingRow;
 use crate::layers::fortifications::FortificationShape;
 use crate::layers::gazetteer::Named;
-use crate::layers::position::{Position, Side};
+use crate::layers::position::{Position, Side, Span};
 use crate::layers::region::LandArea;
+use crate::layers::streets::StreetSegmentRow;
 use crate::ruleset::Ruleset;
 use crate::table::Columns;
 use crate::validate::tests::{
@@ -18,8 +22,9 @@ use crate::validate::tests::{
 use crate::validate::{Change, Validation, validate};
 
 /// The upper layers of a small city on the valid city of the framework's tests, with a city
-/// block's generation of a parcel, a structure and a dwelling. It has no topological faults.
-const UPPER: [(&str, &str); 13] = [
+/// block divided into authored parcels and a generation of a parcel, a structure and a dwelling.
+/// It has no topological faults.
+const UPPER: [(&str, &str); 15] = [
     (
         "authored/city-blocks.jsonl",
         "{\"id\":\"block\",\"status\":\"canon\",\"generation\":1,\"ring\":[[50,0],[90,0],[90,90]]}\n",
@@ -28,7 +33,7 @@ const UPPER: [(&str, &str); 13] = [
         "generated/blocks/block.jsonl",
         concat!(
             "{\"id\":\"block-g1-0\",\"layer\":\"parcels\",\"status\":\"generated\",\"city_block\":\"block\",\"ring\":[[70,20],[90,20],[90,90]]}\n",
-            "{\"id\":\"block-g1-1\",\"layer\":\"structures\",\"status\":\"generated\",\"parcel\":\"block-g1-0\",\"kind\":\"shed\",\"height\":300,\"footprint\":[[80,30],[85,30],[85,40]]}\n",
+            "{\"id\":\"block-g1-1\",\"layer\":\"structures\",\"status\":\"generated\",\"parcel\":\"block-g1-0\",\"kind\":\"shed\",\"height\":300,\"footprint\":[[72,22],[90,22],[90,85]]}\n",
             "{\"id\":\"block-g1-2\",\"layer\":\"dwellings\",\"status\":\"generated\",\"structure\":\"block-g1-1\",\"share\":\"bed\",\"floor_area\":4}\n",
         ),
     ),
@@ -57,7 +62,7 @@ const UPPER: [(&str, &str); 13] = [
     ),
     (
         "authored/dwellings.jsonl",
-        "{\"id\":\"house-floor\",\"status\":\"canon\",\"structure\":\"house\",\"share\":\"floor\",\"floor_area\":10}\n",
+        "{\"id\":\"house-floor\",\"status\":\"canon\",\"structure\":\"house\",\"share\":\"floor\",\"floor_area\":6}\n",
     ),
     (
         "authored/actors.jsonl",
@@ -90,6 +95,18 @@ const UPPER: [(&str, &str); 13] = [
     (
         "generated/water.jsonl",
         "{\"id\":\"river-g1-0\",\"status\":\"generated\",\"kind\":\"river\",\"at\":[3,3]}\n",
+    ),
+    (
+        "authored/parcels.jsonl",
+        concat!(
+            "{\"id\":\"corner\",\"status\":\"canon\",\"city_block\":\"block\",\"ring\":[[70,0],[90,0],[90,20],[70,20]]}\n",
+            "{\"id\":\"plot\",\"status\":\"canon\",\"city_block\":\"block\",\"ring\":[[50,0],[70,0],[70,20]]}\n",
+            "{\"id\":\"strip\",\"status\":\"canon\",\"city_block\":\"block\",\"ring\":[[50,0],[70,20],[90,90]]}\n",
+        ),
+    ),
+    (
+        "authored/structures.jsonl",
+        "{\"id\":\"house\",\"status\":\"canon\",\"parcel\":\"plot\",\"kind\":\"house\",\"height\":600,\"footprint\":[[50,0],[70,0],[70,20]]}\n",
     ),
 ];
 
@@ -232,6 +249,8 @@ fn every_kind_of_reference_is_checked() {
         ("ward", "within"),
         ("gate", "on"),
         ("block-g1-0", "city_block"),
+        ("corner", "city_block"),
+        ("strip", "city_block"),
         ("block-g1-1", "entrances"),
         ("vale-road", "gateway"),
         ("vale-road", "legs"),
@@ -263,7 +282,11 @@ fn every_kind_of_reference_is_checked() {
         ),
         (
             "authored/parcels.jsonl",
-            "{\"id\":\"plot\",\"status\":\"canon\",\"city_block\":\"block\",\"frontage\":[{\"along\":\"stub\",\"side\":\"left\",\"from\":0,\"to\":10}],\"ring\":[[50,0],[70,0],[70,20]]}\n",
+            concat!(
+                "{\"id\":\"corner\",\"status\":\"canon\",\"city_block\":\"block\",\"ring\":[[70,0],[90,0],[90,20],[70,20]]}\n",
+                "{\"id\":\"plot\",\"status\":\"canon\",\"city_block\":\"block\",\"frontage\":[{\"along\":\"stub\",\"side\":\"left\",\"from\":0,\"to\":10}],\"ring\":[[50,0],[70,0],[70,20]]}\n",
+                "{\"id\":\"strip\",\"status\":\"canon\",\"city_block\":\"block\",\"ring\":[[50,0],[70,20],[90,90]]}\n",
+            ),
         ),
         UPPER[3],
     ]);
@@ -425,7 +448,9 @@ fn cycles_of_water_fortifications_channels_and_actors_are_reported() {
             (REFERENCE_CYCLE, vec!["pond", "well"]),
             (REFERENCE_CYCLE, vec!["well", "pond"]),
             (REFERENCE_CYCLE, vec!["gate", "wall"]),
+            (POSITION_NOT_ON_LINE, vec!["gate", "wall"]),
             (REFERENCE_CYCLE, vec!["wall", "gate"]),
+            (POSITION_NOT_ON_LINE, vec!["wall", "gate"]),
             (REFERENCE_CYCLE, vec!["leat", "spring"]),
             (REFERENCE_CYCLE, vec!["spring", "leat"]),
             (REFERENCE_CYCLE, vec!["abbey", "lord"]),
@@ -434,7 +459,7 @@ fn cycles_of_water_fortifications_channels_and_actors_are_reported() {
     );
     assert!(found[0].message.contains("through `fed_by`"));
     assert!(found[2].message.contains("through `on`"));
-    assert!(found[6].message.contains("through `overlord`"));
+    assert!(found[8].message.contains("through `overlord`"));
 }
 
 #[test]
@@ -612,9 +637,14 @@ fn generated_features_must_come_from_a_generation_of_their_city_block() {
     let handle = parcels.handle("block-g1-0").unwrap();
     let (frame, row) = parcels.get(handle).unwrap();
     parcels.insert(id("nowhere-g1-0"), (frame, row)).unwrap();
-    let finding = only(&layers);
-    assert_eq!(finding.code, SCOPE_NOT_A_CITY_BLOCK);
-    assert_eq!(finding.features, vec![id("nowhere-g1-0")]);
+    // The copy also overlaps the parcel it copies.
+    assert_eq!(
+        summary(&findings(&layers)),
+        [
+            (PARCELS_OVERLAP, vec!["block", "block-g1-0", "nowhere-g1-0"]),
+            (SCOPE_NOT_A_CITY_BLOCK, vec!["nowhere-g1-0"]),
+        ]
+    );
 }
 
 #[test]
@@ -632,16 +662,19 @@ fn a_generated_feature_must_lie_in_its_own_city_block() {
         },
     );
     let found = findings(&layers);
-    // The parcel lies in the yard, and so do the structure on it and the dwelling in that.
+    // The parcel lies in the yard, and so do the structure on it and the dwelling in that. The
+    // block has lost the parcel, and the yard has only that one.
     assert_eq!(
         summary(&found),
         [
+            (BLOCK_NOT_TILED, vec!["block"]),
+            (BLOCK_NOT_TILED, vec!["yard"]),
             (GENERATED_OUTSIDE_SCOPE, vec!["block-g1-0", "yard", "block"]),
             (GENERATED_OUTSIDE_SCOPE, vec!["block-g1-1", "yard", "block"]),
             (GENERATED_OUTSIDE_SCOPE, vec!["block-g1-2", "yard", "block"]),
         ]
     );
-    assert!(found[2].message.starts_with(
+    assert!(found[4].message.starts_with(
         "The dwelling `block-g1-2` was generated by the city block `block` but lies in `yard`"
     ));
 }
@@ -949,9 +982,11 @@ fn incremental_validation_matches_a_full_validation_after_each_topological_edit(
         .insert(id("yard-g1-0"), (frame, row.clone()))
         .unwrap();
     revalidate(&mut validation, &layers, ruleset, &["yard-g1-0"]);
+    // The copy overlaps the parcel it copies, which is reported until the end.
+    let overlap = (PARCELS_OVERLAP, vec!["block", "block-g1-0", "yard-g1-0"]);
     assert_eq!(
         summary(&validation.findings()),
-        [(SCOPE_NOT_A_CITY_BLOCK, vec!["yard-g1-0"])]
+        [overlap.clone(), (SCOPE_NOT_A_CITY_BLOCK, vec!["yard-g1-0"])]
     );
     let blocks = &mut layers.physical.cadastre.city_blocks;
     let (frame, block) = blocks.get(blocks.handle("block").unwrap()).unwrap();
@@ -959,7 +994,10 @@ fn incremental_validation_matches_a_full_validation_after_each_topological_edit(
     revalidate(&mut validation, &layers, ruleset, &["yard"]);
     assert_eq!(
         summary(&validation.findings()),
-        [(GENERATED_OUTSIDE_SCOPE, vec!["yard-g1-0", "block", "yard"])]
+        [
+            overlap.clone(),
+            (GENERATED_OUTSIDE_SCOPE, vec!["yard-g1-0", "block", "yard"])
+        ]
     );
 
     // A rural unit is given the identifier of an actor, and then removed.
@@ -968,7 +1006,7 @@ fn incremental_validation_matches_a_full_validation_after_each_topological_edit(
     units.insert(id("lord"), (frame, unit)).unwrap();
     revalidate(&mut validation, &layers, ruleset, &["lord"]);
     assert_eq!(
-        summary(&validation.findings())[1..],
+        summary(&validation.findings())[2..],
         [
             (DUPLICATE_IDENTIFIER, vec!["lord"]),
             (DUPLICATE_IDENTIFIER, vec!["lord"]),
@@ -976,7 +1014,7 @@ fn incremental_validation_matches_a_full_validation_after_each_topological_edit(
     );
     layers.region.rural_units.remove_id("lord").unwrap();
     revalidate(&mut validation, &layers, ruleset, &["lord"]);
-    assert_eq!(validation.findings().len(), 1);
+    assert_eq!(validation.findings().len(), 2);
 
     // The ruleset is taken away, and the key it did not declare is no longer reported.
     edit(&mut layers.dwellings, "house-floor", |_, row| {
@@ -996,7 +1034,7 @@ fn incremental_validation_matches_a_full_validation_after_each_topological_edit(
 fn incremental_validation_matches_a_full_validation_over_random_topological_edits() {
     let ruleset = fixture_ruleset();
     let mut given = true;
-    let mut layers = upper();
+    let mut layers = with_spur();
     let mut validation = Validation::new(&layers, Some(&ruleset));
     let mut sequence = Sequence(23);
     let mut seen = BTreeSet::new();
@@ -1008,9 +1046,9 @@ fn incremental_validation_matches_a_full_validation_over_random_topological_edit
     let persons = ["ann", "bob", "cy"];
     let households = ["monks", "smiths"];
     let names = ["lane", "stub", "ward", "vale", "ann"];
-    for _ in 0..500 {
+    for _ in 0..800 {
         let mut change = Change::default();
-        match sequence.below(9) {
+        match sequence.below(15) {
             // A district is put within another, or within none.
             0 => {
                 let district = pick(&mut sequence, &districts);
@@ -1130,6 +1168,128 @@ fn incremental_validation_matches_a_full_validation_over_random_topological_edit
                     change.features.push(id("ann"));
                 }
             }
+            // A node of the lane and the stub moves, changing their lengths.
+            8 => {
+                let at = Point::new(
+                    30 + i32::try_from(sequence.below(30)).unwrap(),
+                    60 + i32::try_from(sequence.below(80)).unwrap(),
+                );
+                edit(&mut layers.physical.streets.nodes, "b", |_, row| row.0 = at);
+                change.features.push(id("b"));
+            }
+            // The house has an entrance along a segment, or none.
+            9 => {
+                let segment = pick(&mut sequence, &["lane", "stub", "spur"]);
+                let along = layers.physical.streets.segments.handle(segment).unwrap();
+                let offset = u32::try_from(sequence.below(120)).unwrap();
+                let entrances = (sequence.below(3) > 0)
+                    .then_some(Position {
+                        along,
+                        side: Side::Right,
+                        offset,
+                    })
+                    .into_iter()
+                    .collect();
+                edit(&mut layers.physical.structures, "house", |_, row| {
+                    row.entrances = entrances;
+                });
+                change.features.push(id("house"));
+            }
+            // The plot has a span of frontage along the lane or the stub.
+            10 => {
+                let segment = pick(&mut sequence, &["lane", "stub"]);
+                let along = layers.physical.streets.segments.handle(segment).unwrap();
+                let side = [Side::Left, Side::Right, Side::Right][sequence.below(3) as usize];
+                let from = u32::try_from(sequence.below(60)).unwrap();
+                let to = u32::try_from(sequence.below(120)).unwrap();
+                edit(&mut layers.physical.cadastre.parcels, "plot", |_, row| {
+                    row.frontage = vec![Span {
+                        along,
+                        side,
+                        from,
+                        to,
+                    }];
+                });
+                change.features.push(id("plot"));
+            }
+            // The corner parcel tiles the block, leaves part of it, overlaps the plot or lies
+            // partly outside, or the house stands on the plot or off it.
+            11 => {
+                let rings: [&[(i32, i32)]; 4] = [
+                    &[(70, 0), (90, 0), (90, 20), (70, 20)],
+                    &[(70, 0), (80, 0), (80, 20), (70, 20)],
+                    &[(60, 0), (90, 0), (90, 20), (70, 20)],
+                    &[(70, 0), (100, 0), (100, 20), (70, 20)],
+                ];
+                if sequence.below(4) == 0 {
+                    let footprint = pick(&mut sequence, &["on", "off"]);
+                    edit(&mut layers.physical.structures, "house", |_, row| {
+                        row.footprint = if footprint == "on" {
+                            points(&[(50, 0), (70, 0), (70, 20)])
+                        } else {
+                            points(&[(50, 0), (80, 0), (70, 20)])
+                        };
+                    });
+                    change.features.push(id("house"));
+                } else {
+                    let ring = points(rings[sequence.below(4) as usize]);
+                    edit(&mut layers.physical.cadastre.parcels, "corner", |_, row| {
+                        row.ring = ring;
+                    });
+                    change.features.push(id("corner"));
+                }
+            }
+            // The spur's node `c` has the gate, the tower or no gate; the spur starts at `c` or
+            // `b`; or the gate is placed along the wall or the tower.
+            12 => {
+                let fortifications = &layers.physical.fortifications;
+                let gate = fortifications.handle("gate").unwrap();
+                let tower = fortifications.handle("tower").unwrap();
+                let wall = fortifications.handle("wall").unwrap();
+                match sequence.below(3) {
+                    0 => {
+                        let to = [Some(gate), Some(tower), None][sequence.below(3) as usize];
+                        edit(&mut layers.physical.streets.nodes, "c", |_, row| row.1 = to);
+                        change.features.push(id("c"));
+                    }
+                    1 => {
+                        let node = pick(&mut sequence, &["b", "c"]);
+                        let from = layers.physical.streets.nodes.handle(node).unwrap();
+                        edit(&mut layers.physical.streets.segments, "spur", |_, row| {
+                            row.from = from;
+                        });
+                        change.features.push(id("spur"));
+                    }
+                    _ => {
+                        let along = [wall, wall, tower][sequence.below(3) as usize];
+                        let offset = u32::try_from(sequence.below(120)).unwrap();
+                        edit(&mut layers.physical.fortifications, "gate", |_, row| {
+                            row.shape = FortificationShape::On(Position {
+                                along,
+                                side: Side::Centre,
+                                offset,
+                            });
+                        });
+                        change.features.push(id("gate"));
+                    }
+                }
+            }
+            // The house's floor or its height changes.
+            13 => {
+                if sequence.below(2) == 0 {
+                    let floor_area = u32::try_from(sequence.below(9)).unwrap();
+                    edit(&mut layers.dwellings, "house-floor", |_, row| {
+                        row.floor_area = floor_area;
+                    });
+                    change.features.push(id("house-floor"));
+                } else {
+                    let height = u32::try_from(sequence.below(900)).unwrap();
+                    edit(&mut layers.physical.structures, "house", |_, row| {
+                        row.height = height;
+                    });
+                    change.features.push(id("house"));
+                }
+            }
             // The ruleset is given or taken away.
             _ => {
                 given = !given;
@@ -1151,6 +1311,18 @@ fn incremental_validation_matches_a_full_validation_over_random_topological_edit
         FEATURE_NAMED_TWICE,
         UNKNOWN_RULESET_KEY,
         STATUS_NOT_IN_DIMENSION,
+        POSITION_BEYOND_END,
+        POSITION_NOT_ON_LINE,
+        GATE_NOT_PLACED_ON_WALL,
+        SPAN_EMPTY,
+        SPAN_BEYOND_END,
+        PARCEL_OUTSIDE_BLOCK,
+        PARCELS_OVERLAP,
+        BLOCK_NOT_TILED,
+        STRUCTURE_OFF_PARCEL,
+        FRONTAGE_OFF_PARCEL_EDGE,
+        DWELLINGS_EXCEED_STRUCTURE,
+        STREET_GRAPH_DISCONNECTED,
     ] {
         assert!(seen.contains(code), "{code} was never found");
     }
@@ -1161,4 +1333,567 @@ fn every_layer_has_a_word() {
     assert_eq!(kind(0), "district");
     assert_eq!(kind(NAMES - 1), "person");
     assert_eq!(kind(NAMES), "entry of the gazetteer");
+}
+
+/// The points of a ring or a line.
+fn points(of: &[(i32, i32)]) -> Vec<Point> {
+    of.iter().map(|&(x, y)| Point::new(x, y)).collect()
+}
+
+/// The city of [`UPPER`] with the lane's entrance on the house at `offset`.
+fn with_entrance(offset: u32) -> Layers {
+    let mut layers = upper();
+    let lane = layers.physical.streets.segments.handle("lane").unwrap();
+    edit(&mut layers.physical.structures, "house", |_, row| {
+        row.entrances = vec![Position {
+            along: lane,
+            side: Side::Right,
+            offset,
+        }];
+    });
+    layers
+}
+
+#[test]
+fn a_position_lies_within_the_line_it_lies_along() {
+    // The lane bends through [45, 50], and each of its two pieces measures 50 dm.
+    assert_eq!(findings(&with_entrance(100)), Vec::new());
+    let finding = only(&with_entrance(101));
+    assert_eq!(finding.code, POSITION_BEYOND_END);
+    assert_eq!(finding.features, vec![id("house"), id("lane")]);
+    assert_eq!(
+        finding.numbers,
+        BTreeMap::from([("index", 0), ("offset", 101), ("length", 100)])
+    );
+    assert_eq!(
+        finding.message,
+        "The structure `house` has an entrance, at index 0 of `entrances`, at the offset 101 along \
+         the street segment `lane`, which is 100 dm long. Give an offset within the segment."
+    );
+
+    // The wall is 100 dm long.
+    let mut layers = upper();
+    edit(&mut layers.physical.fortifications, "gate", |_, row| {
+        if let FortificationShape::On(on) = &mut row.shape {
+            on.offset = 101;
+        }
+    });
+    let finding = only(&layers);
+    assert_eq!(finding.code, POSITION_BEYOND_END);
+    assert_eq!(finding.features, vec![id("gate"), id("wall")]);
+    assert_eq!(
+        finding.numbers,
+        BTreeMap::from([("offset", 101), ("length", 100)])
+    );
+}
+
+#[test]
+fn a_fortification_is_placed_on_a_line_and_a_gate_on_a_wall() {
+    let mut layers = upper();
+    let tower = layers.physical.fortifications.handle("tower").unwrap();
+    edit(&mut layers.physical.fortifications, "gate", |_, row| {
+        if let FortificationShape::On(on) = &mut row.shape {
+            on.along = tower;
+        }
+    });
+    let finding = only(&layers);
+    assert_eq!(finding.code, POSITION_NOT_ON_LINE);
+    assert_eq!(finding.features, vec![id("gate"), id("tower")]);
+    assert!(finding.numbers.is_empty());
+    assert!(
+        finding
+            .message
+            .starts_with("The fortification `gate` is placed `on` the fortification `tower`")
+    );
+
+    // A node's gate stands in a wall; the tower stands on its own.
+    let mut layers = upper();
+    let gate = layers.physical.fortifications.handle("gate").unwrap();
+    edit(&mut layers.physical.streets.nodes, "a", |_, row| {
+        row.1 = Some(gate);
+    });
+    assert_eq!(findings(&layers), Vec::new());
+    edit(&mut layers.physical.streets.nodes, "a", |_, row| {
+        row.1 = Some(tower);
+    });
+    let finding = only(&layers);
+    assert_eq!(finding.code, GATE_NOT_PLACED_ON_WALL);
+    assert_eq!(finding.features, vec![id("a"), id("tower")]);
+    assert_eq!(
+        finding.message,
+        "The street node `a` has the gate `tower`, which is not placed `on` a wall, and a street \
+         passes through a gate in a wall. Place the gate on the wall, or remove the node's `gate`."
+    );
+}
+
+/// The city of [`UPPER`] with the plot's frontage the one span `span` along the stub, which runs
+/// north from `a` at [40, 0] to `b` at [40, 100], 30 dm wide, 10 dm west of the plot.
+fn with_frontage(side: Side, from: u32, to: u32) -> Layers {
+    let mut layers = upper();
+    let stub = layers.physical.streets.segments.handle("stub").unwrap();
+    edit(&mut layers.physical.cadastre.parcels, "plot", |_, row| {
+        row.frontage = vec![Span {
+            along: stub,
+            side,
+            from,
+            to,
+        }];
+    });
+    layers
+}
+
+#[test]
+fn a_span_ends_after_it_starts_and_within_its_line() {
+    assert_eq!(findings(&with_frontage(Side::Right, 0, 10)), Vec::new());
+
+    let finding = only(&with_frontage(Side::Right, 10, 10));
+    assert_eq!(finding.code, SPAN_EMPTY);
+    assert_eq!(finding.features, vec![id("plot"), id("stub")]);
+    assert_eq!(
+        finding.numbers,
+        BTreeMap::from([("index", 0), ("from", 10), ("to", 10)])
+    );
+
+    let found = findings(&with_frontage(Side::Right, 101, 0));
+    assert_eq!(
+        summary(&found),
+        [
+            (SPAN_EMPTY, vec!["plot", "stub"]),
+            (SPAN_BEYOND_END, vec!["plot", "stub"]),
+        ]
+    );
+    assert_eq!(
+        found[1].numbers,
+        BTreeMap::from([("index", 0), ("from", 101), ("to", 0), ("length", 100)])
+    );
+    assert_eq!(
+        found[1].message,
+        "The parcel `plot` has a span of frontage, at index 0 of `frontage`, from 101 to 0 along \
+         the street segment `stub`, which is 100 dm long. Keep the span within the segment."
+    );
+}
+
+#[test]
+fn a_frontage_lies_along_its_parcels_edge_on_its_side_of_the_street() {
+    // Half the width and 1 m is 25 dm. The point at 10 dm lies 14 dm from the plot's corner, and
+    // the point at 40 dm lies 35 dm from its edge.
+    assert_eq!(findings(&with_frontage(Side::Right, 0, 10)), Vec::new());
+    let finding = only(&with_frontage(Side::Right, 0, 40));
+    assert_eq!(finding.code, FRONTAGE_OFF_PARCEL_EDGE);
+    assert_eq!(finding.features, vec![id("plot"), id("stub")]);
+    assert_eq!(finding.numbers, BTreeMap::from([("index", 0)]));
+    assert_eq!(
+        finding.message,
+        "The parcel `plot` has a span of frontage, at index 0 of `frontage`, along the street \
+         segment `stub`, whose point at the offset 40 lies more than half the street's width and \
+         1 m from the parcel's edge. Give the span of the street the parcel faces."
+    );
+
+    // The plot lies east of the stub, on its right.
+    let finding = only(&with_frontage(Side::Left, 0, 10));
+    assert_eq!(finding.code, FRONTAGE_OFF_PARCEL_EDGE);
+    assert!(
+        finding
+            .message
+            .contains("on its left side, but the parcel lies on its right side")
+    );
+    assert_eq!(findings(&with_frontage(Side::Centre, 0, 10)), Vec::new());
+
+    // A parcel at the head of the stub, a dead end, has its centroid on the line through the
+    // stub, so it lies on neither side, and either side may be given.
+    for side in [Side::Left, Side::Right] {
+        let mut layers = upper();
+        let ring = points(&[(30, 110), (50, 110), (50, 130), (30, 130)]);
+        let block = layers
+            .physical
+            .cadastre
+            .city_blocks
+            .insert(
+                id("head"),
+                (
+                    canon(),
+                    CityBlockRow {
+                        generation: 0,
+                        ring: ring.clone(),
+                    },
+                ),
+            )
+            .unwrap();
+        let stub = layers.physical.streets.segments.handle("stub").unwrap();
+        let row = ParcelRow {
+            city_block: block,
+            frontage: vec![Span {
+                along: stub,
+                side,
+                from: 90,
+                to: 100,
+            }],
+            ring,
+        };
+        let parcels = &mut layers.physical.cadastre.parcels;
+        parcels.insert(id("head-plot"), (canon(), row)).unwrap();
+        assert_eq!(findings(&layers), Vec::new());
+    }
+
+    // A wider street reaches further.
+    let mut layers = with_frontage(Side::Right, 0, 40);
+    edit(&mut layers.physical.streets.segments, "stub", |_, row| {
+        row.width = 60;
+    });
+    assert_eq!(findings(&layers), Vec::new());
+}
+
+#[test]
+fn the_point_at_an_offset_is_rounded_to_the_nearest_decimetre() {
+    let line = points(&[(0, 0), (3, 1), (3, 1), (3, 11)]);
+    // The first piece measures 3 dm, so the offset 1 is a third of the way along it.
+    assert_eq!(cadastre::point_at(&line, 0), Some(Point::new(0, 0)));
+    assert_eq!(cadastre::point_at(&line, 1), Some(Point::new(1, 0)));
+    assert_eq!(cadastre::point_at(&line, 2), Some(Point::new(2, 1)));
+    assert_eq!(cadastre::point_at(&line, 3), Some(Point::new(3, 1)));
+    assert_eq!(cadastre::point_at(&line, 13), Some(Point::new(3, 11)));
+    assert_eq!(cadastre::point_at(&line, 14), None);
+    assert_eq!(
+        cadastre::point_at(&points(&[(5, 5)]), 0),
+        Some(Point::new(5, 5))
+    );
+}
+
+/// The city of [`UPPER`] with the corner parcel's ring `ring`.
+fn with_corner(ring: &[(i32, i32)]) -> Layers {
+    let mut layers = upper();
+    edit(&mut layers.physical.cadastre.parcels, "corner", |_, row| {
+        row.ring = points(ring);
+    });
+    layers
+}
+
+#[test]
+fn the_parcels_of_a_city_block_tile_it() {
+    let finding = only(&with_corner(&[(70, 0), (80, 0), (80, 20), (70, 20)]));
+    assert_eq!(finding.code, BLOCK_NOT_TILED);
+    assert_eq!(finding.features, vec![id("block")]);
+    assert_eq!(finding.numbers, BTreeMap::from([("uncovered", 200)]));
+    assert_eq!(
+        finding.message,
+        "The city block `block` is not covered by its parcels: 200 dm² of it lies in none. Add a \
+         parcel there, or move the edges of its parcels or of the city block."
+    );
+    // A sliver of 9.5 dm² is rounded up.
+    let finding = only(&with_corner(&[
+        (70, 0),
+        (90, 0),
+        (90, 19),
+        (71, 20),
+        (70, 20),
+    ]));
+    assert_eq!(finding.numbers, BTreeMap::from([("uncovered", 10)]));
+
+    // Overlapping parcels are reported in pairs, and the coverage is not measured.
+    let finding = only(&with_corner(&[(60, 0), (90, 0), (90, 20), (70, 20)]));
+    assert_eq!(finding.code, PARCELS_OVERLAP);
+    assert_eq!(
+        finding.features,
+        vec![id("block"), id("corner"), id("plot")]
+    );
+    assert_eq!(
+        finding.message,
+        "The parcels `corner` and `plot` of the city block `block` overlap, and a city block's \
+         parcels divide it without overlapping. Move their rings apart."
+    );
+
+    // A parcel outside its city block reports it, and the coverage is not measured.
+    let finding = only(&with_corner(&[(70, 0), (100, 0), (100, 20), (70, 20)]));
+    assert_eq!(finding.code, PARCEL_OUTSIDE_BLOCK);
+    assert_eq!(finding.features, vec![id("corner"), id("block")]);
+    assert_eq!(
+        finding.message,
+        "The parcel `corner` does not lie within its city block `block`. Move its ring inside the \
+         city block's, or name the city block it lies in."
+    );
+
+    // A parcel whose ring is not simple has a finding of geometry, and the others are not
+    // compared with it.
+    let found = findings(&with_corner(&[(70, 0), (90, 20), (90, 0), (70, 20)]));
+    assert_eq!(
+        summary(&found),
+        [(
+            crate::validate::geometry::RING_SELF_INTERSECTION,
+            vec!["corner"]
+        )]
+    );
+
+    // A city block with no parcels has not been divided.
+    let mut layers = upper();
+    let blocks = &mut layers.physical.cadastre.city_blocks;
+    let (frame, row) = blocks.get(blocks.handle("block").unwrap()).unwrap();
+    blocks.insert(id("empty"), (frame, row)).unwrap();
+    assert_eq!(findings(&layers), Vec::new());
+}
+
+#[test]
+fn a_structure_stands_on_its_parcel_and_its_dwellings_fit_in_it() {
+    let mut layers = upper();
+    edit(&mut layers.physical.structures, "house", |_, row| {
+        row.footprint = points(&[(50, 0), (80, 0), (70, 20)]);
+    });
+    let finding = only(&layers);
+    assert_eq!(finding.code, STRUCTURE_OFF_PARCEL);
+    assert_eq!(finding.features, vec![id("house"), id("plot")]);
+    assert_eq!(
+        finding.message,
+        "The structure `house` does not stand within its parcel `plot`. Move its footprint inside \
+         the parcel's ring, or name the parcel it stands on."
+    );
+
+    // The house's footprint is 2 m², on 3 storeys of its 600 cm.
+    let mut layers = upper();
+    edit(&mut layers.dwellings, "house-floor", |_, row| {
+        row.floor_area = 7;
+    });
+    let finding = only(&layers);
+    assert_eq!(finding.code, DWELLINGS_EXCEED_STRUCTURE);
+    assert_eq!(finding.features, vec![id("house"), id("house-floor")]);
+    assert_eq!(
+        finding.numbers,
+        BTreeMap::from([("floor_area", 7), ("capacity", 6)])
+    );
+    assert_eq!(
+        finding.message,
+        "The structure `house` has dwellings of 7 m² of floor in all, but holds 6 m²: 2 m² of \
+         footprint on each of 3 storeys, one for each 200 cm of its height. Make its dwellings \
+         smaller, or the structure larger."
+    );
+
+    // A structure lower than 200 cm has one storey, and every dwelling in it counts.
+    let mut layers = upper();
+    edit(&mut layers.physical.structures, "house", |_, row| {
+        row.height = 150;
+    });
+    let house = layers.physical.structures.handle("house").unwrap();
+    let row = DwellingRow {
+        structure: house,
+        share: id("room"),
+        floor_area: 1,
+    };
+    layers
+        .dwellings
+        .insert(id("house-room"), (canon(), row))
+        .unwrap();
+    let finding = only(&layers);
+    assert_eq!(
+        finding.features,
+        vec![id("house"), id("house-floor"), id("house-room")]
+    );
+    assert_eq!(
+        finding.numbers,
+        BTreeMap::from([("floor_area", 7), ("capacity", 2)])
+    );
+    assert!(finding.message.contains("on each of 1 storey,"));
+}
+
+/// The city of [`UPPER`] with a spur from `c`, whose gate is the gate in the wall, to `d`, apart
+/// from the lane and the stub.
+fn with_spur() -> Layers {
+    let mut layers = upper();
+    let gate = layers.physical.fortifications.handle("gate").unwrap();
+    let nodes = &mut layers.physical.streets.nodes;
+    let c = nodes
+        .insert(id("c"), (canon(), (Point::new(40, 200), Some(gate))))
+        .unwrap();
+    let d = nodes
+        .insert(id("d"), (canon(), (Point::new(40, 300), None)))
+        .unwrap();
+    let row = StreetSegmentRow {
+        from: c,
+        to: d,
+        kind: id("road"),
+        rank: None,
+        width: 30,
+        via: Vec::new(),
+    };
+    layers
+        .physical
+        .streets
+        .segments
+        .insert(id("spur"), (canon(), row))
+        .unwrap();
+    layers
+}
+
+#[test]
+fn gateways_gates_entrances_and_frontages_are_reached_through_one_street_graph() {
+    // The gateway at `a` and the gate at `c` are in two parts with one such node each, and the
+    // first by identifier is kept.
+    let layers = with_spur();
+    let finding = only(&layers);
+    assert_eq!(finding.code, STREET_GRAPH_DISCONNECTED);
+    assert_eq!(finding.features, vec![id("c")]);
+    assert_eq!(finding.numbers, BTreeMap::from([("parts", 2)]));
+    assert_eq!(
+        finding.message,
+        "The street graph is in 2 parts, and every gateway, gate, entrance and frontage must be \
+         reached from every other. The nodes `c` are not joined by streets to `a`. Join the parts \
+         with street segments."
+    );
+
+    // An entrance on the spur makes both its nodes needed, so its part is kept.
+    let mut layers = with_spur();
+    let spur = layers.physical.streets.segments.handle("spur").unwrap();
+    edit(&mut layers.physical.structures, "house", |_, row| {
+        row.entrances = vec![Position {
+            along: spur,
+            side: Side::Left,
+            offset: 0,
+        }];
+    });
+    let finding = only(&layers);
+    assert_eq!(finding.features, vec![id("a")]);
+    assert!(
+        finding
+            .message
+            .contains("`a` are not joined by streets to `c` and 1 other.")
+    );
+
+    // A third part, and a needed node with no segments, which is not reported.
+    let mut layers = with_spur();
+    let gate = layers.physical.fortifications.handle("gate").unwrap();
+    let nodes = &mut layers.physical.streets.nodes;
+    let e = nodes
+        .insert(id("e"), (canon(), (Point::new(40, 400), Some(gate))))
+        .unwrap();
+    let f = nodes
+        .insert(id("f"), (canon(), (Point::new(40, 500), Some(gate))))
+        .unwrap();
+    nodes
+        .insert(id("lone"), (canon(), (Point::new(40, 600), Some(gate))))
+        .unwrap();
+    let row = StreetSegmentRow {
+        from: e,
+        to: f,
+        kind: id("ferry"),
+        rank: None,
+        width: 30,
+        via: Vec::new(),
+    };
+    let segments = &mut layers.physical.streets.segments;
+    segments.insert(id("ferry"), (canon(), row)).unwrap();
+    let finding = only(&layers);
+    assert_eq!(finding.features, vec![id("a"), id("c")]);
+    assert_eq!(finding.numbers, BTreeMap::from([("parts", 3)]));
+    assert!(
+        finding
+            .message
+            .contains("The nodes `a`; `c` are not joined by streets to `e` and 1 other.")
+    );
+
+    // A segment of any kind joins the parts.
+    let mut layers = with_spur();
+    let b = layers.physical.streets.nodes.handle("b").unwrap();
+    edit(&mut layers.physical.streets.segments, "spur", |_, row| {
+        row.from = b;
+    });
+    assert_eq!(findings(&layers), Vec::new());
+}
+
+#[test]
+fn incremental_validation_matches_a_full_validation_after_edits_to_lines_parcels_and_streets() {
+    let mut layers = with_entrance(100);
+    let mut validation = Validation::new(&layers, None);
+    assert!(validation.findings().is_empty());
+
+    // Moving `b` lengthens the stub and shortens the lane, so that the house's entrance is
+    // beyond the lane's end. Only `b` changes.
+    edit(&mut layers.physical.streets.nodes, "b", |_, row| {
+        row.0 = Point::new(40, 90);
+    });
+    revalidate(&mut validation, &layers, None, &["b"]);
+    assert_eq!(
+        summary(&validation.findings()),
+        [(POSITION_BEYOND_END, vec!["house", "lane"])]
+    );
+    edit(&mut layers.physical.streets.nodes, "b", |_, row| {
+        row.0 = Point::new(40, 100);
+    });
+    revalidate(&mut validation, &layers, None, &["b"]);
+    assert!(validation.findings().is_empty());
+
+    // The wall shortens under its gate.
+    edit(&mut layers.physical.fortifications, "wall", |_, row| {
+        row.shape = FortificationShape::Shape(crate::layers::Shape::Line {
+            line: points(&[(0, 100), (30, 100)]),
+            width: 5,
+        });
+    });
+    revalidate(&mut validation, &layers, None, &["wall"]);
+    assert_eq!(
+        summary(&validation.findings()),
+        [(POSITION_BEYOND_END, vec!["gate", "wall"])]
+    );
+
+    // The corner parcel shrinks, and then is removed and put back.
+    let corner = {
+        let parcels = &layers.physical.cadastre.parcels;
+        parcels.get(parcels.handle("corner").unwrap()).unwrap()
+    };
+    edit(&mut layers.physical.cadastre.parcels, "corner", |_, row| {
+        row.ring = points(&[(70, 0), (80, 0), (80, 20), (70, 20)]);
+    });
+    revalidate(&mut validation, &layers, None, &["corner"]);
+    assert!(summary(&validation.findings()).contains(&(BLOCK_NOT_TILED, vec!["block"])));
+    layers
+        .physical
+        .cadastre
+        .parcels
+        .remove_id("corner")
+        .unwrap();
+    revalidate(&mut validation, &layers, None, &["corner"]);
+    layers
+        .physical
+        .cadastre
+        .parcels
+        .insert(id("corner"), corner)
+        .unwrap();
+    revalidate(&mut validation, &layers, None, &["corner"]);
+    assert!(!summary(&validation.findings()).contains(&(BLOCK_NOT_TILED, vec!["block"])));
+
+    // A dwelling is added to the house, and the house is lowered.
+    let house = layers.physical.structures.handle("house").unwrap();
+    let row = DwellingRow {
+        structure: house,
+        share: id("room"),
+        floor_area: 1,
+    };
+    layers
+        .dwellings
+        .insert(id("house-room"), (canon(), row))
+        .unwrap();
+    revalidate(&mut validation, &layers, None, &["house-room"]);
+    assert!(summary(&validation.findings()).contains(&(
+        DWELLINGS_EXCEED_STRUCTURE,
+        vec!["house", "house-floor", "house-room"]
+    )));
+    edit(&mut layers.dwellings, "house-room", |_, row| {
+        row.floor_area = 0
+    });
+    revalidate(&mut validation, &layers, None, &["house-room"]);
+    edit(&mut layers.physical.structures, "house", |_, row| {
+        row.height = 300
+    });
+    revalidate(&mut validation, &layers, None, &["house"]);
+    assert!(summary(&validation.findings()).contains(&(
+        DWELLINGS_EXCEED_STRUCTURE,
+        vec!["house", "house-floor", "house-room"]
+    )));
+
+    // The lane and the stub are removed, so that the gateway's node has no segments.
+    layers.physical.streets.segments.remove_id("lane").unwrap();
+    layers.physical.streets.segments.remove_id("stub").unwrap();
+    revalidate(&mut validation, &layers, None, &["lane", "stub"]);
+    assert!(
+        !validation
+            .findings()
+            .iter()
+            .any(|f| f.code == STREET_GRAPH_DISCONNECTED)
+    );
 }
