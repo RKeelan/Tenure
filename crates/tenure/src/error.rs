@@ -3,6 +3,8 @@
 use std::fmt;
 
 use serde::Serialize;
+use tenure_core::document::LoadError;
+use tenure_core::query::QueryError;
 
 /// What kind of failure an [`Error`] is, so that an agent can act on it without parsing the
 /// message. It is written in kebab-case in JSON, such as `not-implemented`.
@@ -11,6 +13,17 @@ use serde::Serialize;
 pub enum ErrorKind {
     /// The command exists but does nothing yet.
     NotImplemented,
+    /// The city directory could not be read or loaded.
+    InvalidCity,
+    /// An argument names something that is not in the city.
+    UnknownFeature,
+    /// An argument is of the right form but cannot be used, such as a feature of the wrong layer
+    /// or an offset beyond the end of a street.
+    InvalidArgument,
+    /// The city has no street to measure along or to walk to.
+    NoStreet,
+    /// No way along the streets joins two places.
+    Unreachable,
 }
 
 /// A failed command. In JSON it is printed as `{"error":{"kind":...,"message":...}}`.
@@ -36,6 +49,11 @@ impl Error {
         )
     }
 
+    /// The error for a city directory that could not be read or loaded.
+    pub fn invalid_city(error: LoadError) -> Self {
+        Self::new(ErrorKind::InvalidCity, error.to_string())
+    }
+
     /// The error as one line of JSON.
     pub fn to_json(&self) -> String {
         #[derive(Serialize)]
@@ -53,3 +71,19 @@ impl fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
+
+impl From<QueryError> for Error {
+    fn from(error: QueryError) -> Self {
+        let kind = match error {
+            QueryError::UnknownFeature(_) => ErrorKind::UnknownFeature,
+            QueryError::NoStreet => ErrorKind::NoStreet,
+            QueryError::Unreachable => ErrorKind::Unreachable,
+            QueryError::PointBeyondLimit(_)
+            | QueryError::WrongLayer { .. }
+            | QueryError::NoAccess { .. }
+            | QueryError::NotWalked { .. }
+            | QueryError::BeyondEnd { .. } => ErrorKind::InvalidArgument,
+        };
+        Self::new(kind, error.to_string())
+    }
+}
