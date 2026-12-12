@@ -1,5 +1,50 @@
 {
   "$defs": {
+    "Act": {
+      "description": "An act concerning a good that a restriction may reserve.",
+      "oneOf": [
+        {
+          "const": "buy",
+          "description": "Buying it.",
+          "type": "string"
+        },
+        {
+          "const": "hold",
+          "description": "Holding it.",
+          "type": "string"
+        },
+        {
+          "const": "use",
+          "description": "Using it.",
+          "type": "string"
+        },
+        {
+          "const": "make",
+          "description": "Making it.",
+          "type": "string"
+        },
+        {
+          "const": "sell-retail",
+          "description": "Selling it at retail.",
+          "type": "string"
+        },
+        {
+          "const": "buy-to-resell",
+          "description": "Buying it to sell again.",
+          "type": "string"
+        },
+        {
+          "const": "carry",
+          "description": "Carrying it on a stretch of route.",
+          "type": "string"
+        },
+        {
+          "const": "cross-gateway",
+          "description": "Taking it through a gateway.",
+          "type": "string"
+        }
+      ]
+    },
     "Anchor": {
       "description": "A day the simulation computes, from a fixed set.",
       "oneOf": [
@@ -824,6 +869,325 @@
       ],
       "type": "object"
     },
+    "Favoured": {
+      "description": "Those a restriction favours.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Persons of a status (M25).",
+          "properties": {
+            "kind": {
+              "const": "status",
+              "type": "string"
+            },
+            "status": {
+              "$ref": "#/$defs/Id",
+              "description": "The status."
+            }
+          },
+          "required": [
+            "kind",
+            "status"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Households of a class (M27).",
+          "properties": {
+            "class": {
+              "$ref": "#/$defs/Id",
+              "description": "The class."
+            },
+            "kind": {
+              "const": "class",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "class"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The members of a body of a kind of actor (M35).",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor."
+            },
+            "kind": {
+              "const": "members",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Fee": {
+      "description": "The fee by which others are admitted to a restricted act.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A share of the goods' value at the city's price.",
+          "properties": {
+            "kind": {
+              "const": "share",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A sum for each load of a shipment.",
+          "properties": {
+            "kind": {
+              "const": "load",
+              "type": "string"
+            },
+            "money": {
+              "$ref": "#/$defs/Money",
+              "description": "The sum, at least 1 base unit."
+            }
+          },
+          "required": [
+            "kind",
+            "money"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "FeeRow": {
+      "additionalProperties": false,
+      "description": "A row of the fee of a flow good.",
+      "properties": {
+        "classes": {
+          "description": "The classes (M27) of user it applies to, each given once. Absent, it applies to every class.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "needs": {
+          "description": "The needs (M11) on whose occasion it applies, each given once and each with the good as a member. Absent, it applies whatever the need.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnitPrice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The price of a unit. Absent, those the row matches pay nothing."
+        }
+      },
+      "type": "object"
+    },
+    "Flow": {
+      "additionalProperties": false,
+      "description": "The parameters of a flow good (M10). Its capacity is a parameter of the facility, building type or water network that provides it, or for a service the days of its practitioners.",
+      "properties": {
+        "carried": {
+          "description": "Whether carriers may take it and sell it on; false if absent.",
+          "type": "boolean"
+        },
+        "cistern": {
+          "description": "Whether a cistern may hold it as a stock; false if absent.",
+          "type": "boolean"
+        },
+        "fee": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_Array_of_FeeRow"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a user pays for each unit: the first row that matches the user applies, and a user whom no row matches pays nothing. Absent, the good is free."
+        }
+      },
+      "type": "object"
+    },
+    "Fodder": {
+      "additionalProperties": false,
+      "description": "The fodder a head of livestock needs each day.",
+      "properties": {
+        "need": {
+          "$ref": "#/$defs/Id",
+          "description": "The need (M11) its fodder fills."
+        },
+        "per_day": {
+          "$ref": "#/$defs/Quantity",
+          "description": "The amount of the need a head takes each day, in thousandths of a unit of the need, at least 1."
+        }
+      },
+      "required": [
+        "need",
+        "per_day"
+      ],
+      "type": "object"
+    },
+    "Forbidden": {
+      "additionalProperties": false,
+      "description": "A mark on which a member of a need is forbidden.",
+      "properties": {
+        "mark": {
+          "$ref": "#/$defs/Id",
+          "description": "The mark (M1)."
+        },
+        "statuses": {
+          "description": "The statuses (M25) to which it is forbidden, each given once. Absent, it is forbidden to everyone.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "mark"
+      ],
+      "type": "object"
+    },
+    "Good": {
+      "additionalProperties": false,
+      "description": "A kind of thing held in stocks, or for a flow good a daily capacity that is never stocked.",
+      "properties": {
+        "capital": {
+          "description": "Whether it can serve as an unconsumed input of a recipe or of carriage, as draught animals, ploughs and boats do; false if absent.",
+          "type": "boolean"
+        },
+        "flow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Flow"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a flow good (M10), which exists only as a daily capacity: its parameters. Absent, the good is stocked."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The good's identifier."
+        },
+        "keeping": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Loss"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share lost in a household's store. Absent, none is lost."
+        },
+        "livestock": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Livestock"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For livestock, which is counted by head and walks to market: its fodder."
+        },
+        "mass": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The chargeable mass of one unit in grams, on which carriage is charged: its mass, or more for a bulky good. Every good that can be carried has one: every good but a flow good that carriers do not take."
+        },
+        "measures": {
+          "description": "The period's measures of the good, for reading sources and printing reports.",
+          "items": {
+            "$ref": "#/$defs/Measure"
+          },
+          "type": "array"
+        },
+        "unit": {
+          "$ref": "#/$defs/Unit",
+          "description": "The unit it is measured or counted in."
+        },
+        "wear": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Loss"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of a durable lost in use. Absent, none is lost."
+        }
+      },
+      "required": [
+        "id",
+        "unit"
+      ],
+      "type": "object"
+    },
+    "GoodsSection": {
+      "additionalProperties": false,
+      "description": "The section's goods (M9 and M10), needs (M11) and restrictions (M12).",
+      "properties": {
+        "goods": {
+          "description": "The goods (M9), flow goods (M10) among them.",
+          "items": {
+            "$ref": "#/$defs/Good"
+          },
+          "type": "array"
+        },
+        "needs": {
+          "description": "The needs (M11), each filled by any of several goods.",
+          "items": {
+            "$ref": "#/$defs/Need"
+          },
+          "type": "array"
+        },
+        "restrictions": {
+          "description": "The restrictions (M12), each reserving an act concerning goods to those it favours.",
+          "items": {
+            "$ref": "#/$defs/Restriction"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "goods"
+      ],
+      "type": "object"
+    },
     "HazardShare": {
       "description": "What a hazard's share is of.",
       "oneOf": [
@@ -957,6 +1321,39 @@
       },
       "required": [
         "every",
+        "days"
+      ],
+      "type": "object"
+    },
+    "Livestock": {
+      "additionalProperties": false,
+      "description": "What a head of livestock eats.",
+      "properties": {
+        "fodder": {
+          "$ref": "#/$defs/Fodder",
+          "description": "The fodder a head needs each day when there is no grazing."
+        }
+      },
+      "required": [
+        "fodder"
+      ],
+      "type": "object"
+    },
+    "Loss": {
+      "additionalProperties": false,
+      "description": "A share lost over a number of days, as spoilage in store or wear in use.",
+      "properties": {
+        "days": {
+          "$ref": "#/$defs/Count",
+          "description": "The days over which it is lost, at least 1."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share lost, in thousandths, from 1 to 1000."
+        }
+      },
+      "required": [
+        "share",
         "days"
       ],
       "type": "object"
@@ -1096,6 +1493,51 @@
       "required": [
         "id",
         "date"
+      ],
+      "type": "object"
+    },
+    "Measure": {
+      "additionalProperties": false,
+      "description": "A period's measure of a good.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The measure's identifier, such as `bushel`."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "The amount of the good in one measure, in thousandths of its SI unit or in items, at least 1."
+        }
+      },
+      "required": [
+        "id",
+        "quantity"
+      ],
+      "type": "object"
+    },
+    "Member": {
+      "additionalProperties": false,
+      "description": "A good that fills a need.",
+      "properties": {
+        "forbidden": {
+          "description": "The marks on which the good may not fill the need, and for whom.",
+          "items": {
+            "$ref": "#/$defs/Forbidden"
+          },
+          "type": "array"
+        },
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "The amount of the good that fills one unit of the need, in thousandths of its SI unit or in items, at least 1."
+        }
+      },
+      "required": [
+        "good",
+        "quantity"
       ],
       "type": "object"
     },
@@ -1335,6 +1777,35 @@
       ],
       "type": "object"
     },
+    "Need": {
+      "additionalProperties": false,
+      "description": "A named need that any of several goods can fill, each at an equivalence. Amounts of a need are in thousandths of a unit of the need.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The need's identifier."
+        },
+        "members": {
+          "description": "The goods that fill it, at least one, in the order of preference of every class without an order of its own.",
+          "items": {
+            "$ref": "#/$defs/Member"
+          },
+          "type": "array"
+        },
+        "preferences": {
+          "description": "Orders of preference for some classes.",
+          "items": {
+            "$ref": "#/$defs/Preference"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "members"
+      ],
+      "type": "object"
+    },
     "Obligations": {
       "additionalProperties": false,
       "description": "The ruleset's parameters of obligations themselves, as distinct from the terms each kind of obligation has.",
@@ -1359,6 +1830,82 @@
         }
       ],
       "description": "A month or a day of a cycle, given by its number from 1 or by its name."
+    },
+    "Others": {
+      "description": "What those a restriction does not favour may do.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Nothing: they are shut out.",
+          "properties": {
+            "kind": {
+              "const": "shut-out",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The act, only at markets of a form (M17).",
+          "properties": {
+            "form": {
+              "$ref": "#/$defs/Id",
+              "description": "The form of market."
+            },
+            "kind": {
+              "const": "market",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "form"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Selling only wholesale, to those the restriction favours.",
+          "properties": {
+            "kind": {
+              "const": "wholesale",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The act, for a fee: on each sale for buying, selling at retail and buying to resell, and on each shipment for carrying and crossing a gateway.",
+          "properties": {
+            "fee": {
+              "$ref": "#/$defs/Fee",
+              "description": "The fee."
+            },
+            "kind": {
+              "const": "fee",
+              "type": "string"
+            },
+            "payee": {
+              "$ref": "#/$defs/Payee",
+              "description": "Who receives it."
+            }
+          },
+          "required": [
+            "kind",
+            "fee",
+            "payee"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "OutbreakPlace": {
       "description": "Where an outbreak is.",
@@ -1398,6 +1945,161 @@
         "buys"
       ],
       "type": "object"
+    },
+    "Payee": {
+      "additionalProperties": false,
+      "description": "The fund that receives a fee.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor (M35)."
+        },
+        "fund": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of fund (M37) of that actor."
+        }
+      },
+      "required": [
+        "actor_kind",
+        "fund"
+      ],
+      "type": "object"
+    },
+    "Place": {
+      "description": "Where a restriction applies.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The jurisdiction of each actor of a kind (M35).",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor."
+            },
+            "kind": {
+              "const": "jurisdiction",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Markets of a form (M17).",
+          "properties": {
+            "form": {
+              "$ref": "#/$defs/Id",
+              "description": "The form of market."
+            },
+            "kind": {
+              "const": "market",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "form"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Legs of a kind (M22).",
+          "properties": {
+            "kind": {
+              "const": "leg",
+              "type": "string"
+            },
+            "leg_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of leg."
+            }
+          },
+          "required": [
+            "kind",
+            "leg_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A gateway (M23).",
+          "properties": {
+            "gateway": {
+              "$ref": "#/$defs/Id",
+              "description": "The gateway."
+            },
+            "kind": {
+              "const": "gateway",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "gateway"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Preference": {
+      "additionalProperties": false,
+      "description": "The order in which households of some classes prefer the members of a need.",
+      "properties": {
+        "classes": {
+          "description": "The classes (M27), at least one, none in an earlier preference of the need.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "order": {
+          "description": "Every member's good, once each, most preferred first.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "classes",
+        "order"
+      ],
+      "type": "object"
+    },
+    "Quantity": {
+      "anyOf": [
+        {
+          "maximum": 9223372036854775807,
+          "minimum": -9223372036854775808,
+          "type": "integer"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "note": {
+              "$ref": "#/$defs/Text"
+            },
+            "source": {
+              "$ref": "#/$defs/Text"
+            },
+            "value": {
+              "maximum": 9223372036854775807,
+              "minimum": -9223372036854775808,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "An amount of a good: thousandths of its SI unit, or whole items for a good that is counted. It is the integer, or an object with the integer as `value` and an optional `note` and `source` that reports can cite."
     },
     "Rate": {
       "description": "The rate of an entry in a rate table.",
@@ -1612,6 +2314,121 @@
       },
       "required": [
         "id"
+      ],
+      "type": "object"
+    },
+    "Restriction": {
+      "additionalProperties": false,
+      "description": "A rule that reserves an act concerning goods to those it favours, at a place.",
+      "properties": {
+        "act": {
+          "$ref": "#/$defs/Act",
+          "description": "The act it reserves."
+        },
+        "compliance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of others that comply, in thousandths, at most 1000; 1000 if absent."
+        },
+        "duty": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The labour obligation (M33) that goes with the privilege."
+        },
+        "favoured": {
+          "description": "Those to whom the act is reserved, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/Favoured"
+          },
+          "type": "array"
+        },
+        "first_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Date"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The first day it is in force. Absent, it is in force from the start of any run."
+        },
+        "gifts_exempt": {
+          "description": "Whether goods received as awards and gifts are exempt; false if absent.",
+          "type": "boolean"
+        },
+        "goods": {
+          "description": "The goods it concerns, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The restriction's identifier."
+        },
+        "last_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Date"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The last day it is in force. Absent, it stays in force."
+        },
+        "leak_factor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The factor on the price, in thousandths, at least 1 and not 1000, at which the demand of those who do not comply is met from ordinary supply. Given if and only if the compliance is below 1000."
+        },
+        "others": {
+          "$ref": "#/$defs/Others",
+          "description": "What others may do."
+        },
+        "place": {
+          "$ref": "#/$defs/Place",
+          "description": "Where it applies."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which it is in force; absent, it always is."
+        }
+      },
+      "required": [
+        "id",
+        "goods",
+        "act",
+        "place",
+        "favoured",
+        "others"
       ],
       "type": "object"
     },
@@ -1859,6 +2676,49 @@
         "values"
       ],
       "type": "object"
+    },
+    "Switched_Array_of_FeeRow": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/FeeRow"
+          },
+          "type": "array"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "items": {
+                "$ref": "#/$defs/FeeRow"
+              },
+              "type": "array"
+            },
+            "switch": {
+              "$ref": "#/$defs/Id"
+            },
+            "values": {
+              "additionalProperties": {
+                "items": {
+                  "$ref": "#/$defs/FeeRow"
+                },
+                "type": "array"
+              },
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "switch",
+            "values"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
     },
     "Switched_Array_of_Id": {
       "anyOf": [
@@ -2551,6 +3411,49 @@
         }
       ]
     },
+    "Unit": {
+      "description": "The unit of a good: an SI unit, held in thousandths, or a count of whole items. In JSON an SI unit is its name, and a count is an object naming the item, as `{\"count\": \"head\"}`.",
+      "oneOf": [
+        {
+          "const": "kilogram",
+          "description": "The kilogram.",
+          "type": "string"
+        },
+        {
+          "const": "litre",
+          "description": "The litre.",
+          "type": "string"
+        },
+        {
+          "const": "cubic-metre",
+          "description": "The cubic metre.",
+          "type": "string"
+        },
+        {
+          "const": "metre",
+          "description": "The metre.",
+          "type": "string"
+        },
+        {
+          "const": "square-metre",
+          "description": "The square metre.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Whole items, named by what one is, such as a piece, a head, a pair or a tonne of burden.",
+          "properties": {
+            "count": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "required": [
+            "count"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "UnitPrice": {
       "anyOf": [
         {
@@ -2629,6 +3532,10 @@
   "additionalProperties": false,
   "description": "A Tenure ruleset directory, as an object with one property for each of its files, named for the file and holding the file's content. Other `.json` files are refused, and files that do not end in `.json` are ignored.",
   "properties": {
+    "goods.json": {
+      "$ref": "#/$defs/GoodsSection",
+      "description": "Goods, needs and restrictions."
+    },
     "money.json": {
       "$ref": "#/$defs/MoneySection",
       "description": "Money and obligations."
@@ -2645,7 +3552,8 @@
   "required": [
     "ruleset.json",
     "time.json",
-    "money.json"
+    "money.json",
+    "goods.json"
   ],
   "title": "Tenure ruleset, format 1",
   "type": "object"

@@ -1,0 +1,88 @@
+{
+  "goods": [
+    {
+      "id": "wheat",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 100, "note": "a tenth lost in a year in a household's loft" }, "days": 365 },
+      "measures": [{ "id": "setier", "quantity": { "value": 117000, "note": "the setier of Paris, about 156 litres" } }]
+    },
+    { "id": "rye", "unit": "kilogram", "mass": 1000, "keeping": { "share": 100, "days": 365 } },
+    { "id": "oats", "unit": "kilogram", "mass": 1000, "keeping": { "share": 120, "days": 365 } },
+    { "id": "hay", "unit": "kilogram", "mass": { "value": 3000, "note": "hay fills a cart long before it reaches the cart's load" } },
+    {
+      "id": "wine",
+      "unit": "litre",
+      "mass": 1100,
+      "keeping": { "share": 200, "days": 365 },
+      "measures": [{ "id": "muid", "quantity": 268000 }]
+    },
+    { "id": "silver", "unit": "kilogram", "mass": 1000 },
+    { "id": "bacon", "unit": "kilogram", "mass": 1000, "keeping": { "share": 100, "days": 180 } },
+    { "id": "herring", "unit": { "count": "piece" }, "mass": 200, "keeping": { "share": 10, "days": 30 } },
+    {
+      "id": "ox",
+      "unit": { "count": "head" },
+      "mass": 500000,
+      "capital": true,
+      "livestock": { "fodder": { "need": "fodder", "per_day": 8000 } }
+    },
+    { "id": "plough", "unit": { "count": "piece" }, "mass": 60000, "capital": true, "wear": { "share": 1000, "days": 3650 } },
+    { "id": "well-water", "unit": "litre", "mass": 1000, "flow": { "carried": true } },
+    {
+      "id": "bath",
+      "unit": { "count": "attendance" },
+      "flow": {
+        "fee": [
+          { "classes": ["poor"] },
+          { "price": { "value": 50, "note": "half a denier" } }
+        ]
+      }
+    }
+  ],
+  "needs": [
+    {
+      "id": "bread-grain",
+      "members": [
+        { "good": "wheat", "quantity": 1000 },
+        { "good": "rye", "quantity": 1050 }
+      ],
+      "preferences": [{ "classes": ["labourer"], "order": ["rye", "wheat"] }]
+    },
+    {
+      "id": "relish",
+      "members": [
+        { "good": "herring", "quantity": 4 },
+        { "good": "bacon", "quantity": 100, "forbidden": [{ "mark": "ash-wednesday" }] }
+      ]
+    },
+    { "id": "fodder", "members": [{ "good": "hay", "quantity": 1000 }, { "good": "oats", "quantity": 700 }] },
+    { "id": "washing", "members": [{ "good": "bath", "quantity": 1 }] }
+  ],
+  "restrictions": [
+    {
+      "id": "bakers",
+      "first_date": { "year": { "value": 1268, "note": "the bakers' statutes in the Livre des métiers" }, "month": 1, "day": 1 },
+      "goods": ["wheat", "rye"],
+      "act": "sell-retail",
+      "place": { "kind": "jurisdiction", "actor_kind": "commune" },
+      "favoured": [{ "kind": "members", "actor_kind": "bakers-guild" }],
+      "others": {
+        "kind": "fee",
+        "fee": { "kind": "share", "share": 50 },
+        "payee": { "actor_kind": "bakers-guild", "fund": "box" }
+      },
+      "compliance": 900,
+      "leak_factor": 1200
+    },
+    {
+      "id": "dearth-malting",
+      "when": { "switch": "dearth", "values": ["declared"] },
+      "goods": ["wheat", "oats"],
+      "act": "use",
+      "place": { "kind": "jurisdiction", "actor_kind": "commune" },
+      "favoured": [{ "kind": "members", "actor_kind": "brewers-guild" }],
+      "others": { "kind": "shut-out" }
+    }
+  ]
+}

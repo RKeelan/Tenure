@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use tenure_core::fixed::{Money, Price, Quantity};
 use tenure_core::ruleset::calendar::{DateExpr, Ordinal};
+use tenure_core::ruleset::goods::{Act, Unit};
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::{LoadError, Ruleset, schema_text};
 
@@ -105,6 +106,43 @@ fn the_fixture_has_money_and_obligations() {
             .as_str(),
         "coinage"
     );
+}
+
+#[test]
+fn the_fixture_has_goods_needs_and_restrictions() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let goods = &ruleset.mechanisms.goods;
+    let wheat = goods.goods.get("wheat").unwrap();
+    assert_eq!(wheat.unit, Unit::Kilogram);
+    assert_eq!(wheat.keeping.as_ref().unwrap().days.get(), 365);
+    assert_eq!(
+        wheat.measures.get("setier").unwrap().quantity.get(),
+        Quantity(117_000)
+    );
+    let ox = goods.goods.get("ox").unwrap();
+    assert!(ox.unit.is_counted() && ox.capital);
+    assert_eq!(
+        ox.livestock.as_ref().unwrap().fodder.per_day.get(),
+        Quantity(8000)
+    );
+    let bath = goods.goods.get("bath").unwrap();
+    assert!(bath.is_flow() && !bath.is_carried());
+    assert!(goods.goods.get("well-water").unwrap().is_carried());
+    let bread = goods.needs.get("bread-grain").unwrap();
+    assert_eq!(bread.preferences[0].order[0].as_str(), "rye");
+    let relish = goods.needs.get("relish").unwrap();
+    assert_eq!(
+        relish.members[1].forbidden[0].mark.as_str(),
+        "ash-wednesday"
+    );
+    let bakers = goods.restrictions.get("bakers").unwrap();
+    assert_eq!(bakers.act, Act::SellRetail);
+    assert_eq!(bakers.leak_factor.as_ref().unwrap().get(), 1200);
+    let malting = goods.restrictions.get("dearth-malting").unwrap();
+    assert_eq!(malting.when.as_ref().unwrap().switch.as_str(), "dearth");
+    // The money good and the goods the rate tables and triggers name are declared here.
+    let silver = &ruleset.mechanisms.money.money_good.as_ref().unwrap().good;
+    assert!(goods.goods.get(silver.as_str()).is_some());
 }
 
 #[test]

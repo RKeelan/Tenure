@@ -38,6 +38,12 @@ fn money() -> MoneySection {
     .unwrap()
 }
 
+fn goods() -> GoodsSection {
+    let goods = ["rice", "silk", "millet", "wheat", "silver"]
+        .map(|id| json!({"id": id, "unit": "kilogram", "mass": 1000}));
+    serde_json::from_value(json!({"goods": goods})).unwrap()
+}
+
 /// Terms with every field, written as they serialise: a salary stated in money, paid seven
 /// tenths in money and three in rice at the receiver's rate, whose rice part the payer may settle
 /// in silk or at market price in millet, delivered to a depot.
@@ -76,10 +82,12 @@ fn check(json: &Value) -> Result<(), FieldError> {
     let calendar = calendar();
     let switches = switches();
     let money = money();
+    let goods = goods();
     terms(json).check(&TermsContext {
         calendar: &calendar,
         switches: &switches,
         money: &money,
+        goods: &goods,
     })
 }
 
@@ -391,6 +399,31 @@ fn only_a_transferable_obligation_is_redeemed() {
             "redeemed",
             "only a transferable obligation is a claim payable on presentation"
         ))
+    );
+}
+
+#[test]
+fn the_goods_the_terms_name_are_declared() {
+    let mut json = full();
+    json["denomination"] = json!({"kind": "good", "good": "barley"});
+    assert_eq!(
+        check(&json),
+        Err(error("denomination.good", "there is no good `barley`"))
+    );
+    let mut json = full();
+    json["settlement"]["media"][1]["denomination"]["good"] = json!("barley");
+    assert_eq!(
+        check(&json),
+        Err(error(
+            "settlement.media[1].denomination.good",
+            "there is no good `barley`"
+        ))
+    );
+    let mut json = full();
+    json["redeemed"]["good"] = json!("gold");
+    assert_eq!(
+        check(&json),
+        Err(error("redeemed.good", "there is no good `gold`"))
     );
 }
 

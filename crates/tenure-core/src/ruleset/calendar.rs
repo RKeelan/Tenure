@@ -1369,6 +1369,32 @@ impl Calendar {
         }
     }
 
+    /// Checks one day with its year, in the modern or Julian calendar or the declared year, and
+    /// gives where it falls, for comparing it with another.
+    ///
+    /// # Errors
+    ///
+    /// A reckoning the calendar does not have, or a day that does not exist.
+    pub fn check_dated_day(&self, date: &Date) -> Result<DatedDay, FieldError> {
+        let days = self.check_date(
+            date,
+            &[Reckoning::Modern, Reckoning::Julian, Reckoning::Declared],
+        )?;
+        match (&date.month, self.year.shape()) {
+            (Ordinal::Name(name), Some(shape)) => {
+                let (month, _) = shape
+                    .find(name.as_str())
+                    .expect("a checked month is a month of the year");
+                Ok(DatedDay::Declared {
+                    year: date.year.get(),
+                    month,
+                    day: date.day.get(),
+                })
+            }
+            _ => Ok(DatedDay::Solar(days)),
+        }
+    }
+
     /// Checks one day with its year in one of the `allowed` reckonings, and gives its number of
     /// days from 1 January 1970 in the modern calendar, or 0 for a day of the declared year.
     fn check_date(&self, date: &Date, allowed: &[Reckoning]) -> Result<i64, FieldError> {
@@ -1406,6 +1432,24 @@ impl Calendar {
             Reckoning::Lunisolar => unreachable!("no caller allows a lunisolar date with a year"),
         }
     }
+}
+
+/// Where a day with a year falls. Two days compare in the order they fall if both are solar or
+/// both are of the declared year.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum DatedDay {
+    /// A day of the modern or Julian calendar, as its days from 1 January 1970 in the modern
+    /// calendar.
+    Solar(i64),
+    /// A day of the declared year.
+    Declared {
+        /// The year.
+        year: i32,
+        /// The position of the month, or of the extra days, in the year, from 0.
+        month: usize,
+        /// The day of the month.
+        day: u32,
+    },
 }
 
 /// The number of a month of a reckoning whose months are numbered 1 to 12.
