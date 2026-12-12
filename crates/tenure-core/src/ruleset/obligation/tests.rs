@@ -29,7 +29,7 @@ fn money() -> MoneySection {
                     "entries": [
                         {"good": "rice", "rate": {"kind": "fixed", "price": 12}},
                         {"good": "silk", "rate": {"kind": "fixed", "price": 900}},
-                        {"unit": "tael", "rate": {"kind": "scenario"}},
+                        {"unit": "tael", "rate": {"kind": "scenario", "default": 40}},
                     ],
                 },
             ],
@@ -39,14 +39,17 @@ fn money() -> MoneySection {
 }
 
 fn goods() -> GoodsSection {
-    let goods = ["rice", "silk", "millet", "wheat", "silver"]
-        .map(|id| json!({"id": id, "unit": "kilogram", "mass": 1000}));
+    let mut goods: Vec<Value> = ["rice", "silk", "millet", "wheat", "silver"]
+        .iter()
+        .map(|id| json!({"id": id, "unit": "kilogram", "mass": 1000}))
+        .collect();
+    goods.push(json!({"id": "bath", "unit": "litre", "flow": {}}));
     serde_json::from_value(json!({"goods": goods})).unwrap()
 }
 
-/// Terms with every field, written as they serialise: a salary stated in money, paid seven
-/// tenths in money and three in rice at the receiver's rate, whose rice part the payer may settle
-/// in silk or at market price in millet, delivered to a depot.
+/// Terms with every field but a redemption, written as they serialise: a salary stated in
+/// money, paid seven tenths in money and three in rice at the receiver's rate, whose rice part
+/// the payer may settle in silk or at market price in millet, delivered to a depot.
 fn full() -> Value {
     json!({
         "denomination": {"kind": "money"},
@@ -70,7 +73,16 @@ fn full() -> Value {
         "due": {"kind": "offset", "from": {"kind": "mark", "mark": "michaelmas"}, "days": 30},
         "delivery": {"place": {"kind": "store", "store_kind": "granary"}, "carriage": "payer", "distance": 40000},
         "transferable": true,
-        "redeemed": {"fund": "treasury", "good": "silver"},
+    })
+}
+
+/// A note: a claim in money on an actor, payable when it is presented at the actor's treasury.
+fn note() -> Value {
+    json!({
+        "denomination": {"kind": "money"},
+        "due": {"kind": "on-presentation"},
+        "transferable": true,
+        "redeemed": {"fund": "treasury"},
     })
 }
 
@@ -97,9 +109,10 @@ fn error(field: &str, message: &str) -> FieldError {
 
 #[test]
 fn terms_with_every_field_are_read_and_written_back() {
-    let json = full();
-    check(&json).unwrap();
-    assert_eq!(serde_json::to_value(terms(&json)).unwrap(), json);
+    for json in [full(), note()] {
+        check(&json).unwrap();
+        assert_eq!(serde_json::to_value(terms(&json)).unwrap(), json);
+    }
 }
 
 #[test]
@@ -107,12 +120,39 @@ fn terms_need_only_a_denomination() {
     for json in [
         json!({"denomination": {"kind": "money"}}),
         json!({"denomination": {"kind": "good", "good": "wheat"}}),
-        json!({"denomination": {"kind": "reckoning-unit", "unit": "tael"}}),
         json!({"denomination": {"kind": "labour", "group": "adult-man"}}),
     ] {
         check(&json).unwrap();
         assert_eq!(serde_json::to_value(terms(&json)).unwrap(), json);
     }
+}
+
+#[test]
+fn a_part_in_a_reckoning_unit_is_paid_in_a_medium() {
+    let unit = json!({"kind": "reckoning-unit", "unit": "tael"});
+    let message = "nobody holds the reckoning unit `tael`, so a part in it is paid in a medium of \
+                   settlement, and the terms have none";
+    let json = json!({"denomination": unit});
+    assert_eq!(check(&json), Err(error("settlement", message)));
+    let json = json!({
+        "denomination": {"kind": "money"},
+        "components": {
+            "switch": "reform",
+            "values": {
+                "old": [{"share": 1000, "denomination": {"kind": "money"}}],
+                "new": [{"share": 1000, "denomination": unit, "rate": {"kind": "table", "table": "receivers-rates"}}],
+            },
+        },
+    });
+    assert_eq!(check(&json), Err(error("settlement", message)));
+    let json = json!({
+        "denomination": unit,
+        "settlement": {
+            "media": [{"denomination": {"kind": "money"}, "rate": {"kind": "table", "table": "receivers-rates"}}],
+            "chosen_by": "payer",
+        },
+    });
+    check(&json).unwrap();
 }
 
 #[test]
@@ -124,6 +164,25 @@ fn a_reckoning_unit_is_declared_by_the_rate_tables() {
             "denomination.unit",
             "there is no reckoning unit `mark`"
         ))
+    );
+}
+
+#[test]
+fn nothing_is_owed_or_paid_in_a_flow_good() {
+    let bath = json!({"kind": "good", "good": "bath"});
+    let message = "`bath` is a flow good, which is used the day it is taken, so nothing is owed or \
+                   paid in it";
+    assert_eq!(
+        check(&json!({"denomination": bath})),
+        Err(error("denomination.good", message))
+    );
+    let json = json!({
+        "denomination": {"kind": "money"},
+        "settlement": {"media": [{"denomination": bath, "rate": {"kind": "market", "factor": 1000}}], "chosen_by": "payer"},
+    });
+    assert_eq!(
+        check(&json),
+        Err(error("settlement.media[0].denomination.good", message))
     );
 }
 
@@ -212,11 +271,23 @@ fn a_conversion_is_by_a_table_with_entries_for_both_sides_or_at_market_price() {
             "a factor is at least 1",
         ),
         (
+            json!({"kind": "good", "good": "wheat"}),
+            json!({"kind": "market", "factor": 1_000_001}),
+            format!("{at}.factor"),
+            "1000001 is too large for a factor in thousandths, which is at most 1000000",
+        ),
+        (
             json!({"kind": "labour", "group": "adult-man"}),
             json!({"kind": "market", "factor": 1000}),
             at.to_owned(),
-            "days of the labour group `adult-man` are served, not converted (M33), so they are \
-             not settled at a rate",
+            "nothing is converted into days of the labour group `adult-man`, which are served \
+             (M33)",
+        ),
+        (
+            json!({"kind": "good", "good": "wheat"}),
+            json!({"kind": "day-rate", "per_day": 3000}),
+            at.to_owned(),
+            "a day rate converts days of labour, not money",
         ),
     ];
     for (denomination, rate, field, message) in cases {
@@ -232,12 +303,77 @@ fn a_conversion_is_by_a_table_with_entries_for_both_sides_or_at_market_price() {
 }
 
 #[test]
-fn the_money_good_converts_at_par_and_needs_no_entry() {
+fn days_of_labour_are_converted_only_at_a_day_rate_into_money_or_a_good() {
+    // A labour service of which half is commuted into money at 80 base units a day, payable at
+    // the payer's choice in rice at 2 kilograms a day.
+    let mut json = json!({
+        "denomination": {"kind": "labour", "group": "adult-man"},
+        "components": [
+            {"share": 500, "denomination": {"kind": "labour", "group": "adult-man"}},
+            {"share": 500, "denomination": {"kind": "money"}, "rate": {"kind": "day-rate", "per_day": 80}},
+        ],
+        "settlement": {
+            "media": [{"denomination": {"kind": "good", "good": "rice"}, "rate": {"kind": "day-rate", "per_day": 2000}}],
+            "chosen_by": "payer",
+        },
+    });
+    // The rice medium converts the money part too, which is not labour.
+    assert_eq!(
+        check(&json),
+        Err(error(
+            "settlement.media[0].rate",
+            "a day rate converts days of labour, not money"
+        ))
+    );
+    json["components"] = json!([
+        {"share": 1000, "denomination": {"kind": "labour", "group": "adult-man"}},
+    ]);
+    check(&json).unwrap();
+    let cases = [
+        (
+            json!({"kind": "money"}),
+            json!({"kind": "table", "table": "receivers-rates"}),
+            "days of the labour group `adult-man` are converted only at a day rate",
+        ),
+        (
+            json!({"kind": "reckoning-unit", "unit": "tael"}),
+            json!({"kind": "day-rate", "per_day": 1}),
+            "a day rate converts days of labour into money or a good, not the reckoning unit \
+             `tael`",
+        ),
+    ];
+    for (denomination, rate, message) in cases {
+        let json = json!({
+            "denomination": {"kind": "labour", "group": "adult-man"},
+            "components": [{"share": 1000, "denomination": denomination, "rate": rate}],
+        });
+        assert_eq!(
+            check(&json),
+            Err(error("components[0].rate", message)),
+            "{message}"
+        );
+    }
+    let json = json!({
+        "denomination": {"kind": "labour", "group": "adult-man"},
+        "components": [{"share": 1000, "denomination": {"kind": "money"}, "rate": {"kind": "day-rate", "per_day": 0}}],
+    });
+    assert_eq!(
+        check(&json),
+        Err(error(
+            "components[0].rate.per_day",
+            "a day rate is at least 1"
+        ))
+    );
+}
+
+#[test]
+fn money_and_the_money_good_convert_at_par_with_no_rate() {
     let json = json!({
         "denomination": {"kind": "good", "good": "silver"},
         "components": [
             {"share": 500, "denomination": {"kind": "good", "good": "silver"}},
-            {"share": 500, "denomination": {"kind": "reckoning-unit", "unit": "tael"}, "rate": {"kind": "table", "table": "receivers-rates"}},
+            {"share": 300, "denomination": {"kind": "money"}},
+            {"share": 200, "denomination": {"kind": "reckoning-unit", "unit": "tael"}, "rate": {"kind": "table", "table": "receivers-rates"}},
         ],
         "settlement": {
             "media": [{"denomination": {"kind": "good", "good": "rice"}, "rate": {"kind": "table", "table": "receivers-rates"}}],
@@ -245,6 +381,43 @@ fn the_money_good_converts_at_par_and_needs_no_entry() {
         },
     });
     check(&json).unwrap();
+    // A money part of an obligation in the money good has no rate.
+    let mut needless = json.clone();
+    needless["components"][1]["rate"] = json!({"kind": "market", "factor": 1000});
+    assert_eq!(
+        check(&needless),
+        Err(error(
+            "components[1].rate",
+            "money and the money good convert at par, so the part has no rate"
+        ))
+    );
+    // Money settles an obligation in the money good at par, with no table.
+    let at_par = json!({
+        "denomination": {"kind": "good", "good": "silver"},
+        "settlement": {"media": [{"denomination": {"kind": "money"}}], "chosen_by": "payer"},
+    });
+    check(&at_par).unwrap();
+    assert_eq!(serde_json::to_value(terms(&at_par)).unwrap(), at_par);
+    let mut needless = at_par.clone();
+    needless["settlement"]["media"][0]["rate"] =
+        json!({"kind": "table", "table": "receivers-rates"});
+    assert_eq!(
+        check(&needless),
+        Err(error(
+            "settlement.media[0].rate",
+            "every other part converts into money at par, so it has no rate"
+        ))
+    );
+    // Money settles the reckoning unit's part only at a rate.
+    let mut missing = json.clone();
+    missing["settlement"]["media"] = json!([{"denomination": {"kind": "money"}}]);
+    assert_eq!(
+        check(&missing),
+        Err(error(
+            "settlement.media[0].rate",
+            "a part in the reckoning unit `tael` is converted into money, so it needs a rate"
+        ))
+    );
 }
 
 #[test]
@@ -296,8 +469,7 @@ fn the_media_of_settlement_are_other_denominations_at_a_rate() {
         check(&json),
         Err(error(
             "settlement.media[0].rate",
-            "days of the labour group `adult-man` are served, not converted (M33), so they are \
-             not settled at a rate"
+            "days of the labour group `adult-man` are converted only at a day rate"
         ))
     );
     let json = json!({
@@ -311,6 +483,31 @@ fn the_media_of_settlement_are_other_denominations_at_a_rate() {
             "there is no reckoning unit `mark`"
         ))
     );
+}
+
+#[test]
+fn a_medium_is_money_or_a_good() {
+    let cases = [
+        (
+            json!({"kind": "reckoning-unit", "unit": "tael"}),
+            "nothing is paid in the reckoning unit `tael`, since nobody holds it",
+        ),
+        (
+            json!({"kind": "labour", "group": "adult-man"}),
+            "nothing is paid in days of the labour group `adult-man`, since days of labour are \
+             served (M33)",
+        ),
+    ];
+    for (denomination, message) in cases {
+        let json = json!({
+            "denomination": {"kind": "good", "good": "rice"},
+            "settlement": {"media": [{"denomination": denomination, "rate": {"kind": "table", "table": "receivers-rates"}}], "chosen_by": "payer"},
+        });
+        assert_eq!(
+            check(&json),
+            Err(error("settlement.media[0].denomination", message))
+        );
+    }
 }
 
 #[test]
@@ -331,14 +528,52 @@ fn a_switched_settlement_is_checked_under_every_value() {
 }
 
 #[test]
-fn the_due_date_may_count_from_the_start_of_the_obligation() {
+fn a_row_falls_due_by_a_date_expression_on_presentation_or_never() {
     let mut json = full();
     json["due"] = json!({"kind": "from-start", "days": 365});
     check(&json).unwrap();
+    json["due"] = json!({"kind": "from-start", "days": 0});
+    assert_eq!(
+        check(&json),
+        Err(error(
+            "due.days",
+            "a row falls due after the day it is created, so a due date counted from its start \
+             is at least 1 day"
+        ))
+    );
     json["due"] = json!({"kind": "mark", "mark": "lady-day"});
     assert_eq!(
         check(&json),
         Err(error("due.mark", "there is no mark `lady-day`"))
+    );
+    json["due"] = json!({"kind": "never"});
+    check(&json).unwrap();
+    assert_eq!(terms(&json).due, Some(Due::Never));
+    assert_eq!(serde_json::to_value(terms(&json)).unwrap(), json);
+    json["due"] = json!({"kind": "on-presentation"});
+    assert_eq!(
+        check(&json),
+        Err(error(
+            "due",
+            "a row due on presentation is presented at a fund, so the terms need `redeemed`"
+        ))
+    );
+    json["due"] = json!({"kind": "never", "days": 3});
+    let refused = serde_json::from_value::<ObligationTerms>(json).unwrap_err();
+    assert!(
+        refused.to_string().contains("unknown field `days`"),
+        "{refused}"
+    );
+}
+
+#[test]
+fn the_due_schema_has_a_date_expression_and_two_events() {
+    let schema = schemars::schema_for!(Due);
+    let alternatives = schema.get("anyOf").unwrap().as_array().unwrap();
+    assert_eq!(alternatives.len(), 2);
+    assert_eq!(
+        alternatives[1]["properties"]["kind"]["enum"],
+        json!(["on-presentation", "never"])
     );
 }
 
@@ -390,16 +625,59 @@ fn the_payers_duty_to_carry_is_limited_only_where_it_has_one() {
 }
 
 #[test]
-fn only_a_transferable_obligation_is_redeemed() {
-    let mut json = full();
+fn a_claim_is_redeemed_in_its_denomination_when_presented() {
+    // A note payable in silver delivered to the bearer is a good owed, so it may have a delivery.
+    let mut json = note();
+    json["denomination"] = json!({"kind": "good", "good": "silver"});
+    json["delivery"] = json!({"place": {"kind": "payer"}});
+    check(&json).unwrap();
+    let mut json = note();
     json.as_object_mut().unwrap().remove("transferable");
-    assert_eq!(
-        check(&json),
-        Err(error(
-            "redeemed",
-            "only a transferable obligation is a claim payable on presentation"
-        ))
-    );
+    let cases = [
+        (
+            json,
+            "only a transferable obligation is a claim payable on presentation",
+        ),
+        (
+            {
+                let mut json = note();
+                json["due"] = json!({"kind": "never"});
+                json
+            },
+            "a claim redeemed at a fund is payable when it is presented, so it is due \
+             `on-presentation`",
+        ),
+        (
+            {
+                let mut json = note();
+                json["components"] = json!([{"share": 1000, "denomination": {"kind": "money"}}]);
+                json
+            },
+            "a claim redeemed at a fund is payable in its denomination, so it has no parts",
+        ),
+        (
+            {
+                let mut json = note();
+                json["denomination"] = json!({"kind": "reckoning-unit", "unit": "tael"});
+                json["settlement"] = json!({"media": [{"denomination": {"kind": "money"}, "rate": {"kind": "table", "table": "receivers-rates"}}], "chosen_by": "payer"});
+                json
+            },
+            "a fund holds money and goods, so a claim it redeems is in one of them, not in the \
+             reckoning unit `tael`",
+        ),
+        (
+            {
+                let mut json = note();
+                json["settlement"] = json!({"media": [{"denomination": {"kind": "good", "good": "rice"}, "rate": {"kind": "table", "table": "receivers-rates"}}], "chosen_by": "payer"});
+                json
+            },
+            "a claim redeemed at a fund is paid in its denomination, so it has no other medium \
+             of settlement",
+        ),
+    ];
+    for (json, message) in cases {
+        assert_eq!(check(&json), Err(error("redeemed", message)), "{message}");
+    }
 }
 
 #[test]
@@ -418,12 +696,6 @@ fn the_goods_the_terms_name_are_declared() {
             "settlement.media[1].denomination.good",
             "there is no good `barley`"
         ))
-    );
-    let mut json = full();
-    json["redeemed"]["good"] = json!("gold");
-    assert_eq!(
-        check(&json),
-        Err(error("redeemed.good", "there is no good `gold`"))
     );
 }
 

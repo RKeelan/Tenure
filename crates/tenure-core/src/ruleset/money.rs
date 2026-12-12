@@ -78,7 +78,7 @@ pub struct MoneyGood {
     /// The good (M9).
     pub good: Id,
     /// The base units of money to a thousandth of the good's unit, or to one item of a counted
-    /// good; at least 1.
+    /// good; at least 1 and less than 2³¹, the highest price the simulation holds.
     pub par: Number<Money>,
     /// The prices at which the outside world sells and buys the good at each gateway (M23).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -260,22 +260,29 @@ pub enum Rate {
         price: UnitPrice,
     },
     /// A table of rates by date, which the scenario gives.
-    Scenario {},
+    Scenario {
+        /// The price on a day for which the scenario gives no rate.
+        default: UnitPrice,
+    },
     /// The good's market price times a factor.
     Market {
-        /// The factor in thousandths, at least 1.
+        /// The factor in thousandths, from 1 to 1,000,000.
         factor: Number<u32>,
     },
 }
+
+/// The largest factor of a rate or a conversion, and the largest share by which a poster may
+/// raise a rate, in thousandths: a thousandfold.
+pub const MAX_FACTOR: u32 = 1_000_000;
 
 /// How far the poster of a rate table may revise a rate, in thousandths of the rate the table
 /// gives.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RateBounds {
-    /// How far below it, at most 1000.
+    /// How far below it, less than 1000, so that a revised rate is never 0.
     pub below: Number<u32>,
-    /// How far above it.
+    /// How far above it, at most 1,000,000.
     pub above: Number<u32>,
 }
 
@@ -313,6 +320,26 @@ impl UnitPrice {
         let units = i64::from(self.per());
         let quantity = if counted { units } else { units * 1000 };
         Price::from_ratio(self.money.get(), Quantity(quantity))
+    }
+
+    /// Whether the price, raised by `above` thousandths of itself, is still less than 2³¹ base
+    /// units for an item, so that the simulation can hold the highest rate a poster may set.
+    #[must_use]
+    pub fn raised_fits(&self, above: u32) -> bool {
+        // money × (1000 + above) / (per × 1000) < 2³¹, in 128 bits, where nothing overflows.
+        let raised = i128::from(self.money.get().0) * (1000 + i128::from(above));
+        raised < (1_i128 << 31) * i128::from(self.per()) * 1000
+    }
+
+    /// Whether the price, lowered by `below` thousandths of itself, still does not round to
+    /// nothing for a thousandth of an SI unit, so that the lowest rate a poster may set is a
+    /// price. `below` is less than 1000.
+    #[must_use]
+    pub fn lowered_fits(&self, below: u32) -> bool {
+        // money × (1000 − below) / (per × 1000 × 1000) is more than half of 2⁻³², which rounds
+        // to nothing at exactly half, in 128 bits, where nothing overflows.
+        let lowered = i128::from(self.money.get().0) * (1000 - i128::from(below));
+        2 * (lowered << Price::FRACTION_BITS) > i128::from(self.per()) * 1_000_000
     }
 
     /// Compares two prices of the same good as the amounts they are, without rounding.
@@ -532,10 +559,22 @@ impl MoneyGood {
     ///
     /// # Errors
     ///
-    /// The first of: a par below 1; a gateway given twice; a price that does not check; a
-    /// gateway at which the outside world buys the good dearer than it sells it.
+    /// The first of: a par below 1 or too high for a [`Price`]; a gateway given twice; a price
+    /// that does not check; a gateway at which the outside world buys the good dearer than it
+    /// sells it.
     pub fn validate(&self) -> Result<(), FieldError> {
         positive_money(&self.par, "a par").map_err(|error| error.within("par"))?;
+        let par = self.par.get();
+        if Price::from_money(par).is_none() {
+            return Err(FieldError::new(
+                "par",
+                format!(
+                    "{} is too high a par: a par is less than 2^31 base units, the highest price \
+                     the simulation holds",
+                    par.0
+                ),
+            ));
+        }
         for (at, outside) in self.outside.iter().enumerate() {
             let field = format!("outside[{at}]");
             if self.outside[..at]
@@ -745,15 +784,42 @@ impl RateTables {
             entry
                 .rate
                 .check(switches, |rate| match rate {
-                    Rate::Scenario {} => Err(FieldError::new(
+                    Rate::Scenario { .. } => Err(FieldError::new(
                         "",
                         "a rate the scenario gives by date is not revised by the poster",
                     )),
                     Rate::Fixed { .. } | Rate::Market { .. } => Ok(()),
                 })
                 .map_err(|error| error.within("rate"))?;
-            at_most(&bounds.below, 1000, "a share in thousandths")
+            at_most(&bounds.below, 999, "a share below the rate in thousandths")
                 .map_err(|error| error.within("bounds.below"))?;
+            at_most(
+                &bounds.above,
+                MAX_FACTOR,
+                "a share above the rate in thousandths",
+            )
+            .map_err(|error| error.within("bounds.above"))?;
+            let (below, above) = (bounds.below.get(), bounds.above.get());
+            entry
+                .rate
+                .check(switches, |rate| match rate {
+                    Rate::Fixed { price } if !price.raised_fits(above) => Err(FieldError::new(
+                        "price",
+                        format!(
+                            "raised by {above} thousandths, the price is too high: a price is \
+                             less than 2^31 base units for an item"
+                        ),
+                    )),
+                    Rate::Fixed { price } if !price.lowered_fits(below) => Err(FieldError::new(
+                        "price",
+                        format!(
+                            "lowered by {below} thousandths, the price is too low: it rounds to \
+                             nothing for a thousandth of a unit"
+                        ),
+                    )),
+                    _ => Ok(()),
+                })
+                .map_err(|error| error.within("rate"))?;
         }
         Ok(())
     }
@@ -763,15 +829,19 @@ impl RateTables {
 fn check_rate(rate: &Rate, is_unit: bool) -> Result<(), FieldError> {
     match rate {
         Rate::Fixed { price } => price.check().map_err(|error| error.within("price")),
-        Rate::Scenario {} => Ok(()),
+        Rate::Scenario { default } => default.check().map_err(|error| error.within("default")),
         Rate::Market { .. } if is_unit => Err(FieldError::new(
             "",
             "a reckoning unit has no market price, so its rate is fixed or the scenario's",
         )),
-        Rate::Market { factor } => {
-            positive(factor, "a factor").map_err(|error| error.within("factor"))
-        }
+        Rate::Market { factor } => check_factor(factor).map_err(|error| error.within("factor")),
     }
+}
+
+/// Checks that a factor in thousandths is from 1 to [`MAX_FACTOR`].
+pub(crate) fn check_factor(factor: &Number<u32>) -> Result<(), FieldError> {
+    positive(factor, "a factor")?;
+    at_most(factor, MAX_FACTOR, "a factor in thousandths")
 }
 
 #[cfg(test)]

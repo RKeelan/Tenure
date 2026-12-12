@@ -2233,7 +2233,7 @@
         },
         "par": {
           "$ref": "#/$defs/Money",
-          "description": "The base units of money to a thousandth of the good's unit, or to one item of a counted good; at least 1."
+          "description": "The base units of money to a thousandth of the good's unit, or to one item of a counted good; at least 1 and less than 2³¹, the highest price the simulation holds."
         }
       },
       "required": [
@@ -2751,13 +2751,18 @@
           "additionalProperties": false,
           "description": "A table of rates by date, which the scenario gives.",
           "properties": {
+            "default": {
+              "$ref": "#/$defs/UnitPrice",
+              "description": "The price on a day for which the scenario gives no rate."
+            },
             "kind": {
               "const": "scenario",
               "type": "string"
             }
           },
           "required": [
-            "kind"
+            "kind",
+            "default"
           ],
           "type": "object"
         },
@@ -2767,7 +2772,7 @@
           "properties": {
             "factor": {
               "$ref": "#/$defs/Count",
-              "description": "The factor in thousandths, at least 1."
+              "description": "The factor in thousandths, from 1 to 1,000,000."
             },
             "kind": {
               "const": "market",
@@ -2788,11 +2793,11 @@
       "properties": {
         "above": {
           "$ref": "#/$defs/Count",
-          "description": "How far above it."
+          "description": "How far above it, at most 1,000,000."
         },
         "below": {
           "$ref": "#/$defs/Count",
-          "description": "How far below it, at most 1000."
+          "description": "How far below it, less than 1000, so that a revised rate is never 0."
         }
       },
       "required": [

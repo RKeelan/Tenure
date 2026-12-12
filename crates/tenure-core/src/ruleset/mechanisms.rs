@@ -122,9 +122,10 @@ impl Mechanisms {
     /// # Errors
     ///
     /// The first reference that does not resolve, in the file that holds it, or one that cannot
-    /// be what names it: a flow good as the money good or in a trigger on price, a flow good that
-    /// no cistern holds in a trigger on supply, or a mint's recipe that is not worked in an
-    /// establishment. A recipe that makes nothing and that no mint works is also refused.
+    /// be what names it: a flow good as the money good, in a rate table or in a trigger on price,
+    /// a flow good that no cistern holds in a trigger on supply, or a mint's recipe that is not
+    /// worked in an establishment. A recipe that makes nothing and that no mint works is also
+    /// refused.
     pub(super) fn resolve(&self) -> Result<(), LoadError> {
         for switch in &self.time.switches {
             for trigger in &switch.triggers {
@@ -185,11 +186,22 @@ impl Mechanisms {
         for table in &self.money.rate_tables.tables {
             for (at, entry) in table.entries.iter().enumerate() {
                 if let Some(good) = &entry.good {
-                    self.goods.good(good, "good").map_err(|error| {
+                    let in_file = |error: FieldError| {
                         error
                             .within(&format!("rate_tables.tables[{}].entries[{at}]", table.id))
                             .in_file(MONEY_FILE)
-                    })?;
+                    };
+                    let good = self.goods.good(good, "good").map_err(in_file)?;
+                    if good.is_flow() {
+                        return Err(in_file(FieldError::new(
+                            "good",
+                            format!(
+                                "`{}` is a flow good, which is never owed or paid, so it has no \
+                                 rate",
+                                good.id
+                            ),
+                        )));
+                    }
                 }
             }
         }

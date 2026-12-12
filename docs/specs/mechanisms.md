@@ -161,7 +161,7 @@ A named choice with two or more values, declared by the ruleset and set from out
 The units in which every sum is stated and the base unit in which every sum is held. The simulation does not model coins.
 
 - Type: one per ruleset.
-- Parameters: named units, each an integer number of base units; the unit accounts and reports are kept in; the base unit, which is finer than any coin and divides every named unit and every fraction that the ruleset's prices and wages use; the precision of the fixed-point price; the one rounding rule for a price times a quantity. A named unit need not be a coin. Ratios are fixed. Where a period used one word for different counts, each count is its own unit, and a second money at a fixed rate is further named units. Sums in the sketches reach 10^13 base units, so `Money` is a 64-bit integer.
+- Parameters: named units, each an integer number of base units; the unit accounts and reports are kept in; the base unit, which is finer than any coin and divides every named unit and every fraction that the ruleset's prices and wages use. A named unit need not be a coin. Ratios are fixed. The precision of the fixed-point price and the one rounding rule for a price times a quantity are fixed by the simulation, not parameters of the ruleset. Where a period used one word for different counts, each count is its own unit, and a second money at a fixed rate is further named units. Sums in the sketches reach 10^13 base units, so `Money` is a 64-bit integer.
 - Transfers: none. Every movement of money is a whole number of base units, and none creates or destroys money except through the outside world and the issue account.
 - Kept because: every report of money depends on it.
 - Sketches: all eight.
