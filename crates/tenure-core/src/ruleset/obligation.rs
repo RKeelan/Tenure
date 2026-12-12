@@ -7,17 +7,19 @@
 //! side can be sold. The amount itself, and when rows are created, are the instance's. The
 //! ledger is run state. A section checks the terms it holds with [`ObligationTerms::check`].
 
+use std::borrow::Cow;
 use std::fmt;
 
-use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
+use serde::de::{DeserializeSeed, Error as _};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::FieldError;
 use super::calendar::{Calendar, DateExpr, Holder};
 use super::goods::GoodsSection;
-use super::money::MoneySection;
+use super::money::{MoneySection, check_factor};
 use super::number::Number;
-use super::switch::{Switched, Switches, at_most};
+use super::switch::{StrictValue, Switched, Switches, at_most};
 use crate::document::Id;
 
 /// The terms on which an obligation is denominated and settled.
@@ -34,10 +36,9 @@ pub struct ObligationTerms {
     /// its own denomination.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub settlement: Option<Switched<Settlement>>,
-    /// The days on which a row falls due, which may be counted from its start. Absent, a row
-    /// falls due on the day it is created.
+    /// When a row falls due. Absent, it falls due on the day it is created.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub due: Option<DateExpr>,
+    pub due: Option<Due>,
     /// Where goods are delivered and who carries them. Only terms under which goods can be owed
     /// or paid have it; absent, the payer carries them to the payee.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -46,8 +47,8 @@ pub struct ObligationTerms {
     /// sold; false if absent.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub transferable: bool,
-    /// For a claim on an actor, the fund (M37) at which it is payable on presentation, and the
-    /// good it is payable in. Only a transferable obligation has it.
+    /// For a claim on an actor that is payable on presentation, the fund (M37) at which it is
+    /// presented. Only a transferable obligation due on presentation has it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub redeemed: Option<Redemption>,
 }
@@ -58,17 +59,17 @@ pub struct ObligationTerms {
 pub enum Denomination {
     /// The money of account, in base units.
     Money {},
-    /// A good (M9), in thousandths of its SI unit or in items.
+    /// A good (M9) that is not a flow good, in thousandths of its SI unit or in items.
     Good {
         /// The good.
         good: Id,
     },
-    /// A reckoning unit of the rate tables (M8).
+    /// A reckoning unit of the rate tables (M8), in thousandths of the unit.
     ReckoningUnit {
         /// The reckoning unit.
         unit: Id,
     },
-    /// Days of labour of a labour group (M32).
+    /// Days of labour of a labour group (M32), in thousandths of a day.
     Labour {
         /// The labour group.
         group: Id,
@@ -78,6 +79,10 @@ pub enum Denomination {
 impl Denomination {
     fn is_labour(&self) -> bool {
         matches!(self, Self::Labour { .. })
+    }
+
+    fn is_reckoning_unit(&self) -> bool {
+        matches!(self, Self::ReckoningUnit { .. })
     }
 }
 
@@ -100,8 +105,9 @@ pub struct Component {
     pub share: Number<u32>,
     /// What the part is stated in.
     pub denomination: Denomination,
-    /// How the share of the amount is converted into the part's denomination. Only a part in
-    /// another denomination than the obligation's has it, and it must.
+    /// How the share of the amount is converted into the part's denomination. A part in another
+    /// denomination than the obligation's has it, unless the two are money and the money good,
+    /// which convert at par; no other part has it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rate: Option<Conversion>,
 }
@@ -110,9 +116,9 @@ pub struct Component {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Settlement {
-    /// The media of settlement in order of preference, at least one.
+    /// The media of settlement in the chooser's order of preference, at least one.
     pub media: Vec<Medium>,
-    /// Who chooses among a part's own denomination and the media.
+    /// Whose preference the order of the media is.
     pub chosen_by: Party,
 }
 
@@ -120,14 +126,17 @@ pub struct Settlement {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Medium {
-    /// What is paid.
+    /// What is paid: money or a good.
     pub denomination: Denomination,
-    /// How a part is converted into it.
-    pub rate: Conversion,
+    /// How a part is converted into it. A medium has it unless every part in another
+    /// denomination converts into it at par, as money and the money good do.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rate: Option<Conversion>,
 }
 
-/// How an amount in one denomination is converted into another. Each side is valued in money:
-/// money at its amount, the money good at par (M5), and a good or a reckoning unit at the rate.
+/// How an amount in one denomination is converted into another. A table or market conversion
+/// values each side in money: money at its amount, the money good at par (M5), and a good or a
+/// reckoning unit at the rate. A day rate converts days of labour directly.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum Conversion {
@@ -137,10 +146,17 @@ pub enum Conversion {
         /// The rate table.
         table: Id,
     },
-    /// Each good's market price times a factor. Neither side is a reckoning unit.
+    /// Each side at its market price, with the amount paid multiplied by a factor. Neither side
+    /// is a reckoning unit.
     Market {
-        /// The factor in thousandths, at least 1.
+        /// The factor in thousandths, from 1 to 1,000,000.
         factor: Number<u32>,
+    },
+    /// What a day of labour comes to: from days of labour into money or a good only.
+    DayRate {
+        /// The amount a day comes to, at least 1: base units of money, thousandths of the good's
+        /// SI unit, or items.
+        per_day: Number<u32>,
     },
 }
 
@@ -152,6 +168,76 @@ pub enum Party {
     Payer,
     /// The creditor.
     Payee,
+}
+
+/// When a row falls due.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Due {
+    /// On the first day of a date expression after the row is created.
+    Date(DateExpr),
+    /// When the holder presents it, at the fund that redeems it.
+    OnPresentation,
+    /// Never, so that it is never in arrears.
+    Never,
+}
+
+/// The kinds of [`Due`] that are not date expressions.
+#[derive(Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
+enum DueEvent {
+    OnPresentation {},
+    Never {},
+}
+
+impl Serialize for Due {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Date(expr) => expr.serialize(serializer),
+            Self::OnPresentation => DueEvent::OnPresentation {}.serialize(serializer),
+            Self::Never => DueEvent::Never {}.serialize(serializer),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Due {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        // The kinds of due that are not date expressions are told apart by `kind`.
+        let value = StrictValue.deserialize(deserializer)?;
+        let kind = value.get("kind").and_then(serde_json::Value::as_str);
+        if matches!(kind, Some("on-presentation" | "never")) {
+            DueEvent::deserialize(value).map(|event| match event {
+                DueEvent::OnPresentation {} => Self::OnPresentation,
+                DueEvent::Never {} => Self::Never,
+            })
+        } else {
+            DateExpr::deserialize(value).map(Self::Date)
+        }
+        .map_err(D::Error::custom)
+    }
+}
+
+impl JsonSchema for Due {
+    fn schema_name() -> Cow<'static, str> {
+        "Due".into()
+    }
+
+    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
+        let date = generator.subschema_for::<DateExpr>();
+        json_schema!({
+            "description": "When a row falls due: a date expression, `{\"kind\": \
+                \"on-presentation\"}` for a claim payable when it is presented, or `{\"kind\": \
+                \"never\"}`.",
+            "anyOf": [
+                date,
+                {
+                    "type": "object",
+                    "properties": { "kind": { "enum": ["on-presentation", "never"] } },
+                    "required": ["kind"],
+                    "additionalProperties": false,
+                },
+            ],
+        })
+    }
 }
 
 /// Where goods owed are delivered, and who carries them.
@@ -185,16 +271,13 @@ pub enum DeliveryPlace {
     },
 }
 
-/// Where and in what a claim on an actor is payable on presentation.
+/// Where a claim on an actor is payable on presentation. It is payable in its denomination.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Redemption {
     /// The kind of fund (M37) of the issuer that redeems it, as far as the fund holds the money
     /// or the good.
     pub fund: Id,
-    /// The good it is payable in. Absent, it is payable in money.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub good: Option<Id>,
 }
 
 /// What the terms of an obligation are checked against: the calendar for their dates, the
@@ -212,6 +295,24 @@ pub struct TermsContext<'a> {
     pub goods: &'a GoodsSection,
 }
 
+impl TermsContext<'_> {
+    /// Whether an amount in `from` is converted into `to` at a rate: they differ, and are not
+    /// money and the money good, which convert at par.
+    fn needs_rate(&self, from: &Denomination, to: &Denomination) -> bool {
+        let is_money_good = |side: &Denomination| match side {
+            Denomination::Good { good } => self
+                .money
+                .money_good
+                .as_ref()
+                .is_some_and(|money| money.good == *good),
+            _ => false,
+        };
+        let at_par = matches!(from, Denomination::Money {}) && is_money_good(to)
+            || matches!(to, Denomination::Money {}) && is_money_good(from);
+        from != to && !at_par
+    }
+}
+
 impl ObligationTerms {
     /// Checks the terms.
     ///
@@ -220,18 +321,21 @@ impl ObligationTerms {
     /// The first field found, in the order denomination, components, settlement, due, delivery,
     /// redemption, that breaks a rule, with its path from the terms:
     ///
-    /// - a good or a reckoning unit that is not declared;
+    /// - a good or a reckoning unit that is not declared, or a flow good;
     /// - components with no part, a part given twice, a share of 0 or above 1000, shares that do
     ///   not sum to 1000, or a part's rate missing or needless;
-    /// - no medium, or one given twice;
-    /// - a conversion from or to days of labour, between a denomination and itself, by a table
-    ///   that is missing or has no entry for a side, or at market price for a reckoning unit or by
-    ///   a factor of 0;
-    /// - a due date that breaks a rule of date expressions;
+    /// - no medium, one given twice, one in a reckoning unit or in days of labour, or a medium's
+    ///   rate missing or needless;
+    /// - a conversion into days of labour, out of them other than at a day rate, by a table that
+    ///   is missing or has no entry for a side, at market price for a reckoning unit, or by a
+    ///   factor or day rate out of bounds;
+    /// - a part in a reckoning unit with no settlement;
+    /// - a due date that breaks a rule of date expressions or is counted 0 days from the start,
+    ///   or a row due on presentation with no redemption;
     /// - a delivery for terms under which no good is owed or paid, or a limit of distance on a
     ///   carriage the payer does not bear, to its own place, or of 0;
-    /// - a redemption for an obligation that is not transferable, or in a good that is not
-    ///   declared.
+    /// - a redemption for an obligation that is not transferable, is not due on presentation,
+    ///   has parts, is not in money or a good, or has a settlement.
     pub fn check(&self, context: &TermsContext<'_>) -> Result<(), FieldError> {
         check_denomination(&self.denomination, context)
             .map_err(|error| error.within("denomination"))?;
@@ -242,19 +346,45 @@ impl ObligationTerms {
                 })
                 .map_err(|error| error.within("components"))?;
         }
-        if let Some(settlement) = &self.settlement {
-            let parts = self.part_denominations();
-            settlement
+        let parts = self.part_denominations();
+        match &self.settlement {
+            Some(settlement) => settlement
                 .check(context.switches, |settlement| {
                     check_settlement(settlement, &parts, context)
                 })
-                .map_err(|error| error.within("settlement"))?;
+                .map_err(|error| error.within("settlement"))?,
+            None => {
+                if let Some(unit) = parts.iter().find(|part| part.is_reckoning_unit()) {
+                    return Err(FieldError::new(
+                        "settlement",
+                        format!(
+                            "nobody holds {unit}, so a part in it is paid in a medium of \
+                             settlement, and the terms have none"
+                        ),
+                    ));
+                }
+            }
         }
-        if let Some(due) = &self.due {
-            context
+        match &self.due {
+            Some(Due::Date(DateExpr::FromStart { days })) if days.get() == 0 => {
+                return Err(FieldError::new(
+                    "due.days",
+                    "a row falls due after the day it is created, so a due date counted from its \
+                     start is at least 1 day",
+                ));
+            }
+            Some(Due::Date(due)) => context
                 .calendar
                 .check_expr(due, Holder::Obligation)
-                .map_err(|error| error.within("due"))?;
+                .map_err(|error| error.within("due"))?,
+            Some(Due::OnPresentation) if self.redeemed.is_none() => {
+                return Err(FieldError::new(
+                    "due",
+                    "a row due on presentation is presented at a fund, so the terms need \
+                     `redeemed`",
+                ));
+            }
+            Some(Due::OnPresentation | Due::Never) | None => {}
         }
         if let Some(delivery) = &self.delivery {
             if !self.involves_goods() {
@@ -267,19 +397,51 @@ impl ObligationTerms {
                 .check(context.switches, check_delivery)
                 .map_err(|error| error.within("delivery"))?;
         }
-        if let Some(redeemed) = &self.redeemed {
-            if !self.transferable {
-                return Err(FieldError::new(
-                    "redeemed",
-                    "only a transferable obligation is a claim payable on presentation",
-                ));
-            }
-            if let Some(good) = &redeemed.good {
-                context
-                    .goods
-                    .good(good, "good")
-                    .map_err(|error| error.within("redeemed"))?;
-            }
+        if self.redeemed.is_some() {
+            self.check_redemption()?;
+        }
+        Ok(())
+    }
+
+    fn check_redemption(&self) -> Result<(), FieldError> {
+        if !self.transferable {
+            return Err(FieldError::new(
+                "redeemed",
+                "only a transferable obligation is a claim payable on presentation",
+            ));
+        }
+        if self.due != Some(Due::OnPresentation) {
+            return Err(FieldError::new(
+                "redeemed",
+                "a claim redeemed at a fund is payable when it is presented, so it is due \
+                 `on-presentation`",
+            ));
+        }
+        if self.components.is_some() {
+            return Err(FieldError::new(
+                "redeemed",
+                "a claim redeemed at a fund is payable in its denomination, so it has no parts",
+            ));
+        }
+        if matches!(
+            self.denomination,
+            Denomination::ReckoningUnit { .. } | Denomination::Labour { .. }
+        ) {
+            return Err(FieldError::new(
+                "redeemed",
+                format!(
+                    "a fund holds money and goods, so a claim it redeems is in one of them, not \
+                     in {}",
+                    self.denomination
+                ),
+            ));
+        }
+        if self.settlement.is_some() {
+            return Err(FieldError::new(
+                "redeemed",
+                "a claim redeemed at a fund is paid in its denomination, so it has no other \
+                 medium of settlement",
+            ));
         }
         Ok(())
     }
@@ -316,14 +478,17 @@ impl ObligationTerms {
                     format!("{} is a part twice", part.denomination),
                 ));
             }
-            match (&part.rate, part.denomination == self.denomination) {
-                (Some(_), true) => {
-                    return Err(FieldError::new(
-                        format!("{field}.rate"),
-                        "the part is in the obligation's own denomination, so it is not converted",
-                    ));
+            let needs_rate = context.needs_rate(&self.denomination, &part.denomination);
+            match (&part.rate, needs_rate) {
+                (Some(_), false) => {
+                    let message = if part.denomination == self.denomination {
+                        "the part is in the obligation's own denomination, so it is not converted"
+                    } else {
+                        "money and the money good convert at par, so the part has no rate"
+                    };
+                    return Err(FieldError::new(format!("{field}.rate"), message));
                 }
-                (None, false) => {
+                (None, true) => {
                     return Err(FieldError::new(
                         format!("{field}.rate"),
                         format!(
@@ -333,8 +498,8 @@ impl ObligationTerms {
                         ),
                     ));
                 }
-                (None, true) => {}
-                (Some(rate), false) => {
+                (None, false) => {}
+                (Some(rate), true) => {
                     check_conversion(&self.denomination, &part.denomination, rate, context)
                         .map_err(|error| error.within(&format!("{field}.rate")))?;
                 }
@@ -389,14 +554,22 @@ fn branches<T>(value: &Switched<T>) -> Box<dyn Iterator<Item = &T> + '_> {
     }
 }
 
-/// Checks that a good or a reckoning unit is declared. Labour groups are references to another
-/// section.
+/// Checks that a good is declared and is not a flow good, and that a reckoning unit is
+/// declared. Labour groups are references to another section.
 fn check_denomination(
     denomination: &Denomination,
     context: &TermsContext<'_>,
 ) -> Result<(), FieldError> {
-    if let Denomination::Good { good } = denomination {
-        context.goods.good(good, "good")?;
+    if let Denomination::Good { good } = denomination
+        && context.goods.good(good, "good")?.is_flow()
+    {
+        return Err(FieldError::new(
+            "good",
+            format!(
+                "`{good}` is a flow good, which is used the day it is taken, so nothing is owed \
+                 or paid in it"
+            ),
+        ));
     }
     if let Denomination::ReckoningUnit { unit } = denomination
         && context
@@ -424,29 +597,59 @@ fn check_settlement(
     }
     for (at, medium) in settlement.media.iter().enumerate() {
         let field = format!("media[{at}]");
-        check_denomination(&medium.denomination, context)
+        let paid = &medium.denomination;
+        check_denomination(paid, context)
             .map_err(|error| error.within(&format!("{field}.denomination")))?;
+        let unpaid = match paid {
+            Denomination::ReckoningUnit { .. } => Some("nobody holds it"),
+            Denomination::Labour { .. } => Some("days of labour are served (M33)"),
+            Denomination::Money {} | Denomination::Good { .. } => None,
+        };
+        if let Some(reason) = unpaid {
+            return Err(FieldError::new(
+                format!("{field}.denomination"),
+                format!("nothing is paid in {paid}, since {reason}"),
+            ));
+        }
         if settlement.media[..at]
             .iter()
-            .any(|earlier| earlier.denomination == medium.denomination)
+            .any(|earlier| earlier.denomination == *paid)
         {
             return Err(FieldError::new(
                 format!("{field}.denomination"),
-                format!("{} is a medium twice", medium.denomination),
+                format!("{paid} is a medium twice"),
             ));
         }
-        if parts.iter().all(|part| **part == medium.denomination) {
+        if parts.iter().all(|part| *part == paid) {
             return Err(FieldError::new(
                 format!("{field}.denomination"),
-                format!(
-                    "every part is in {}, so it is not another medium",
-                    medium.denomination
-                ),
+                format!("every part is in {paid}, so it is not another medium"),
             ));
         }
-        for part in parts.iter().filter(|part| ***part != medium.denomination) {
-            check_conversion(part, &medium.denomination, &medium.rate, context)
-                .map_err(|error| error.within(&format!("{field}.rate")))?;
+        let at_rate: Vec<&&Denomination> = parts
+            .iter()
+            .filter(|part| context.needs_rate(part, paid))
+            .collect();
+        match (&medium.rate, at_rate.first()) {
+            (None, Some(part)) => {
+                return Err(FieldError::new(
+                    format!("{field}.rate"),
+                    format!("a part in {part} is converted into {paid}, so it needs a rate"),
+                ));
+            }
+            (Some(_), None) => {
+                return Err(FieldError::new(
+                    format!("{field}.rate"),
+                    format!("every other part converts into {paid} at par, so it has no rate"),
+                ));
+            }
+            (Some(rate), Some(_)) => {
+                for part in at_rate {
+                    check_conversion(part, paid, rate, context)
+                        .map_err(|error| error.within(&format!("{field}.rate")))?;
+                }
+            }
+            (None, None) => {}
         }
     }
     Ok(())
@@ -459,10 +662,16 @@ fn check_conversion(
     conversion: &Conversion,
     context: &TermsContext<'_>,
 ) -> Result<(), FieldError> {
-    if let Some(labour) = [from, to].into_iter().find(|side| side.is_labour()) {
+    if to.is_labour() {
         return Err(FieldError::new(
             "",
-            format!("{labour} are served, not converted (M33), so they are not settled at a rate"),
+            format!("nothing is converted into {to}, which are served (M33)"),
+        ));
+    }
+    if from.is_labour() && !matches!(conversion, Conversion::DayRate { .. }) {
+        return Err(FieldError::new(
+            "",
+            format!("{from} are converted only at a day rate"),
         ));
     }
     match conversion {
@@ -497,17 +706,29 @@ fn check_conversion(
             Ok(())
         }
         Conversion::Market { factor } => {
-            if let Some(unit) = [from, to]
-                .into_iter()
-                .find(|side| matches!(side, Denomination::ReckoningUnit { .. }))
-            {
+            if let Some(unit) = [from, to].into_iter().find(|side| side.is_reckoning_unit()) {
                 return Err(FieldError::new(
                     "",
                     format!("{unit} has no market price, so it is converted by a rate table"),
                 ));
             }
-            if factor.get() == 0 {
-                return Err(FieldError::new("factor", "a factor is at least 1"));
+            check_factor(factor).map_err(|error| error.within("factor"))
+        }
+        Conversion::DayRate { per_day } => {
+            if !from.is_labour() {
+                return Err(FieldError::new(
+                    "",
+                    format!("a day rate converts days of labour, not {from}"),
+                ));
+            }
+            if to.is_reckoning_unit() {
+                return Err(FieldError::new(
+                    "",
+                    format!("a day rate converts days of labour into money or a good, not {to}"),
+                ));
+            }
+            if per_day.get() == 0 {
+                return Err(FieldError::new("per_day", "a day rate is at least 1"));
             }
             Ok(())
         }

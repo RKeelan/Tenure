@@ -174,7 +174,7 @@ time.json: calendar.marks[michaelmas].date.month: 13 is not a month of the moder
 
 ### References between sections
 
-Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, and recipes name the goods of `goods.json` and the marks of the calendar. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the goods that triggers' conditions name, the money good, the goods of the rate tables, the recipes of the mints, and the classes and statuses that `goods.json` names. It refuses a flow good as the money good or in a trigger on price, since a flow good has a fee but no market price, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections, such as a mark whose date is a crop's harvest when the crop's harvest is dated by that mark. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
+Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, and recipes name the goods of `goods.json` and the marks of the calendar. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the goods that triggers' conditions name, the money good, the goods of the rate tables, the recipes of the mints, and the classes and statuses that `goods.json` names. It refuses a flow good as the money good, in a rate table or in a trigger on price, since a flow good has a fee but no market price and nothing is owed or paid in it, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections, such as a mark whose date is a crop's harvest when the crop's harvest is dated by that mark. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
 
 ## Time and changing rules
 
@@ -567,7 +567,7 @@ Loading checks the section after time and changing rules, whose switches it name
         "posted_by": "lord",
         "entries": [
           { "good": "wheat", "rate": { "kind": "fixed", "price": { "money": 100, "per": 4 } }, "bounds": { "below": 200, "above": 500 } },
-          { "unit": "livre-tournois", "rate": { "kind": "scenario" } }
+          { "unit": "livre-tournois", "rate": { "kind": "scenario", "default": 19200 } }
         ]
       }
     ]
@@ -606,8 +606,12 @@ Because a named unit is a whole number of base units, the base unit divides it, 
 The money good is the good the money is made of, which converts to and from money at par. A ruleset has at most one.
 
 - `good`: the good ([M9](mechanisms.md#m9-good)), which is not a flow good.
-- `par`: the base units of money to a thousandth of the good's SI unit, or to one item of a good that is counted, at least 1. Conversion at par is therefore exact in both directions.
+- `par`: the base units of money to a thousandth of the good's SI unit, or to one item of a good that is counted, at least 1 and less than 2³¹, the highest price the simulation holds. Conversion at par is therefore exact in both directions.
 - `outside`: optional. The prices at which the outside world sells and buys the good at a gateway ([M23](mechanisms.md#m23-gateway-and-outside-market)), each with `gateway`, given once in the list; `sells`, a [price](#prices); and `buys`, a price no higher than `sells`. A gateway not in the list does not trade the good.
+
+`par` is per thousandth of the SI unit, while `sells` and `buys`, like every price, are per unit. In the example, a par of 22 base units a gram is 22,000 a kilogram, and the outside world at the river port sells silver at 21,500 a kilogram and buys it at 41,000 for 2 kilograms, 20,500 a kilogram, both below par.
+
+Money and the money good convert into each other at par wherever an obligation is settled, with no rate table and no rate.
 
 ### Mints
 
@@ -630,7 +634,9 @@ An obligation is a row of the ledger, which is run state. The ruleset gives the 
         - `per_year`: optional, 0 if absent. Thousandths of the face for each year to the claim's due date. A switched value.
         - `by_issue`: optional. Steps of the discount by the issuer's outstanding claims, measured as a multiple of its yearly revenue. Each step has `multiple`, in thousandths of the yearly revenue, and `share`, the discount in thousandths of the face, at most 1000. The multiples ascend and the shares do not fall from step to step. The discount is the share of the last step whose multiple the issuer's claims reach, and 0 below the first. A switched value.
 
-  A claim with no due date, such as a note, is discounted by the second part alone. The discount never exceeds the face.
+  The discount for time is prorated by days: `per_year` times the days from the day of sale to the due date, over the length in days of the base year ([The base year](#the-base-year)) that holds the day of sale, including its leap days and any extra days. The lunisolar reckoning is a way of writing dates and does not set the length of a year. A claim already overdue has no time to run, so its discount for time is 0, as is that of a claim due on presentation or never, which is discounted by the second part alone. An issuer with outstanding claims and no yearly revenue is at the last step. The two parts are summed exactly, the sum is capped at the face, and the price paid, the face less the discount, is rounded once to the nearest base unit, with halves rounded to even.
+
+A transferable obligation in a ruleset without `claims` still passes with what holds it, as on a death or the transfer of a holding, but is never sold.
 
 #### Obligation terms
 
@@ -656,49 +662,62 @@ The terms of an obligation say what its amount is stated in, how the amount is d
 - `components`: optional. The parts the amount is divided into when a row is created, at least one, each with:
     - `share`: the share of the amount, in thousandths, at least 1; the shares sum to 1000;
     - `denomination`: what the part is stated in, given once in the list;
-    - `rate`: the [conversion](#conversions) from the obligation's denomination into the part's. A part in the obligation's own denomination has none, and a part in another must have one.
+    - `rate`: the [conversion](#conversions) from the obligation's denomination into the part's. A part in another denomination than the obligation's has one, unless the two are money and the money good, which convert at par; no other part has one.
 
   Absent, the whole is one part in the denomination. A switched value.
 - `settlement`: optional. What else each part may be settled in. Absent, a part is settled only in its own denomination. A switched value.
-    - `media`: the media of settlement in order of preference, at least one, each a `denomination`, given once in the list, and the `rate` that converts a part into it. A medium is not the denomination of every part.
-    - `chosen_by`: `payer` or `payee`, who chooses among a part's own denomination and the media.
-- `due`: optional. A [date expression](#date-expressions) for the days on which a row falls due, which may count `from-start`. Absent, a row falls due on the day it is created.
+    - `media`: the media of settlement in the chooser's order of preference, at least one, each a `denomination` of money or a good, given once in the list, and a `rate` that converts a part into it. A medium is not the denomination of every part. It has a rate unless every part in another denomination converts into it at par, and then it has none.
+    - `chosen_by`: `payer` or `payee`, whose preference the order of the media is.
+- `due`: optional. When a row falls due: a [date expression](#date-expressions), which may count `from-start` by at least 1 day; `{"kind": "on-presentation"}`, when the holder presents it at the fund that redeems it, for a claim that has `redeemed`; or `{"kind": "never"}`, for a row that is never due and so never in arrears, such as the capital of a perpetual rent charge. Absent, a row falls due on the day it is created. A row falls due on the first day the expression gives strictly after the day the row is created; where that day lies in a range of days, such as a range or a mark that is one, it falls due on the last day of the range.
 - `delivery`: optional. Where goods are delivered and who carries them. Only terms under which a good is owed or paid have it; absent, the payer carries the goods to the payee. A switched value.
     - `place`: `{"kind": "payee"}`, the payee's store; `{"kind": "payer"}`, the payer's store, or the field for a crop, where the payee takes them; or `{"kind": "store", "store_kind": ...}`, the payee's nearest store of a kind ([M20](mechanisms.md#m20-store)), such as a depot.
     - `carriage`: optional, `payer` if absent. Who bears the carriage, `payer` or `payee`.
     - `distance`: optional. The distance in metres, at least 1, beyond which the payer's duty to carry ends. Only a delivery the payer carries to a place other than its own has it; absent, the duty has no limit.
 - `transferable`: optional, false if absent. Whether the creditor's side can be transferred, which makes each row a claim that may be sold.
-- `redeemed`: optional. For a claim on an actor that is payable on presentation, such as a note: `fund`, the kind of fund ([M37](mechanisms.md#m37-fund)) of the issuer that redeems it, as far as the fund holds the money or the good, and `good`, optional, the good it is payable in, money if absent. Only a transferable obligation has it.
+- `redeemed`: optional. For a claim on an actor that is payable on presentation, such as a note: `fund`, the kind of fund ([M37](mechanisms.md#m37-fund)) of the issuer that redeems it, as far as the fund holds what the claim is payable in. A redeemed claim is transferable, is due `on-presentation`, has no `components` and no `settlement`, and is payable in its denomination, which is money or a good, since a fund holds nothing else.
 
 A denomination is an object whose `kind` is one of:
 
 - `money`: the money of account, in base units;
-- `good`: `good`, in thousandths of its SI unit or in items;
-- `reckoning-unit`: `unit`, a reckoning unit of the rate tables;
-- `labour`: `group`, days of a labour group ([M32](mechanisms.md#m32-labour-budget)).
+- `good`: `good`, in thousandths of its SI unit or in items. It is not a flow good, which is used the day it is taken, so that nothing is owed or paid in it;
+- `reckoning-unit`: `unit`, a reckoning unit of the rate tables, in thousandths of the unit;
+- `labour`: `group`, days of a labour group ([M32](mechanisms.md#m32-labour-budget)), in thousandths of a day.
+
+An amount of labour is in thousandths of a day, not whole days, because a share of a whole number of days, such as three tenths of 5 days, need not be whole, and because a day served in part is credited as that fraction of the day ([M7](mechanisms.md#m7-obligation)).
+
+Nobody holds a reckoning unit or pays in days of labour as a medium, so a medium is money or a good, and terms with a part in a reckoning unit, under any value of the components, have a settlement, so that the part can be paid.
 
 The denomination of an obligation cannot depend on a switch: a row stays in its denomination until settled, and an instance whose denomination differs from one value of a switch to another is declared once for each value, each with a condition.
 
 ##### Conversions
 
-A conversion values each side in money and gives as much of the other side as the same money buys: money at its amount, the money good at par, and a good or a reckoning unit at a rate. So a quantity owed in one good and paid in another is the quantity times the ratio of their rates. A conversion is an object whose `kind` is one of:
+A `table` or `market` conversion values each side in money and gives as much of the other side as the same money buys: money at its amount, the money good at par, and a good or a reckoning unit at a rate. So a quantity owed in one good and paid in another is the quantity times the ratio of their rates. Money and the money good convert at par with no conversion at all. A conversion is an object whose `kind` is one of:
 
-- `table`: `table`, a rate table, which has an entry for every good and reckoning unit on either side other than the money good;
-- `market`: each good's market price times `factor`, in thousandths, at least 1. Neither side is a reckoning unit, which has no market price.
+- `table`: `table`, a rate table, which has an entry for every good and reckoning unit on either side other than the money good.
+- `market`: each side at its market price, with the amount paid multiplied by `factor`, in thousandths, from 1 to 1,000,000. The factor applies once, to the side being paid, so that it does not cancel between two goods: rice owed and settled in millet at a factor of 1100 is paid in 1.1 times the millet that the rice is worth at market prices. Neither side is a reckoning unit, which has no market price.
+- `day-rate`: `per_day`, at least 1, what a day of labour comes to in the denomination it is converted into: base units of money, or thousandths of a good's SI unit or items of a counted good. It converts only out of days of labour, and only into money or a good. A day rate as a share of a labour group's reference day wage waits for the labour groups of work ([M30](mechanisms.md#m30-occupation-and-posts) to [M34](mechanisms.md#m34-institutional-household)).
 
-Days of labour are never converted. They are served through the labour obligation ([M33](mechanisms.md#m33-labour-obligation)), so labour is neither converted into a part or a medium nor converted out of one.
+Days of labour are converted only out of, by a day rate, as a labour obligation commuted into money or a good is ([M33](mechanisms.md#m33-labour-obligation)). Nothing is converted into days of labour, which are served, not paid.
+
+##### Amounts and rounding
+
+When a row is created, its amount is divided among the parts in proportion to their shares by the largest-remainder method of `tenure_core::fixed` (`apportion`), in the unit of the obligation's denomination, so that the parts sum exactly to the amount. Each part's share is then converted into the part's denomination at the rates of the day the row is created, and the row keeps the part in that denomination until it is settled. A part that comes to nothing, such as a share too small for one item of a counted good, is dropped, and its share goes to the largest remaining part, the earliest of equal parts, before that part is converted. If every part comes to nothing, the row is not created. Dropping a part keeps the row's value whole, which a part of zero items would lose, and moves it to the part least changed by it.
+
+A part is settled at the rates of the day it is settled. The part's own denomination and the media are tried in the chooser's order: the media in the order given, with the part's own denomination first unless it is itself a medium, in which case it takes that place in the order. Each takes as much of what remains of the part as the payer holds of it, so a part may be paid in several media, and what remains after the last stands as arrears in the part's denomination.
+
+A conversion is computed exactly from the rates and rounded once, to the nearest base unit, thousandth of a unit or item of what it converts into, with halves rounded to even, which is the rule of `tenure_core::fixed`. A conversion from one good into another is not rounded to money on the way.
 
 ##### Checks
 
 Loading checks terms in this order, and reports the first failure, naming the field:
 
-- The denomination: a good or a reckoning unit is declared.
-- The components, under every value: there is at least one part; each share is from 1 to 1000; each denomination names a declared good or reckoning unit, if it names one, and is not given twice; a part in the obligation's denomination has no rate and a part in another has one, which is a conversion that checks; the shares sum to 1000.
-- The settlement, under every value: there is at least one medium; each names a declared good or reckoning unit, if it names one, is not given twice, and is not the denomination of every part; its rate converts into it from the denomination of every other part, under any value of the components.
-- A conversion converts no labour; a table exists and has an entry for each good, other than the money good, and each reckoning unit on either side; a market conversion has no reckoning unit on either side and a factor of at least 1.
-- The due date is a date expression that checks, held by an obligation.
+- The denomination: a good is declared and is not a flow good, and a reckoning unit is declared.
+- The components, under every value: there is at least one part; each share is from 1 to 1000; each denomination checks as the obligation's does and is not given twice; a part has a rate exactly when it is in another denomination than the obligation's and the two are not money and the money good, and the rate is a conversion that checks; the shares sum to 1000.
+- The settlement, under every value: there is at least one medium; each denomination checks as the obligation's does, is money or a good, is not given twice, and is not the denomination of every part; a medium has a rate exactly when some part, under any value of the components, is in a denomination that converts into it other than at par, and the rate converts each such part into it. Without a settlement, no part is in a reckoning unit under any value of the components.
+- A conversion converts nothing into days of labour, and days of labour only at a day rate; a table exists and has an entry for each good, other than the money good, and each reckoning unit on either side; a market conversion has no reckoning unit on either side and a factor from 1 to 1,000,000; a day rate converts out of days of labour into money or a good, and is at least 1.
+- The due date is a date expression that checks, held by an obligation, and not `from-start` with 0 days, which would never fall due strictly after the row is created; a row due on presentation is redeemed.
 - The delivery: a good is owed or paid under some value of the components or the settlement; under every value, a distance is at least 1 and is given only when the payer bears the carriage to a place other than its own.
-- Only a transferable obligation is redeemed, and a good it is redeemed in is declared.
+- A redeemed obligation is transferable, due on presentation, without components, in money or a good, and without a settlement.
 
 ### Rate tables
 
@@ -712,9 +731,18 @@ A table has:
 - `id`;
 - `posted_by`: optional. The kind of actor ([M35](mechanisms.md#m35-corporate-actor)) that posts it. Absent, the ruleset posts it.
 - `entries`: at least one, each with:
-    - `good` or `unit`, exactly one: the good ([M9](mechanisms.md#m9-good)), which is not the money good, or the reckoning unit. Each is given once in the table.
-    - `rate`: an object whose `kind` is one of `fixed`, with a [price](#prices) as `price`, for a reckoning unit the base units for `per` of the unit; `scenario`, a table of rates by date that the scenario gives; and `market`, for a good only, its market price times `factor`, in thousandths, at least 1. A switched value.
-    - `bounds`: optional. How far the poster may revise the rate as a step of its recourse ([M50](mechanisms.md#m50-recourse)): `below` and `above`, in thousandths of the rate the table gives, `below` at most 1000. Only an entry of a table an actor posts has bounds, and a rate the scenario gives is not revised.
+    - `good` or `unit`, exactly one: the good ([M9](mechanisms.md#m9-good)), which is neither the money good nor a flow good, or the reckoning unit. Each is given once in the table.
+    - `rate`: an object whose `kind` is one of:
+        - `fixed`: a [price](#prices) as `price`, for a reckoning unit the base units for `per` of the unit;
+        - `scenario`: a table of rates by date that the scenario gives, and `default`, a price. The rate on a day is the scenario's latest rate on or before it, and `default` where the scenario gives no table for the entry or the day is before its first date;
+        - `market`: for a good only, its market price times `factor`, in thousandths, from 1 to 1,000,000.
+
+      A switched value.
+    - `bounds`: optional. How far the poster may revise the rate as a step of its recourse ([M50](mechanisms.md#m50-recourse)): `below`, in thousandths of the rate the table gives, at most 999, so that a revised rate is never 0; and `above`, in the same thousandths, at most 1,000,000. A fixed price raised by `above` is still below the highest price the simulation holds, and lowered by `below` still does not round to nothing ([Prices](#prices)). Only an entry of a table an actor posts has bounds, and a rate the scenario gives is not revised.
+
+An amount in a reckoning unit is held in thousandths of the unit, as an amount of a good measured in an SI unit is, so its price is divided into a price per thousandth on load in the same way ([Prices](#prices)).
+
+Each actor of the kind that posts a table keeps its own copy, which it revises within the bounds. A conversion by the table reads the copy of the payee, if the payee is an actor of that kind; otherwise of the payee's nearest overlord of that kind; otherwise of the actor of that kind in whose jurisdiction the payee is. Where there is none, it reads the rates as the table gives them.
 
 A rate table has no condition: a rate that changes under a switch is a switched value of its entry, so that an obligation that names the table always finds a rate.
 
@@ -723,14 +751,14 @@ A rate table has no condition: a rate that changes under a switch is a switched 
 Loading checks the section in this order, and reports the first failure, naming the field:
 
 - The money of account: no named unit has the base unit's name, each has at least 1 base unit, and the unit of account is the base unit or a named unit.
-- The money good: its par is at least 1; no gateway is given twice; each price checks; and the outside world buys at no more than it sells.
+- The money good: its par is at least 1 and less than 2³¹; no gateway is given twice; each price checks; and the outside world buys at no more than it sells.
 - Each mint: its condition, and its face value and quota are at least 1 under every value.
 - The sale of claims: there is at least one buyer and none is given twice; the discount for each year is a switched value that checks; and the steps of the discount by issue have shares of at most 1000, ascending multiples and shares that do not fall, under every value.
-- Each rate table: it has an entry; each entry has a good or a reckoning unit but not both, the good is not the money good and the reckoning unit is declared, and neither has an earlier entry; its rate is a fixed price that checks, the scenario's, or for a good a market factor of at least 1, under every value; and it has bounds only in a table an actor posts, for a rate that is not the scenario's under any value, with `below` at most 1000.
+- Each rate table: it has an entry; each entry has a good or a reckoning unit but not both, the good is not the money good and the reckoning unit is declared, and neither has an earlier entry; its rate is a fixed price that checks, the scenario's with a default price that checks, or for a good a market factor from 1 to 1,000,000, under every value; and it has bounds only in a table an actor posts, for a rate that is not the scenario's under any value, with `below` at most 999 and `above` at most 1,000,000, and with a fixed price that still checks when raised by `above` or lowered by `below`.
 
 A price checks if its money and `per` are at least 1, and it is within the bounds under [Prices](#prices).
 
-Every switched value and condition is checked as [above](#values-that-depend-on-a-switch). The money good, the goods of the rate tables and the recipes of the mints are resolved by the final pass described under [References between sections](#references-between-sections), since the sections of goods and production are checked after this one; obligation terms, which later sections hold, are checked against the section of goods directly. The gateways, kinds of actor, occupations, kinds of store, kinds of fund and labour groups that the section and obligation terms name are references to other sections, resolved by the same pass.
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch). The money good, the goods of the rate tables, neither of which is a flow good, and the recipes of the mints are resolved by the final pass described under [References between sections](#references-between-sections), since the sections of goods and production are checked after this one; obligation terms, which later sections hold, are checked against the section of goods directly. The gateways, kinds of actor, occupations, kinds of store, kinds of fund and labour groups that the section and obligation terms name are references to other sections, resolved by the same pass.
 
 ## Goods
 

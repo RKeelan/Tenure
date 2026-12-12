@@ -61,7 +61,7 @@ fn full() -> Value {
                             "bounds": {"below": 200, "above": 500},
                         },
                         {"good": "barley", "rate": {"kind": "market", "factor": 900}},
-                        {"unit": "pound-of-silver", "rate": {"kind": "scenario"}},
+                        {"unit": "pound-of-silver", "rate": {"kind": "scenario", "default": 40}},
                     ],
                 },
                 {
@@ -186,6 +186,17 @@ fn the_money_good_has_a_par_and_outside_prices() {
         error_of(&json),
         error("money_good.par", "a par is at least 1, not 0")
     );
+    json["money_good"]["par"] = json!(2_147_483_648_i64);
+    assert_eq!(
+        error_of(&json),
+        error(
+            "money_good.par",
+            "2147483648 is too high a par: a par is less than 2^31 base units, the highest price \
+             the simulation holds"
+        )
+    );
+    json["money_good"]["par"] = json!(2_147_483_647_i64);
+    section(&json).validate(&switches()).unwrap();
     let mut json = full();
     json["money_good"]["outside"][1]["gateway"] = json!("river-port");
     assert_eq!(
@@ -321,32 +332,32 @@ fn a_rate_table_entry_is_for_one_good_or_reckoning_unit() {
     let cases = [
         (json!([]), "entries", "the table has no entry"),
         (
-            json!([{"good": "wheat", "unit": "pound-of-silver", "rate": {"kind": "scenario"}}]),
+            json!([{"good": "wheat", "unit": "pound-of-silver", "rate": {"kind": "scenario", "default": 40}}]),
             "entries[0].unit",
             "an entry is for a good or a reckoning unit, not both",
         ),
         (
-            json!([{"rate": {"kind": "scenario"}}]),
+            json!([{"rate": {"kind": "scenario", "default": 40}}]),
             "entries[0].good",
             "an entry needs a `good` or a reckoning `unit`",
         ),
         (
-            json!([{"good": "silver", "rate": {"kind": "scenario"}}]),
+            json!([{"good": "silver", "rate": {"kind": "scenario", "default": 40}}]),
             "entries[0].good",
             "`silver` is the money good, which converts to money at par and has no rate",
         ),
         (
-            json!([{"unit": "mark", "rate": {"kind": "scenario"}}]),
+            json!([{"unit": "mark", "rate": {"kind": "scenario", "default": 40}}]),
             "entries[0].unit",
             "there is no reckoning unit `mark`",
         ),
         (
-            json!([{"good": "wheat", "rate": {"kind": "scenario"}}, {"good": "wheat", "rate": {"kind": "scenario"}}]),
+            json!([{"good": "wheat", "rate": {"kind": "scenario", "default": 40}}, {"good": "wheat", "rate": {"kind": "scenario", "default": 40}}]),
             "entries[1].good",
             "`wheat` has an earlier entry in the table",
         ),
         (
-            json!([{"unit": "pound-of-silver", "rate": {"kind": "scenario"}}, {"unit": "pound-of-silver", "rate": {"kind": "scenario"}}]),
+            json!([{"unit": "pound-of-silver", "rate": {"kind": "scenario", "default": 40}}, {"unit": "pound-of-silver", "rate": {"kind": "scenario", "default": 40}}]),
             "entries[1].unit",
             "`pound-of-silver` has an earlier entry in the table",
         ),
@@ -366,14 +377,37 @@ fn a_rate_table_entry_is_for_one_good_or_reckoning_unit() {
             "0 is not a price, which is at least 1 base unit",
         ),
         (
-            json!([{"good": "wheat", "rate": {"kind": "scenario"}, "bounds": {"below": 100, "above": 100}}]),
+            json!([{"good": "wheat", "rate": {"kind": "scenario", "default": 40}, "bounds": {"below": 100, "above": 100}}]),
             "entries[0].rate",
             "a rate the scenario gives by date is not revised by the poster",
         ),
         (
-            json!([{"good": "wheat", "rate": {"kind": "market", "factor": 1000}, "bounds": {"below": 1001, "above": 100}}]),
+            json!([{"good": "wheat", "rate": {"kind": "market", "factor": 1000}, "bounds": {"below": 1000, "above": 100}}]),
             "entries[0].bounds.below",
-            "1001 is too large for a share in thousandths, which is at most 1000",
+            "1000 is too large for a share below the rate in thousandths, which is at most 999",
+        ),
+        (
+            json!([{"good": "wheat", "rate": {"kind": "market", "factor": 1000}, "bounds": {"below": 999, "above": 1_000_001}}]),
+            "entries[0].bounds.above",
+            "1000001 is too large for a share above the rate in thousandths, which is at most \
+             1000000",
+        ),
+        (
+            json!([{"good": "wheat", "rate": {"kind": "market", "factor": 1_000_001}}]),
+            "entries[0].rate.factor",
+            "1000001 is too large for a factor in thousandths, which is at most 1000000",
+        ),
+        (
+            json!([{"unit": "pound-of-silver", "rate": {"kind": "scenario", "default": 0}}]),
+            "entries[0].rate.default.money",
+            "0 is not a price, which is at least 1 base unit",
+        ),
+        // 2³⁰ base units an item, raised by 1000 thousandths, is 2³¹, too high for a price.
+        (
+            json!([{"good": "wheat", "rate": {"kind": "fixed", "price": 1_073_741_824_i64}, "bounds": {"below": 0, "above": 1000}}]),
+            "entries[0].rate.price",
+            "raised by 1000 thousandths, the price is too high: a price is less than 2^31 base \
+             units for an item",
         ),
     ];
     for (entries, field, message) in cases {
@@ -394,6 +428,46 @@ fn only_a_table_an_actor_posts_has_bounds() {
             "only an actor that posts a table revises its rates, and the ruleset posts this one"
         )
     );
+}
+
+#[test]
+fn a_poster_may_raise_a_rate_as_far_as_the_simulation_holds_it() {
+    let mut json = full();
+    let bounds = json!({"below": 999, "above": 999});
+    json["rate_tables"]["tables"][0]["entries"] = json!([
+        {"good": "wheat", "rate": {"kind": "fixed", "price": 1_073_741_823_i64}, "bounds": bounds},
+        {"good": "barley", "rate": {"kind": "market", "factor": 1_000_000}, "bounds": {"below": 0, "above": 1_000_000}},
+    ]);
+    section(&json).validate(&switches()).unwrap();
+    let price = UnitPrice::from(Money(1_073_741_824));
+    assert!(price.raised_fits(999) && !price.raised_fits(1000));
+}
+
+#[test]
+fn a_poster_may_lower_a_rate_only_as_far_as_a_price_that_is_not_nothing() {
+    // 1 base unit for 8,590 kilograms, lowered to a thousandth, is less than half of 2⁻³² of a
+    // base unit a gram; for 8,589 kilograms it is just more.
+    let price = |per: u32| UnitPrice {
+        money: Number::new(Money(1)),
+        per: Some(Number::new(per)),
+    };
+    assert!(price(8589).lowered_fits(999) && !price(8590).lowered_fits(999));
+    assert!(price(8590).lowered_fits(998) && price(8590).lowered_fits(0));
+    let mut json = full();
+    json["rate_tables"]["tables"][0]["entries"][0]["rate"]["price"] =
+        json!({"money": 1, "per": 8590});
+    json["rate_tables"]["tables"][0]["entries"][0]["bounds"]["below"] = json!(999);
+    assert_eq!(
+        error_of(&json),
+        error(
+            "rate_tables.tables[receivers-rates].entries[0].rate.price",
+            "lowered by 999 thousandths, the price is too low: it rounds to nothing for a \
+             thousandth of a unit"
+        )
+    );
+    json["rate_tables"]["tables"][0]["entries"][0]["rate"]["price"] =
+        json!({"money": 1, "per": 8589});
+    section(&json).validate(&switches()).unwrap();
 }
 
 #[test]

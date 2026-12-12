@@ -513,7 +513,7 @@ fn the_goods_that_earlier_sections_name_are_resolved_after_every_section_is_chec
     let mut money = money();
     money["money_good"] = json!({"good": "silver", "par": 6});
     money["rate_tables"] = json!({
-        "tables": [{"id": "rates", "entries": [{"good": "wheat", "rate": {"kind": "scenario"}}]}],
+        "tables": [{"id": "rates", "entries": [{"good": "wheat", "rate": {"kind": "scenario", "default": 40}}]}],
     });
     let files = |time: &Value, money: &Value| {
         load(&[
@@ -582,6 +582,17 @@ fn the_goods_that_earlier_sections_name_are_resolved_after_every_section_is_chec
         Err(
             "money.json: money_good.good: `well-water` is a flow good, which is never stocked, so \
              money cannot be made of it"
+                .to_owned()
+        )
+    );
+    let mut flow = money.clone();
+    flow["rate_tables"]["tables"][0]["entries"][0] =
+        json!({"good": "rain-water", "rate": {"kind": "market", "factor": 1000}});
+    assert_eq!(
+        files(&time, &flow),
+        Err(
+            "money.json: rate_tables.tables[rates].entries[0].good: `rain-water` is a flow good, \
+             which is never owed or paid, so it has no rate"
                 .to_owned()
         )
     );
