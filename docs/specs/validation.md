@@ -134,9 +134,9 @@ Topology checks how features refer to one another and to the ruleset, and the ru
 
 ### Ruleset keys
 
-A dwelling's `share`, a household's `class` and each status of a person, with its dimension, are resolved against the ruleset's [`society.json`](ruleset.md#society). The document's other ruleset keys name declarations of sections not yet in the ruleset format, and are resolved once their sections are: the kinds of water, fortification, street segment, route leg, land and channel; a street's rank; a structure's kind, a building type; an actor's kind; an institutional household's kind; and a person's occupation. Without a ruleset, these checks are not made. Only a feature with a key to resolve reads the ruleset.
+Each kind of land of a rural unit is resolved against the kinds of land of the ruleset's [`production.json`](ruleset.md#kinds-of-land), and a dwelling's `share`, a household's `class` and each status of a person, with its dimension, against its [`society.json`](ruleset.md#society). The document's other ruleset keys name declarations of sections not yet in the ruleset format, and are resolved once their sections are: the kinds of water, fortification, street segment, route leg and channel; a street's rank; a structure's kind, a building type; an actor's kind; an institutional household's kind; and a person's occupation. Without a ruleset, these checks are not made. Only a feature with a key to resolve reads the ruleset.
 
-- `unknown-ruleset-key`: the subject gives a key that the ruleset does not declare: a dwelling share, a class, a dimension of status or a status. Its message names the field and the key. Numbers: `index`, the status's position in `statuses`, for a person; none otherwise.
+- `unknown-ruleset-key`: the subject gives a key that the ruleset does not declare: a kind of land, a dwelling share, a class, a dimension of status or a status. Its message names the field and the key. Numbers: `index`, the kind's position in `land`, for a rural unit, and the status's position in `statuses`, for a person; none otherwise.
 - `status-not-in-dimension`: a person gives a status in a dimension other than the status's own. It is not reported for a dimension the ruleset does not declare, which has its own finding. Numbers: `index`, the status's position in `statuses`.
 
 ### The rules of loading

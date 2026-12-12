@@ -2,7 +2,7 @@ use serde_json::{Value, json};
 
 use super::*;
 
-fn calendar() -> Calendar {
+pub(super) fn calendar() -> Calendar {
     serde_json::from_value(json!({
         "year": {"kind": "modern"},
         "marks": [
@@ -32,14 +32,14 @@ fn calendar() -> Calendar {
     .unwrap()
 }
 
-fn switches() -> Switches {
+pub(super) fn switches() -> Switches {
     serde_json::from_value(json!([
         {"id": "dearth", "values": ["normal", "short", "famine"], "default": "normal", "set_by": ["command"]},
     ]))
     .unwrap()
 }
 
-fn goods() -> GoodsSection {
+pub(super) fn goods() -> GoodsSection {
     serde_json::from_value(json!({
         "goods": [
             {"id": "wheat", "unit": "kilogram", "mass": 1000},
@@ -57,13 +57,14 @@ fn goods() -> GoodsSection {
             {"id": "straw", "unit": "kilogram", "mass": 4000},
             {"id": "sheep", "unit": {"count": "head"}, "mass": 40_000, "livestock": {"fodder": {"need": "fodder", "per_day": 1500}}},
             {"id": "wool", "unit": "kilogram", "mass": 2000},
+            {"id": "pig", "unit": {"count": "head"}, "mass": 30_000, "livestock": {"fodder": {"need": "fodder", "per_day": 1000}}},
         ],
     }))
     .unwrap()
 }
 
 /// The section with every field, written as it serialises.
-fn full() -> Value {
+pub(super) fn full() -> Value {
     json!({
         "recipes": [
             {
@@ -206,6 +207,16 @@ fn full() -> Value {
                 "tasks": [{"id": "cut", "dates": {"kind": "mark", "mark": "winter"}, "labour": [{"group": "man", "minutes": 6000}]}],
                 "years_to_bearing": 7,
             },
+            {
+                "id": "beans",
+                "land_kind": "arable",
+                "group": "grain",
+                "outputs": [{"good": "straw", "quantity": 500_000}],
+                "sowing": {"kind": "date", "month": 8, "day": 25},
+                "harvest": {"kind": "date", "month": 11, "day": 1},
+                "tasks": [{"id": "sow", "dates": {"kind": "date", "month": 8, "day": 25}, "labour": [{"group": "man", "minutes": 600}]}],
+                "second_crop": true,
+            },
         ],
         "herds": [{
             "id": "flock",
@@ -235,23 +246,93 @@ fn full() -> Value {
             "sources": [{"source": "river", "variation": 200, "floor": 300, "persistence": 100, "region": "home", "correlation": 900}],
             "known": 30,
         },
+        "land_use": {
+            "kinds": [
+                {
+                    "id": "arable",
+                    "courses": [
+                        {"kind": "crop", "crop": "wheat", "share": 500, "second_crop": {"crop": "beans", "share": 300}},
+                        {"kind": "fallow", "share": {"value": 300, "note": "a third in fallow"}},
+                        {"kind": "grazing", "share": 200},
+                    ],
+                    "rotate": true,
+                    "condition": {"fall": 100, "fallow": 100, "flood": 50, "floor": 333, "crops": [{"crop": "wheat", "least": 600}]},
+                },
+                {
+                    "id": "paddy",
+                    "courses": [{"kind": "crop", "crop": "rice", "share": 1000}],
+                    "depends_on": {"kind": "work", "work_kind": "dyke", "reverts_to": "marsh"},
+                },
+                {"id": "marsh"},
+                {"id": "woodland", "courses": [{"kind": "crop", "crop": "coppice", "share": 1000}]},
+                {
+                    "id": "pasture",
+                    "courses": [{"kind": "grazing", "share": 1000}],
+                    "depends_on": {"kind": "water", "source": "river", "reverts_to": "marsh"},
+                },
+                {"id": "hillside", "site": {"site_kind": "quarry", "hectares": 20}},
+            ],
+            "grades": [{"id": "good"}, {"id": "poor"}],
+            "conversions": [
+                {
+                    "id": "enclose",
+                    "when": {"switch": "dearth", "values": ["normal"]},
+                    "from": "arable",
+                    "to": "pasture",
+                    "labour": [{"group": "man", "minutes": 600}],
+                    "materials": [{"good": "firewood", "quantity": 100_000}],
+                    "holder_share": 750,
+                    "ends": ["stubble-grazing"],
+                },
+                {"id": "plant-coppice", "from": "arable", "to": "woodland", "labour": [{"group": "man", "minutes": 3000}], "years": 7},
+                {
+                    "id": "drain-marsh",
+                    "from": "marsh",
+                    "to": "paddy",
+                    "labour": [{"group": "man", "minutes": 30_000}],
+                    "years": 2,
+                    "work_kind": "dyke",
+                    "water": {"source": "river", "share": 5},
+                },
+            ],
+            "plan": {"kind": "responsive", "share": 100},
+        },
+        "common_rights": [
+            {
+                "id": "stubble-grazing",
+                "when": {"switch": "dearth", "values": ["normal", "short"]},
+                "land_kind": "arable",
+                "holders": {"kind": "households"},
+                "season": "summer",
+                "takes": {"kind": "grazing", "livestock": "sheep", "head": 2, "hectares": 1},
+                "due": {"price": {"money": 1, "per": 2}, "payee": {"actor_kind": "manor", "fund": "rents"}},
+                "reserve": true,
+                "paid": true,
+            },
+            {
+                "id": "stone-getting",
+                "land_kind": "hillside",
+                "holders": {"kind": "members", "actor_kind": "village"},
+                "takes": {"kind": "good", "good": "stone", "quantity": 1000},
+            },
+        ],
     })
 }
 
-fn section(json: &Value) -> ProductionSection {
+pub(super) fn section(json: &Value) -> ProductionSection {
     serde_json::from_value(json.clone()).unwrap()
 }
 
-fn check(json: &Value) -> Result<(), FieldError> {
+pub(super) fn check(json: &Value) -> Result<(), FieldError> {
     section(json).validate(&goods(), &calendar(), &switches())
 }
 
 /// The error from checking the section `json`.
-fn error_of(json: &Value) -> FieldError {
+pub(super) fn error_of(json: &Value) -> FieldError {
     check(json).expect_err("the section is refused")
 }
 
-fn error(field: &str, message: &str) -> FieldError {
+pub(super) fn error(field: &str, message: &str) -> FieldError {
     FieldError::new(field, message)
 }
 
@@ -720,7 +801,7 @@ fn crops_herds_and_harvest_variation_are_read() {
 }
 
 /// The error from checking `full()` with `change` made to it.
-fn changed(change: &dyn Fn(&mut Value)) -> FieldError {
+pub(super) fn changed(change: &dyn Fn(&mut Value)) -> FieldError {
     let mut json = full();
     change(&mut json);
     error_of(&json)

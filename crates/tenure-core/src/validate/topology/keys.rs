@@ -1,7 +1,7 @@
-//! The document's ruleset keys, resolved against the ruleset: a dwelling's share, a household's
-//! class, and a person's statuses with their dimensions, all declared in `society.json`. The
-//! other keys of the document name sections not yet in the ruleset format, so they are not
-//! checked.
+//! The document's ruleset keys, resolved against the ruleset: a rural unit's kinds of land,
+//! declared in `production.json`, and a dwelling's share, a household's class, and a person's
+//! statuses with their dimensions, declared in `society.json`. The other keys of the document
+//! name sections not yet in the ruleset format, so they are not checked.
 
 use super::{
     Context, STATUS_NOT_IN_DIMENSION, UNKNOWN_RULESET_KEY, count, error, subject_capitalised,
@@ -16,13 +16,38 @@ use crate::validate::features::FeatureHandle;
 pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: &mut Vec<Finding>) {
     let layers = context.layers();
     let subject = subject_capitalised(context);
-    let unknown = |field: &str, key: &str, what: &str| {
+    let unknown_in = |field: &str, key: &str, what: &str, file: &str| {
         format!(
             "{subject} gives `{key}` in `{field}`, which the ruleset does not declare among its \
-             {what} in society.json. Use a declared key, or declare it."
+             {what} in {file}. Use a declared key, or declare it."
         )
     };
+    let unknown = |field: &str, key: &str, what: &str| unknown_in(field, key, what, "society.json");
     match handle {
+        FeatureHandle::Beneath(Named::RuralUnit(h)) => {
+            let Some((_, row)) = layers.region.rural_units.get(h) else {
+                return;
+            };
+            if row.land.is_empty() {
+                return;
+            }
+            let Some(ruleset) = context.ruleset() else {
+                return;
+            };
+            let land_use = ruleset.mechanisms.production.land_use.as_ref();
+            for (i, land) in row.land.iter().enumerate() {
+                let kind = land.kind.as_str();
+                if land_use
+                    .and_then(|land_use| land_use.kinds.get(kind))
+                    .is_none()
+                {
+                    let message = unknown_in("land", kind, "kinds of land", "production.json");
+                    findings.push(
+                        error(context, UNKNOWN_RULESET_KEY, [], message).with("index", count(i)),
+                    );
+                }
+            }
+        }
         FeatureHandle::Beneath(Named::Dwelling(h)) => {
             let Some((_, row)) = layers.dwellings.get(h) else {
                 return;

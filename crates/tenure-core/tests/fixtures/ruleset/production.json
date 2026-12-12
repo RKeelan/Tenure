@@ -172,5 +172,57 @@
       { "id": "wet-harvest", "chance": 150, "season": "harvest-time", "regions": ["paris-basin"], "groups": ["grain"], "loss": 0 }
     ],
     "known": 30
-  }
+  },
+  "land_use": {
+    "kinds": [
+      {
+        "id": "arable",
+        "courses": [
+          { "kind": "crop", "crop": "wheat", "share": 334 },
+          { "kind": "crop", "crop": "oats", "share": 333 },
+          { "kind": "fallow", "share": { "value": 333, "note": "the three-field rotation of the Paris basin" } }
+        ],
+        "rotate": true
+      },
+      { "id": "vineyard", "courses": [{ "kind": "crop", "crop": "vines", "share": 1000 }] },
+      { "id": "pasture", "courses": [{ "kind": "grazing", "share": 1000 }] },
+      { "id": "meadow", "site": { "site_kind": "meadow", "hectares": 10 } }
+    ],
+    "grades": [{ "id": "good" }, { "id": "poor" }],
+    "conversions": [
+      {
+        "id": "plant-vines",
+        "from": "arable",
+        "to": "vineyard",
+        "labour": [{ "group": "man", "minutes": { "value": 30000, "note": "fifty days of trenching and planting" } }],
+        "years": 4
+      },
+      {
+        "id": "enclose",
+        "from": "arable",
+        "to": "pasture",
+        "labour": [{ "group": "man", "minutes": 6000 }],
+        "holder_share": 750,
+        "ends": ["fallow-grazing"]
+      }
+    ]
+  },
+  "common_rights": [
+    {
+      "id": "fallow-grazing",
+      "land_kind": "arable",
+      "holders": { "kind": "households" },
+      "season": "grazing",
+      "takes": { "kind": "grazing", "livestock": "sheep", "head": 2, "hectares": 1 },
+      "paid": true
+    },
+    {
+      "id": "lammas-hay",
+      "land_kind": "meadow",
+      "holders": { "kind": "members", "actor_kind": "commune" },
+      "takes": { "kind": "good", "good": "hay", "quantity": 200000 },
+      "due": { "price": { "money": 1, "per": 10 }, "payee": { "actor_kind": "commune", "fund": "box" } },
+      "reserve": true
+    }
+  ]
 }

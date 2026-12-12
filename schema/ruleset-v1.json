@@ -630,7 +630,7 @@
         "grades": {
           "description": "The grades within the class, highest first. A household takes the first whose condition it meets.",
           "items": {
-            "$ref": "#/$defs/Grade"
+            "$ref": "#/$defs/Grade2"
           },
           "type": "array"
         },
@@ -705,6 +705,176 @@
       },
       "type": "object"
     },
+    "CommonRight": {
+      "additionalProperties": false,
+      "description": "A right of a set of households to take something from land of a kind that they do not hold (M16).",
+      "properties": {
+        "due": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Due"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The due paid for what is taken. Absent, it is taken free."
+        },
+        "holders": {
+          "$ref": "#/$defs/RightHolders",
+          "description": "Those who hold it."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The right's identifier."
+        },
+        "land_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of land it is exercised on, which is not closed to all use."
+        },
+        "paid": {
+          "description": "Whether those who lose the right are paid for it; false if absent.",
+          "type": "boolean"
+        },
+        "reserve": {
+          "description": "Whether the land's superior may reserve it, which ends the right; false if absent.",
+          "type": "boolean"
+        },
+        "season": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mark (M1) whose days are the season in which it holds. Absent, it holds all year."
+        },
+        "takes": {
+          "$ref": "#/$defs/Take",
+          "description": "What may be taken."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which the right holds; absent, it always does."
+        }
+      },
+      "required": [
+        "id",
+        "land_kind",
+        "holders",
+        "takes"
+      ],
+      "type": "object"
+    },
+    "Conversion": {
+      "additionalProperties": false,
+      "description": "A conversion of land from one kind to another, as reclamation, enclosure or planting does.",
+      "properties": {
+        "ends": {
+          "description": "The common rights (M16) on the converted land that the conversion ends, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "from": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of land converted."
+        },
+        "holder_share": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The least share of the rural unit's cropped land, in thousandths, from 1 to 1000, that the holder who converts must hold. Absent, any holder may convert."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The conversion's identifier."
+        },
+        "labour": {
+          "description": "The labour of converting a hectare, by labour group (M32).",
+          "items": {
+            "$ref": "#/$defs/GroupLabour"
+          },
+          "type": "array"
+        },
+        "materials": {
+          "description": "The materials consumed in converting a hectare, each good given once.",
+          "items": {
+            "$ref": "#/$defs/Amount"
+          },
+          "type": "array"
+        },
+        "to": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind it becomes."
+        },
+        "water": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WaterShare"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of a water source (M56) that the new land takes from the outlets below it."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which the conversion may be made; absent, it always may."
+        },
+        "work_kind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kind of work (M55) without which the conversion cannot be made. Absent, it needs none."
+        },
+        "years": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The years before the new land bears, at least 1. Absent, it bears the next year."
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
     "Count": {
       "anyOf": [
         {
@@ -735,12 +905,90 @@
       ],
       "description": "A whole number from 0. It is the integer, or an object with the integer as `value` and an optional `note` and `source` that reports can cite."
     },
+    "Course": {
+      "description": "A course: what a share of a kind's area carries in a year.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A crop (M13), which may be followed in the same year by a second crop.",
+          "properties": {
+            "crop": {
+              "$ref": "#/$defs/Id",
+              "description": "The crop, grown on the kind."
+            },
+            "kind": {
+              "const": "crop",
+              "type": "string"
+            },
+            "second_crop": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/SecondCrop"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The second crop sown on part of the course after the crop's harvest. Absent, none is."
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share of the kind's area, in thousandths, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "crop",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Fallow: land rested for the year.",
+          "properties": {
+            "kind": {
+              "const": "fallow",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share of the kind's area, in thousandths, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Grazing: land in grass, on which the herds of the kind are kept.",
+          "properties": {
+            "kind": {
+              "const": "grazing",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share of the kind's area, in thousandths, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Crop": {
       "additionalProperties": false,
       "description": "The field form of a recipe: seed and labour for a hectare of a land kind, and the product of a mean year, which arrives at the harvest. The year's harvest is the mean times the harvest factor (M15) and the factors for the land's grade, the water and inputs the crop received, the labour done in each task's dates and the land's condition (M14).",
       "properties": {
         "grades": {
-          "description": "The multipliers on the outputs for the grades of land that the city document gives each rural unit or parcel, each grade given once; a grade not given has a multiplier of 1000.",
+          "description": "The multipliers on the outputs for the grades of land (M14) that the city document gives each rural unit or parcel, each grade given once; a grade not given has a multiplier of 1000.",
           "items": {
             "$ref": "#/$defs/GradeFactor"
           },
@@ -767,7 +1015,7 @@
         },
         "land_kind": {
           "$ref": "#/$defs/Id",
-          "description": "The kind of land it is grown on (M14)."
+          "description": "The kind of land it is grown on (M14), a course of which grows it."
         },
         "outputs": {
           "description": "The product of a hectare in a mean year, gross of seed, in the form it is stored in, with its by-products, each good given once.",
@@ -850,6 +1098,25 @@
         "outputs",
         "harvest",
         "tasks"
+      ],
+      "type": "object"
+    },
+    "CropCondition": {
+      "additionalProperties": false,
+      "description": "The condition below which a crop cannot be grown.",
+      "properties": {
+        "crop": {
+          "$ref": "#/$defs/Id",
+          "description": "The crop, grown on the kind."
+        },
+        "least": {
+          "$ref": "#/$defs/Count",
+          "description": "The least condition at which it is grown, in thousandths, above the floor and at most 1000."
+        }
+      },
+      "required": [
+        "crop",
+        "least"
       ],
       "type": "object"
     },
@@ -1373,6 +1640,59 @@
       ],
       "type": "object"
     },
+    "Dependence": {
+      "description": "What a kind of land depends on, and the kind its land reverts to without it.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A work (M55) that protects or drains the land, such as a dyke; the land reverts when the work has failed.",
+          "properties": {
+            "kind": {
+              "const": "work",
+              "type": "string"
+            },
+            "reverts_to": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of land it reverts to."
+            },
+            "work_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of work."
+            }
+          },
+          "required": [
+            "kind",
+            "work_kind",
+            "reverts_to"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Water from a source (M56), as irrigated land has; the land reverts when it receives none.",
+          "properties": {
+            "kind": {
+              "const": "water",
+              "type": "string"
+            },
+            "reverts_to": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of land it reverts to."
+            },
+            "source": {
+              "$ref": "#/$defs/Id",
+              "description": "The water source."
+            }
+          },
+          "required": [
+            "kind",
+            "source",
+            "reverts_to"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Dimension": {
       "additionalProperties": false,
       "description": "A dimension of status, in which every person holds one status.",
@@ -1433,6 +1753,25 @@
       "required": [
         "km",
         "correlation"
+      ],
+      "type": "object"
+    },
+    "Due": {
+      "additionalProperties": false,
+      "description": "The due paid for what a common right takes.",
+      "properties": {
+        "payee": {
+          "$ref": "#/$defs/Payee",
+          "description": "The fund that receives it."
+        },
+        "price": {
+          "$ref": "#/$defs/UnitPrice",
+          "description": "The price of a head grazed for the season, or of a unit of the good taken."
+        }
+      },
+      "required": [
+        "price",
+        "payee"
       ],
       "type": "object"
     },
@@ -1844,6 +2183,20 @@
     },
     "Grade": {
       "additionalProperties": false,
+      "description": "A grade of land.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The grade's identifier."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "Grade2": {
+      "additionalProperties": false,
       "description": "A grade within a class.",
       "properties": {
         "by": {
@@ -1944,7 +2297,7 @@
         },
         "grade": {
           "$ref": "#/$defs/Id",
-          "description": "The grade, as the city document names it."
+          "description": "The grade (M14)."
         }
       },
       "required": [
@@ -2121,7 +2474,7 @@
         },
         "land_kind": {
           "$ref": "#/$defs/Id",
-          "description": "The kind of grazed land it is kept on (M14)."
+          "description": "The kind of land it is kept on (M14), which has a course of grazing."
         },
         "livestock": {
           "$ref": "#/$defs/Id",
@@ -2298,6 +2651,167 @@
       },
       "required": [
         "minutes"
+      ],
+      "type": "object"
+    },
+    "LandCondition": {
+      "additionalProperties": false,
+      "description": "The condition of land of a kind: a number in thousandths, held for each rural unit's land of the kind, that falls with cropping, recovers with rest and flooding, and multiplies the yield of every crop grown on it.",
+      "properties": {
+        "crops": {
+          "description": "The conditions below which crops of the kind cannot be grown, each crop given once.",
+          "items": {
+            "$ref": "#/$defs/CropCondition"
+          },
+          "type": "array"
+        },
+        "fall": {
+          "$ref": "#/$defs/Count",
+          "description": "The fall for each crop taken without a fallow year before it, in thousandths, from 1 to 1000."
+        },
+        "fallow": {
+          "$ref": "#/$defs/Count",
+          "description": "The recovery for each fallow year, in thousandths, at most 1000."
+        },
+        "flood": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The recovery for each flood, in thousandths, at most 1000; 0 if absent."
+        },
+        "floor": {
+          "$ref": "#/$defs/Count",
+          "description": "The least condition, in thousandths, below 1000."
+        }
+      },
+      "required": [
+        "fall",
+        "fallow",
+        "floor"
+      ],
+      "type": "object"
+    },
+    "LandKind": {
+      "additionalProperties": false,
+      "description": "A kind of land: what it is used for, what it depends on and how cropping wears it.",
+      "properties": {
+        "condition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LandCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The land's condition, which falls with cropping, recovers with rest and multiplies the yield. Absent, cropping does not wear the land."
+        },
+        "courses": {
+          "description": "The courses among which the kind's area is shared each year, their shares coming to 1000. Absent, the land is neither cropped nor grazed.",
+          "items": {
+            "$ref": "#/$defs/Course"
+          },
+          "type": "array"
+        },
+        "depends_on": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dependence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the kind depends on, without which its land reverts to another kind. Absent, it depends on nothing."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind's identifier."
+        },
+        "rotate": {
+          "description": "Whether the courses rotate over the land from year to year, so that each part of it passes through each course in the order given; false if absent.",
+          "type": "boolean"
+        },
+        "site": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LandSite"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The site of extraction that the land is. Absent, nothing is extracted from it."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "LandSite": {
+      "additionalProperties": false,
+      "description": "The site of extraction that land of a kind is.",
+      "properties": {
+        "hectares": {
+          "$ref": "#/$defs/Count",
+          "description": "The hectares of the land that make one site, at least 1."
+        },
+        "site_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of site, at which recipes are worked (M13)."
+        }
+      },
+      "required": [
+        "site_kind",
+        "hectares"
+      ],
+      "type": "object"
+    },
+    "LandUse": {
+      "additionalProperties": false,
+      "description": "Land use (M14): the kinds of land, the grades of land, the conversions between kinds, and the rule by which holders plan their courses.",
+      "properties": {
+        "conversions": {
+          "description": "The conversions, each moving land from one kind to another.",
+          "items": {
+            "$ref": "#/$defs/Conversion"
+          },
+          "type": "array"
+        },
+        "grades": {
+          "description": "The grades of land that the city document gives rural units and parcels, by which a crop's yield is multiplied.",
+          "items": {
+            "$ref": "#/$defs/Grade"
+          },
+          "type": "array"
+        },
+        "kinds": {
+          "description": "The kinds of land, at least one.",
+          "items": {
+            "$ref": "#/$defs/LandKind"
+          },
+          "type": "array"
+        },
+        "plan": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Plan"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The rule by which holders share each kind's area among its courses each year. Absent, the plan is fixed."
+        }
+      },
+      "required": [
+        "kinds"
       ],
       "type": "object"
     },
@@ -3093,6 +3607,44 @@
         }
       ]
     },
+    "Plan": {
+      "description": "The rule by which holders share each kind's area among its courses.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Each year the courses take the shares the kind gives them.",
+          "properties": {
+            "kind": {
+              "const": "fixed",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each year a holder moves up to a share of its area toward the courses with the higher net return at the last year's prices.",
+          "properties": {
+            "kind": {
+              "const": "responsive",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The most of a holder's area moved in a year, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Preference": {
       "additionalProperties": false,
       "description": "The order in which households of some classes prefer the members of a need.",
@@ -3120,8 +3672,15 @@
     },
     "ProductionSection": {
       "additionalProperties": false,
-      "description": "The section's recipes and cuts and its crops and herds (M13), and harvest variation (M15).",
+      "description": "The section's recipes and cuts and its crops and herds (M13), harvest variation (M15), land use (M14) and common rights (M16).",
       "properties": {
+        "common_rights": {
+          "description": "The common rights (M16), each over land of a kind.",
+          "items": {
+            "$ref": "#/$defs/CommonRight"
+          },
+          "type": "array"
+        },
         "crops": {
           "description": "The crops (M13), each grown on land of a kind.",
           "items": {
@@ -3153,6 +3712,17 @@
             "$ref": "#/$defs/Herd"
           },
           "type": "array"
+        },
+        "land_use": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LandUse"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kinds of land, with their courses, grades and conversions (M14). Absent, no crop or herd can be declared, since each is kept on land of a kind."
         },
         "recipes": {
           "description": "The recipes (M13), each worked at a venue.",
@@ -3670,6 +4240,58 @@
       ],
       "type": "object"
     },
+    "RightHolders": {
+      "description": "Those who hold a common right.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The members of a body of a kind of actor (M35).",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor."
+            },
+            "kind": {
+              "const": "members",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The households of the rural unit or district where the land lies.",
+          "properties": {
+            "kind": {
+              "const": "households",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Everyone.",
+          "properties": {
+            "kind": {
+              "const": "everyone",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "ScenarioAction": {
       "description": "What a trigger does in Scenario mode.",
       "oneOf": [
@@ -3721,6 +4343,25 @@
       "required": [
         "mark",
         "allowance"
+      ],
+      "type": "object"
+    },
+    "SecondCrop": {
+      "additionalProperties": false,
+      "description": "A second crop: one sown on part of a course after the course's crop is harvested.",
+      "properties": {
+        "crop": {
+          "$ref": "#/$defs/Id",
+          "description": "The crop, grown on the kind, which can be a second crop."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the course's area that carries it, in thousandths, from 1 to 1000."
+        }
+      },
+      "required": [
+        "crop",
+        "share"
       ],
       "type": "object"
     },
@@ -4438,6 +5079,64 @@
       ],
       "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
     },
+    "Take": {
+      "description": "What a common right takes.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Grazing, by the stint: so many head for so many hectares of each holding, on land with courses: its grazing and fallow, and its crops' stubble after the harvest.",
+          "properties": {
+            "head": {
+              "$ref": "#/$defs/Count",
+              "description": "The head, at least 1."
+            },
+            "hectares": {
+              "$ref": "#/$defs/Count",
+              "description": "The hectares of a holding, at least 1."
+            },
+            "kind": {
+              "const": "grazing",
+              "type": "string"
+            },
+            "livestock": {
+              "$ref": "#/$defs/Id",
+              "description": "The livestock (M9) grazed, which a herd keeps."
+            }
+          },
+          "required": [
+            "kind",
+            "livestock",
+            "head",
+            "hectares"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A quantity of a good for a household in a year, taken at the land's capacity as a site of extraction.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id",
+              "description": "The good (M9)."
+            },
+            "kind": {
+              "const": "good",
+              "type": "string"
+            },
+            "quantity": {
+              "$ref": "#/$defs/Quantity",
+              "description": "The quantity, in thousandths of its SI unit or in items, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "good",
+            "quantity"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Task": {
       "additionalProperties": false,
       "description": "A task of a crop: the labour and capital that work a hectare within its dates.",
@@ -5149,6 +5848,25 @@
       ],
       "type": "object"
     },
+    "WaterShare": {
+      "additionalProperties": false,
+      "description": "A share of a water source.",
+      "properties": {
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of its capacity, in thousandths, from 1 to 1000."
+        },
+        "source": {
+          "$ref": "#/$defs/Id",
+          "description": "The water source (M56)."
+        }
+      },
+      "required": [
+        "source",
+        "share"
+      ],
+      "type": "object"
+    },
     "WealthBounds": {
       "additionalProperties": false,
       "description": "Bounds on a household's wealth, in base units of the money of account: at least one, and when both are given, the lower below the upper.",
@@ -5293,7 +6011,7 @@
     },
     "production.json": {
       "$ref": "#/$defs/ProductionSection",
-      "description": "Recipes, cuts, crops, herds and harvest variation."
+      "description": "Recipes, cuts, crops, herds, harvest variation, land use and common rights."
     },
     "ruleset.json": {
       "$ref": "#/$defs/Manifest",

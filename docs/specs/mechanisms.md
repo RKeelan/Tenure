@@ -305,10 +305,11 @@ A rule that turns inputs into outputs in one step of work. The inputs are goods 
 
 A rural unit, and each field parcel inside the plane, holds its land as areas of the kinds the ruleset declares. A plan assigns each kind's area, each year, to courses: a crop, a crop followed by a second crop, fallow or grazing. Land moves between kinds by conversion. A kind may carry a condition, a number that falls with cropping, recovers with rest and multiplies the yield.
 
-- Type: land kinds, courses and conversions declared by the ruleset. Areas by kind and holder are facts of the city document, and run state once a run changes them.
+- Type: land kinds, courses, grades and conversions declared by the ruleset. Areas by kind and holder are facts of the city document, and run state once a run changes them.
 - Parameters:
-    - kinds: whether cropped, grazed, cut for wood or closed to all use; a condition the kind depends on (a work in condition, a share of a water source), without which it reverts to a named kind;
+    - kinds: whether cropped, grazed, a site of extraction ([M13](#m13-recipe)) such as a wood cut for fuel and timber, or closed to all use; a condition the kind depends on (a work in condition, a share of a water source), without which it reverts to a named kind;
     - courses: the crop ([M13](#m13-recipe)) or fallow; its share of the area; whether the courses rotate; the share that carries a second crop;
+    - grades: the grades of land that each unit or parcel carries in the city document, by which a crop's yield is multiplied ([M13](#m13-recipe)) and an assessment rated ([M39](#m39-assessment));
     - conversions: from and to; labour days and materials for a hectare; years before the new kind bears; what it requires (a work, a switch, a holder with a stated share of the unit's arable) what it ends (a common right, [M16](#m16-common-right)), and the share of a water source it takes from the outlets below it ([M56](#m56-water-network));
     - the plan rule: fixed, or responsive. In a responsive plan a holder each year moves up to a stated share of area toward the higher net return at last year's prices, measured by the hectare where land is short and by the day of labour where labour is short;
     - the land's condition (only Babylon needs it, for salt in irrigated soil; the general case is land exhausted by continuous cropping): a number held for each land kind of a unit, with the fall for each crop taken without fallow, the recovery for each fallow year and each flood, a floor, and for each crop the condition below which it cannot be grown.

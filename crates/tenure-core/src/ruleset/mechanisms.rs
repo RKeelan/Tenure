@@ -73,7 +73,7 @@ pub struct Mechanisms {
     /// Goods, needs and restrictions.
     #[schemars(rename = "goods.json")]
     pub goods: GoodsSection,
-    /// Recipes, cuts, crops, herds and harvest variation.
+    /// Recipes, cuts, crops, herds, harvest variation, land use and common rights.
     #[schemars(rename = "production.json")]
     pub production: ProductionSection,
     /// Society: statuses, classes and dwelling shares.

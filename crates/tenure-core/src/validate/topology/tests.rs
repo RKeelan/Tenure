@@ -464,6 +464,9 @@ fn a_longer_cycle_names_its_features_in_order() {
 #[test]
 fn ruleset_keys_are_resolved_against_the_ruleset() {
     let mut layers = upper();
+    edit(&mut layers.region.rural_units, "vale", |_, row| {
+        row.land[1].kind = id("fen");
+    });
     edit(&mut layers.dwellings, "house-floor", |_, row| {
         row.share = id("loft")
     });
@@ -494,6 +497,7 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
     assert_eq!(
         summary(&found),
         [
+            (UNKNOWN_RULESET_KEY, vec!["vale"]),
             (UNKNOWN_RULESET_KEY, vec!["house-floor"]),
             (UNKNOWN_RULESET_KEY, vec!["smiths"]),
             (UNKNOWN_RULESET_KEY, vec!["ann"]),
@@ -501,6 +505,13 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
             (STATUS_NOT_IN_DIMENSION, vec!["ann"]),
         ]
     );
+    assert_eq!(
+        found[0].message,
+        "The rural unit `vale` gives `fen` in `land`, which the ruleset does not declare among \
+         its kinds of land in production.json. Use a declared key, or declare it."
+    );
+    assert_eq!(found[0].numbers, BTreeMap::from([("index", 1)]));
+    let found = &found[1..];
     assert_eq!(
         found[0].message,
         "The dwelling `house-floor` gives `loft` in `share`, which the ruleset does not declare \
@@ -523,8 +534,13 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
 #[test]
 fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
     assert!(!Validation::new(&with_files(&VALID), None).reads_ruleset());
-    // A household without a class, and a person without statuses, have no key to resolve.
+    // A rural unit without land, a household without a class, and a person without statuses,
+    // have no key to resolve.
     let files = [
+        (
+            "authored/rural-units.jsonl",
+            "{\"id\":\"vale\",\"status\":\"canon\",\"households\":10}\n",
+        ),
         (
             "authored/households.jsonl",
             "{\"id\":\"smiths\",\"status\":\"canon\"}\n",

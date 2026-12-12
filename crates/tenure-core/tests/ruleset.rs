@@ -9,7 +9,7 @@ use tenure_core::fixed::{Money, Price, Quantity};
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Unit};
 use tenure_core::ruleset::number::Number;
-use tenure_core::ruleset::production::Venue;
+use tenure_core::ruleset::production::{Course, Take, Venue};
 use tenure_core::ruleset::society::{Access, Birth, GradeBy};
 use tenure_core::ruleset::switch::TriggerCondition;
 use tenure_core::ruleset::{LoadError, Ruleset, schema_text};
@@ -241,6 +241,48 @@ fn the_fixture_has_crops_herds_and_harvest_variation() {
         panic!("a short harvest is a trigger on the harvest");
     };
     assert_eq!(crop.as_str(), "wheat");
+}
+
+#[test]
+fn the_fixture_has_land_use_and_common_rights() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let production = &ruleset.mechanisms.production;
+    let land_use = production.land_use.as_ref().unwrap();
+    let arable = land_use.kinds.get("arable").unwrap();
+    assert!(arable.rotate);
+    let Course::Fallow { share } = &arable.courses[2] else {
+        panic!("the third course of the three-field rotation is fallow");
+    };
+    assert_eq!(share.get(), 333);
+    // Every crop's and herd's kind of land is declared here, with a course that grows or grazes
+    // it, and so are the grades of land the crops name.
+    for crop in &production.crops {
+        let kind = land_use.kinds.get(crop.land_kind.as_str()).unwrap();
+        assert!(kind.grows(&crop.id));
+        for grade in &crop.grades {
+            assert!(land_use.grades.get(grade.grade.as_str()).is_some());
+        }
+    }
+    let sheep = production.herds.get("sheepfold").unwrap();
+    assert!(
+        land_use
+            .kinds
+            .get(sheep.land_kind.as_str())
+            .unwrap()
+            .is_grazed()
+    );
+    // The meadow is mown as a site, from which the commune takes hay by right.
+    let meadow = land_use.kinds.get("meadow").unwrap();
+    assert_eq!(meadow.site.as_ref().unwrap().site_kind.as_str(), "meadow");
+    let hay = production.common_rights.get("lammas-hay").unwrap();
+    let Take::Good { good, quantity } = &hay.takes else {
+        panic!("lammas hay is a quantity of hay");
+    };
+    assert_eq!((good.as_str(), quantity.get()), ("hay", Quantity(200_000)));
+    let vines = land_use.conversions.get("plant-vines").unwrap();
+    assert_eq!(vines.years.as_ref().unwrap().get(), 4);
+    let enclose = land_use.conversions.get("enclose").unwrap();
+    assert_eq!(enclose.ends[0].as_str(), "fallow-grazing");
 }
 
 #[test]
