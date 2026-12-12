@@ -78,7 +78,7 @@ A dwelling is a home within a structure, where a structure holds more than one: 
 ### dwellings
 
 - `structure`: a structure, the one the dwelling is in.
-- `share`: a ruleset key, the share of the structure it is, such as a whole house, a floor, a room or a bed. A class seeks dwellings by building type and share ([M27](mechanisms.md#m27-class)), and rent is set by them ([M42](mechanisms.md#m42-levy)).
+- `share`: a ruleset key, the share of the structure it is, such as a whole house, a floor, a room or a bed, declared among the dwelling shares of the ruleset's `society.json` ([ruleset](ruleset.md#dwelling-shares)). A class seeks dwellings by building type and share ([M27](mechanisms.md#m27-class)), and rent is set by them ([M42](mechanisms.md#m42-levy)).
 - `floor_area`: its floor area, in square metres, which holdings of part of a building and crowding read ([M38](mechanisms.md#m38-tenure), [M57](mechanisms.md#m57-ground-field)).
 
 ## Actors and authored households
@@ -91,7 +91,7 @@ What every actor or household of a kind shares is the ruleset's: an actor's powe
 
 A corporate actor is a body that owns property, receives levies, fills offices, keeps institutional households and pays for works: a ruler, a lord, a commune, a guild, a religious house.
 
-- `kind`: a ruleset key, the kind of actor.
+- `kind`: a ruleset key, the kind of actor, which the ruleset's section of corporate actors declares ([M35](mechanisms.md#m35-corporate-actor)).
 - `overlord`: optional, an actor, the one it answers to, which confirms its head, receives its remittances and may step in when it is in deficit.
 - `outside`: default false, whether it is seated outside the map. An actor seated outside has no funds on the map: its receipts go to the outside world's account, and what it pays for on the map is paid from that account.
 - `jurisdiction`: default empty, the places where its levies, rules and offices apply, each a district, a city block, a rural unit, a gateway or a route leg, and each given at most once. A place may lie in the jurisdictions of several actors.
@@ -100,10 +100,10 @@ A corporate actor is a body that owns property, receives levies, fills offices, 
 
 An authored household is an ordinary household or an institutional one. An institutional household is one whose members are not kin, such as a garrison, a religious house, a hospital or a gathering of visitors, and it has a kind and no class ([M34](mechanisms.md#m34-institutional-household)). An ordinary household has a class ([M27](mechanisms.md#m27-class)). The destitute are a class like any other.
 
-- `kind`: optional, a ruleset key, the kind of institutional household. A household with a kind is institutional, and one without is ordinary.
+- `kind`: optional, a ruleset key, the kind of institutional household, which the ruleset's section of work declares ([M34](mechanisms.md#m34-institutional-household)). A household with a kind is institutional, and one without is ordinary.
 - `keeper`: optional, an actor, the one that keeps an institutional household. A gathering of visitors who pay their own way has none.
 - `family_of`: optional, an actor, the ruler or lord whose family household an ordinary household is, which the actor's fund supports.
-- `class`: optional, a ruleset key, the class of an ordinary household. Absent, the ruleset's rule of class sets it when a run is populated.
+- `class`: optional, a ruleset key, the class of an ordinary household, declared in the ruleset's `society.json` ([ruleset](ruleset.md#classes)). Absent, the ruleset's rule of class sets it when a run is populated.
 - `size`: optional, the number of its members, at least 1, the persons the document gives included. Absent, it is set when a run is populated, from the kind's places for an institutional household and from the class's size of household for an ordinary one.
 
 Only an institutional household has a keeper, and only an ordinary household has a class or is an actor's family household.
@@ -117,9 +117,9 @@ A person is a member of an authored household, stated by a builder, such as the 
 - `sex`: `female` or `male`.
 - `born`: optional, the year of the person's birth, numbered as the ruleset's calendar numbers years: astronomically in the modern calendar, so that the year before 1 is 0.
 - `statuses`: default empty, the person's status in each dimension of status given ([M25](mechanisms.md#m25-status)), each an object of:
-    - `dimension`: a ruleset key, the dimension of status;
-    - `status`: a ruleset key, the status within it.
-- `occupation`: optional, a ruleset key, the person's occupation ([M30](mechanisms.md#m30-occupation-and-posts)).
+    - `dimension`: a ruleset key, the dimension of status, declared in the ruleset's `society.json` ([ruleset](ruleset.md#dimensions));
+    - `status`: a ruleset key, the status within it, declared in the same section ([ruleset](ruleset.md#statuses)). A status's identifier is unique across the ruleset's dimensions, so the dimension given must be the status's own. Checking that belongs to the topology tier of static validation ([validation](validation.md)), where the document's ruleset keys are resolved against the ruleset.
+- `occupation`: optional, a ruleset key, the person's occupation, which the ruleset's section of work declares ([M30](mechanisms.md#m30-occupation-and-posts)).
 
 A dimension is given at most once. What is not given, of a person's birth, status and occupation, is drawn when a run is populated.
 

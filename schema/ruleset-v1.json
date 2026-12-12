@@ -1,5 +1,42 @@
 {
   "$defs": {
+    "Access": {
+      "description": "Which of a kind of thing are open to a status: only those named, or all but those named.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Only these, at least one, each given once.",
+          "properties": {
+            "open": {
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "open"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "All but these, at least one, each given once.",
+          "properties": {
+            "closed": {
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "closed"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Act": {
       "description": "An act concerning a good that a restriction may reserve.",
       "oneOf": [
@@ -153,6 +190,35 @@
         }
       ]
     },
+    "AreaBounds": {
+      "additionalProperties": false,
+      "description": "Bounds on the area of a holding, in square metres: at least one, and when both are given, the lower below the upper.",
+      "properties": {
+        "at_least": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The least area that meets the test."
+        },
+        "below": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The area that meets the test is below this."
+        }
+      },
+      "type": "object"
+    },
     "BaseYear": {
       "description": "The base solar year, in which every day has a place.",
       "oneOf": [
@@ -285,6 +351,97 @@
             "summer_solstice",
             "autumn_equinox",
             "winter_solstice"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Birth": {
+      "description": "How a child's status in a dimension is set at birth.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The mother's status.",
+          "properties": {
+            "kind": {
+              "const": "mother",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The father's status.",
+          "properties": {
+            "kind": {
+              "const": "father",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The status of the household the child is born into, which is its head's.",
+          "properties": {
+            "kind": {
+              "const": "household",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Drawn among statuses with their own shares, whatever the parents' status.",
+          "properties": {
+            "age": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The age in years at which a child is found to hold its status, by selection or testing, at least 1. Until then it holds the dimension's default. Absent, the status is drawn at birth."
+            },
+            "kind": {
+              "const": "drawn",
+              "type": "string"
+            },
+            "sex": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Sex"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The only sex drawn; children of the other hold the dimension's default. Absent, children of both sexes are drawn."
+            },
+            "shares": {
+              "description": "The statuses and the share of children that hold each, in thousandths, summing to 1000.",
+              "items": {
+                "$ref": "#/$defs/StatusShare"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "shares"
           ],
           "type": "object"
         }
@@ -446,6 +603,106 @@
         "buyers",
         "discount"
       ],
+      "type": "object"
+    },
+    "Class": {
+      "additionalProperties": false,
+      "description": "A household's social standing, which governs its dwelling, consumption and make-up.",
+      "properties": {
+        "by_birth": {
+          "description": "Whether a household takes the class by birth, from its parents, rather than by the tests; false if absent.",
+          "type": "boolean"
+        },
+        "dependants": {
+          "description": "The dependants its households keep.",
+          "items": {
+            "$ref": "#/$defs/Dependant"
+          },
+          "type": "array"
+        },
+        "dwellings": {
+          "description": "The dwellings it seeks, in order, each a building type and a share of one.",
+          "items": {
+            "$ref": "#/$defs/Dwelling"
+          },
+          "type": "array"
+        },
+        "grades": {
+          "description": "The grades within the class, highest first. A household takes the first whose condition it meets.",
+          "items": {
+            "$ref": "#/$defs/Grade"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The class's identifier."
+        },
+        "statuses": {
+          "description": "The statuses it sits within, each given once. In each dimension of these statuses, a household's head holds one of them. Absent, the class is open to every status.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "tests": {
+          "description": "The tests that define the class, of which a household meets one. Given if and only if the class is not taken by birth.",
+          "items": {
+            "$ref": "#/$defs/ClassTest"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "ClassTest": {
+      "additionalProperties": false,
+      "description": "A test of a class: a household meets it if it meets every condition given.",
+      "properties": {
+        "idle": {
+          "description": "Whether the head has no occupation and the household holds nothing; false if absent.",
+          "type": "boolean"
+        },
+        "occupations": {
+          "description": "Occupations (M30), of which the head follows one, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "statuses": {
+          "description": "Statuses, of which the head holds one, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "tenure": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TenureTest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A holding under a tenure, of a size."
+        },
+        "wealth": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WealthBounds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The household's wealth, in base units of the money of account."
+        }
+      },
       "type": "object"
     },
     "Count": {
@@ -916,6 +1173,77 @@
         }
       ]
     },
+    "Dependant": {
+      "additionalProperties": false,
+      "description": "A kind of dependant a class's households keep, by a term of hire or a bond.",
+      "properties": {
+        "bond": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kind of bond (M26) they are kept by. Given if and only if there is no term of hire."
+        },
+        "cap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The most a household may keep, at least the number. Absent, there is no limit."
+        },
+        "hire": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The term of hire (M31) they are kept by. Given if and only if there is no bond."
+        },
+        "number": {
+          "$ref": "#/$defs/Count",
+          "description": "The number a household keeps, at least 1."
+        }
+      },
+      "required": [
+        "number"
+      ],
+      "type": "object"
+    },
+    "Dimension": {
+      "additionalProperties": false,
+      "description": "A dimension of status, in which every person holds one status.",
+      "properties": {
+        "birth": {
+          "$ref": "#/$defs/Birth",
+          "description": "How a child's status in the dimension is set at birth."
+        },
+        "default": {
+          "$ref": "#/$defs/Id",
+          "description": "The status of the dimension a person holds when nothing else gives one: a child whose parent's status ends with its holder, and a child not drawn for a status."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The dimension's identifier."
+        }
+      },
+      "required": [
+        "id",
+        "birth",
+        "default"
+      ],
+      "type": "object"
+    },
     "Direction": {
       "description": "Which day of a cycle an anchored day moves to.",
       "oneOf": [
@@ -935,6 +1263,39 @@
           "type": "string"
         }
       ]
+    },
+    "Dwelling": {
+      "additionalProperties": false,
+      "description": "A dwelling a class seeks.",
+      "properties": {
+        "building_type": {
+          "$ref": "#/$defs/Id",
+          "description": "The building type."
+        },
+        "share": {
+          "$ref": "#/$defs/Id",
+          "description": "The share of it, a declared dwelling share."
+        }
+      },
+      "required": [
+        "building_type",
+        "share"
+      ],
+      "type": "object"
+    },
+    "DwellingShare": {
+      "additionalProperties": false,
+      "description": "A share of a structure that a dwelling may be, such as a whole house, a floor, a room or a bed.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The share's identifier."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
     },
     "ExtraDays": {
       "additionalProperties": false,
@@ -1274,6 +1635,98 @@
       ],
       "type": "object"
     },
+    "Grade": {
+      "additionalProperties": false,
+      "description": "A grade within a class.",
+      "properties": {
+        "by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GradeBy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What places a household in the grade. Absent, every household of the class not in an earlier grade is in it, so only the last grade may lack one."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The grade's identifier."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "GradeBy": {
+      "description": "What places a household in a grade.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A status its head holds, such as a rank.",
+          "properties": {
+            "kind": {
+              "const": "status",
+              "type": "string"
+            },
+            "status": {
+              "$ref": "#/$defs/Id",
+              "description": "The status."
+            }
+          },
+          "required": [
+            "kind",
+            "status"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An office (M36) a member holds.",
+          "properties": {
+            "kind": {
+              "const": "office",
+              "type": "string"
+            },
+            "office": {
+              "$ref": "#/$defs/Id",
+              "description": "The office."
+            }
+          },
+          "required": [
+            "kind",
+            "office"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A grade of its head's occupation (M30).",
+          "properties": {
+            "grade": {
+              "$ref": "#/$defs/Id",
+              "description": "The occupation's grade."
+            },
+            "kind": {
+              "const": "occupation",
+              "type": "string"
+            },
+            "occupation": {
+              "$ref": "#/$defs/Id",
+              "description": "The occupation."
+            }
+          },
+          "required": [
+            "kind",
+            "occupation",
+            "grade"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "HazardShare": {
       "description": "What a hazard's share is of.",
       "oneOf": [
@@ -1356,6 +1809,31 @@
       "required": [
         "multiple",
         "share"
+      ],
+      "type": "object"
+    },
+    "Key": {
+      "additionalProperties": false,
+      "description": "A key a status gives, which levies and other mechanisms read.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The key's identifier."
+        },
+        "rate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The rate at which the status bears it, in thousandths, from 1 to 1000; 1000 if absent."
+        }
+      },
+      "required": [
+        "id"
       ],
       "type": "object"
     },
@@ -2734,6 +3212,166 @@
         }
       ]
     },
+    "Sex": {
+      "description": "A sex.",
+      "oneOf": [
+        {
+          "const": "female",
+          "description": "Female.",
+          "type": "string"
+        },
+        {
+          "const": "male",
+          "description": "Male.",
+          "type": "string"
+        }
+      ]
+    },
+    "SocietySection": {
+      "additionalProperties": false,
+      "description": "The section's dimensions of status and statuses (M25), classes (M27), and the shares of a structure that a dwelling may be.",
+      "properties": {
+        "classes": {
+          "description": "The classes (M27), in order of precedence, highest first.",
+          "items": {
+            "$ref": "#/$defs/Class"
+          },
+          "type": "array"
+        },
+        "dimensions": {
+          "description": "The dimensions of status, at most six, such as freedom, estate and religion.",
+          "items": {
+            "$ref": "#/$defs/Dimension"
+          },
+          "type": "array"
+        },
+        "dwelling_shares": {
+          "description": "The shares of a structure that a dwelling may be, from the largest, such as a whole house, down to the smallest, such as a bed.",
+          "items": {
+            "$ref": "#/$defs/DwellingShare"
+          },
+          "type": "array"
+        },
+        "statuses": {
+          "description": "The statuses (M25), each within one dimension. A status's identifier is unique across every dimension.",
+          "items": {
+            "$ref": "#/$defs/Status"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "dimensions",
+        "statuses",
+        "classes"
+      ],
+      "type": "object"
+    },
+    "Status": {
+      "additionalProperties": false,
+      "description": "A person's legal standing in one dimension, with the flags and keys other mechanisms read.",
+      "properties": {
+        "body": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kind of actor (M35) of the body through which its levies and orders pass."
+        },
+        "bondable": {
+          "description": "Whether its holder may be held under a bond (M26); false if absent.",
+          "type": "boolean"
+        },
+        "dimension": {
+          "$ref": "#/$defs/Id",
+          "description": "The dimension it is a status of."
+        },
+        "holds_property": {
+          "description": "Whether its holder may hold property; true if absent.",
+          "type": "boolean"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The status's identifier, unique across every dimension."
+        },
+        "keys": {
+          "description": "The keys it gives to levies, labour obligations, restrictions, distributions and exemptions, each whole or at a reduced rate.",
+          "items": {
+            "$ref": "#/$defs/Key"
+          },
+          "type": "array"
+        },
+        "may_leave": {
+          "description": "Whether its holder may leave their rural unit, lord or master; true if absent.",
+          "type": "boolean"
+        },
+        "occupations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Access"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The occupations (M30) open or closed to it. Absent, all are open."
+        },
+        "offices": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Access"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The offices (M36) open or closed to it. Absent, all are open."
+        },
+        "own_wages": {
+          "description": "Whether its holder receives their own wages; true if absent.",
+          "type": "boolean"
+        },
+        "passes_to_children": {
+          "description": "Whether it passes to children, or ends with its holder; true if absent.",
+          "type": "boolean"
+        },
+        "quarters": {
+          "description": "The kinds of quarter its holders may live in, each given once. Absent, they may live anywhere.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "dimension"
+      ],
+      "type": "object"
+    },
+    "StatusShare": {
+      "additionalProperties": false,
+      "description": "The share of children drawn for a status.",
+      "properties": {
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share, in thousandths, at least 1."
+        },
+        "status": {
+          "$ref": "#/$defs/Id",
+          "description": "The status, of the dimension."
+        }
+      },
+      "required": [
+        "status",
+        "share"
+      ],
+      "type": "object"
+    },
     "Stoppage": {
       "additionalProperties": false,
       "description": "A stoppage: on the days of a mark, a share of the labour of those it binds is withdrawn, or the day is cut short, or both.",
@@ -3198,6 +3836,31 @@
         }
       ],
       "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
+    },
+    "TenureTest": {
+      "additionalProperties": false,
+      "description": "A holding a class's test requires.",
+      "properties": {
+        "area": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AreaBounds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its area in square metres. Absent, a holding of any size meets the test."
+        },
+        "tenure": {
+          "$ref": "#/$defs/Id",
+          "description": "The tenure (M38) it is held under."
+        }
+      },
+      "required": [
+        "tenure"
+      ],
+      "type": "object"
     },
     "Text": {
       "description": "A string that is not empty.",
@@ -3810,6 +4473,35 @@
         }
       ]
     },
+    "WealthBounds": {
+      "additionalProperties": false,
+      "description": "Bounds on a household's wealth, in base units of the money of account: at least one, and when both are given, the lower below the upper.",
+      "properties": {
+        "at_least": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The least wealth that meets the test."
+        },
+        "below": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The wealth that meets the test is below this."
+        }
+      },
+      "type": "object"
+    },
     "WorkingTime": {
       "additionalProperties": false,
       "description": "Working time: one daylight rule per ruleset, with its allowances and stoppages.",
@@ -3881,6 +4573,10 @@
       "$ref": "#/$defs/Manifest",
       "description": "The manifest, which names the ruleset and gives the format it is written for."
     },
+    "society.json": {
+      "$ref": "#/$defs/SocietySection",
+      "description": "Society: statuses, classes and dwelling shares."
+    },
     "time.json": {
       "$ref": "#/$defs/Time",
       "description": "Time and changing rules."
@@ -3891,7 +4587,8 @@
     "time.json",
     "money.json",
     "goods.json",
-    "production.json"
+    "production.json",
+    "society.json"
   ],
   "title": "Tenure ruleset, format 1",
   "type": "object"

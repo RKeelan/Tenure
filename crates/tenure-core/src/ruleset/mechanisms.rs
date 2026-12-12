@@ -30,6 +30,7 @@ use super::calendar::Calendar;
 use super::goods::GoodsSection;
 use super::money::MoneySection;
 use super::production::{ProductionSection, Venue};
+use super::society::SocietySection;
 use super::switch::{self, Switches, TriggerCondition};
 use super::working_time::WorkingTime;
 use super::{FieldError, Files, LoadError};
@@ -37,7 +38,13 @@ use crate::document::Id;
 
 /// The files of the ruleset directory that hold the sections of the mechanisms, in the order
 /// they are read.
-pub const FILES: &[&str] = &[TIME_FILE, MONEY_FILE, GOODS_FILE, PRODUCTION_FILE];
+pub const FILES: &[&str] = &[
+    TIME_FILE,
+    MONEY_FILE,
+    GOODS_FILE,
+    PRODUCTION_FILE,
+    SOCIETY_FILE,
+];
 
 /// The file of the time section.
 pub const TIME_FILE: &str = "time.json";
@@ -50,6 +57,9 @@ pub const GOODS_FILE: &str = "goods.json";
 
 /// The file of the section of production.
 pub const PRODUCTION_FILE: &str = "production.json";
+
+/// The file of the section of society.
+pub const SOCIETY_FILE: &str = "society.json";
 
 /// Every section of the mechanisms, in its files.
 #[derive(Clone, Debug, PartialEq, Eq, JsonSchema)]
@@ -66,6 +76,9 @@ pub struct Mechanisms {
     /// Recipes and cuts.
     #[schemars(rename = "production.json")]
     pub production: ProductionSection,
+    /// Society: statuses, classes and dwelling shares.
+    #[schemars(rename = "society.json")]
+    pub society: SocietySection,
 }
 
 impl Mechanisms {
@@ -76,6 +89,7 @@ impl Mechanisms {
             money: files.required(MONEY_FILE)?,
             goods: files.required(GOODS_FILE)?,
             production: files.required(PRODUCTION_FILE)?,
+            society: files.required(SOCIETY_FILE)?,
         })
     }
 
@@ -94,12 +108,16 @@ impl Mechanisms {
         self.production
             .validate(&self.goods, &self.time.calendar, &self.time.switches)
             .map_err(|error| error.in_file(PRODUCTION_FILE))?;
+        self.society
+            .validate()
+            .map_err(|error| error.in_file(SOCIETY_FILE))?;
         self.resolve()
     }
 
     /// Resolves the references from each section to a later one, in the order of [`FILES`]: the
     /// goods that triggers' conditions name; the money good, the goods of rate tables and the
-    /// recipes of mints; and the mints that the recipes without outputs serve.
+    /// recipes of mints; the mints that the recipes without outputs serve; and the classes and
+    /// statuses that goods name.
     ///
     /// # Errors
     ///
@@ -204,6 +222,9 @@ impl Mechanisms {
                 .in_file(PRODUCTION_FILE));
             }
         }
+        self.society
+            .resolve_goods(&self.goods, &self.time.switches)
+            .map_err(|error| error.in_file(GOODS_FILE))?;
         Ok(())
     }
 }
