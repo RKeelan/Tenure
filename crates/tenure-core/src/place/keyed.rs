@@ -267,6 +267,25 @@ impl<T, I: Ord + Clone, C: Columns + Clone> KeyedBlockTable<T, I, C> {
         })
     }
 
+    /// Rewrites references held inside the values of a column of this table through `remap`, as
+    /// [`BlockTable::rewrite_nested`] does.
+    ///
+    /// # Errors
+    ///
+    /// As [`BlockTable::rewrite`].
+    pub fn rewrite_nested<U, V>(
+        &mut self,
+        remap: &Remap<U>,
+        column: impl Fn(&mut C) -> &mut Vec<V>,
+        references: impl Fn(&mut V, &mut dyn FnMut(&mut Handle<U>)),
+    ) -> Result<(), StaleReference> {
+        self.table.rewrite_nested(
+            remap,
+            |block: &mut IdColumns<I, C>| column(&mut block.columns),
+            references,
+        )
+    }
+
     /// Rewrites optional references in a column of this table through `remap`, as
     /// [`BlockTable::rewrite_optional`] does.
     ///

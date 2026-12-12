@@ -1,0 +1,3 @@
+{"id":"north-gate","status":"canon","kind":"gate","on":{"along":"town-wall","side":"centre","offset":1000}}
+{"id":"round-tower","status":"canon","kind":"tower","ring":[[1480,1780],[1520,1780],[1520,1820],[1480,1820]]}
+{"id":"town-wall","status":"canon","kind":"wall","line":[[0,1800],[2000,1800]],"width":25}

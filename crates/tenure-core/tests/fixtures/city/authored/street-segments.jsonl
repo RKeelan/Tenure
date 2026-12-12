@@ -1,0 +1,3 @@
+{"id":"back-lane","status":"canon","from":"back-lane-w","to":"market-cross","kind":"road","rank":"lane","width":40,"via":[[700,1150]]}
+{"id":"high-street-1","status":"canon","from":"high-street-s","to":"market-cross","kind":"road","rank":"main","width":80}
+{"id":"high-street-2","status":"canon","from":"market-cross","to":"high-street-n","kind":"road","rank":"main","width":80}

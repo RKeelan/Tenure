@@ -420,6 +420,54 @@ impl<T, C: Columns + Clone> BlockTable<T, C> {
         self.rewrite_with(remap, column, |old| old, Some)
     }
 
+    /// As [`rewrite`](Self::rewrite), for references held inside the values of a column, such as
+    /// a list of handles in each row or a handle inside an enum. `references` calls the function
+    /// it is given once for each reference inside a value, and does nothing else.
+    ///
+    /// # Errors
+    ///
+    /// As [`rewrite`](Self::rewrite).
+    pub fn rewrite_nested<U, V>(
+        &mut self,
+        remap: &Remap<U>,
+        column: impl Fn(&mut C) -> &mut Vec<V>,
+        references: impl Fn(&mut V, &mut dyn FnMut(&mut Handle<U>)),
+    ) -> Result<(), StaleReference> {
+        for (index, block) in self.blocks.iter_mut().enumerate() {
+            let live = block.live;
+            if live == 0 {
+                continue;
+            }
+            let values = column(&mut Arc::make_mut(block).columns);
+            for local in bits(live) {
+                let mut stale = false;
+                references(&mut values[local], &mut |reference| {
+                    stale |= remap.get(*reference).is_none();
+                });
+                if stale {
+                    return Err(StaleReference {
+                        slot: index * BLOCK_ROWS + local,
+                    });
+                }
+            }
+        }
+        for block in &mut self.blocks {
+            let live = block.live;
+            if live == 0 {
+                continue;
+            }
+            let values = column(&mut Arc::make_mut(block).columns);
+            for local in bits(live) {
+                references(&mut values[local], &mut |reference| {
+                    if let Some(rewritten) = remap.get(*reference) {
+                        *reference = rewritten;
+                    }
+                });
+            }
+        }
+        Ok(())
+    }
+
     fn rewrite_with<U, R: Copy>(
         &mut self,
         remap: &Remap<U>,
