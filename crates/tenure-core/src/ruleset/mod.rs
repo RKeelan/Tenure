@@ -14,6 +14,8 @@
 //! - [`goods`] holds the section of goods (M9 to M12): goods and flow goods, needs and
 //!   restrictions.
 //! - [`production`] holds the section of production (M13): recipes and cuts.
+//! - [`markets`] holds the section of markets, stocks and carriage (M17 and M18): groups of
+//!   goods, forms of market and price rules.
 //! - [`society`] holds the section of society (M25 to M27): statuses, bonds, classes and
 //!   dwelling shares.
 //! - [`mechanisms`] holds the sections of the mechanisms, one file each, and the frame for the
@@ -25,6 +27,7 @@
 pub mod calendar;
 pub mod goods;
 pub mod manifest;
+pub mod markets;
 pub mod mechanisms;
 pub mod money;
 pub mod number;

@@ -111,6 +111,25 @@
       },
       "type": "object"
     },
+    "Allowance": {
+      "additionalProperties": false,
+      "description": "The allowance a maker is paid for each unit of an input of a derived price.",
+      "properties": {
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The input."
+        },
+        "price": {
+          "$ref": "#/$defs/UnitPrice",
+          "description": "The allowance for each unit of it."
+        }
+      },
+      "required": [
+        "good",
+        "price"
+      ],
+      "type": "object"
+    },
     "Amount": {
       "additionalProperties": false,
       "description": "An amount of a good.",
@@ -590,6 +609,67 @@
         "entry"
       ],
       "type": "object"
+    },
+    "Bound": {
+      "additionalProperties": false,
+      "description": "A ceiling or floor on a good's price, set by an actor in its jurisdiction.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor (M35) that sets it."
+        },
+        "bound": {
+          "$ref": "#/$defs/BoundKind",
+          "description": "Whether it is a ceiling or a floor."
+        },
+        "compensation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnitPrice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a ceiling, what the actor pays the seller for each unit sold under it. Absent, nothing."
+        },
+        "limit": {
+          "$ref": "#/$defs/Limit",
+          "description": "The price it holds the market price to."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which it is in force; absent, it always is."
+        }
+      },
+      "required": [
+        "bound",
+        "limit",
+        "actor_kind"
+      ],
+      "type": "object"
+    },
+    "BoundKind": {
+      "description": "Whether a bound is a ceiling or a floor.",
+      "oneOf": [
+        {
+          "const": "ceiling",
+          "description": "The price may not rise above it.",
+          "type": "string"
+        },
+        {
+          "const": "floor",
+          "description": "The price may not fall below it.",
+          "type": "string"
+        }
+      ]
     },
     "Calendar": {
       "additionalProperties": false,
@@ -2622,6 +2702,69 @@
       ],
       "type": "object"
     },
+    "Form": {
+      "additionalProperties": false,
+      "description": "A form of market (M17): a market place held on stated days, or standing retail frontage open every day.",
+      "properties": {
+        "after_dark": {
+          "description": "Whether it trades after dark as well as by daylight; false if absent.",
+          "type": "boolean"
+        },
+        "compulsory": {
+          "description": "Whether the rural units of the district a market of the form serves must bring their surplus of the goods it sells to it; false if absent.",
+          "type": "boolean"
+        },
+        "days": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mark (M1) on whose days a market of the form is held, often a slot that each settlement fills with its own market day. Absent, it is open every day."
+        },
+        "groups": {
+          "description": "The groups of goods sold there, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The form's identifier."
+        },
+        "sale_only": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SaleOnly"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The goods that may be sold, in the jurisdiction of an actor of a kind, only at markets of the form."
+        },
+        "settlement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_Settlement"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What else a buyer may pay in besides money, as the settlement of an obligation in money. Absent, buyers pay in money."
+        }
+      },
+      "required": [
+        "id",
+        "groups"
+      ],
+      "type": "object"
+    },
     "Good": {
       "additionalProperties": false,
       "description": "A kind of thing held in stocks, or for a flow good a daily capacity that is never stocked.",
@@ -2860,6 +3003,28 @@
       "required": [
         "grade",
         "factor"
+      ],
+      "type": "object"
+    },
+    "Group": {
+      "additionalProperties": false,
+      "description": "A group of goods.",
+      "properties": {
+        "goods": {
+          "description": "Its goods, at least one, none a flow good and none in another group.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The group's identifier."
+        }
+      },
+      "required": [
+        "id",
+        "goods"
       ],
       "type": "object"
     },
@@ -3473,6 +3638,49 @@
       ],
       "type": "object"
     },
+    "Limit": {
+      "description": "The price at which a bound holds.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A multiple of the reference price.",
+          "properties": {
+            "factor": {
+              "$ref": "#/$defs/Count",
+              "description": "The multiple in thousandths, from 1 to 1,000,000."
+            },
+            "kind": {
+              "const": "multiple",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "factor"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A price.",
+          "properties": {
+            "kind": {
+              "const": "sum",
+              "type": "string"
+            },
+            "price": {
+              "$ref": "#/$defs/UnitPrice",
+              "description": "The price."
+            }
+          },
+          "required": [
+            "kind",
+            "price"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Livestock": {
       "additionalProperties": false,
       "description": "What a head of livestock eats.",
@@ -3641,6 +3849,71 @@
       "required": [
         "id",
         "date"
+      ],
+      "type": "object"
+    },
+    "MarketRule": {
+      "additionalProperties": false,
+      "description": "The parameters of the market rule, the design's damped daily step of the price toward the level at which the city's supply meets a target.",
+      "properties": {
+        "carry_over": {
+          "$ref": "#/$defs/Count",
+          "description": "For a good that a crop yields, the days of usual demand held over beyond the next harvest, which with the days to that harvest make the target."
+        },
+        "damping": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the gap between supply and the target, as a share of the target, by which the price moves in a day, in thousandths, from 1 to 1000."
+        },
+        "days": {
+          "$ref": "#/$defs/Count",
+          "description": "For any other good, the days of usual demand that make the target, at least 1."
+        },
+        "step": {
+          "$ref": "#/$defs/Count",
+          "description": "The largest move of the price in a day, in thousandths of the price, from 1 to 999."
+        }
+      },
+      "required": [
+        "damping",
+        "step",
+        "carry_over",
+        "days"
+      ],
+      "type": "object"
+    },
+    "MarketsSection": {
+      "additionalProperties": false,
+      "description": "The section's groups of goods, forms of market (M17) and price rules (M18).",
+      "properties": {
+        "forms": {
+          "description": "The forms of market (M17).",
+          "items": {
+            "$ref": "#/$defs/Form"
+          },
+          "type": "array"
+        },
+        "groups": {
+          "description": "The groups of goods: a household is assigned one market for each, and a store loses each at its own rate. Every good but a flow good is in exactly one.",
+          "items": {
+            "$ref": "#/$defs/Group"
+          },
+          "type": "array"
+        },
+        "market_rule": {
+          "$ref": "#/$defs/MarketRule",
+          "description": "The parameters of the market rule (M18) that every good priced by it shares, unless its own rule gives others."
+        },
+        "prices": {
+          "description": "The price rule (M18) of every good but a flow good and the money good, each given once.",
+          "items": {
+            "$ref": "#/$defs/PriceRule"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "groups",
+        "market_rule"
       ],
       "type": "object"
     },
@@ -4465,6 +4738,43 @@
       ],
       "type": "object"
     },
+    "PriceRule": {
+      "additionalProperties": false,
+      "description": "The price rule of a good (M18).",
+      "properties": {
+        "bounds": {
+          "description": "The ceilings and floors that actors may set on the price, for a good priced by the market or derived rule.",
+          "items": {
+            "$ref": "#/$defs/Bound"
+          },
+          "type": "array"
+        },
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good, which is neither a flow good nor the money good."
+        },
+        "reference": {
+          "$ref": "#/$defs/UnitPrice",
+          "description": "The reference price: the starting price, and the base of thresholds and of a bound given as a multiple."
+        },
+        "rule": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rule"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the price is set. Absent, by the market rule with the section's parameters."
+        }
+      },
+      "required": [
+        "good",
+        "reference"
+      ],
+      "type": "object"
+    },
     "PriceSum": {
       "additionalProperties": false,
       "description": "A sum of a bond's price, for the persons who meet its conditions.",
@@ -5162,6 +5472,130 @@
           "type": "object"
         }
       ]
+    },
+    "Rule": {
+      "description": "How a good's price is set.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The market rule, with any of the section's parameters replaced.",
+          "properties": {
+            "carry_over": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The carry-over in days, for a good that a crop yields. Absent, the section's."
+            },
+            "damping": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The damping, in thousandths, from 1 to 1000. Absent, the section's."
+            },
+            "days": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The days of usual demand, at least 1, for any other good. Absent, the section's."
+            },
+            "kind": {
+              "const": "market",
+              "type": "string"
+            },
+            "step": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The largest step in a day, in thousandths, from 1 to 999. Absent, the section's."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The cost of the inputs of a recipe at the day's prices, with an allowance, over the recipe's output of the good.",
+          "properties": {
+            "allowances": {
+              "description": "The allowance for each unit of some inputs, each an input of the recipe given once.",
+              "items": {
+                "$ref": "#/$defs/Allowance"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "derived",
+              "type": "string"
+            },
+            "recipe": {
+              "$ref": "#/$defs/Id",
+              "description": "The recipe (M13), which makes the good from at least one input."
+            }
+          },
+          "required": [
+            "kind",
+            "recipe"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The price that the actor with a monopoly of the good (M44) posts.",
+          "properties": {
+            "kind": {
+              "const": "posted",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "SaleOnly": {
+      "additionalProperties": false,
+      "description": "The sale-only rule of a form of market.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor (M35) in whose jurisdiction the rule holds."
+        },
+        "goods": {
+          "description": "The goods it holds for, each given once and each sold at the form. Absent, every good the form sells.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "actor_kind"
+      ],
+      "type": "object"
     },
     "ScenarioAction": {
       "description": "What a trigger does in Scenario mode.",
@@ -7045,6 +7479,10 @@
       "$ref": "#/$defs/GoodsSection",
       "description": "Goods, needs and restrictions."
     },
+    "markets.json": {
+      "$ref": "#/$defs/MarketsSection",
+      "description": "Markets, stocks and carriage: groups of goods, forms of market and price rules."
+    },
     "money.json": {
       "$ref": "#/$defs/MoneySection",
       "description": "Money and obligations."
@@ -7072,6 +7510,7 @@
     "money.json",
     "goods.json",
     "production.json",
+    "markets.json",
     "society.json"
   ],
   "title": "Tenure ruleset, format 1",

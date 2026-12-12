@@ -13,6 +13,7 @@ A ruleset directory holds one manifest and one file for each section of the mech
   money.json
   goods.json
   production.json
+  markets.json
   society.json
 ```
 
@@ -21,6 +22,7 @@ A ruleset directory holds one manifest and one file for each section of the mech
 - `money.json` holds the section of money and obligations.
 - `goods.json` holds the goods of the section of goods and production.
 - `production.json` holds the production of the section of goods and production.
+- `markets.json` holds the section of markets, stocks and carriage.
 - `society.json` holds the section of persons and households.
 
 Each section of [mechanisms.md](mechanisms.md) is one file, named for the section, except the section of goods and production, which is two: one for its goods and one for its production. Each file holds a JSON object with one key for each of its mechanisms that has parameters. A section's mechanisms are specified below under the section's own heading, and goods and production under one heading each.
@@ -174,7 +176,7 @@ time.json: calendar.marks[michaelmas].date.month: 13 is not a month of the moder
 
 ### References between sections
 
-Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, and recipes, crops, herds, conversions of land and common rights name the goods of `goods.json` and the marks of the calendar. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the crops that the calendar's harvest anchors name, the goods and crops that triggers' conditions name, the money good, the goods of the rate tables, the recipes of the mints, and the classes and statuses that `goods.json` names. It refuses a flow good as the money good, in a rate table or in a trigger on price, since a flow good has a fee but no market price and nothing is owed or paid in it, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections: a crop whose harvest is dated by its own harvest, through marks of the calendar or the harvests of other crops, such as a crop harvested on a mark whose date is that crop's harvest. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
+Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, recipes, crops, herds, conversions of land and common rights name the goods of `goods.json` and the marks of the calendar, and prices name the goods of `goods.json` and the recipes and crops of `production.json`. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the crops that the calendar's harvest anchors name, the goods and crops that triggers' conditions name, the money good, the goods of the rate tables, the recipes of the mints, and the forms of market, classes and statuses that `goods.json` names. It refuses a flow good as the money good, in a rate table or in a trigger on price, since a flow good has a fee but no market price and nothing is owed or paid in it, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections: a crop whose harvest is dated by its own harvest, through marks of the calendar or the harvests of other crops, such as a crop harvested on a mark whose date is that crop's harvest. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
 
 ## Time and changing rules
 
@@ -809,7 +811,7 @@ Loading checks the section after money and obligations, in the order of the list
 }
 ```
 
-A good's price rule ([M18](mechanisms.md#m18-price-rule)) belongs to the section of markets, stocks and carriage, which sets prices.
+A good's group and its price rule ([M18](mechanisms.md#m18-price-rule)) are in [`markets.json`](#markets-stocks-and-carriage).
 
 ### Goods
 
@@ -889,6 +891,8 @@ A restriction reserves an act concerning goods, at a place, to a status, a class
 - `gifts_exempt`: optional, false if absent. Whether goods received as awards and gifts are exempt.
 - `duty`: optional. The labour obligation ([M33](mechanisms.md#m33-labour-obligation)) that goes with the privilege.
 
+Restrictions may overlap: several may be in force for the same act on the same good at the same place. An act must satisfy every one of them. Each restriction's `others` applies only to those it does not favour, so one who is favoured by one restriction and not by another is bound by the other's alone. Of what the restrictions that do not favour someone let them do, the strictest governs, in the order shut out, confined to a market, limited to selling wholesale, and admitted for a fee, so that a restriction that shuts them out prevails over one that admits them for a fee. Confinements to markets intersect: the act is allowed only at a form of market that every confining restriction names, and where no form is named by all of them, the outsider is shut out. Where every one admits them for a fee, the fees are added. Each restriction's leak acts on its own: the demand of those who do not comply with it is met at its own leak factor.
+
 ### Checks
 
 Loading checks the section in this order, and reports the first failure, naming the field:
@@ -898,7 +902,7 @@ Loading checks the section in this order, and reports the first failure, naming 
 - Each need: it has a member; each member is a declared good, not given twice, with a quantity of at least 1, forbidden on marks of the calendar, each given once, to statuses each given once; each preference names a class, gives none twice and none that an earlier preference gives, and orders every member once and nothing else.
 - Each restriction: its condition; its first and last dates are days of the calendar, both of the declared year or neither, and the last is not before the first; it concerns a good, gives none twice, and each is declared; its place suits its act; it favours someone, and no one twice; what others may do suits its act: a fee only for an act charged on a sale or a shipment, a fee for a load only on a shipment, a fee's share from 1 to 1000 and a fee for a load at least 1; the compliance is at most 1000; and a leak factor of at least 1, other than 1000, is given if and only if the compliance is below 1000.
 
-Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The classes and statuses that the section names, in the fees of flow goods under every value, the members and preferences of needs, and those restrictions favour, are declared in [`society.json`](#society) and resolved by the pass described under [References between sections](#references-between-sections). The kinds of actor, forms of market, kinds of leg, gateways, kinds of fund and labour obligations it names are references to sections not yet part of the format.
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The classes and statuses that the section names, in the fees of flow goods under every value, the members and preferences of needs, and those restrictions favour, are declared in [`society.json`](#society) and resolved by the pass described under [References between sections](#references-between-sections). The forms of market that restrictions name are declared in [`markets.json`](#markets-stocks-and-carriage) and resolved by the same pass, which also refuses a form that does not sell every good of its restriction. The kinds of actor, kinds of leg, gateways, kinds of fund and labour obligations it names are references to sections not yet part of the format.
 
 ## Production
 
@@ -1307,6 +1311,135 @@ Loading checks the section in this order, and reports the first failure, naming 
 
 Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). A recipe without outputs is checked by the final pass described under [References between sections](#references-between-sections), which refuses it unless a mint strikes money with it, and the same pass refuses a crop whose harvest is dated by its own harvest. The kinds of establishment, occupations and labour groups that the section names are references to other sections, resolved by the same pass. The kinds of work ([M55](mechanisms.md#m55-work)), the kinds of actor and their funds, and the water sources ([M56](mechanisms.md#m56-water-network)) are declared by sections not yet part of the format, so they are held as identifiers. A kind of site is the kind that recipes are worked at; land of a kind with a site is a site of that kind, and the city document names the other places that are sites of a kind.
 
+## Markets, stocks and carriage
+
+`markets.json` holds the section of markets, stocks and carriage:
+
+- `groups`: the groups of goods, at most 8. A household is assigned one market for each group ([M17](mechanisms.md#m17-market)).
+- `forms`: optional. The forms of market ([M17](mechanisms.md#m17-market)).
+- `market_rule`: the parameters of the market rule ([M18](mechanisms.md#m18-price-rule)) that every good priced by it shares, unless its own rule gives others.
+- `prices`: optional. The price rule of each good ([M18](mechanisms.md#m18-price-rule)).
+
+Loading checks the section after the section of production, in the order of the list above. Its forms' days are marks of the calendar, a form's settlement names goods and rate tables of `money.json` and switches, its prices name goods, and the recipes and crops of `production.json`, and its bounds' conditions name switches. The code is in `crates/tenure-core/src/ruleset/markets.rs`.
+
+```json
+{
+  "groups": [
+    { "id": "grain", "goods": ["wheat", "rye", "flour"] },
+    { "id": "victuals", "goods": ["bread", "ale", "herring"] },
+    { "id": "wares", "goods": ["salt", "silver"] }
+  ],
+  "forms": [
+    {
+      "id": "market-place",
+      "days": "market-day",
+      "groups": ["grain", "victuals"],
+      "sale_only": { "actor_kind": "commune", "goods": ["wheat", "rye"] }
+    },
+    { "id": "shop", "groups": ["victuals", "wares"] }
+  ],
+  "market_rule": { "damping": 100, "step": 50, "carry_over": 60, "days": 30 },
+  "prices": [
+    {
+      "good": "wheat",
+      "reference": { "money": 1, "per": 4 },
+      "bounds": [
+        {
+          "when": { "switch": "dearth", "values": ["declared"] },
+          "bound": "ceiling",
+          "limit": { "kind": "multiple", "factor": 2000 },
+          "actor_kind": "commune"
+        }
+      ]
+    },
+    { "good": "rye", "reference": { "money": 1, "per": 5 } },
+    { "good": "flour", "reference": { "money": 1, "per": 3 }, "rule": { "kind": "derived", "recipe": "mill-wheat" } },
+    {
+      "good": "bread",
+      "reference": { "money": 2, "per": 5 },
+      "rule": { "kind": "derived", "recipe": "bake", "allowances": [{ "good": "flour", "price": { "money": 1, "per": 20 } }] }
+    },
+    { "good": "ale", "reference": { "money": 1, "per": 10 } },
+    { "good": "herring", "reference": { "money": 1, "per": 8 }, "rule": { "kind": "market", "days": 14 } },
+    { "good": "salt", "reference": 2, "rule": { "kind": "posted" } }
+  ]
+}
+```
+
+Stores and stockholding ([M19](mechanisms.md#m19-stockholding-rule), [M20](mechanisms.md#m20-store)), carriage and route legs ([M21](mechanisms.md#m21-carriage-mode), [M22](mechanisms.md#m22-route-leg)), and gateways, outside markets and consignments ([M23](mechanisms.md#m23-gateway-and-outside-market), [M24](mechanisms.md#m24-consignment)) are not yet part of the format.
+
+### Groups of goods
+
+A group of goods is a set of goods that a household buys at one market. Every good but a flow good is in exactly one group, and a flow good, which is never stocked or sold at a market, is in none. A group has:
+
+- `id`;
+- `goods`: its goods, at least one.
+
+### Forms of market
+
+A form of market is a kind of place where goods are offered and households buy: a market place held on stated days, or standing retail frontage open every day. The markets themselves are shared facilities of the city document, each of a form. A form has:
+
+- `id`;
+- `days`: optional. The mark of the calendar on whose days a market of the form is held. A market day that differs from one settlement to the next, so that neighbouring markets fall on different days, is a mark whose date is a slot ([Date expressions](#date-expressions)). Absent, a market of the form is open every day.
+- `after_dark`: optional, false if absent. Whether it trades after dark as well as by daylight, as a night market does.
+- `groups`: the groups of goods sold there, at least one, each given once.
+- `sale_only`: optional. The sale-only rule: within the jurisdiction of each actor of the kind `actor_kind` ([M35](mechanisms.md#m35-corporate-actor)), the goods it holds for may be sold only at markets of the form. `goods`, optional, are those goods, each given once and each sold at the form; absent, it holds for every good the form sells.
+- `compulsory`: optional, false if absent. Whether the rural units of the district a market of the form serves must bring their surplus of the goods it sells to it.
+- `settlement`: optional. What else a buyer may pay in besides money, written as the settlement of [obligation terms](#obligation-terms) whose one part is money: `media`, goods each with a `rate` that converts money into it, and `chosen_by`, `payer` for the buyer or `payee` for the seller. This expresses barter and payment in the staple. A switched value. Absent, buyers pay in money.
+
+A form has no condition. A market that opens only under a value of a switch, such as a charter, is held on a mark with that condition.
+
+### Price rules
+
+Each good but a flow good and the money good has one price rule. A flow good has a fee instead ([Flow goods](#flow-goods)), and the money good's price is its par ([The money good](#the-money-good)). A price has:
+
+- `good`;
+- `reference`: the reference price, a [price](#prices). It is the starting price, the value of the good in a household's wealth, and the base of thresholds and of a bound given as a multiple.
+- `rule`: optional. How the price is set, an object whose `kind` is one of the rules below. Absent, by the market rule with the section's parameters.
+- `bounds`: optional. The ceilings and floors that actors may set on the price.
+
+`market_rule` and a `market` rule have:
+
+- `damping`: the share of the gap between supply and the target, as a share of the target, by which the price moves in a day, in thousandths, from 1 to 1000;
+- `step`: the largest move of the price in a day, in thousandths of the price, from 1 to 999, so that a step down never takes the price to nothing;
+- `carry_over`: for a good that a crop yields, the days of usual demand held over beyond the next harvest. The target is the days to the good's next harvest and the carry-over, so the price is lowest after the harvest and rises as the stock is eaten;
+- `days`: for any other good, the days of usual demand that make the target, at least 1.
+
+The target is a quantity: the days it is stated in times the good's usual daily demand. A good that nobody usually buys has a target of 0, against which a gap cannot be divided; its price falls by the full step each day while there is any supply, and holds while there is none.
+
+`market_rule` has all four. A `market` rule has any of them, and the section's parameter stands for each it does not have, but it has a carry-over only for a good that a crop yields and days of demand only for one that no crop yields.
+
+The rules are:
+
+- `market`: the default, the design's damped daily step, set by the city's supply against the target. Supply counts goods in transit to the city. Nothing bounds the price at the landed cost of imports, which affect it only by arriving.
+- `derived`: the cost of the inputs of `recipe` at the day's prices, with an allowance, over the recipe's output of the good. This expresses an assize of bread and ale. The recipe makes the good and has an input. A recipe whose inputs are all flow goods has an allowance, so that the price is not nothing. Each input counts at its price, the money good at par and a flow good at nothing, and its by-products bear none of the cost. `allowances`, optional, gives what the maker is paid for each unit of some inputs, each with `good`, an input of the recipe given once, and `price`, a [price](#prices) for each unit of it, which is part of what the buyer pays the maker. A fee taken in kind for working the recipe ([M42](mechanisms.md#m42-levy)) is added to the cost when the section of levies gives one. Derived prices are worked out in order of dependence, and a derived price that depends on itself, through the derived prices of its inputs, is refused.
+- `posted`: the price that the actor with a monopoly of the good posts ([M44](mechanisms.md#m44-monopoly-of-a-good)). Its reference price is the price posted at the start. An actor posts it, so it has no bounds.
+
+A bound is a ceiling or a floor that an actor sets on the market price in its jurisdiction. A bound has:
+
+- `when`: optional. A [condition](#conditions). Absent, it is always in force.
+- `bound`: `ceiling` or `floor`.
+- `limit`: the price it holds to, an object whose `kind` is `multiple`, with `factor`, a multiple of the reference price in thousandths, from 1 to 1,000,000; or `sum`, with `price`, a [price](#prices).
+- `actor_kind`: the kind of actor ([M35](mechanisms.md#m35-corporate-actor)) that sets it.
+- `compensation`: optional. For a ceiling only, a [price](#prices) that the actor pays the seller for each unit sold under the ceiling. Absent, nothing.
+
+Where several bounds are in force, the price is raised to the highest floor and then lowered to the lowest ceiling, so that a ceiling below a floor prevails. No other field of a price depends on a switch.
+
+Every price the simulation computes from another is held at no more than the highest price it holds, less than 2³¹ base units for an item (`tenure_core::fixed::Price::MAX`), and at no less than the smallest positive price, 2⁻³² of a base unit for a thousandth of an SI unit or an item. A computation that would pass either gives that price, so that no price reaches nothing and stays there. Such prices are the market price after a day's step, a derived price, a bound, a rate or conversion at a factor of the market price ([Rate tables](#rate-tables), [Conversions](#conversions)), and the price at a restriction's leak factor ([Restrictions](#restrictions)). Loading refuses a product it can see that would pass it, or would round to nothing: a bound given as a multiple of the reference price.
+
+### Checks
+
+Loading checks the section in this order, and reports the first failure, naming the field:
+
+- The groups: there are at most 8; each has a good; each good is declared, is not a flow good and is in no other group, nor twice in its own; and every good but a flow good is in a group.
+- Each form: its days are a mark of the calendar; it sells a group, gives none twice, and each is declared; the goods of its sale-only rule are declared, given once and sold at the form; and its settlement, under every value, checks as the settlement of [obligation terms](#obligation-terms) whose one part is money.
+- The market rule: its damping is from 1 to 1000, its step from 1 to 999, and its days are at least 1.
+- Each price: its good is declared, is neither a flow good nor the money good, and has no earlier price; its reference price checks; a market rule's damping is from 1 to 1000 and its step from 1 to 999, it has a carry-over only for a good that a crop yields, and days, at least 1, only for a good that none yields; a derived rule's recipe is declared, makes the good and has an input, each allowance is an input of the recipe, given once, with a price that checks, and a recipe whose inputs are all flow goods has an allowance; a posted price has no bounds; and each bound's condition checks, a multiple is from 1 to 1,000,000 and times the reference price is a price that checks, a sum is a price that checks, and only a ceiling has a compensation, which is a price that checks.
+- Every good but a flow good and the money good has a price.
+- No derived price depends on itself.
+
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The forms of market that `goods.json` names are resolved by the final pass described under [References between sections](#references-between-sections). The kinds of actor that the section names are references to sections not yet part of the format.
+
 ## Society
 
 `society.json` holds the section of persons and households:
@@ -1317,7 +1450,7 @@ Every switched value and condition is checked as [above](#values-that-depend-on-
 - `classes`: the classes ([M27](mechanisms.md#m27-class)), in order of precedence, highest first.
 - `dwelling_shares`: optional. The shares of a structure that a dwelling may be, from the largest down.
 
-Loading checks the section after the section of production, statuses first, then dimensions, whose birth rules and defaults name statuses, then bonds, which name statuses, then classes, whose dependants name bonds. Nothing in it depends on a switch but the [obligation terms](#obligation-terms) of a bond's price. The code is in `crates/tenure-core/src/ruleset/society.rs`, and that of bonds in `crates/tenure-core/src/ruleset/society/bond.rs`.
+Loading checks the section after the section of markets, stocks and carriage, statuses first, then dimensions, whose birth rules and defaults name statuses, then bonds, which name statuses, then classes, whose dependants name bonds. Nothing in it depends on a switch but the [obligation terms](#obligation-terms) of a bond's price. The code is in `crates/tenure-core/src/ruleset/society.rs`, and that of bonds in `crates/tenure-core/src/ruleset/society/bond.rs`.
 
 ```json
 {

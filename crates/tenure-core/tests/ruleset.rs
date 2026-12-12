@@ -5,9 +5,11 @@
 
 use std::path::{Path, PathBuf};
 
+use tenure_core::document::Id;
 use tenure_core::fixed::{Money, Price, Quantity};
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
-use tenure_core::ruleset::goods::{Act, Unit};
+use tenure_core::ruleset::goods::{Act, Others, Unit};
+use tenure_core::ruleset::markets::{BoundKind, Rule};
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::{Course, Take, Venue};
 use tenure_core::ruleset::society::{Access, Birth, Entry, GradeBy, Power, Sex};
@@ -283,6 +285,51 @@ fn the_fixture_has_land_use_and_common_rights() {
     assert_eq!(vines.years.as_ref().unwrap().get(), 4);
     let enclose = land_use.conversions.get("enclose").unwrap();
     assert_eq!(enclose.ends[0].as_str(), "fallow-grazing");
+}
+
+#[test]
+fn the_fixture_has_groups_forms_of_market_and_price_rules() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let markets = &ruleset.mechanisms.markets;
+    let ale = Id::try_from("ale").unwrap();
+    assert_eq!(markets.group_of(&ale).unwrap().id.as_str(), "victuals");
+    let place = markets.forms.get("market-place").unwrap();
+    assert_eq!(place.days.as_ref().unwrap().as_str(), "market-day");
+    assert!(place.compulsory && markets.sells(place, &ale));
+    assert!(markets.forms.get("tavern").unwrap().after_dark);
+    assert!(markets.forms.get("shop").unwrap().settlement.is_some());
+    assert_eq!(markets.market_rule.carry_over.get(), 60);
+    let wheat = &markets.prices[0];
+    assert_eq!(
+        wheat.reference.to_price(false).unwrap(),
+        Price::from_ratio(Money(25), Quantity(1000)).unwrap()
+    );
+    assert_eq!(wheat.bounds[0].bound, BoundKind::Ceiling);
+    let ale = markets
+        .prices
+        .iter()
+        .find(|price| price.good == ale)
+        .unwrap();
+    let Some(Rule::Derived { recipe, allowances }) = &ale.rule else {
+        panic!("ale's price is derived");
+    };
+    assert_eq!(recipe.as_str(), "brew-ale");
+    assert_eq!(allowances[0].good.as_str(), "oats");
+    // The money good is priced at its par, and the flow goods by their fees.
+    for good in ["silver", "well-water", "bath"] {
+        assert!(
+            markets
+                .prices
+                .iter()
+                .all(|price| price.good.as_str() != good)
+        );
+    }
+    // The forms of market that restrictions name are declared here.
+    let forestalling = ruleset.mechanisms.goods.restrictions.get("forestalling");
+    let Some(Others::Market { form }) = forestalling.map(|restriction| &restriction.others) else {
+        panic!("forestallers buy to resell only at a market");
+    };
+    assert!(markets.forms.get(form.as_str()).is_some());
 }
 
 #[test]
