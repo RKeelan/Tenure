@@ -28,6 +28,33 @@ fn production() -> Value {
     json!({"recipes": []})
 }
 
+fn markets() -> Value {
+    json!({
+        "groups": [],
+        "market_rule": {"damping": 100, "step": 50, "carry_over": 60, "days": 30},
+    })
+}
+
+/// A section of markets that puts every good of the section of goods `goods` but a flow good in
+/// one group, and prices each but the money good of the section of money `money`.
+fn markets_for(goods: &Value, money: &Value) -> Value {
+    let stocked: Vec<&Value> = goods["goods"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|good| good.get("flow").is_none())
+        .map(|good| &good["id"])
+        .collect();
+    let mut markets = markets();
+    markets["groups"] = json!([{"id": "all", "goods": stocked}]);
+    markets["prices"] = stocked
+        .iter()
+        .filter(|good| **good != &money["money_good"]["good"])
+        .map(|good| json!({"good": good, "reference": 10}))
+        .collect();
+    markets
+}
+
 fn society() -> Value {
     json!({"dimensions": [], "statuses": [], "classes": []})
 }
@@ -52,6 +79,7 @@ fn a_ruleset_loads_from_its_files() {
         ("money.json", money()),
         ("goods.json", goods()),
         ("production.json", production()),
+        ("markets.json", markets()),
         ("society.json", society()),
     ])
     .unwrap();
@@ -155,6 +183,7 @@ fn missing_unexpected_and_malformed_files_are_named() {
         ("money.json", money()),
         ("goods.json", goods()),
         ("production.json", production()),
+        ("markets.json", markets()),
         ("society.json", society()),
     ]);
     assert!(
@@ -190,6 +219,7 @@ fn a_field_that_breaks_a_rule_is_named_with_its_file() {
         ("money.json", money()),
         ("goods.json", goods()),
         ("production.json", production()),
+        ("markets.json", markets()),
         ("society.json", society()),
     ])
     .unwrap_err();
@@ -224,6 +254,7 @@ fn switches_are_checked_before_the_working_time_that_names_them() {
             ("money.json", money()),
             ("goods.json", goods()),
             ("production.json", production()),
+            ("markets.json", markets()),
             ("society.json", society()),
         ]),
         "time.json: working_time.allowance.values.new: 1441 is too large for a number of minutes \
@@ -237,6 +268,7 @@ fn switches_are_checked_before_the_working_time_that_names_them() {
             ("money.json", money()),
             ("goods.json", goods()),
             ("production.json", production()),
+            ("markets.json", markets()),
             ("society.json", society()),
         ]),
         "time.json: switches[reform].default: `newer` is not one of the switch's values"
@@ -256,6 +288,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
         ("money.json", money()),
         ("goods.json", goods()),
         ("production.json", production()),
+        ("markets.json", markets()),
         ("society.json", society()),
     ])
     .unwrap();
@@ -275,6 +308,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
             ("money.json", money()),
             ("goods.json", goods()),
             ("production.json", production()),
+            ("markets.json", markets()),
             ("society.json", society()),
         ]),
         "time.json: calendar.marks[lady-day].when.values[0]: `abolished` is not a value of the \
@@ -288,6 +322,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
             ("money.json", money()),
             ("goods.json", goods()),
             ("production.json", production()),
+            ("markets.json", markets()),
             ("society.json", society()),
         ]),
         "time.json: calendar.marks[lady-day].when.switch: there is no switch `reformation`"
@@ -318,6 +353,7 @@ fn the_section_of_money_is_read_after_time_and_checked_against_its_switches() {
         ("money.json", money.clone()),
         ("goods.json", goods()),
         ("production.json", production()),
+        ("markets.json", markets()),
         ("society.json", society()),
     ])
     .unwrap_err();
@@ -332,6 +368,7 @@ fn the_section_of_money_is_read_after_time_and_checked_against_its_switches() {
         ("money.json", money),
         ("goods.json", goods()),
         ("production.json", strike()),
+        ("markets.json", markets()),
         ("society.json", society()),
     ])
     .unwrap();
@@ -351,18 +388,17 @@ fn strike() -> Value {
 
 #[test]
 fn the_section_of_production_is_read_after_goods_and_checked_against_them() {
+    let goods = json!({"goods": [{"id": "flour", "unit": "kilogram", "mass": 1000}]});
     let files = |production: Option<&Value>| {
         let mut files = vec![
             ("ruleset.json", manifest()),
             ("time.json", time()),
             ("money.json", money()),
-            (
-                "goods.json",
-                json!({"goods": [{"id": "flour", "unit": "kilogram", "mass": 1000}]}),
-            ),
+            ("goods.json", goods.clone()),
         ];
         if let Some(production) = production {
             files.push(("production.json", production.clone()));
+            files.push(("markets.json", markets_for(&goods, &money())));
             files.push(("society.json", society()));
         }
         load(&files).map(|_| ()).map_err(|error| error.to_string())
@@ -410,6 +446,7 @@ fn the_recipes_of_mints_are_resolved_after_every_section_is_checked() {
             ("money.json", money.clone()),
             ("goods.json", goods()),
             ("production.json", production.clone()),
+            ("markets.json", markets()),
             ("society.json", society()),
         ])
         .map(|_| ())
@@ -490,6 +527,7 @@ fn the_crops_that_the_calendar_and_triggers_name_are_resolved_against_production
             ("money.json", money()),
             ("goods.json", goods.clone()),
             ("production.json", production.clone()),
+            ("markets.json", markets_for(&goods, &money())),
             ("society.json", society()),
         ])
         .map(|_| ())
@@ -554,6 +592,7 @@ fn the_section_of_goods_is_read_after_money_and_checked_against_marks_and_switch
             ("money.json", money()),
             ("goods.json", goods.clone()),
             ("production.json", production()),
+            ("markets.json", markets_for(goods, &money())),
             ("society.json", society()),
         ])
     };
@@ -566,8 +605,9 @@ fn the_section_of_goods_is_read_after_money_and_checked_against_marks_and_switch
         ("ruleset.json", manifest()),
         ("time.json", time()),
         ("money.json", money()),
-        ("goods.json", goods),
+        ("goods.json", goods.clone()),
         ("production.json", production()),
+        ("markets.json", markets_for(&goods, &money())),
         ("society.json", society()),
     ])
     .unwrap();
@@ -610,6 +650,7 @@ fn the_goods_that_earlier_sections_name_are_resolved_after_every_section_is_chec
             ("money.json", money.clone()),
             ("goods.json", goods.clone()),
             ("production.json", production()),
+            ("markets.json", markets_for(&goods, money)),
             ("society.json", society()),
         ])
         .map(|_| ())
@@ -696,6 +737,62 @@ fn the_goods_that_earlier_sections_name_are_resolved_after_every_section_is_chec
 }
 
 #[test]
+fn the_section_of_markets_is_checked_after_production_and_resolves_the_forms_goods_name() {
+    assert_eq!(
+        load_error(&[
+            ("ruleset.json", manifest()),
+            ("time.json", time()),
+            ("money.json", money()),
+            ("goods.json", goods()),
+            ("production.json", production()),
+        ]),
+        "markets.json: the file is missing"
+    );
+    let goods = json!({
+        "goods": [{"id": "wheat", "unit": "kilogram", "mass": 1000}],
+        "restrictions": [{
+            "id": "forestalling",
+            "goods": ["wheat"],
+            "act": "buy-to-resell",
+            "place": {"kind": "jurisdiction", "actor_kind": "commune"},
+            "favoured": [{"kind": "members", "actor_kind": "bakers-guild"}],
+            "others": {"kind": "market", "form": "market-place"},
+        }],
+    });
+    let mut markets = markets_for(&goods, &money());
+    let files = |markets: &Value| {
+        load(&[
+            ("ruleset.json", manifest()),
+            ("time.json", time()),
+            ("money.json", money()),
+            ("goods.json", goods.clone()),
+            ("production.json", production()),
+            ("markets.json", markets.clone()),
+            ("society.json", society()),
+        ])
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+    };
+    markets["forms"] = json!([{"id": "market-place", "days": "market-day", "groups": ["all"]}]);
+    assert_eq!(
+        files(&markets),
+        Err("markets.json: forms[market-place].days: there is no mark `market-day`".to_owned())
+    );
+    markets["forms"][0]["id"] = json!("shop");
+    markets["forms"][0]["days"] = json!("lady-day");
+    assert_eq!(
+        files(&markets),
+        Err(
+            "goods.json: restrictions[forestalling].others.form: there is no form of market \
+             `market-place`"
+                .to_owned()
+        )
+    );
+    markets["forms"][0]["id"] = json!("market-place");
+    assert_eq!(files(&markets), Ok(()));
+}
+
+#[test]
 fn the_classes_and_statuses_that_goods_name_are_resolved_against_society() {
     assert_eq!(
         load_error(&[
@@ -704,6 +801,7 @@ fn the_classes_and_statuses_that_goods_name_are_resolved_against_society() {
             ("money.json", money()),
             ("goods.json", goods()),
             ("production.json", production()),
+            ("markets.json", markets()),
         ]),
         "society.json: the file is missing"
     );
@@ -730,6 +828,7 @@ fn the_classes_and_statuses_that_goods_name_are_resolved_against_society() {
             ("money.json", money()),
             ("goods.json", goods.clone()),
             ("production.json", production()),
+            ("markets.json", markets_for(&goods, &money())),
             ("society.json", society.clone()),
         ])
         .map(|_| ())

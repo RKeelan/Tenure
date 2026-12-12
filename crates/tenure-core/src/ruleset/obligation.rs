@@ -587,7 +587,9 @@ fn check_denomination(
     Ok(())
 }
 
-fn check_settlement(
+/// Checks a settlement of terms whose parts, under one value of the components, are in the
+/// denominations `parts`.
+pub(super) fn check_settlement(
     settlement: &Settlement,
     parts: &[&Denomination],
     context: &TermsContext<'_>,

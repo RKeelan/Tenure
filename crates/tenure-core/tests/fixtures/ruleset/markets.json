@@ -1,0 +1,69 @@
+{
+  "groups": [
+    { "id": "grain", "goods": ["wheat", "rye", "oats"] },
+    { "id": "victuals", "goods": ["wine", "ale", "bacon", "herring"] },
+    { "id": "country", "goods": ["hay", "straw", "dung", "ox", "sheep", "wool"] },
+    { "id": "wares", "goods": ["plough", "silver"] }
+  ],
+  "forms": [
+    {
+      "id": "market-place",
+      "days": "market-day",
+      "groups": ["grain", "victuals", "country"],
+      "sale_only": { "actor_kind": "commune", "goods": ["wheat", "rye"] },
+      "compulsory": true
+    },
+    {
+      "id": "shop",
+      "groups": ["victuals", "wares"],
+      "settlement": {
+        "media": [{ "denomination": { "kind": "good", "good": "wheat" }, "rate": { "kind": "table", "table": "lords-rates" } }],
+        "chosen_by": "payer"
+      }
+    },
+    { "id": "tavern", "after_dark": true, "groups": ["victuals"] }
+  ],
+  "market_rule": {
+    "damping": { "value": 100, "note": "an estimate, to be tuned against the seasonal swing" },
+    "step": 50,
+    "carry_over": 60,
+    "days": 30
+  },
+  "prices": [
+    {
+      "good": "wheat",
+      "reference": { "value": 25, "note": "a denier for 4 kilograms" },
+      "rule": { "kind": "market", "carry_over": 90 },
+      "bounds": [
+        {
+          "when": { "switch": "dearth", "values": ["declared"] },
+          "bound": "ceiling",
+          "limit": { "kind": "multiple", "factor": 2000 },
+          "actor_kind": "commune",
+          "compensation": { "money": 1, "per": 2 }
+        }
+      ]
+    },
+    { "good": "rye", "reference": 20 },
+    { "good": "oats", "reference": 15 },
+    { "good": "hay", "reference": { "money": 1, "per": 2 } },
+    { "good": "wine", "reference": 40 },
+    {
+      "good": "ale",
+      "reference": 10,
+      "rule": { "kind": "derived", "recipe": "brew-ale", "allowances": [{ "good": "oats", "price": { "money": 1, "per": 2 } }] }
+    },
+    { "good": "bacon", "reference": 200 },
+    { "good": "herring", "reference": 30, "rule": { "kind": "market", "days": 14 } },
+    { "good": "ox", "reference": 120000 },
+    { "good": "plough", "reference": 30000, "rule": { "kind": "posted" } },
+    { "good": "straw", "reference": { "money": 1, "per": 4 } },
+    { "good": "dung", "reference": { "money": 1, "per": 10 } },
+    { "good": "sheep", "reference": 15000 },
+    {
+      "good": "wool",
+      "reference": 300,
+      "bounds": [{ "bound": "floor", "limit": { "kind": "sum", "price": 240 }, "actor_kind": "crown" }]
+    }
+  ]
+}

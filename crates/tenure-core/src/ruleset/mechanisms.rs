@@ -28,6 +28,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::calendar::{Calendar, DateRef};
 use super::goods::GoodsSection;
+use super::markets::MarketsSection;
 use super::money::MoneySection;
 use super::obligation::TermsContext;
 use super::production::{ProductionSection, Venue};
@@ -44,6 +45,7 @@ pub const FILES: &[&str] = &[
     MONEY_FILE,
     GOODS_FILE,
     PRODUCTION_FILE,
+    MARKETS_FILE,
     SOCIETY_FILE,
 ];
 
@@ -58,6 +60,9 @@ pub const GOODS_FILE: &str = "goods.json";
 
 /// The file of the section of production.
 pub const PRODUCTION_FILE: &str = "production.json";
+
+/// The file of the section of markets, stocks and carriage.
+pub const MARKETS_FILE: &str = "markets.json";
 
 /// The file of the section of society.
 pub const SOCIETY_FILE: &str = "society.json";
@@ -77,6 +82,9 @@ pub struct Mechanisms {
     /// Recipes, cuts, crops, herds, harvest variation, land use and common rights.
     #[schemars(rename = "production.json")]
     pub production: ProductionSection,
+    /// Markets, stocks and carriage: groups of goods, forms of market and price rules.
+    #[schemars(rename = "markets.json")]
+    pub markets: MarketsSection,
     /// Society: statuses, bonds, classes and dwelling shares.
     #[schemars(rename = "society.json")]
     pub society: SocietySection,
@@ -90,6 +98,7 @@ impl Mechanisms {
             money: files.required(MONEY_FILE)?,
             goods: files.required(GOODS_FILE)?,
             production: files.required(PRODUCTION_FILE)?,
+            markets: files.required(MARKETS_FILE)?,
             society: files.required(SOCIETY_FILE)?,
         })
     }
@@ -109,6 +118,15 @@ impl Mechanisms {
         self.production
             .validate(&self.goods, &self.time.calendar, &self.time.switches)
             .map_err(|error| error.in_file(PRODUCTION_FILE))?;
+        let terms = TermsContext {
+            calendar: &self.time.calendar,
+            switches: &self.time.switches,
+            money: &self.money,
+            goods: &self.goods,
+        };
+        self.markets
+            .validate(&terms, &self.production)
+            .map_err(|error| error.in_file(MARKETS_FILE))?;
         self.society
             .validate(&TermsContext {
                 calendar: &self.time.calendar,
@@ -123,8 +141,8 @@ impl Mechanisms {
     /// Resolves the references from each section to a later one, in the order of [`FILES`]: the
     /// crops that the calendar's harvest anchors name; the goods and crops that triggers'
     /// conditions name; the money good, the goods of rate tables and the recipes of mints; the
-    /// mints that the recipes without outputs serve; and the classes and statuses that goods
-    /// name. A crop whose harvest is dated by its own harvest, through the calendar's marks, is
+    /// mints that the recipes without outputs serve; and the forms of market, classes and
+    /// statuses that goods name. A crop whose harvest is dated by its own harvest, through the calendar's marks, is
     /// refused after the crops that the marks name are resolved.
     ///
     /// # Errors
@@ -259,6 +277,9 @@ impl Mechanisms {
         self.production
             .check_harvest_loops(&self.time.calendar)
             .map_err(|error| error.in_file(PRODUCTION_FILE))?;
+        self.markets
+            .resolve_goods(&self.goods)
+            .map_err(|error| error.in_file(GOODS_FILE))?;
         self.society
             .resolve_goods(&self.goods, &self.time.switches)
             .map_err(|error| error.in_file(GOODS_FILE))?;

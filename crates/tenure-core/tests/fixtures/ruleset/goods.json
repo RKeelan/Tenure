@@ -86,6 +86,14 @@
       "leak_factor": 1200
     },
     {
+      "id": "forestalling",
+      "goods": ["wheat", "rye"],
+      "act": "buy-to-resell",
+      "place": { "kind": "jurisdiction", "actor_kind": "commune" },
+      "favoured": [{ "kind": "members", "actor_kind": "bakers-guild" }],
+      "others": { "kind": "market", "form": "market-place" }
+    },
+    {
       "id": "dearth-malting",
       "when": { "switch": "dearth", "values": ["declared"] },
       "goods": ["wheat", "oats"],
