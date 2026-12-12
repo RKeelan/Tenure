@@ -1,6 +1,7 @@
-//! Production (mechanisms M13 and M15): the recipes that turn inputs into outputs in one step of
+//! Production (mechanisms M13 to M16): the recipes that turn inputs into outputs in one step of
 //! work, the cuts that limit, under a switch, how much of an input one venue may use in a year,
-//! the crops and herds that work land, and the rule that varies the harvest from year to year.
+//! the crops and herds that work land, the rule that varies the harvest from year to year, and,
+//! in the submodule `land`, the kinds of land and the common rights over them.
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! A recipe is worked at a venue: an establishment, a household, a rural unit or a site of
@@ -23,7 +24,15 @@ use super::switch::{SwitchCondition, Switched, Switches, at_most, check_when};
 use crate::document::Id;
 use crate::fixed::Quantity;
 
-/// The section's recipes and cuts and its crops and herds (M13), and harvest variation (M15).
+mod land;
+
+pub use land::{
+    CommonRight, Conversion, Course, CropCondition, Dependence, Due, Grade, LandCondition,
+    LandKind, LandSite, LandUse, Plan, RightHolders, SecondCrop, Take, WaterShare,
+};
+
+/// The section's recipes and cuts and its crops and herds (M13), harvest variation (M15), land
+/// use (M14) and common rights (M16).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ProductionSection {
@@ -43,6 +52,13 @@ pub struct ProductionSection {
     /// Absent, no crop can be declared, since every crop belongs to a group.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub harvest_variation: Option<HarvestVariation>,
+    /// The kinds of land, with their courses, grades and conversions (M14). Absent, no crop or
+    /// herd can be declared, since each is kept on land of a kind.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub land_use: Option<LandUse>,
+    /// The common rights (M16), each over land of a kind.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub common_rights: Declarations<CommonRight>,
 }
 
 /// A rule that turns inputs into outputs in one step of work, a batch.
@@ -203,7 +219,7 @@ pub struct Crop {
     /// The switch values under which the crop may be grown; absent, it always may.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<SwitchCondition>,
-    /// The kind of land it is grown on (M14).
+    /// The kind of land it is grown on (M14), a course of which grows it.
     pub land_kind: Id,
     /// Its crop group (M15), whose harvest factor it takes.
     pub group: Id,
@@ -213,8 +229,9 @@ pub struct Crop {
     /// The product of a hectare in a mean year, gross of seed, in the form it is stored in, with
     /// its by-products, each good given once.
     pub outputs: Vec<Amount>,
-    /// The multipliers on the outputs for the grades of land that the city document gives each
-    /// rural unit or parcel, each grade given once; a grade not given has a multiplier of 1000.
+    /// The multipliers on the outputs for the grades of land (M14) that the city document gives
+    /// each rural unit or parcel, each grade given once; a grade not given has a multiplier of
+    /// 1000.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub grades: Vec<GradeFactor>,
     /// The days on which it is sown: a single day or a range. A tree crop is not sown.
@@ -252,7 +269,7 @@ impl Declared for Crop {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct GradeFactor {
-    /// The grade, as the city document names it.
+    /// The grade (M14).
     pub grade: Id,
     /// The multiplier in thousandths, at least 1.
     pub factor: Number<u32>,
@@ -356,7 +373,7 @@ pub struct Herd {
     /// The switch values under which the herd may be kept; absent, it always may.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<SwitchCondition>,
-    /// The kind of grazed land it is kept on (M14).
+    /// The kind of land it is kept on (M14), which has a course of grazing.
     pub land_kind: Id,
     /// The livestock (M9) it is made of.
     pub livestock: Id,
@@ -574,8 +591,8 @@ impl ProductionSection {
     ///
     /// # Errors
     ///
-    /// The first field found, in the order recipes, cuts, crops, herds, harvest variation, that
-    /// breaks a rule, with its path from the top of the file.
+    /// The first field found, in the order recipes, cuts, crops, herds, harvest variation, land
+    /// use, common rights, that breaks a rule, with its path from the top of the file.
     pub fn validate(
         &self,
         goods: &GoodsSection,
@@ -595,15 +612,15 @@ impl ProductionSection {
                 .map_err(|error| error.within(&format!("crops[{}]", crop.id)))?;
         }
         for herd in &self.herds {
-            check_herd(herd, goods, calendar, switches)
+            self.check_herd(herd, goods, calendar, switches)
                 .map_err(|error| error.within(&format!("herds[{}]", herd.id)))?;
         }
         if let Some(variation) = &self.harvest_variation {
             variation
-                .check(calendar)
+                .check(self, calendar)
                 .map_err(|error| error.within("harvest_variation"))?;
         }
-        Ok(())
+        self.check_land(goods, calendar, switches)
     }
 
     /// Refuses a crop whose harvest is dated, through marks of the calendar or the harvests of
@@ -660,6 +677,13 @@ impl ProductionSection {
         switches: &Switches,
     ) -> Result<(), FieldError> {
         check_when(crop.when.as_ref(), switches)?;
+        let kind = self.land_kind(&crop.land_kind, "land_kind")?;
+        if !kind.grows(&crop.id) {
+            return Err(FieldError::new(
+                "land_kind",
+                format!("no course of `{}` grows the crop", kind.id),
+            ));
+        }
         if self
             .harvest_variation
             .as_ref()
@@ -689,6 +713,7 @@ impl ProductionSection {
             .map_err(|error| error.within("outputs"))?;
         for (at, grade) in crop.grades.iter().enumerate() {
             let field = format!("grades[{at}]");
+            self.check_grade(&grade.grade, &format!("{field}.grade"))?;
             if crop.grades[..at]
                 .iter()
                 .any(|other| other.grade == grade.grade)
@@ -741,6 +766,7 @@ impl ProductionSection {
         if let Some(years) = &crop.years_to_bearing {
             at_least_one(years, "the years to bearing")
                 .map_err(|error| error.within("years_to_bearing"))?;
+            self.check_planted(&crop.land_kind, years.get())?;
             if crop.second_crop {
                 return Err(FieldError::new(
                     "second_crop",
@@ -1222,49 +1248,63 @@ fn check_response(
     Ok(())
 }
 
-/// Checks a herd in the order of its fields.
-fn check_herd(
-    herd: &Herd,
-    goods: &GoodsSection,
-    calendar: &Calendar,
-    switches: &Switches,
-) -> Result<(), FieldError> {
-    check_when(herd.when.as_ref(), switches)?;
-    let livestock = goods.good(&herd.livestock, "livestock")?;
-    if livestock.livestock.is_none() {
-        return Err(FieldError::new(
-            "livestock",
-            format!("`{}` is not livestock", livestock.id),
-        ));
+impl ProductionSection {
+    /// Checks a herd in the order of its fields.
+    fn check_herd(
+        &self,
+        herd: &Herd,
+        goods: &GoodsSection,
+        calendar: &Calendar,
+        switches: &Switches,
+    ) -> Result<(), FieldError> {
+        check_when(herd.when.as_ref(), switches)?;
+        let kind = self.land_kind(&herd.land_kind, "land_kind")?;
+        if !kind.is_grazed() {
+            return Err(FieldError::new(
+                "land_kind",
+                format!(
+                    "`{}` has no course of grazing, so no herd is kept on it",
+                    kind.id
+                ),
+            ));
+        }
+        let livestock = goods.good(&herd.livestock, "livestock")?;
+        if livestock.livestock.is_none() {
+            return Err(FieldError::new(
+                "livestock",
+                format!("`{}` is not livestock", livestock.id),
+            ));
+        }
+        at_least_one(&herd.stocking.head, "the head of a stocking")
+            .map_err(|error| error.within("stocking.head"))?;
+        at_least_one(&herd.stocking.hectares, "the hectares of a stocking")
+            .map_err(|error| error.within("stocking.hectares"))?;
+        if herd.outputs.is_empty() {
+            return Err(FieldError::new("outputs", "the herd yields nothing"));
+        }
+        check_amounts(&herd.outputs, goods, "an output")
+            .and_then(|()| check_stocked(&herd.outputs, goods))
+            .map_err(|error| error.within("outputs"))?;
+        check_group_labour(&herd.labour).map_err(|error| error.within("labour"))?;
+        if let Some(per) = &herd.per {
+            at_least_one(per, "the head whose output is given")
+                .map_err(|error| error.within("per"))?;
+        }
+        if let Some(grazing) = &herd.grazing
+            && calendar.marks.get(grazing.as_str()).is_none()
+        {
+            return Err(FieldError::new(
+                "grazing",
+                format!("there is no mark `{grazing}`"),
+            ));
+        }
+        Ok(())
     }
-    at_least_one(&herd.stocking.head, "the head of a stocking")
-        .map_err(|error| error.within("stocking.head"))?;
-    at_least_one(&herd.stocking.hectares, "the hectares of a stocking")
-        .map_err(|error| error.within("stocking.hectares"))?;
-    if herd.outputs.is_empty() {
-        return Err(FieldError::new("outputs", "the herd yields nothing"));
-    }
-    check_amounts(&herd.outputs, goods, "an output")
-        .and_then(|()| check_stocked(&herd.outputs, goods))
-        .map_err(|error| error.within("outputs"))?;
-    check_group_labour(&herd.labour).map_err(|error| error.within("labour"))?;
-    if let Some(per) = &herd.per {
-        at_least_one(per, "the head whose output is given").map_err(|error| error.within("per"))?;
-    }
-    if let Some(grazing) = &herd.grazing
-        && calendar.marks.get(grazing.as_str()).is_none()
-    {
-        return Err(FieldError::new(
-            "grazing",
-            format!("there is no mark `{grazing}`"),
-        ));
-    }
-    Ok(())
 }
 
 impl HarvestVariation {
     /// Checks the rule in the order of its fields.
-    fn check(&self, calendar: &Calendar) -> Result<(), FieldError> {
+    fn check(&self, section: &ProductionSection, calendar: &Calendar) -> Result<(), FieldError> {
         if self.regions.is_empty() {
             return Err(FieldError::new("regions", "there is no weather region"));
         }
@@ -1320,7 +1360,7 @@ impl HarvestVariation {
             .map_err(|error| error.within(&format!("between_groups[{at}]")))?;
         }
         for event in &self.events {
-            self.check_event(event, calendar)
+            self.check_event(event, section, calendar)
                 .map_err(|error| error.within(&format!("events[{}]", event.id)))?;
         }
         for (at, source) in self.sources.iter().enumerate() {
@@ -1357,7 +1397,12 @@ impl HarvestVariation {
     }
 
     /// Checks a weather event in the order of its fields.
-    fn check_event(&self, event: &WeatherEvent, calendar: &Calendar) -> Result<(), FieldError> {
+    fn check_event(
+        &self,
+        event: &WeatherEvent,
+        section: &ProductionSection,
+        calendar: &Calendar,
+    ) -> Result<(), FieldError> {
         at_least_one(&event.chance, "the chance of an event")
             .and_then(|()| at_most(&event.chance, 1000, "a chance in thousandths"))
             .map_err(|error| error.within("chance"))?;
@@ -1377,6 +1422,9 @@ impl HarvestVariation {
             }
         }
         check_unique(&event.land_kinds, "land_kinds")?;
+        for (at, land_kind) in event.land_kinds.iter().enumerate() {
+            section.land_kind(land_kind, &format!("land_kinds[{at}]"))?;
+        }
         check_unique(&event.groups, "groups")?;
         for (at, group) in event.groups.iter().enumerate() {
             if self.groups.get(group.as_str()).is_none() {

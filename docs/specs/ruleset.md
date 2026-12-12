@@ -174,7 +174,7 @@ time.json: calendar.marks[michaelmas].date.month: 13 is not a month of the moder
 
 ### References between sections
 
-Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, and recipes, crops and herds name the goods of `goods.json` and the marks of the calendar. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the crops that the calendar's harvest anchors name, the goods and crops that triggers' conditions name, the money good, the goods of the rate tables, the recipes of the mints, and the classes and statuses that `goods.json` names. It refuses a flow good as the money good, in a rate table or in a trigger on price, since a flow good has a fee but no market price and nothing is owed or paid in it, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections: a crop whose harvest is dated by its own harvest, through marks of the calendar or the harvests of other crops, such as a crop harvested on a mark whose date is that crop's harvest. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
+Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, and recipes, crops, herds, conversions of land and common rights name the goods of `goods.json` and the marks of the calendar. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the crops that the calendar's harvest anchors name, the goods and crops that triggers' conditions name, the money good, the goods of the rate tables, the recipes of the mints, and the classes and statuses that `goods.json` names. It refuses a flow good as the money good, in a rate table or in a trigger on price, since a flow good has a fee but no market price and nothing is owed or paid in it, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections: a crop whose harvest is dated by its own harvest, through marks of the calendar or the harvests of other crops, such as a crop harvested on a mark whose date is that crop's harvest. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
 
 ## Time and changing rules
 
@@ -909,8 +909,10 @@ Every switched value and condition is checked as [above](#values-that-depend-on-
 - `crops`: optional. The crops, the field form of a recipe ([M13](mechanisms.md#m13-recipe)).
 - `herds`: optional. The herds, the herd form of a recipe ([M13](mechanisms.md#m13-recipe)).
 - `harvest_variation`: optional. The rule that draws the harvest factor, with its weather regions and crop groups ([M15](mechanisms.md#m15-harvest-variation)). A ruleset with crops has it, since every crop belongs to one of its groups.
+- `land_use`: optional. The kinds of land, the grades of land, the conversions between kinds and the plan rule ([M14](mechanisms.md#m14-land-use)). A ruleset with crops or herds has it, since every crop and herd is kept on land of one of its kinds.
+- `common_rights`: optional. The common rights, each over land of a kind ([M16](mechanisms.md#m16-common-right)).
 
-Loading checks the section after goods, in the order of the list above. Its recipes, crops and herds name the goods of `goods.json` and marks of the calendar, its crops' dates are date expressions of the calendar, and its conditions and cuts name switches. The code is in `crates/tenure-core/src/ruleset/production.rs`.
+Loading checks the section after goods, in the order of the list above. Its recipes, crops, herds, conversions and common rights name the goods of `goods.json` and marks of the calendar, its crops' dates are date expressions of the calendar, and its conditions and cuts name switches. The code is in `crates/tenure-core/src/ruleset/production.rs`, with land use and common rights in `production/land.rs`.
 
 ```json
 {
@@ -1056,7 +1058,51 @@ Loading checks the section after goods, in the order of the list above. Its reci
     ],
     "sources": [{ "source": "river", "variation": 250, "floor": 300, "persistence": 300, "region": "delta", "correlation": 800 }],
     "known": 30
-  }
+  },
+  "land_use": {
+    "kinds": [
+      {
+        "id": "arable",
+        "courses": [{ "kind": "crop", "crop": "wheat", "share": 500 }, { "kind": "fallow", "share": 500 }],
+        "rotate": true,
+        "condition": { "fall": 100, "fallow": 100, "floor": 333, "crops": [{ "crop": "wheat", "least": 700 }] }
+      },
+      {
+        "id": "paddy",
+        "courses": [{ "kind": "crop", "crop": "rice", "share": 1000 }],
+        "depends_on": { "kind": "work", "work_kind": "dyke", "reverts_to": "marsh" }
+      },
+      { "id": "vineyard", "courses": [{ "kind": "crop", "crop": "vines", "share": 1000 }] },
+      { "id": "pasture", "courses": [{ "kind": "grazing", "share": 1000 }] },
+      { "id": "hill", "site": { "site_kind": "quarry", "hectares": 50 } },
+      { "id": "marsh" }
+    ],
+    "grades": [{ "id": "good" }, { "id": "poor" }],
+    "conversions": [
+      { "id": "plant-vines", "from": "arable", "to": "vineyard", "labour": [{ "group": "man", "minutes": 30000 }], "years": 4 },
+      { "id": "enclose", "from": "arable", "to": "pasture", "labour": [{ "group": "man", "minutes": 6000 }], "holder_share": 750, "ends": ["fallow-grazing"] },
+      { "id": "drain-marsh", "from": "marsh", "to": "paddy", "labour": [{ "group": "man", "minutes": 60000 }], "years": 2, "work_kind": "dyke", "water": { "source": "river", "share": 5 } }
+    ],
+    "plan": { "kind": "responsive", "share": 100 }
+  },
+  "common_rights": [
+    {
+      "id": "fallow-grazing",
+      "land_kind": "arable",
+      "holders": { "kind": "households" },
+      "season": "grazing",
+      "takes": { "kind": "grazing", "livestock": "sheep", "head": 2, "hectares": 1 },
+      "paid": true
+    },
+    {
+      "id": "stone-getting",
+      "land_kind": "hill",
+      "holders": { "kind": "members", "actor_kind": "village" },
+      "takes": { "kind": "good", "good": "stone", "quantity": 5000 },
+      "due": { "price": { "money": 1, "per": 2 }, "payee": { "actor_kind": "lord", "fund": "demesne" } },
+      "reserve": true
+    }
+  ]
 }
 ```
 
@@ -1070,7 +1116,7 @@ A recipe turns inputs into outputs in one step of work, a batch. The inputs are 
     - `establishment`: an establishment of a kind, `establishment_kind` ([M30](mechanisms.md#m30-occupation-and-posts));
     - `household`: a household, for work done at home;
     - `rural-unit`: a rural unit, for rural crafts;
-    - `site`: a site of extraction of a kind, `site_kind`, such as a mine, quarry, salt pan, fishery or forest, where output needs only labour; and `capacity`, the most batches one site yields in a day, at least 1. Which places are sites of a kind is a fact of the city document.
+    - `site`: a site of extraction of a kind, `site_kind`, such as a mine, quarry, salt pan, fishery or forest, where output needs only labour; and `capacity`, the most batches one site yields in a day, at least 1. Land of a kind whose `site` names the kind of site is one site for each so many hectares ([Kinds of land](#kinds-of-land)), and which other places are sites of a kind is a fact of the city document.
 - `per_head`: optional, false if absent. Whether it is the per-head form: worked by a household for each of its members each day, with no input, capital or labour, which is how night soil arises. Its outputs are what each member makes each day.
 - `custom`: optional, false if absent. Whether it is the custom form, in which an establishment works the recipe on a customer's goods and returns the outputs to the customer less a fee. The fee is a levy ([M42](mechanisms.md#m42-levy)) on the recipe, which the section of levies declares.
 - `inputs`: optional. The goods a batch consumes, each with a `good`, given once among the inputs, and a `quantity`, in thousandths of its unit or in items, at least 1. A flow good may be an input, taken on the day it is used.
@@ -1106,11 +1152,11 @@ A crop is the field form of a recipe: so much seed and labour for a hectare of a
 
 - `id`;
 - `when`: optional. A [condition](#conditions), under which the crop may be grown.
-- `land_kind`: the kind of land it is grown on ([M14](mechanisms.md#m14-land-use)).
+- `land_kind`: the kind of land it is grown on, declared in [`land_use`](#land-use), a course of which grows it as its crop or its second crop.
 - `group`: its crop group, declared in `harvest_variation`, whose harvest factor it takes.
 - `seed`: optional. The seed sown on a hectare: a `good` and a `quantity`, in thousandths of its unit or in items, at least 1. Absent, nothing is sown, as for a crop grown from its roots. A tree crop has none.
 - `outputs`: the product of a hectare in a mean year, gross of seed, at least one, each with a `good`, given once among the outputs, in the form it is stored in, and a `quantity`, at least 1. By-products such as straw, fibre and fuel are outputs.
-- `grades`: optional. The multipliers on the outputs for the grades of land, each with a `grade`, given once among the crop's, and a `factor` in thousandths, at least 1. The grade of each rural unit's and parcel's land is a fact of the city document, which names it; a grade the crop does not list has a multiplier of 1000.
+- `grades`: optional. The multipliers on the outputs for the grades of land, each with a `grade`, declared in [`land_use`](#land-use) and given once among the crop's, and a `factor` in thousandths, at least 1. The grade of each rural unit's and parcel's land is a fact of the city document; a grade the crop does not list has a multiplier of 1000.
 - `sowing`: the days on which it is sown, a [date expression](#date-expressions). A tree crop has none, and every other crop has one.
 - `harvest`: the days of its harvest, a date expression. Its first and last days are the crop's `harvest-start` and `harvest-end` [anchors](#anchors).
 - `tasks`: the work of a hectare, at least one task, each with:
@@ -1124,8 +1170,8 @@ A crop is the field form of a recipe: so much seed and labour for a hectare of a
     - `seasons`: at least one, each with a `mark` whose days are the season, given once among the seasons, and `per_day`, the water a hectare needs on each of its days in litres, at least 1;
     - `loss`: the share of the yield lost if none of the water is received, in thousandths, from 1 to 1000. A crop that receives part of its water loses the same part of the share.
 - `inputs`: optional. Inputs that raise the yield, such as manure, night soil and bought fertiliser, each with a `good`, given once among the inputs and not a flow good, and `levels`, at least one, in ascending order of quantity, each with the `quantity` put on a hectare, at least 1, and the `factor` on the yield it brings, in thousandths, at least 1. The inputs are taken from the occupier's stock at sowing.
-- `years_to_bearing`: optional. For a tree crop, such as vines, an orchard or palms, the years from planting to its first harvest, at least 1. A tree crop is planted once, by a conversion of land ([M14](mechanisms.md#m14-land-use)), and is not sown each year.
-- `second_crop`: optional, false if absent. Whether it can be a second crop, sown on land after another crop's harvest in the same year. A tree crop cannot.
+- `years_to_bearing`: optional. For a tree crop, such as vines, an orchard or palms, the years from planting to its first harvest, at least 1. A tree crop is planted once, by a [conversion](#conversions-of-land) to its kind of land, and is not sown each year: some conversion to the kind gives at least as many years before the land bears.
+- `second_crop`: optional, false if absent. Whether it can be a second crop, sown on part of a [course](#kinds-of-land) after its crop is harvested in the same year. A tree crop cannot.
 
 The dates of a crop and of its tasks are each a single day or a range: a date, an anchor, an offset or a range, or a mark whose expression is one of these. They may name the harvest anchors of any crop in the section, including the crop's own, so that reaping can fall within the harvest. They may not name a mark that has a condition or kinds of settlement, nor a mark dated through other marks by one that has, since the crop would then have no dates under the switch's other values or in other kinds of settlement, and nor would any day counted from its harvest. A crop that differs from one value of a switch to another is declared once for each value, each with a condition. A crop whose dates name another crop's harvest relies on that crop's dates, which are checked in the same way. A slot is neither a single day nor a range, so a crop's dates never name one, with or without a default, and every day they have falls in every settlement. A crop's `harvest` may not depend on itself, through the harvests of other crops or through marks of the calendar: that loop is refused by the final pass described under [References between sections](#references-between-sections).
 
@@ -1137,7 +1183,7 @@ A herd is the herd form of a recipe: livestock kept on grazed land of a kind, as
 
 - `id`;
 - `when`: optional. A [condition](#conditions), under which the herd may be kept.
-- `land_kind`: the kind of grazed land it is kept on ([M14](mechanisms.md#m14-land-use)).
+- `land_kind`: the kind of land it is kept on, declared in [`land_use`](#land-use), which has a course of grazing.
 - `livestock`: the good it is made of, which is livestock.
 - `stocking`: the `head`, at least 1, that so many `hectares`, at least 1, carry.
 - `outputs`: the output of `per` head in a year, such as wool, young and milk, at least one, each with a `good`, given once among the outputs and not a flow good, and a `quantity`, at least 1. Young are an output of the livestock itself.
@@ -1165,7 +1211,7 @@ No field of a herd depends on a switch.
     - `id`, by which a disease ([M61](mechanisms.md#m61-disease)) may read that the event marked a harvest;
     - `chance`: the chance in a year that it strikes a region, in thousandths, from 1 to 1000;
     - `season`: the mark whose days are the season in which it strikes the standing crops;
-    - `regions`, `land_kinds` and `groups`: optional. The regions, kinds of land ([M14](mechanisms.md#m14-land-use)) and crop groups it strikes, each given once. Absent, it strikes every one;
+    - `regions`, `land_kinds` and `groups`: optional. The regions, kinds of land, declared in [`land_use`](#land-use), and crop groups it strikes, each given once. Absent, it strikes every one;
     - `loss`: the share of the harvest lost, in thousandths, at most 1000. At 0 the event only marks the harvest for a disease to read, as a wet harvest does.
 
   A flood or the failure of a work is a hazard ([M58](mechanisms.md#m58-hazard)), drawn there and not here.
@@ -1178,17 +1224,88 @@ No field of a herd depends on a switch.
 
 Correlations are from 0 to 1000: the ruleset gives no negative correlation. The years whose factors a scenario fixes, as a scenario that replays a known famine does, are parameters of the scenario, not of the ruleset. Harvest variation takes no switched values and has no condition.
 
+### Land use
+
+`land_use` declares the kinds of land in which rural units and field parcels hold their land, the grades of land, the conversions that move land from one kind to another, and the rule by which holders share each kind's area among its courses ([M14](mechanisms.md#m14-land-use)). The areas of land by kind and holder are facts of the city document ([upper-layers.md](upper-layers.md#rural-units)), and run state once a run changes them. It has:
+
+- `kinds`: the [kinds of land](#kinds-of-land), at least one.
+- `grades`: optional. The grades of land, each an object with an `id`. The grade of each rural unit's and parcel's land is a fact of the city document, and a crop's yield is multiplied by it ([Crops](#crops)).
+- `conversions`: optional. The [conversions](#conversions-of-land).
+- `plan`: optional, fixed if absent. The rule by which holders share each kind's area among its courses each year, an object whose `kind` is one of:
+    - `fixed`: each year the courses take the shares the kind gives them;
+    - `responsive`: each year a holder moves up to `share` of its area of a kind, in thousandths from 1 to 1000, from its courses toward those with the higher net return at the last year's prices, measured by the hectare where land is short and by the day of labour where labour is short. The shares the kind gives are where its area starts.
+
+#### Kinds of land
+
+A kind of land is cropped or grazed by its courses, a site of extraction by its site, or neither, when it is closed to all use, as a reserve or a salt waste is. A kind has:
+
+- `id`;
+- `courses`: optional. The courses among which the kind's area is shared each year, each an object with a `share` of the area, in thousandths, at least 1, the shares coming to 1000, and a `kind` that is one of:
+    - `crop`: a `crop`, grown on the kind, and optionally a `second_crop`, with a `crop` of the kind that can be a second crop and the `share` of the course's area that carries it after the course's crop is harvested, in thousandths from 1 to 1000. A tree crop is followed by no second crop.
+    - `fallow`: land rested for the year, on which the land's condition recovers.
+    - `grazing`: land in grass, on which the kind's [herds](#herds) are kept.
+
+  While the condition of a course's crop does not hold, its share lies fallow. Absent, the land is neither cropped nor grazed.
+- `rotate`: optional, false if absent. Whether the courses rotate over the land, so that each part of it passes through each course in turn, in the order given, as in a two- or three-field rotation. Only a kind with two or more courses rotates, and not one with a tree crop, which stands for years.
+- `site`: optional. The site of extraction that the land is ([M13](mechanisms.md#m13-recipe)): `site_kind`, a kind of site at which some recipe is worked, and `hectares`, at least 1. Every `hectares` of the kind's land in a rural unit or district is one site of that kind, which yields each recipe worked at sites of the kind up to the recipe's capacity, and from which [common rights](#common-rights) take goods. Land that is a site may also have courses, as a wood that is grazed does.
+- `depends_on`: optional. What the kind depends on, an object whose `kind` is `work`, with `work_kind`, a kind of work ([M55](mechanisms.md#m55-work)) that protects or drains the land, such as a dyke, or `water`, with `source`, a water source ([M56](mechanisms.md#m56-water-network)) that waters it, as irrigated land has; and `reverts_to`, the kind of land it becomes when the work has failed or the land receives none of its water. Kinds do not revert to one another in a cycle; a cycle is reported at its first kind in the order the kinds are declared.
+- `condition`: optional. For a kind with a crop among its courses, the land's condition: a number in thousandths, at most 1000, held for each rural unit's land of the kind, by which the yield of every crop on it is multiplied, as salt in irrigated soil lowers it. It has:
+    - `fall`: the fall for each crop taken on land that was not fallow the year before, a second crop included, from 1 to 1000;
+    - `fallow`: the recovery for each fallow year, at most 1000;
+    - `flood`: optional, 0 if absent. The recovery for each flood ([M58](mechanisms.md#m58-hazard)), at most 1000;
+    - `floor`: the least condition, below 1000;
+    - `crops`: optional. The conditions below which crops of the kind cannot be grown, so that wheat can fail before barley, each with a `crop` of the kind, given once, and `least`, the least condition at which it is grown, above the floor and at most 1000.
+
+  Absent, cropping does not wear the land.
+
+#### Conversions of land
+
+A conversion moves land from one kind to another, as reclamation, drainage, enclosure and planting do. The area converted leaves one kind and joins the other, so that the unit's total is conserved, and the labour and materials come from the holder who converts ([M14](mechanisms.md#m14-land-use)). A conversion has:
+
+- `id`;
+- `when`: optional. A [condition](#conditions), under which the conversion may be made.
+- `from` and `to`: the kind of land converted and the kind it becomes, two different kinds.
+- `labour`: optional. The labour of converting a hectare, each entry with a `group`, a labour group given once among the entries, and `minutes`, at least 1.
+- `materials`: optional. The goods consumed in converting a hectare, each with a `good`, given once among the materials and not a flow good, and a `quantity`, at least 1.
+- `years`: optional. The years before the new land bears, at least 1. Absent, it bears the year after it is converted. A conversion that plants a tree crop gives at least the crop's years to bearing.
+- `work_kind`: optional. The kind of work ([M55](mechanisms.md#m55-work)) without which the conversion cannot be made, such as the dyke that drains a marsh.
+- `holder_share`: optional. The least share of the rural unit's cropped land, the land of its kinds with a crop among their courses, that the holder who converts must hold, in thousandths from 1 to 1000, as an enclosure that needs the holders of three quarters of the open fields does. Absent, any holder may convert.
+- `ends`: optional. The [common rights](#common-rights) that the conversion ends, each given once and each a right on the land it converts.
+- `water`: optional. The share of a water source ([M56](mechanisms.md#m56-water-network)) that the new land takes from the outlets below it: `source` and `share`, in thousandths from 1 to 1000.
+
+No field of land use depends on a switch. What changes under a switch is whether a crop may be grown and whether a conversion may be made, by their conditions.
+
+### Common rights
+
+A common right is the right of a set of households to take something from land of a kind that they do not hold ([M16](mechanisms.md#m16-common-right)): grazing, or a good such as fuel, timber, grass for manure, fish or fowl. It holds wherever land of its kind lies, in a rural unit or a district, and ends where a conversion that names it converts the land, or where the land's superior reserves land that the right lets it reserve. Reclamation by anyone of land that is open to all is a conversion that ends the right. A right has:
+
+- `id`;
+- `when`: optional. A [condition](#conditions), under which the right holds.
+- `land_kind`: the kind of land it is exercised on, which is not closed to all use.
+- `holders`: those who hold it, an object whose `kind` is one of `members`, the members of a body of a kind of actor, `actor_kind` ([M35](mechanisms.md#m35-corporate-actor)); `households`, the households of the rural unit or district where the land lies; and `everyone`.
+- `season`: optional. The mark whose days are the season in which it holds. Absent, it holds all year.
+- `takes`: what may be taken, an object whose `kind` is one of:
+    - `grazing`: grazing by the stint, `head` of `livestock`, a good that is livestock and that some [herd](#herds) keeps, for each `hectares` of a holding, each at least 1. Grazing by right adds to the head a holder's herd may carry, and moves nothing. Only land with courses is grazed: its courses of grazing and fallow, and its crops' courses on the stubble after the harvest, as common of shack was.
+    - `good`: a `quantity` of a `good` for each household in a year, at least 1. The good is not a flow good, and is an output of a recipe worked at the land's kind of site, which the household works for its own hours at the land's capacity as a site of extraction.
+- `due`: optional. What is paid for what is taken: `price`, a [price](#prices) for each head grazed in the season or for each unit of the good taken, and `payee`, the fund that receives it, with `actor_kind` and `fund`, a kind of fund ([M37](mechanisms.md#m37-fund)) of that kind of actor. Absent, it is taken free.
+- `reserve`: optional, false if absent. Whether the land's superior may reserve it, which ends the right.
+- `paid`: optional, false if absent. Whether those who lose the right, by a conversion or a reserve, are paid for it.
+
+No field of a common right depends on a switch.
+
 ### Checks
 
 Loading checks the section in this order, and reports the first failure, naming the field:
 
 - Each recipe: its condition; a site's capacity is at least 1; a recipe of the per-head form is worked by a household, is not of the custom form, has no input, capital or labour, and has an output; a recipe of the custom form is worked by an establishment and has an input; a site's recipe has no input; each input is a declared good, given once, in a quantity of at least 1; each good of the capital is a declared good that can serve as capital, given once, in a quantity of at least 1, with a hire that checks; each entry of the labour has exactly one of an occupation and a labour group, as its venue requires, given once, with at least 1 minute; a recipe that is not of the per-head form has an input or labour; each output is a declared good, given once, in a quantity of at least 1, and a flow good only at an establishment; and its season is a mark of the calendar.
 - Each cut: its condition; it limits a recipe, gives none twice, and each is declared; its good is an input of every one of its recipes; and its quantity is at least 0 under every value.
-- Each crop: its condition; its group is a crop group of `harvest_variation`; its seed, which a tree crop does not have, is a declared good that is not a flow good, in a quantity of at least 1; it has an output, and each output is a declared good that is not a flow good, given once, in a quantity of at least 1; each grade is given once with a multiplier of at least 1; a tree crop has no sowing and every other crop has one; its sowing, its harvest and the dates of its tasks are date expressions that check, each a single day or a range, whose harvest anchors name crops of the section and whose marks, and the marks they are dated by, have no condition and no kinds of settlement; it has a task, each task has labour, each entry of which names a labour group given once with at least 1 minute, and each good of its capital is a declared good that can serve as capital, given once, in a quantity of at least 1, for at least 1 hectare, with a hire that checks; its water has a season, each a mark of the calendar given once with at least 1 litre a day, and a loss from 1 to 1000; each input is a declared good that is not a flow good, given once, with a level, the levels ascending in quantity from at least 1, each with a multiplier of at least 1; its years to bearing are at least 1; and a tree crop is not a second crop.
-- Each herd: its condition; its livestock is a declared good that is livestock; its stocking's head and hectares are each at least 1; it has an output, and each output is a declared good that is not a flow good, given once, in a quantity of at least 1; each entry of its labour names a labour group given once with at least 1 minute; its `per` is at least 1; and its grazing is a mark of the calendar.
-- Harvest variation: it has a region and a crop group; each group's coefficient of variation is at most 1000, and its floor and persistence below 1000; the distances ascend from at least 1 km, and every correlation is at most 1000; each correlation between regions or groups names two different declared ones, a pair not given before in either order; each event's chance is from 1 to 1000, its season is a mark of the calendar, its regions and groups are declared, it gives no region, kind of land or group twice, and its loss is at most 1000; each source is given once, its variation, floor and persistence are as a group's, and its region is declared; and the days before a harvest on which the factor is known are at most 365.
+- Each crop: its condition; its kind of land is declared, and one of its courses grows the crop; its group is a crop group of `harvest_variation`; its seed, which a tree crop does not have, is a declared good that is not a flow good, in a quantity of at least 1; it has an output, and each output is a declared good that is not a flow good, given once, in a quantity of at least 1; each grade is declared and given once, with a multiplier of at least 1; a tree crop has no sowing and every other crop has one; its sowing, its harvest and the dates of its tasks are date expressions that check, each a single day or a range, whose harvest anchors name crops of the section and whose marks, and the marks they are dated by, have no condition and no kinds of settlement; it has a task, each task has labour, each entry of which names a labour group given once with at least 1 minute, and each good of its capital is a declared good that can serve as capital, given once, in a quantity of at least 1, for at least 1 hectare, with a hire that checks; its water has a season, each a mark of the calendar given once with at least 1 litre a day, and a loss from 1 to 1000; each input is a declared good that is not a flow good, given once, with a level, the levels ascending in quantity from at least 1, each with a multiplier of at least 1; its years to bearing are at least 1, and a conversion to its kind of land gives at least as many years before the land bears; and a tree crop is not a second crop.
+- Each herd: its condition; its kind of land is declared and has a course of grazing; its livestock is a declared good that is livestock; its stocking's head and hectares are each at least 1; it has an output, and each output is a declared good that is not a flow good, given once, in a quantity of at least 1; each entry of its labour names a labour group given once with at least 1 minute; its `per` is at least 1; and its grazing is a mark of the calendar.
+- Harvest variation: it has a region and a crop group; each group's coefficient of variation is at most 1000, and its floor and persistence below 1000; the distances ascend from at least 1 km, and every correlation is at most 1000; each correlation between regions or groups names two different declared ones, a pair not given before in either order; each event's chance is from 1 to 1000, its season is a mark of the calendar, its regions, kinds of land and groups are declared, it gives no region, kind of land or group twice, and its loss is at most 1000; each source is given once, its variation, floor and persistence are as a group's, and its region is declared; and the days before a harvest on which the factor is known are at most 365.
+- Land use: it has a kind of land. Each kind: each course has a share of at least 1; a course's crop is declared and grown on the kind, and a course with a second crop has a crop that is not a tree crop and a second crop that is declared, grown on the kind and can be a second crop, with a share from 1 to 1000; the shares of the courses come to 1000; a kind that rotates has two or more courses and no tree crop; its site's kind is a kind of site at which a recipe is worked, and its hectares are at least 1; the kind it reverts to is declared, and the kind is not the first, in the order of declaration, of kinds that revert to one another in a cycle; and its condition belongs to a kind with a crop among its courses, its fall is from 1 to 1000, its recoveries are at most 1000, its floor is below 1000, and each crop it bars is declared, grown on the kind and given once, at a condition above the floor and at most 1000. Each conversion: its condition; its kinds of land are declared and differ; each entry of its labour names a labour group given once with at least 1 minute; each material is a declared good that is not a flow good, given once, in a quantity of at least 1; its years are at least 1; its holder's share is from 1 to 1000; the rights it ends are given once, declared, and rights on the land it converts; and its share of a water source is from 1 to 1000. A responsive plan's share is from 1 to 1000.
+- Each common right: its condition; its kind of land is declared and is not closed to all use; its season is a mark of the calendar; grazing is on land with courses, and names a declared good that is livestock and that a herd keeps, with head and hectares of at least 1; a good taken is declared, is not a flow good, and is an output of a recipe worked at the kind of site that the land is, in a quantity of at least 1; and its due has a price that checks.
 
-Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). A recipe without outputs is checked by the final pass described under [References between sections](#references-between-sections), which refuses it unless a mint strikes money with it, and the same pass refuses a crop whose harvest is dated by its own harvest. The kinds of establishment, occupations and labour groups that the section names are references to other sections, resolved by the same pass. The kinds of land are declared by land use ([M14](mechanisms.md#m14-land-use)) and the water sources by the water network ([M56](mechanisms.md#m56-water-network)), neither yet part of the format, so they are held as identifiers. The kinds of site and the grades of land are named by the city document.
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). A recipe without outputs is checked by the final pass described under [References between sections](#references-between-sections), which refuses it unless a mint strikes money with it, and the same pass refuses a crop whose harvest is dated by its own harvest. The kinds of establishment, occupations and labour groups that the section names are references to other sections, resolved by the same pass. The kinds of work ([M55](mechanisms.md#m55-work)), the kinds of actor and their funds, and the water sources ([M56](mechanisms.md#m56-water-network)) are declared by sections not yet part of the format, so they are held as identifiers. A kind of site is the kind that recipes are worked at; land of a kind with a site is a site of that kind, and the city document names the other places that are sites of a kind.
 
 ## Society
 

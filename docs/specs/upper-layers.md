@@ -28,7 +28,7 @@ A rural unit is a village or a group of villages beyond the plane.
 
 - `households`: the number of households that live in it.
 - `land`: default empty, the areas of land in it by kind, each an object of:
-    - `kind`: a ruleset key, the kind of land ([M14](mechanisms.md#m14-land-use));
+    - `kind`: a ruleset key, the kind of land, declared among the kinds of land of the ruleset's `production.json` ([ruleset](ruleset.md#kinds-of-land));
     - `area`: the area, in square metres.
 
 A kind of land is given at most once.

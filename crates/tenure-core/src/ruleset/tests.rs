@@ -461,6 +461,7 @@ fn the_crops_that_the_calendar_and_triggers_name_are_resolved_against_production
                 "regions": [{"id": "home"}],
                 "groups": [{"id": "grain", "variation": 250, "floor": 200}],
             },
+            "land_use": {"kinds": [{"id": "arable", "courses": [{"kind": "crop", "crop": "wheat", "share": 1000}]}]},
         })
     };
     let august = json!({"kind": "date", "month": 8, "day": 1});
