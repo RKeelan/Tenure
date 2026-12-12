@@ -6,9 +6,15 @@ use super::geometry::*;
 use super::*;
 use crate::document::{Frame, ParsedDocument, Status};
 use crate::finding::Severity;
-use crate::geom::COORD_LIMIT;
+use crate::geom::{COORD_LIMIT, Point};
 use crate::layers::districts::DistrictRow;
+use crate::layers::gazetteer::Named;
 use crate::layers::streets::StreetSegmentRow;
+
+/// Validates every feature of `layers` without a ruleset.
+fn validate(layers: &Layers) -> Vec<Finding> {
+    super::validate(layers, None)
+}
 
 /// A small city with no geometric faults, using every layer and every form of shape. The terrace
 /// runs clockwise, which a terrace may.
@@ -78,17 +84,22 @@ const VALID: [(&str, &str); 11] = [
 ];
 
 /// The valid city with `file` replaced by `text`.
-fn with(file: &str, text: &str) -> PhysicalLayers {
-    let mut files: BTreeMap<String, Vec<u8>> = VALID
-        .iter()
-        .map(|(file, text)| ((*file).to_owned(), text.as_bytes().to_vec()))
-        .collect();
-    files.insert(file.to_owned(), text.as_bytes().to_vec());
-    let mut document = ParsedDocument::from_files(files, &PHYSICAL_LAYERS).unwrap();
-    PhysicalLayers::load(&mut document).unwrap()
+fn with(file: &str, text: &str) -> Layers {
+    with_files(&[(file, text)])
 }
 
-fn valid() -> PhysicalLayers {
+/// The valid city with each file of `replaced` replaced by its text.
+fn with_files(replaced: &[(&str, &str)]) -> Layers {
+    let files: BTreeMap<String, Vec<u8>> = VALID
+        .iter()
+        .chain(replaced)
+        .map(|(file, text)| ((*file).to_owned(), text.as_bytes().to_vec()))
+        .collect();
+    let mut document = ParsedDocument::from_files(files, &LAYERS).unwrap();
+    Layers::load(&mut document).unwrap()
+}
+
+fn valid() -> Layers {
     with("authored/districts.jsonl", VALID[0].1)
 }
 
@@ -105,7 +116,7 @@ fn summary(findings: &[Finding]) -> Vec<(&'static str, Vec<&str>)> {
 }
 
 /// The single finding of a city.
-fn only(layers: &PhysicalLayers) -> Finding {
+fn only(layers: &Layers) -> Finding {
     let findings = validate(layers);
     assert_eq!(findings.len(), 1, "{findings:#?}");
     findings.into_iter().next().unwrap()
@@ -121,7 +132,7 @@ fn the_fixture_city_has_no_geometric_findings() {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/city");
     let mut document =
         ParsedDocument::read_dir(std::path::Path::new(root), &crate::layers::LAYERS).unwrap();
-    let layers = crate::layers::Layers::load(&mut document).unwrap().physical;
+    let layers = Layers::load(&mut document).unwrap();
     assert_eq!(validate(&layers), Vec::new());
 }
 
@@ -287,8 +298,8 @@ fn containment_is_not_decided_for_a_ring_that_is_not_simple() {
 }
 
 /// Replaces the ring of a district.
-fn set_district(layers: &mut PhysicalLayers, district: &str, ring: Vec<Point>) {
-    let table = &mut layers.districts;
+fn set_district(layers: &mut Layers, district: &str, ring: Vec<Point>) {
+    let table = &mut layers.physical.districts;
     let handle = table.handle(district).unwrap();
     let (frame, row) = table.get(handle).unwrap();
     assert!(table.set(handle, (frame, DistrictRow { ring, ..row })));
@@ -337,7 +348,7 @@ fn a_point_beyond_the_limit_is_reported_and_stops_the_other_checks() {
     // A street node beyond the limit is reported once, by the node, and its segments' lines are
     // not checked.
     let mut layers = valid();
-    let nodes = &mut layers.streets.nodes;
+    let nodes = &mut layers.physical.streets.nodes;
     let b = nodes.handle("b").unwrap();
     let (frame, (_, gate)) = nodes.get(b).unwrap();
     nodes.set(b, (frame, (Point::new(40, -beyond), gate)));
@@ -347,18 +358,50 @@ fn a_point_beyond_the_limit_is_reported_and_stops_the_other_checks() {
     );
 }
 
-/// Revalidates after an edit and checks that the findings are those of a full validation.
-fn revalidate(validation: &mut Validation, layers: &PhysicalLayers, changed: &[&str]) -> Vec<Id> {
-    let changed: Vec<Id> = changed.iter().map(|text| id(text)).collect();
-    let rechecked = validation.revalidate(layers, &changed);
-    assert_eq!(validation.findings(), validate(layers));
-    rechecked
+/// Revalidates after an edit, without a ruleset, and checks the result as [`revalidate_with`]
+/// does. Returns the identifiers of the features rechecked.
+fn revalidate(validation: &mut Validation, layers: &Layers, changed: &[&str]) -> Vec<Id> {
+    let change = Change::features(changed.iter().map(|text| id(text)));
+    revalidate_with(validation, layers, None, &change)
+        .rechecked
+        .into_iter()
+        .filter_map(|subject| subject.id().cloned())
+        .collect()
+}
+
+/// Revalidates after an edit and checks that the findings are those of a full validation with
+/// the same checks, and that the findings removed and added are the difference.
+fn revalidate_with(
+    validation: &mut Validation,
+    layers: &Layers,
+    ruleset: Option<&Ruleset>,
+    change: &Change,
+) -> Revalidation {
+    let before = validation.findings();
+    let result = validation.revalidate(layers, ruleset, change);
+    let after = validation.findings();
+    assert_eq!(
+        after,
+        Validation::with_checks(layers, ruleset, validation.checks).findings()
+    );
+    let mut expected = difference(&before, &result.removed);
+    assert_eq!(
+        expected.len() + result.removed.len(),
+        before.len(),
+        "a removed finding was not there before"
+    );
+    expected.extend(result.added.iter().cloned());
+    assert!(
+        difference(&expected, &after).is_empty() && difference(&after, &expected).is_empty(),
+        "the findings removed and added are not the difference"
+    );
+    result
 }
 
 #[test]
 fn incremental_validation_matches_a_full_validation_after_each_edit() {
     let mut layers = valid();
-    let mut validation = Validation::new(&layers);
+    let mut validation = Validation::new(&layers, None);
     assert!(validation.findings().is_empty());
 
     // The ward runs clockwise. The far district is not rechecked.
@@ -389,7 +432,7 @@ fn incremental_validation_matches_a_full_validation_after_each_edit() {
     );
 
     // A street node moves onto the other, so the stub between them has no length.
-    let nodes = &mut layers.streets.nodes;
+    let nodes = &mut layers.physical.streets.nodes;
     let b = nodes.handle("b").unwrap();
     let (frame, (_, gate)) = nodes.get(b).unwrap();
     nodes.set(b, (frame, (Point::new(40, 0), gate)));
@@ -404,7 +447,7 @@ fn incremental_validation_matches_a_full_validation_after_each_edit() {
     );
 
     // The town is removed, and a district is added.
-    layers.districts.remove_id("town").unwrap();
+    layers.physical.districts.remove_id("town").unwrap();
     let frame = Frame {
         status: Status::Canon,
         external: None,
@@ -413,7 +456,11 @@ fn incremental_validation_matches_a_full_validation_after_each_edit() {
         within: None,
         ring: vec![Point::new(0, 0), Point::new(5, 0)],
     };
-    layers.districts.insert(id("new"), (frame, row)).unwrap();
+    layers
+        .physical
+        .districts
+        .insert(id("new"), (frame, row))
+        .unwrap();
     revalidate(&mut validation, &layers, &["town", "new"]);
     assert_eq!(
         summary(&validation.findings()),
@@ -428,11 +475,11 @@ fn incremental_validation_matches_a_full_validation_after_each_edit() {
 fn a_street_segment_whose_node_is_removed_is_still_a_subject() {
     let mut layers = valid();
     // The stub between the nodes has no length, so it has a finding to lose.
-    let nodes = &mut layers.streets.nodes;
+    let nodes = &mut layers.physical.streets.nodes;
     let b = nodes.handle("b").unwrap();
     let (frame, (_, gate)) = nodes.get(b).unwrap();
     nodes.set(b, (frame, (Point::new(40, 0), gate)));
-    let mut validation = Validation::new(&layers);
+    let mut validation = Validation::new(&layers, None);
     assert_eq!(
         summary(&validation.findings()),
         [(LINE_ZERO_LENGTH, vec!["stub"])]
@@ -440,14 +487,14 @@ fn a_street_segment_whose_node_is_removed_is_still_a_subject() {
 
     // Removing the node leaves the segments without a line. Neither a full validation nor an
     // incremental one panics or reports them; topology reports the missing node.
-    layers.streets.nodes.remove_id("b").unwrap();
+    layers.physical.streets.nodes.remove_id("b").unwrap();
     let rechecked = revalidate(&mut validation, &layers, &["b"]);
     assert!(rechecked.contains(&id("stub")));
     assert!(rechecked.contains(&id("lane")));
     assert!(validation.findings().is_empty());
 
     // The segment's own vertices are still checked against the coordinate limit.
-    let segments = &mut layers.streets.segments;
+    let segments = &mut layers.physical.streets.segments;
     let lane = segments.handle("lane").unwrap();
     let (frame, row) = segments.get(lane).unwrap();
     let via = vec![Point::new(0, COORD_LIMIT + 1)];
@@ -491,7 +538,7 @@ fn incremental_validation_matches_a_full_validation_over_random_edits() {
         ));
     }
     let mut layers = with("authored/districts.jsonl", &text);
-    let mut validation = Validation::new(&layers);
+    let mut validation = Validation::new(&layers, None);
     let mut sequence = Sequence(7);
     let mut seen = BTreeSet::new();
     for _ in 0..300 {
@@ -535,4 +582,627 @@ fn findings_are_ordered_by_layer_then_identifier() {
             (RING_CLOCKWISE, vec!["house"]),
         ]
     );
+}
+
+// Checks for the tests of the framework, which read what no check of the tiers reads yet: through
+// chains of references, the neighbours the spatial index gives, the features that name the
+// subject, the ruleset, and the city as a whole.
+
+/// For a structure, where the `to` node of each entrance's street segment is, read through the
+/// segment.
+fn entrance_nodes(context: &mut Context<'_>) -> Vec<Finding> {
+    let Some(FeatureHandle::Beneath(Named::Structure(handle))) = context.handle() else {
+        return Vec::new();
+    };
+    let physical = &context.layers().physical;
+    let (_, row) = physical.structures.get(handle).unwrap();
+    let mut findings = Vec::new();
+    for entrance in row.entrances {
+        let Some((_, segment)) = context.get(&physical.streets.segments, entrance.along) else {
+            continue;
+        };
+        if let Some((_, (to, _))) = context.get(&physical.streets.nodes, segment.to) {
+            findings.push(
+                test_finding(context, "test-entrance")
+                    .with("x", to.x)
+                    .with("y", to.y),
+            );
+        }
+    }
+    findings
+}
+
+/// For a structure, how many features' boxes meet its own.
+fn neighbour_count(context: &mut Context<'_>) -> Vec<Finding> {
+    if !matches!(
+        context.handle(),
+        Some(FeatureHandle::Beneath(Named::Structure(_)))
+    ) {
+        return Vec::new();
+    }
+    let neighbours = context.neighbours();
+    vec![test_finding(context, "test-neighbours").with("count", count_of(neighbours.len()))]
+}
+
+/// For a household, how many features name it.
+fn referrer_count(context: &mut Context<'_>) -> Vec<Finding> {
+    if !matches!(
+        context.handle(),
+        Some(FeatureHandle::Beneath(Named::Household(_)))
+    ) {
+        return Vec::new();
+    }
+    let referrers = context.referrers();
+    vec![test_finding(context, "test-referrers").with("count", count_of(referrers.len()))]
+}
+
+/// For a district, whether there is a ruleset.
+fn ruleset_given(context: &mut Context<'_>) -> Vec<Finding> {
+    if !matches!(
+        context.handle(),
+        Some(FeatureHandle::Beneath(Named::District(_)))
+    ) {
+        return Vec::new();
+    }
+    let code = match context.ruleset() {
+        Some(_) => "test-ruleset",
+        None => "test-no-ruleset",
+    };
+    vec![test_finding(context, code)]
+}
+
+/// For the city, how many districts it has.
+fn district_count(context: &mut Context<'_>) -> Vec<Finding> {
+    if context.subject() != &Subject::City {
+        return Vec::new();
+    }
+    let districts = context.layers().physical.districts.len();
+    vec![test_finding(context, "test-districts").with("count", count_of(districts))]
+}
+
+/// The tier 1 checks and the checks for the tests of the framework.
+const TEST_CHECKS: &[Check] = &[
+    geometry::check,
+    entrance_nodes,
+    neighbour_count,
+    referrer_count,
+    ruleset_given,
+    district_count,
+];
+
+/// A warning with code `code` about the subject of `context`.
+fn test_finding(context: &Context<'_>, code: &'static str) -> Finding {
+    let features = context.id().into_iter().cloned().collect();
+    Finding::new(Severity::Warning, code, features, "A finding of a test.")
+}
+
+fn count_of(n: usize) -> i64 {
+    i64::try_from(n).unwrap()
+}
+
+/// The house, with an entrance on `lane`, and a structure away from the streets.
+const HOUSES: &str = concat!(
+    "{\"id\":\"far-house\",\"status\":\"canon\",\"parcel\":\"plot\",\"kind\":\"house\",\"height\":600,\"footprint\":[[200,200],[210,200],[210,205]]}\n",
+    "{\"id\":\"house\",\"status\":\"canon\",\"parcel\":\"plot\",\"kind\":\"house\",\"height\":600,\"entrances\":[{\"along\":\"lane\",\"side\":\"left\",\"offset\":10}],\"footprint\":[[52,0],[60,0],[60,5]]}\n",
+);
+
+/// Two households, one with a member.
+const HOUSEHOLDS: [(&str, &str); 2] = [
+    (
+        "authored/households.jsonl",
+        concat!(
+            "{\"id\":\"smiths\",\"status\":\"canon\",\"size\":3}\n",
+            "{\"id\":\"tanners\",\"status\":\"canon\"}\n",
+        ),
+    ),
+    (
+        "authored/persons.jsonl",
+        "{\"id\":\"ann\",\"status\":\"canon\",\"household\":\"smiths\",\"sex\":\"female\"}\n",
+    ),
+];
+
+/// Moves street node `node` to `at`.
+fn move_node(layers: &mut Layers, node: &str, at: Point) {
+    let nodes = &mut layers.physical.streets.nodes;
+    let handle = nodes.handle(node).unwrap();
+    let (frame, (_, gate)) = nodes.get(handle).unwrap();
+    assert!(nodes.set(handle, (frame, (at, gate))));
+}
+
+/// The findings with code `code`, by the identifier of their first feature, with their numbers.
+fn numbers_of(findings: &[Finding], code: &str) -> Vec<(String, Vec<i64>)> {
+    findings
+        .iter()
+        .filter(|f| f.code == code)
+        .map(|f| {
+            let feature = f.features.first().map(Id::to_string).unwrap_or_default();
+            (feature, f.numbers.values().copied().collect())
+        })
+        .collect()
+}
+
+#[test]
+fn a_check_is_rechecked_when_a_feature_at_the_end_of_a_chain_it_read_changes() {
+    let mut layers = with("authored/structures.jsonl", HOUSES);
+    let mut validation = Validation::with_checks(&layers, None, TEST_CHECKS);
+    assert_eq!(
+        numbers_of(&validation.findings(), "test-entrance"),
+        [("house".to_owned(), vec![40, 100])]
+    );
+    // The house reads lane, which reads b. Only b changes.
+    move_node(&mut layers, "b", Point::new(400, 400));
+    let rechecked = revalidate(&mut validation, &layers, &["b"]);
+    assert!(rechecked.contains(&id("house")));
+    assert_eq!(
+        numbers_of(&validation.findings(), "test-entrance"),
+        [("house".to_owned(), vec![400, 400])]
+    );
+}
+
+#[test]
+fn a_check_is_rechecked_when_a_box_that_did_not_change_by_edit_comes_to_meet_its_own() {
+    let mut layers = with("authored/structures.jsonl", HOUSES);
+    let mut validation = Validation::with_checks(&layers, None, TEST_CHECKS);
+    let far = |validation: &Validation| {
+        numbers_of(&validation.findings(), "test-neighbours")
+            .into_iter()
+            .find(|(feature, _)| feature == "far-house")
+            .unwrap()
+            .1
+    };
+    // The far house meets the town and the ward.
+    assert_eq!(far(&validation), [2]);
+    // Moving b stretches the boxes of both segments over the far house, though b's own box
+    // does not meet it.
+    move_node(&mut layers, "b", Point::new(400, 400));
+    let rechecked = revalidate(&mut validation, &layers, &["b"]);
+    assert!(rechecked.contains(&id("far-house")));
+    assert_eq!(far(&validation), [4]);
+}
+
+#[test]
+fn a_feature_is_rechecked_when_a_feature_that_names_it_changes() {
+    let mut layers = with_files(&HOUSEHOLDS);
+    let mut validation = Validation::with_checks(&layers, None, TEST_CHECKS);
+    let counts = |validation: &Validation| numbers_of(&validation.findings(), "test-referrers");
+    assert_eq!(
+        counts(&validation),
+        [
+            ("smiths".to_owned(), vec![1]),
+            ("tanners".to_owned(), vec![0])
+        ]
+    );
+
+    // Ann moves to the tanners: both households are rechecked, though neither changed.
+    let persons = &mut layers.actors.persons;
+    let ann = persons.handle("ann").unwrap();
+    let (frame, row) = persons.get(ann).unwrap();
+    let tanners = layers.actors.households.handle("tanners").unwrap();
+    let moved = crate::layers::actors::PersonRow {
+        household: tanners,
+        ..row.clone()
+    };
+    persons.set(ann, (frame.clone(), moved));
+    let rechecked = revalidate(&mut validation, &layers, &["ann"]);
+    assert!(rechecked.contains(&id("smiths")));
+    assert!(rechecked.contains(&id("tanners")));
+    assert_eq!(
+        counts(&validation),
+        [
+            ("smiths".to_owned(), vec![0]),
+            ("tanners".to_owned(), vec![1])
+        ]
+    );
+
+    // Bob joins the smiths, and Ann is removed.
+    let smiths = layers.actors.households.handle("smiths").unwrap();
+    let bob = crate::layers::actors::PersonRow {
+        household: smiths,
+        ..row
+    };
+    layers
+        .actors
+        .persons
+        .insert(id("bob"), (frame, bob))
+        .unwrap();
+    layers.actors.persons.remove_id("ann").unwrap();
+    revalidate(&mut validation, &layers, &["bob", "ann"]);
+    assert_eq!(
+        counts(&validation),
+        [
+            ("smiths".to_owned(), vec![1]),
+            ("tanners".to_owned(), vec![0])
+        ]
+    );
+}
+
+#[test]
+fn the_city_is_a_subject_listed_last_and_checked_after_every_edit() {
+    let mut layers = valid();
+    let mut validation = Validation::with_checks(&layers, None, TEST_CHECKS);
+    let findings = validation.findings();
+    let last = findings.last().unwrap();
+    assert_eq!(last.code, "test-districts");
+    assert!(last.features.is_empty());
+    assert_eq!(last.numbers, BTreeMap::from([("count", 3)]));
+
+    layers.physical.districts.remove_id("far").unwrap();
+    let result = revalidate_with(
+        &mut validation,
+        &layers,
+        None,
+        &Change::features([id("far")]),
+    );
+    assert!(result.rechecked.contains(&Subject::City));
+    assert_eq!(
+        validation.findings().last().unwrap().numbers,
+        BTreeMap::from([("count", 2)])
+    );
+}
+
+fn fixture_ruleset() -> Ruleset {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/ruleset");
+    Ruleset::read_dir(std::path::Path::new(root)).unwrap()
+}
+
+#[test]
+fn a_change_of_ruleset_rechecks_the_checks_that_read_it() {
+    let layers = valid();
+    assert!(!Validation::new(&layers, None).reads_ruleset());
+    let mut validation = Validation::with_checks(&layers, None, TEST_CHECKS);
+    assert!(validation.reads_ruleset());
+    assert_eq!(
+        numbers_of(&validation.findings(), "test-no-ruleset").len(),
+        3
+    );
+
+    let ruleset = fixture_ruleset();
+    let change = Change {
+        features: Vec::new(),
+        ruleset: true,
+    };
+    let result = revalidate_with(&mut validation, &layers, Some(&ruleset), &change);
+    assert_eq!(result.removed.len(), 3);
+    assert_eq!(summary(&result.added).len(), 3);
+    assert!(result.rechecked.contains(&Subject::Feature {
+        layer: 0,
+        id: id("ward")
+    }));
+    // A structure reads no ruleset, and is not rechecked.
+    assert!(!result.rechecked.contains(&Subject::Feature {
+        layer: 10,
+        id: id("house")
+    }));
+    assert_eq!(numbers_of(&validation.findings(), "test-ruleset").len(), 3);
+}
+
+#[test]
+fn revalidation_returns_the_findings_it_removed_and_added() {
+    let mut layers = valid();
+    let mut validation = Validation::new(&layers, None);
+    let change = Change::features([id("ward")]);
+    set_district(
+        &mut layers,
+        "ward",
+        vec![Point::new(0, 0), Point::new(0, 500), Point::new(500, 500)],
+    );
+    let result = revalidate_with(&mut validation, &layers, None, &change);
+    assert_eq!(summary(&result.added), [(RING_CLOCKWISE, vec!["ward"])]);
+    assert!(result.removed.is_empty());
+
+    // Moving the ward elsewhere, still clockwise, keeps its finding, which is in neither list.
+    set_district(
+        &mut layers,
+        "ward",
+        vec![
+            Point::new(10, 10),
+            Point::new(10, 500),
+            Point::new(500, 500),
+        ],
+    );
+    let result = revalidate_with(&mut validation, &layers, None, &change);
+    assert!(result.added.is_empty() && result.removed.is_empty());
+
+    set_district(&mut layers, "ward", square(0, 0, 500));
+    let result = revalidate_with(&mut validation, &layers, None, &change);
+    assert_eq!(summary(&result.removed), [(RING_CLOCKWISE, vec!["ward"])]);
+    assert!(result.added.is_empty());
+}
+
+#[test]
+fn a_street_segment_whose_node_is_removed_is_boxed_by_its_via_points() {
+    let mut layers = valid();
+    let mut validation = Validation::new(&layers, None);
+    layers.physical.streets.nodes.remove_id("b").unwrap();
+    revalidate(&mut validation, &layers, &["b"]);
+    let bounds = |segment: &str| {
+        validation.entries[&Subject::Feature {
+            layer: 7,
+            id: id(segment),
+        }]
+            .bounds
+    };
+    // The lane's via point is [45, 50], and its width 30.
+    assert_eq!(
+        bounds("lane"),
+        Some(Rect::new(Point::new(30, 35), Point::new(60, 65)))
+    );
+    assert_eq!(bounds("stub"), None);
+}
+
+#[test]
+fn every_feature_of_every_layer_is_a_subject_in_layer_order() {
+    let layers = with_files(&[
+        HOUSEHOLDS[0],
+        HOUSEHOLDS[1],
+        (
+            "authored/names.jsonl",
+            "{\"id\":\"smith-family\",\"status\":\"canon\",\"name\":\"Smith\",\"of\":[\"smiths\"]}\n",
+        ),
+    ]);
+    let validation = Validation::with_checks(&layers, None, TEST_CHECKS);
+    let subjects: Vec<&Subject> = validation.entries.keys().collect();
+    assert!(subjects.is_sorted());
+    assert_eq!(subjects.last(), Some(&&Subject::City));
+    let layer_of = |name: &str| {
+        subjects
+            .iter()
+            .find(|subject| subject.id().is_some_and(|id| id.as_str() == name))
+            .map(|subject| match subject {
+                Subject::Feature { layer, .. } => LAYERS[*layer].name,
+                Subject::City => unreachable!(),
+            })
+    };
+    assert_eq!(layer_of("smiths"), Some("households"));
+    assert_eq!(layer_of("ann"), Some("persons"));
+    assert_eq!(layer_of("smith-family"), Some("names"));
+    // The gazetteer's entry names the smiths too.
+    assert_eq!(
+        numbers_of(&validation.findings(), "test-referrers")[0],
+        ("smiths".to_owned(), vec![2])
+    );
+}
+
+#[test]
+fn incremental_validation_matches_a_full_validation_over_random_edits_to_chains_and_references() {
+    let mut layers = with_files(&[
+        ("authored/structures.jsonl", HOUSES),
+        HOUSEHOLDS[0],
+        HOUSEHOLDS[1],
+        (
+            "authored/street-nodes.jsonl",
+            concat!(
+                "{\"id\":\"a\",\"status\":\"canon\",\"at\":[40,0]}\n",
+                "{\"id\":\"b\",\"status\":\"canon\",\"at\":[40,100]}\n",
+                "{\"id\":\"c\",\"status\":\"canon\",\"at\":[300,300]}\n",
+            ),
+        ),
+    ]);
+    let ruleset = fixture_ruleset();
+    let mut given = false;
+    let mut validation = Validation::with_checks(&layers, None, TEST_CHECKS);
+    let mut sequence = Sequence(11);
+    let mut seen = BTreeSet::new();
+    let nodes = ["a", "b", "c"];
+    let segments = ["lane", "stub"];
+    let structures = ["far-house", "house"];
+    let households = ["smiths", "tanners"];
+    let persons = ["ann", "bob", "cy"];
+    let pick = |sequence: &mut Sequence, from: &[&'static str]| {
+        from[usize::try_from(sequence.below(from.len() as u64)).unwrap()]
+    };
+    let point = |sequence: &mut Sequence| {
+        let scale = |n: u64| i32::try_from(n).unwrap() * 100;
+        Point::new(scale(sequence.below(5)), scale(sequence.below(5)))
+    };
+    let frame = Frame {
+        status: Status::Canon,
+        external: None,
+    };
+    for _ in 0..400 {
+        let mut change = Change::default();
+        match sequence.below(8) {
+            // A node moves, or is removed, or is put back.
+            0 => {
+                let node = pick(&mut sequence, &nodes);
+                let table = &mut layers.physical.streets.nodes;
+                if sequence.below(4) == 0 && table.handle(node).is_some() {
+                    table.remove_id(node);
+                } else if table.handle(node).is_some() {
+                    move_node(&mut layers, node, point(&mut sequence));
+                } else {
+                    let at = point(&mut sequence);
+                    table.insert(id(node), (frame.clone(), (at, None))).unwrap();
+                }
+                change.features.push(id(node));
+            }
+            // A segment is joined to other nodes, or given other via points.
+            1 => {
+                let segment = pick(&mut sequence, &segments);
+                let from = pick(&mut sequence, &nodes);
+                let to = pick(&mut sequence, &nodes);
+                let via: Vec<Point> = (0..sequence.below(3))
+                    .map(|_| point(&mut sequence))
+                    .collect();
+                let streets = &mut layers.physical.streets;
+                let (Some(from), Some(to)) = (streets.nodes.handle(from), streets.nodes.handle(to))
+                else {
+                    continue;
+                };
+                let handle = streets.segments.handle(segment).unwrap();
+                let (frame, row) = streets.segments.get(handle).unwrap();
+                let row = StreetSegmentRow {
+                    from,
+                    to,
+                    via,
+                    ..row
+                };
+                streets.segments.set(handle, (frame, row));
+                change.features.push(id(segment));
+            }
+            // A structure's entrance moves to another segment, or it loses its entrances.
+            2 => {
+                let structure = pick(&mut sequence, &structures);
+                let segment = pick(&mut sequence, &segments);
+                let physical = &mut layers.physical;
+                let along = physical.streets.segments.handle(segment).unwrap();
+                let handle = physical.structures.handle(structure).unwrap();
+                let (frame, mut row) = physical.structures.get(handle).unwrap();
+                row.entrances = if sequence.below(3) == 0 {
+                    Vec::new()
+                } else {
+                    vec![crate::layers::position::Position {
+                        along,
+                        side: crate::layers::position::Side::Left,
+                        offset: 0,
+                    }]
+                };
+                physical.structures.set(handle, (frame, row));
+                change.features.push(id(structure));
+            }
+            // A person joins a household, moves to another, or is removed.
+            3 => {
+                let person = pick(&mut sequence, &persons);
+                let household = pick(&mut sequence, &households);
+                let household = layers.actors.households.handle(household).unwrap();
+                let table = &mut layers.actors.persons;
+                match table.handle(person) {
+                    Some(handle) if sequence.below(3) == 0 => {
+                        table.remove(handle);
+                    }
+                    Some(handle) => {
+                        let (frame, mut row) = table.get(handle).unwrap();
+                        row.household = household;
+                        table.set(handle, (frame, row));
+                    }
+                    None => {
+                        let row = crate::layers::actors::PersonRow {
+                            household,
+                            head: false,
+                            sex: crate::layers::actors::Sex::Male,
+                            born: None,
+                            statuses: Vec::new(),
+                            occupation: None,
+                        };
+                        table.insert(id(person), (frame.clone(), row)).unwrap();
+                    }
+                }
+                change.features.push(id(person));
+            }
+            // A district moves.
+            4 => {
+                let district = pick(&mut sequence, &["town", "ward"]);
+                let corner = point(&mut sequence);
+                let side = i32::try_from(sequence.below(4)).unwrap() * 100;
+                set_district(&mut layers, district, square(corner.x, corner.y, side));
+                change.features.push(id(district));
+            }
+            // A district is removed or put back.
+            5 => {
+                let table = &mut layers.physical.districts;
+                if table.remove_id("far").is_none() {
+                    let row = DistrictRow {
+                        within: None,
+                        ring: square(0, 0, 100),
+                    };
+                    table.insert(id("far"), (frame.clone(), row)).unwrap();
+                }
+                change.features.push(id("far"));
+            }
+            // A district is given the identifier of a structure, or loses it again.
+            6 => {
+                let table = &mut layers.physical.districts;
+                if table.remove_id("house").is_none() {
+                    let corner = point(&mut sequence);
+                    let row = DistrictRow {
+                        within: None,
+                        ring: square(corner.x, corner.y, 100),
+                    };
+                    table.insert(id("house"), (frame.clone(), row)).unwrap();
+                }
+                change.features.push(id("house"));
+            }
+            // The ruleset is given or taken away.
+            _ => {
+                given = !given;
+                change.ruleset = true;
+            }
+        }
+        let ruleset = given.then_some(&ruleset);
+        revalidate_with(&mut validation, &layers, ruleset, &change);
+        seen.extend(validation.findings().iter().map(|f| f.code));
+    }
+    for code in [
+        "test-entrance",
+        "test-neighbours",
+        "test-referrers",
+        "test-ruleset",
+        "test-no-ruleset",
+        "test-districts",
+        LINE_ZERO_LENGTH,
+        DISTRICT_NOT_WITHIN,
+    ] {
+        assert!(seen.contains(code), "{code} was never found");
+    }
+}
+
+#[test]
+fn features_of_two_layers_with_one_identifier_are_both_subjects() {
+    // Loading refuses an identifier used twice, but an edit can make one: here a district
+    // `house` beside the structure `house`.
+    let mut layers = with("authored/structures.jsonl", HOUSES);
+    let mut validation = Validation::with_checks(&layers, None, TEST_CHECKS);
+    let row = DistrictRow {
+        within: None,
+        ring: vec![Point::new(0, 0), Point::new(5, 0)],
+    };
+    let frame = Frame {
+        status: Status::Canon,
+        external: None,
+    };
+    layers
+        .physical
+        .districts
+        .insert(id("house"), (frame, row))
+        .unwrap();
+    let result = revalidate_with(
+        &mut validation,
+        &layers,
+        None,
+        &Change::features([id("house")]),
+    );
+    let district = Subject::Feature {
+        layer: 0,
+        id: id("house"),
+    };
+    let structure = Subject::Feature {
+        layer: 10,
+        id: id("house"),
+    };
+    assert!(result.rechecked.contains(&district));
+    assert!(result.rechecked.contains(&structure));
+    // The district has its findings, and the city counts it, while the structure keeps its own.
+    assert_eq!(
+        summary(&result.added),
+        [
+            (RING_TOO_FEW_VERTICES, vec!["house"]),
+            ("test-no-ruleset", vec!["house"]),
+            ("test-districts", vec![]),
+        ]
+    );
+    assert_eq!(
+        numbers_of(&validation.findings(), "test-entrance"),
+        [("house".to_owned(), vec![40, 100])]
+    );
+
+    // Removing the district leaves the structure.
+    layers.physical.districts.remove_id("house").unwrap();
+    revalidate_with(
+        &mut validation,
+        &layers,
+        None,
+        &Change::features([id("house")]),
+    );
+    assert!(!validation.entries.contains_key(&district));
+    assert!(validation.entries.contains_key(&structure));
 }

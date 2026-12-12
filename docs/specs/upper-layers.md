@@ -153,7 +153,9 @@ The upper layers are loaded after the physical layers, from the bottom, as the p
 - an entry of the gazetteer with an empty name or naming no feature, or a feature named twice, by one entry or by two;
 - a generated feature whose scope is a city block and whose generation is later than that city block's counter, or a generated dwelling in a structure that lies in a city block other than its scope, since a city block's generation makes dwellings only inside it.
 
-Loading checks nothing else. These are static validation, which reports findings rather than refusing the document:
+An edit to the place can make most of what loading refuses, and static validation reports what it makes ([validation](validation.md#what-an-edit-can-break)).
+
+Loading checks nothing else. These are static validation, which reports findings rather than refusing the document, and [validation](validation.md#tiers) assigns each to a tier:
 
 - cycles of channels longer than one feature, channels feeding one another, and of actors, actors answering to one another;
 - whether the floor areas of a structure's dwellings fit within it;

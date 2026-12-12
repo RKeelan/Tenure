@@ -13,6 +13,8 @@ use tenure_core::query::QueryError;
 pub enum ErrorKind {
     /// The city directory could not be read or loaded.
     InvalidCity,
+    /// The ruleset directory could not be read or loaded.
+    InvalidRuleset,
     /// An argument names something that is not in the city.
     UnknownFeature,
     /// An argument is of the right form but cannot be used, such as a feature of the wrong layer
@@ -46,6 +48,11 @@ impl Error {
     /// The error for a city directory that could not be read or loaded.
     pub fn invalid_city(error: LoadError) -> Self {
         Self::new(ErrorKind::InvalidCity, error.to_string())
+    }
+
+    /// The error for a ruleset directory that could not be read or loaded.
+    pub fn invalid_ruleset(error: &tenure_core::ruleset::LoadError) -> Self {
+        Self::new(ErrorKind::InvalidRuleset, error.to_string())
     }
 
     /// The error as one line of JSON.

@@ -36,9 +36,13 @@ fn check_journal(root: &Path) -> Result<(), Error> {
 /// The physical layers of the city directory at `root`, read without taking its lock. Every
 /// layer is loaded, so a city whose upper layers are invalid is refused.
 pub fn load(root: &Path) -> Result<PhysicalLayers, Error> {
+    Ok(load_layers(root)?.physical)
+}
+
+/// Every layer of the city directory at `root`, read without taking its lock.
+pub fn load_layers(root: &Path) -> Result<Layers, Error> {
     check_journal(root)?;
     let mut document = ParsedDocument::read_dir(root, &LAYERS).map_err(Error::invalid_city)?;
     check_journal(root)?;
-    let layers = Layers::load(&mut document).map_err(Error::invalid_city)?;
-    Ok(layers.physical)
+    Layers::load(&mut document).map_err(Error::invalid_city)
 }
