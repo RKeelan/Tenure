@@ -10,7 +10,7 @@ use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Unit};
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::{Course, Take, Venue};
-use tenure_core::ruleset::society::{Access, Birth, GradeBy};
+use tenure_core::ruleset::society::{Access, Birth, Entry, GradeBy, Power, Sex};
 use tenure_core::ruleset::switch::TriggerCondition;
 use tenure_core::ruleset::{LoadError, Ruleset, schema_text};
 
@@ -286,7 +286,7 @@ fn the_fixture_has_land_use_and_common_rights() {
 }
 
 #[test]
-fn the_fixture_has_statuses_classes_and_dwelling_shares() {
+fn the_fixture_has_statuses_bonds_classes_and_dwelling_shares() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let society = &ruleset.mechanisms.society;
     let estate = society.dimensions.get("estate").unwrap();
@@ -308,6 +308,17 @@ fn the_fixture_has_statuses_classes_and_dwelling_shares() {
         500
     );
     assert!(!society.statuses.get("cleric").unwrap().passes_to_children);
+    assert!(society.statuses.get("slave").unwrap().bondable);
+    let slavery = society.bonds.get("slavery").unwrap();
+    assert_eq!(slavery.status.as_str(), "slave");
+    assert!(matches!(&slavery.entry[0], Entry::Purchase { gateways } if gateways.len() == 1));
+    let price = slavery.price.as_ref().unwrap();
+    assert_eq!(price.sums[0].sex, Some(Sex::Female));
+    assert_eq!(price.sums[1].amount.get(), 240_000);
+    assert_eq!(
+        slavery.powers,
+        [Power::Sell, Power::Bequeath, Power::HireOut]
+    );
     let ids: Vec<&str> = society
         .classes
         .iter()

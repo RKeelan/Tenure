@@ -1,9 +1,11 @@
 use serde_json::{Value, json};
 
 use super::*;
+use crate::ruleset::calendar::Calendar;
+use crate::ruleset::money::MoneySection;
 
 /// The section with every field, written as it serialises.
-fn full() -> Value {
+pub(super) fn full() -> Value {
     json!({
         "dimensions": [
             {"id": "freedom", "birth": {"kind": "mother"}, "default": "free"},
@@ -43,6 +45,31 @@ fn full() -> Value {
             {"id": "none", "dimension": "service"},
             {"id": "page", "dimension": "service"},
         ],
+        "bonds": [{
+            "id": "slavery",
+            "status": "slave",
+            "entry": [
+                {"kind": "purchase", "gateways": ["river-port"]},
+                {"kind": "sale", "who": ["head", "child"]},
+                {"kind": "pledge", "who": ["child"]},
+                {"kind": "default", "who": ["head", "spouse", "child"]},
+                {"kind": "sentence"},
+                {"kind": "captives"},
+            ],
+            "price": {
+                "terms": {"denomination": {"kind": "good", "good": "cape"}},
+                "sums": [
+                    {"sex": "male", "age": {"at_least": 15, "below": 40}, "occupation": "dancer", "amount": 40},
+                    {"amount": 30},
+                ],
+            },
+            "powers": ["sell", "bequeath", "pledge", "hire-out"],
+            "outside_sale": {"gateways": ["river-port"], "returns": 50},
+            "term": {"years": 3, "repaid": "price-and-keep"},
+            "joint": true,
+            "fund": true,
+            "apart": {"takings": 500, "labour": "slave-days"},
+        }],
         "classes": [
             {
                 "id": "great",
@@ -84,18 +111,49 @@ fn full() -> Value {
     })
 }
 
-fn section(json: &Value) -> SocietySection {
+pub(super) fn section(json: &Value) -> SocietySection {
     serde_json::from_value(json.clone()).unwrap()
 }
 
-/// The error from checking the section `json`.
-fn error_of(json: &Value) -> FieldError {
-    section(json)
-        .validate()
-        .expect_err("the section is refused")
+/// Checks the section `society` against a calendar, switches and sections of money and goods
+/// that its bonds' prices may name.
+pub(super) fn check(society: &SocietySection) -> Result<(), FieldError> {
+    let calendar: Calendar = serde_json::from_value(json!({
+        "year": {"kind": "modern"},
+        "marks": [{"id": "michaelmas", "date": {"kind": "date", "month": 9, "day": 29}}],
+    }))
+    .unwrap();
+    let switches: Switches = serde_json::from_value(json!([
+        {"id": "dearth", "values": ["normal", "famine"], "default": "normal", "set_by": ["command"]},
+    ]))
+    .unwrap();
+    let money: MoneySection = serde_json::from_value(json!({
+        "money_of_account": {"base_unit": "hundredth-denier", "accounts_in": "hundredth-denier"},
+        "money_good": {"good": "silver", "par": 22},
+    }))
+    .unwrap();
+    let goods: GoodsSection = serde_json::from_value(json!({
+        "goods": [
+            {"id": "silver", "unit": "kilogram", "mass": 1000},
+            {"id": "cape", "unit": {"count": "piece"}, "mass": 2000},
+            {"id": "bath", "unit": {"count": "attendance"}, "flow": {}},
+        ],
+    }))
+    .unwrap();
+    society.validate(&TermsContext {
+        calendar: &calendar,
+        switches: &switches,
+        money: &money,
+        goods: &goods,
+    })
 }
 
-fn error(field: &str, message: &str) -> FieldError {
+/// The error from checking the section `json`.
+pub(super) fn error_of(json: &Value) -> FieldError {
+    check(&section(json)).expect_err("the section is refused")
+}
+
+pub(super) fn error(field: &str, message: &str) -> FieldError {
     FieldError::new(field, message)
 }
 
@@ -103,7 +161,7 @@ fn error(field: &str, message: &str) -> FieldError {
 fn a_section_with_every_field_is_read_and_written_back() {
     let json = full();
     let society = section(&json);
-    society.validate().unwrap();
+    check(&society).unwrap();
     assert_eq!(serde_json::to_value(&society).unwrap(), json);
     let slave = society.statuses.get("slave").unwrap();
     assert!(!slave.holds_property && slave.bondable && !slave.own_wages);
@@ -135,7 +193,7 @@ fn a_section_with_every_field_is_read_and_written_back() {
 fn only_the_dimensions_statuses_and_classes_are_required() {
     let json = json!({"dimensions": [], "statuses": [], "classes": []});
     let society = section(&json);
-    society.validate().unwrap();
+    check(&society).unwrap();
     assert_eq!(serde_json::to_value(&society).unwrap(), json);
     assert!(
         serde_json::from_value::<SocietySection>(json!({"dimensions": [], "statuses": []}))
@@ -436,7 +494,7 @@ fn a_test_gives_conditions_that_a_household_can_meet() {
     );
     // It does not limit the estate, so any estate may be asked for.
     json["classes"][1]["tests"][0]["statuses"] = json!(["noble"]);
-    section(&json).validate().unwrap();
+    check(&section(&json)).unwrap();
     let mut json = full();
     json["classes"][1]["tests"][0]["occupations"] = json!(["baker", "baker"]);
     assert_eq!(
@@ -490,7 +548,7 @@ fn bounds_on_area_and_wealth_give_a_bound_and_admit_a_value() {
     );
     // Wealth less debts may be below nothing.
     json["classes"][3]["tests"][0]["wealth"] = json!({"below": -5});
-    section(&json).validate().unwrap();
+    check(&section(&json)).unwrap();
 }
 
 #[test]
@@ -538,6 +596,12 @@ fn a_dependant_is_kept_by_hire_or_a_bond_up_to_its_cap() {
             &format!("{field}[1].cap"),
             "the most a household may keep, 10, is less than the number it keeps, 11"
         )
+    );
+    let mut json = full();
+    json["classes"][0]["dependants"][1]["bond"] = json!("serfdom");
+    assert_eq!(
+        error_of(&json),
+        error(&format!("{field}[1].bond"), "there is no bond `serfdom`")
     );
 }
 

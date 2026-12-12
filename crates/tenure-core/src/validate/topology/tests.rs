@@ -506,7 +506,7 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
             },
             PersonStatus {
                 dimension: id("freedom"),
-                status: id("slave"),
+                status: id("thrall"),
             },
             PersonStatus {
                 dimension: id("estate"),
@@ -545,7 +545,7 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
     assert!(found[1].message.contains("`merchant` in `class`"));
     assert!(found[2].message.contains("among its dimensions of status"));
     assert_eq!(found[2].numbers, BTreeMap::from([("index", 0)]));
-    assert!(found[3].message.contains("`slave` in `statuses`"));
+    assert!(found[3].message.contains("`thrall` in `statuses`"));
     assert_eq!(found[3].numbers, BTreeMap::from([("index", 1)]));
     assert_eq!(
         found[4].message,
@@ -1156,7 +1156,7 @@ fn incremental_validation_matches_a_full_validation_over_random_topological_edit
                 let dimension = pick(&mut sequence, &["freedom", "estate", "town"]);
                 let status = pick(
                     &mut sequence,
-                    &["free", "serf", "noble", "burgess", "slave"],
+                    &["free", "serf", "noble", "burgess", "thrall"],
                 );
                 if layers.actors.persons.handle("ann").is_some() {
                     edit(&mut layers.actors.persons, "ann", |_, row| {

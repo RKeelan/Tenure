@@ -29,6 +29,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use super::calendar::{Calendar, DateRef};
 use super::goods::GoodsSection;
 use super::money::MoneySection;
+use super::obligation::TermsContext;
 use super::production::{ProductionSection, Venue};
 use super::society::SocietySection;
 use super::switch::{self, Switches, TriggerCondition};
@@ -76,7 +77,7 @@ pub struct Mechanisms {
     /// Recipes, cuts, crops, herds, harvest variation, land use and common rights.
     #[schemars(rename = "production.json")]
     pub production: ProductionSection,
-    /// Society: statuses, classes and dwelling shares.
+    /// Society: statuses, bonds, classes and dwelling shares.
     #[schemars(rename = "society.json")]
     pub society: SocietySection,
 }
@@ -109,7 +110,12 @@ impl Mechanisms {
             .validate(&self.goods, &self.time.calendar, &self.time.switches)
             .map_err(|error| error.in_file(PRODUCTION_FILE))?;
         self.society
-            .validate()
+            .validate(&TermsContext {
+                calendar: &self.time.calendar,
+                switches: &self.time.switches,
+                money: &self.money,
+                goods: &self.goods,
+            })
             .map_err(|error| error.in_file(SOCIETY_FILE))?;
         self.resolve()
     }

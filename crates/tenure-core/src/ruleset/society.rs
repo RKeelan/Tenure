@@ -1,5 +1,6 @@
-//! Society (mechanisms M25 and M27): the dimensions of status and the statuses within them, the
-//! classes of households, and the shares of a structure that a dwelling may be.
+//! Society (mechanisms M25 to M27): the dimensions of status and the statuses within them, the
+//! bonds by which a master holds a person's labour, the classes of households, and the shares of
+//! a structure that a dwelling may be.
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! A status's identifier is unique across the ruleset, not only within its dimension, so that
@@ -13,15 +14,22 @@ use super::calendar::check_unique;
 use super::goods::{Favoured, GoodsSection};
 use super::mechanisms::{Declarations, Declared};
 use super::number::Number;
+use super::obligation::TermsContext;
 use super::switch::{Switches, at_most};
 use crate::document::Id;
 use crate::fixed::Money;
 
+mod bond;
+
+pub use bond::{
+    AgeBounds, Apart, Bond, Entry, Member, OutsideSale, Power, Price, PriceSum, Repayment, Term,
+};
+
 /// The most dimensions of status a ruleset declares.
 pub const MAX_DIMENSIONS: usize = 6;
 
-/// The section's dimensions of status and statuses (M25), classes (M27), and the shares of a
-/// structure that a dwelling may be.
+/// The section's dimensions of status and statuses (M25), bonds (M26), classes (M27), and the
+/// shares of a structure that a dwelling may be.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SocietySection {
@@ -30,6 +38,9 @@ pub struct SocietySection {
     /// The statuses (M25), each within one dimension. A status's identifier is unique across
     /// every dimension.
     pub statuses: Declarations<Status>,
+    /// The bonds (M26), each attached to a bondable status.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub bonds: Declarations<Bond>,
     /// The classes (M27), in order of precedence, highest first.
     pub classes: Declarations<Class>,
     /// The shares of a structure that a dwelling may be, from the largest, such as a whole house,
@@ -115,7 +126,8 @@ pub struct Status {
     /// Whether its holder may hold property; true if absent.
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub holds_property: bool,
-    /// Whether its holder may be held under a bond (M26); false if absent.
+    /// Whether its holder may be held under a bond (M26), which a status is if and only if a bond
+    /// is attached to it; false if absent.
     #[serde(default, skip_serializing_if = "is_false")]
     pub bondable: bool,
     /// Whether its holder receives their own wages; true if absent.
@@ -482,13 +494,14 @@ impl SocietySection {
         Ok(())
     }
 
-    /// Checks the section.
+    /// Checks the section, against the calendar, the switches and the sections of money and goods
+    /// for the terms of bonds' prices.
     ///
     /// # Errors
     ///
-    /// The first field found, in the order statuses, dimensions, classes, that breaks a rule,
-    /// with its path from the top of the file.
-    pub fn validate(&self) -> Result<(), FieldError> {
+    /// The first field found, in the order statuses, dimensions, bonds, classes, that breaks a
+    /// rule, with its path from the top of the file.
+    pub fn validate(&self, context: &TermsContext<'_>) -> Result<(), FieldError> {
         for status in &self.statuses {
             self.check_status(status)
                 .map_err(|error| error.within(&format!("statuses[{}]", status.id)))?;
@@ -506,6 +519,10 @@ impl SocietySection {
         for dimension in &self.dimensions {
             self.check_dimension(dimension)
                 .map_err(|error| error.within(&format!("dimensions[{}]", dimension.id)))?;
+        }
+        for bond in &self.bonds {
+            self.check_bond(bond, context)
+                .map_err(|error| error.within(&format!("bonds[{}]", bond.id)))?;
         }
         for class in &self.classes {
             self.check_class(class)
@@ -572,6 +589,12 @@ impl SocietySection {
             return Err(FieldError::new(
                 "dimension",
                 format!("there is no dimension `{}`", status.dimension),
+            ));
+        }
+        if status.bondable && !self.bonds.iter().any(|bond| bond.status == status.id) {
+            return Err(FieldError::new(
+                "bondable",
+                "no bond is attached to the status, so none of its holders can be held under one",
             ));
         }
         check_unique(&status.quarters, "quarters")?;
@@ -649,8 +672,11 @@ impl SocietySection {
                 .map_err(|error| error.within(&format!("tests[{at}]")))?;
         }
         for (at, dependant) in class.dependants.iter().enumerate() {
-            check_dependant(class, at, dependant)
-                .map_err(|error| error.within(&format!("dependants[{at}]")))?;
+            let within = |error: FieldError| error.within(&format!("dependants[{at}]"));
+            check_dependant(class, at, dependant).map_err(within)?;
+            if let Some(bond) = &dependant.bond {
+                self.bond(bond, "bond").map_err(within)?;
+            }
         }
         for (at, dwelling) in class.dwellings.iter().enumerate() {
             let field = format!("dwellings[{at}]");
