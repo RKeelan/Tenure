@@ -5,7 +5,29 @@ use super::*;
 fn calendar() -> Calendar {
     serde_json::from_value(json!({
         "year": {"kind": "modern"},
-        "marks": [{"id": "winter", "date": {"kind": "date", "month": 12, "day": 1}}],
+        "marks": [
+            {"id": "winter", "date": {"kind": "date", "month": 12, "day": 1}},
+            {
+                "id": "summer",
+                "date": {
+                    "kind": "range",
+                    "from": {"kind": "date", "month": 6, "day": 1},
+                    "to": {"kind": "date", "month": 8, "day": 31},
+                },
+            },
+            {"id": "sunday", "date": {"kind": "cycle-day", "cycle": "week", "day": 1}},
+            {
+                "id": "fair",
+                "date": {"kind": "date", "month": 9, "day": 1},
+                "when": {"switch": "dearth", "values": ["normal"]},
+            },
+            {"id": "market-day", "date": {"kind": "date", "month": 9, "day": 2}, "settlement_kinds": ["town"]},
+            {"id": "after-fair", "date": {"kind": "offset", "from": {"kind": "mark", "mark": "fair"}, "days": 1}},
+            {"id": "hiring-day", "date": {"kind": "slot"}},
+            {"id": "hiring-again", "date": {"kind": "mark", "mark": "hiring-day"}},
+            {"id": "wake", "date": {"kind": "slot", "default": {"kind": "date", "month": 6, "day": 24}}},
+        ],
+        "cycles": [{"id": "week", "length": 7, "epoch": {"year": 1970, "month": 1, "day": 4}}],
     }))
     .unwrap()
 }
@@ -32,6 +54,9 @@ fn goods() -> GoodsSection {
             {"id": "quern", "unit": {"count": "piece"}, "mass": 30_000, "capital": true},
             {"id": "silver", "unit": "kilogram", "mass": 1000},
             {"id": "bath", "unit": {"count": "attendance"}, "flow": {}},
+            {"id": "straw", "unit": "kilogram", "mass": 4000},
+            {"id": "sheep", "unit": {"count": "head"}, "mass": 40_000, "livestock": {"fodder": {"need": "fodder", "per_day": 1500}}},
+            {"id": "wool", "unit": "kilogram", "mass": 2000},
         ],
     }))
     .unwrap()
@@ -123,6 +148,93 @@ fn full() -> Value {
                 "quantity": 0,
             },
         ],
+        "crops": [
+            {
+                "id": "wheat",
+                "when": {"switch": "dearth", "values": ["normal", "short"]},
+                "land_kind": "arable",
+                "group": "grain",
+                "seed": {"good": "wheat", "quantity": 180_000},
+                "outputs": [{"good": "wheat", "quantity": 900_000}, {"good": "straw", "quantity": 1_500_000}],
+                "grades": [{"grade": "good", "factor": 1200}, {"grade": "poor", "factor": {"value": 700, "note": "thin soil"}}],
+                "sowing": {"kind": "date", "month": 10, "day": 15},
+                "harvest": {
+                    "kind": "range",
+                    "from": {"kind": "date", "month": 7, "day": 20},
+                    "to": {"kind": "date", "month": 8, "day": 20},
+                },
+                "tasks": [
+                    {
+                        "id": "plough",
+                        "dates": {
+                            "kind": "range",
+                            "from": {"kind": "date", "month": 9, "day": 15},
+                            "to": {"kind": "date", "month": 10, "day": 31},
+                        },
+                        "labour": [{"group": "man", "minutes": 1800}],
+                        "capital": [{"good": "ox", "quantity": 2, "hectares": 12, "hire": {"money": 3, "per": 2}}],
+                    },
+                    {
+                        "id": "reap",
+                        "dates": {"kind": "anchor", "anchor": {"harvest-start": "wheat"}},
+                        "labour": [{"group": "man", "minutes": 3000}, {"group": "woman", "minutes": 1200}],
+                    },
+                ],
+                "inputs": [{
+                    "good": "night-soil",
+                    "levels": [{"quantity": 1_000_000, "factor": 1100}, {"quantity": 2_000_000, "factor": 1180}],
+                }],
+                "second_crop": true,
+            },
+            {
+                "id": "rice",
+                "land_kind": "paddy",
+                "group": "rice",
+                "seed": {"good": "rice", "quantity": 40_000},
+                "outputs": [{"good": "rice", "quantity": 2_000_000}],
+                "sowing": {"kind": "mark", "mark": "summer"},
+                "harvest": {"kind": "offset", "from": {"kind": "anchor", "anchor": {"harvest-end": "wheat"}}, "days": 30},
+                "tasks": [{"id": "transplant", "dates": {"kind": "mark", "mark": "summer"}, "labour": [{"group": "woman", "minutes": 9000}]}],
+                "water": {"seasons": [{"mark": "summer", "per_day": 60_000}], "loss": 800},
+            },
+            {
+                "id": "coppice",
+                "land_kind": "woodland",
+                "group": "grain",
+                "outputs": [{"good": "firewood", "quantity": 5_000_000}],
+                "harvest": {"kind": "mark", "mark": "winter"},
+                "tasks": [{"id": "cut", "dates": {"kind": "mark", "mark": "winter"}, "labour": [{"group": "man", "minutes": 6000}]}],
+                "years_to_bearing": 7,
+            },
+        ],
+        "herds": [{
+            "id": "flock",
+            "when": {"switch": "dearth", "values": ["normal"]},
+            "land_kind": "pasture",
+            "livestock": "sheep",
+            "stocking": {"head": 3, "hectares": 1},
+            "outputs": [{"good": "wool", "quantity": 12_000}, {"good": "sheep", "quantity": 8}],
+            "labour": [{"group": "boy", "minutes": 9000}],
+            "per": 10,
+            "grazing": "summer",
+        }],
+        "harvest_variation": {
+            "regions": [{"id": "home"}, {"id": "far"}],
+            "groups": [
+                {"id": "grain", "variation": {"value": 250, "source": "an estimate"}, "floor": 200, "persistence": 150},
+                {"id": "rice", "variation": 150, "floor": 300},
+            ],
+            "distance": [{"km": 50, "correlation": 800}, {"km": 200, "correlation": 400}],
+            "shared_source": 900,
+            "between_regions": [{"regions": ["home", "far"], "correlation": 200}],
+            "between_groups": [{"groups": ["grain", "rice"], "correlation": 400}],
+            "events": [
+                {"id": "frost", "chance": 50, "season": "winter", "regions": ["home"], "land_kinds": ["arable"], "groups": ["grain"], "loss": 300},
+                {"id": "wet-harvest", "chance": 150, "season": "summer", "loss": 0},
+            ],
+            "sources": [{"source": "river", "variation": 200, "floor": 300, "persistence": 100, "region": "home", "correlation": 900}],
+            "known": 30,
+        },
     })
 }
 
@@ -476,10 +588,10 @@ fn only_an_establishment_provides_a_flow_good() {
 #[test]
 fn a_season_is_a_mark_of_the_calendar() {
     let mut json = full();
-    json["recipes"][2]["season"] = json!("summer");
+    json["recipes"][2]["season"] = json!("spring");
     assert_eq!(
         error_of(&json),
-        error("recipes[brew-sake].season", "there is no mark `summer`")
+        error("recipes[brew-sake].season", "there is no mark `spring`")
     );
 }
 
@@ -572,4 +684,821 @@ fn several_cuts_may_limit_the_same_good_in_the_same_recipes() {
             .iter()
             .all(|recipe| rice("brewing-in-dearth").recipes.contains(recipe))
     );
+}
+
+#[test]
+fn crops_herds_and_harvest_variation_are_read() {
+    let production = section(&full());
+    let wheat = production
+        .crop(&Id::try_from("wheat").unwrap(), "crop")
+        .unwrap();
+    assert!(wheat.second_crop && wheat.years_to_bearing.is_none());
+    assert_eq!(
+        wheat.grades[1].factor.note.as_ref().unwrap().as_str(),
+        "thin soil"
+    );
+    assert_eq!(
+        wheat.tasks.get("plough").unwrap().capital[0].hectares.get(),
+        12
+    );
+    let rice = production.crops.get("rice").unwrap();
+    assert_eq!(rice.water.as_ref().unwrap().loss.get(), 800);
+    assert_eq!(
+        production
+            .crop(&Id::try_from("barley").unwrap(), "crop")
+            .unwrap_err(),
+        error("crop", "there is no crop `barley`")
+    );
+    let flock = production.herds.get("flock").unwrap();
+    assert_eq!(flock.stocking.hectares.get(), 1);
+    let variation = production.harvest_variation.as_ref().unwrap();
+    assert_eq!(
+        variation.sources[0].persistence.as_ref().unwrap().get(),
+        100
+    );
+    assert!(variation.events.get("frost").is_some());
+}
+
+/// The error from checking `full()` with `change` made to it.
+fn changed(change: &dyn Fn(&mut Value)) -> FieldError {
+    let mut json = full();
+    change(&mut json);
+    error_of(&json)
+}
+
+#[test]
+fn a_crop_belongs_to_a_declared_crop_group() {
+    assert_eq!(
+        changed(&|json| json["crops"][0]["when"] = json!({"switch": "drought", "values": ["on"]})),
+        error("crops[wheat].when.switch", "there is no switch `drought`")
+    );
+    assert_eq!(
+        changed(&|json| json["crops"][0]["group"] = json!("vine")),
+        error("crops[wheat].group", "there is no crop group `vine`")
+    );
+    assert_eq!(
+        changed(&|json| {
+            json.as_object_mut().unwrap().remove("harvest_variation");
+        }),
+        error("crops[wheat].group", "there is no crop group `grain`")
+    );
+}
+
+#[test]
+fn a_crops_seed_and_outputs_are_stocked_goods() {
+    let crop = |field: &str, value: Value| changed(&|json| json["crops"][0][field] = value.clone());
+    assert_eq!(
+        crop("seed", json!({"good": "barley", "quantity": 1})),
+        error("crops[wheat].seed.good", "there is no good `barley`")
+    );
+    assert_eq!(
+        crop("seed", json!({"good": "wheat", "quantity": 0})),
+        error(
+            "crops[wheat].seed.quantity",
+            "the seed for a hectare is at least 1, not 0"
+        )
+    );
+    let flow =
+        "`bath` is a flow good, which is never stocked, so land neither yields it nor takes it";
+    assert_eq!(
+        crop("seed", json!({"good": "bath", "quantity": 1})),
+        error("crops[wheat].seed.good", flow)
+    );
+    assert_eq!(
+        crop("outputs", json!([])),
+        error("crops[wheat].outputs", "the crop yields nothing")
+    );
+    assert_eq!(
+        crop(
+            "outputs",
+            json!([{"good": "wheat", "quantity": 1}, {"good": "bath", "quantity": 1}])
+        ),
+        error("crops[wheat].outputs[1].good", flow)
+    );
+    assert_eq!(
+        crop(
+            "outputs",
+            json!([{"good": "wheat", "quantity": 1}, {"good": "wheat", "quantity": 2}])
+        ),
+        error("crops[wheat].outputs[1].good", "`wheat` is given twice")
+    );
+    assert_eq!(
+        crop(
+            "grades",
+            json!([{"grade": "good", "factor": 1}, {"grade": "good", "factor": 2}])
+        ),
+        error("crops[wheat].grades[1].grade", "`good` is given twice")
+    );
+    assert_eq!(
+        crop("grades", json!([{"grade": "good", "factor": 0}])),
+        error(
+            "crops[wheat].grades[0].factor",
+            "a grade's multiplier is at least 1"
+        )
+    );
+}
+
+#[test]
+fn a_crop_is_sown_each_year_unless_it_is_a_tree_crop() {
+    assert_eq!(
+        changed(&|json| {
+            json["crops"][0].as_object_mut().unwrap().remove("sowing");
+        }),
+        error(
+            "crops[wheat].sowing",
+            "a crop that is not a tree crop is sown each year, so it has a sowing"
+        )
+    );
+    let tree = |field: &str, value: Value| changed(&|json| json["crops"][2][field] = value.clone());
+    assert_eq!(
+        tree("seed", json!({"good": "wheat", "quantity": 1})),
+        error(
+            "crops[coppice].seed",
+            "a tree crop is not sown, so it has no seed"
+        )
+    );
+    assert_eq!(
+        tree("sowing", json!({"kind": "mark", "mark": "winter"})),
+        error(
+            "crops[coppice].sowing",
+            "a tree crop is not sown, so it has no sowing"
+        )
+    );
+    assert_eq!(
+        tree("years_to_bearing", json!(0)),
+        error(
+            "crops[coppice].years_to_bearing",
+            "the years to bearing is at least 1"
+        )
+    );
+    assert_eq!(
+        tree("second_crop", json!(true)),
+        error(
+            "crops[coppice].second_crop",
+            "a tree crop stands all year, so it cannot be a second crop"
+        )
+    );
+}
+
+#[test]
+fn a_crops_dates_are_spans_of_the_calendar_and_name_its_crops() {
+    let not_a_span =
+        "it must be a date, an anchor, an offset or a range, or a mark that is one of these";
+    let crop = |field: &str, value: Value| changed(&|json| json["crops"][0][field] = value.clone());
+    assert_eq!(
+        crop(
+            "sowing",
+            json!({"kind": "cycle-day", "cycle": "week", "day": 1})
+        ),
+        error("crops[wheat].sowing", not_a_span)
+    );
+    assert_eq!(
+        crop("sowing", json!({"kind": "mark", "mark": "sunday"})),
+        error("crops[wheat].sowing", not_a_span)
+    );
+    assert_eq!(
+        crop("harvest", json!({"kind": "mark", "mark": "lammas"})),
+        error("crops[wheat].harvest.mark", "there is no mark `lammas`")
+    );
+    assert_eq!(
+        crop(
+            "harvest",
+            json!({
+                "kind": "range",
+                "from": {"kind": "date", "month": 7, "day": 1},
+                "to": {"kind": "anchor", "anchor": {"harvest-end": "barley"}},
+            })
+        ),
+        error(
+            "crops[wheat].harvest.to.anchor.harvest-end",
+            "there is no crop `barley`"
+        )
+    );
+    assert_eq!(
+        changed(&|json| json["crops"][0]["tasks"][1]["dates"] = json!({
+            "kind": "every",
+            "years": 2,
+            "date": {"kind": "anchor", "anchor": {"harvest-start": "wheat"}},
+        })),
+        error("crops[wheat].tasks[reap].dates", not_a_span)
+    );
+}
+
+#[test]
+fn a_crop_has_tasks_with_labour_and_capital() {
+    assert_eq!(
+        changed(&|json| json["crops"][0]["tasks"] = json!([])),
+        error(
+            "crops[wheat].tasks",
+            "the crop has no task, so it would yield without labour"
+        )
+    );
+    let task = |field: &str, value: Value| {
+        changed(&|json| json["crops"][0]["tasks"][0][field] = value.clone())
+    };
+    assert_eq!(
+        task("labour", json!([])),
+        error(
+            "crops[wheat].tasks[plough].labour",
+            "the task has no labour"
+        )
+    );
+    assert_eq!(
+        task(
+            "labour",
+            json!([{"group": "man", "minutes": 1}, {"group": "man", "minutes": 2}])
+        ),
+        error(
+            "crops[wheat].tasks[plough].labour[1].group",
+            "`man` is given twice"
+        )
+    );
+    assert_eq!(
+        task("labour", json!([{"group": "man", "minutes": 0}])),
+        error(
+            "crops[wheat].tasks[plough].labour[0].minutes",
+            "the minutes of labour is at least 1"
+        )
+    );
+    let capital = |capital: Value| task("capital", json!([capital]));
+    assert_eq!(
+        capital(json!({"good": "cart", "quantity": 1, "hectares": 1})),
+        error(
+            "crops[wheat].tasks[plough].capital[0].good",
+            "there is no good `cart`"
+        )
+    );
+    assert_eq!(
+        capital(json!({"good": "wheat", "quantity": 1, "hectares": 1})),
+        error(
+            "crops[wheat].tasks[plough].capital[0].good",
+            "`wheat` cannot serve as capital"
+        )
+    );
+    assert_eq!(
+        capital(json!({"good": "ox", "quantity": 0, "hectares": 1})),
+        error(
+            "crops[wheat].tasks[plough].capital[0].quantity",
+            "the capital a task uses is at least 1, not 0"
+        )
+    );
+    assert_eq!(
+        capital(json!({"good": "ox", "quantity": 1, "hectares": 0})),
+        error(
+            "crops[wheat].tasks[plough].capital[0].hectares",
+            "the hectares the capital works is at least 1"
+        )
+    );
+    assert_eq!(
+        capital(json!({"good": "ox", "quantity": 1, "hectares": 1, "hire": {"money": 0}})).field,
+        "crops[wheat].tasks[plough].capital[0].hire.money"
+    );
+    assert_eq!(
+        task(
+            "capital",
+            json!([
+                {"good": "ox", "quantity": 1, "hectares": 1},
+                {"good": "ox", "quantity": 2, "hectares": 1},
+            ])
+        ),
+        error(
+            "crops[wheat].tasks[plough].capital[1].good",
+            "`ox` is given twice"
+        )
+    );
+    let reap = json!({
+        "id": "reap",
+        "dates": {"kind": "mark", "mark": "summer"},
+        "labour": [{"group": "man", "minutes": 1}],
+    });
+    assert!(serde_json::from_value::<Declarations<Task>>(json!([reap, reap])).is_err());
+}
+
+#[test]
+fn a_crops_water_is_by_season_with_the_share_lost_without_it() {
+    let water = |seasons: Value, loss: u32| {
+        changed(&|json| json["crops"][1]["water"] = json!({"seasons": seasons, "loss": loss}))
+    };
+    assert_eq!(
+        water(json!([]), 500),
+        error(
+            "crops[rice].water.seasons",
+            "the crop needs water in no season"
+        )
+    );
+    assert_eq!(
+        water(json!([{"mark": "spring", "per_day": 1}]), 500),
+        error(
+            "crops[rice].water.seasons[0].mark",
+            "there is no mark `spring`"
+        )
+    );
+    assert_eq!(
+        water(
+            json!([{"mark": "summer", "per_day": 1}, {"mark": "summer", "per_day": 2}]),
+            500
+        ),
+        error(
+            "crops[rice].water.seasons[1].mark",
+            "`summer` is given twice"
+        )
+    );
+    assert_eq!(
+        water(json!([{"mark": "summer", "per_day": 0}]), 500),
+        error(
+            "crops[rice].water.seasons[0].per_day",
+            "the water a hectare needs each day is at least 1"
+        )
+    );
+    let summer = json!([{"mark": "summer", "per_day": 1}]);
+    assert_eq!(
+        water(summer.clone(), 0),
+        error(
+            "crops[rice].water.loss",
+            "the share lost without water is at least 1"
+        )
+    );
+    assert_eq!(
+        water(summer, 1001),
+        error(
+            "crops[rice].water.loss",
+            "1001 is too large for a share in thousandths, which is at most 1000"
+        )
+    );
+}
+
+#[test]
+fn an_input_raises_the_yield_by_level() {
+    let input = |value: Value| changed(&|json| json["crops"][0]["inputs"] = value.clone());
+    let level = json!([{"quantity": 1, "factor": 1100}]);
+    assert_eq!(
+        input(json!([{"good": "marl", "levels": level}])),
+        error("crops[wheat].inputs[0].good", "there is no good `marl`")
+    );
+    assert_eq!(
+        input(json!([{"good": "bath", "levels": level}])),
+        error(
+            "crops[wheat].inputs[0].good",
+            "`bath` is a flow good, which is never stocked, so it cannot be put on land"
+        )
+    );
+    assert_eq!(
+        input(json!([{"good": "straw", "levels": level}, {"good": "straw", "levels": level}])),
+        error("crops[wheat].inputs[1].good", "`straw` is given twice")
+    );
+    assert_eq!(
+        input(json!([{"good": "straw", "levels": []}])),
+        error("crops[wheat].inputs[0].levels", "the input has no level")
+    );
+    assert_eq!(
+        input(json!([{"good": "straw", "levels": [{"quantity": 0, "factor": 1}]}])),
+        error(
+            "crops[wheat].inputs[0].levels[0].quantity",
+            "an input's quantity for a hectare is at least 1, not 0"
+        )
+    );
+    assert_eq!(
+        input(json!([{
+            "good": "straw",
+            "levels": [{"quantity": 2, "factor": 1}, {"quantity": 2, "factor": 2}],
+        }])),
+        error(
+            "crops[wheat].inputs[0].levels[1].quantity",
+            "2 does not come after 2: the levels must ascend"
+        )
+    );
+    assert_eq!(
+        input(json!([{"good": "straw", "levels": [{"quantity": 1, "factor": 0}]}])),
+        error(
+            "crops[wheat].inputs[0].levels[0].factor",
+            "a level's multiplier is at least 1"
+        )
+    );
+}
+
+#[test]
+fn a_herd_is_livestock_on_grazed_land() {
+    let herd = |field: &str, value: Value| changed(&|json| json["herds"][0][field] = value.clone());
+    assert_eq!(
+        herd("when", json!({"switch": "drought", "values": ["on"]})),
+        error("herds[flock].when.switch", "there is no switch `drought`")
+    );
+    assert_eq!(
+        herd("livestock", json!("goat")),
+        error("herds[flock].livestock", "there is no good `goat`")
+    );
+    assert_eq!(
+        herd("livestock", json!("ox")),
+        error("herds[flock].livestock", "`ox` is not livestock")
+    );
+    assert_eq!(
+        herd("stocking", json!({"head": 0, "hectares": 1})),
+        error(
+            "herds[flock].stocking.head",
+            "the head of a stocking is at least 1"
+        )
+    );
+    assert_eq!(
+        herd("stocking", json!({"head": 1, "hectares": 0})),
+        error(
+            "herds[flock].stocking.hectares",
+            "the hectares of a stocking is at least 1"
+        )
+    );
+    assert_eq!(
+        herd("outputs", json!([])),
+        error("herds[flock].outputs", "the herd yields nothing")
+    );
+    assert_eq!(
+        herd("outputs", json!([{"good": "bath", "quantity": 1}])).field,
+        "herds[flock].outputs[0].good"
+    );
+    assert_eq!(
+        herd(
+            "labour",
+            json!([{"group": "boy", "minutes": 1}, {"group": "boy", "minutes": 1}])
+        ),
+        error("herds[flock].labour[1].group", "`boy` is given twice")
+    );
+    assert_eq!(
+        herd("per", json!(0)),
+        error(
+            "herds[flock].per",
+            "the head whose output is given is at least 1"
+        )
+    );
+    assert_eq!(
+        herd("grazing", json!("spring")),
+        error("herds[flock].grazing", "there is no mark `spring`")
+    );
+}
+
+#[test]
+fn harvest_variation_has_regions_and_crop_groups() {
+    assert_eq!(
+        changed(&|json| json["harvest_variation"]["regions"] = json!([])),
+        error("harvest_variation.regions", "there is no weather region")
+    );
+    assert_eq!(
+        changed(&|json| {
+            json["harvest_variation"]["groups"] = json!([]);
+            json.as_object_mut().unwrap().remove("crops");
+        }),
+        error("harvest_variation.groups", "there is no crop group")
+    );
+    let group = |key: &str, value: u32| {
+        changed(&|json| json["harvest_variation"]["groups"][0][key] = json!(value))
+    };
+    assert_eq!(
+        group("variation", 1001),
+        error(
+            "harvest_variation.groups[grain].variation",
+            "1001 is too large for a coefficient of variation in thousandths, which is at most \
+             1000"
+        )
+    );
+    assert_eq!(
+        group("floor", 1000),
+        error(
+            "harvest_variation.groups[grain].floor",
+            "1000 is too large for a floor below the mean, which is at most 999"
+        )
+    );
+    assert_eq!(
+        group("persistence", 1000),
+        error(
+            "harvest_variation.groups[grain].persistence",
+            "1000 is too large for a correlation from year to year, which is at most 999"
+        )
+    );
+}
+
+#[test]
+fn harvests_are_correlated_by_distance_region_and_group() {
+    let variation = |field: &str, value: Value| {
+        changed(&|json| json["harvest_variation"][field] = value.clone())
+    };
+    assert_eq!(
+        variation("distance", json!([{"km": 0, "correlation": 1}])),
+        error(
+            "harvest_variation.distance[0].km",
+            "a distance is at least 1"
+        )
+    );
+    assert_eq!(
+        variation(
+            "distance",
+            json!([{"km": 50, "correlation": 1}, {"km": 50, "correlation": 1}])
+        ),
+        error(
+            "harvest_variation.distance[1].km",
+            "50 does not come after 50: the distances must ascend"
+        )
+    );
+    let too_large = "1001 is too large for a correlation in thousandths, which is at most 1000";
+    assert_eq!(
+        variation("distance", json!([{"km": 50, "correlation": 1001}])),
+        error("harvest_variation.distance[0].correlation", too_large)
+    );
+    assert_eq!(
+        variation("shared_source", json!(1001)),
+        error("harvest_variation.shared_source", too_large)
+    );
+    let regions = |regions: Value| {
+        variation(
+            "between_regions",
+            json!([
+                {"regions": ["home", "far"], "correlation": 1},
+                {"regions": regions, "correlation": 1},
+            ]),
+        )
+    };
+    assert_eq!(
+        regions(json!(["home", "abroad"])),
+        error(
+            "harvest_variation.between_regions[1].regions[1]",
+            "there is no weather region `abroad`"
+        )
+    );
+    assert_eq!(
+        regions(json!(["far", "far"])),
+        error(
+            "harvest_variation.between_regions[1].regions[1]",
+            "`far` is given twice: a correlation is between two of them"
+        )
+    );
+    assert_eq!(
+        regions(json!(["far", "home"])),
+        error(
+            "harvest_variation.between_regions[1].regions",
+            "the pair `far` and `home` is given twice"
+        )
+    );
+    assert!(
+        serde_json::from_value::<RegionCorrelation>(json!({"regions": ["home"], "correlation": 1}))
+            .is_err()
+    );
+    assert_eq!(
+        variation(
+            "between_groups",
+            json!([{"groups": ["grain", "barley"], "correlation": 1}])
+        ),
+        error(
+            "harvest_variation.between_groups[0].groups[1]",
+            "there is no crop group `barley`"
+        )
+    );
+    assert_eq!(
+        variation(
+            "between_groups",
+            json!([{"groups": ["grain", "rice"], "correlation": 1001}])
+        ),
+        error("harvest_variation.between_groups[0].correlation", too_large)
+    );
+}
+
+#[test]
+fn a_weather_event_strikes_in_a_season() {
+    let event = |field: &str, value: Value| {
+        changed(&|json| json["harvest_variation"]["events"][0][field] = value.clone())
+    };
+    assert_eq!(
+        event("chance", json!(0)),
+        error(
+            "harvest_variation.events[frost].chance",
+            "the chance of an event is at least 1"
+        )
+    );
+    assert_eq!(
+        event("chance", json!(1001)),
+        error(
+            "harvest_variation.events[frost].chance",
+            "1001 is too large for a chance in thousandths, which is at most 1000"
+        )
+    );
+    assert_eq!(
+        event("season", json!("spring")),
+        error(
+            "harvest_variation.events[frost].season",
+            "there is no mark `spring`"
+        )
+    );
+    assert_eq!(
+        event("regions", json!(["home", "home"])),
+        error(
+            "harvest_variation.events[frost].regions[1]",
+            "`home` is given twice"
+        )
+    );
+    assert_eq!(
+        event("regions", json!(["abroad"])),
+        error(
+            "harvest_variation.events[frost].regions[0]",
+            "there is no weather region `abroad`"
+        )
+    );
+    assert_eq!(
+        event("land_kinds", json!(["arable", "arable"])),
+        error(
+            "harvest_variation.events[frost].land_kinds[1]",
+            "`arable` is given twice"
+        )
+    );
+    assert_eq!(
+        event("groups", json!(["grain", "grain"])),
+        error(
+            "harvest_variation.events[frost].groups[1]",
+            "`grain` is given twice"
+        )
+    );
+    assert_eq!(
+        event("groups", json!(["wine"])),
+        error(
+            "harvest_variation.events[frost].groups[0]",
+            "there is no crop group `wine`"
+        )
+    );
+    assert_eq!(
+        event("loss", json!(1001)),
+        error(
+            "harvest_variation.events[frost].loss",
+            "1001 is too large for a share in thousandths, which is at most 1000"
+        )
+    );
+}
+
+#[test]
+fn a_water_sources_factor_follows_a_region() {
+    let source = |field: &str, value: Value| {
+        changed(&|json| json["harvest_variation"]["sources"][0][field] = value.clone())
+    };
+    assert_eq!(
+        changed(&|json| {
+            let first = json["harvest_variation"]["sources"][0].clone();
+            json["harvest_variation"]["sources"] = json!([first, first]);
+        }),
+        error(
+            "harvest_variation.sources[1].source",
+            "`river` is given twice"
+        )
+    );
+    assert_eq!(
+        source("floor", json!(1000)).field,
+        "harvest_variation.sources[0].floor"
+    );
+    assert_eq!(
+        source("region", json!("abroad")),
+        error(
+            "harvest_variation.sources[0].region",
+            "there is no weather region `abroad`"
+        )
+    );
+    assert_eq!(
+        source("correlation", json!(1001)).field,
+        "harvest_variation.sources[0].correlation"
+    );
+    assert_eq!(
+        changed(&|json| json["harvest_variation"]["known"] = json!(366)),
+        error(
+            "harvest_variation.known",
+            "366 is too large for the days before a harvest, which is at most 365"
+        )
+    );
+}
+
+/// A crop of wheat harvested on `harvest`, reaped on the first day of its harvest.
+fn crop_harvested(id: &str, harvest: &Value) -> Value {
+    json!({
+        "id": id,
+        "land_kind": "arable",
+        "group": "grain",
+        "outputs": [{"good": "wheat", "quantity": 1}],
+        "sowing": {"kind": "date", "month": 10, "day": 1},
+        "harvest": harvest,
+        "tasks": [{
+            "id": "reap",
+            "dates": {"kind": "anchor", "anchor": {"harvest-start": id}},
+            "labour": [{"group": "man", "minutes": 1}],
+        }],
+    })
+}
+
+#[test]
+fn a_crops_harvest_may_not_be_dated_by_itself() {
+    let loops = |crops: &[Value], marks: &Value| {
+        let mut json = full();
+        json["crops"] = json!(crops);
+        let calendar: Calendar =
+            serde_json::from_value(json!({"year": {"kind": "modern"}, "marks": marks})).unwrap();
+        section(&json).check_harvest_loops(&calendar)
+    };
+    let after = |crop: &str| json!({"kind": "offset", "from": {"kind": "anchor", "anchor": {"harvest-end": crop}}, "days": 7});
+    let august = json!({"kind": "date", "month": 8, "day": 1});
+    let none = json!([]);
+    // A task dated by its own crop's harvest is no loop, nor is a chain of harvests.
+    assert_eq!(
+        loops(
+            &[
+                crop_harvested("wheat", &august),
+                crop_harvested("oats", &after("wheat"))
+            ],
+            &none
+        ),
+        Ok(())
+    );
+    let refers_back = |id: &str| {
+        Err(error(
+            &format!("crops[{id}].harvest"),
+            "the crop's harvest is dated by its own harvest",
+        ))
+    };
+    assert_eq!(
+        loops(&[crop_harvested("wheat", &after("wheat"))], &none),
+        refers_back("wheat")
+    );
+    assert_eq!(
+        loops(
+            &[
+                crop_harvested("wheat", &after("oats")),
+                crop_harvested("oats", &after("wheat"))
+            ],
+            &none
+        ),
+        refers_back("wheat")
+    );
+    // Through a mark of the calendar, which may name other marks.
+    let marks = json!([
+        {
+            "id": "harvest-time",
+            "date": {
+                "kind": "range",
+                "from": {"kind": "anchor", "anchor": {"harvest-start": "wheat"}},
+                "to": {"kind": "mark", "mark": "lammas"},
+            },
+        },
+        {"id": "lammas", "date": {"kind": "date", "month": 8, "day": 1}},
+    ]);
+    let in_harvest_time = json!({"kind": "mark", "mark": "harvest-time"});
+    assert_eq!(
+        loops(&[crop_harvested("wheat", &in_harvest_time)], &marks),
+        refers_back("wheat")
+    );
+    assert_eq!(
+        loops(
+            &[
+                crop_harvested("wheat", &august),
+                crop_harvested("oats", &in_harvest_time)
+            ],
+            &marks
+        ),
+        Ok(())
+    );
+}
+
+#[test]
+fn a_crops_dates_hold_under_every_switch_value_and_in_every_settlement() {
+    let advice = "so the crop would have no dates where it does not hold; a crop that differs by \
+                  switch is declared once for each value, each with a condition";
+    let crop = |field: &str, mark: &str| {
+        changed(&|json| json["crops"][0][field] = json!({"kind": "mark", "mark": mark}))
+    };
+    assert_eq!(
+        crop("harvest", "fair"),
+        error(
+            "crops[wheat].harvest.mark",
+            &format!("`fair` holds only under some values of a switch, {advice}")
+        )
+    );
+    assert_eq!(
+        crop("sowing", "market-day"),
+        error(
+            "crops[wheat].sowing.mark",
+            &format!("`market-day` applies only to some kinds of settlement, {advice}")
+        )
+    );
+    assert_eq!(
+        changed(&|json| json["crops"][0]["tasks"][0]["dates"] = json!({
+            "kind": "range",
+            "from": {"kind": "mark", "mark": "after-fair"},
+            "to": {"kind": "date", "month": 10, "day": 1},
+        })),
+        error(
+            "crops[wheat].tasks[plough].dates.from.mark",
+            &format!(
+                "`after-fair` is dated by `fair`, which holds only under some values of a \
+                 switch, {advice}"
+            )
+        )
+    );
+    // A slot is not a single day or a range, so a crop's dates never name one, whether or not
+    // it has a default, directly or through other marks; nor can an offset or a range of the
+    // calendar count from one.
+    let not_a_span =
+        "it must be a date, an anchor, an offset or a range, or a mark that is one of these";
+    for slot in ["hiring-day", "hiring-again", "wake"] {
+        assert_eq!(
+            crop("harvest", slot),
+            error("crops[wheat].harvest", not_a_span)
+        );
+    }
 }

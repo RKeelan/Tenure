@@ -43,5 +43,134 @@
       "good": "oats",
       "quantity": { "value": 500000, "note": "half a tonne of oats a year to each brewhouse" }
     }
-  ]
+  ],
+  "crops": [
+    {
+      "id": "wheat",
+      "land_kind": "arable",
+      "group": "grain",
+      "seed": { "good": "wheat", "quantity": { "value": 180000, "note": "about a setier and a half to the hectare" } },
+      "outputs": [
+        { "good": "wheat", "quantity": { "value": 720000, "note": "a yield of four for one" } },
+        { "good": "straw", "quantity": 1200000 }
+      ],
+      "grades": [{ "grade": "good", "factor": 1250 }, { "grade": "poor", "factor": 700 }],
+      "sowing": {
+        "kind": "range",
+        "from": { "kind": "date", "reckoning": "julian", "month": 10, "day": 1 },
+        "to": { "kind": "date", "reckoning": "julian", "month": 11, "day": 11 }
+      },
+      "harvest": {
+        "kind": "range",
+        "from": { "kind": "date", "reckoning": "julian", "month": 7, "day": 25 },
+        "to": { "kind": "date", "reckoning": "julian", "month": 8, "day": 24 }
+      },
+      "tasks": [
+        {
+          "id": "plough",
+          "dates": {
+            "kind": "range",
+            "from": { "kind": "date", "reckoning": "julian", "month": 9, "day": 15 },
+            "to": { "kind": "date", "reckoning": "julian", "month": 10, "day": 31 }
+          },
+          "labour": [{ "group": "man", "minutes": { "value": 1800, "note": "three days of ten hours" } }],
+          "capital": [
+            { "good": "ox", "quantity": 2, "hectares": 12, "hire": { "money": 200 } },
+            { "good": "plough", "quantity": 1, "hectares": 12 }
+          ]
+        },
+        {
+          "id": "reap",
+          "dates": { "kind": "mark", "mark": "harvest-time" },
+          "labour": [{ "group": "man", "minutes": 3000 }, { "group": "woman", "minutes": 1200 }]
+        }
+      ],
+      "inputs": [
+        {
+          "good": "dung",
+          "levels": [
+            { "quantity": 5000000, "factor": 1150 },
+            { "quantity": 10000000, "factor": 1250 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "oats",
+      "land_kind": "arable",
+      "group": "grain",
+      "seed": { "good": "oats", "quantity": 200000 },
+      "outputs": [{ "good": "oats", "quantity": 800000 }, { "good": "straw", "quantity": 1000000 }],
+      "sowing": { "kind": "mark", "mark": "spring" },
+      "harvest": { "kind": "offset", "from": { "kind": "anchor", "anchor": { "harvest-end": "wheat" } }, "days": 14 },
+      "tasks": [
+        {
+          "id": "sow-and-harrow",
+          "dates": { "kind": "mark", "mark": "spring" },
+          "labour": [{ "group": "man", "minutes": 1200 }]
+        },
+        {
+          "id": "reap",
+          "dates": { "kind": "anchor", "anchor": { "harvest-start": "oats" } },
+          "labour": [{ "group": "man", "minutes": 2400 }]
+        }
+      ]
+    },
+    {
+      "id": "vines",
+      "land_kind": "vineyard",
+      "group": "wine",
+      "outputs": [{ "good": "wine", "quantity": { "value": 1800000, "note": "eighteen hectolitres to the hectare" } }],
+      "harvest": {
+        "kind": "range",
+        "from": { "kind": "date", "reckoning": "julian", "month": 9, "day": 20 },
+        "to": { "kind": "date", "reckoning": "julian", "month": 10, "day": 10 }
+      },
+      "tasks": [
+        { "id": "prune", "dates": { "kind": "mark", "mark": "winter" }, "labour": [{ "group": "man", "minutes": 6000 }] },
+        {
+          "id": "vintage",
+          "dates": { "kind": "anchor", "anchor": { "harvest-start": "vines" } },
+          "labour": [{ "group": "woman", "minutes": 4800 }, { "group": "man", "minutes": 2400 }]
+        }
+      ],
+      "years_to_bearing": 4
+    }
+  ],
+  "herds": [
+    {
+      "id": "sheepfold",
+      "land_kind": "pasture",
+      "livestock": "sheep",
+      "stocking": { "head": 4, "hectares": 1 },
+      "outputs": [
+        { "good": "wool", "quantity": { "value": 12000, "note": "1.2 kg a fleece" } },
+        { "good": "sheep", "quantity": 7 },
+        { "good": "dung", "quantity": 3000000 }
+      ],
+      "labour": [{ "group": "boy", "minutes": 18000 }],
+      "per": 10,
+      "grazing": "grazing"
+    }
+  ],
+  "harvest_variation": {
+    "regions": [{ "id": "paris-basin" }, { "id": "burgundy" }],
+    "groups": [
+      {
+        "id": "grain",
+        "variation": { "value": 220, "note": "0.2 to 0.25 in the English demesne series", "source": "Campbell 2000" },
+        "floor": 200,
+        "persistence": 150
+      },
+      { "id": "wine", "variation": { "value": 400, "note": "an estimate" }, "floor": 50 }
+    ],
+    "distance": [{ "km": 50, "correlation": 700 }, { "km": 200, "correlation": 400 }],
+    "between_regions": [{ "regions": ["paris-basin", "burgundy"], "correlation": 300 }],
+    "between_groups": [{ "groups": ["grain", "wine"], "correlation": 500 }],
+    "events": [
+      { "id": "late-frost", "chance": 60, "season": "spring", "land_kinds": ["vineyard"], "groups": ["wine"], "loss": 500 },
+      { "id": "wet-harvest", "chance": 150, "season": "harvest-time", "regions": ["paris-basin"], "groups": ["grain"], "loss": 0 }
+    ],
+    "known": 30
+  }
 }

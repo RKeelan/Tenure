@@ -174,7 +174,7 @@ time.json: calendar.marks[michaelmas].date.month: 13 is not a month of the moder
 
 ### References between sections
 
-Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, and recipes name the goods of `goods.json` and the marks of the calendar. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the goods that triggers' conditions name, the money good, the goods of the rate tables, the recipes of the mints, and the classes and statuses that `goods.json` names. It refuses a flow good as the money good, in a rate table or in a trigger on price, since a flow good has a fee but no market price and nothing is owed or paid in it, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections, such as a mark whose date is a crop's harvest when the crop's harvest is dated by that mark. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
+Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, and recipes, crops and herds name the goods of `goods.json` and the marks of the calendar. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the crops that the calendar's harvest anchors name, the goods and crops that triggers' conditions name, the money good, the goods of the rate tables, the recipes of the mints, and the classes and statuses that `goods.json` names. It refuses a flow good as the money good, in a rate table or in a trigger on price, since a flow good has a fee but no market price and nothing is owed or paid in it, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections: a crop whose harvest is dated by its own harvest, through marks of the calendar or the harvests of other crops, such as a crop harvested on a mark whose date is that crop's harvest. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
 
 ## Time and changing rules
 
@@ -906,8 +906,11 @@ Every switched value and condition is checked as [above](#values-that-depend-on-
 
 - `recipes`: the recipes ([M13](mechanisms.md#m13-recipe)).
 - `cuts`: optional. The cuts, each limiting under a switch an input of some recipes ([M13](mechanisms.md#m13-recipe)).
+- `crops`: optional. The crops, the field form of a recipe ([M13](mechanisms.md#m13-recipe)).
+- `herds`: optional. The herds, the herd form of a recipe ([M13](mechanisms.md#m13-recipe)).
+- `harvest_variation`: optional. The rule that draws the harvest factor, with its weather regions and crop groups ([M15](mechanisms.md#m15-harvest-variation)). A ruleset with crops has it, since every crop belongs to one of its groups.
 
-Loading checks the section after goods, in the order of the list above. Its recipes name the goods of `goods.json` and marks of the calendar, and its conditions and cuts name switches. The code is in `crates/tenure-core/src/ruleset/production.rs`.
+Loading checks the section after goods, in the order of the list above. Its recipes, crops and herds name the goods of `goods.json` and marks of the calendar, its crops' dates are date expressions of the calendar, and its conditions and cuts name switches. The code is in `crates/tenure-core/src/ruleset/production.rs`.
 
 ```json
 {
@@ -965,11 +968,97 @@ Loading checks the section after goods, in the order of the list above. Its reci
       "good": "rice",
       "quantity": { "switch": "dearth", "values": { "short": 2000000 }, "default": 0 }
     }
-  ]
+  ],
+  "crops": [
+    {
+      "id": "wheat",
+      "land_kind": "arable",
+      "group": "grain",
+      "seed": { "good": "wheat", "quantity": 180000 },
+      "outputs": [{ "good": "wheat", "quantity": 720000 }, { "good": "straw", "quantity": 1200000 }],
+      "grades": [{ "grade": "good", "factor": 1250 }, { "grade": "poor", "factor": 700 }],
+      "sowing": {
+        "kind": "range",
+        "from": { "kind": "date", "reckoning": "julian", "month": 10, "day": 1 },
+        "to": { "kind": "date", "reckoning": "julian", "month": 11, "day": 11 }
+      },
+      "harvest": {
+        "kind": "range",
+        "from": { "kind": "date", "reckoning": "julian", "month": 7, "day": 25 },
+        "to": { "kind": "date", "reckoning": "julian", "month": 8, "day": 24 }
+      },
+      "tasks": [
+        {
+          "id": "plough",
+          "dates": { "kind": "mark", "mark": "ploughing" },
+          "labour": [{ "group": "man", "minutes": 1800 }],
+          "capital": [{ "good": "ox", "quantity": 2, "hectares": 12, "hire": { "money": 2 } }]
+        },
+        {
+          "id": "reap",
+          "dates": {
+            "kind": "range",
+            "from": { "kind": "anchor", "anchor": { "harvest-start": "wheat" } },
+            "to": { "kind": "anchor", "anchor": { "harvest-end": "wheat" } }
+          },
+          "labour": [{ "group": "man", "minutes": 3000 }, { "group": "woman", "minutes": 1200 }]
+        }
+      ],
+      "inputs": [{ "good": "dung", "levels": [{ "quantity": 5000000, "factor": 1150 }, { "quantity": 10000000, "factor": 1250 }] }]
+    },
+    {
+      "id": "rice",
+      "land_kind": "paddy",
+      "group": "rice",
+      "seed": { "good": "rice", "quantity": 60000 },
+      "outputs": [{ "good": "rice", "quantity": 2000000 }, { "good": "straw", "quantity": 2500000 }],
+      "sowing": { "kind": "mark", "mark": "planting" },
+      "harvest": { "kind": "mark", "mark": "rice-harvest" },
+      "tasks": [{ "id": "transplant", "dates": { "kind": "mark", "mark": "planting" }, "labour": [{ "group": "woman", "minutes": 12000 }] }],
+      "water": { "seasons": [{ "mark": "growing", "per_day": 60000 }], "loss": 900 }
+    },
+    {
+      "id": "vines",
+      "land_kind": "vineyard",
+      "group": "wine",
+      "outputs": [{ "good": "wine", "quantity": 1800000 }],
+      "harvest": { "kind": "mark", "mark": "vintage" },
+      "tasks": [{ "id": "prune", "dates": { "kind": "mark", "mark": "winter" }, "labour": [{ "group": "man", "minutes": 6000 }] }],
+      "years_to_bearing": 4
+    }
+  ],
+  "herds": [
+    {
+      "id": "sheepfold",
+      "land_kind": "pasture",
+      "livestock": "sheep",
+      "stocking": { "head": 4, "hectares": 1 },
+      "outputs": [{ "good": "wool", "quantity": 12000 }, { "good": "sheep", "quantity": 7 }],
+      "labour": [{ "group": "boy", "minutes": 18000 }],
+      "per": 10,
+      "grazing": "grazing"
+    }
+  ],
+  "harvest_variation": {
+    "regions": [{ "id": "plain" }, { "id": "delta" }],
+    "groups": [
+      { "id": "grain", "variation": 220, "floor": 200, "persistence": 150 },
+      { "id": "rice", "variation": 150, "floor": 300 },
+      { "id": "wine", "variation": 400, "floor": 50 }
+    ],
+    "distance": [{ "km": 50, "correlation": 700 }, { "km": 200, "correlation": 400 }],
+    "shared_source": 900,
+    "between_regions": [{ "regions": ["plain", "delta"], "correlation": 100 }],
+    "between_groups": [{ "groups": ["grain", "wine"], "correlation": 500 }],
+    "events": [
+      { "id": "late-frost", "chance": 60, "season": "spring", "land_kinds": ["vineyard"], "groups": ["wine"], "loss": 500 },
+      { "id": "wet-harvest", "chance": 150, "season": "harvest-time", "groups": ["grain"], "loss": 0 }
+    ],
+    "sources": [{ "source": "river", "variation": 250, "floor": 300, "persistence": 300, "region": "delta", "correlation": 800 }],
+    "known": 30
+  }
 }
 ```
-
-Crops, the field form of a recipe, and herds are not yet part of the format.
 
 ### Recipes
 
@@ -1011,14 +1100,95 @@ Where several cuts in force limit the same good at a venue, the venue keeps with
 
 A cut is the same quantity for every venue. A cut to a share of each venue's licensed quantity, such as a brewer's licence for a stated quantity of rice, needs licences, which are not yet part of the format.
 
+### Crops
+
+A crop is the field form of a recipe: so much seed and labour for a hectare of a kind of land, and so much product in a mean year, arriving at the harvest. It is worked on a rural unit's or a field parcel's land for the occupier ([M13](mechanisms.md#m13-recipe)). The year's harvest is the mean times the harvest factor of the crop's group ([M15](mechanisms.md#m15-harvest-variation)), the multiplier for the land's grade, and the factors for the water and inputs the crop received, for the labour done within each task's dates and for the land's condition ([M14](mechanisms.md#m14-land-use)). Crops are declared apart from recipes, so a crop is never a recipe: a mint cannot strike with one, and what names a crop, such as a harvest anchor or a trigger on the harvest, names only a crop. A crop has:
+
+- `id`;
+- `when`: optional. A [condition](#conditions), under which the crop may be grown.
+- `land_kind`: the kind of land it is grown on ([M14](mechanisms.md#m14-land-use)).
+- `group`: its crop group, declared in `harvest_variation`, whose harvest factor it takes.
+- `seed`: optional. The seed sown on a hectare: a `good` and a `quantity`, in thousandths of its unit or in items, at least 1. Absent, nothing is sown, as for a crop grown from its roots. A tree crop has none.
+- `outputs`: the product of a hectare in a mean year, gross of seed, at least one, each with a `good`, given once among the outputs, in the form it is stored in, and a `quantity`, at least 1. By-products such as straw, fibre and fuel are outputs.
+- `grades`: optional. The multipliers on the outputs for the grades of land, each with a `grade`, given once among the crop's, and a `factor` in thousandths, at least 1. The grade of each rural unit's and parcel's land is a fact of the city document, which names it; a grade the crop does not list has a multiplier of 1000.
+- `sowing`: the days on which it is sown, a [date expression](#date-expressions). A tree crop has none, and every other crop has one.
+- `harvest`: the days of its harvest, a date expression. Its first and last days are the crop's `harvest-start` and `harvest-end` [anchors](#anchors).
+- `tasks`: the work of a hectare, at least one task, each with:
+    - `id`, unique among the crop's tasks;
+    - `dates`: the days within which it is done, a date expression;
+    - `labour`: the labour for a hectare, at least one entry, each with a `group`, a labour group ([M32](mechanisms.md#m32-labour-budget)) given once among the entries, and `minutes`, at least 1;
+    - `capital`: optional. The capital it uses, each with a `good` that can serve as capital ([M9](mechanisms.md#m9-good)), given once among the capital; a `quantity`, at least 1; the `hectares`, at least 1, that the quantity works within the task's dates, so that a plough team of two oxen to twelve hectares is a quantity of 2 and 12 hectares; and `hire`, optional, a [price](#prices) for a day's use, at which an occupier who lacks the good hires it from a household with some to spare. Absent, the good is not hired, and an occupier without it does not do the task.
+
+  Where labour within a task's dates is short, the area carried through the task is cut in proportion.
+- `water`: optional. On irrigated land, the water the crop needs ([M56](mechanisms.md#m56-water-network)):
+    - `seasons`: at least one, each with a `mark` whose days are the season, given once among the seasons, and `per_day`, the water a hectare needs on each of its days in litres, at least 1;
+    - `loss`: the share of the yield lost if none of the water is received, in thousandths, from 1 to 1000. A crop that receives part of its water loses the same part of the share.
+- `inputs`: optional. Inputs that raise the yield, such as manure, night soil and bought fertiliser, each with a `good`, given once among the inputs and not a flow good, and `levels`, at least one, in ascending order of quantity, each with the `quantity` put on a hectare, at least 1, and the `factor` on the yield it brings, in thousandths, at least 1. The inputs are taken from the occupier's stock at sowing.
+- `years_to_bearing`: optional. For a tree crop, such as vines, an orchard or palms, the years from planting to its first harvest, at least 1. A tree crop is planted once, by a conversion of land ([M14](mechanisms.md#m14-land-use)), and is not sown each year.
+- `second_crop`: optional, false if absent. Whether it can be a second crop, sown on land after another crop's harvest in the same year. A tree crop cannot.
+
+The dates of a crop and of its tasks are each a single day or a range: a date, an anchor, an offset or a range, or a mark whose expression is one of these. They may name the harvest anchors of any crop in the section, including the crop's own, so that reaping can fall within the harvest. They may not name a mark that has a condition or kinds of settlement, nor a mark dated through other marks by one that has, since the crop would then have no dates under the switch's other values or in other kinds of settlement, and nor would any day counted from its harvest. A crop that differs from one value of a switch to another is declared once for each value, each with a condition. A crop whose dates name another crop's harvest relies on that crop's dates, which are checked in the same way. A slot is neither a single day nor a range, so a crop's dates never name one, with or without a default, and every day they have falls in every settlement. A crop's `harvest` may not depend on itself, through the harvests of other crops or through marks of the calendar: that loop is refused by the final pass described under [References between sections](#references-between-sections).
+
+No field of a crop depends on a switch. What changes under a switch is whether the crop may be grown, by its condition.
+
+### Herds
+
+A herd is the herd form of a recipe: livestock kept on grazed land of a kind, as capital that yields each year ([M13](mechanisms.md#m13-recipe)). A head's fodder when there is no grazing is its livestock's fodder ([M9](mechanisms.md#m9-good)). A herd has:
+
+- `id`;
+- `when`: optional. A [condition](#conditions), under which the herd may be kept.
+- `land_kind`: the kind of grazed land it is kept on ([M14](mechanisms.md#m14-land-use)).
+- `livestock`: the good it is made of, which is livestock.
+- `stocking`: the `head`, at least 1, that so many `hectares`, at least 1, carry.
+- `outputs`: the output of `per` head in a year, such as wool, young and milk, at least one, each with a `good`, given once among the outputs and not a flow good, and a `quantity`, at least 1. Young are an output of the livestock itself.
+- `labour`: optional. The labour of `per` head in a year, each entry with a `group`, a labour group given once among the entries, and `minutes`, at least 1.
+- `per`: optional, 1 if absent. The number of head whose output and labour are given, at least 1, so that seven lambs from ten ewes is a quantity of 7 for 10 head.
+- `grazing`: optional. The mark whose days are the season of grazing, outside which each head eats its livestock's fodder. Absent, the herd grazes all year.
+
+No field of a herd depends on a switch.
+
+### Harvest variation
+
+`harvest_variation` is the rule that draws the harvest factor, a multiplier on a crop's mean yield, for each year, weather region, rural unit and crop group ([M15](mechanisms.md#m15-harvest-variation)). Drawing it is the simulation's work; the ruleset gives:
+
+- `regions`: the weather regions, at least one, each an object with an `id`. Which region each rural unit, field district and outside market belongs to is a fact of the city document, not of the ruleset.
+- `groups`: the crop groups, at least one, each with:
+    - `id`;
+    - `variation`: the coefficient of variation of the factor, in thousandths, at most 1000;
+    - `floor`: the least factor, in thousandths of the mean, below 1000;
+    - `persistence`: optional, 0 if absent. The correlation of one year's factor with the year before's, in thousandths, below 1000, which makes bad years come in runs.
+- `distance`: optional. The correlation of two rural units of one region by the distance between them: bands, each with `km`, a distance in kilometres, at least 1, ascending from band to band, and the `correlation` of two units no farther apart than it and farther apart than the band before, in thousandths, at most 1000. Units farther apart than the last band take its correlation. Absent, the units of a region share one factor.
+- `shared_source`: optional. The least correlation, in thousandths, at most 1000, of two rural units watered by one source ([M56](mechanisms.md#m56-water-network)), whatever the distance between them. Absent, a shared source adds nothing.
+- `between_regions`: optional. Correlations between regions, each with `regions`, two different declared regions, a pair given once in either order, and a `correlation` in thousandths, at most 1000. Two regions not given are uncorrelated, which is what makes imports from a distant region an insurance.
+- `between_groups`: optional. Correlations between crop groups in one place, each with `groups`, two different declared groups, a pair given once in either order, and a `correlation`, at most 1000. Two groups not given are uncorrelated.
+- `events`: optional. Weather events, such as frost, drought and insects, each with:
+    - `id`, by which a disease ([M61](mechanisms.md#m61-disease)) may read that the event marked a harvest;
+    - `chance`: the chance in a year that it strikes a region, in thousandths, from 1 to 1000;
+    - `season`: the mark whose days are the season in which it strikes the standing crops;
+    - `regions`, `land_kinds` and `groups`: optional. The regions, kinds of land ([M14](mechanisms.md#m14-land-use)) and crop groups it strikes, each given once. Absent, it strikes every one;
+    - `loss`: the share of the harvest lost, in thousandths, at most 1000. At 0 the event only marks the harvest for a disease to read, as a wet harvest does.
+
+  A flood or the failure of a work is a hazard ([M58](mechanisms.md#m58-hazard)), drawn there and not here.
+- `sources`: optional. Yearly factors on the capacity of water sources ([M56](mechanisms.md#m56-water-network)), so that in a low year the outlets served last go short first, each with:
+    - `source`: the water source, given once among the sources;
+    - `variation`, `floor` and `persistence`: as for a crop group;
+    - `region`: the region whose weather feeds the source;
+    - `correlation`: the correlation of the source's factor with the region's harvest, in thousandths, at most 1000.
+- `known`: optional, 0 if absent. The days before a crop's harvest begins on which the year's factor becomes known, at most 365, so that stockholders and levies can act on a short harvest before it is gathered.
+
+Correlations are from 0 to 1000: the ruleset gives no negative correlation. The years whose factors a scenario fixes, as a scenario that replays a known famine does, are parameters of the scenario, not of the ruleset. Harvest variation takes no switched values and has no condition.
+
 ### Checks
 
 Loading checks the section in this order, and reports the first failure, naming the field:
 
 - Each recipe: its condition; a site's capacity is at least 1; a recipe of the per-head form is worked by a household, is not of the custom form, has no input, capital or labour, and has an output; a recipe of the custom form is worked by an establishment and has an input; a site's recipe has no input; each input is a declared good, given once, in a quantity of at least 1; each good of the capital is a declared good that can serve as capital, given once, in a quantity of at least 1, with a hire that checks; each entry of the labour has exactly one of an occupation and a labour group, as its venue requires, given once, with at least 1 minute; a recipe that is not of the per-head form has an input or labour; each output is a declared good, given once, in a quantity of at least 1, and a flow good only at an establishment; and its season is a mark of the calendar.
 - Each cut: its condition; it limits a recipe, gives none twice, and each is declared; its good is an input of every one of its recipes; and its quantity is at least 0 under every value.
+- Each crop: its condition; its group is a crop group of `harvest_variation`; its seed, which a tree crop does not have, is a declared good that is not a flow good, in a quantity of at least 1; it has an output, and each output is a declared good that is not a flow good, given once, in a quantity of at least 1; each grade is given once with a multiplier of at least 1; a tree crop has no sowing and every other crop has one; its sowing, its harvest and the dates of its tasks are date expressions that check, each a single day or a range, whose harvest anchors name crops of the section and whose marks, and the marks they are dated by, have no condition and no kinds of settlement; it has a task, each task has labour, each entry of which names a labour group given once with at least 1 minute, and each good of its capital is a declared good that can serve as capital, given once, in a quantity of at least 1, for at least 1 hectare, with a hire that checks; its water has a season, each a mark of the calendar given once with at least 1 litre a day, and a loss from 1 to 1000; each input is a declared good that is not a flow good, given once, with a level, the levels ascending in quantity from at least 1, each with a multiplier of at least 1; its years to bearing are at least 1; and a tree crop is not a second crop.
+- Each herd: its condition; its livestock is a declared good that is livestock; its stocking's head and hectares are each at least 1; it has an output, and each output is a declared good that is not a flow good, given once, in a quantity of at least 1; each entry of its labour names a labour group given once with at least 1 minute; its `per` is at least 1; and its grazing is a mark of the calendar.
+- Harvest variation: it has a region and a crop group; each group's coefficient of variation is at most 1000, and its floor and persistence below 1000; the distances ascend from at least 1 km, and every correlation is at most 1000; each correlation between regions or groups names two different declared ones, a pair not given before in either order; each event's chance is from 1 to 1000, its season is a mark of the calendar, its regions and groups are declared, it gives no region, kind of land or group twice, and its loss is at most 1000; each source is given once, its variation, floor and persistence are as a group's, and its region is declared; and the days before a harvest on which the factor is known are at most 365.
 
-Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). A recipe without outputs is checked by the final pass described under [References between sections](#references-between-sections), which refuses it unless a mint strikes money with it. The kinds of establishment, occupations and labour groups that the section names are references to other sections, resolved by the same pass. The kinds of site are named by the sites of the city document.
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). A recipe without outputs is checked by the final pass described under [References between sections](#references-between-sections), which refuses it unless a mint strikes money with it, and the same pass refuses a crop whose harvest is dated by its own harvest. The kinds of establishment, occupations and labour groups that the section names are references to other sections, resolved by the same pass. The kinds of land are declared by land use ([M14](mechanisms.md#m14-land-use)) and the water sources by the water network ([M56](mechanisms.md#m56-water-network)), neither yet part of the format, so they are held as identifiers. The kinds of site and the grades of land are named by the city document.
 
 ## Society
 

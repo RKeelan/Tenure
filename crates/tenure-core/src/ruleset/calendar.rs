@@ -625,7 +625,56 @@ fn is_false(value: &bool) -> bool {
     !*value
 }
 
-/// A mark: a named date expression that several mechanisms share.
+/// A reference that a date expression makes to something whose days it depends on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum DateRef<'a> {
+    /// A mark, named by a `mark` expression.
+    Mark(&'a Id),
+    /// A crop, named by a harvest anchor.
+    Crop(&'a Id),
+}
+
+impl DateExpr {
+    /// The marks and crops the expression names, each with the path of its field from the
+    /// expression, in the order they are written. The marks it names are not followed.
+    #[must_use]
+    pub fn references(&self) -> Vec<(String, DateRef<'_>)> {
+        let mut out = Vec::new();
+        self.collect_references("", &mut out);
+        out
+    }
+
+    fn collect_references<'a>(&'a self, path: &str, out: &mut Vec<(String, DateRef<'a>)>) {
+        let join = |key: &str| {
+            if path.is_empty() {
+                key.to_owned()
+            } else {
+                format!("{path}.{key}")
+            }
+        };
+        match self {
+            Self::Mark { mark } => out.push((join("mark"), DateRef::Mark(mark))),
+            Self::Anchor {
+                anchor: Anchor::HarvestStart(crop),
+            } => out.push((join("anchor.harvest-start"), DateRef::Crop(crop))),
+            Self::Anchor {
+                anchor: Anchor::HarvestEnd(crop),
+            } => out.push((join("anchor.harvest-end"), DateRef::Crop(crop))),
+            Self::Offset { from, .. } => from.collect_references(&join("from"), out),
+            Self::Range { from, to } => {
+                from.collect_references(&join("from"), out);
+                to.collect_references(&join("to"), out);
+            }
+            Self::Every { date, .. } => date.collect_references(&join("date"), out),
+            Self::Slot {
+                default: Some(default),
+            } => default.collect_references(&join("default"), out),
+            _ => {}
+        }
+    }
+}
+
+/// A mark:a named date expression that several mechanisms share.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Mark {
@@ -929,22 +978,46 @@ impl Calendar {
         }
     }
 
+    /// Checks an expression held by a rule that is not an obligation, which gives a span of days
+    /// a year: a single day, or a range, or a mark that is one of these.
+    ///
+    /// # Errors
+    ///
+    /// The first field of the expression that breaks a rule, with its path from the expression,
+    /// or the expression itself if it is not a span.
+    pub fn check_span(&self, expr: &DateExpr) -> Result<(), FieldError> {
+        self.check_expr(expr, Holder::Shared)?;
+        if !self.is_span(expr) {
+            return Err(FieldError::new(
+                "",
+                "it must be a date, an anchor, an offset or a range, or a mark that is one of \
+                 these",
+            ));
+        }
+        Ok(())
+    }
+
+    /// Whether an expression is a single day or a range, or a mark that is one of these.
+    fn is_span(&self, expr: &DateExpr) -> bool {
+        match expr {
+            DateExpr::Range { .. } => true,
+            DateExpr::Mark { mark } => self
+                .marks
+                .get(mark.as_str())
+                .is_some_and(|mark| self.is_span(&mark.date)),
+            _ => self.is_single_day(expr),
+        }
+    }
+
     /// Refuses marks that refer to one another in a loop.
     fn check_mark_references(&self) -> Result<(), FieldError> {
         fn references<'a>(expr: &'a DateExpr, out: &mut Vec<&'a Id>) {
-            match expr {
-                DateExpr::Mark { mark } => out.push(mark),
-                DateExpr::Range { from, to } => {
-                    references(from, out);
-                    references(to, out);
-                }
-                DateExpr::Every { date, .. } => references(date, out),
-                DateExpr::Offset { from, .. } => references(from, out),
-                DateExpr::Slot {
-                    default: Some(default),
-                } => references(default, out),
-                _ => {}
-            }
+            out.extend(expr.references().into_iter().filter_map(
+                |(_, reference)| match reference {
+                    DateRef::Mark(mark) => Some(mark),
+                    DateRef::Crop(_) => None,
+                },
+            ));
         }
         for mark in &self.marks {
             // Follow references from the mark; a path back to it is a loop.

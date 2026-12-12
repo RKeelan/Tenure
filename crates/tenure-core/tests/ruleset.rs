@@ -6,11 +6,12 @@
 use std::path::{Path, PathBuf};
 
 use tenure_core::fixed::{Money, Price, Quantity};
-use tenure_core::ruleset::calendar::{DateExpr, Ordinal};
+use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Unit};
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::Venue;
 use tenure_core::ruleset::society::{Access, Birth, GradeBy};
+use tenure_core::ruleset::switch::TriggerCondition;
 use tenure_core::ruleset::{LoadError, Ruleset, schema_text};
 
 fn manifest_dir() -> &'static Path {
@@ -43,7 +44,11 @@ fn a_ruleset_directory_loads() {
             "michaelmas",
             "ash-wednesday",
             "market-day",
-            "winter"
+            "winter",
+            "spring",
+            "grazing",
+            "harvest-time",
+            "harvest-home"
         ]
     );
     assert_eq!(Number::from(Quantity(650)).get(), Quantity(650));
@@ -179,6 +184,63 @@ fn the_fixture_has_recipes_and_cuts() {
             .outputs
             .is_empty()
     );
+}
+
+#[test]
+fn the_fixture_has_crops_herds_and_harvest_variation() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let production = &ruleset.mechanisms.production;
+    let wheat = production.crops.get("wheat").unwrap();
+    assert_eq!(
+        wheat.seed.as_ref().unwrap().quantity.get(),
+        Quantity(180_000)
+    );
+    assert_eq!(wheat.outputs[1].good.as_str(), "straw");
+    assert_eq!(wheat.grades[0].factor.get(), 1250);
+    let plough = wheat.tasks.get("plough").unwrap();
+    assert_eq!(plough.capital[0].hectares.get(), 12);
+    assert_eq!(wheat.inputs[0].levels[1].factor.get(), 1250);
+    let vines = production.crops.get("vines").unwrap();
+    assert_eq!(vines.years_to_bearing.as_ref().unwrap().get(), 4);
+    assert!(vines.sowing.is_none() && vines.seed.is_none());
+    let sheep = production.herds.get("sheepfold").unwrap();
+    assert_eq!(sheep.stocking.head.get(), 4);
+    assert_eq!(sheep.per.as_ref().unwrap().get(), 10);
+    let variation = production.harvest_variation.as_ref().unwrap();
+    assert_eq!(variation.regions.len(), 2);
+    let grain = variation.groups.get("grain").unwrap();
+    assert_eq!(grain.variation.get(), 220);
+    assert_eq!(
+        grain.variation.source.as_ref().unwrap().as_str(),
+        "Campbell 2000"
+    );
+    assert_eq!(variation.distance[1].km.get(), 200);
+    assert_eq!(variation.events.get("wet-harvest").unwrap().loss.get(), 0);
+    // The calendar's harvest anchors and the harvest trigger name a crop declared here.
+    let harvest_home = ruleset
+        .mechanisms
+        .time
+        .calendar
+        .marks
+        .get("harvest-home")
+        .unwrap();
+    let DateExpr::Offset { from, .. } = &harvest_home.date else {
+        panic!("harvest home is a day after the harvest");
+    };
+    let DateExpr::Anchor {
+        anchor: Anchor::HarvestEnd(crop),
+    } = from.as_ref()
+    else {
+        panic!("harvest home counts from the end of the harvest");
+    };
+    assert!(production.crops.get(crop.as_str()).is_some());
+    let trigger = ruleset.mechanisms.time.switches.get("dearth").unwrap();
+    let TriggerCondition::Harvest { crop, .. } =
+        &trigger.triggers.get("short-harvest").unwrap().condition
+    else {
+        panic!("a short harvest is a trigger on the harvest");
+    };
+    assert_eq!(crop.as_str(), "wheat");
 }
 
 #[test]

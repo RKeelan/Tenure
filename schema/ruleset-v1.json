@@ -735,6 +735,159 @@
       ],
       "description": "A whole number from 0. It is the integer, or an object with the integer as `value` and an optional `note` and `source` that reports can cite."
     },
+    "Crop": {
+      "additionalProperties": false,
+      "description": "The field form of a recipe: seed and labour for a hectare of a land kind, and the product of a mean year, which arrives at the harvest. The year's harvest is the mean times the harvest factor (M15) and the factors for the land's grade, the water and inputs the crop received, the labour done in each task's dates and the land's condition (M14).",
+      "properties": {
+        "grades": {
+          "description": "The multipliers on the outputs for the grades of land that the city document gives each rural unit or parcel, each grade given once; a grade not given has a multiplier of 1000.",
+          "items": {
+            "$ref": "#/$defs/GradeFactor"
+          },
+          "type": "array"
+        },
+        "group": {
+          "$ref": "#/$defs/Id",
+          "description": "Its crop group (M15), whose harvest factor it takes."
+        },
+        "harvest": {
+          "$ref": "#/$defs/DateExpr",
+          "description": "The days of its harvest: a single day or a range, whose first and last days are the crop's harvest anchors."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The crop's identifier."
+        },
+        "inputs": {
+          "description": "The inputs that raise the yield, such as manure and bought fertiliser, each good given once.",
+          "items": {
+            "$ref": "#/$defs/Response"
+          },
+          "type": "array"
+        },
+        "land_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of land it is grown on (M14)."
+        },
+        "outputs": {
+          "description": "The product of a hectare in a mean year, gross of seed, in the form it is stored in, with its by-products, each good given once.",
+          "items": {
+            "$ref": "#/$defs/Amount"
+          },
+          "type": "array"
+        },
+        "second_crop": {
+          "description": "Whether it can be a second crop, sown on land after another crop's harvest in the same year (M14); false if absent.",
+          "type": "boolean"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The seed sown on a hectare. Absent, nothing is sown, as for a crop grown from its roots."
+        },
+        "sowing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateExpr"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The days on which it is sown: a single day or a range. A tree crop is not sown."
+        },
+        "tasks": {
+          "description": "The tasks that work a hectare, each with its dates.",
+          "items": {
+            "$ref": "#/$defs/Task"
+          },
+          "type": "array"
+        },
+        "water": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Water"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "On irrigated land, the water a hectare needs and the yield lost without it (M56)."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which the crop may be grown; absent, it always may."
+        },
+        "years_to_bearing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a tree crop, the years from planting to its first harvest, at least 1. Absent, the crop is sown each year."
+        }
+      },
+      "required": [
+        "id",
+        "land_kind",
+        "group",
+        "outputs",
+        "harvest",
+        "tasks"
+      ],
+      "type": "object"
+    },
+    "CropGroup": {
+      "additionalProperties": false,
+      "description": "A crop group: crops whose harvest factor is one draw.",
+      "properties": {
+        "floor": {
+          "$ref": "#/$defs/Count",
+          "description": "The least factor, in thousandths of the mean, below 1000."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The group's identifier."
+        },
+        "persistence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The correlation of one year's factor with the year before's, in thousandths, below 1000; 0 if absent."
+        },
+        "variation": {
+          "$ref": "#/$defs/Count",
+          "description": "The coefficient of variation of the factor, in thousandths, at most 1000."
+        }
+      },
+      "required": [
+        "id",
+        "variation",
+        "floor"
+      ],
+      "type": "object"
+    },
     "Cut": {
       "additionalProperties": false,
       "description": "A limit, under a switch, on the quantity of an input that one venue may use in a year in some recipes together. Where several cuts in force limit the same good at a venue, the venue keeps within each of them.",
@@ -1264,6 +1417,25 @@
         }
       ]
     },
+    "DistanceBand": {
+      "additionalProperties": false,
+      "description": "The correlation of two rural units of one region no farther apart than a distance.",
+      "properties": {
+        "correlation": {
+          "$ref": "#/$defs/Count",
+          "description": "The correlation in thousandths, at most 1000."
+        },
+        "km": {
+          "$ref": "#/$defs/Count",
+          "description": "The distance in kilometres, at least 1."
+        }
+      },
+      "required": [
+        "km",
+        "correlation"
+      ],
+      "type": "object"
+    },
     "Dwelling": {
       "additionalProperties": false,
       "description": "A dwelling a class seeks.",
@@ -1451,6 +1623,41 @@
           "description": "The price of a unit. Absent, those the row matches pay nothing."
         }
       },
+      "type": "object"
+    },
+    "FieldCapital": {
+      "additionalProperties": false,
+      "description": "Capital that a crop's task uses: so much of a good to so many hectares, as a plough team.",
+      "properties": {
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good (M9), which can serve as capital."
+        },
+        "hectares": {
+          "$ref": "#/$defs/Count",
+          "description": "The hectares that amount works in the task's dates, at least 1."
+        },
+        "hire": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnitPrice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The price of a day's use, for which an occupier who lacks the good hires it from a household with some to spare. Absent, it is not hired, and an occupier without it does not do the task."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "The amount, in thousandths of the good's SI unit or in items, at least 1."
+        }
+      },
+      "required": [
+        "good",
+        "quantity",
+        "hectares"
+      ],
       "type": "object"
     },
     "Flow": {
@@ -1727,6 +1934,150 @@
         }
       ]
     },
+    "GradeFactor": {
+      "additionalProperties": false,
+      "description": "A multiplier on a crop's outputs for a grade of land.",
+      "properties": {
+        "factor": {
+          "$ref": "#/$defs/Count",
+          "description": "The multiplier in thousandths, at least 1."
+        },
+        "grade": {
+          "$ref": "#/$defs/Id",
+          "description": "The grade, as the city document names it."
+        }
+      },
+      "required": [
+        "grade",
+        "factor"
+      ],
+      "type": "object"
+    },
+    "GroupCorrelation": {
+      "additionalProperties": false,
+      "description": "The correlation between two crop groups in one place.",
+      "properties": {
+        "correlation": {
+          "$ref": "#/$defs/Count",
+          "description": "The correlation in thousandths, at most 1000."
+        },
+        "groups": {
+          "description": "The two groups.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "groups",
+        "correlation"
+      ],
+      "type": "object"
+    },
+    "GroupLabour": {
+      "additionalProperties": false,
+      "description": "The labour of one labour group.",
+      "properties": {
+        "group": {
+          "$ref": "#/$defs/Id",
+          "description": "The labour group (M32)."
+        },
+        "minutes": {
+          "$ref": "#/$defs/Count",
+          "description": "The minutes of work, at least 1."
+        }
+      },
+      "required": [
+        "group",
+        "minutes"
+      ],
+      "type": "object"
+    },
+    "HarvestVariation": {
+      "additionalProperties": false,
+      "description": "The rule that draws each year's harvest factor (M15): for each weather region, rural unit and crop group, a multiplier on the mean yield.",
+      "properties": {
+        "between_groups": {
+          "description": "The correlations between pairs of crop groups in one place; a pair not given is uncorrelated.",
+          "items": {
+            "$ref": "#/$defs/GroupCorrelation"
+          },
+          "type": "array"
+        },
+        "between_regions": {
+          "description": "The correlations between pairs of regions; a pair not given is uncorrelated.",
+          "items": {
+            "$ref": "#/$defs/RegionCorrelation"
+          },
+          "type": "array"
+        },
+        "distance": {
+          "description": "The correlation of two rural units of one region by the distance between them, in bands of ascending distance. Absent, the units of a region share one factor.",
+          "items": {
+            "$ref": "#/$defs/DistanceBand"
+          },
+          "type": "array"
+        },
+        "events": {
+          "description": "The weather events, such as frost, drought and insects.",
+          "items": {
+            "$ref": "#/$defs/WeatherEvent"
+          },
+          "type": "array"
+        },
+        "groups": {
+          "description": "The crop groups, at least one.",
+          "items": {
+            "$ref": "#/$defs/CropGroup"
+          },
+          "type": "array"
+        },
+        "known": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The days before a crop's harvest begins on which its year's factor becomes known, at most 365; 0 if absent, when it is known as the harvest begins."
+        },
+        "regions": {
+          "description": "The weather regions, at least one. Which region each rural unit and district belongs to is a fact of the city document.",
+          "items": {
+            "$ref": "#/$defs/Region"
+          },
+          "type": "array"
+        },
+        "shared_source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The least correlation, in thousandths, of two rural units watered by one source (M56); absent, a shared source adds nothing."
+        },
+        "sources": {
+          "description": "The yearly factors on the capacity of water sources (M56).",
+          "items": {
+            "$ref": "#/$defs/SourceFactor"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "regions",
+        "groups"
+      ],
+      "type": "object"
+    },
     "HazardShare": {
       "description": "What a hazard's share is of.",
       "oneOf": [
@@ -1741,6 +2092,83 @@
           "type": "string"
         }
       ]
+    },
+    "Herd": {
+      "additionalProperties": false,
+      "description": "The herd form of a recipe: livestock kept on grazed land, as capital that yields each year.",
+      "properties": {
+        "grazing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mark (M1) whose days are the season of grazing, outside which each head eats its livestock's fodder. Absent, the herd grazes all year."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The herd's identifier."
+        },
+        "labour": {
+          "description": "The yearly labour of `per` head, by labour group (M32).",
+          "items": {
+            "$ref": "#/$defs/GroupLabour"
+          },
+          "type": "array"
+        },
+        "land_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of grazed land it is kept on (M14)."
+        },
+        "livestock": {
+          "$ref": "#/$defs/Id",
+          "description": "The livestock (M9) it is made of."
+        },
+        "outputs": {
+          "description": "The yearly output of `per` head, such as wool, young and milk, each good given once.",
+          "items": {
+            "$ref": "#/$defs/Amount"
+          },
+          "type": "array"
+        },
+        "per": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The number of head whose output and labour are given, at least 1; one if absent."
+        },
+        "stocking": {
+          "$ref": "#/$defs/Stocking",
+          "description": "The head that the land carries."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which the herd may be kept; absent, it always may."
+        }
+      },
+      "required": [
+        "id",
+        "land_kind",
+        "livestock",
+        "stocking",
+        "outputs"
+      ],
+      "type": "object"
     },
     "Id": {
       "description": "A kebab-case identifier: one or more segments of lowercase ASCII letters and digits joined by single hyphens, at most 128 bytes, and not a name Windows reserves for a device (aux, con, nul, prn, or com or lpt followed by one digit).",
@@ -1925,6 +2353,25 @@
       ],
       "type": "object"
     },
+    "Level": {
+      "additionalProperties": false,
+      "description": "A level of an input: the quantity given a hectare and the multiplier on the yield it brings.",
+      "properties": {
+        "factor": {
+          "$ref": "#/$defs/Count",
+          "description": "The multiplier on the yield, in thousandths, at least 1."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "The quantity for a hectare, in thousandths of the good's SI unit or in items, at least 1."
+        }
+      },
+      "required": [
+        "quantity",
+        "factor"
+      ],
+      "type": "object"
+    },
     "Livestock": {
       "additionalProperties": false,
       "description": "What a head of livestock eats.",
@@ -2054,7 +2501,7 @@
     },
     "Mark": {
       "additionalProperties": false,
-      "description": "A mark: a named date expression that several mechanisms share.",
+      "description": "A mark:a named date expression that several mechanisms share.",
       "properties": {
         "date": {
           "$ref": "#/$defs/DateExpr",
@@ -2673,12 +3120,37 @@
     },
     "ProductionSection": {
       "additionalProperties": false,
-      "description": "The section's recipes and cuts (M13).",
+      "description": "The section's recipes and cuts and its crops and herds (M13), and harvest variation (M15).",
       "properties": {
+        "crops": {
+          "description": "The crops (M13), each grown on land of a kind.",
+          "items": {
+            "$ref": "#/$defs/Crop"
+          },
+          "type": "array"
+        },
         "cuts": {
           "description": "The cuts, each limiting under a switch the quantity of an input that one venue may use in some recipes together in a year.",
           "items": {
             "$ref": "#/$defs/Cut"
+          },
+          "type": "array"
+        },
+        "harvest_variation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HarvestVariation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The rule that draws the harvest factor (M15), with its weather regions and crop groups. Absent, no crop can be declared, since every crop belongs to a group."
+        },
+        "herds": {
+          "description": "The herds (M13), each kept on grazed land of a kind.",
+          "items": {
+            "$ref": "#/$defs/Herd"
           },
           "type": "array"
         },
@@ -3023,6 +3495,66 @@
       ],
       "type": "object"
     },
+    "Region": {
+      "additionalProperties": false,
+      "description": "A weather region: an area whose harvests vary together.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The region's identifier."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "RegionCorrelation": {
+      "additionalProperties": false,
+      "description": "The correlation between two weather regions.",
+      "properties": {
+        "correlation": {
+          "$ref": "#/$defs/Count",
+          "description": "The correlation in thousandths, at most 1000."
+        },
+        "regions": {
+          "description": "The two regions.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "regions",
+        "correlation"
+      ],
+      "type": "object"
+    },
+    "Response": {
+      "additionalProperties": false,
+      "description": "An input whose effect on a crop's yield is given by level.",
+      "properties": {
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good (M9)."
+        },
+        "levels": {
+          "description": "The levels, at least one, in ascending order of quantity.",
+          "items": {
+            "$ref": "#/$defs/Level"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "good",
+        "levels"
+      ],
+      "type": "object"
+    },
     "Restriction": {
       "additionalProperties": false,
       "description": "A rule that reserves an act concerning goods to those it favours, at a place.",
@@ -3272,6 +3804,51 @@
       ],
       "type": "object"
     },
+    "SourceFactor": {
+      "additionalProperties": false,
+      "description": "The yearly factor on a water source's capacity, drawn as a crop group's harvest factor is and correlated with the harvest of the region that feeds the source.",
+      "properties": {
+        "correlation": {
+          "$ref": "#/$defs/Count",
+          "description": "The correlation of the factor with the region's harvest, in thousandths, at most 1000."
+        },
+        "floor": {
+          "$ref": "#/$defs/Count",
+          "description": "The least factor, in thousandths of the mean, below 1000."
+        },
+        "persistence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The correlation of one year's factor with the year before's, in thousandths, below 1000; 0 if absent."
+        },
+        "region": {
+          "$ref": "#/$defs/Id",
+          "description": "The region whose weather feeds the source."
+        },
+        "source": {
+          "$ref": "#/$defs/Id",
+          "description": "The water source (M56), given once."
+        },
+        "variation": {
+          "$ref": "#/$defs/Count",
+          "description": "The coefficient of variation of the factor, in thousandths, at most 1000."
+        }
+      },
+      "required": [
+        "source",
+        "variation",
+        "floor",
+        "region",
+        "correlation"
+      ],
+      "type": "object"
+    },
     "Status": {
       "additionalProperties": false,
       "description": "A person's legal standing in one dimension, with the flags and keys other mechanisms read.",
@@ -3374,6 +3951,25 @@
       "required": [
         "status",
         "share"
+      ],
+      "type": "object"
+    },
+    "Stocking": {
+      "additionalProperties": false,
+      "description": "The head of livestock that so many hectares carry.",
+      "properties": {
+        "head": {
+          "$ref": "#/$defs/Count",
+          "description": "The head, at least 1."
+        },
+        "hectares": {
+          "$ref": "#/$defs/Count",
+          "description": "The hectares, at least 1."
+        }
+      },
+      "required": [
+        "head",
+        "hectares"
       ],
       "type": "object"
     },
@@ -3841,6 +4437,40 @@
         }
       ],
       "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
+    },
+    "Task": {
+      "additionalProperties": false,
+      "description": "A task of a crop: the labour and capital that work a hectare within its dates.",
+      "properties": {
+        "capital": {
+          "description": "The capital it uses, each good given once.",
+          "items": {
+            "$ref": "#/$defs/FieldCapital"
+          },
+          "type": "array"
+        },
+        "dates": {
+          "$ref": "#/$defs/DateExpr",
+          "description": "The days within which it is done: a single day or a range."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The task's identifier, unique within the crop."
+        },
+        "labour": {
+          "description": "The labour for a hectare, by labour group (M32), at least one entry.",
+          "items": {
+            "$ref": "#/$defs/GroupLabour"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "dates",
+        "labour"
+      ],
+      "type": "object"
     },
     "TenureTest": {
       "additionalProperties": false,
@@ -4478,6 +5108,47 @@
         }
       ]
     },
+    "Water": {
+      "additionalProperties": false,
+      "description": "The water a crop on irrigated land needs, and the yield it loses without it.",
+      "properties": {
+        "loss": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the yield lost if none of the water is received, in thousandths, from 1 to 1000. A crop that receives part of its water loses that part of the share."
+        },
+        "seasons": {
+          "description": "The water a hectare needs each day, by season, at least one.",
+          "items": {
+            "$ref": "#/$defs/WaterSeason"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "seasons",
+        "loss"
+      ],
+      "type": "object"
+    },
+    "WaterSeason": {
+      "additionalProperties": false,
+      "description": "The water a crop needs on the days of a season.",
+      "properties": {
+        "mark": {
+          "$ref": "#/$defs/Id",
+          "description": "The mark (M1) whose days are the season, given once among the crop's."
+        },
+        "per_day": {
+          "$ref": "#/$defs/Count",
+          "description": "The water a hectare needs each day, in litres, at least 1."
+        }
+      },
+      "required": [
+        "mark",
+        "per_day"
+      ],
+      "type": "object"
+    },
     "WealthBounds": {
       "additionalProperties": false,
       "description": "Bounds on a household's wealth, in base units of the money of account: at least one, and when both are given, the lower below the upper.",
@@ -4505,6 +5176,56 @@
           "description": "The wealth that meets the test is below this."
         }
       },
+      "type": "object"
+    },
+    "WeatherEvent": {
+      "additionalProperties": false,
+      "description": "A weather event, such as frost, drought or insects, that strikes standing crops in a season.",
+      "properties": {
+        "chance": {
+          "$ref": "#/$defs/Count",
+          "description": "The chance in a year that it strikes a region, in thousandths, from 1 to 1000."
+        },
+        "groups": {
+          "description": "The crop groups it strikes, each given once; absent, every group.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The event's identifier, by which a disease (M61) may read that it marked a harvest."
+        },
+        "land_kinds": {
+          "description": "The kinds of land (M14) it strikes, each given once; absent, every kind.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "loss": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the harvest lost, in thousandths, at most 1000. At 0 it only marks the harvest, as a wet harvest does for a disease to read."
+        },
+        "regions": {
+          "description": "The regions it strikes, each given once; absent, every region.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "season": {
+          "$ref": "#/$defs/Id",
+          "description": "The mark (M1) whose days are the season in which it strikes."
+        }
+      },
+      "required": [
+        "id",
+        "chance",
+        "season",
+        "loss"
+      ],
       "type": "object"
     },
     "WorkingTime": {
@@ -4572,7 +5293,7 @@
     },
     "production.json": {
       "$ref": "#/$defs/ProductionSection",
-      "description": "Recipes and cuts."
+      "description": "Recipes, cuts, crops, herds and harvest variation."
     },
     "ruleset.json": {
       "$ref": "#/$defs/Manifest",

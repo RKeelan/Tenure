@@ -443,6 +443,93 @@ fn the_recipes_of_mints_are_resolved_after_every_section_is_checked() {
 }
 
 #[test]
+fn the_crops_that_the_calendar_and_triggers_name_are_resolved_against_production() {
+    let goods = json!({"goods": [{"id": "wheat", "unit": "kilogram", "mass": 1000}]});
+    let production = |harvest: Value| {
+        json!({
+            "recipes": [],
+            "crops": [{
+                "id": "wheat",
+                "land_kind": "arable",
+                "group": "grain",
+                "outputs": [{"good": "wheat", "quantity": 900_000}],
+                "sowing": {"kind": "date", "month": 10, "day": 1},
+                "harvest": harvest,
+                "tasks": [{"id": "reap", "dates": {"kind": "mark", "mark": "harvest-home"}, "labour": [{"group": "man", "minutes": 3000}]}],
+            }],
+            "harvest_variation": {
+                "regions": [{"id": "home"}],
+                "groups": [{"id": "grain", "variation": 250, "floor": 200}],
+            },
+        })
+    };
+    let august = json!({"kind": "date", "month": 8, "day": 1});
+    let mut time = time();
+    time["calendar"]["marks"] = json!([{
+        "id": "harvest-home",
+        "date": {"kind": "offset", "from": {"kind": "anchor", "anchor": {"harvest-end": "wheat"}}, "days": 1},
+    }]);
+    time["switches"] = json!([{
+        "id": "dearth",
+        "values": ["normal", "declared"],
+        "default": "normal",
+        "scope": "jurisdiction",
+        "triggers": [{
+            "id": "short-harvest",
+            "actor_kind": "commune",
+            "condition": {"kind": "harvest", "crop": "wheat", "factor": {"below": 700}},
+            "ends": {"kind": "next-harvest"},
+            "value": "declared",
+        }],
+    }]);
+    let files = |time: &Value, production: &Value| {
+        load(&[
+            ("ruleset.json", manifest()),
+            ("time.json", time.clone()),
+            ("money.json", money()),
+            ("goods.json", goods.clone()),
+            ("production.json", production.clone()),
+            ("society.json", society()),
+        ])
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+    };
+    assert_eq!(files(&time, &production(august.clone())), Ok(()));
+    let mut unknown = time.clone();
+    unknown["calendar"]["marks"][0]["date"]["from"]["anchor"] = json!({"harvest-end": "barley"});
+    assert_eq!(
+        files(&unknown, &production(august.clone())),
+        Err(
+            "time.json: calendar.marks[harvest-home].date.from.anchor.harvest-end: there is no \
+             crop `barley`"
+                .to_owned()
+        )
+    );
+    let mut unknown = time.clone();
+    unknown["switches"][0]["triggers"][0]["condition"]["crop"] = json!("barley");
+    assert_eq!(
+        files(&unknown, &production(august)),
+        Err(
+            "time.json: switches[dearth].triggers[short-harvest].condition.crop: there is no \
+             crop `barley`"
+                .to_owned()
+        )
+    );
+    // A crop harvested on a mark dated by the crop's own harvest is a loop across sections.
+    assert_eq!(
+        files(
+            &time,
+            &production(json!({"kind": "mark", "mark": "harvest-home"}))
+        ),
+        Err(
+            "production.json: crops[wheat].harvest: the crop's harvest is dated by its own \
+             harvest"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
 fn the_section_of_goods_is_read_after_money_and_checked_against_marks_and_switches() {
     assert_eq!(
         load_error(&[
