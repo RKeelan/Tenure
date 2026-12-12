@@ -1,0 +1,459 @@
+//! The rules of loading that an edit to the place can break: of the envelope and generated
+//! features, and of the records of the region, the actors and authored households, and the
+//! gazetteer.
+
+use super::{
+    Context, EXTERNAL_EMPTY, FEATURE_NAMED_TWICE, GENERATED_OUTSIDE_SCOPE, GENERATION_NOT_REACHED,
+    HOUSEHOLD_KEEPER_WITHOUT_KIND, HOUSEHOLD_MORE_PERSONS_THAN_SIZE, HOUSEHOLD_SIZE_ZERO,
+    HOUSEHOLD_TWO_HEADS, IDENTIFIER_NOT_GENERATED_FORM, INSTITUTIONAL_HOUSEHOLD_WITH_CLASS,
+    INSTITUTIONAL_HOUSEHOLD_WITH_FAMILY_OF, JURISDICTION_PLACE_TWICE, LAND_KIND_TWICE, NAME_EMPTY,
+    NAME_NAMES_NOTHING, ROUTE_WITHOUT_LEGS, SCOPE_NOT_A_CITY_BLOCK, STATUS_DIMENSION_TWICE, count,
+    error, subject_capitalised,
+};
+use crate::document::{FeatureTable, Frame, Id, Placement, Status};
+use crate::finding::Finding;
+use crate::layers::actors::{Household, Person};
+use crate::layers::cadastre::{CityBlock, Parcel};
+use crate::layers::gazetteer::Named;
+use crate::layers::structures::Structure;
+use crate::layers::{LAYERS, Layers};
+use crate::table::{Columns, Handle};
+use crate::validate::Subject;
+use crate::validate::features::{FeatureHandle, NAMES, layer_of};
+
+/// The frame of the feature `handle`, if it is in the place.
+fn frame(layers: &Layers, handle: FeatureHandle) -> Option<Frame> {
+    fn of<L, C: Columns + Clone>(table: &FeatureTable<L, C>, handle: Handle<L>) -> Option<Frame> {
+        table.get(handle).map(|(frame, _)| frame)
+    }
+    let physical = &layers.physical;
+    let region = &layers.region;
+    let actors = &layers.actors;
+    let named = match handle {
+        FeatureHandle::Beneath(named) => named,
+        FeatureHandle::Name(h) => return of(&layers.gazetteer, h),
+    };
+    match named {
+        Named::District(h) => of(&physical.districts, h),
+        Named::Terrace(h) => of(&physical.terrain.terraces, h),
+        Named::SpotHeight(h) => of(&physical.terrain.spot_heights, h),
+        Named::Breakline(h) => of(&physical.terrain.breaklines, h),
+        Named::Water(h) => of(&physical.water, h),
+        Named::Fortification(h) => of(&physical.fortifications, h),
+        Named::StreetNode(h) => of(&physical.streets.nodes, h),
+        Named::StreetSegment(h) => of(&physical.streets.segments, h),
+        Named::CityBlock(h) => of(&physical.cadastre.city_blocks, h),
+        Named::Parcel(h) => of(&physical.cadastre.parcels, h),
+        Named::Structure(h) => of(&physical.structures, h),
+        Named::RuralUnit(h) => of(&region.rural_units, h),
+        Named::Gateway(h) => of(&region.gateways, h),
+        Named::RouteLeg(h) => of(&region.route_legs, h),
+        Named::Route(h) => of(&region.routes, h),
+        Named::Channel(h) => of(&region.channels, h),
+        Named::Dwelling(h) => of(&layers.dwellings, h),
+        Named::Actor(h) => of(&actors.actors, h),
+        Named::Household(h) => of(&actors.households, h),
+        Named::Person(h) => of(&actors.persons, h),
+    }
+}
+
+/// Reports an empty external reference, and a generated feature without an identifier of the
+/// generated form, from a generation its city block has not reached, of a layer inside city
+/// blocks whose scope is not a city block, or lying in a city block other than its scope.
+pub(super) fn envelope(
+    context: &mut Context<'_>,
+    handle: FeatureHandle,
+    findings: &mut Vec<Finding>,
+) {
+    let layers = context.layers();
+    let Some(frame) = frame(layers, handle) else {
+        return;
+    };
+    let subject = subject_capitalised(context);
+    if frame.external.as_deref() == Some("") {
+        findings.push(error(
+            context,
+            EXTERNAL_EMPTY,
+            [],
+            format!("{subject} has an empty `external`. Give the reference, or remove the field."),
+        ));
+    }
+    if frame.status != Status::Generated {
+        return;
+    }
+    let id = context.id().expect("a feature has an identifier");
+    let Some(parts) = id.generated_parts() else {
+        findings.push(error(
+            context,
+            IDENTIFIER_NOT_GENERATED_FORM,
+            [],
+            format!(
+                "{subject} is generated, but its identifier does not have the generated form \
+                 `<scope>-g<generation>-<index>`. Give it an identifier of that form, or make it \
+                 authored."
+            ),
+        ));
+        return;
+    };
+    let scope = Id::new(parts.scope).expect("a scope is an identifier");
+    let blocks = &layers.physical.cadastre.city_blocks;
+    // The city block is read even when it is not in the place, so that adding it rechecks the
+    // feature.
+    context.read(layer_of::<CityBlock>(), &scope);
+    let generation = blocks
+        .handle(scope.as_str())
+        .and_then(|block| blocks.get(block))
+        .map(|(_, row)| row.generation);
+    let layer = context.layer().expect("a feature has a layer");
+    match generation {
+        Some(latest) if parts.generation > latest => {
+            findings.push(
+                error(
+                    context,
+                    GENERATION_NOT_REACHED,
+                    [scope.clone()],
+                    format!(
+                        "{subject} is from generation {} of the city block `{scope}`, whose \
+                         latest generation is {latest}, so a later generation could make its \
+                         identifier again. Raise the city block's `generation`, or give the \
+                         feature another identifier.",
+                        parts.generation
+                    ),
+                )
+                .with("generation", parts.generation)
+                .with("latest", latest),
+            );
+        }
+        Some(_) => {}
+        None => {
+            if LAYERS[layer].placement == Placement::CityBlocks {
+                findings.push(error(
+                    context,
+                    SCOPE_NOT_A_CITY_BLOCK,
+                    [],
+                    format!(
+                        "{subject} is generated, inside city blocks, but its scope `{scope}` is \
+                         not a city block in the place. Give it the identifier of a generation \
+                         of the city block it lies in."
+                    ),
+                ));
+            }
+            return;
+        }
+    }
+    if let Some(lies_in) = city_block_of(context, handle)
+        && lies_in != scope
+    {
+        findings.push(error(
+            context,
+            GENERATED_OUTSIDE_SCOPE,
+            [lies_in.clone(), scope.clone()],
+            format!(
+                "{subject} was generated by the city block `{scope}` but lies in `{lies_in}`, and \
+                 a city block's generation makes features only inside it. Move it into \
+                 `{scope}`, or make it authored."
+            ),
+        ));
+    }
+}
+
+/// The city block a parcel, structure or dwelling lies in, read through the features between,
+/// or `None` for a feature of another layer or a reference that does not resolve.
+fn city_block_of(context: &mut Context<'_>, handle: FeatureHandle) -> Option<Id> {
+    let layers = context.layers();
+    let physical = &layers.physical;
+    let parcel: Handle<Parcel> = match handle {
+        FeatureHandle::Beneath(Named::Parcel(h)) => h,
+        FeatureHandle::Beneath(Named::Structure(h)) => physical.structures.get(h)?.1.parcel,
+        FeatureHandle::Beneath(Named::Dwelling(h)) => {
+            let structure: Handle<Structure> = layers.dwellings.get(h)?.1.structure;
+            context.get(&physical.structures, structure)?.1.parcel
+        }
+        _ => return None,
+    };
+    let (_, row) = context.get(&physical.cadastre.parcels, parcel)?;
+    let blocks = &physical.cadastre.city_blocks;
+    let id = blocks.id(row.city_block)?.clone();
+    context.read(layer_of::<CityBlock>(), &id);
+    Some(id)
+}
+
+/// The first two indices of `items` that hold equal values.
+fn repeated<T: PartialEq>(items: &[T]) -> Option<(usize, usize)> {
+    (1..items.len()).find_map(|j| (0..j).find(|&i| items[i] == items[j]).map(|i| (i, j)))
+}
+
+/// Reports what loading refuses of the subject's record: a kind of land, a place of a
+/// jurisdiction or a dimension of status given twice; a route with no legs; a household with
+/// fields of both kinds of household, a size of 0, two heads or more persons than its size; an
+/// entry of the gazetteer with an empty name or naming nothing; and a feature named twice.
+pub(super) fn rules(context: &mut Context<'_>, handle: FeatureHandle, findings: &mut Vec<Finding>) {
+    let layers = context.layers();
+    let subject = subject_capitalised(context);
+    match handle {
+        FeatureHandle::Beneath(Named::RuralUnit(h)) => {
+            let Some((_, row)) = layers.region.rural_units.get(h) else {
+                return;
+            };
+            let kinds: Vec<&Id> = row.land.iter().map(|land| &land.kind).collect();
+            if let Some((first, second)) = repeated(&kinds) {
+                findings.push(
+                    error(
+                        context,
+                        LAND_KIND_TWICE,
+                        [],
+                        format!(
+                            "{subject} gives the land `{}` twice in `land`, at {first} and \
+                             {second}. Give each kind of land once, with its whole area.",
+                            kinds[first]
+                        ),
+                    )
+                    .with("first", count(first))
+                    .with("second", count(second)),
+                );
+            }
+        }
+        FeatureHandle::Beneath(Named::Route(h)) => {
+            if layers
+                .region
+                .routes
+                .get(h)
+                .is_some_and(|(_, row)| row.legs.is_empty())
+            {
+                findings.push(error(
+                    context,
+                    ROUTE_WITHOUT_LEGS,
+                    [],
+                    format!("{subject} has no `legs`. Give it at least one route leg."),
+                ));
+            }
+        }
+        FeatureHandle::Beneath(Named::Actor(h)) => {
+            let Some((_, row)) = layers.actors.actors.get(h) else {
+                return;
+            };
+            if let Some((first, second)) = repeated(&row.jurisdiction) {
+                findings.push(
+                    error(
+                        context,
+                        JURISDICTION_PLACE_TWICE,
+                        [],
+                        format!(
+                            "{subject} gives one place twice in `jurisdiction`, at {first} and \
+                             {second}. Remove one of them."
+                        ),
+                    )
+                    .with("first", count(first))
+                    .with("second", count(second)),
+                );
+            }
+        }
+        FeatureHandle::Beneath(Named::Household(h)) => household(context, h, findings),
+        FeatureHandle::Beneath(Named::Person(h)) => {
+            let Some((_, row)) = layers.actors.persons.get(h) else {
+                return;
+            };
+            let dimensions: Vec<&Id> = row.statuses.iter().map(|s| &s.dimension).collect();
+            if let Some((first, second)) = repeated(&dimensions) {
+                findings.push(
+                    error(
+                        context,
+                        STATUS_DIMENSION_TWICE,
+                        [],
+                        format!(
+                            "{subject} gives the dimension `{}` twice in `statuses`, at {first} \
+                             and {second}. Give one status in each dimension.",
+                            dimensions[first]
+                        ),
+                    )
+                    .with("first", count(first))
+                    .with("second", count(second)),
+                );
+            }
+        }
+        FeatureHandle::Name(h) => {
+            let Some((_, row)) = layers.gazetteer.get(h) else {
+                return;
+            };
+            if row.name.is_empty() {
+                findings.push(error(
+                    context,
+                    NAME_EMPTY,
+                    [],
+                    format!("{subject} has an empty `name`. Give the name, or remove the entry."),
+                ));
+            }
+            if row.of.is_empty() {
+                findings.push(error(
+                    context,
+                    NAME_NAMES_NOTHING,
+                    [],
+                    format!(
+                        "{subject} names no feature in `of`. Name at least one, or remove the \
+                         entry."
+                    ),
+                ));
+            }
+        }
+        _ => {}
+    }
+    if let FeatureHandle::Beneath(named) = handle {
+        named_twice(context, named, findings);
+    }
+}
+
+/// Reports a household with the fields of both kinds of household or a size of 0, and, from the
+/// persons that name it, one with two heads or more persons than its size.
+fn household(context: &mut Context<'_>, h: Handle<Household>, findings: &mut Vec<Finding>) {
+    let layers = context.layers();
+    let Some((_, row)) = layers.actors.households.get(h) else {
+        return;
+    };
+    let subject = subject_capitalised(context);
+    if let Some(kind) = &row.kind {
+        if let Some(class) = &row.class {
+            findings.push(error(
+                context,
+                INSTITUTIONAL_HOUSEHOLD_WITH_CLASS,
+                [],
+                format!(
+                    "{subject} has the `kind` `{kind}`, which makes it institutional, and the \
+                     `class` `{class}`, which only an ordinary household has. Remove one of them."
+                ),
+            ));
+        }
+        if row.family_of.is_some() {
+            findings.push(error(
+                context,
+                INSTITUTIONAL_HOUSEHOLD_WITH_FAMILY_OF,
+                [],
+                format!(
+                    "{subject} has the `kind` `{kind}`, which makes it institutional, and a \
+                     `family_of`, which only an ordinary household has. Remove one of them."
+                ),
+            ));
+        }
+    } else if row.keeper.is_some() {
+        findings.push(error(
+            context,
+            HOUSEHOLD_KEEPER_WITHOUT_KIND,
+            [],
+            format!(
+                "{subject} has a `keeper` but no `kind`, and only an institutional household has \
+                 a keeper. Give its kind, or remove the keeper."
+            ),
+        ));
+    }
+    if row.size == Some(0) {
+        findings.push(error(
+            context,
+            HOUSEHOLD_SIZE_ZERO,
+            [],
+            format!("{subject} has a `size` of 0. A household has at least one member."),
+        ));
+    }
+
+    let persons_layer = layer_of::<Person>();
+    let persons = &layers.actors.persons;
+    let mut members: Vec<Id> = Vec::new();
+    let mut heads: Vec<Id> = Vec::new();
+    for referrer in context.referrers() {
+        let Subject::Feature { layer, id } = referrer else {
+            continue;
+        };
+        if layer != persons_layer {
+            continue;
+        }
+        let Some(person) = persons.handle(id.as_str()) else {
+            continue;
+        };
+        let Some((_, person_row)) = context.get(persons, person) else {
+            continue;
+        };
+        if person_row.household != h {
+            continue;
+        }
+        if person_row.head {
+            heads.push(id.clone());
+        }
+        members.push(id);
+    }
+    if heads.len() > 1 {
+        let list: Vec<String> = heads.iter().map(|id| format!("`{id}`")).collect();
+        findings.push(
+            error(
+                context,
+                HOUSEHOLD_TWO_HEADS,
+                heads.clone(),
+                format!(
+                    "{subject} is headed by {}, and a household has at most one head. Make one \
+                     of them its head.",
+                    list.join(" and ")
+                ),
+            )
+            .with("heads", count(heads.len())),
+        );
+    }
+    if let Some(size) = row.size
+        && size > 0
+        && members.len() > size as usize
+    {
+        findings.push(
+            error(
+                context,
+                HOUSEHOLD_MORE_PERSONS_THAN_SIZE,
+                [],
+                format!(
+                    "{subject} has a `size` of {size}, but {} persons name it as their \
+                     `household`, and its size counts the persons the document gives. Raise its \
+                     size, or move persons to another household.",
+                    members.len()
+                ),
+            )
+            .with("size", size)
+            .with("persons", count(members.len())),
+        );
+    }
+}
+
+/// Reports a feature that the gazetteer names more than once, by one entry or by several.
+fn named_twice(context: &mut Context<'_>, named: Named, findings: &mut Vec<Finding>) {
+    let gazetteer = &context.layers().gazetteer;
+    let mut entries: Vec<Id> = Vec::new();
+    let mut times = 0;
+    for referrer in context.referrers() {
+        let Subject::Feature { layer, id } = referrer else {
+            continue;
+        };
+        if layer != NAMES {
+            continue;
+        }
+        let Some(entry) = gazetteer.handle(id.as_str()) else {
+            continue;
+        };
+        let Some((_, row)) = context.get(gazetteer, entry) else {
+            continue;
+        };
+        let here = row.of.iter().filter(|&&of| of == named).count();
+        if here > 0 {
+            times += here;
+            entries.push(id);
+        }
+    }
+    if times < 2 {
+        return;
+    }
+    let list: Vec<String> = entries.iter().map(|id| format!("`{id}`")).collect();
+    let by = if entries.len() == 1 {
+        format!("{} times by the entry {}", times, list[0])
+    } else {
+        format!("by the entries {}", list.join(", "))
+    };
+    let message = format!(
+        "{} is named {by} of the gazetteer, and a feature has at most one name. Keep one, and \
+         remove the others.",
+        subject_capitalised(context)
+    );
+    findings
+        .push(error(context, FEATURE_NAMED_TWICE, entries, message).with("names", count(times)));
+}

@@ -277,7 +277,7 @@ fn references_of_actors_households_and_persons_resolve() {
     );
     let widow = actors.households.handle("widow-household").unwrap();
     let (_, widow) = actors.households.get(widow).unwrap();
-    assert_eq!(widow.class.as_ref().unwrap().as_str(), "destitute");
+    assert_eq!(widow.class.as_ref().unwrap().as_str(), "poor");
 
     let alice = actors.persons.handle("alice-mercer").unwrap();
     let (_, alice) = actors.persons.get(alice).unwrap();
@@ -287,7 +287,7 @@ fn references_of_actors_households_and_persons_resolve() {
     );
     assert!(alice.head);
     assert_eq!((alice.sex, alice.born), (Sex::Female, Some(1310)));
-    assert_eq!(alice.statuses[1].dimension.as_str(), "citizenship");
+    assert_eq!(alice.statuses[1].dimension.as_str(), "town");
     assert_eq!(alice.statuses[1].status.as_str(), "burgess");
     assert_eq!(alice.occupation.as_ref().unwrap().as_str(), "mercer");
 }

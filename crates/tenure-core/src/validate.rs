@@ -44,7 +44,7 @@ use self::features::{layer_ids, references};
 pub type Check = fn(&mut Context<'_>) -> Vec<Finding>;
 
 /// Every check of every tier, in the order their findings are listed within a subject.
-const CHECKS: &[Check] = &[geometry::check];
+const CHECKS: &[Check] = &[geometry::check, topology::check];
 
 /// What a check examines: a feature, or the city as a whole.
 ///

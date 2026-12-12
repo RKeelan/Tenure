@@ -1,6 +1,6 @@
 # Validation
 
-Static validation checks a city document and reports what it finds wrong as findings, the format in which the simulation will also report ([Design](../Design.md), "Findings and assessment"). It does not refuse the document: what loading refuses is specified with the layers ([the city document](document.md), [the physical layers](layers.md), [the upper layers](upper-layers.md)), and validation checks what loading lets through, and what an edit to the place can make that loading would refuse. This document specifies the finding format, the tiers of checks, the framework that runs the checks over a whole city or an edit, the checks of tier 1, geometry, and the command `tenure validate`. The code is in `crates/tenure-core/src/finding.rs`, `crates/tenure-core/src/validate.rs`, `crates/tenure-core/src/validate/` and `crates/tenure/src/commands/validate.rs`.
+Static validation checks a city document and reports what it finds wrong as findings, the format in which the simulation will also report ([Design](../Design.md), "Findings and assessment"). It does not refuse the document: what loading refuses is specified with the layers ([the city document](document.md), [the physical layers](layers.md), [the upper layers](upper-layers.md)), and validation checks what loading lets through, and what an edit to the place can make that loading would refuse. This document specifies the finding format, the tiers of checks, the framework that runs the checks over a whole city or an edit, the checks of tier 1, geometry, those of tier 2, topology, and the command `tenure validate`. The code is in `crates/tenure-core/src/finding.rs`, `crates/tenure-core/src/validate.rs`, `crates/tenure-core/src/validate/` and `crates/tenure/src/commands/validate.rs`.
 
 ## Findings
 
@@ -24,7 +24,7 @@ error ring-clockwise house-17: The footprint of structure `house-17` runs clockw
 
 ## Tiers
 
-The checks come in four tiers. Tier 1, geometry, is specified here, and the other tiers check nothing yet.
+The checks come in four tiers. Tier 1, geometry, and tier 2, topology, are specified here. Of topology's checks, those of the street graph, of parcels, structures and frontages, of positions, spans and gates, and of the floor areas of dwellings are not yet made, and tiers 3 and 4 check nothing yet.
 
 - Tier 1, geometry, checks that every point lies within the coordinate limit, rings are valid, lines have at least two vertices and some length, breaklines repeat no vertex, and districts lie within the districts they name.
 - Tier 2, topology, checks that every reference resolves to a feature in the place; that the document's ruleset keys resolve against the ruleset, with a person's status in the dimension given with it; that there is no cycle, of one feature or more, of districts within one another, water fed by one another, fortifications placed on one another, channels fed by one another or actors answering to one another; that the street graph is connected where it must be; that parcels tile their city blocks, structures stand on their parcels and frontages lie along their parcels' edges; that positions and spans lie within the lines they lie along and gates are placed on walls; that the floor areas of a structure's dwellings fit within it and a household has no more persons than its size; and that the rules of loading listed below that an edit can break still hold.
@@ -44,6 +44,7 @@ An edit changes the rows of the place, not the records of the document, so it ca
 - A route with no legs: topology.
 - An entry of the gazetteer with an empty name or naming no feature, and a feature named twice, by one entry or by two: topology.
 - A generated feature from a generation its city block has not reached, a generated feature of a layer inside city blocks whose scope is not a city block in the place, and a generated parcel, structure or dwelling that lies in a city block other than its scope: topology.
+- A generated feature whose identifier does not have the generated form, and a feature whose `external` is empty, which saving refuses: topology.
 
 ## The framework
 
@@ -115,6 +116,44 @@ Every line is checked: the lines of water and fortifications given as lines with
 ### Districts within districts
 
 - `district-not-within`: the ring of a district does not lie within the ring of the district it names in `within`. A shared edge or vertex counts as within. It is decided only when both rings are simple, in either winding, since containment is not defined otherwise; a ring that is not simple has its own finding. Its features are the district and the district it names. No numbers.
+
+## Tier 2: topology
+
+Topology checks how features refer to one another and to the ruleset, and the rules of loading that an edit can break. The city as a whole has no finding of topology. Every finding of tier 2 is an error. A subject's findings come in the order of the sections below, and within a section in the order listed. Where an index is a number, it counts from 0 in the list the message names.
+
+### Identifiers and references
+
+- `duplicate-identifier`: a feature of another layer has the subject's identifier. Each feature with the identifier reports it, naming the others in its message. Its features are the subject alone. No numbers.
+- `external-empty`: the subject's `external` is empty. No numbers.
+- `identifier-not-generated-form`: the subject is generated, but its identifier does not have the generated form ([the city document](document.md#generated-identifiers)). No numbers.
+- `generation-not-reached`: the subject is generated, its scope is a city block, and its generation is later than the city block's `generation`. Its features are the subject and the city block. Numbers: `generation`, the subject's; `latest`, the city block's.
+- `scope-not-a-city-block`: the subject is a generated feature of a layer inside city blocks, a parcel, a structure or a dwelling, and its scope is not a city block in the place. A generated feature of a layer on the plane may have any scope. No numbers.
+- `generated-outside-scope`: the subject is a generated parcel, structure or dwelling whose scope is a city block, and it lies in another city block: the parcel's own, or that of the parcel the structure, or the dwelling's structure, stands on. Its features are the subject, the city block it lies in and its scope. No numbers.
+- `dangling-reference`: a reference of the subject names a feature that is no longer in the place. It is reported for each such reference, in the order of the subject's fields, and its message names the field. A reference does not say what the feature was, so its features are the subject alone. Numbers: `index`, the reference's position in its field, for a field that is a list, such as `legs`, `jurisdiction`, `entrances`, `frontage` or `of`; none otherwise.
+- `reference-cycle`: following references of one field from the subject leads back to it. The fields are `within` of a district, `fed_by` of water, `on` of a fortification, `fed_by` of a channel and `overlord` of an actor. A feature that names itself is a cycle of one feature. Every feature on a cycle reports it, and a feature that leads into a cycle without being on it does not. Where a feature names several, the cycle reported is the first found by following them in order, depth first. Its features are the subject and then the others on the cycle, in the order the references lead. Numbers: `length`, the number of features on the cycle.
+
+### Ruleset keys
+
+A dwelling's `share`, a household's `class` and each status of a person, with its dimension, are resolved against the ruleset's [`society.json`](ruleset.md#society). The document's other ruleset keys name declarations of sections not yet in the ruleset format, and are resolved once their sections are: the kinds of water, fortification, street segment, route leg, land and channel; a street's rank; a structure's kind, a building type; an actor's kind; an institutional household's kind; and a person's occupation. Without a ruleset, these checks are not made. Only a feature with a key to resolve reads the ruleset.
+
+- `unknown-ruleset-key`: the subject gives a key that the ruleset does not declare: a dwelling share, a class, a dimension of status or a status. Its message names the field and the key. Numbers: `index`, the status's position in `statuses`, for a person; none otherwise.
+- `status-not-in-dimension`: a person gives a status in a dimension other than the status's own. It is not reported for a dimension the ruleset does not declare, which has its own finding. Numbers: `index`, the status's position in `statuses`.
+
+### The rules of loading
+
+- `land-kind-twice`: a rural unit gives a kind of land twice. Numbers: `second`, the position in `land` of the first kind that repeats one before it, and `first`, the position of the one it repeats.
+- `route-without-legs`: a route has no legs. No numbers.
+- `jurisdiction-place-twice`: an actor gives a place of its jurisdiction twice. Numbers: `first` and `second`, as for `land-kind-twice`, in `jurisdiction`.
+- `institutional-household-with-class`: a household with a `kind` has a `class`. No numbers.
+- `institutional-household-with-family-of`: a household with a `kind` has a `family_of`. No numbers.
+- `household-keeper-without-kind`: a household without a `kind` has a `keeper`. No numbers.
+- `household-size-zero`: a household has a `size` of 0. No numbers.
+- `household-two-heads`: more than one person heads a household. It is found from the persons that name the household. Its features are the household and its heads. Numbers: `heads`, how many it has.
+- `household-more-persons-than-size`: more persons name a household than its `size`. A household without a size, or with a size of 0, is not checked. Numbers: `size`; `persons`, how many name it.
+- `status-dimension-twice`: a person gives a dimension of status twice. Numbers: `first` and `second`, as for `land-kind-twice`, in `statuses`.
+- `name-empty`: an entry of the gazetteer has an empty name. No numbers.
+- `name-names-nothing`: an entry of the gazetteer names no feature. No numbers.
+- `feature-named-twice`: the subject is named more than once by the gazetteer, by one entry or by several. It is found from the entries that name the subject. Its features are the subject and the entries that name it. Numbers: `names`, how many times it is named.
 
 ## The command
 

@@ -12,7 +12,7 @@ use crate::table::{Columns, Handle};
 use super::{Context, Subject};
 
 /// The index in [`LAYERS`] of the gazetteer, the top layer.
-const NAMES: usize = LAYERS.len() - 1;
+pub(crate) const NAMES: usize = LAYERS.len() - 1;
 
 /// The handle of a feature of any layer of the document.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -81,7 +81,7 @@ impl FeatureHandle {
 }
 
 /// The index in [`LAYERS`] of the layer named `name`.
-fn layer_index(name: &str) -> usize {
+pub(crate) fn layer_index(name: &str) -> usize {
     LAYERS
         .iter()
         .position(|spec| spec.name == name)

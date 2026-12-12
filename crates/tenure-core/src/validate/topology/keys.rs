@@ -1,0 +1,109 @@
+//! The document's ruleset keys, resolved against the ruleset: a dwelling's share, a household's
+//! class, and a person's statuses with their dimensions, all declared in `society.json`. The
+//! other keys of the document name sections not yet in the ruleset format, so they are not
+//! checked.
+
+use super::{
+    Context, STATUS_NOT_IN_DIMENSION, UNKNOWN_RULESET_KEY, count, error, subject_capitalised,
+};
+use crate::finding::Finding;
+use crate::layers::gazetteer::Named;
+use crate::validate::features::FeatureHandle;
+
+/// Reports each ruleset key of the subject that the ruleset does not declare, and a status given
+/// in a dimension other than its own. Without a ruleset, it reports nothing. Only a subject with
+/// a key to resolve reads the ruleset.
+pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: &mut Vec<Finding>) {
+    let layers = context.layers();
+    let subject = subject_capitalised(context);
+    let unknown = |field: &str, key: &str, what: &str| {
+        format!(
+            "{subject} gives `{key}` in `{field}`, which the ruleset does not declare among its \
+             {what} in society.json. Use a declared key, or declare it."
+        )
+    };
+    match handle {
+        FeatureHandle::Beneath(Named::Dwelling(h)) => {
+            let Some((_, row)) = layers.dwellings.get(h) else {
+                return;
+            };
+            let Some(ruleset) = context.ruleset() else {
+                return;
+            };
+            let society = &ruleset.mechanisms.society;
+            if society.dwelling_shares.get(row.share.as_str()).is_none() {
+                let message = unknown("share", row.share.as_str(), "dwelling shares");
+                findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+            }
+        }
+        FeatureHandle::Beneath(Named::Household(h)) => {
+            let Some((_, row)) = layers.actors.households.get(h) else {
+                return;
+            };
+            let Some(class) = row.class else {
+                return;
+            };
+            let Some(ruleset) = context.ruleset() else {
+                return;
+            };
+            if ruleset
+                .mechanisms
+                .society
+                .classes
+                .get(class.as_str())
+                .is_none()
+            {
+                let message = unknown("class", class.as_str(), "classes");
+                findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+            }
+        }
+        FeatureHandle::Beneath(Named::Person(h)) => {
+            let Some((_, row)) = layers.actors.persons.get(h) else {
+                return;
+            };
+            if row.statuses.is_empty() {
+                return;
+            }
+            let Some(ruleset) = context.ruleset() else {
+                return;
+            };
+            let society = &ruleset.mechanisms.society;
+            for (i, given) in row.statuses.iter().enumerate() {
+                let dimension = given.dimension.as_str();
+                let declared = society.dimensions.get(dimension).is_some();
+                if !declared {
+                    let message = unknown("statuses", dimension, "dimensions of status");
+                    findings.push(
+                        error(context, UNKNOWN_RULESET_KEY, [], message).with("index", count(i)),
+                    );
+                }
+                let Some(status) = society.statuses.get(given.status.as_str()) else {
+                    let message = unknown("statuses", given.status.as_str(), "statuses");
+                    findings.push(
+                        error(context, UNKNOWN_RULESET_KEY, [], message).with("index", count(i)),
+                    );
+                    continue;
+                };
+                // A status given in a dimension the ruleset does not declare is reported once,
+                // for the dimension.
+                if declared && status.dimension.as_str() != dimension {
+                    findings.push(
+                        error(
+                            context,
+                            STATUS_NOT_IN_DIMENSION,
+                            [],
+                            format!(
+                                "{subject} gives the status `{}` in the dimension `{dimension}` \
+                                 in `statuses`, but it is a status of the dimension `{}`. Give \
+                                 it with its own dimension, or give a status of `{dimension}`.",
+                                given.status, status.dimension
+                            ),
+                        )
+                        .with("index", count(i)),
+                    );
+                }
+            }
+        }
+        _ => {}
+    }
+}
