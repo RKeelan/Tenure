@@ -530,7 +530,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tenure-core",
- "tenure-export",
+ "tenure-draw",
 ]
 
 [[package]]
@@ -546,7 +546,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "tenure-export"
+name = "tenure-draw"
 version = "0.1.0"
 dependencies = [
  "tenure-core",

@@ -32,7 +32,7 @@ Tenure is a Rust workspace and a TypeScript web client.
 * `tenure-core` holds the data model: the city document, the ruleset, geometry, identifiers, queries and static validation. It has no simulation in it.
 * `tenure-sim` is the simulation. It is a library with no file, network or thread code of its own: it takes a city, a ruleset and commands, and advances the city a day at a time.
 * `tenure-gen` generates filler: parcels, buildings and establishments for the parts of a city nobody authored.
-* `tenure-export` draws the flat maps as SVG.
+* `tenure-draw` draws the flat maps as SVG.
 * `tenure-server` holds one city in memory, runs the simulation on a thread of its own, and serves the client over HTTP and a WebSocket.
 * `tenure`, the command-line program, exposes every command and query, either against a city directory on disk or against a running server.
 * `client/` is the web front end, in TypeScript with Three.js, built with Bun.
@@ -290,7 +290,7 @@ It also receives city-wide figures for the interface a few times a second. Becau
 
 The distant city is not drawn from chunks. It is a hierarchy of merged meshes, each level covering four times the area of the one below, in which a building is its footprint raised to its height with a roof colour. The tileset's rules play no part in it, so only the client ever generates detailed buildings. A worker on the server builds each mesh from the place and stores it on disk, rebuilding it when the features under it change. The client fetches meshes over HTTP by version and the browser caches them, so the first sight of a metropolis does not wait on thousands of chunks.
 
-Pictures for agents come from the same client. A render command drives the copy of Microsoft Edge that ships with Windows, headless, over its debugging protocol. One browser is kept alive between requests and closed when idle. It runs with a profile directory of its own, so it never joins a browser the developer has open, and with the graphics processor enabled, since headless Edge otherwise draws in software. The client signals when everything in view is meshed and textured, and the picture is taken then, at a fixed time of day and season unless the request says otherwise. The flat maps do not need a browser: `tenure-export` draws them from the city document.
+Pictures for agents come from the same client. A render command drives the copy of Microsoft Edge that ships with Windows, headless, over its debugging protocol. One browser is kept alive between requests and closed when idle. It runs with a profile directory of its own, so it never joins a browser the developer has open, and with the graphics processor enabled, since headless Edge otherwise draws in software. The client signals when everything in view is meshed and textured, and the picture is taken then, at a fixed time of day and season unless the request says otherwise. The flat maps do not need a browser: `tenure-draw` draws them from the city document.
 
 ## Client
 

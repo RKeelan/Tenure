@@ -7,12 +7,10 @@ use tenure_core::document::LoadError;
 use tenure_core::query::QueryError;
 
 /// What kind of failure an [`Error`] is, so that an agent can act on it without parsing the
-/// message. It is written in kebab-case in JSON, such as `not-implemented`.
+/// message. It is written in kebab-case in JSON, such as `invalid-city`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ErrorKind {
-    /// The command exists but does nothing yet.
-    NotImplemented,
     /// The city directory could not be read or loaded.
     InvalidCity,
     /// An argument names something that is not in the city.
@@ -24,6 +22,10 @@ pub enum ErrorKind {
     NoStreet,
     /// No way along the streets joins two places.
     Unreachable,
+    /// A file the command writes could not be written.
+    Write,
+    /// The page a sheet needs at the scale asked for is too large.
+    PageTooLarge,
 }
 
 /// A failed command. In JSON it is printed as `{"error":{"kind":...,"message":...}}`.
@@ -39,14 +41,6 @@ impl Error {
             kind,
             message: message.into(),
         }
-    }
-
-    /// The error for a subcommand that exists but does nothing yet.
-    pub fn not_implemented(command: &str) -> Self {
-        Self::new(
-            ErrorKind::NotImplemented,
-            format!("tenure {command} is not implemented yet"),
-        )
     }
 
     /// The error for a city directory that could not be read or loaded.
