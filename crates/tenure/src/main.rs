@@ -41,7 +41,7 @@ enum Command {
     /// between two places.
     Query(commands::query::Args),
     /// Draw the review sheet or the map of a city as SVG.
-    Export(commands::export::Args),
+    Draw(commands::draw::Args),
     /// Print the JSON Schema of the ruleset format.
     Schema(commands::schema::Args),
 }
@@ -51,7 +51,7 @@ fn main() -> ExitCode {
     let result = match &cli.command {
         Command::Version(args) => commands::version::run(args),
         Command::Query(args) => commands::query::run(args),
-        Command::Export(args) => commands::export::run(args),
+        Command::Draw(args) => commands::draw::run(args),
         Command::Schema(args) => commands::schema::run(args),
     };
     output::finish(cli.format, result)

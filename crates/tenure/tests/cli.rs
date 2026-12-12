@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::process::{Command, Output};
 
 use serde_json::{Value, json};
@@ -51,7 +52,7 @@ fn help_lists_every_subcommand() {
     let output = tenure(&["--help"]);
     assert!(output.status.success());
     let help = stdout(&output);
-    for subcommand in ["version", "query", "export", "schema"] {
+    for subcommand in ["version", "query", "draw", "schema"] {
         assert!(help.contains(subcommand), "help does not list {subcommand}");
     }
 }
@@ -76,20 +77,6 @@ fn version_prints_text_when_asked() {
     let output = tenure(&["--format", "text", "version"]);
     assert!(output.status.success());
     assert_eq!(stdout(&output), "tenure 0.1.0");
-}
-
-#[test]
-fn unimplemented_commands_print_a_json_error_and_fail() {
-    let output = tenure(&["export"]);
-    assert_eq!(
-        error_of(&output),
-        json!({
-            "error": {
-                "kind": "not-implemented",
-                "message": "tenure export is not implemented yet",
-            }
-        })
-    );
 }
 
 fn checked_in_schema() -> String {
@@ -119,12 +106,132 @@ fn schema_prints_the_checked_in_file_as_text() {
 
 #[test]
 fn errors_print_as_text_when_asked() {
-    let output = tenure(&["export", "--format", "text"]);
+    let out = scratch("text-error", "sheet.svg");
+    let missing = out.with_file_name("no-such-city").display().to_string();
+    let output = tenure(&[
+        "--format",
+        "text",
+        "draw",
+        "map",
+        &missing,
+        "--output",
+        &out.display().to_string(),
+    ]);
     assert_eq!(output.status.code(), Some(1));
-    assert_eq!(
-        stderr(&output),
-        "error: tenure export is not implemented yet"
+    assert_eq!(stdout(&output), "");
+    assert!(
+        stderr(&output).starts_with("error: "),
+        "{}",
+        stderr(&output)
     );
+}
+
+/// A path for a test's output, in a directory of its own that starts empty.
+fn scratch(test: &str, file: &str) -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(test);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir.join(file)
+}
+
+fn golden(name: &str) -> Vec<u8> {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../tenure-draw/tests/fixtures")
+        .join(name);
+    std::fs::read(path).unwrap()
+}
+
+#[test]
+fn draw_writes_the_review_sheet_and_reports_it_in_json() {
+    let out = scratch("draw-review-sheet", "sheet.svg");
+    let out_arg = out.display().to_string();
+    let output = tenure(&["draw", "review-sheet", &city(), "--output", &out_arg]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let svg = std::fs::read(&out).unwrap();
+    assert_eq!(svg, golden("review-sheet.svg"));
+    let value: Value = serde_json::from_str(&stdout(&output)).expect("stdout is JSON");
+    assert_eq!(
+        value,
+        json!({
+            "sheet": "review-sheet",
+            "output": out_arg,
+            "scale": 1000,
+            "page": { "width_mm": 220, "height_mm": 245 },
+            "bytes": svg.len(),
+        })
+    );
+}
+
+#[test]
+fn draw_renders_the_map_at_the_scale_asked_for_and_reports_it_in_text() {
+    let out = scratch("draw-map", "map.svg");
+    let out_arg = out.display().to_string();
+    let output = tenure(&[
+        "--format",
+        "text",
+        "draw",
+        "map",
+        &city(),
+        "-o",
+        &out_arg,
+        "--scale",
+        "2500",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(std::fs::read(&out).unwrap(), golden("map.svg"));
+    assert_eq!(
+        stdout(&output),
+        format!("Wrote the map at 1:2500 on a page 140 mm by 125 mm to {out_arg}")
+    );
+}
+
+#[test]
+fn draw_reports_a_city_that_cannot_be_loaded() {
+    let out = scratch("draw-missing-city", "sheet.svg");
+    let missing = out.with_file_name("no-such-city").display().to_string();
+    let output = tenure(&[
+        "draw",
+        "map",
+        &missing,
+        "--output",
+        &out.display().to_string(),
+    ]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(stdout(&output), "");
+    let value: Value = serde_json::from_str(&stderr(&output)).expect("stderr is JSON");
+    assert_eq!(value["error"]["kind"], "invalid-city");
+    assert!(!out.exists());
+}
+
+#[test]
+fn draw_reports_an_output_it_cannot_write() {
+    let out = scratch("draw-unwritable", "missing-dir").join("sheet.svg");
+    let out_arg = out.display().to_string();
+    let output = tenure(&["draw", "review-sheet", &city(), "--output", &out_arg]);
+    assert_eq!(output.status.code(), Some(1));
+    let value: Value = serde_json::from_str(&stderr(&output)).expect("stderr is JSON");
+    assert_eq!(value["error"]["kind"], "write");
+    let message = value["error"]["message"].as_str().unwrap();
+    assert!(
+        message.starts_with(&format!("{out_arg}: cannot write: ")),
+        "{message}"
+    );
+}
+
+#[test]
+fn draw_refuses_a_scale_out_of_range() {
+    for scale in ["99", "1000001", "0"] {
+        let output = tenure(&[
+            "draw",
+            "map",
+            &city(),
+            "--output",
+            "unused.svg",
+            "--scale",
+            scale,
+        ]);
+        assert_eq!(output.status.code(), Some(2), "scale {scale}");
+    }
 }
 
 #[test]
@@ -387,4 +494,68 @@ fn query_refuses_a_city_with_an_unfinished_save() {
         })
     );
     assert_eq!(json_of(&after), json!({ "point": [0, 0], "features": [] }));
+}
+
+#[test]
+fn draw_refuses_a_page_larger_than_a_kilometre() {
+    // Two spot heights 200 km apart need a page 2 km across at 1:100.
+    let out = scratch("draw-too-large", "sheet.svg");
+    let city = out.with_file_name("city");
+    std::fs::create_dir_all(city.join("authored")).unwrap();
+    std::fs::write(
+        city.join("authored/spot-heights.jsonl"),
+        "{\"id\":\"a\",\"status\":\"canon\",\"height\":0,\"at\":[0,0]}\n\
+         {\"id\":\"b\",\"status\":\"canon\",\"height\":0,\"at\":[2000000,0]}\n",
+    )
+    .unwrap();
+    let output = tenure(&[
+        "draw",
+        "map",
+        &city.display().to_string(),
+        "--output",
+        &out.display().to_string(),
+        "--scale",
+        "100",
+    ]);
+    assert_eq!(output.status.code(), Some(1));
+    let value: Value = serde_json::from_str(&stderr(&output)).expect("stderr is JSON");
+    assert_eq!(
+        value,
+        json!({
+            "error": {
+                "kind": "page-too-large",
+                "message": "at 1:100 the page would be 2000020 mm by 85 mm, larger than 1000000 \
+                            mm on a side; draw at a smaller scale",
+            }
+        })
+    );
+    assert!(!out.exists());
+}
+
+#[test]
+fn draw_refuses_a_city_with_an_unfinished_save() {
+    let out = scratch("draw-unfinished-save", "sheet.svg");
+    let city = out.with_file_name("city");
+    std::fs::create_dir_all(city.join(".tenure")).unwrap();
+    std::fs::write(city.join(".tenure/journal"), "{}\n").unwrap();
+    let output = tenure(&[
+        "draw",
+        "review-sheet",
+        &city.display().to_string(),
+        "--output",
+        &out.display().to_string(),
+    ]);
+    assert_eq!(output.status.code(), Some(1));
+    let value: Value = serde_json::from_str(&stderr(&output)).expect("stderr is JSON");
+    assert_eq!(
+        value,
+        json!({
+            "error": {
+                "kind": "invalid-city",
+                "message": ".tenure/journal: a save is in progress or was interrupted; open the \
+                            city to finish it",
+            }
+        })
+    );
+    assert!(!out.exists());
 }

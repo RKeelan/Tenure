@@ -1,5 +1,5 @@
 [package]
-name = "tenure-export"
+name = "tenure-draw"
 description = "Draws Tenure's flat maps as SVG"
 version.workspace = true
 authors.workspace = true

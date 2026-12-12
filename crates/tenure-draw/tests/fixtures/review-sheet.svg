@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="220mm" height="245mm" viewBox="-100 -2100 2200 2450">
+<title>Review sheet, 1:1000</title>
+<rect x="-100" y="-2100" width="2200" height="2450" fill="#ffffff"/>
+<g id="districts" fill="none" stroke="#7b3fa0" stroke-width="5">
+<polygon points="1000,0 2000,0 2000,-2000 1000,-2000"/>
+<polygon points="0,0 2000,0 2000,-2000 0,-2000"/>
+</g>
+<g id="terraces" fill="#a0704a" fill-opacity="0.1" stroke="#a0704a" stroke-width="2">
+<polygon points="1300,-1300 1500,-1300 1500,-1500 1300,-1500"/>
+</g>
+<g id="breaklines" fill="none" stroke="#a0704a" stroke-width="2.5">
+<polyline points="100,-400 1900,-400"/>
+</g>
+<g id="water">
+<polyline points="600,-200 600,-600" fill="none" stroke="#86bde0" stroke-width="30" stroke-linejoin="round"/>
+<polyline points="0,-200 2000,-200" fill="none" stroke="#9cc8e6" stroke-width="300" stroke-linejoin="round"/>
+<polygon points="200,-1200 400,-1200 400,-1300 200,-1300" fill="#a8d3ec" stroke="#3b7fb5" stroke-width="1.5"/>
+</g>
+<g id="city-blocks" fill="#f2ece0" stroke="#6e6250" stroke-width="3">
+<polygon points="1040,-600 1600,-600 1600,-1060 1040,-1060"/>
+<polygon points="100,-600 960,-600 960,-1060 100,-1060" stroke-dasharray="15 7.5"/>
+</g>
+<g id="parcels" fill="#faf6ee" stroke="#9b8e78" stroke-width="1.5">
+<polygon points="1040,-600 1300,-600 1300,-900 1040,-900"/>
+<polygon points="1040,-900 1300,-900 1300,-1060 1040,-1060" stroke-dasharray="4 6"/>
+<polygon points="100,-600 960,-600 960,-1060 100,-1060" stroke-dasharray="4 6"/>
+</g>
+<g id="street-casings" fill="none" stroke="#8a7f70" stroke-linejoin="round" stroke-linecap="round">
+<polyline points="400,-1100 700,-1150 1000,-1100" stroke-width="46"/>
+<polyline points="1000,-500 1000,-1100" stroke-width="86"/>
+<polyline points="1000,-1100 1000,-1800" stroke-width="86"/>
+</g>
+<g id="street-segments" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<polyline points="400,-1100 700,-1150 1000,-1100" stroke="#d9d4c9" stroke-width="40"/>
+<polyline points="1000,-500 1000,-1100" stroke="#f6dc8c" stroke-width="80"/>
+<polyline points="1000,-1100 1000,-1800" stroke="#f6dc8c" stroke-width="80"/>
+</g>
+<g id="street-nodes" fill="#444444">
+<circle cx="400" cy="-1100" r="3.5"/>
+<circle cx="1000" cy="-1800" r="3.5"/>
+<circle cx="1000" cy="-500" r="3.5"/>
+<circle cx="1000" cy="-1100" r="3.5"/>
+</g>
+<g id="frontages" fill="none" stroke="#2e8b57" stroke-width="4">
+<polyline points="1040,-600 1040,-900"/>
+<polyline points="1040,-1100 1040,-1400"/>
+<polyline points="403.29,-1080.27 699.21,-1129.59"/>
+</g>
+<g id="structures" stroke="#3d3226" stroke-width="2">
+<polygon points="1050,-650 1250,-650 1250,-850 1050,-850" fill="#a0603c"/>
+<polygon points="1050,-910 1150,-910 1150,-1050 1050,-1050" fill="#c9a27e" stroke-dasharray="4 6"/>
+<polygon points="1260,-610 1290,-610 1290,-640 1260,-640" fill="#b5a48c" stroke-dasharray="4 6"/>
+<polygon points="400,-900 500,-900 500,-1000 400,-1000" fill="#c9a27e" stroke-dasharray="4 6"/>
+</g>
+<g id="entrances" fill="#2e8b57">
+<circle cx="1040" cy="-750" r="4"/>
+<circle cx="551.25" cy="-1104.93" r="4"/>
+</g>
+<g id="fortifications">
+<polyline points="0,-1800 2000,-1800" fill="none" stroke="#6b5a4a" stroke-width="25" stroke-linejoin="round"/>
+<polygon points="1480,-1780 1520,-1780 1520,-1820 1480,-1820" fill="#4f4034" stroke="#000000" stroke-width="1.5"/>
+<circle cx="1000" cy="-1800" r="10" fill="#b8402a" stroke="#000000" stroke-width="1.5"/>
+</g>
+<g id="water-points" stroke="#3b7fb5" stroke-width="1.5">
+<circle cx="1100" cy="-900" r="6" fill="#2f74b0"/>
+<circle cx="500" cy="-700" r="6" fill="#2f74b0"/>
+</g>
+<g id="spot-heights" fill="#a0704a">
+<circle cx="1900" cy="-1900" r="4"/>
+<circle cx="100" cy="-100" r="4"/>
+</g>
+<g id="labels" font-family="sans-serif" font-size="18" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">
+<text x="1010" y="-1972" fill="#000000" text-anchor="start">east-ward</text>
+<text x="10" y="-1972" fill="#000000" text-anchor="start">town</text>
+<text x="1400" y="-1394" fill="#000000">church-platform 12.5 m</text>
+<text x="1000" y="-394" fill="#000000">riverbank</text>
+<text x="600" y="-394" fill="#000000">mill-leat</text>
+<text x="1000" y="-194" fill="#000000">river</text>
+<text x="300" y="-1244" fill="#000000">fish-pond</text>
+<text x="1050" y="-1032" fill="#000000" text-anchor="start">market-1</text>
+<text x="110" y="-1032" fill="#b35900" text-anchor="start">west-1</text>
+<text x="1170" y="-769" fill="#000000">guildhall</text>
+<text x="1170" y="-999" fill="#666666">market-1-g2-0</text>
+<text x="530" y="-849" fill="#666666">west-1-g1-0</text>
+<text x="700" y="-1144" fill="#000000">back-lane</text>
+<text x="1000" y="-794" fill="#000000">high-street-1</text>
+<text x="1000" y="-1444" fill="#000000">high-street-2</text>
+<text x="400" y="-1112" fill="#000000">back-lane-w</text>
+<text x="1000" y="-1812" fill="#000000">high-street-n</text>
+<text x="1000" y="-512" fill="#000000">high-street-s</text>
+<text x="1000" y="-1112" fill="#000000">market-cross</text>
+<text x="1150" y="-744" fill="#000000">guildhall-hall</text>
+<text x="1100" y="-974" fill="#666666">market-1-g2-1</text>
+<text x="1275" y="-619" fill="#666666">market-1-g2-2</text>
+<text x="450" y="-944" fill="#666666">west-1-g1-1</text>
+<text x="1000" y="-1794" fill="#000000">town-wall</text>
+<text x="1500" y="-1794" fill="#000000">round-tower</text>
+<text x="1000" y="-1770" fill="#000000">north-gate</text>
+<text x="1100" y="-912" fill="#b35900">town-well</text>
+<text x="500" y="-712" fill="#666666">west-1-g1-2</text>
+<text x="1900" y="-1912" fill="#b35900">hill-top 15 m</text>
+<text x="100" y="-112" fill="#000000">quay-foot 8 m</text>
+</g>
+<rect x="0" y="-2000" width="2000" height="2000" fill="none" stroke="#000000" stroke-width="2.5"/>
+<g id="scale-bar" stroke="#000000" stroke-width="1.5" font-family="sans-serif" font-size="25" text-anchor="middle">
+<rect x="0" y="90" width="100" height="15" fill="#000000"/>
+<rect x="100" y="90" width="100" height="15" fill="#ffffff"/>
+<rect x="200" y="90" width="100" height="15" fill="#000000"/>
+<rect x="300" y="90" width="100" height="15" fill="#ffffff"/>
+<rect x="400" y="90" width="100" height="15" fill="#000000"/>
+<text x="0" y="75" stroke="none">0</text>
+<text x="500" y="75" stroke="none">50 m</text>
+<text x="0" y="170" stroke="none" text-anchor="start" font-size="30">Scale 1:1000</text>
+</g>
+<g id="north-arrow" fill="#000000">
+<polygon points="1900,80 1925,190 1900,160 1875,190"/>
+<text x="1900" y="65" font-family="sans-serif" font-size="30" text-anchor="middle">N</text>
+</g>
+<g id="key" font-family="sans-serif" font-size="25">
+<rect x="700" y="30" width="60" height="30" fill="#faf6ee" stroke="#000000" stroke-width="2"/>
+<text x="780" y="58" fill="#000000">Canon</text>
+<rect x="700" y="90" width="60" height="30" fill="#faf6ee" stroke="#000000" stroke-width="2" stroke-dasharray="15 7.5"/>
+<text x="780" y="118" fill="#b35900">Placeholder</text>
+<rect x="700" y="150" width="60" height="30" fill="#faf6ee" stroke="#000000" stroke-width="2" stroke-dasharray="4 6"/>
+<text x="780" y="178" fill="#666666">Generated</text>
+</g>
+</svg>
