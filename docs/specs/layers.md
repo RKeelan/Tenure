@@ -153,7 +153,9 @@ The city blocks are read before the other layers, so that the generated features
 - A generated feature, of any layer, whose identifier's scope is a city block and whose generation is later than that city block's counter is an error, since a later generation of the city block could make its identifier again. A generated feature of a layer on the plane may have a scope that is not a city block.
 - A generated parcel whose `city_block` is not its identifier's scope is an error: a city block's generation makes parcels only inside it. So is a generated structure on a parcel that lies in a city block other than its scope.
 
-Loading checks nothing else of the geometry or the graph. These are static validation, which reports findings rather than refusing the document:
+An edit to the place can make most of what loading refuses, and static validation reports what it makes ([validation](validation.md#what-an-edit-can-break)).
+
+Loading checks nothing else of the geometry or the graph. These are static validation, which reports findings rather than refusing the document, and [validation](validation.md#tiers) assigns each to a tier:
 
 - whether rings are valid and lines have at least two vertices;
 - whether positions and spans lie within the features they lie along, and a gate is placed on a wall;

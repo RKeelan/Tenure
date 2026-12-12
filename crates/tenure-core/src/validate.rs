@@ -5,21 +5,22 @@
 //!
 //! # Subjects and what their checks read
 //!
-//! Every feature of the physical layers is a subject, and every check is made of one subject.
-//! A check reads the subject itself, the features the subject names whose geometry it needs, as a
-//! district reads the district it is within and a street segment its nodes, and the features
-//! whose bounding boxes meet the subject's. Each finding is the finding of the subject whose check
-//! made it.
+//! Every feature of every layer is a [`Subject`], and so is the city as a whole, after every
+//! layer. Each check examines one subject, through a [`Context`] that records what it reads: the
+//! features whose data it reads, through any chain of references; the ruleset; the features whose
+//! bounding boxes meet the subject's, which it asks the spatial index for; and the features that
+//! name the subject. Each finding is the finding of the subject whose check made it.
 //!
 //! # Incremental validation
 //!
-//! [`Validation`] keeps each subject's findings, a spatial index of the subjects' bounding boxes,
-//! and, for each feature, the subjects that name it. After an edit,
-//! [`Validation::revalidate`] is given the identifiers of the features the edit added, changed or
-//! removed, and checks again only the subjects whose findings could have changed: the changed
-//! features, the subjects that name them, and the subjects whose boxes meet a changed feature's
-//! box before or after the edit. Since that is everything a check reads, the findings afterwards
-//! are those a full validation of the edited city gives.
+//! [`Validation`] keeps each subject's findings and reads, a spatial index of the subjects'
+//! bounding boxes, and each feature's references. After an edit, [`Validation::revalidate`] is
+//! given a [`Change`] and rechecks, until nothing more can change, every subject whose findings
+//! could have changed. The findings afterwards are those a validation of the whole edited city
+//! gives.
+
+mod context;
+mod features;
 
 pub mod balance;
 pub mod geometry;
@@ -28,419 +29,540 @@ pub mod topology;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::document::{FeatureTable, Id};
+use crate::document::Id;
 use crate::finding::Finding;
-use crate::geom::{Point, Rect, SpatialIndex};
-use crate::layers::fortifications::FortificationShape;
-use crate::layers::{PHYSICAL_LAYERS, PhysicalLayers, Shape};
-use crate::table::Columns;
+use crate::geom::{Rect, SpatialIndex};
+use crate::layers::{LAYERS, Layers};
+use crate::ruleset::Ruleset;
 
-/// The shape a subject's checks see.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Geometry {
-    /// No geometry of its own, as a fortification placed on another.
-    None,
-    /// A point.
-    Point(Point),
-    /// A line, with its width if it has one.
-    Line {
-        line: Vec<Point>,
-        width: Option<u32>,
-        /// Whether a vertex may not repeat the one before it, as in a breakline.
-        distinct_vertices: bool,
+pub use self::context::Context;
+pub use self::features::FeatureHandle;
+use self::features::{layer_ids, references};
+
+/// One check: it examines the subject of a context and returns what it finds, in order. A check
+/// that has nothing to say of a kind of subject returns nothing for it.
+pub type Check = fn(&mut Context<'_>) -> Vec<Finding>;
+
+/// Every check of every tier, in the order their findings are listed within a subject.
+const CHECKS: &[Check] = &[geometry::check];
+
+/// What a check examines: a feature, or the city as a whole.
+///
+/// Subjects are ordered as their findings are listed: layer by layer from the bottom, by
+/// identifier within each layer, and the city last.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Subject {
+    /// A feature.
+    Feature {
+        /// Its layer, as an index into [`LAYERS`].
+        layer: usize,
+        /// Its identifier.
+        id: Id,
     },
-    /// A ring.
-    Ring {
-        ring: Vec<Point>,
-        /// Whether the ring may run clockwise, as a terrace's may.
-        either_winding: bool,
-    },
+    /// The city as a whole.
+    City,
 }
 
-impl Geometry {
-    /// The bounding box of the shape, a line's grown by half its width rounded up.
-    fn bounds(&self) -> Option<Rect> {
+impl Subject {
+    /// The feature's identifier, or `None` for the city.
+    #[must_use]
+    pub fn id(&self) -> Option<&Id> {
         match self {
-            Geometry::None => None,
-            Geometry::Point(p) => Some(Rect::of_point(*p)),
-            Geometry::Line { line, width, .. } => {
-                Rect::of_points(line).map(|r| r.expanded(width.unwrap_or(0).div_ceil(2)))
-            }
-            Geometry::Ring { ring, .. } => Rect::of_points(ring),
-        }
-    }
-
-    /// Every vertex of the shape.
-    pub(crate) fn points(&self) -> &[Point] {
-        match self {
-            Geometry::None => &[],
-            Geometry::Point(p) => std::slice::from_ref(p),
-            Geometry::Line { line, .. } => line,
-            Geometry::Ring { ring, .. } => ring,
+            Subject::Feature { id, .. } => Some(id),
+            Subject::City => None,
         }
     }
 }
 
-/// A feature as the checks see it.
-#[derive(Clone, Debug)]
-pub(crate) struct Subject {
-    /// The feature.
-    pub id: Id,
-    /// Its layer, as an index into [`PHYSICAL_LAYERS`].
-    pub layer: usize,
-    /// What the feature is, in words, such as `street segment`.
-    pub kind: &'static str,
-    /// The field that holds its geometry, such as `ring` or `footprint`.
-    pub field: &'static str,
-    /// The vertices the feature itself holds. A street segment's line also passes through its
-    /// nodes, which hold their own points.
-    pub own: Vec<Point>,
-    /// Its shape.
-    pub geometry: Geometry,
-    /// For a district within another, the other and its ring.
-    pub within: Option<(Id, Vec<Point>)>,
-    /// The features it names whose geometry its checks read.
-    pub reads: Vec<Id>,
+/// What an edit changed, for [`Validation::revalidate`].
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Change {
+    /// The identifier of every feature the edit added, changed or removed, of any layer.
+    pub features: Vec<Id>,
+    /// Whether the ruleset changed, or was given or taken away.
+    pub ruleset: bool,
 }
 
-/// The row of feature `id` of a table, if the table has it.
-fn row<L, C: Columns + Clone>(table: &FeatureTable<L, C>, id: &Id) -> Option<C::Row> {
-    table.get(table.handle(id.as_str())?).map(|(_, row)| row)
-}
-
-/// The identifiers of a table's features, in identifier order.
-fn ids<L, C: Columns + Clone>(table: &FeatureTable<L, C>) -> Vec<Id> {
-    table.index().iter().map(|(id, _)| id.clone()).collect()
-}
-
-/// The identifiers of the features of layer `layer`, an index into [`PHYSICAL_LAYERS`].
-fn layer_ids(layers: &PhysicalLayers, layer: usize) -> Vec<Id> {
-    match layer {
-        0 => ids(&layers.districts),
-        1 => ids(&layers.terrain.terraces),
-        2 => ids(&layers.terrain.spot_heights),
-        3 => ids(&layers.terrain.breaklines),
-        4 => ids(&layers.water),
-        5 => ids(&layers.fortifications),
-        6 => ids(&layers.streets.nodes),
-        7 => ids(&layers.streets.segments),
-        8 => ids(&layers.cadastre.city_blocks),
-        9 => ids(&layers.cadastre.parcels),
-        10 => ids(&layers.structures),
-        _ => unreachable!("there are {} physical layers", PHYSICAL_LAYERS.len()),
+impl Change {
+    /// A change to the features `features`, with the ruleset unchanged.
+    #[must_use]
+    pub fn features(features: impl IntoIterator<Item = Id>) -> Self {
+        Change {
+            features: features.into_iter().collect(),
+            ruleset: false,
+        }
     }
 }
 
-/// The geometry of a shape of water or a fortification.
-fn of_shape(shape: Shape) -> (&'static str, Geometry) {
-    match shape {
-        Shape::Point(p) => ("at", Geometry::Point(p)),
-        Shape::Line { line, width } => (
-            "line",
-            Geometry::Line {
-                line,
-                width: Some(width),
-                distinct_vertices: false,
-            },
-        ),
-        Shape::Area(ring) => (
-            "ring",
-            Geometry::Ring {
-                ring,
-                either_winding: false,
-            },
-        ),
-    }
+/// What [`Validation::revalidate`] did: the findings it removed and added, each in the order the
+/// findings are listed, and the subjects it rechecked or dropped, in order. A finding that a
+/// rechecked subject had before and still has is in neither list.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Revalidation {
+    /// The findings that are no longer found.
+    pub removed: Vec<Finding>,
+    /// The findings that are new.
+    pub added: Vec<Finding>,
+    /// The subjects that were checked again, and the removed features whose findings were
+    /// dropped.
+    pub rechecked: Vec<Subject>,
 }
 
-/// A ring that must run counter-clockwise.
-fn ring(ring: Vec<Point>) -> Geometry {
-    Geometry::Ring {
-        ring,
-        either_winding: false,
-    }
-}
-
-/// The subject for feature `id` of layer `layer`, if the layer has it.
-fn subject_in(layers: &PhysicalLayers, layer: usize, id: &Id) -> Option<Subject> {
-    let mut within = None;
-    let mut reads = Vec::new();
-    let (kind, field, geometry) = match layer {
-        0 => {
-            let row = row(&layers.districts, id)?;
-            if let Some(handle) = row.within
-                && let Some(other) = layers.districts.id(handle)
-            {
-                reads.push(other.clone());
-                if let Some(other_row) = layers.districts.get(handle) {
-                    within = Some((other.clone(), other_row.1.ring));
-                }
-            }
-            ("district", "ring", ring(row.ring))
-        }
-        1 => {
-            let row = row(&layers.terrain.terraces, id)?;
-            let geometry = Geometry::Ring {
-                ring: row.ring,
-                either_winding: true,
-            };
-            ("terrace", "ring", geometry)
-        }
-        2 => {
-            let (at, _) = row(&layers.terrain.spot_heights, id)?;
-            ("spot height", "at", Geometry::Point(at))
-        }
-        3 => {
-            let row = row(&layers.terrain.breaklines, id)?;
-            let geometry = Geometry::Line {
-                line: row.vertices.iter().map(|&(p, _)| p).collect(),
-                width: None,
-                distinct_vertices: true,
-            };
-            ("breakline", "vertices", geometry)
-        }
-        4 => {
-            let (field, geometry) = of_shape(row(&layers.water, id)?.shape);
-            ("water", field, geometry)
-        }
-        5 => {
-            let (field, geometry) = match row(&layers.fortifications, id)?.shape {
-                FortificationShape::Shape(shape) => of_shape(shape),
-                FortificationShape::On(_) => ("on", Geometry::None),
-            };
-            ("fortification", field, geometry)
-        }
-        6 => {
-            let (at, _) = row(&layers.streets.nodes, id)?;
-            ("street node", "at", Geometry::Point(at))
-        }
-        7 => {
-            let row = row(&layers.streets.segments, id)?;
-            let nodes = &layers.streets.nodes;
-            for handle in [row.from, row.to] {
-                reads.extend(nodes.id(handle).cloned());
-            }
-            // A segment whose node is not in the place has no line to check, though its own
-            // vertices are still checked against the coordinate limit. Topology reports the
-            // missing node.
-            let geometry = match (nodes.get(row.from), nodes.get(row.to)) {
-                (Some((_, (from, _))), Some((_, (to, _)))) => {
-                    let mut line = Vec::with_capacity(row.via.len() + 2);
-                    line.push(from);
-                    line.extend_from_slice(&row.via);
-                    line.push(to);
-                    Geometry::Line {
-                        line,
-                        width: Some(row.width),
-                        distinct_vertices: false,
-                    }
-                }
-                _ => Geometry::None,
-            };
-            return Some(Subject {
-                id: id.clone(),
-                layer,
-                kind: "street segment",
-                field: "line",
-                own: row.via,
-                geometry,
-                within,
-                reads,
-            });
-        }
-        8 => {
-            let row = row(&layers.cadastre.city_blocks, id)?;
-            ("city block", "ring", ring(row.ring))
-        }
-        9 => {
-            let row = row(&layers.cadastre.parcels, id)?;
-            ("parcel", "ring", ring(row.ring))
-        }
-        10 => {
-            let row = row(&layers.structures, id)?;
-            ("structure", "footprint", ring(row.footprint))
-        }
-        _ => unreachable!("there are {} physical layers", PHYSICAL_LAYERS.len()),
-    };
-    Some(Subject {
-        id: id.clone(),
-        layer,
-        kind,
-        field,
-        own: geometry.points().to_vec(),
-        geometry,
-        within,
-        reads,
-    })
-}
-
-/// The subject for feature `id`, of whichever physical layer has it.
-fn subject(layers: &PhysicalLayers, id: &Id) -> Option<Subject> {
-    (0..PHYSICAL_LAYERS.len()).find_map(|layer| subject_in(layers, layer, id))
-}
-
-/// Every check of every tier, made of one subject.
-fn check(subject: &Subject) -> Vec<Finding> {
-    geometry::check(subject)
+/// What a check of a subject read beyond the subject itself.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Reads {
+    /// The features whose data it read, through any chain of references, including the
+    /// neighbours the spatial index gave it.
+    features: BTreeSet<Subject>,
+    /// Whether it read the ruleset, or asked for it and found none.
+    ruleset: bool,
+    /// Whether it read the features that name the subject.
+    referrers: bool,
 }
 
 /// What validation keeps of one subject.
 #[derive(Clone, Debug)]
 struct Entry {
-    /// Its layer, as an index into [`PHYSICAL_LAYERS`].
-    layer: usize,
-    /// Its key in the spatial index.
-    key: u64,
+    /// Its key in the spatial index, for a feature.
+    key: Option<u64>,
     /// Its bounding box, if it has one, as it is in the spatial index.
     bounds: Option<Rect>,
-    /// The features its checks read beside itself and its neighbours.
-    reads: Vec<Id>,
+    /// What its checks read.
+    reads: Reads,
     /// Its findings.
     findings: Vec<Finding>,
 }
 
-/// The findings of a city, kept so that they can be brought up to date after an edit by checking
-/// only what the edit can affect.
+/// The spatial index of the subjects' bounding boxes.
 #[derive(Clone, Debug, Default)]
-pub struct Validation {
-    /// Each subject, by identifier.
-    entries: BTreeMap<Id, Entry>,
-    /// The subjects' bounding boxes, by key.
+struct Neighbourhood {
+    /// The boxes, by key.
     index: SpatialIndex<u64>,
     /// The subject of each key.
-    keys: BTreeMap<u64, Id>,
-    /// The key the next subject is given. Keys are not reused.
+    keys: BTreeMap<u64, Subject>,
+}
+
+/// The references between features: what each names, and what names each.
+#[derive(Clone, Debug, Default)]
+struct References {
+    /// The features each feature names, as [`references`] lists them.
+    outgoing: BTreeMap<Subject, Vec<Subject>>,
+    /// The features that name each feature.
+    named_by: BTreeMap<Subject, BTreeSet<Subject>>,
+}
+
+impl References {
+    /// Sets the features `feature` names, and returns those it named before.
+    fn set(&mut self, feature: &Subject, names: Vec<Subject>) -> Vec<Subject> {
+        let before = if names.is_empty() {
+            self.outgoing.remove(feature)
+        } else {
+            self.outgoing.insert(feature.clone(), names.clone())
+        }
+        .unwrap_or_default();
+        for old in &before {
+            if let Some(set) = self.named_by.get_mut(old) {
+                set.remove(feature);
+                if set.is_empty() {
+                    self.named_by.remove(old);
+                }
+            }
+        }
+        for new in names {
+            self.named_by
+                .entry(new)
+                .or_default()
+                .insert(feature.clone());
+        }
+        before
+    }
+}
+
+/// The findings of a city, kept so that they can be brought up to date after an edit by checking
+/// only what the edit can affect.
+#[derive(Clone, Debug)]
+pub struct Validation {
+    /// The checks, in order.
+    checks: &'static [Check],
+    /// Each subject, in the order findings are listed.
+    entries: BTreeMap<Subject, Entry>,
+    /// The subjects' bounding boxes.
+    neighbourhood: Neighbourhood,
+    /// The key the next box is given. Keys are not reused.
     next_key: u64,
+    /// The references between features.
+    references: References,
     /// For each feature, the subjects whose checks read it.
-    dependents: BTreeMap<Id, BTreeSet<Id>>,
+    readers: BTreeMap<Subject, BTreeSet<Subject>>,
+    /// The subjects whose checks read the ruleset.
+    ruleset_readers: BTreeSet<Subject>,
+}
+
+/// What evaluating a subject gives.
+struct Evaluation {
+    bounds: Option<Rect>,
+    reads: Reads,
+    findings: Vec<Finding>,
 }
 
 impl Validation {
-    /// Validates every feature of `layers`.
+    /// Validates every feature of `layers`, and the city as a whole, against `ruleset`. Without
+    /// a ruleset, the checks that need one find nothing.
     #[must_use]
-    pub fn new(layers: &PhysicalLayers) -> Self {
-        let mut validation = Validation::default();
-        for layer in 0..PHYSICAL_LAYERS.len() {
+    pub fn new(layers: &Layers, ruleset: Option<&Ruleset>) -> Self {
+        Self::with_checks(layers, ruleset, CHECKS)
+    }
+
+    /// Validates `layers` with the checks `checks`.
+    pub(crate) fn with_checks(
+        layers: &Layers,
+        ruleset: Option<&Ruleset>,
+        checks: &'static [Check],
+    ) -> Self {
+        let mut validation = Validation {
+            checks,
+            entries: BTreeMap::new(),
+            neighbourhood: Neighbourhood::default(),
+            next_key: 0,
+            references: References::default(),
+            readers: BTreeMap::new(),
+            ruleset_readers: BTreeSet::new(),
+        };
+        // Every box and reference is in place before any check runs, so that the neighbours and
+        // referrers a check asks for are those of the whole city.
+        let mut subjects = Vec::new();
+        for layer in 0..LAYERS.len() {
             for id in layer_ids(layers, layer) {
-                let subject = subject_in(layers, layer, &id).expect("the layer has the feature");
-                validation.add(&subject);
+                let handle = FeatureHandle::resolve(layers, layer, &id).expect("the layer has it");
+                let subject = Subject::Feature { layer, id };
+                let bounds = validation.context(layers, ruleset, &subject).bounds();
+                validation.place(&subject, bounds);
+                validation
+                    .references
+                    .set(&subject, references(layers, handle));
+                subjects.push(subject);
             }
+        }
+        subjects.push(Subject::City);
+        for subject in subjects {
+            let evaluation = validation.evaluate(layers, ruleset, &subject);
+            validation.keep(subject, evaluation);
         }
         validation
     }
 
-    /// Every finding, layer by layer from the bottom, by the identifier of the subject that made
-    /// it within each layer, and in the order of the checks within each subject.
+    /// Every finding: subject by subject in [`Subject`] order, and in the order of the checks
+    /// within each subject.
     #[must_use]
     pub fn findings(&self) -> Vec<Finding> {
-        let mut subjects: Vec<(usize, &Id, &Entry)> = self
-            .entries
-            .iter()
-            .filter(|(_, entry)| !entry.findings.is_empty())
-            .map(|(id, entry)| (entry.layer, id, entry))
-            .collect();
-        subjects.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)));
-        subjects
-            .into_iter()
-            .flat_map(|(_, _, entry)| entry.findings.iter().cloned())
+        self.entries
+            .values()
+            .flat_map(|entry| entry.findings.iter().cloned())
             .collect()
     }
 
-    /// Brings the findings up to date after an edit. `layers` is the city after the edit, and
-    /// `changed` holds the identifier of every feature the edit added, changed or removed.
+    /// Whether any check read the ruleset. A validation without a ruleset has not made those
+    /// checks.
+    #[must_use]
+    pub fn reads_ruleset(&self) -> bool {
+        !self.ruleset_readers.is_empty()
+    }
+
+    /// Brings the findings up to date after an edit. `layers` and `ruleset` are the city and its
+    /// ruleset after the edit, and `change` says what the edit changed.
     ///
-    /// It checks again the changed features, the features that name them, and the features
-    /// whose bounding boxes meet a changed feature's box before or after the edit, and returns
-    /// their identifiers in order. A removed feature's findings are dropped.
-    pub fn revalidate(&mut self, layers: &PhysicalLayers, changed: &[Id]) -> Vec<Id> {
-        let mut affected = BTreeSet::new();
-        let mut subjects = BTreeMap::new();
-        for id in changed {
-            affected.insert(id.clone());
-            if let Some(entry) = self.entries.get(id) {
-                self.neighbours(entry.bounds, &mut affected);
-            }
-            if let Some(dependents) = self.dependents.get(id) {
-                affected.extend(dependents.iter().cloned());
-            }
-            if let Some(subject) = subject(layers, id) {
-                self.neighbours(subject.geometry.bounds(), &mut affected);
-                subjects.insert(id.clone(), subject);
+    /// It rechecks the changed features, the features that read them, the features that read the
+    /// features that name them, before or after the edit, the features whose boxes meet a
+    /// changed feature's box before or after the edit, the readers of the ruleset if it changed,
+    /// and the city. A rechecked subject whose box changes adds the subjects that meet its old and
+    /// new boxes and those that read it, until nothing more is added. A removed feature's
+    /// findings are dropped.
+    pub fn revalidate(
+        &mut self,
+        layers: &Layers,
+        ruleset: Option<&Ruleset>,
+        change: &Change,
+    ) -> Revalidation {
+        let mut work: BTreeSet<Subject> = BTreeSet::from([Subject::City]);
+        if change.ruleset {
+            work.extend(self.ruleset_readers.iter().cloned());
+        }
+        let mut changed: BTreeSet<Subject> = BTreeSet::new();
+        for id in &change.features {
+            // An edit can give two layers the same identifier, so a changed identifier is the
+            // feature of every layer that had it before the edit or has it after.
+            let mut feature_layers: BTreeSet<usize> = (0..LAYERS.len())
+                .filter(|&layer| {
+                    self.entries.contains_key(&Subject::Feature {
+                        layer,
+                        id: id.clone(),
+                    })
+                })
+                .collect();
+            feature_layers.extend(FeatureHandle::layers_of(layers, id));
+            for layer in feature_layers {
+                let subject = Subject::Feature {
+                    layer,
+                    id: id.clone(),
+                };
+                if let Some(readers) = self.readers.get(&subject) {
+                    work.extend(readers.iter().cloned());
+                }
+                let after = FeatureHandle::resolve(layers, layer, id)
+                    .map(|handle| references(layers, handle))
+                    .unwrap_or_default();
+                let before = self.references.set(&subject, after.clone());
+                for named in before.iter().chain(&after) {
+                    self.add_if_reads_referrers(named, &mut work);
+                }
+                // The references to a removed or replaced feature no longer resolve.
+                let referrers: Vec<Subject> = self
+                    .references
+                    .named_by
+                    .get(&subject)
+                    .map(|set| set.iter().cloned().collect())
+                    .unwrap_or_default();
+                for referrer in referrers {
+                    let names = match &referrer {
+                        Subject::Feature { layer, id } => {
+                            FeatureHandle::resolve(layers, *layer, id)
+                                .map(|handle| references(layers, handle))
+                                .unwrap_or_default()
+                        }
+                        Subject::City => Vec::new(),
+                    };
+                    self.references.set(&referrer, names);
+                }
+                changed.insert(subject);
             }
         }
-        for id in &affected {
-            self.remove(id);
-            let subject = match subjects.remove(id) {
-                Some(subject) => Some(subject),
-                None => subject(layers, id),
+        work.extend(changed.iter().cloned());
+
+        let mut before: BTreeMap<Subject, Vec<Finding>> = BTreeMap::new();
+        while let Some(subject) = work.pop_first() {
+            let old = self.entries.get(&subject);
+            let old_bounds = old.and_then(|entry| entry.bounds);
+            if let Some(entry) = old {
+                before
+                    .entry(subject.clone())
+                    .or_insert_with(|| entry.findings.clone());
+            } else {
+                before.entry(subject.clone()).or_default();
+            }
+            let is_changed = changed.remove(&subject);
+            let exists = match &subject {
+                Subject::Feature { layer, id } => {
+                    FeatureHandle::resolve(layers, *layer, id).is_some()
+                }
+                Subject::City => true,
             };
-            if let Some(subject) = subject {
-                self.add(&subject);
+            if !exists {
+                self.add_neighbours(old_bounds, &subject, &mut work);
+                if let Some(readers) = self.readers.get(&subject) {
+                    work.extend(readers.iter().cloned());
+                }
+                self.forget(&subject);
+                continue;
             }
-        }
-        affected.into_iter().collect()
-    }
-
-    /// Adds to `affected` the subjects whose boxes meet `bounds`.
-    fn neighbours(&self, bounds: Option<Rect>, affected: &mut BTreeSet<Id>) {
-        if let Some(bounds) = bounds {
-            affected.extend(
-                self.index
-                    .query_rect(bounds)
-                    .into_iter()
-                    .map(|key| self.keys[&key].clone()),
-            );
-        }
-    }
-
-    /// Checks a subject and keeps what it found.
-    fn add(&mut self, subject: &Subject) {
-        let key = self.next_key;
-        self.next_key += 1;
-        let bounds = subject.geometry.bounds();
-        if let Some(bounds) = bounds {
-            self.index.insert(key, bounds);
-        }
-        self.keys.insert(key, subject.id.clone());
-        for read in &subject.reads {
-            self.dependents
-                .entry(read.clone())
-                .or_default()
-                .insert(subject.id.clone());
-        }
-        let entry = Entry {
-            layer: subject.layer,
-            key,
-            bounds,
-            reads: subject.reads.clone(),
-            findings: check(subject),
-        };
-        self.entries.insert(subject.id.clone(), entry);
-    }
-
-    /// Forgets a subject and its findings, if it is kept.
-    fn remove(&mut self, id: &Id) {
-        let Some(entry) = self.entries.remove(id) else {
-            return;
-        };
-        self.index.remove(&entry.key);
-        self.keys.remove(&entry.key);
-        for read in &entry.reads {
-            if let Some(dependents) = self.dependents.get_mut(read) {
-                dependents.remove(id);
-                if dependents.is_empty() {
-                    self.dependents.remove(read);
+            // The subject's own box is not among its neighbours, so it can be checked before its
+            // box is moved.
+            let evaluation = self.evaluate(layers, ruleset, &subject);
+            let bounds = evaluation.bounds;
+            if is_changed || bounds != old_bounds {
+                self.add_neighbours(old_bounds, &subject, &mut work);
+                self.add_neighbours(bounds, &subject, &mut work);
+                if let Some(readers) = self.readers.get(&subject) {
+                    work.extend(readers.iter().cloned());
                 }
             }
+            self.place(&subject, bounds);
+            self.keep(subject, evaluation);
+        }
+
+        let mut revalidation = Revalidation::default();
+        for (subject, old) in before {
+            let new = self
+                .entries
+                .get(&subject)
+                .map(|entry| entry.findings.as_slice())
+                .unwrap_or_default();
+            revalidation.removed.extend(difference(&old, new));
+            revalidation.added.extend(difference(new, &old));
+            revalidation.rechecked.push(subject);
+        }
+        revalidation
+    }
+
+    /// A context for checking `subject`.
+    fn context<'a>(
+        &'a self,
+        layers: &'a Layers,
+        ruleset: Option<&'a Ruleset>,
+        subject: &'a Subject,
+    ) -> Context<'a> {
+        Context::new(
+            subject,
+            layers,
+            ruleset,
+            &self.neighbourhood,
+            &self.references,
+        )
+    }
+
+    /// Works out `subject`'s box and runs every check of it.
+    fn evaluate(
+        &self,
+        layers: &Layers,
+        ruleset: Option<&Ruleset>,
+        subject: &Subject,
+    ) -> Evaluation {
+        let mut context = self.context(layers, ruleset, subject);
+        let bounds = context.bounds();
+        let mut findings = Vec::new();
+        for check in self.checks {
+            findings.extend(check(&mut context));
+        }
+        Evaluation {
+            bounds,
+            reads: context.into_reads(),
+            findings,
+        }
+    }
+
+    /// Puts `subject`'s box in the spatial index, or takes it out if it has none.
+    fn place(&mut self, subject: &Subject, bounds: Option<Rect>) {
+        let key = match self.entries.get(subject).and_then(|entry| entry.key) {
+            Some(key) => key,
+            None if subject == &Subject::City => return,
+            None => {
+                let key = self.next_key;
+                self.next_key += 1;
+                self.neighbourhood.keys.insert(key, subject.clone());
+                // The entry holds the key from now on, even before the subject's checks run.
+                self.entries.insert(
+                    subject.clone(),
+                    Entry {
+                        key: Some(key),
+                        bounds: None,
+                        reads: Reads::default(),
+                        findings: Vec::new(),
+                    },
+                );
+                key
+            }
+        };
+        match bounds {
+            Some(bounds) => {
+                self.neighbourhood.index.insert(key, bounds);
+            }
+            None => {
+                self.neighbourhood.index.remove(&key);
+            }
+        }
+        if let Some(entry) = self.entries.get_mut(subject) {
+            entry.bounds = bounds;
+        }
+    }
+
+    /// Keeps what checking `subject` found and read, in place of what it had.
+    fn keep(&mut self, subject: Subject, evaluation: Evaluation) {
+        let key = self.entries.get(&subject).and_then(|entry| entry.key);
+        self.unread(&subject);
+        for read in &evaluation.reads.features {
+            self.readers
+                .entry(read.clone())
+                .or_default()
+                .insert(subject.clone());
+        }
+        if evaluation.reads.ruleset {
+            self.ruleset_readers.insert(subject.clone());
+        }
+        let entry = Entry {
+            key,
+            bounds: evaluation.bounds,
+            reads: evaluation.reads,
+            findings: evaluation.findings,
+        };
+        self.entries.insert(subject, entry);
+    }
+
+    /// Forgets what `subject`'s checks read.
+    fn unread(&mut self, subject: &Subject) {
+        let Some(entry) = self.entries.get(subject) else {
+            return;
+        };
+        for read in &entry.reads.features {
+            if let Some(readers) = self.readers.get_mut(read) {
+                readers.remove(subject);
+                if readers.is_empty() {
+                    self.readers.remove(read);
+                }
+            }
+        }
+        self.ruleset_readers.remove(subject);
+    }
+
+    /// Forgets a subject that is no longer in the city, and its findings.
+    fn forget(&mut self, subject: &Subject) {
+        self.unread(subject);
+        if let Some(entry) = self.entries.remove(subject)
+            && let Some(key) = entry.key
+        {
+            self.neighbourhood.index.remove(&key);
+            self.neighbourhood.keys.remove(&key);
+        }
+    }
+
+    /// Adds to `work` the subjects other than `subject` whose boxes meet `bounds`.
+    fn add_neighbours(
+        &self,
+        bounds: Option<Rect>,
+        subject: &Subject,
+        work: &mut BTreeSet<Subject>,
+    ) {
+        let Some(bounds) = bounds else {
+            return;
+        };
+        for key in self.neighbourhood.index.query_rect(bounds) {
+            let neighbour = &self.neighbourhood.keys[&key];
+            if neighbour != subject {
+                work.insert(neighbour.clone());
+            }
+        }
+    }
+
+    /// Adds `subject` to `work` if its checks read the features that name it.
+    fn add_if_reads_referrers(&self, subject: &Subject, work: &mut BTreeSet<Subject>) {
+        if self
+            .entries
+            .get(subject)
+            .is_some_and(|entry| entry.reads.referrers)
+        {
+            work.insert(subject.clone());
         }
     }
 }
 
-/// Validates every feature of `layers` and returns the findings, as [`Validation::findings`]
-/// orders them.
+/// The findings of `a` that `b` does not have, counting repeats, in the order of `a`.
+fn difference(a: &[Finding], b: &[Finding]) -> Vec<Finding> {
+    let mut unmatched: Vec<&Finding> = b.iter().collect();
+    let mut out = Vec::new();
+    for finding in a {
+        match unmatched.iter().position(|other| *other == finding) {
+            Some(i) => {
+                unmatched.swap_remove(i);
+            }
+            None => out.push(finding.clone()),
+        }
+    }
+    out
+}
+
+/// Validates every feature of `layers`, and the city as a whole, against `ruleset`, and returns
+/// the findings, as [`Validation::findings`] orders them.
 #[must_use]
-pub fn validate(layers: &PhysicalLayers) -> Vec<Finding> {
-    Validation::new(layers).findings()
+pub fn validate(layers: &Layers, ruleset: Option<&Ruleset>) -> Vec<Finding> {
+    Validation::new(layers, ruleset).findings()
 }
 
 #[cfg(test)]

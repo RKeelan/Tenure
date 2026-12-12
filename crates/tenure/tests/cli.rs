@@ -163,6 +163,36 @@ fn validate_reports_a_city_that_cannot_be_loaded() {
     assert_eq!(error_of(&output)["error"]["kind"], "invalid-city");
 }
 
+/// The fixture ruleset of `tenure-core`'s tests.
+fn ruleset() -> String {
+    concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../tenure-core/tests/fixtures/ruleset"
+    )
+    .to_owned()
+}
+
+#[test]
+fn validate_validates_against_a_ruleset_when_given_one() {
+    let output = tenure(&["validate", &city(), "--ruleset", &ruleset()]);
+    assert_eq!(
+        json_of(&output),
+        json!({ "errors": 0, "warnings": 0, "findings": [] })
+    );
+}
+
+#[test]
+fn validate_reports_a_ruleset_that_cannot_be_loaded() {
+    let missing = scratch("validate-no-ruleset", "ruleset");
+    let output = tenure(&[
+        "validate",
+        &city(),
+        "--ruleset",
+        &missing.display().to_string(),
+    ]);
+    assert_eq!(error_of(&output)["error"]["kind"], "invalid-ruleset");
+}
+
 fn checked_in_schema() -> String {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../schema/ruleset-v1.json");
     std::fs::read_to_string(path).expect("the schema is checked in")

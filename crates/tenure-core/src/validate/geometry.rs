@@ -6,9 +6,12 @@
 //! coordinate to lie within it, so a feature with a point beyond it is not checked further, and
 //! neither is anything whose check would read that point.
 
-use super::{Geometry, Subject};
+use super::Context;
+use super::features::{FeatureHandle, Geometry, Shape as Subject};
+use crate::document::Id;
 use crate::finding::{Finding, Severity};
 use crate::geom::{COORD_LIMIT, Point, RingError, check_ring, ring_contains};
+use crate::layers::gazetteer::Named;
 
 /// A point beyond the coordinate limit.
 pub const COORDINATE_BEYOND_LIMIT: &str = "coordinate-beyond-limit";
@@ -29,8 +32,13 @@ pub const LINE_REPEATED_VERTEX: &str = "line-repeated-vertex";
 /// A district that does not lie within the district it names in `within`.
 pub const DISTRICT_NOT_WITHIN: &str = "district-not-within";
 
-/// Every geometric finding of a subject, in the order of the checks.
-pub(crate) fn check(subject: &Subject) -> Vec<Finding> {
+/// Every geometric finding of the subject of `context`, in the order of the checks. Only
+/// features of the physical layers have geometry.
+pub(crate) fn check(context: &mut Context<'_>) -> Vec<Finding> {
+    let within = within(context);
+    let Some(subject) = context.shape() else {
+        return Vec::new();
+    };
     let mut findings = Vec::new();
     if let Some(&p) = subject.own.iter().find(|p| !p.is_within_limit()) {
         findings.push(beyond_limit(subject, p));
@@ -50,8 +58,7 @@ pub(crate) fn check(subject: &Subject) -> Vec<Finding> {
         } => findings.extend(check_line(subject, line, *distinct_vertices)),
         Geometry::None | Geometry::Point(_) => {}
     }
-    if let (Some((other, outer)), Geometry::Ring { ring, .. }) =
-        (&subject.within, &subject.geometry)
+    if let (Some((other, outer)), Geometry::Ring { ring, .. }) = (&within, &subject.geometry)
         && within_limit(outer)
         && is_simple(ring)
         && is_simple(outer)
@@ -69,6 +76,18 @@ pub(crate) fn check(subject: &Subject) -> Vec<Finding> {
         ));
     }
     findings
+}
+
+/// For a district within another, the other and its ring, which the check reads.
+fn within(context: &mut Context<'_>) -> Option<(Id, Vec<Point>)> {
+    let Some(FeatureHandle::Beneath(Named::District(handle))) = context.handle() else {
+        return None;
+    };
+    let districts = &context.layers().physical.districts;
+    let (_, row) = districts.get(handle)?;
+    let other = row.within?;
+    let (_, other_row) = context.get(districts, other)?;
+    Some((districts.id(other)?.clone(), other_row.ring))
 }
 
 /// Whether every point is within the coordinate limit.
