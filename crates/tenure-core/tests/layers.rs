@@ -1,6 +1,6 @@
-//! A small city directory with every physical layer, in `fixtures/city`, including generated
-//! features in city blocks' files and in a layer's generated file. It loads into the place and
-//! saves back to the same bytes.
+//! A small city directory with every layer, in `fixtures/city`, including generated features in
+//! city blocks' files and in layers' generated files. It loads into the place and saves back to
+//! the same bytes.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -8,8 +8,10 @@ use std::path::{Path, PathBuf};
 use tenure_core::document::{DocumentWriter, ParsedDocument};
 use tenure_core::geom::{Point, Rect};
 use tenure_core::layers::fortifications::FortificationShape;
+use tenure_core::layers::gazetteer::Named;
 use tenure_core::layers::position::Side;
-use tenure_core::layers::{PHYSICAL_LAYERS, PhysicalLayers};
+use tenure_core::layers::region::Flow;
+use tenure_core::layers::{LAYERS, Layers};
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/city")
@@ -33,9 +35,9 @@ fn layer_files(root: &Path) -> BTreeMap<String, Vec<u8>> {
     files
 }
 
-fn load() -> PhysicalLayers {
-    let mut document = ParsedDocument::read_dir(&root(), &PHYSICAL_LAYERS).unwrap();
-    PhysicalLayers::load(&mut document).unwrap()
+fn load() -> Layers {
+    let mut document = ParsedDocument::read_dir(&root(), &LAYERS).unwrap();
+    Layers::load(&mut document).unwrap()
 }
 
 #[test]
@@ -60,7 +62,7 @@ fn the_city_loads_and_saves_back_to_the_same_bytes() {
 
 #[test]
 fn references_within_and_between_layers_resolve() {
-    let layers = load();
+    let layers = load().physical;
 
     let streets = &layers.streets;
     let node = streets.nodes.handle("high-street-n").unwrap();
@@ -123,9 +125,80 @@ fn references_within_and_between_layers_resolve() {
 
 #[test]
 fn the_city_terrain_bakes() {
-    let layers = load();
+    let layers = load().physical;
     let plane = Rect::new(Point::new(0, 0), Point::new(2000, 2000));
     let grid = layers.terrain.bake(plane).unwrap();
     let (column, row) = grid.cell_at(Point::new(1400, 1400)).unwrap();
     assert_eq!(grid.height(column, row), Some(1250));
+}
+
+#[test]
+fn references_of_the_region_resolve() {
+    let layers = load();
+    let region = &layers.region;
+    let route = region.routes.handle("northby-by-river").unwrap();
+    let (_, route) = region.routes.get(route).unwrap();
+    assert_eq!(
+        region.rural_units.id(route.rural_unit).unwrap().as_str(),
+        "northby"
+    );
+    let legs: Vec<&str> = route
+        .legs
+        .iter()
+        .map(|&leg| region.route_legs.id(leg).unwrap().as_str())
+        .collect();
+    assert_eq!(legs, ["northby-track", "lower-river"]);
+    let (_, river) = region.route_legs.get(route.legs[1]).unwrap();
+    assert_eq!((river.length, river.flow), (14000, Some(Flow::Inward)));
+    let (_, node) = region.gateways.get(route.gateway).unwrap();
+    assert_eq!(
+        layers.physical.streets.nodes.id(node).unwrap().as_str(),
+        "high-street-s"
+    );
+
+    let unit = region.rural_units.handle("eastfield").unwrap();
+    let (_, unit) = region.rural_units.get(unit).unwrap();
+    assert_eq!(unit.households, 40);
+    assert_eq!(unit.land[0].kind.as_str(), "arable");
+
+    let leat = region.channels.handle("eastfield-leat").unwrap();
+    let (_, leat) = region.channels.get(leat).unwrap();
+    assert_eq!(
+        layers
+            .physical
+            .water
+            .id(leat.fed_by_water[0])
+            .unwrap()
+            .as_str(),
+        "river"
+    );
+    assert_eq!(
+        region.rural_units.id(leat.waters[1]).unwrap().as_str(),
+        "northby"
+    );
+    let conduit = region.channels.handle("hill-conduit").unwrap();
+    let (_, conduit) = region.channels.get(conduit).unwrap();
+    assert_eq!(
+        region.channels.id(conduit.fed_by[0]).unwrap().as_str(),
+        "hill-springs"
+    );
+}
+
+#[test]
+fn the_gazetteer_names_features_of_every_layer_beneath_it() {
+    let layers = load();
+    let names = layers.names();
+    assert_eq!(names.get("high-street-1"), Some("High Street"));
+    assert_eq!(names.get("high-street-2"), Some("High Street"));
+    assert_eq!(names.get("guildhall-hall"), Some("Guildhall"));
+    assert_eq!(names.get("eastfield"), Some("Eastfield"));
+    assert_eq!(names.get("market-1-g2-1"), Some("Cross Row"));
+    assert_eq!(names.get("back-lane"), None);
+    assert_eq!(names.iter().count(), 7);
+
+    let entry = layers.gazetteer.handle("guildhall-name").unwrap();
+    let (_, entry) = layers.gazetteer.get(entry).unwrap();
+    let layers_named: Vec<&str> = entry.of.iter().map(|named| named.layer()).collect();
+    assert_eq!(layers_named, ["parcels", "structures"]);
+    assert!(matches!(entry.of[1], Named::Structure(_)));
 }

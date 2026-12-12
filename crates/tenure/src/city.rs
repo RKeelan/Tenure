@@ -12,7 +12,7 @@
 use std::path::Path;
 
 use tenure_core::document::ParsedDocument;
-use tenure_core::layers::{PHYSICAL_LAYERS, PhysicalLayers};
+use tenure_core::layers::{LAYERS, Layers, PhysicalLayers};
 
 use crate::error::{Error, ErrorKind};
 
@@ -33,11 +33,12 @@ fn check_journal(root: &Path) -> Result<(), Error> {
     }
 }
 
-/// The physical layers of the city directory at `root`, read without taking its lock.
+/// The physical layers of the city directory at `root`, read without taking its lock. Every
+/// layer is loaded, so a city whose upper layers are invalid is refused.
 pub fn load(root: &Path) -> Result<PhysicalLayers, Error> {
     check_journal(root)?;
-    let mut document =
-        ParsedDocument::read_dir(root, &PHYSICAL_LAYERS).map_err(Error::invalid_city)?;
+    let mut document = ParsedDocument::read_dir(root, &LAYERS).map_err(Error::invalid_city)?;
     check_journal(root)?;
-    PhysicalLayers::load(&mut document).map_err(Error::invalid_city)
+    let layers = Layers::load(&mut document).map_err(Error::invalid_city)?;
+    Ok(layers.physical)
 }

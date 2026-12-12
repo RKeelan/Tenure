@@ -1,0 +1,3 @@
+{"id":"eastfield-leat","status":"canon","kind":"channel","fed_by_water":["river"],"waters":["eastfield","northby"]}
+{"id":"hill-conduit","status":"placeholder","kind":"conduit","fed_by":["hill-springs"],"feeds":["fish-pond"]}
+{"id":"hill-springs","status":"placeholder","kind":"spring"}

@@ -1,4 +1,4 @@
-//! Tests of loading and saving the physical layers.
+//! Tests of loading and saving the layers.
 
 use std::collections::BTreeMap;
 
@@ -609,4 +609,452 @@ fn reordering_rewrites_every_reference() {
     let (_, lane) = layers.streets.segments.get(lane).unwrap();
     assert_eq!(layers.streets.nodes.id(lane.from).unwrap().as_str(), "a");
     assert_eq!(lane.from.slot(), 0);
+}
+
+/// The upper layers of a small city above [`CANONICAL`], in the canonical form, using every
+/// optional field of every layer.
+const UPPER: [(&str, &str); 7] = [
+    (
+        "authored/rural-units.jsonl",
+        concat!(
+            "{\"id\":\"hamlet\",\"status\":\"placeholder\",\"households\":3}\n",
+            "{\"id\":\"village\",\"status\":\"canon\",\"households\":30,\"land\":[{\"kind\":\"arable\",\"area\":900000},{\"kind\":\"wood\",\"area\":40000}]}\n",
+        ),
+    ),
+    (
+        "authored/gateways.jsonl",
+        "{\"id\":\"landing\",\"status\":\"canon\",\"node\":\"a\"}\n",
+    ),
+    (
+        "authored/route-legs.jsonl",
+        concat!(
+            "{\"id\":\"river-leg\",\"status\":\"canon\",\"kind\":\"river\",\"length\":9000,\"flow\":\"outward\"}\n",
+            "{\"id\":\"track\",\"status\":\"canon\",\"kind\":\"road\",\"length\":1200}\n",
+        ),
+    ),
+    (
+        "authored/routes.jsonl",
+        "{\"id\":\"village-route\",\"status\":\"canon\",\"rural_unit\":\"village\",\"gateway\":\"landing\",\"legs\":[\"track\",\"river-leg\"]}\n",
+    ),
+    (
+        "authored/channels.jsonl",
+        concat!(
+            "{\"id\":\"cut\",\"status\":\"canon\",\"kind\":\"channel\",\"fed_by\":[\"head\"],\"fed_by_water\":[\"brook\"],\"waters\":[\"village\",\"hamlet\"],\"feeds\":[\"pond\"]}\n",
+            "{\"id\":\"head\",\"status\":\"canon\",\"kind\":\"spring\"}\n",
+        ),
+    ),
+    (
+        "authored/names.jsonl",
+        concat!(
+            "{\"id\":\"lane-name\",\"status\":\"canon\",\"name\":\"Mill Lane\",\"of\":[\"lane\",\"canal\"]}\n",
+            "{\"id\":\"village-name\",\"status\":\"canon\",\"external\":\"place 12\",\"name\":\"Ashby \\\"the Less\\\"\",\"of\":[\"village\",\"cut\"]}\n",
+        ),
+    ),
+    (
+        "generated/names.jsonl",
+        "{\"id\":\"block-g3-2\",\"status\":\"generated\",\"name\":\"Back Row\",\"of\":[\"block-g3-1\"]}\n",
+    ),
+];
+
+fn all_files() -> BTreeMap<String, Vec<u8>> {
+    let mut all = files(&CANONICAL);
+    all.extend(files(&UPPER));
+    all
+}
+
+/// The city of every layer with `file` replaced by `text`.
+fn with_all(file: &str, text: &str) -> BTreeMap<String, Vec<u8>> {
+    let mut files = all_files();
+    files.insert(file.to_owned(), text.as_bytes().to_vec());
+    files
+}
+
+fn load_all(files: BTreeMap<String, Vec<u8>>) -> Result<Layers, LoadError> {
+    let mut document = ParsedDocument::from_files(files, &LAYERS)?;
+    Layers::load(&mut document)
+}
+
+fn save_all(layers: &Layers) -> Result<BTreeMap<String, Vec<u8>>, SaveError> {
+    let mut writer = DocumentWriter::new();
+    layers.save(&mut writer)?;
+    writer.finish()
+}
+
+fn error_all(files: BTreeMap<String, Vec<u8>>) -> String {
+    match load_all(files) {
+        Ok(_) => panic!("the city loaded without error"),
+        Err(error) => error.to_string(),
+    }
+}
+
+fn assert_same_files(saved: &BTreeMap<String, Vec<u8>>, expected: &BTreeMap<String, Vec<u8>>) {
+    assert_eq!(
+        saved.keys().collect::<Vec<_>>(),
+        expected.keys().collect::<Vec<_>>()
+    );
+    for (file, bytes) in expected {
+        assert_eq!(
+            String::from_utf8_lossy(&saved[file]),
+            String::from_utf8_lossy(bytes),
+            "{file}"
+        );
+    }
+}
+
+#[test]
+fn every_upper_layer_round_trips_byte_for_byte() {
+    let files = all_files();
+    let saved = save_all(&load_all(files.clone()).unwrap()).unwrap();
+    assert_same_files(&saved, &files);
+}
+
+#[test]
+fn an_unresolvable_reference_in_an_upper_layer_names_the_feature_that_makes_it() {
+    let cases = [
+        (
+            "authored/gateways.jsonl",
+            "{\"id\":\"landing\",\"status\":\"canon\",\"node\":\"z\"}\n",
+            "authored/gateways.jsonl line 1: `landing`: there is no street node `z`",
+        ),
+        (
+            "authored/routes.jsonl",
+            "{\"id\":\"village-route\",\"status\":\"canon\",\"rural_unit\":\"town\",\"gateway\":\"landing\",\"legs\":[\"track\"]}\n",
+            "authored/routes.jsonl line 1: `village-route`: there is no rural unit `town`",
+        ),
+        (
+            "authored/routes.jsonl",
+            "{\"id\":\"village-route\",\"status\":\"canon\",\"rural_unit\":\"village\",\"gateway\":\"a\",\"legs\":[\"track\"]}\n",
+            "authored/routes.jsonl line 1: `village-route`: there is no gateway `a`",
+        ),
+        (
+            "authored/routes.jsonl",
+            "{\"id\":\"village-route\",\"status\":\"canon\",\"rural_unit\":\"village\",\"gateway\":\"landing\",\"legs\":[\"sea\"]}\n",
+            "authored/routes.jsonl line 1: `village-route`: there is no route leg `sea`",
+        ),
+        (
+            "authored/channels.jsonl",
+            "{\"id\":\"cut\",\"status\":\"canon\",\"kind\":\"channel\",\"fed_by\":[\"brook\"]}\n",
+            "authored/channels.jsonl line 1: `cut`: there is no channel `brook`",
+        ),
+        (
+            "authored/channels.jsonl",
+            "{\"id\":\"cut\",\"status\":\"canon\",\"kind\":\"channel\",\"fed_by_water\":[\"head\"]}\n",
+            "authored/channels.jsonl line 1: `cut`: there is no water `head`",
+        ),
+        (
+            "authored/channels.jsonl",
+            "{\"id\":\"cut\",\"status\":\"canon\",\"kind\":\"channel\",\"waters\":[\"town\"]}\n",
+            "authored/channels.jsonl line 1: `cut`: there is no rural unit `town`",
+        ),
+        (
+            "authored/channels.jsonl",
+            "{\"id\":\"cut\",\"status\":\"canon\",\"kind\":\"channel\",\"feeds\":[\"lake\"]}\n",
+            "authored/channels.jsonl line 1: `cut`: there is no water `lake`",
+        ),
+        (
+            "authored/channels.jsonl",
+            "{\"id\":\"cut\",\"status\":\"canon\",\"kind\":\"channel\",\"fed_by\":[\"cut\"]}\n",
+            "authored/channels.jsonl line 1: `cut`: it names itself in `fed_by`",
+        ),
+        (
+            "authored/names.jsonl",
+            "{\"id\":\"lane-name\",\"status\":\"canon\",\"name\":\"Mill Lane\",\"of\":[\"lane\",\"alley\"]}\n",
+            "authored/names.jsonl line 1: `lane-name`: there is no feature `alley`",
+        ),
+    ];
+    for (file, text, expected) in cases {
+        assert_eq!(error_all(with_all(file, text)), expected, "{file}");
+    }
+}
+
+#[test]
+fn the_region_checks_its_records() {
+    let land = "{\"id\":\"village\",\"status\":\"canon\",\"households\":1,\"land\":[{\"kind\":\"wood\",\"area\":1},{\"kind\":\"arable\",\"area\":2},{\"kind\":\"wood\",\"area\":3}]}\n";
+    assert_eq!(
+        error_all(with_all("authored/rural-units.jsonl", land)),
+        "authored/rural-units.jsonl line 1: `village`: it gives the land `wood` twice"
+    );
+    let route = "{\"id\":\"village-route\",\"status\":\"canon\",\"rural_unit\":\"village\",\"gateway\":\"landing\",\"legs\":[]}\n";
+    assert_eq!(
+        error_all(with_all("authored/routes.jsonl", route)),
+        "authored/routes.jsonl line 1: `village-route`: a route has at least one leg"
+    );
+    let flow =
+        "{\"id\":\"track\",\"status\":\"canon\",\"kind\":\"road\",\"length\":1,\"flow\":\"up\"}\n";
+    assert!(
+        error_all(with_all("authored/route-legs.jsonl", flow))
+            .starts_with("authored/route-legs.jsonl line 1: ")
+    );
+}
+
+#[test]
+fn the_gazetteer_checks_its_entries() {
+    let cases = [
+        (
+            "{\"id\":\"lane-name\",\"status\":\"canon\",\"name\":\"\",\"of\":[\"lane\"]}\n",
+            "`lane-name`: its name is empty",
+        ),
+        (
+            "{\"id\":\"lane-name\",\"status\":\"canon\",\"name\":\"Mill Lane\",\"of\":[]}\n",
+            "`lane-name`: it names no feature",
+        ),
+        (
+            "{\"id\":\"lane-name\",\"status\":\"canon\",\"name\":\"Mill Lane\",\"of\":[\"lane\",\"lane\"]}\n",
+            "`lane-name`: it names the feature `lane` twice",
+        ),
+        (
+            "{\"id\":\"lane-name\",\"status\":\"canon\",\"name\":\"Mill Lane\",\"of\":[\"lane\"]}\n{\"id\":\"old-name\",\"status\":\"canon\",\"name\":\"Old Lane\",\"of\":[\"lane\"]}\n",
+            "`old-name`: the feature `lane` is already named by `lane-name`",
+        ),
+        (
+            "{\"id\":\"lane-name\",\"status\":\"canon\",\"name\":\"Mill Lane\",\"of\":[\"lane-name\"]}\n",
+            "`lane-name`: there is no feature `lane-name`",
+        ),
+    ];
+    for (text, expected) in cases {
+        let error = error_all(with_all("authored/names.jsonl", text));
+        assert!(error.ends_with(expected), "{error}");
+    }
+    // A name generated by a later generation than its city block has reached.
+    let late = "{\"id\":\"block-g4-0\",\"status\":\"generated\",\"name\":\"Back Row\",\"of\":[\"house\"]}\n";
+    assert_eq!(
+        error_all(with_all("generated/names.jsonl", late)),
+        "generated/names.jsonl line 1: `block-g4-0`: it is from generation 4 of the city block \
+         `block`, whose latest generation is 3"
+    );
+}
+
+#[test]
+fn the_name_index_looks_up_a_feature_by_its_identifier() {
+    let layers = load_all(all_files()).unwrap();
+    let names = layers.names();
+    assert_eq!(names.get("lane"), Some("Mill Lane"));
+    assert_eq!(names.get("canal"), Some("Mill Lane"));
+    assert_eq!(names.get("village"), Some("Ashby \"the Less\""));
+    assert_eq!(names.get("cut"), Some("Ashby \"the Less\""));
+    assert_eq!(names.get("block-g3-1"), Some("Back Row"));
+    assert_eq!(names.get("house"), None);
+    let named: Vec<&str> = names.iter().map(|(id, _)| id.as_str()).collect();
+    assert_eq!(named, ["block-g3-1", "canal", "cut", "lane", "village"]);
+
+    // A feature removed from the place has no name.
+    let mut layers = layers;
+    layers.physical.streets.segments.remove_id("canal");
+    assert_eq!(layers.names().get("canal"), None);
+}
+
+#[test]
+fn every_layer_beneath_the_gazetteer_can_be_named() {
+    let ids = [
+        ("town", "districts"),
+        ("platform", "terraces"),
+        ("spot", "spot-heights"),
+        ("bank", "breaklines"),
+        ("pond", "water"),
+        ("wall", "fortifications"),
+        ("a", "street-nodes"),
+        ("lane", "street-segments"),
+        ("block", "city-blocks"),
+        ("plot", "parcels"),
+        ("house", "structures"),
+        ("village", "rural-units"),
+        ("landing", "gateways"),
+        ("track", "route-legs"),
+        ("village-route", "routes"),
+        ("cut", "channels"),
+    ];
+    let of: Vec<String> = ids.iter().map(|(id, _)| format!("\"{id}\"")).collect();
+    let text = format!(
+        "{{\"id\":\"everything\",\"status\":\"canon\",\"name\":\"All\",\"of\":[{}]}}\n",
+        of.join(",")
+    );
+    let mut files = with_all("authored/names.jsonl", &text);
+    files.remove("generated/names.jsonl");
+    let mut layers = load_all(files.clone()).unwrap();
+    let entry = layers.gazetteer.handle("everything").unwrap();
+    let (_, entry) = layers.gazetteer.get(entry).unwrap();
+    for (named, (id, layer)) in entry.of.iter().zip(ids) {
+        assert_eq!(named.layer(), layer);
+        assert_eq!(named.id(layers.beneath()).unwrap().as_str(), id);
+    }
+    // Reordering every table keeps every name on its feature.
+    layers.reorder().unwrap();
+    assert_same_files(&save_all(&layers).unwrap(), &files);
+}
+
+#[test]
+fn saving_an_upper_layer_checks_its_references() {
+    type Remove = fn(&mut Layers);
+    let cases: [(Remove, &str); 6] = [
+        (
+            |layers| {
+                layers.region.rural_units.remove_id("hamlet");
+            },
+            "`cut`: it refers to a rural unit that is not in the place",
+        ),
+        (
+            |layers| {
+                layers.region.gateways.remove_id("landing");
+            },
+            "`village-route`: it refers to a gateway that is not in the place",
+        ),
+        (
+            |layers| {
+                layers.region.route_legs.remove_id("river-leg");
+            },
+            "`village-route`: it refers to a route leg that is not in the place",
+        ),
+        (
+            |layers| {
+                layers.region.channels.remove_id("head");
+            },
+            "`cut`: it refers to a channel that is not in the place",
+        ),
+        (
+            |layers| {
+                layers.physical.water.remove_id("pond");
+            },
+            "`brook`: it refers to a feature of water that is not in the place",
+        ),
+        (
+            |layers| {
+                layers.physical.structures.remove_id("block-g3-1");
+            },
+            "`block-g3-2`: it names a feature of the `structures` layer that is not in the place",
+        ),
+    ];
+    for (remove, expected) in cases {
+        let mut layers = load_all(all_files()).unwrap();
+        remove(&mut layers);
+        let error = save_all(&layers).unwrap_err().to_string();
+        assert_eq!(error, expected);
+        assert!(layers.reorder().is_err(), "{expected}");
+    }
+
+    // Removing the gateway's street node is found in the region, once the physical layers that
+    // refer to it no longer do.
+    let mut layers = load_all(all_files()).unwrap();
+    layers.physical.streets.segments.remove_id("lane");
+    layers.physical.streets.segments.remove_id("canal");
+    layers.physical.cadastre.parcels.remove_id("plot");
+    layers.physical.structures.remove_id("house");
+    layers.physical.streets.nodes.remove_id("a");
+    let error = save_all(&layers).unwrap_err().to_string();
+    assert_eq!(
+        error,
+        "`landing`: it refers to a street node that is not in the place"
+    );
+}
+
+#[test]
+fn saving_the_gazetteer_refuses_a_feature_named_twice() {
+    let mut layers = load_all(all_files()).unwrap();
+    let gazetteer = &mut layers.gazetteer;
+    let lane = gazetteer.handle("lane-name").unwrap();
+    let (frame, row) = gazetteer.get(lane).unwrap();
+    let village = gazetteer.handle("village-name").unwrap();
+    let (village_frame, mut village_row) = gazetteer.get(village).unwrap();
+    village_row.of.push(row.of[0]);
+    gazetteer.set(village, (village_frame, village_row));
+    assert_eq!(
+        save_all(&layers).unwrap_err().to_string(),
+        "`village-name`: the feature `lane` is already named by `lane-name`"
+    );
+    let mut twice = row.clone();
+    twice.of.push(row.of[0]);
+    let mut layers = load_all(all_files()).unwrap();
+    layers.gazetteer.set(lane, (frame, twice));
+    assert_eq!(
+        save_all(&layers).unwrap_err().to_string(),
+        "`lane-name`: it names the feature `lane` twice"
+    );
+}
+
+#[test]
+fn saving_the_gazetteer_refuses_an_empty_name() {
+    let mut layers = load_all(all_files()).unwrap();
+    let lane = layers.gazetteer.handle("lane-name").unwrap();
+    let (frame, mut row) = layers.gazetteer.get(lane).unwrap();
+    row.name.clear();
+    layers.gazetteer.set(lane, (frame, row));
+    assert_eq!(
+        save_all(&layers).unwrap_err().to_string(),
+        "`lane-name`: its name is empty"
+    );
+}
+
+#[test]
+fn saving_the_gazetteer_refuses_an_entry_that_names_no_feature() {
+    let mut layers = load_all(all_files()).unwrap();
+    let lane = layers.gazetteer.handle("lane-name").unwrap();
+    let (frame, mut row) = layers.gazetteer.get(lane).unwrap();
+    row.of.clear();
+    layers.gazetteer.set(lane, (frame, row));
+    assert_eq!(
+        save_all(&layers).unwrap_err().to_string(),
+        "`lane-name`: it names no feature"
+    );
+}
+
+#[test]
+fn reordering_rewrites_every_reference_of_the_upper_layers() {
+    let mut layers = load_all(all_files()).unwrap();
+    // Free and refill slots in the tables the upper layers refer to, so that rows move.
+    let nodes = &mut layers.physical.streets.nodes;
+    let a = nodes.get(nodes.handle("a").unwrap()).unwrap();
+    nodes.remove_id("a");
+    let a = nodes.insert(Id::new("a").unwrap(), a).unwrap();
+    let segments = &mut layers.physical.streets.segments;
+    let lane = segments.handle("lane").unwrap();
+    let (frame, mut row) = segments.get(lane).unwrap();
+    row.from = a;
+    segments.set(lane, (frame, row));
+    let canal = segments.handle("canal").unwrap();
+    let (frame, mut row) = segments.get(canal).unwrap();
+    row.to = a;
+    segments.set(canal, (frame, row));
+    let gateways = &mut layers.region.gateways;
+    let landing = gateways.handle("landing").unwrap();
+    let (frame, _) = gateways.get(landing).unwrap();
+    gateways.set(landing, (frame, a));
+
+    let units = &mut layers.region.rural_units;
+    let hamlet = units.get(units.handle("hamlet").unwrap()).unwrap();
+    units.remove_id("hamlet");
+    let hamlet = units.insert(Id::new("hamlet").unwrap(), hamlet).unwrap();
+    let channels = &mut layers.region.channels;
+    let cut = channels.handle("cut").unwrap();
+    let (frame, mut row) = channels.get(cut).unwrap();
+    row.waters[1] = hamlet;
+    channels.set(cut, (frame, row));
+
+    let legs = &mut layers.region.route_legs;
+    let track = legs.get(legs.handle("track").unwrap()).unwrap();
+    legs.remove_id("track");
+    let track = legs.insert(Id::new("track").unwrap(), track).unwrap();
+    let routes = &mut layers.region.routes;
+    let route = routes.handle("village-route").unwrap();
+    let (frame, mut row) = routes.get(route).unwrap();
+    row.legs[0] = track;
+    routes.set(route, (frame, row));
+
+    layers.gazetteer.remove_id("lane-name");
+
+    layers.reorder().unwrap();
+    let mut expected = all_files();
+    expected.insert(
+        "authored/names.jsonl".to_owned(),
+        files(&UPPER)["authored/names.jsonl"]
+            .split(|&b| b == b'\n')
+            .nth(1)
+            .map(|line| [line, b"\n"].concat())
+            .unwrap(),
+    );
+    assert_same_files(&save_all(&layers).unwrap(), &expected);
+    // Every row is in identifier order, in slots from 0.
+    let track = layers.region.route_legs.handle("track").unwrap();
+    assert_eq!(track.slot(), 1);
+    let route = layers.region.routes.handle("village-route").unwrap();
+    let (_, route) = layers.region.routes.get(route).unwrap();
+    assert_eq!(route.legs[0], track);
 }
