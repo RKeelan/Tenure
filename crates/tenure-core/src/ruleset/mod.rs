@@ -14,8 +14,8 @@
 //! - [`goods`] holds the section of goods (M9 to M12): goods and flow goods, needs and
 //!   restrictions.
 //! - [`production`] holds the section of production (M13): recipes and cuts.
-//! - [`society`] holds the section of society (M25 and M27): statuses, classes and dwelling
-//!   shares.
+//! - [`society`] holds the section of society (M25 to M27): statuses, bonds, classes and
+//!   dwelling shares.
 //! - [`mechanisms`] holds the sections of the mechanisms, one file each, and the frame for the
 //!   instances a ruleset declares.
 //!

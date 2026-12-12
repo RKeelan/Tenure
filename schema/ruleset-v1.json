@@ -82,6 +82,35 @@
         }
       ]
     },
+    "AgeBounds": {
+      "additionalProperties": false,
+      "description": "Bounds on a person's age in years: at least one, and when both are given, the lower below the upper.",
+      "properties": {
+        "at_least": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The least age that meets the bounds."
+        },
+        "below": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The age that meets the bounds is below this."
+        }
+      },
+      "type": "object"
+    },
     "Amount": {
       "additionalProperties": false,
       "description": "An amount of a good.",
@@ -174,6 +203,35 @@
           "type": "object"
         }
       ]
+    },
+    "Apart": {
+      "additionalProperties": false,
+      "description": "What a person under a bond who heads a household apart gives the master: at least one.",
+      "properties": {
+        "labour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The labour obligation (M33) by which it owes the master days."
+        },
+        "takings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of the takings of the household's work, in thousandths, from 1 to 1000."
+        }
+      },
+      "type": "object"
     },
     "Area": {
       "description": "Where a stoppage binds.",
@@ -446,6 +504,92 @@
           "type": "object"
         }
       ]
+    },
+    "Bond": {
+      "additionalProperties": false,
+      "description": "A kind of bond, by which a master (a household, an actor or an institutional household) holds a person's labour. Each bond of the kind is a row of run state joining a person and a master.",
+      "properties": {
+        "apart": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Apart"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether the person may head a household that lives apart from the master's, and what it gives the master. Absent, the person lives in the master's household."
+        },
+        "entry": {
+          "description": "The ways a person enters the bond, at least one, each kind given once.",
+          "items": {
+            "$ref": "#/$defs/Entry"
+          },
+          "type": "array"
+        },
+        "fund": {
+          "description": "Whether the master may grant the person a fund of money to manage; false if absent.",
+          "type": "boolean"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The bond's identifier."
+        },
+        "joint": {
+          "description": "Whether a group of households stands for the bond jointly, keeping a person under it in the master's service and replacing one who dies or is redeemed, a duty that passes to their descendants; false if absent, when the person alone stands for it.",
+          "type": "boolean"
+        },
+        "outside_sale": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OutsideSale"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether, and where, the outside world buys persons under the bond. Absent, it does not."
+        },
+        "powers": {
+          "description": "What the master may do with the person, each given once. Absent, the master may do none of them.",
+          "items": {
+            "$ref": "#/$defs/Power"
+          },
+          "type": "array"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Price"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The price at which a person under the bond is sold, valued or redeemed. Given if the bond is entered by purchase or sale, the master may sell or pledge the person, the outside world buys, or the price is repaid at the end of the term and the bond is entered other than for a debt."
+        },
+        "status": {
+          "$ref": "#/$defs/Id",
+          "description": "The status that a person under the bond holds in its dimension, which is bondable."
+        },
+        "term": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Term"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How long the bond lasts. Absent, it has no term."
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "entry"
+      ],
+      "type": "object"
     },
     "Calendar": {
       "additionalProperties": false,
@@ -775,6 +919,36 @@
       ],
       "type": "object"
     },
+    "Component": {
+      "additionalProperties": false,
+      "description": "A part of an obligation: a share of its amount, in a denomination of its own.",
+      "properties": {
+        "denomination": {
+          "$ref": "#/$defs/Denomination",
+          "description": "What the part is stated in."
+        },
+        "rate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Conversion2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the share of the amount is converted into the part's denomination. A part in another denomination than the obligation's has it, unless the two are money and the money good, which convert at par; no other part has it."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the amount, in thousandths, from 1 to 1000."
+        }
+      },
+      "required": [
+        "share",
+        "denomination"
+      ],
+      "type": "object"
+    },
     "Conversion": {
       "additionalProperties": false,
       "description": "A conversion of land from one kind to another, as reclamation, enclosure or planting does.",
@@ -874,6 +1048,68 @@
         "to"
       ],
       "type": "object"
+    },
+    "Conversion2": {
+      "description": "How an amount in one denomination is converted into another. A table or market conversion values each side in money: money at its amount, the money good at par (M5), and a good or a reckoning unit at the rate. A day rate converts days of labour directly.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The rates of a rate table (M8), which has an entry for each good and reckoning unit on either side.",
+          "properties": {
+            "kind": {
+              "const": "table",
+              "type": "string"
+            },
+            "table": {
+              "$ref": "#/$defs/Id",
+              "description": "The rate table."
+            }
+          },
+          "required": [
+            "kind",
+            "table"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each side at its market price, with the amount paid multiplied by a factor. Neither side is a reckoning unit.",
+          "properties": {
+            "factor": {
+              "$ref": "#/$defs/Count",
+              "description": "The factor in thousandths, from 1 to 1,000,000."
+            },
+            "kind": {
+              "const": "market",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "factor"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "What a day of labour comes to: from days of labour into money or a good only.",
+          "properties": {
+            "kind": {
+              "const": "day-rate",
+              "type": "string"
+            },
+            "per_day": {
+              "$ref": "#/$defs/Count",
+              "description": "The amount a day comes to, at least 1: base units of money, thousandths of the good's SI unit, or items."
+            }
+          },
+          "required": [
+            "kind",
+            "per_day"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Count": {
       "anyOf": [
@@ -1593,6 +1829,170 @@
         }
       ]
     },
+    "Delivery": {
+      "additionalProperties": false,
+      "description": "Where goods owed are delivered, and who carries them.",
+      "properties": {
+        "carriage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Party"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who bears the carriage; the payer if absent."
+        },
+        "distance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The distance in metres beyond which the payer's duty to carry ends, at least 1. Only a delivery the payer carries to a place other than its own has it; absent, the duty has no limit."
+        },
+        "place": {
+          "$ref": "#/$defs/DeliveryPlace",
+          "description": "The place of delivery."
+        }
+      },
+      "required": [
+        "place"
+      ],
+      "type": "object"
+    },
+    "DeliveryPlace": {
+      "description": "The place where goods owed are delivered.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The payee's store.",
+          "properties": {
+            "kind": {
+              "const": "payee",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The payer's store, or the field for a crop, where the payee takes them.",
+          "properties": {
+            "kind": {
+              "const": "payer",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The payee's nearest store of a kind (M20), such as a depot.",
+          "properties": {
+            "kind": {
+              "const": "store",
+              "type": "string"
+            },
+            "store_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of store."
+            }
+          },
+          "required": [
+            "kind",
+            "store_kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Denomination": {
+      "description": "What an obligation, or a part of one, is stated in.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The money of account, in base units.",
+          "properties": {
+            "kind": {
+              "const": "money",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A good (M9) that is not a flow good, in thousandths of its SI unit or in items.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id",
+              "description": "The good."
+            },
+            "kind": {
+              "const": "good",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "good"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A reckoning unit of the rate tables (M8), in thousandths of the unit.",
+          "properties": {
+            "kind": {
+              "const": "reckoning-unit",
+              "type": "string"
+            },
+            "unit": {
+              "$ref": "#/$defs/Id",
+              "description": "The reckoning unit."
+            }
+          },
+          "required": [
+            "kind",
+            "unit"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Days of labour of a labour group (M32), in thousandths of a day.",
+          "properties": {
+            "group": {
+              "$ref": "#/$defs/Id",
+              "description": "The labour group."
+            },
+            "kind": {
+              "const": "labour",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "group"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Dependant": {
       "additionalProperties": false,
       "description": "A kind of dependant a class's households keep, by a term of hire or a bond.",
@@ -1775,6 +2175,29 @@
       ],
       "type": "object"
     },
+    "Due2": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DateExpr"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "on-presentation",
+                "never"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "When a row falls due: a date expression, `{\"kind\": \"on-presentation\"}` for a claim payable when it is presented, or `{\"kind\": \"never\"}`."
+    },
     "Dwelling": {
       "additionalProperties": false,
       "description": "A dwelling a class seeks.",
@@ -1807,6 +2230,140 @@
         "id"
       ],
       "type": "object"
+    },
+    "Entry": {
+      "description": "A way a person enters a bond.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Purchase from the outside world (M23), up to a yearly number the scenario gives.",
+          "properties": {
+            "gateways": {
+              "description": "The gateways at which persons are bought, each given once. Absent, any gateway.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "purchase",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Birth to a mother under the bond, whose master the child serves.",
+          "properties": {
+            "kind": {
+              "const": "birth",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Sale by a household of a member or of its head, as a step of its recourse (M50). The price goes to the household.",
+          "properties": {
+            "kind": {
+              "const": "sale",
+              "type": "string"
+            },
+            "who": {
+              "description": "The members a household may sell, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Member2"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "who"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The pledge of a member of a debtor's household, or of the debtor, as the security of a loan (M49), serving the creditor in place of interest.",
+          "properties": {
+            "kind": {
+              "const": "pledge",
+              "type": "string"
+            },
+            "who": {
+              "description": "The members a debtor may pledge, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Member2"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "who"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Default on a loan (M49), on which the creditor takes a member of the debtor's household, or the debtor, into service.",
+          "properties": {
+            "kind": {
+              "const": "default",
+              "type": "string"
+            },
+            "who": {
+              "description": "The members a creditor may take, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Member2"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "who"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A sentence.",
+          "properties": {
+            "kind": {
+              "const": "sentence",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Captives delivered to an actor by a campaign (M59).",
+          "properties": {
+            "kind": {
+              "const": "captives",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "ExtraDays": {
       "additionalProperties": false,
@@ -2815,6 +3372,36 @@
       ],
       "type": "object"
     },
+    "LargeInteger": {
+      "anyOf": [
+        {
+          "maximum": 9223372036854775807,
+          "minimum": -9223372036854775808,
+          "type": "integer"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "note": {
+              "$ref": "#/$defs/Text"
+            },
+            "source": {
+              "$ref": "#/$defs/Text"
+            },
+            "value": {
+              "maximum": 9223372036854775807,
+              "minimum": -9223372036854775808,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "A whole number, which may be negative, in 64 bits. It is the integer, or an object with the integer as `value` and an optional `note` and `source` that reports can cite."
+    },
     "LeapRule": {
       "additionalProperties": false,
       "description": "The leap rule of a declared or world year: the days added to or taken from one month in the years each rule picks. A year's change is the sum over the rules that pick it.",
@@ -3076,6 +3663,31 @@
       ],
       "type": "object"
     },
+    "Medium": {
+      "additionalProperties": false,
+      "description": "A medium of settlement: a denomination a part may be settled in, at a rate.",
+      "properties": {
+        "denomination": {
+          "$ref": "#/$defs/Denomination",
+          "description": "What is paid: money or a good."
+        },
+        "rate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Conversion2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How a part is converted into it. A medium has it unless every part in another denomination converts into it at par, as money and the money good do."
+        }
+      },
+      "required": [
+        "denomination"
+      ],
+      "type": "object"
+    },
     "Member": {
       "additionalProperties": false,
       "description": "A good that fills a need.",
@@ -3101,6 +3713,26 @@
         "quantity"
       ],
       "type": "object"
+    },
+    "Member2": {
+      "description": "A member of a household who may be sold, pledged or taken into a bond.",
+      "oneOf": [
+        {
+          "const": "head",
+          "description": "The head of the household.",
+          "type": "string"
+        },
+        {
+          "const": "spouse",
+          "description": "The head's spouse.",
+          "type": "string"
+        },
+        {
+          "const": "child",
+          "description": "A child of the head.",
+          "type": "string"
+        }
+      ]
     },
     "Mint": {
       "additionalProperties": false,
@@ -3367,6 +3999,79 @@
       ],
       "type": "object"
     },
+    "ObligationTerms": {
+      "additionalProperties": false,
+      "description": "The terms on which an obligation is denominated and settled.",
+      "properties": {
+        "components": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_Array_of_Component"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The parts the amount is divided into when a row is created, with their shares. Absent, the whole is one part in the denomination."
+        },
+        "delivery": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_Delivery"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where goods are delivered and who carries them. Only terms under which goods can be owed or paid have it; absent, the payer carries them to the payee."
+        },
+        "denomination": {
+          "$ref": "#/$defs/Denomination",
+          "description": "What the amount is stated in."
+        },
+        "due": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Due2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When a row falls due. Absent, it falls due on the day it is created."
+        },
+        "redeemed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Redemption"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a claim on an actor that is payable on presentation, the fund (M37) at which it is presented. Only a transferable obligation due on presentation has it."
+        },
+        "settlement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_Settlement"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What else each part may be settled in, and who chooses. Absent, a part is settled only in its own denomination."
+        },
+        "transferable": {
+          "description": "Whether the creditor's side can be transferred, so that the row is a claim that may be sold; false if absent.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "denomination"
+      ],
+      "type": "object"
+    },
     "Obligations": {
       "additionalProperties": false,
       "description": "The ruleset's parameters of obligations themselves, as distinct from the terms each kind of obligation has.",
@@ -3507,6 +4212,49 @@
       ],
       "type": "object"
     },
+    "OutsideSale": {
+      "additionalProperties": false,
+      "description": "The sale of persons under a bond to the outside world (M23), which pays the price under its terms at a gateway, where the person leaves the map.",
+      "properties": {
+        "gateways": {
+          "description": "The gateways at which the outside world buys, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "returns": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of those sold out who are redeemed by kin or return, in thousandths, at most 1000; 0 if absent."
+        }
+      },
+      "required": [
+        "gateways"
+      ],
+      "type": "object"
+    },
+    "Party": {
+      "description": "A party to an obligation.",
+      "oneOf": [
+        {
+          "const": "payer",
+          "description": "The debtor.",
+          "type": "string"
+        },
+        {
+          "const": "payee",
+          "description": "The creditor.",
+          "type": "string"
+        }
+      ]
+    },
     "Payee": {
       "additionalProperties": false,
       "description": "The fund that receives a fee.",
@@ -3645,6 +4393,31 @@
         }
       ]
     },
+    "Power": {
+      "description": "What a master may do with a person under a bond.",
+      "oneOf": [
+        {
+          "const": "sell",
+          "description": "Sell the person to another master.",
+          "type": "string"
+        },
+        {
+          "const": "bequeath",
+          "description": "Leave the person by will. A bond the master may not bequeath does not pass with the master's estate.",
+          "type": "string"
+        },
+        {
+          "const": "pledge",
+          "description": "Pledge the person as security for a loan (M49).",
+          "type": "string"
+        },
+        {
+          "const": "hire-out",
+          "description": "Hire the person out, taking the wage (M31).",
+          "type": "string"
+        }
+      ]
+    },
     "Preference": {
       "additionalProperties": false,
       "description": "The order in which households of some classes prefer the members of a need.",
@@ -3667,6 +4440,75 @@
       "required": [
         "classes",
         "order"
+      ],
+      "type": "object"
+    },
+    "Price": {
+      "additionalProperties": false,
+      "description": "The price of a person under a bond, as sums by sex, age and occupation.",
+      "properties": {
+        "sums": {
+          "description": "The sums, tried in order: a person's price is the first whose conditions the person meets. The last has no condition.",
+          "items": {
+            "$ref": "#/$defs/PriceSum"
+          },
+          "type": "array"
+        },
+        "terms": {
+          "$ref": "#/$defs/ObligationTerms",
+          "description": "The terms on which the price is stated and paid (M7). Its denomination is not days of labour."
+        }
+      },
+      "required": [
+        "terms",
+        "sums"
+      ],
+      "type": "object"
+    },
+    "PriceSum": {
+      "additionalProperties": false,
+      "description": "A sum of a bond's price, for the persons who meet its conditions.",
+      "properties": {
+        "age": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgeBounds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Bounds on the person's age in years. Absent, any age."
+        },
+        "amount": {
+          "$ref": "#/$defs/LargeInteger",
+          "description": "The sum in the unit of the terms' denomination, at least 1: base units of money, thousandths of a good's SI unit, items of a counted good, or thousandths of a reckoning unit."
+        },
+        "occupation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The person's occupation (M30), for a skill the price reflects. Absent, any."
+        },
+        "sex": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sex"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The person's sex. Absent, either."
+        }
+      },
+      "required": [
+        "amount"
       ],
       "type": "object"
     },
@@ -4065,6 +4907,20 @@
       ],
       "type": "object"
     },
+    "Redemption": {
+      "additionalProperties": false,
+      "description": "Where a claim on an actor is payable on presentation. It is payable in its denomination.",
+      "properties": {
+        "fund": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of fund (M37) of the issuer that redeems it, as far as the fund holds the money or the good."
+        }
+      },
+      "required": [
+        "fund"
+      ],
+      "type": "object"
+    },
     "Region": {
       "additionalProperties": false,
       "description": "A weather region: an area whose harvests vary together.",
@@ -4102,6 +4958,21 @@
         "correlation"
       ],
       "type": "object"
+    },
+    "Repayment": {
+      "description": "What is repaid to end a bond.",
+      "oneOf": [
+        {
+          "const": "price",
+          "description": "The price at which the person entered, or the debt for which the person was pledged or taken.",
+          "type": "string"
+        },
+        {
+          "const": "price-and-keep",
+          "description": "That, and the cost of the person's keep since.",
+          "type": "string"
+        }
+      ]
     },
     "Response": {
       "additionalProperties": false,
@@ -4390,6 +5261,28 @@
         }
       ]
     },
+    "Settlement": {
+      "additionalProperties": false,
+      "description": "What an obligation's parts may be settled in, besides their own denominations.",
+      "properties": {
+        "chosen_by": {
+          "$ref": "#/$defs/Party",
+          "description": "Whose preference the order of the media is."
+        },
+        "media": {
+          "description": "The media of settlement in the chooser's order of preference, at least one.",
+          "items": {
+            "$ref": "#/$defs/Medium"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "media",
+        "chosen_by"
+      ],
+      "type": "object"
+    },
     "Sex": {
       "description": "A sex.",
       "oneOf": [
@@ -4407,8 +5300,15 @@
     },
     "SocietySection": {
       "additionalProperties": false,
-      "description": "The section's dimensions of status and statuses (M25), classes (M27), and the shares of a structure that a dwelling may be.",
+      "description": "The section's dimensions of status and statuses (M25), bonds (M26), classes (M27), and the shares of a structure that a dwelling may be.",
       "properties": {
+        "bonds": {
+          "description": "The bonds (M26), each attached to a bondable status.",
+          "items": {
+            "$ref": "#/$defs/Bond"
+          },
+          "type": "array"
+        },
         "classes": {
           "description": "The classes (M27), in order of precedence, highest first.",
           "items": {
@@ -4506,7 +5406,7 @@
           "description": "The kind of actor (M35) of the body through which its levies and orders pass."
         },
         "bondable": {
-          "description": "Whether its holder may be held under a bond (M26); false if absent.",
+          "description": "Whether its holder may be held under a bond (M26), which a status is if and only if a bond is attached to it; false if absent.",
           "type": "boolean"
         },
         "dimension": {
@@ -4780,6 +5680,49 @@
       ],
       "type": "object"
     },
+    "Switched_Array_of_Component": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/Component"
+          },
+          "type": "array"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "items": {
+                "$ref": "#/$defs/Component"
+              },
+              "type": "array"
+            },
+            "switch": {
+              "$ref": "#/$defs/Id"
+            },
+            "values": {
+              "additionalProperties": {
+                "items": {
+                  "$ref": "#/$defs/Component"
+                },
+                "type": "array"
+              },
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "switch",
+            "values"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
+    },
     "Switched_Array_of_FeeRow": {
       "anyOf": [
         {
@@ -4943,6 +5886,40 @@
       ],
       "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
     },
+    "Switched_Delivery": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Delivery"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "$ref": "#/$defs/Delivery"
+            },
+            "switch": {
+              "$ref": "#/$defs/Id"
+            },
+            "values": {
+              "additionalProperties": {
+                "$ref": "#/$defs/Delivery"
+              },
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "switch",
+            "values"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
+    },
     "Switched_Money": {
       "anyOf": [
         {
@@ -5028,6 +6005,40 @@
             "values": {
               "additionalProperties": {
                 "$ref": "#/$defs/Rate"
+              },
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "switch",
+            "values"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
+    },
+    "Switched_Settlement": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Settlement"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "$ref": "#/$defs/Settlement"
+            },
+            "switch": {
+              "$ref": "#/$defs/Id"
+            },
+            "values": {
+              "additionalProperties": {
+                "$ref": "#/$defs/Settlement"
               },
               "minProperties": 1,
               "propertyNames": {
@@ -5194,6 +6205,35 @@
       "required": [
         "tenure"
       ],
+      "type": "object"
+    },
+    "Term": {
+      "additionalProperties": false,
+      "description": "How long a bond lasts: at least one of a number of years and repayment, and with both, it ends at whichever comes first.",
+      "properties": {
+        "repaid": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Repayment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the person or kin repay to end it."
+        },
+        "years": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The years it lasts from entry, at least 1."
+        }
+      },
       "type": "object"
     },
     "Text": {
@@ -6019,7 +7059,7 @@
     },
     "society.json": {
       "$ref": "#/$defs/SocietySection",
-      "description": "Society: statuses, classes and dwelling shares."
+      "description": "Society: statuses, bonds, classes and dwelling shares."
     },
     "time.json": {
       "$ref": "#/$defs/Time",

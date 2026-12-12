@@ -1313,10 +1313,11 @@ Every switched value and condition is checked as [above](#values-that-depend-on-
 
 - `dimensions`: the dimensions of status, at most six ([M25](mechanisms.md#m25-status)).
 - `statuses`: the statuses ([M25](mechanisms.md#m25-status)), each within a dimension.
+- `bonds`: optional. The bonds ([M26](mechanisms.md#m26-bond)), each attached to a status.
 - `classes`: the classes ([M27](mechanisms.md#m27-class)), in order of precedence, highest first.
 - `dwelling_shares`: optional. The shares of a structure that a dwelling may be, from the largest down.
 
-Loading checks the section after the section of production, statuses first, then dimensions, whose birth rules and defaults name statuses, then classes. Nothing in it depends on a switch. The code is in `crates/tenure-core/src/ruleset/society.rs`.
+Loading checks the section after the section of production, statuses first, then dimensions, whose birth rules and defaults name statuses, then bonds, which name statuses, then classes, whose dependants name bonds. Nothing in it depends on a switch but the [obligation terms](#obligation-terms) of a bond's price. The code is in `crates/tenure-core/src/ruleset/society.rs`, and that of bonds in `crates/tenure-core/src/ruleset/society/bond.rs`.
 
 ```json
 {
@@ -1327,9 +1328,19 @@ Loading checks the section after the section of production, statuses first, then
   "statuses": [
     { "id": "free", "dimension": "freedom" },
     { "id": "serf", "dimension": "freedom", "may_leave": false, "keys": [{ "id": "chevage" }] },
+    { "id": "slave", "dimension": "freedom", "bondable": true, "own_wages": false, "may_leave": false, "passes_to_children": false },
     { "id": "commoner", "dimension": "estate", "keys": [{ "id": "taille" }] },
     { "id": "noble", "dimension": "estate" },
     { "id": "cleric", "dimension": "estate", "passes_to_children": false, "body": "church" }
+  ],
+  "bonds": [
+    {
+      "id": "slavery",
+      "status": "slave",
+      "entry": [{ "kind": "purchase", "gateways": ["river-port"] }],
+      "price": { "terms": { "denomination": { "kind": "money" } }, "sums": [{ "sex": "female", "amount": 288000 }, { "amount": 240000 }] },
+      "powers": ["sell", "bequeath", "hire-out"]
+    }
   ],
   "dwelling_shares": [{ "id": "house" }, { "id": "floor" }, { "id": "room" }, { "id": "bed" }],
   "classes": [
@@ -1337,7 +1348,7 @@ Loading checks the section after the section of production, statuses first, then
       "id": "great",
       "grades": [{ "id": "noble", "by": { "kind": "status", "status": "noble" } }, { "id": "patrician" }],
       "tests": [{ "statuses": ["noble"] }, { "occupations": ["draper"], "wealth": { "at_least": 240000 } }],
-      "dependants": [{ "hire": "servant-by-year", "number": 12 }],
+      "dependants": [{ "hire": "servant-by-year", "number": 12 }, { "bond": "slavery", "number": 1, "cap": 4 }],
       "dwellings": [{ "building_type": "hotel", "share": "house" }]
     },
     {
@@ -1350,7 +1361,7 @@ Loading checks the section after the section of production, statuses first, then
 }
 ```
 
-The shares of statuses and classes in the population, the size of households and where a class tends to live are priors ([M63](mechanisms.md#m63-prior)), keyed by kind of settlement and by location, and belong to the section of generation and findings. Transitions between statuses ([M25](mechanisms.md#m25-status)), bonds ([M26](mechanisms.md#m26-bond)), ladders of wants ([M28](mechanisms.md#m28-ladder-of-wants)) and household consumption ([M29](mechanisms.md#m29-household-consumption)) are not yet part of the format.
+The shares of statuses and classes in the population, the size of households and where a class tends to live are priors ([M63](mechanisms.md#m63-prior)), keyed by kind of settlement and by location, and belong to the section of generation and findings. Transitions between statuses ([M25](mechanisms.md#m25-status)), ladders of wants ([M28](mechanisms.md#m28-ladder-of-wants)) and household consumption ([M29](mechanisms.md#m29-household-consumption)) are not yet part of the format.
 
 ### Dimensions
 
@@ -1370,7 +1381,7 @@ A status is a person's legal standing in one dimension. It carries flags and key
 - `dimension`: the dimension it is a status of.
 - The flags, each optional:
     - `holds_property`: true if absent. Whether its holder may hold property.
-    - `bondable`: false if absent. Whether its holder may be held under a bond ([M26](mechanisms.md#m26-bond)).
+    - `bondable`: false if absent. Whether its holder may be held under a bond ([M26](mechanisms.md#m26-bond)). A status is bondable if and only if a [bond](#bonds) is attached to it.
     - `own_wages`: true if absent. Whether its holder receives their own wages.
     - `may_leave`: true if absent. Whether its holder may leave their rural unit, lord or master.
     - `passes_to_children`: true if absent. Whether it passes to children, or ends with its holder, so that a child takes the dimension's default.
@@ -1379,6 +1390,36 @@ A status is a person's legal standing in one dimension. It carries flags and key
 - `offices`: optional. The offices ([M36](mechanisms.md#m36-office)) open or closed to it, written as its occupations are.
 - `keys`: optional. The keys it gives, which levies, labour obligations, restrictions, distributions and exemptions read to find whom they apply to. Each has an `id` and a `rate`, optional, the rate at which the status bears the key, in thousandths, from 1 to 1000, 1000 if absent. A status that is exempt from something gives no key for it. A key is declared by the statuses that give it; a section that reads a key names one that a status gives.
 - `body`: optional. The kind of actor ([M35](mechanisms.md#m35-corporate-actor)) of the body through which its levies and orders pass.
+
+### Bonds
+
+A bond is a relation in which a master, which is a household, an actor or an institutional household ([M34](mechanisms.md#m34-institutional-household)), holds a person's labour: slavery, service for a debt, a pledged member of a debtor's family, redeemable bondage. The ruleset declares kinds of bond, and each bond of a kind is a row of run state joining a person and a master. The person is a member of the master's household, or heads a household that lives apart. A person is never a good and has no stock or market price: a sale is an event at the price the bond gives.
+
+Each bond is attached to a status, which a person under the bond holds in that status's dimension. A person who enters a bond takes its status, in place of the one they held in the dimension. How a person leaves a bond, whether by redemption, at the end of its term, by the master's will, at the master's death where the bond does not pass, or by a general act, is a status transition ([M25](mechanisms.md#m25-status)), as is the status the person leaves it for. Status transitions are not yet part of the format. A bond has:
+
+- `id`;
+- `status`: the status its persons hold, which is bondable. It is not its dimension's default, nor drawn at birth in its dimension, either of which a person would hold with no master.
+- `entry`: the ways a person enters the bond, at least one, each kind given once, each an object whose `kind` is one of:
+    - `purchase`: purchase from the outside world ([M23](mechanisms.md#m23-gateway-and-outside-market)), up to a yearly number that the scenario gives, with `gateways`, optional, the gateways at which persons are bought, each given once, absent for any;
+    - `birth`: birth to a mother under the bond, whose master the child then serves. A bond is entered by birth if and only if its status passes to children, and then its dimension takes a child's status from the mother, so that a child who takes the status at birth always has a master.
+    - `sale`: sale by a household of a member, or of its head, as a step of its recourse ([M50](mechanisms.md#m50-recourse)), the price going to the household;
+    - `pledge`: the pledge of a member of a debtor's household, or of the debtor, as the security of a loan ([M49](mechanisms.md#m49-security-and-default)), to serve the creditor in place of interest;
+    - `default`: default on a loan ([M49](mechanisms.md#m49-security-and-default)), on which the creditor takes a member of the debtor's household, or the debtor, into service;
+    - `sentence`: a sentence;
+    - `captives`: captives delivered to an actor by a campaign ([M59](mechanisms.md#m59-campaign)).
+
+  A `sale`, `pledge` or `default` has `who`, the members who may be sold, pledged or taken, at least one, each given once, each `head`, `spouse` or `child`. How often a household sells or pledges, a creditor takes, a court sentences or a campaign brings captives is the business of those mechanisms.
+- `price`: optional. The price at which a person under the bond is sold, valued as a pledge, or redeemed:
+    - `terms`: the [obligation terms](#obligation-terms) on which it is stated and paid, which are not in days of labour. The price is due on the day of the sale unless the terms say otherwise.
+    - `sums`: at least one, tried in order, a person's price being the first whose conditions the person meets. Each has `sex`, optional, `female` or `male`; `age`, optional, bounds on the person's age in years, written as a class's [bounds](#classes) are; `occupation`, optional, the person's occupation ([M30](mechanisms.md#m30-occupation-and-posts)), for a skill the price reflects; and `amount`, at least 1, in the unit of the terms' denomination. Only the last sum has no condition, so that every person has a price, and no sum has the same conditions as an earlier one, which would leave it unreachable.
+
+  A bond has a price if a person enters it by purchase or sale, the master may sell or pledge the person, the outside world buys, or the price is repaid to end it and a person enters it other than for a debt. A price as a multiple of the day wage of the person's occupation waits for the section of work ([M30](mechanisms.md#m30-occupation-and-posts) to [M34](mechanisms.md#m34-institutional-household)).
+- `powers`: optional. What the master may do with the person, each given once: `sell` to another master; `bequeath`, so that the bond passes with the master's estate ([M41](mechanisms.md#m41-succession)); `pledge` as the security of a loan ([M49](mechanisms.md#m49-security-and-default)); and `hire-out`, the master taking the wage ([M31](mechanisms.md#m31-term-of-hire)), for a status that does not receive its own wages. Absent, the master may do none of these.
+- `outside_sale`: optional. The sale of persons under the bond to the outside world, which pays the price under its terms at a gateway, where the person leaves the map. It has `gateways`, at least one, each given once, and `returns`, optional, 0 if absent, the share in thousandths, at most 1000, of those sold out who are later redeemed by kin or return. Absent, the outside world does not buy.
+- `term`: optional. How long the bond lasts, with at least one of `years`, at least 1, from the day the person enters it, and `repaid`, what the person or kin repay to end it: `price`, the price at which the person entered, or the debt for which they were pledged or taken, and `price-and-keep`, that and the cost of the person's keep since. With both, the bond ends at whichever comes first. Absent, the bond has no term.
+- `joint`: optional, false if absent. Whether a group of households stands for the bond jointly, keeping a person under it in the master's service and replacing one who dies or is redeemed, a duty that passes to their descendants. Otherwise the person alone stands for it. Households stand jointly for a member they sold, so a joint bond is entered by sale.
+- `fund`: optional, false if absent. Whether the master may grant the person a fund of money to manage, as a slave's peculium. Whether the person holds property is the status's flag.
+- `apart`: optional. Whether the person may head a household that lives apart from the master's, and what that household gives the master: at least one of `takings`, a share of the takings of its work in thousandths, from 1 to 1000, and `labour`, a labour obligation ([M33](mechanisms.md#m33-labour-obligation)) by which it owes the master days. Absent, the person lives in the master's household and eats as a member of it ([M29](mechanisms.md#m29-household-consumption)).
 
 ### Classes
 
@@ -1396,7 +1437,7 @@ A class is a household's social standing, which governs its dwelling, consumptio
     - `idle`: optional, false if absent. Whether the head has no occupation and the household holds nothing. A test that is idle gives no occupations or tenure.
 
   Bounds have `at_least`, the least value that meets them, and `below`, a value above every value that meets them. At least one is given, and if both are, the first is below the second. Wealth may be below nothing, since it is reckoned net of debts.
-- `dependants`: optional. The dependants its households keep, each with exactly one of `hire`, a term of hire ([M31](mechanisms.md#m31-term-of-hire)), and `bond`, a kind of bond ([M26](mechanisms.md#m26-bond)), by which they are kept, each given once in the class; `number`, the number a household keeps, at least 1; and `cap`, optional, the most a household may keep, at least the number.
+- `dependants`: optional. The dependants its households keep, each with exactly one of `hire`, a term of hire ([M31](mechanisms.md#m31-term-of-hire)), and `bond`, a declared [bond](#bonds), by which they are kept, each given once in the class; `number`, the number a household keeps, at least 1; and `cap`, optional, the most a household may keep, at least the number.
 - `dwellings`: optional. The dwellings it seeks, in order, each a `building_type` and a `share` of one, a declared dwelling share, each pair given once. Absent, its households seek no dwelling of their own.
 
 An institutional household ([M34](mechanisms.md#m34-institutional-household)) has no class.
@@ -1409,8 +1450,9 @@ A dwelling share is a share of a structure that a dwelling may be: a whole house
 
 Loading checks the section in this order, and reports the first failure, naming the field:
 
-- Each status: its dimension is declared; it gives no kind of quarter twice; its open or closed occupations and offices name at least one, none twice; and the rate of each key is from 1 to 1000.
+- Each status: its dimension is declared; it is bondable only if a bond is attached to it; it gives no kind of quarter twice; its open or closed occupations and offices name at least one, none twice; and the rate of each key is from 1 to 1000.
 - The dimensions: there are at most six. Each dimension's default is a status of the dimension, and a drawn birth names at least one status, each of the dimension, none twice, with a share of at least 1, the shares coming to 1000, and an age of at least 1.
-- Each class: its statuses are declared, none twice; only the last grade lacks a condition, no grade's condition is an earlier grade's, and a grade's status is declared and, where the class names statuses of its dimension, one of them; it has tests if and only if it is not taken by birth; each test gives a condition, its statuses are declared, none twice, and each is among the class's statuses of its dimension where the class names any, its occupations are given once each, an idle test gives no occupations or tenure, and its bounds give a bound and admit a value; each dependant is kept by a term of hire or a bond and not both, given once, with a number of at least 1 and a cap of at least the number; and each dwelling's share is declared and no dwelling is given twice.
+- Each bond: its status is declared and bondable, is not its dimension's default and is not drawn at birth; it is entered by birth if and only if its status passes to children, and then its dimension takes a child's status from the mother; it has a way of entry, no kind given twice, each list of members naming at least one, none twice, and no gateway of a purchase given twice; it has a price where one is needed, whose terms check as [obligation terms](#obligation-terms) do and are not in days of labour, and whose sums are at least one, only the last without a condition, none with an earlier one's conditions, each with age bounds that give a bound and admit a value and an amount of at least 1; it gives no power twice, and hires out only a person whose status does not receive its own wages; a sale to the outside world names at least one gateway, none twice, and returns at most 1000; a term gives years or repayment, and years of at least 1; a joint bond is entered by sale; and a household apart gives takings or labour, and takings from 1 to 1000.
+- Each class: its statuses are declared, none twice; only the last grade lacks a condition, no grade's condition is an earlier grade's, and a grade's status is declared and, where the class names statuses of its dimension, one of them; it has tests if and only if it is not taken by birth; each test gives a condition, its statuses are declared, none twice, and each is among the class's statuses of its dimension where the class names any, its occupations are given once each, an idle test gives no occupations or tenure, and its bounds give a bound and admit a value; each dependant is kept by a term of hire or a bond and not both, given once, with a number of at least 1, a cap of at least the number and a declared bond; and each dwelling's share is declared and no dwelling is given twice.
 
-The occupations, offices, kinds of actor, tenures, terms of hire, kinds of bond, building types and kinds of quarter that the section names are references to sections not yet part of the format.
+The occupations, offices, kinds of actor, tenures, terms of hire, building types, kinds of quarter, gateways and labour obligations that the section names, and the kinds of store and of fund that the terms of a bond's price name, are references to sections not yet part of the format. The goods, rate tables and reckoning units that the terms of a bond's price name are checked against the sections of goods and of money directly, since those are checked before this one.

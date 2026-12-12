@@ -13,6 +13,15 @@
       "keys": [{ "id": "chevage" }, { "id": "mainmorte" }],
       "occupations": { "closed": ["notary"] }
     },
+    {
+      "id": "slave",
+      "dimension": "freedom",
+      "bondable": true,
+      "holds_property": false,
+      "own_wages": false,
+      "may_leave": false,
+      "passes_to_children": false
+    },
     { "id": "commoner", "dimension": "estate", "keys": [{ "id": "taille" }] },
     { "id": "noble", "dimension": "estate", "keys": [{ "id": "host-service" }] },
     {
@@ -27,6 +36,21 @@
       "dimension": "town",
       "keys": [{ "id": "town-taille" }, { "id": "watch" }],
       "offices": { "open": ["echevin", "juror"] }
+    }
+  ],
+  "bonds": [
+    {
+      "id": "slavery",
+      "status": "slave",
+      "entry": [{ "kind": "purchase", "gateways": ["river-port"] }],
+      "price": {
+        "terms": { "denomination": { "kind": "money" } },
+        "sums": [
+          { "sex": "female", "age": { "at_least": 12, "below": 30 }, "amount": { "value": 288000, "note": "illustrative: twelve livres" } },
+          { "amount": { "value": 240000, "note": "illustrative: ten livres" } }
+        ]
+      },
+      "powers": ["sell", "bequeath", "hire-out"]
     }
   ],
   "dwelling_shares": [{ "id": "house" }, { "id": "floor" }, { "id": "room" }, { "id": "bed" }],
@@ -45,7 +69,10 @@
           "occupations": ["draper", "mercer"]
         }
       ],
-      "dependants": [{ "hire": "servant-by-year", "number": 12 }],
+      "dependants": [
+        { "hire": "servant-by-year", "number": 12 },
+        { "bond": "slavery", "number": 1, "cap": 4 }
+      ],
       "dwellings": [{ "building_type": "hotel", "share": "house" }]
     },
     {
