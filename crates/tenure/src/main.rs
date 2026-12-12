@@ -4,7 +4,8 @@
 //! Agents are its main users, so every command prints its result as one line of JSON on standard
 //! output unless `--format text` asks for text. A command that fails prints a structured error on
 //! standard error instead (see [`error::Error`]) and exits with status 1. Errors in the command line
-//! itself are reported by clap, as text, with status 2.
+//! itself are reported by clap, as text, with status 2. `tenure validate` prints its findings as
+//! any command prints its result, and exits with status 3 if any of them is an error.
 
 mod city;
 mod commands;
@@ -44,7 +45,7 @@ enum Command {
     Draw(commands::draw::Args),
     /// Print the JSON Schema of the ruleset format.
     Schema(commands::schema::Args),
-    /// Validate a city against its ruleset and print the findings.
+    /// Validate a city and print the findings.
     Validate(commands::validate::Args),
 }
 

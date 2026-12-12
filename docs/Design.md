@@ -262,7 +262,7 @@ Recorded runs are used for one purpose: confirming that a change meant to alter 
 
 ### Findings and assessment
 
-Static validation and the simulation report in one format: a finding has a severity, a code, the features it concerns, the numbers, and a message written for an agent to act on.
+Static validation and the simulation report in one format: a finding has a severity, a code, the features it concerns, the numbers, and a message written for an agent to act on. The format and static validation are specified in [docs/specs/validation.md](specs/validation.md).
 
 Static findings come from four tiers. The first three are geometry, topology and plausibility against the ruleset's priors. The fourth is balance, computed from the document and the ruleset with no simulation: the food the city needs against what its region can grow and carry in a year, its revenues against the cost of its walls and garrison, its people against its wells. The balance tier answers the first questions about whether a city could work as soon as the city is drawn. Its figures are bounds under stated assumptions, not predictions. A city that fails a balance cannot work. One that passes can still starve in the simulation, through the timing of the harvest, the cost of bread or a bottleneck at a gate. The simulation is checked against the bounds: a run that feeds a city the balance says cannot be fed has a fault in it.
 

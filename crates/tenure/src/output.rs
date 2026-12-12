@@ -16,18 +16,27 @@ pub enum Format {
     Text,
 }
 
-/// What a command produced, in both formats.
+/// What a command produced, in both formats, and the status to exit with.
 pub struct Output {
     pub json: Value,
     pub text: String,
+    pub status: u8,
 }
 
 impl Output {
+    /// Output that exits with status 0.
     pub fn new(json: Value, text: impl Into<String>) -> Self {
         Self {
             json,
             text: text.into(),
+            status: 0,
         }
+    }
+
+    /// The output, exiting with `status` instead, for a command that ran but whose result is a
+    /// failure, as `tenure validate` finding errors in a city is.
+    pub fn with_status(self, status: u8) -> Self {
+        Self { status, ..self }
     }
 }
 
@@ -40,7 +49,7 @@ pub fn finish(format: Format, result: Result<Output, Error>) -> ExitCode {
                 Format::Json => println!("{}", output.json),
                 Format::Text => println!("{}", output.text),
             }
-            ExitCode::SUCCESS
+            ExitCode::from(output.status)
         }
         Err(error) => {
             match format {

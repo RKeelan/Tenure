@@ -80,17 +80,87 @@ fn version_prints_text_when_asked() {
 }
 
 #[test]
-fn unimplemented_commands_print_a_json_error_and_fail() {
-    let output = tenure(&["validate"]);
+fn validate_prints_no_findings_for_a_valid_city() {
+    let output = tenure(&["validate", &city()]);
+    assert_eq!(output.status.code(), Some(0));
     assert_eq!(
-        error_of(&output),
+        json_of(&output),
+        json!({ "errors": 0, "warnings": 0, "findings": [] })
+    );
+    let output = tenure(&["--format", "text", "validate", &city()]);
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(stdout(&output), "0 errors, 0 warnings");
+}
+
+/// A city of one district whose ring runs clockwise and one whose ring crosses itself.
+fn city_with_errors(test: &str) -> PathBuf {
+    let city = scratch(test, "city");
+    std::fs::create_dir_all(city.join("authored")).unwrap();
+    std::fs::write(
+        city.join("authored/districts.jsonl"),
+        "{\"id\":\"bow\",\"status\":\"canon\",\"ring\":[[0,0],[10,10],[10,0],[0,10]]}\n\
+         {\"id\":\"town\",\"status\":\"canon\",\"ring\":[[0,0],[0,10],[10,10]]}\n",
+    )
+    .unwrap();
+    city
+}
+
+#[test]
+fn validate_prints_the_findings_and_exits_with_status_3_for_errors() {
+    let city = city_with_errors("validate-json");
+    let output = tenure(&["validate", &city.display().to_string()]);
+    assert_eq!(output.status.code(), Some(3));
+    assert_eq!(stderr(&output), "");
+    let value: Value = serde_json::from_str(&stdout(&output)).expect("stdout is JSON");
+    assert_eq!(
+        value,
         json!({
-            "error": {
-                "kind": "not-implemented",
-                "message": "tenure validate is not implemented yet",
-            }
+            "errors": 2,
+            "warnings": 0,
+            "findings": [
+                {
+                    "severity": "error",
+                    "code": "ring-self-intersection",
+                    "features": ["bow"],
+                    "numbers": {"first": 0, "second": 2},
+                    "message": "The ring of district `bow` crosses itself: edges 0 and 2 meet, \
+                                where only consecutive edges may meet, at the vertex they share. \
+                                Edge i runs from vertex i to the next. Move the vertices so that \
+                                the edges do not meet.",
+                },
+                {
+                    "severity": "error",
+                    "code": "ring-clockwise",
+                    "features": ["town"],
+                    "numbers": {},
+                    "message": "The ring of district `town` runs clockwise. Reverse the order of \
+                                its vertices so that they run counter-clockwise.",
+                },
+            ],
         })
     );
+}
+
+#[test]
+fn validate_prints_one_line_for_each_finding_as_text() {
+    let city = city_with_errors("validate-text");
+    let output = tenure(&["--format", "text", "validate", &city.display().to_string()]);
+    assert_eq!(output.status.code(), Some(3));
+    let text = stdout(&output);
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 3, "{text}");
+    assert!(lines[0].starts_with("error ring-self-intersection bow: The ring of district `bow`"));
+    assert!(lines[1].starts_with("error ring-clockwise town: "));
+    assert_eq!(lines[2], "2 errors, 0 warnings");
+}
+
+#[test]
+fn validate_reports_a_city_that_cannot_be_loaded() {
+    let city = scratch("validate-unloadable", "city");
+    std::fs::create_dir_all(city.join("authored")).unwrap();
+    std::fs::write(city.join("authored/districts.jsonl"), "not json\n").unwrap();
+    let output = tenure(&["validate", &city.display().to_string()]);
+    assert_eq!(error_of(&output)["error"]["kind"], "invalid-city");
 }
 
 fn checked_in_schema() -> String {
