@@ -44,6 +44,38 @@
           "to": { "kind": "date", "reckoning": "julian", "month": 1, "day": 31 }
         },
         "tags": ["season"]
+      },
+      {
+        "id": "spring",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "reckoning": "julian", "month": 3, "day": 1 },
+          "to": { "kind": "date", "reckoning": "julian", "month": 5, "day": 31 }
+        },
+        "tags": ["season"]
+      },
+      {
+        "id": "grazing",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "reckoning": "julian", "month": 4, "day": 23 },
+          "to": { "kind": "date", "reckoning": "julian", "month": 11, "day": 11 }
+        },
+        "tags": ["season"]
+      },
+      {
+        "id": "harvest-time",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "anchor", "anchor": { "harvest-start": "wheat" } },
+          "to": { "kind": "anchor", "anchor": { "harvest-end": "wheat" } }
+        },
+        "tags": ["season"]
+      },
+      {
+        "id": "harvest-home",
+        "date": { "kind": "offset", "from": { "kind": "anchor", "anchor": { "harvest-end": "wheat" } }, "days": 1 },
+        "tags": ["feast"]
       }
     ]
   },
@@ -83,6 +115,13 @@
           "delay": 3,
           "value": "declared",
           "scenario": "raises-finding"
+        },
+        {
+          "id": "short-harvest",
+          "actor_kind": "commune",
+          "condition": { "kind": "harvest", "crop": "wheat", "factor": { "below": 700 } },
+          "ends": { "kind": "next-harvest" },
+          "value": "declared"
         }
       ]
     },

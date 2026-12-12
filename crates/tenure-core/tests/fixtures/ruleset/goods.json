@@ -29,6 +29,15 @@
       "livestock": { "fodder": { "need": "fodder", "per_day": 8000 } }
     },
     { "id": "plough", "unit": { "count": "piece" }, "mass": 60000, "capital": true, "wear": { "share": 1000, "days": 3650 } },
+    { "id": "straw", "unit": "kilogram", "mass": 4000 },
+    { "id": "dung", "unit": "kilogram", "mass": 1000 },
+    {
+      "id": "sheep",
+      "unit": { "count": "head" },
+      "mass": 40000,
+      "livestock": { "fodder": { "need": "fodder", "per_day": 1500 } }
+    },
+    { "id": "wool", "unit": "kilogram", "mass": 2000 },
     { "id": "well-water", "unit": "litre", "mass": 1000, "flow": { "carried": true } },
     {
       "id": "bath",

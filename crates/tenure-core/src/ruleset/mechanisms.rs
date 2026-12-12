@@ -26,7 +26,7 @@ use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use super::calendar::Calendar;
+use super::calendar::{Calendar, DateRef};
 use super::goods::GoodsSection;
 use super::money::MoneySection;
 use super::production::{ProductionSection, Venue};
@@ -73,7 +73,7 @@ pub struct Mechanisms {
     /// Goods, needs and restrictions.
     #[schemars(rename = "goods.json")]
     pub goods: GoodsSection,
-    /// Recipes and cuts.
+    /// Recipes, cuts, crops, herds and harvest variation.
     #[schemars(rename = "production.json")]
     pub production: ProductionSection,
     /// Society: statuses, classes and dwelling shares.
@@ -115,18 +115,31 @@ impl Mechanisms {
     }
 
     /// Resolves the references from each section to a later one, in the order of [`FILES`]: the
-    /// goods that triggers' conditions name; the money good, the goods of rate tables and the
-    /// recipes of mints; the mints that the recipes without outputs serve; and the classes and
-    /// statuses that goods name.
+    /// crops that the calendar's harvest anchors name; the goods and crops that triggers'
+    /// conditions name; the money good, the goods of rate tables and the recipes of mints; the
+    /// mints that the recipes without outputs serve; and the classes and statuses that goods
+    /// name. A crop whose harvest is dated by its own harvest, through the calendar's marks, is
+    /// refused after the crops that the marks name are resolved.
     ///
     /// # Errors
     ///
     /// The first reference that does not resolve, in the file that holds it, or one that cannot
     /// be what names it: a flow good as the money good, in a rate table or in a trigger on price,
     /// a flow good that no cistern holds in a trigger on supply, or a mint's recipe that is not
-    /// worked in an establishment. A recipe that makes nothing and that no mint works is also
-    /// refused.
+    /// worked in an establishment. A recipe that makes nothing and that no mint works, and a
+    /// crop whose harvest is dated by itself, are also refused.
     pub(super) fn resolve(&self) -> Result<(), LoadError> {
+        for mark in &self.time.calendar.marks {
+            for (field, reference) in mark.date.references() {
+                if let DateRef::Crop(crop) = reference {
+                    self.production.crop(crop, &field).map_err(|error| {
+                        error
+                            .within(&format!("calendar.marks[{}].date", mark.id))
+                            .in_file(TIME_FILE)
+                    })?;
+                }
+            }
+        }
         for switch in &self.time.switches {
             for trigger in &switch.triggers {
                 let in_file = |error: FieldError| {
@@ -162,6 +175,9 @@ impl Mechanisms {
                                 ),
                             )));
                         }
+                    }
+                    TriggerCondition::Harvest { crop, .. } => {
+                        self.production.crop(crop, "crop").map_err(in_file)?;
                     }
                     _ => {}
                 }
@@ -234,6 +250,9 @@ impl Mechanisms {
                 .in_file(PRODUCTION_FILE));
             }
         }
+        self.production
+            .check_harvest_loops(&self.time.calendar)
+            .map_err(|error| error.in_file(PRODUCTION_FILE))?;
         self.society
             .resolve_goods(&self.goods, &self.time.switches)
             .map_err(|error| error.in_file(GOODS_FILE))?;
