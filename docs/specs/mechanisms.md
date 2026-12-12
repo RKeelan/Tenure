@@ -150,7 +150,7 @@ A named choice with two or more values, declared by the ruleset and set from out
     - a trigger's condition, one of: a good's price above or below a multiple of its reference price, or a sum, for so many days; the days of supply in the actor's stores; the assessed harvest ([M15](#m15-harvest-variation)) of the jurisdiction's units; a count of households, a revenue, or arrears, in a place; the condition of a work ([M55](#m55-work)); the share of buildings or land a hazard destroyed ([M58](#m58-hazard)); an outbreak here or behind a gateway ([M61](#m61-disease)); the count of households at a step of recourse ([M50](#m50-recourse));
     - what ends a trigger: the next harvest, the condition back within a margin, or a term;
     - a trigger's delay, and the value it sets; whether in Scenario mode it acts or raises a finding for the player.
-- Transfers: none of its own. A change takes effect at a day boundary. An instance switched off creates no new obligations, and those already created stand. The measures a trigger commonly switches are closing a gateway to a good or forbidding units to send it out ([M23](#m23-gateway-and-outside-market)); a forced release, a sale from public stock, or buying to support a price ([M19](#m19-stockholding-rule)); a ceiling or floor ([M18](#m18-price-rule)); a distribution ([M46](#m46-distribution)); a cut in the quantity of a good a trade may use ([M12](#m12-restriction)); remission of a levy ([M42](#m42-levy)); hire on works ([M55](#m55-work)); loans of seed and food ([M48](#m48-loan)); enlistment ([M34](#m34-institutional-household)); measures against an outbreak ([M61](#m61-disease)).
+- Transfers: none of its own. A change takes effect at a day boundary. An instance switched off creates no new obligations, and those already created stand. The measures a trigger commonly switches are closing a gateway to a good or forbidding units to send it out ([M23](#m23-gateway-and-outside-market)); a forced release, a sale from public stock, or buying to support a price ([M19](#m19-stockholding-rule)); a ceiling or floor ([M18](#m18-price-rule)); a distribution ([M46](#m46-distribution)); a cut in the quantity of an input that recipes may use ([M13](#m13-recipe)); remission of a levy ([M42](#m42-levy)); hire on works ([M55](#m55-work)); loans of seed and food ([M48](#m48-loan)); enlistment ([M34](#m34-institutional-household)); measures against an outbreak ([M61](#m61-disease)).
 - Kept because: a builder or player acts on it, and a run shows the same households under two regimes. What an actor does in a dearth changes who eats, and a player can take each measure in the trigger's place.
 - Sketches: all eight. Babylon has no trigger for a dearth, which it meets by debt.
 
@@ -266,7 +266,7 @@ A named need that any of several goods can fill, each at an equivalence: bread g
 A rule that reserves an act concerning a good to a status, a class or the members of a body, within a jurisdiction. The act is buying, holding, using or making the good, selling it at retail, buying it to sell again, carrying it on a stretch of route, or taking it through a gateway. Others are shut out, confined to a named market, limited to selling wholesale to the privileged, or admitted for a fee.
 
 - Type: a rule on a good or group of goods, attached to the act, to a place (a jurisdiction, market, leg or gateway) and to those it favours.
-- Parameters: the act; the privileged; what others may do; the fee, as a share of the goods' value at the city's price or a sum for a load, and its recipient; first and last dates, or a switch; the share that complies; for the rest, the factor on the price, above or below one, at which forbidden demand is met from ordinary supply; whether goods received as awards and gifts are exempt; the quantity to which a use of the good is cut under a switch; any duty that goes with the privilege ([M33](#m33-labour-obligation)).
+- Parameters: the act; the privileged; what others may do; the fee, as a share of the goods' value at the city's price or a sum for a load, and its recipient; first and last dates, or a switch; the share that complies; for the rest, the factor on the price, above or below one, at which forbidden demand is met from ordinary supply; whether goods received as awards and gifts are exempt; any duty that goes with the privilege ([M33](#m33-labour-obligation)).
 - Transfers: the fee, from the outsider to its recipient, on each shipment or sale. Otherwise none of its own: the rule decides who may be buyer, seller or carrier in the transfers of [M17](#m17-market), [M21](#m21-carriage-mode) and [M23](#m23-gateway-and-outside-market). The leak is an ordinary sale at the price times the factor.
 - Kept because: it changes what a household of a status can buy and which households earn the income of trade and carriage, and an actor or player grants or decrees it.
 - Sketches: all but Babylon.
@@ -283,6 +283,7 @@ A rule that turns inputs into outputs in one step of work. The inputs are goods 
     - a per-head form for a household: output for each member each day with no input, which is how night soil arises;
     - a custom form, in which a facility works the recipe on a customer's goods and returns the output less a fee ([M42](#m42-levy));
     - the season in which it runs; a site's capacity in a day;
+    - cuts: under a switch, the most of an input that one venue may use in a year in a set of recipes together, such as every kind of brewing from rice. Where several cuts limit the same input at a venue, it keeps within each;
     - for a crop:
         - seed for a hectare; mean yield for a hectare, gross of seed, with a multiplier for the grade of land each unit or parcel carries in the city document;
         - outputs in the form they are stored in, with by-products (straw, fibre, fuel);
@@ -1309,7 +1310,7 @@ Each of these is named by a sketch as something to express and is a parameter, a
 - Sale of a levy in a distant market (Tokugawa): [M24](#m24-consignment) to an outside market.
 - Tax grain and tribute from beyond the map (Rome; Aztec), payments to another state, plunder, and gifts from other rulers: [M45](#m45-remittance) with the outside world.
 - State trade (Song): [M19](#m19-stockholding-rule)'s purchases with [M48](#m48-loan)'s sale on credit.
-- Dearth response: a trigger of [M3](#m3-switch) and the measures it switches. A cut in brewing in a short year (Tokugawa): [M12](#m12-restriction) on use, under a trigger.
+- Dearth response: a trigger of [M3](#m3-switch) and the measures it switches. A cut in brewing in a short year (Tokugawa): a cut of [M13](#m13-recipe) on rice in every brewing recipe together, under a trigger.
 
 ### Persons and work
 
@@ -1707,7 +1708,7 @@ Babylon numbers its own list.
 - 4 and 5, for a land tax at a rate on an assessment: [M42](#m42-levy), [M39](#m39-assessment).
 - 6, for a ward's consent and its share of the price: [M40](#m40-transfer-of-a-holding), [M35](#m35-corporate-actor), [M42](#m42-levy).
 - 15, for the pawn of a parcel: [M49](#m49-security-and-default).
-- 18, for a closed border and a cut in brewing: [M23](#m23-gateway-and-outside-market), [M12](#m12-restriction).
+- 18, for a closed border and a cut in brewing: [M23](#m23-gateway-and-outside-market), and a cut of [M13](#m13-recipe) on rice in every brewing recipe.
 - 21, for the post-station relay: [M12](#m12-restriction), [M21](#m21-carriage-mode), [M33](#m33-labour-obligation).
 - 24, for the fixed fares at which official traffic is carried: [M21](#m21-carriage-mode)'s official rate, with [M33](#m33-labour-obligation). [M43](#m43-compulsory-purchase-and-sale) is not needed.
 - 26, for grass cut as manure: [M16](#m16-common-right), [M13](#m13-recipe).

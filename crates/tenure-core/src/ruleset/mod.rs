@@ -13,6 +13,7 @@
 //!   obligations shares.
 //! - [`goods`] holds the section of goods (M9 to M12): goods and flow goods, needs and
 //!   restrictions.
+//! - [`production`] holds the section of production (M13): recipes and cuts.
 //! - [`mechanisms`] holds the sections of the mechanisms, one file each, and the frame for the
 //!   instances a ruleset declares.
 //!
@@ -26,6 +27,7 @@ pub mod mechanisms;
 pub mod money;
 pub mod number;
 pub mod obligation;
+pub mod production;
 pub mod switch;
 pub mod working_time;
 

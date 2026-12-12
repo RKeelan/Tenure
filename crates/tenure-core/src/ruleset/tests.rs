@@ -24,6 +24,10 @@ fn goods() -> Value {
     json!({"goods": []})
 }
 
+fn production() -> Value {
+    json!({"recipes": []})
+}
+
 fn load(files: &[(&str, Value)]) -> Result<Ruleset, LoadError> {
     Ruleset::from_files(
         files
@@ -43,6 +47,7 @@ fn a_ruleset_loads_from_its_files() {
         ("time.json", time()),
         ("money.json", money()),
         ("goods.json", goods()),
+        ("production.json", production()),
     ])
     .unwrap();
     assert_eq!(ruleset.manifest.name.as_str(), "Test");
@@ -144,6 +149,7 @@ fn missing_unexpected_and_malformed_files_are_named() {
         ("time.json", time()),
         ("money.json", money()),
         ("goods.json", goods()),
+        ("production.json", production()),
     ]);
     assert!(
         error.starts_with("ruleset.json: unknown field `author`"),
@@ -177,6 +183,7 @@ fn a_field_that_breaks_a_rule_is_named_with_its_file() {
         ("time.json", time),
         ("money.json", money()),
         ("goods.json", goods()),
+        ("production.json", production()),
     ])
     .unwrap_err();
     assert_eq!(
@@ -209,6 +216,7 @@ fn switches_are_checked_before_the_working_time_that_names_them() {
             ("time.json", time.clone()),
             ("money.json", money()),
             ("goods.json", goods()),
+            ("production.json", production()),
         ]),
         "time.json: working_time.allowance.values.new: 1441 is too large for a number of minutes \
          in a day, which is at most 1440"
@@ -220,6 +228,7 @@ fn switches_are_checked_before_the_working_time_that_names_them() {
             ("time.json", time),
             ("money.json", money()),
             ("goods.json", goods()),
+            ("production.json", production()),
         ]),
         "time.json: switches[reform].default: `newer` is not one of the switch's values"
     );
@@ -237,6 +246,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
         ("time.json", time.clone()),
         ("money.json", money()),
         ("goods.json", goods()),
+        ("production.json", production()),
     ])
     .unwrap();
     let lady_day = ruleset
@@ -254,6 +264,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
             ("time.json", time.clone()),
             ("money.json", money()),
             ("goods.json", goods()),
+            ("production.json", production()),
         ]),
         "time.json: calendar.marks[lady-day].when.values[0]: `abolished` is not a value of the \
          switch `reform`"
@@ -265,6 +276,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
             ("time.json", time),
             ("money.json", money()),
             ("goods.json", goods()),
+            ("production.json", production()),
         ]),
         "time.json: calendar.marks[lady-day].when.switch: there is no switch `reformation`"
     );
@@ -293,6 +305,7 @@ fn the_section_of_money_is_read_after_time_and_checked_against_its_switches() {
         ("time.json", time.clone()),
         ("money.json", money.clone()),
         ("goods.json", goods()),
+        ("production.json", production()),
     ])
     .unwrap_err();
     assert_eq!(
@@ -305,9 +318,112 @@ fn the_section_of_money_is_read_after_time_and_checked_against_its_switches() {
         ("time.json", time),
         ("money.json", money),
         ("goods.json", goods()),
+        ("production.json", strike()),
     ])
     .unwrap();
     assert_eq!(ruleset.mechanisms.money.mints.len(), 1);
+}
+
+/// A section of production whose only recipe, `strike`, is worked by a mint.
+fn strike() -> Value {
+    json!({
+        "recipes": [{
+            "id": "strike",
+            "venue": {"kind": "establishment", "establishment_kind": "mint"},
+            "labour": [{"occupation": "moneyer", "minutes": 60}],
+        }],
+    })
+}
+
+#[test]
+fn the_section_of_production_is_read_after_goods_and_checked_against_them() {
+    let files = |production: Option<&Value>| {
+        let mut files = vec![
+            ("ruleset.json", manifest()),
+            ("time.json", time()),
+            ("money.json", money()),
+            (
+                "goods.json",
+                json!({"goods": [{"id": "flour", "unit": "kilogram", "mass": 1000}]}),
+            ),
+        ];
+        if let Some(production) = production {
+            files.push(("production.json", production.clone()));
+        }
+        load(&files).map(|_| ()).map_err(|error| error.to_string())
+    };
+    assert_eq!(
+        files(None),
+        Err("production.json: the file is missing".to_owned())
+    );
+    let mut production = json!({
+        "recipes": [{
+            "id": "bake",
+            "venue": {"kind": "household"},
+            "inputs": [{"good": "flour", "quantity": 1000}],
+            "outputs": [{"good": "bread", "quantity": 1300}],
+            "season": "lady-day",
+        }],
+    });
+    assert_eq!(
+        files(Some(&production)),
+        Err("production.json: recipes[bake].outputs[0].good: there is no good `bread`".to_owned())
+    );
+    production["recipes"][0]["outputs"][0]["good"] = json!("flour");
+    assert_eq!(files(Some(&production)), Ok(()));
+    production["recipes"][0]["season"] = json!("lent");
+    assert_eq!(
+        files(Some(&production)),
+        Err("production.json: recipes[bake].season: there is no mark `lent`".to_owned())
+    );
+}
+
+#[test]
+fn the_recipes_of_mints_are_resolved_after_every_section_is_checked() {
+    let mut money = money();
+    money["mints"] = json!([{
+        "id": "mint",
+        "recipe": "strike",
+        "actor_kind": "crown",
+        "face_value": 100,
+        "quota": 10000,
+    }]);
+    let files = |money: &Value, production: &Value| {
+        load(&[
+            ("ruleset.json", manifest()),
+            ("time.json", time()),
+            ("money.json", money.clone()),
+            ("goods.json", goods()),
+            ("production.json", production.clone()),
+        ])
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+    };
+    assert_eq!(files(&money, &strike()), Ok(()));
+    assert_eq!(
+        files(&money, &production()),
+        Err("money.json: mints[mint].recipe: there is no recipe `strike`".to_owned())
+    );
+    let mut at_home = strike();
+    at_home["recipes"][0]["venue"] = json!({"kind": "household"});
+    at_home["recipes"][0]["labour"] = json!([{"group": "man", "minutes": 60}]);
+    assert_eq!(
+        files(&money, &at_home),
+        Err(
+            "money.json: mints[mint].recipe: the recipe `strike` is not worked in an \
+             establishment, so no actor's establishment can strike money with it"
+                .to_owned()
+        )
+    );
+    // A recipe that makes nothing is refused unless a mint strikes money with it.
+    assert_eq!(
+        files(&self::money(), &strike()),
+        Err(
+            "production.json: recipes[strike].outputs: the recipe makes nothing, and no mint \
+             strikes money with it"
+                .to_owned()
+        )
+    );
 }
 
 #[test]
@@ -333,6 +449,7 @@ fn the_section_of_goods_is_read_after_money_and_checked_against_marks_and_switch
             ("time.json", time()),
             ("money.json", money()),
             ("goods.json", goods.clone()),
+            ("production.json", production()),
         ])
     };
     assert_eq!(
@@ -345,6 +462,7 @@ fn the_section_of_goods_is_read_after_money_and_checked_against_marks_and_switch
         ("time.json", time()),
         ("money.json", money()),
         ("goods.json", goods),
+        ("production.json", production()),
     ])
     .unwrap();
     assert!(ruleset.mechanisms.goods.needs.get("fish").is_some());
@@ -385,6 +503,7 @@ fn the_goods_that_earlier_sections_name_are_resolved_after_every_section_is_chec
             ("time.json", time.clone()),
             ("money.json", money.clone()),
             ("goods.json", goods.clone()),
+            ("production.json", production()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())

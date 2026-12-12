@@ -434,12 +434,12 @@ pub struct Payee {
     pub fund: Id,
 }
 
-fn is_false(value: &bool) -> bool {
+pub(super) fn is_false(value: &bool) -> bool {
     !*value
 }
 
 /// Checks that a count is at least 1, as `what` must be.
-fn at_least_one(number: &Number<u32>, what: &str) -> Result<(), FieldError> {
+pub(super) fn at_least_one(number: &Number<u32>, what: &str) -> Result<(), FieldError> {
     if number.get() == 0 {
         return Err(FieldError::new("", format!("{what} is at least 1")));
     }
@@ -447,7 +447,7 @@ fn at_least_one(number: &Number<u32>, what: &str) -> Result<(), FieldError> {
 }
 
 /// Checks that a quantity is at least 1, as `what` must be.
-fn positive_quantity(number: &Number<Quantity>, what: &str) -> Result<(), FieldError> {
+pub(super) fn positive_quantity(number: &Number<Quantity>, what: &str) -> Result<(), FieldError> {
     let value = number.get().0;
     if value < 1 {
         return Err(FieldError::new(

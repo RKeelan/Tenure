@@ -45,6 +45,25 @@
         }
       ]
     },
+    "Amount": {
+      "additionalProperties": false,
+      "description": "An amount of a good.",
+      "properties": {
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good (M9)."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "The amount, in thousandths of the good's SI unit or in items, at least 1."
+        }
+      },
+      "required": [
+        "good",
+        "quantity"
+      ],
+      "type": "object"
+    },
     "Anchor": {
       "description": "A day the simulation computes, from a fixed set.",
       "oneOf": [
@@ -310,6 +329,36 @@
       ],
       "type": "object"
     },
+    "Capital": {
+      "additionalProperties": false,
+      "description": "A good that a recipe uses without consuming it.",
+      "properties": {
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good (M9), which can serve as capital."
+        },
+        "hire": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnitPrice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The price of a day's use, for which an operator who lacks the good hires it from a household with some to spare. Absent, it is not hired, and an operator without it does not work the recipe."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "The amount a batch uses, in thousandths of the good's SI unit or in items, at least 1."
+        }
+      },
+      "required": [
+        "good",
+        "quantity"
+      ],
+      "type": "object"
+    },
     "ClaimBuyer": {
       "description": "Who buys claims.",
       "oneOf": [
@@ -428,6 +477,43 @@
         }
       ],
       "description": "A whole number from 0. It is the integer, or an object with the integer as `value` and an optional `note` and `source` that reports can cite."
+    },
+    "Cut": {
+      "additionalProperties": false,
+      "description": "A limit, under a switch, on the quantity of an input that one venue may use in a year in some recipes together. Where several cuts in force limit the same good at a venue, the venue keeps within each of them.",
+      "properties": {
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The input it limits, an input of every one of the recipes."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The cut's identifier."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Switched_Quantity",
+          "description": "The most of the good that one venue may use in all of the recipes together in a year, in thousandths of its SI unit or in items, from 0."
+        },
+        "recipes": {
+          "description": "The recipes it limits, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "when": {
+          "$ref": "#/$defs/SwitchCondition",
+          "description": "The switch values under which the cut is in force."
+        }
+      },
+      "required": [
+        "id",
+        "when",
+        "recipes",
+        "good",
+        "quantity"
+      ],
+      "type": "object"
     },
     "Cycle": {
       "additionalProperties": false,
@@ -1273,6 +1359,42 @@
       ],
       "type": "object"
     },
+    "Labour": {
+      "additionalProperties": false,
+      "description": "The labour of a batch at one occupation or of one labour group.",
+      "properties": {
+        "group": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The labour group (M32), in a household or a rural unit."
+        },
+        "minutes": {
+          "$ref": "#/$defs/Count",
+          "description": "The minutes of work, at least 1."
+        },
+        "occupation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The occupation (M30), at an establishment or a site."
+        }
+      },
+      "required": [
+        "minutes"
+      ],
+      "type": "object"
+    },
     "LeapRule": {
       "additionalProperties": false,
       "description": "The leap rule of a declared or world year: the days added to or taken from one month in the years each rule picks. A year's change is the sum over the rules that pick it.",
@@ -2071,6 +2193,30 @@
       ],
       "type": "object"
     },
+    "ProductionSection": {
+      "additionalProperties": false,
+      "description": "The section's recipes and cuts (M13).",
+      "properties": {
+        "cuts": {
+          "description": "The cuts, each limiting under a switch the quantity of an input that one venue may use in some recipes together in a year.",
+          "items": {
+            "$ref": "#/$defs/Cut"
+          },
+          "type": "array"
+        },
+        "recipes": {
+          "description": "The recipes (M13), each worked at a venue.",
+          "items": {
+            "$ref": "#/$defs/Recipe"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "recipes"
+      ],
+      "type": "object"
+    },
     "Quantity": {
       "anyOf": [
         {
@@ -2276,6 +2422,83 @@
           "type": "array"
         }
       },
+      "type": "object"
+    },
+    "Recipe": {
+      "additionalProperties": false,
+      "description": "A rule that turns inputs into outputs in one step of work, a batch.",
+      "properties": {
+        "capital": {
+          "description": "The capital a batch uses without consuming it, each good given once.",
+          "items": {
+            "$ref": "#/$defs/Capital"
+          },
+          "type": "array"
+        },
+        "custom": {
+          "description": "Whether it is the custom form, worked by an establishment on a customer's goods and returned to the customer less a fee; false if absent.",
+          "type": "boolean"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The recipe's identifier."
+        },
+        "inputs": {
+          "description": "The goods a batch consumes, each given once.",
+          "items": {
+            "$ref": "#/$defs/Amount"
+          },
+          "type": "array"
+        },
+        "labour": {
+          "description": "The labour of a batch, by occupation or by labour group.",
+          "items": {
+            "$ref": "#/$defs/Labour"
+          },
+          "type": "array"
+        },
+        "outputs": {
+          "description": "The goods a batch makes, by-products included, each given once; for the per-head form, what each member makes each day.",
+          "items": {
+            "$ref": "#/$defs/Amount"
+          },
+          "type": "array"
+        },
+        "per_head": {
+          "description": "Whether it is the per-head form, worked by a household for each member each day with no input or labour; false if absent.",
+          "type": "boolean"
+        },
+        "season": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mark (M1) whose days are the season in which it is worked. Absent, it is worked all year."
+        },
+        "venue": {
+          "$ref": "#/$defs/Venue",
+          "description": "Where it is worked."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which the recipe may be worked; absent, it always may."
+        }
+      },
+      "required": [
+        "id",
+        "venue"
+      ],
       "type": "object"
     },
     "Reckoning": {
@@ -2857,6 +3080,40 @@
             "values": {
               "additionalProperties": {
                 "$ref": "#/$defs/Money"
+              },
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "switch",
+            "values"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
+    },
+    "Switched_Quantity": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Quantity"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "$ref": "#/$defs/Quantity"
+            },
+            "switch": {
+              "$ref": "#/$defs/Id"
+            },
+            "values": {
+              "additionalProperties": {
+                "$ref": "#/$defs/Quantity"
               },
               "minProperties": 1,
               "propertyNames": {
@@ -3477,6 +3734,82 @@
       ],
       "description": "A price: whole base units of money for one unit of a good, an SI unit or an item, or an object with the base units as `money` and the number of units they buy as `per`."
     },
+    "Venue": {
+      "description": "Where a recipe is worked.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "An establishment of a kind (M30).",
+          "properties": {
+            "establishment_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of establishment."
+            },
+            "kind": {
+              "const": "establishment",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "establishment_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A household, for work done at home.",
+          "properties": {
+            "kind": {
+              "const": "household",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A rural unit, for rural crafts.",
+          "properties": {
+            "kind": {
+              "const": "rural-unit",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A site of extraction, such as a mine, quarry, salt pan, fishery or forest, where output needs only labour up to the site's capacity.",
+          "properties": {
+            "capacity": {
+              "$ref": "#/$defs/Count",
+              "description": "The most batches one site yields in a day, at least 1."
+            },
+            "kind": {
+              "const": "site",
+              "type": "string"
+            },
+            "site_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of site."
+            }
+          },
+          "required": [
+            "kind",
+            "site_kind",
+            "capacity"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "WorkingTime": {
       "additionalProperties": false,
       "description": "Working time: one daylight rule per ruleset, with its allowances and stoppages.",
@@ -3540,6 +3873,10 @@
       "$ref": "#/$defs/MoneySection",
       "description": "Money and obligations."
     },
+    "production.json": {
+      "$ref": "#/$defs/ProductionSection",
+      "description": "Recipes and cuts."
+    },
     "ruleset.json": {
       "$ref": "#/$defs/Manifest",
       "description": "The manifest, which names the ruleset and gives the format it is written for."
@@ -3553,7 +3890,8 @@
     "ruleset.json",
     "time.json",
     "money.json",
-    "goods.json"
+    "goods.json",
+    "production.json"
   ],
   "title": "Tenure ruleset, format 1",
   "type": "object"

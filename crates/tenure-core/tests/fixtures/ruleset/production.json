@@ -1,0 +1,47 @@
+{
+  "recipes": [
+    {
+      "id": "strike-deniers",
+      "venue": { "kind": "establishment", "establishment_kind": "mint" },
+      "inputs": [{ "good": "silver", "quantity": { "value": 1000, "note": "a kilogram of silver, worth 22,000 at par, struck at a face of 24,000" } }],
+      "labour": [{ "occupation": "moneyer", "minutes": 240 }]
+    },
+    {
+      "id": "brew-ale",
+      "venue": { "kind": "establishment", "establishment_kind": "brewhouse" },
+      "inputs": [{ "good": "oats", "quantity": { "value": 55000, "note": "0.55 kg of grain to a litre of ale" } }],
+      "labour": [{ "occupation": "brewer", "minutes": 300 }],
+      "outputs": [{ "good": "ale", "quantity": 100000 }]
+    },
+    {
+      "id": "heat-bath",
+      "venue": { "kind": "establishment", "establishment_kind": "bathhouse" },
+      "inputs": [{ "good": "well-water", "quantity": 400000 }],
+      "labour": [{ "occupation": "bath-keeper", "minutes": 480 }],
+      "outputs": [{ "good": "bath", "quantity": 40 }]
+    },
+    {
+      "id": "mow-hay",
+      "venue": { "kind": "site", "site_kind": "meadow", "capacity": 30 },
+      "capital": [{ "good": "ox", "quantity": 1, "hire": { "money": { "value": 150, "note": "a denier and a half a day for an ox to cart the hay" } } }],
+      "labour": [{ "occupation": "mower", "minutes": 600 }],
+      "outputs": [{ "good": "hay", "quantity": 400000 }]
+    },
+    {
+      "id": "herring-fishery",
+      "venue": { "kind": "site", "site_kind": "fishery", "capacity": 20 },
+      "labour": [{ "occupation": "fisher", "minutes": 600 }],
+      "outputs": [{ "good": "herring", "quantity": 400 }],
+      "season": "winter"
+    }
+  ],
+  "cuts": [
+    {
+      "id": "dearth-brewing",
+      "when": { "switch": "dearth", "values": ["declared"] },
+      "recipes": ["brew-ale"],
+      "good": "oats",
+      "quantity": { "value": 500000, "note": "half a tonne of oats a year to each brewhouse" }
+    }
+  ]
+}
