@@ -10,6 +10,7 @@ pub mod layers;
 pub mod place;
 pub mod query;
 pub mod random;
+pub mod ruleset;
 pub mod table;
 
 /// The version of Tenure, shared by every crate in the workspace.

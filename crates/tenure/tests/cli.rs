@@ -29,7 +29,7 @@ fn help_lists_every_subcommand() {
     let output = tenure(&["--help"]);
     assert!(output.status.success());
     let help = stdout(&output);
-    for subcommand in ["version", "query", "export"] {
+    for subcommand in ["version", "query", "export", "schema"] {
         assert!(help.contains(subcommand), "help does not list {subcommand}");
     }
 }
@@ -58,7 +58,7 @@ fn version_prints_text_when_asked() {
 
 #[test]
 fn unimplemented_commands_print_a_json_error_and_fail() {
-    for subcommand in ["query", "export"] {
+    for subcommand in ["query", "export", "schema"] {
         let output = tenure(&[subcommand]);
         assert_eq!(output.status.code(), Some(1));
         assert_eq!(stdout(&output), "");
