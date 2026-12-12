@@ -215,10 +215,35 @@ impl<'de> Deserialize<'de> for Id {
     }
 }
 
+impl schemars::JsonSchema for Id {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "Id".into()
+    }
+
+    fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        schemars::json_schema!({
+            "description": "A kebab-case identifier: one or more segments of lowercase ASCII \
+                letters and digits joined by single hyphens, at most 128 bytes, and not a name \
+                Windows reserves for a device (aux, con, nul, prn, or com or lpt followed by \
+                one digit).",
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": MAX_ID_LEN,
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use proptest::prelude::*;
+
+    #[test]
+    fn the_schema_states_the_rules() {
+        let schema = schemars::schema_for!(Id);
+        assert_eq!(schema.as_value()["pattern"], "^[a-z0-9]+(-[a-z0-9]+)*$");
+        assert_eq!(schema.as_value()["maxLength"], MAX_ID_LEN);
+    }
 
     #[test]
     fn kebab_case_identifiers_are_accepted() {

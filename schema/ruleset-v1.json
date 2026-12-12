@@ -1,0 +1,1030 @@
+{
+  "$defs": {
+    "Anchor": {
+      "description": "A day the simulation computes, from a fixed set.",
+      "oneOf": [
+        {
+          "const": "easter",
+          "description": "Easter Sunday by the Julian computus.",
+          "type": "string"
+        },
+        {
+          "const": "spring-equinox",
+          "description": "The spring equinox.",
+          "type": "string"
+        },
+        {
+          "const": "summer-solstice",
+          "description": "The summer solstice.",
+          "type": "string"
+        },
+        {
+          "const": "autumn-equinox",
+          "description": "The autumn equinox.",
+          "type": "string"
+        },
+        {
+          "const": "winter-solstice",
+          "description": "The winter solstice.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The day of the solar term at the given longitude of the sun, a multiple of 15 degrees from 0 (the spring equinox) to 345.",
+          "properties": {
+            "solar-term": {
+              "$ref": "#/$defs/Count"
+            }
+          },
+          "required": [
+            "solar-term"
+          ],
+          "type": "object"
+        },
+        {
+          "const": "lunisolar-new-year",
+          "description": "The first day of the lunisolar year.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The first day of the named crop's harvest.",
+          "properties": {
+            "harvest-start": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "required": [
+            "harvest-start"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The last day of the named crop's harvest.",
+          "properties": {
+            "harvest-end": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "required": [
+            "harvest-end"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "BaseYear": {
+      "description": "The base solar year, in which every day has a place.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The modern (proleptic Gregorian) calendar.",
+          "properties": {
+            "kind": {
+              "const": "modern",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A year of named months, laid over the modern calendar: its year `first_year` begins on the modern or Julian date `first_day`, and the years before and after follow by its months and leap rule.",
+          "properties": {
+            "extra_days": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ExtraDays"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Days at the end of the year that belong to no month."
+            },
+            "first_day": {
+              "$ref": "#/$defs/Date",
+              "description": "The modern or Julian date on which the year `first_year` begins."
+            },
+            "first_year": {
+              "$ref": "#/$defs/Integer",
+              "description": "The number of the year that begins on `first_day`."
+            },
+            "kind": {
+              "const": "declared",
+              "type": "string"
+            },
+            "leap": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/LeapRule"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The leap rule, if the year has one."
+            },
+            "months": {
+              "description": "The months, in order, each with its length in days.",
+              "items": {
+                "$ref": "#/$defs/Month"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "months",
+            "first_year",
+            "first_day"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The solar year of an invented world, which replaces the Earth's: its solstices and equinoxes fall on stated days of it, and daylight follows the fraction of the year elapsed. A ruleset with a world year has no modern or Julian dates.",
+          "properties": {
+            "autumn_equinox": {
+              "$ref": "#/$defs/DayOfYear",
+              "description": "The day of equal day and night on which the nights start to be longer than the days."
+            },
+            "extra_days": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ExtraDays"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Days at the end of the year that belong to no month."
+            },
+            "kind": {
+              "const": "world",
+              "type": "string"
+            },
+            "leap": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/LeapRule"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The leap rule, if the year has one."
+            },
+            "months": {
+              "description": "The months, in order, each with its length in days.",
+              "items": {
+                "$ref": "#/$defs/Month"
+              },
+              "type": "array"
+            },
+            "spring_equinox": {
+              "$ref": "#/$defs/DayOfYear",
+              "description": "The day of equal day and night on which the days start to be longer than the nights."
+            },
+            "summer_solstice": {
+              "$ref": "#/$defs/DayOfYear",
+              "description": "The longest day."
+            },
+            "winter_solstice": {
+              "$ref": "#/$defs/DayOfYear",
+              "description": "The shortest day."
+            }
+          },
+          "required": [
+            "kind",
+            "months",
+            "spring_equinox",
+            "summer_solstice",
+            "autumn_equinox",
+            "winter_solstice"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Calendar": {
+      "additionalProperties": false,
+      "description": "The calendar: one per ruleset.",
+      "properties": {
+        "cycles": {
+          "description": "Repeating cycles of days, such as a week or a market cycle.",
+          "items": {
+            "$ref": "#/$defs/Cycle"
+          },
+          "type": "array"
+        },
+        "lunisolar": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Lunisolar"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The lunisolar reckoning, if the ruleset has one."
+        },
+        "marks": {
+          "description": "Named date expressions that several mechanisms share, such as feasts, rest days, term days and seasons. A mark has no effect of its own.",
+          "items": {
+            "$ref": "#/$defs/Mark"
+          },
+          "type": "array"
+        },
+        "year": {
+          "$ref": "#/$defs/BaseYear",
+          "description": "The base solar year: the modern calendar, a declared year laid over it, or the solar year of an invented world."
+        }
+      },
+      "required": [
+        "year"
+      ],
+      "type": "object"
+    },
+    "Count": {
+      "anyOf": [
+        {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "note": {
+              "$ref": "#/$defs/Text"
+            },
+            "source": {
+              "$ref": "#/$defs/Text"
+            },
+            "value": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "A whole number from 0. It is the integer, or an object with the integer as `value` and an optional `note` and `source` that reports can cite."
+    },
+    "Cycle": {
+      "additionalProperties": false,
+      "description": "A repeating cycle of days, such as a week, a market cycle or a sixty-day cycle.",
+      "properties": {
+        "epoch": {
+          "$ref": "#/$defs/Date",
+          "description": "A day that is the cycle's first."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The cycle's identifier."
+        },
+        "length": {
+          "$ref": "#/$defs/Count",
+          "description": "Its length in days, at least 1."
+        },
+        "names": {
+          "description": "The names of its days, in order from its first, one for each day; absent, its days are given only by number.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "length",
+        "epoch"
+      ],
+      "type": "object"
+    },
+    "Date": {
+      "additionalProperties": false,
+      "description": "One day, with its year.",
+      "properties": {
+        "day": {
+          "$ref": "#/$defs/Count",
+          "description": "The day of the month, from 1."
+        },
+        "month": {
+          "$ref": "#/$defs/Ordinal",
+          "description": "The month: a number from 1 to 12 in the modern and Julian calendars, a name in the declared year."
+        },
+        "reckoning": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Reckoning"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The reckoning: modern, Julian or declared. Absent, it is the declared year in a ruleset with a world year and the modern calendar otherwise."
+        },
+        "year": {
+          "$ref": "#/$defs/Integer",
+          "description": "The year, in astronomical numbering: the year before 1 is 0."
+        }
+      },
+      "required": [
+        "year",
+        "month",
+        "day"
+      ],
+      "type": "object"
+    },
+    "DateExpr": {
+      "description": "A date expression: the days on which something falls.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A month and day, every year.",
+          "properties": {
+            "day": {
+              "$ref": "#/$defs/Count",
+              "description": "The day of the month, from 1. A day past the end of a month in some years, such as 29 February, falls only in the years the month has it."
+            },
+            "kind": {
+              "const": "date",
+              "type": "string"
+            },
+            "leap": {
+              "description": "Whether the month is the intercalary month of its number, in the lunisolar reckoning only.",
+              "type": "boolean"
+            },
+            "month": {
+              "$ref": "#/$defs/Ordinal",
+              "description": "The month: a number from 1 to 12 in the modern and Julian calendars and the lunisolar reckoning, a name in the declared year."
+            },
+            "reckoning": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Reckoning"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The reckoning. Absent, it is the declared year in a ruleset with a world year and the modern calendar otherwise."
+            }
+          },
+          "required": [
+            "kind",
+            "month",
+            "day"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An anchor's day.",
+          "properties": {
+            "anchor": {
+              "$ref": "#/$defs/Anchor",
+              "description": "The anchor."
+            },
+            "kind": {
+              "const": "anchor",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "anchor"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Days before or after another day, optionally moved to a day of a cycle.",
+          "properties": {
+            "days": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Days after it, or before it if negative; 0 if absent."
+            },
+            "from": {
+              "$ref": "#/$defs/DateExpr",
+              "description": "The day it is counted from: a date, an anchor, an offset, or a mark that is one of these."
+            },
+            "kind": {
+              "const": "offset",
+              "type": "string"
+            },
+            "moved": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Move"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The day of a cycle the day moves to, after the days are counted."
+            }
+          },
+          "required": [
+            "kind",
+            "from"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Every occurrence of a day of a cycle.",
+          "properties": {
+            "cycle": {
+              "$ref": "#/$defs/Id",
+              "description": "The cycle."
+            },
+            "day": {
+              "$ref": "#/$defs/Ordinal",
+              "description": "The day of the cycle."
+            },
+            "kind": {
+              "const": "cycle-day",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "cycle",
+            "day"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Days of every lunisolar month, regular or intercalary, in ascending order. A day 30 falls only in months of 30 days.",
+          "properties": {
+            "days": {
+              "description": "The days of the month, from 1 to 30, and `last` for the month's last day, which may come only at the end.",
+              "items": {
+                "$ref": "#/$defs/LunarDay"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "lunar-days",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "days"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The days from one day to the next occurrence of another, both included.",
+          "properties": {
+            "from": {
+              "$ref": "#/$defs/DateExpr",
+              "description": "The first day: a date, an anchor, an offset, or a mark that is one of these."
+            },
+            "kind": {
+              "const": "range",
+              "type": "string"
+            },
+            "to": {
+              "$ref": "#/$defs/DateExpr",
+              "description": "The last day: a date, an anchor, an offset, or a mark that is one of these."
+            }
+          },
+          "required": [
+            "kind",
+            "from",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An expression that holds only in the years whose number less `offset` is a multiple of `years`, numbered in the base year.",
+          "properties": {
+            "date": {
+              "$ref": "#/$defs/DateExpr",
+              "description": "The expression."
+            },
+            "kind": {
+              "const": "every",
+              "type": "string"
+            },
+            "offset": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "0 if absent."
+            },
+            "years": {
+              "$ref": "#/$defs/Count",
+              "description": "One year in this many, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "years",
+            "date"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A day counted from the start of the obligation that holds the expression. Only an obligation's own dates may use it.",
+          "properties": {
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "Days after the start."
+            },
+            "kind": {
+              "const": "from-start",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "days"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The days of a mark.",
+          "properties": {
+            "kind": {
+              "const": "mark",
+              "type": "string"
+            },
+            "mark": {
+              "$ref": "#/$defs/Id",
+              "description": "The mark."
+            }
+          },
+          "required": [
+            "kind",
+            "mark"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A slot that each settlement fills with a date expression of its own, such as its market day. Only a mark's whole expression may be a slot; the mark is the slot's name.",
+          "properties": {
+            "default": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/DateExpr"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The expression for a settlement that does not fill the slot."
+            },
+            "kind": {
+              "const": "slot",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "DayOfYear": {
+      "additionalProperties": false,
+      "description": "A day of a declared or world year, without a year.",
+      "properties": {
+        "day": {
+          "$ref": "#/$defs/Count",
+          "description": "The day of the month, from 1."
+        },
+        "month": {
+          "$ref": "#/$defs/Id",
+          "description": "The month."
+        }
+      },
+      "required": [
+        "month",
+        "day"
+      ],
+      "type": "object"
+    },
+    "Direction": {
+      "description": "Which day of a cycle an anchored day moves to.",
+      "oneOf": [
+        {
+          "const": "on-or-after",
+          "description": "The day itself if it is the cycle's day, or the first such day after it.",
+          "type": "string"
+        },
+        {
+          "const": "on-or-before",
+          "description": "The day itself if it is the cycle's day, or the last such day before it.",
+          "type": "string"
+        },
+        {
+          "const": "nearest",
+          "description": "The cycle's day nearest it, the later of two equally near.",
+          "type": "string"
+        }
+      ]
+    },
+    "ExtraDays": {
+      "additionalProperties": false,
+      "description": "Days at the end of a declared or world year that belong to no month, such as the five nemontemi of the Mexica year. Dates name them as they name a month, but they are not a month, so a rule that falls each month does not fall in them.",
+      "properties": {
+        "days": {
+          "$ref": "#/$defs/Count",
+          "description": "Their number in a year without leap days, at least 1."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The identifier by which dates name them, distinct from every month's."
+        }
+      },
+      "required": [
+        "id",
+        "days"
+      ],
+      "type": "object"
+    },
+    "Id": {
+      "description": "A kebab-case identifier: one or more segments of lowercase ASCII letters and digits joined by single hyphens, at most 128 bytes, and not a name Windows reserves for a device (aux, con, nul, prn, or com or lpt followed by one digit).",
+      "maxLength": 128,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "Integer": {
+      "anyOf": [
+        {
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "type": "integer"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "note": {
+              "$ref": "#/$defs/Text"
+            },
+            "source": {
+              "$ref": "#/$defs/Text"
+            },
+            "value": {
+              "maximum": 2147483647,
+              "minimum": -2147483648,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "A whole number, which may be negative. It is the integer, or an object with the integer as `value` and an optional `note` and `source` that reports can cite."
+    },
+    "Intercalation": {
+      "description": "How the rule beyond the table adds an intercalary month.",
+      "oneOf": [
+        {
+          "const": "solar-terms",
+          "description": "A month that contains no mid-point solar term is intercalary.",
+          "type": "string"
+        },
+        {
+          "const": "spring-equinox",
+          "description": "A thirteenth month is added to a year whose first day would otherwise fall before the spring equinox.",
+          "type": "string"
+        }
+      ]
+    },
+    "LeapRule": {
+      "additionalProperties": false,
+      "description": "The leap rule of a declared or world year: the days added to or taken from one month in the years each rule picks. A year's change is the sum over the rules that pick it.",
+      "properties": {
+        "month": {
+          "$ref": "#/$defs/Id",
+          "description": "The month that leap days lengthen or shorten."
+        },
+        "rules": {
+          "description": "The rules, such as one day every 4 years.",
+          "items": {
+            "$ref": "#/$defs/LeapTerm"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "month",
+        "rules"
+      ],
+      "type": "object"
+    },
+    "LeapTerm": {
+      "additionalProperties": false,
+      "description": "One rule of a leap rule: in each year whose number less `offset` is a multiple of `every`, `days` days are added to the leap month, or taken from it if negative.",
+      "properties": {
+        "days": {
+          "$ref": "#/$defs/Integer",
+          "description": "The days added, or taken away if negative."
+        },
+        "every": {
+          "$ref": "#/$defs/Count",
+          "description": "The rule picks one year in this many, at least 1."
+        },
+        "offset": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The rule picks the years whose number less this is a multiple of `every`; 0 if absent."
+        }
+      },
+      "required": [
+        "every",
+        "days"
+      ],
+      "type": "object"
+    },
+    "LunarDay": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Count"
+        },
+        {
+          "const": "last"
+        }
+      ],
+      "description": "A day of a lunisolar month: its number from 1, or `last` for the month's last day, whatever its length."
+    },
+    "Lunisolar": {
+      "additionalProperties": false,
+      "description": "The lunisolar reckoning: a table of years, a rule for the years beyond it, or both.",
+      "properties": {
+        "rule": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Intercalation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The rule for years beyond the table, with months by mean lunation."
+        },
+        "table": {
+          "description": "Consecutive lunisolar years, in order, each beginning on the day after the one before ends.",
+          "items": {
+            "$ref": "#/$defs/LunisolarYear"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "LunisolarYear": {
+      "additionalProperties": false,
+      "description": "One year of the lunisolar table.",
+      "properties": {
+        "begins": {
+          "$ref": "#/$defs/Date",
+          "description": "The modern or Julian date of its first day."
+        },
+        "leap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "In a year of 13 months, the position of the intercalary month in `months`, from 2 to 13. It repeats the number of the month before it."
+        },
+        "months": {
+          "description": "The length of each of its months in days, 29 or 30: 12 months, or 13 in a year with an intercalary month.",
+          "items": {
+            "$ref": "#/$defs/Count"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "begins",
+        "months"
+      ],
+      "type": "object"
+    },
+    "Manifest": {
+      "additionalProperties": false,
+      "description": "The manifest, `ruleset.json`: what names the ruleset and the format it is written for.",
+      "properties": {
+        "format": {
+          "const": 1,
+          "description": "The number of the ruleset format the ruleset is written for. A build of the game reads one format number and refuses any other.",
+          "type": "integer"
+        },
+        "name": {
+          "$ref": "#/$defs/Text",
+          "description": "The ruleset's name, as reports and the client show it."
+        },
+        "tileset": {
+          "$ref": "#/$defs/Text",
+          "description": "The tileset to draw with. The game stores it and passes it to the client, which finds the tileset by it; the game does not interpret it."
+        }
+      },
+      "required": [
+        "format",
+        "name",
+        "tileset"
+      ],
+      "type": "object"
+    },
+    "Mark": {
+      "additionalProperties": false,
+      "description": "A mark: a named date expression that several mechanisms share.",
+      "properties": {
+        "date": {
+          "$ref": "#/$defs/DateExpr",
+          "description": "Its days."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The mark's identifier."
+        },
+        "settlement_kinds": {
+          "description": "The kinds of settlement it applies to; absent or empty, it applies to all.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "tags": {
+          "description": "Tags that reports group marks by, such as `feast` or `term-day`.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "date"
+      ],
+      "type": "object"
+    },
+    "Month": {
+      "additionalProperties": false,
+      "description": "A month of a declared or world year.",
+      "properties": {
+        "days": {
+          "$ref": "#/$defs/Count",
+          "description": "Its length in days in a year without leap days, at least 1."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The month's identifier, by which dates name it."
+        }
+      },
+      "required": [
+        "id",
+        "days"
+      ],
+      "type": "object"
+    },
+    "Move": {
+      "additionalProperties": false,
+      "description": "The move of an anchored day to a named day of a cycle.",
+      "properties": {
+        "cycle": {
+          "$ref": "#/$defs/Id",
+          "description": "The cycle."
+        },
+        "day": {
+          "$ref": "#/$defs/Ordinal",
+          "description": "The day of the cycle."
+        },
+        "direction": {
+          "$ref": "#/$defs/Direction",
+          "description": "Which such day."
+        }
+      },
+      "required": [
+        "cycle",
+        "day",
+        "direction"
+      ],
+      "type": "object"
+    },
+    "Ordinal": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Count"
+        },
+        {
+          "$ref": "#/$defs/Id"
+        }
+      ],
+      "description": "A month or a day of a cycle, given by its number from 1 or by its name."
+    },
+    "Reckoning": {
+      "description": "A way of writing dates.",
+      "oneOf": [
+        {
+          "const": "modern",
+          "description": "The modern (proleptic Gregorian) calendar, with months numbered 1 to 12.",
+          "type": "string"
+        },
+        {
+          "const": "julian",
+          "description": "The Julian calendar, with months numbered 1 to 12.",
+          "type": "string"
+        },
+        {
+          "const": "declared",
+          "description": "The declared or world year, with its months named.",
+          "type": "string"
+        },
+        {
+          "const": "lunisolar",
+          "description": "The lunisolar reckoning, with months numbered 1 to 12 and an intercalary month marked as a leap month.",
+          "type": "string"
+        }
+      ]
+    },
+    "Text": {
+      "description": "A string that is not empty.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "Time": {
+      "additionalProperties": false,
+      "description": "The section of time and changing rules: the calendar (M1).",
+      "properties": {
+        "calendar": {
+          "$ref": "#/$defs/Calendar",
+          "description": "The calendar (M1): the base year, cycles, any lunisolar reckoning, and the marks."
+        }
+      },
+      "required": [
+        "calendar"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A Tenure ruleset directory, as an object with one property for each of its files, named for the file and holding the file's content. Other `.json` files are refused, and files that do not end in `.json` are ignored.",
+  "properties": {
+    "ruleset.json": {
+      "$ref": "#/$defs/Manifest",
+      "description": "The manifest, which names the ruleset and gives the format it is written for."
+    },
+    "time.json": {
+      "$ref": "#/$defs/Time",
+      "description": "Time and changing rules."
+    }
+  },
+  "required": [
+    "ruleset.json",
+    "time.json"
+  ],
+  "title": "Tenure ruleset, format 1",
+  "type": "object"
+}

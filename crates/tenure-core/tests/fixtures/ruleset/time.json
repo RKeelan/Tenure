@@ -1,0 +1,40 @@
+{
+  "calendar": {
+    "year": { "kind": "modern" },
+    "cycles": [
+      {
+        "id": "week",
+        "length": 7,
+        "names": ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"],
+        "epoch": { "year": 1970, "month": 1, "day": 4 }
+      }
+    ],
+    "marks": [
+      {
+        "id": "sunday",
+        "date": { "kind": "cycle-day", "cycle": "week", "day": "sunday" },
+        "tags": ["rest-day"]
+      },
+      {
+        "id": "michaelmas",
+        "date": {
+          "kind": "date",
+          "reckoning": "julian",
+          "month": 9,
+          "day": { "value": 29, "note": "a quarter day", "source": "the Book of Common Prayer" }
+        },
+        "tags": ["term-day"]
+      },
+      {
+        "id": "ash-wednesday",
+        "date": { "kind": "offset", "from": { "kind": "anchor", "anchor": "easter" }, "days": -46 },
+        "tags": ["fast"]
+      },
+      {
+        "id": "market-day",
+        "date": { "kind": "slot", "default": { "kind": "cycle-day", "cycle": "week", "day": 5 } },
+        "settlement_kinds": ["town"]
+      }
+    ]
+  }
+}

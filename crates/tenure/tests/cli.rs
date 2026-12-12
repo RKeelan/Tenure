@@ -58,7 +58,7 @@ fn version_prints_text_when_asked() {
 
 #[test]
 fn unimplemented_commands_print_a_json_error_and_fail() {
-    for subcommand in ["query", "export", "schema"] {
+    for subcommand in ["query", "export"] {
         let output = tenure(&[subcommand]);
         assert_eq!(output.status.code(), Some(1));
         assert_eq!(stdout(&output), "");
@@ -73,6 +73,31 @@ fn unimplemented_commands_print_a_json_error_and_fail() {
             })
         );
     }
+}
+
+fn checked_in_schema() -> String {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../schema/ruleset-v1.json");
+    std::fs::read_to_string(path).expect("the schema is checked in")
+}
+
+#[test]
+fn schema_prints_the_ruleset_schema_as_one_line_of_json() {
+    let output = tenure(&["schema"]);
+    assert!(output.status.success());
+    let printed = stdout(&output);
+    assert_eq!(printed.lines().count(), 1);
+    let value: Value = serde_json::from_str(&printed).expect("stdout is JSON");
+    let expected: Value = serde_json::from_str(&checked_in_schema()).unwrap();
+    assert_eq!(value, expected);
+    assert_eq!(value["title"], "Tenure ruleset, format 1");
+}
+
+#[test]
+fn schema_prints_the_checked_in_file_as_text() {
+    let output = tenure(&["--format", "text", "schema"]);
+    assert!(output.status.success());
+    let printed = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(printed, checked_in_schema());
 }
 
 #[test]
