@@ -11,6 +11,8 @@
 //!   the form of a price.
 //! - [`obligation`] holds the terms of an obligation (M7), which every section that creates
 //!   obligations shares.
+//! - [`goods`] holds the section of goods (M9 to M12): goods and flow goods, needs and
+//!   restrictions.
 //! - [`mechanisms`] holds the sections of the mechanisms, one file each, and the frame for the
 //!   instances a ruleset declares.
 //!
@@ -18,6 +20,7 @@
 //! format, which is checked in at `schema/ruleset-v1.json`.
 
 pub mod calendar;
+pub mod goods;
 pub mod manifest;
 pub mod mechanisms;
 pub mod money;
@@ -93,7 +96,8 @@ impl Ruleset {
     /// - a file that is not a file of the format;
     /// - a file that is missing or does not match its schema, the manifest first and then the
     ///   sections in the order of [`mechanisms::FILES`];
-    /// - a field that breaks a rule of its mechanism, section by section.
+    /// - a field that breaks a rule of its mechanism, section by section;
+    /// - a reference from one section to a later one that does not resolve.
     pub fn from_files(
         files: impl IntoIterator<Item = (String, Vec<u8>)>,
     ) -> Result<Self, LoadError> {

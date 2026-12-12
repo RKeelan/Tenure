@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use super::FieldError;
 use super::calendar::{Calendar, DateExpr, Holder};
+use super::goods::GoodsSection;
 use super::money::MoneySection;
 use super::number::Number;
 use super::switch::{Switched, Switches, at_most};
@@ -197,8 +198,8 @@ pub struct Redemption {
 }
 
 /// What the terms of an obligation are checked against: the calendar for their dates, the
-/// switches for their switched values, and the section of money for its rate tables, reckoning
-/// units and money good.
+/// switches for their switched values, the section of money for its rate tables, reckoning
+/// units and money good, and the section of goods for the goods they name.
 #[derive(Clone, Copy)]
 pub struct TermsContext<'a> {
     /// The calendar.
@@ -207,6 +208,8 @@ pub struct TermsContext<'a> {
     pub switches: &'a Switches,
     /// The section of money and obligations.
     pub money: &'a MoneySection,
+    /// The section of goods.
+    pub goods: &'a GoodsSection,
 }
 
 impl ObligationTerms {
@@ -217,7 +220,7 @@ impl ObligationTerms {
     /// The first field found, in the order denomination, components, settlement, due, delivery,
     /// redemption, that breaks a rule, with its path from the terms:
     ///
-    /// - a reckoning unit that is not declared;
+    /// - a good or a reckoning unit that is not declared;
     /// - components with no part, a part given twice, a share of 0 or above 1000, shares that do
     ///   not sum to 1000, or a part's rate missing or needless;
     /// - no medium, or one given twice;
@@ -227,7 +230,8 @@ impl ObligationTerms {
     /// - a due date that breaks a rule of date expressions;
     /// - a delivery for terms under which no good is owed or paid, or a limit of distance on a
     ///   carriage the payer does not bear, to its own place, or of 0;
-    /// - a redemption for an obligation that is not transferable.
+    /// - a redemption for an obligation that is not transferable, or in a good that is not
+    ///   declared.
     pub fn check(&self, context: &TermsContext<'_>) -> Result<(), FieldError> {
         check_denomination(&self.denomination, context)
             .map_err(|error| error.within("denomination"))?;
@@ -263,11 +267,19 @@ impl ObligationTerms {
                 .check(context.switches, check_delivery)
                 .map_err(|error| error.within("delivery"))?;
         }
-        if self.redeemed.is_some() && !self.transferable {
-            return Err(FieldError::new(
-                "redeemed",
-                "only a transferable obligation is a claim payable on presentation",
-            ));
+        if let Some(redeemed) = &self.redeemed {
+            if !self.transferable {
+                return Err(FieldError::new(
+                    "redeemed",
+                    "only a transferable obligation is a claim payable on presentation",
+                ));
+            }
+            if let Some(good) = &redeemed.good {
+                context
+                    .goods
+                    .good(good, "good")
+                    .map_err(|error| error.within("redeemed"))?;
+            }
         }
         Ok(())
     }
@@ -377,12 +389,15 @@ fn branches<T>(value: &Switched<T>) -> Box<dyn Iterator<Item = &T> + '_> {
     }
 }
 
-/// Checks that a reckoning unit is declared. Goods and labour groups are references to other
-/// sections.
+/// Checks that a good or a reckoning unit is declared. Labour groups are references to another
+/// section.
 fn check_denomination(
     denomination: &Denomination,
     context: &TermsContext<'_>,
 ) -> Result<(), FieldError> {
+    if let Denomination::Good { good } = denomination {
+        context.goods.good(good, "good")?;
+    }
     if let Denomination::ReckoningUnit { unit } = denomination
         && context
             .money

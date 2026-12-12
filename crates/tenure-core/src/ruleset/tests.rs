@@ -20,6 +20,10 @@ fn money() -> Value {
     json!({"money_of_account": {"base_unit": "as", "accounts_in": "as"}})
 }
 
+fn goods() -> Value {
+    json!({"goods": []})
+}
+
 fn load(files: &[(&str, Value)]) -> Result<Ruleset, LoadError> {
     Ruleset::from_files(
         files
@@ -38,6 +42,7 @@ fn a_ruleset_loads_from_its_files() {
         ("ruleset.json", manifest()),
         ("time.json", time()),
         ("money.json", money()),
+        ("goods.json", goods()),
     ])
     .unwrap();
     assert_eq!(ruleset.manifest.name.as_str(), "Test");
@@ -117,7 +122,7 @@ fn missing_unexpected_and_malformed_files_are_named() {
     );
     // Without a manifest there is no format to judge the other files by.
     assert_eq!(
-        load_error(&[("time.json", time()), ("goods.json", json!({}))]),
+        load_error(&[("time.json", time()), ("seasons.json", json!({}))]),
         "ruleset.json: the file is missing"
     );
     assert_eq!(
@@ -128,9 +133,9 @@ fn missing_unexpected_and_malformed_files_are_named() {
         load_error(&[
             ("ruleset.json", manifest()),
             ("time.json", time()),
-            ("goods.json", json!({})),
+            ("seasons.json", json!({})),
         ]),
-        "goods.json: there is no such file in format 1 of a ruleset"
+        "seasons.json: there is no such file in format 1 of a ruleset"
     );
     let mut manifest_with_extra = manifest();
     manifest_with_extra["author"] = json!("A");
@@ -138,6 +143,7 @@ fn missing_unexpected_and_malformed_files_are_named() {
         ("ruleset.json", manifest_with_extra),
         ("time.json", time()),
         ("money.json", money()),
+        ("goods.json", goods()),
     ]);
     assert!(
         error.starts_with("ruleset.json: unknown field `author`"),
@@ -170,6 +176,7 @@ fn a_field_that_breaks_a_rule_is_named_with_its_file() {
         ("ruleset.json", manifest()),
         ("time.json", time),
         ("money.json", money()),
+        ("goods.json", goods()),
     ])
     .unwrap_err();
     assert_eq!(
@@ -200,7 +207,8 @@ fn switches_are_checked_before_the_working_time_that_names_them() {
         load_error(&[
             ("ruleset.json", manifest()),
             ("time.json", time.clone()),
-            ("money.json", money())
+            ("money.json", money()),
+            ("goods.json", goods()),
         ]),
         "time.json: working_time.allowance.values.new: 1441 is too large for a number of minutes \
          in a day, which is at most 1440"
@@ -210,7 +218,8 @@ fn switches_are_checked_before_the_working_time_that_names_them() {
         load_error(&[
             ("ruleset.json", manifest()),
             ("time.json", time),
-            ("money.json", money())
+            ("money.json", money()),
+            ("goods.json", goods()),
         ]),
         "time.json: switches[reform].default: `newer` is not one of the switch's values"
     );
@@ -227,6 +236,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
         ("ruleset.json", manifest()),
         ("time.json", time.clone()),
         ("money.json", money()),
+        ("goods.json", goods()),
     ])
     .unwrap();
     let lady_day = ruleset
@@ -242,7 +252,8 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
         load_error(&[
             ("ruleset.json", manifest()),
             ("time.json", time.clone()),
-            ("money.json", money())
+            ("money.json", money()),
+            ("goods.json", goods()),
         ]),
         "time.json: calendar.marks[lady-day].when.values[0]: `abolished` is not a value of the \
          switch `reform`"
@@ -252,7 +263,8 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
         load_error(&[
             ("ruleset.json", manifest()),
             ("time.json", time),
-            ("money.json", money())
+            ("money.json", money()),
+            ("goods.json", goods()),
         ]),
         "time.json: calendar.marks[lady-day].when.switch: there is no switch `reformation`"
     );
@@ -280,6 +292,7 @@ fn the_section_of_money_is_read_after_time_and_checked_against_its_switches() {
         ("ruleset.json", manifest()),
         ("time.json", time.clone()),
         ("money.json", money.clone()),
+        ("goods.json", goods()),
     ])
     .unwrap_err();
     assert_eq!(
@@ -291,9 +304,158 @@ fn the_section_of_money_is_read_after_time_and_checked_against_its_switches() {
         ("ruleset.json", manifest()),
         ("time.json", time),
         ("money.json", money),
+        ("goods.json", goods()),
     ])
     .unwrap();
     assert_eq!(ruleset.mechanisms.money.mints.len(), 1);
+}
+
+#[test]
+fn the_section_of_goods_is_read_after_money_and_checked_against_marks_and_switches() {
+    assert_eq!(
+        load_error(&[
+            ("ruleset.json", manifest()),
+            ("time.json", time()),
+            ("money.json", money()),
+        ]),
+        "goods.json: the file is missing"
+    );
+    let mut goods = json!({
+        "goods": [{"id": "herring", "unit": {"count": "piece"}, "mass": 200}],
+        "needs": [{
+            "id": "fish",
+            "members": [{"good": "herring", "quantity": 1, "forbidden": [{"mark": "lent"}]}],
+        }],
+    });
+    let files = |goods: &Value| {
+        load_error(&[
+            ("ruleset.json", manifest()),
+            ("time.json", time()),
+            ("money.json", money()),
+            ("goods.json", goods.clone()),
+        ])
+    };
+    assert_eq!(
+        files(&goods),
+        "goods.json: needs[fish].members[0].forbidden[0].mark: there is no mark `lent`"
+    );
+    goods["needs"][0]["members"][0]["forbidden"][0]["mark"] = json!("lady-day");
+    let ruleset = load(&[
+        ("ruleset.json", manifest()),
+        ("time.json", time()),
+        ("money.json", money()),
+        ("goods.json", goods),
+    ])
+    .unwrap();
+    assert!(ruleset.mechanisms.goods.needs.get("fish").is_some());
+}
+
+#[test]
+fn the_goods_that_earlier_sections_name_are_resolved_after_every_section_is_checked() {
+    let goods = json!({
+        "goods": [
+            {"id": "silver", "unit": "kilogram", "mass": 1000},
+            {"id": "wheat", "unit": "kilogram", "mass": 1000},
+            {"id": "well-water", "unit": "litre", "flow": {}},
+            {"id": "rain-water", "unit": "litre", "flow": {"cistern": true}},
+        ],
+    });
+    let mut time = time();
+    time["switches"] = json!([{
+        "id": "dearth",
+        "values": ["normal", "declared"],
+        "default": "normal",
+        "scope": "jurisdiction",
+        "triggers": [{
+            "id": "dear-bread",
+            "actor_kind": "commune",
+            "condition": {"kind": "supply", "good": "wheat", "days": {"below": 30}},
+            "ends": {"kind": "next-harvest"},
+            "value": "declared",
+        }],
+    }]);
+    let mut money = money();
+    money["money_good"] = json!({"good": "silver", "par": 6});
+    money["rate_tables"] = json!({
+        "tables": [{"id": "rates", "entries": [{"good": "wheat", "rate": {"kind": "scenario"}}]}],
+    });
+    let files = |time: &Value, money: &Value| {
+        load(&[
+            ("ruleset.json", manifest()),
+            ("time.json", time.clone()),
+            ("money.json", money.clone()),
+            ("goods.json", goods.clone()),
+        ])
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+    };
+    assert_eq!(files(&time, &money), Ok(()));
+    let mut flow = time.clone();
+    flow["switches"][0]["triggers"][0]["condition"]["good"] = json!("well-water");
+    assert_eq!(
+        files(&flow, &money),
+        Err(
+            "time.json: switches[dearth].triggers[dear-bread].condition.good: `well-water` is a \
+             flow good that no cistern holds, so no store has a supply of it"
+                .to_owned()
+        )
+    );
+    flow["switches"][0]["triggers"][0]["condition"] =
+        json!({"kind": "price", "good": "well-water", "amount": {"above": 10}});
+    assert_eq!(
+        files(&flow, &money),
+        Err(
+            "time.json: switches[dearth].triggers[dear-bread].condition.good: `well-water` is a \
+             flow good, which has a fee but no market price"
+                .to_owned()
+        )
+    );
+    flow["switches"][0]["triggers"][0]["condition"] =
+        json!({"kind": "supply", "good": "rain-water", "days": {"below": 30}});
+    assert_eq!(files(&flow, &money), Ok(()));
+    let mut unknown = time.clone();
+    unknown["switches"][0]["triggers"][0]["condition"]["good"] = json!("rye");
+    // A field that breaks a rule in a later section is reported before a reference that does
+    // not resolve.
+    let mut broken = money.clone();
+    broken["money_good"]["par"] = json!(0);
+    assert_eq!(
+        files(&unknown, &broken),
+        Err("money.json: money_good.par: a par is at least 1, not 0".to_owned())
+    );
+    assert_eq!(
+        files(&unknown, &money),
+        Err(
+            "time.json: switches[dearth].triggers[dear-bread].condition.good: there is no good \
+             `rye`"
+                .to_owned()
+        )
+    );
+    let mut unknown = money.clone();
+    unknown["money_good"]["good"] = json!("gold");
+    assert_eq!(
+        files(&time, &unknown),
+        Err("money.json: money_good.good: there is no good `gold`".to_owned())
+    );
+    let mut flow = money.clone();
+    flow["money_good"]["good"] = json!("well-water");
+    assert_eq!(
+        files(&time, &flow),
+        Err(
+            "money.json: money_good.good: `well-water` is a flow good, which is never stocked, so \
+             money cannot be made of it"
+                .to_owned()
+        )
+    );
+    let mut unknown = money;
+    unknown["rate_tables"]["tables"][0]["entries"][0]["good"] = json!("barley");
+    assert_eq!(
+        files(&time, &unknown),
+        Err(
+            "money.json: rate_tables.tables[rates].entries[0].good: there is no good `barley`"
+                .to_owned()
+        )
+    );
 }
 
 #[test]

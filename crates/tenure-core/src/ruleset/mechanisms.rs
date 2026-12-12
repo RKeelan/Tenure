@@ -7,14 +7,13 @@
 //! A section is added by giving it a type with `validate`, a field of [`Mechanisms`], an entry in
 //! [`FILES`], and a line in each of [`Mechanisms::read`] and [`Mechanisms::validate`].
 //!
-//! A section's `validate` resolves the references within it. References from one section to
-//! another, such as a harvest anchor naming a crop, are resolved, and loops through them refused,
-//! in a final pass after every section is checked, which grows with the sections it names.
-//!
-//! The switches (M3) are the exception: the time section is checked first, and every later
-//! section's `validate` is given its switches, against which it checks its switched values and
-//! conditions with [`super::switch::Switched::check`] and
-//! [`super::switch::SwitchCondition::check`].
+//! A section's `validate` resolves the references within it, and its references to the sections
+//! checked before it, which it is given: every later section is given the switches (M3) of the
+//! time section, against which it checks its switched values and conditions with
+//! [`super::switch::Switched::check`] and [`super::switch::SwitchCondition::check`]. References
+//! from a section to a later one, such as a money good naming a good, are resolved, and loops
+//! through them refused, in a final pass after every section is checked, `Mechanisms::resolve`,
+//! which grows with the sections it names.
 //!
 //! The instances a ruleset declares of one kind, such as its goods or its marks, are a
 //! [`Declarations`]: a list of objects, each with an `id` unique in the list.
@@ -27,21 +26,25 @@ use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::calendar::Calendar;
+use super::goods::GoodsSection;
 use super::money::MoneySection;
-use super::switch::{self, Switches};
+use super::switch::{self, Switches, TriggerCondition};
 use super::working_time::WorkingTime;
 use super::{FieldError, Files, LoadError};
 use crate::document::Id;
 
 /// The files of the ruleset directory that hold the sections of the mechanisms, in the order
 /// they are read.
-pub const FILES: &[&str] = &[TIME_FILE, MONEY_FILE];
+pub const FILES: &[&str] = &[TIME_FILE, MONEY_FILE, GOODS_FILE];
 
 /// The file of the time section.
 pub const TIME_FILE: &str = "time.json";
 
 /// The file of the section of money and obligations.
 pub const MONEY_FILE: &str = "money.json";
+
+/// The file of the section of goods.
+pub const GOODS_FILE: &str = "goods.json";
 
 /// Every section of the mechanisms, one file each.
 #[derive(Clone, Debug, PartialEq, Eq, JsonSchema)]
@@ -52,6 +55,9 @@ pub struct Mechanisms {
     /// Money and obligations.
     #[schemars(rename = "money.json")]
     pub money: MoneySection,
+    /// Goods, needs and restrictions.
+    #[schemars(rename = "goods.json")]
+    pub goods: GoodsSection,
 }
 
 impl Mechanisms {
@@ -60,18 +66,102 @@ impl Mechanisms {
         Ok(Self {
             time: files.required(TIME_FILE)?,
             money: files.required(MONEY_FILE)?,
+            goods: files.required(GOODS_FILE)?,
         })
     }
 
     /// Checks every section, reporting the first error found, section by section in the order
-    /// of [`FILES`].
+    /// of [`FILES`], and then resolves the references from each section to later ones.
     pub(super) fn validate(&self) -> Result<(), LoadError> {
         self.time
             .validate()
             .map_err(|error| error.in_file(TIME_FILE))?;
         self.money
             .validate(&self.time.switches)
-            .map_err(|error| error.in_file(MONEY_FILE))
+            .map_err(|error| error.in_file(MONEY_FILE))?;
+        self.goods
+            .validate(&self.time.calendar, &self.time.switches)
+            .map_err(|error| error.in_file(GOODS_FILE))?;
+        self.resolve()
+    }
+
+    /// Resolves the references from each section to a later one, in the order of [`FILES`]: the
+    /// goods that triggers' conditions name, and the money good and the goods of rate tables.
+    ///
+    /// # Errors
+    ///
+    /// The first reference that does not resolve, in the file that holds it, or a good that
+    /// cannot be what names it: a flow good as the money good or in a trigger on price, or a flow
+    /// good that no cistern holds in a trigger on supply.
+    pub(super) fn resolve(&self) -> Result<(), LoadError> {
+        for switch in &self.time.switches {
+            for trigger in &switch.triggers {
+                let in_file = |error: FieldError| {
+                    error
+                        .within(&format!(
+                            "switches[{}].triggers[{}].condition",
+                            switch.id, trigger.id
+                        ))
+                        .in_file(TIME_FILE)
+                };
+                match &trigger.condition {
+                    TriggerCondition::Price { good, .. } => {
+                        let good = self.goods.good(good, "good").map_err(in_file)?;
+                        if good.is_flow() {
+                            return Err(in_file(FieldError::new(
+                                "good",
+                                format!(
+                                    "`{}` is a flow good, which has a fee but no market price",
+                                    good.id
+                                ),
+                            )));
+                        }
+                    }
+                    TriggerCondition::Supply { good, .. } => {
+                        let good = self.goods.good(good, "good").map_err(in_file)?;
+                        if good.flow.as_ref().is_some_and(|flow| !flow.cistern) {
+                            return Err(in_file(FieldError::new(
+                                "good",
+                                format!(
+                                    "`{}` is a flow good that no cistern holds, so no store has \
+                                     a supply of it",
+                                    good.id
+                                ),
+                            )));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        if let Some(money_good) = &self.money.money_good {
+            let good = self
+                .goods
+                .good(&money_good.good, "money_good.good")
+                .map_err(|error| error.in_file(MONEY_FILE))?;
+            if good.is_flow() {
+                return Err(FieldError::new(
+                    "money_good.good",
+                    format!(
+                        "`{}` is a flow good, which is never stocked, so money cannot be made of it",
+                        good.id
+                    ),
+                )
+                .in_file(MONEY_FILE));
+            }
+        }
+        for table in &self.money.rate_tables.tables {
+            for (at, entry) in table.entries.iter().enumerate() {
+                if let Some(good) = &entry.good {
+                    self.goods.good(good, "good").map_err(|error| {
+                        error
+                            .within(&format!("rate_tables.tables[{}].entries[{at}]", table.id))
+                            .in_file(MONEY_FILE)
+                    })?;
+                }
+            }
+        }
+        Ok(())
     }
 }
 

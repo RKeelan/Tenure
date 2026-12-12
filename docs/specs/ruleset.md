@@ -11,11 +11,13 @@ A ruleset directory holds one manifest and one file for each section of the mech
   ruleset.json
   time.json
   money.json
+  goods.json
 ```
 
 - `ruleset.json` is the manifest.
 - `time.json` holds the section of time and changing rules.
 - `money.json` holds the section of money and obligations.
+- `goods.json` holds the goods of the section of goods and production.
 
 Each section of [mechanisms.md](mechanisms.md) is one file, named for the section, holding a JSON object with one key for each of the section's mechanisms that has parameters. A section's mechanisms are specified below under the section's own heading.
 
@@ -134,7 +136,7 @@ Without `when`, the instance is always present. An instance switched off creates
 
 ### What cannot vary
 
-The declarations that fix the accounts cannot depend on a switch: the money of account and its units, the money good with its par and its prices at the gateways, the units of goods, and the labour groups. Their fields keep their plain types and those instances have no `when`, so a ruleset that puts one under a switch does not match the schema and is refused when it is read. A plain number given in the switched form is refused with an error that says the number cannot depend on a switch.
+The declarations that fix the accounts cannot depend on a switch: the money of account and its units, the money good with its par and its prices at the gateways, the goods and every field of a good except a flow good's fee, and the labour groups. Their fields keep their plain types and those instances have no `when`, so a ruleset that puts one under a switch does not match the schema and is refused when it is read. A plain number given in the switched form is refused with an error that says the number cannot depend on a switch.
 
 Nor can the switches themselves: a switch's values, default, scope and setters are plain, so that every switched value and condition is checked against a fixed set of values. A trigger may have a condition, which is how a trigger's numbers differ from one value of a switch to another. The calendar takes no switched values, since the dates of the year ahead are resolved once; a date that differs under a switch is written as a mark for each value, each with a condition. Daylight is the sun's and does not vary.
 
@@ -168,7 +170,7 @@ time.json: calendar.marks[michaelmas].date.month: 13 is not a month of the moder
 
 ### References between sections
 
-Each section's checks resolve the references within it. The switches are declared in `time.json`, which is checked first, and each later section's checks resolve its references to them. Other references from one section to another, such as a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. That pass also refuses loops of references across sections, such as a mark whose date is a crop's harvest when the crop's harvest is dated by that mark. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
+Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the goods that triggers' conditions name, the money good and the goods of the rate tables. It refuses a flow good as the money good or in a trigger on price, since a flow good has a fee but no market price, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It also refuses loops of references across sections, such as a mark whose date is a crop's harvest when the crop's harvest is dated by that mark. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
 
 ## Time and changing rules
 
@@ -480,8 +482,8 @@ A trigger is a rule on a kind of actor, which each actor of the kind applies in 
 
 A threshold is an object with one key, `above` or `below`, holding a number: `{"above": 2000}`. A condition is measured in the actor's jurisdiction and is an object whose `kind` is one of:
 
-- `price`: a good's price: `good`; exactly one of `multiple`, a threshold on the price in thousandths of the good's reference price ([M18](mechanisms.md#m18-price-rule)), at least 1, and `amount`, a threshold on the price of one unit in money; and `days`, optional, 1 if absent, the days in a row it must hold, at least 1.
-- `supply`: the days a good in the actor's stores would last at the jurisdiction's use: `good` and `days`, a threshold.
+- `price`: a good's price: `good`, which is not a flow good; exactly one of `multiple`, a threshold on the price in thousandths of the good's reference price ([M18](mechanisms.md#m18-price-rule)), at least 1, and `amount`, a threshold on the price of one unit in money; and `days`, optional, 1 if absent, the days in a row it must hold, at least 1.
+- `supply`: the days a good in the actor's stores would last at the jurisdiction's use: `good`, which is not a flow good that no cistern holds, and `days`, a threshold.
 - `harvest`: the assessed harvest of a crop on the jurisdiction's units ([M15](mechanisms.md#m15-harvest-variation)): `crop` and `factor`, a threshold on the harvest factor in thousandths.
 - `households`: the count of households in the jurisdiction: `count`, a threshold.
 - `revenue`: the actor's revenue in the last completed month: `amount`, a threshold in money.
@@ -599,7 +601,7 @@ Because a named unit is a whole number of base units, the base unit divides it, 
 
 The money good is the good the money is made of, which converts to and from money at par. A ruleset has at most one.
 
-- `good`: the good ([M9](mechanisms.md#m9-good)).
+- `good`: the good ([M9](mechanisms.md#m9-good)), which is not a flow good.
 - `par`: the base units of money to a thousandth of the good's SI unit, or to one item of a good that is counted, at least 1. Conversion at par is therefore exact in both directions.
 - `outside`: optional. The prices at which the outside world sells and buys the good at a gateway ([M23](mechanisms.md#m23-gateway-and-outside-market)), each with `gateway`, given once in the list; `sells`, a [price](#prices); and `buys`, a price no higher than `sells`. A gateway not in the list does not trade the good.
 
@@ -686,13 +688,13 @@ Days of labour are never converted. They are served through the labour obligatio
 
 Loading checks terms in this order, and reports the first failure, naming the field:
 
-- The denomination: a reckoning unit is declared.
-- The components, under every value: there is at least one part; each share is from 1 to 1000; each denomination names a declared reckoning unit, if it names one, and is not given twice; a part in the obligation's denomination has no rate and a part in another has one, which is a conversion that checks; the shares sum to 1000.
-- The settlement, under every value: there is at least one medium; each names a declared reckoning unit, if it names one, is not given twice, and is not the denomination of every part; its rate converts into it from the denomination of every other part, under any value of the components.
+- The denomination: a good or a reckoning unit is declared.
+- The components, under every value: there is at least one part; each share is from 1 to 1000; each denomination names a declared good or reckoning unit, if it names one, and is not given twice; a part in the obligation's denomination has no rate and a part in another has one, which is a conversion that checks; the shares sum to 1000.
+- The settlement, under every value: there is at least one medium; each names a declared good or reckoning unit, if it names one, is not given twice, and is not the denomination of every part; its rate converts into it from the denomination of every other part, under any value of the components.
 - A conversion converts no labour; a table exists and has an entry for each good, other than the money good, and each reckoning unit on either side; a market conversion has no reckoning unit on either side and a factor of at least 1.
 - The due date is a date expression that checks, held by an obligation.
 - The delivery: a good is owed or paid under some value of the components or the settlement; under every value, a distance is at least 1 and is given only when the payer bears the carriage to a place other than its own.
-- Only a transferable obligation is redeemed.
+- Only a transferable obligation is redeemed, and a good it is redeemed in is declared.
 
 ### Rate tables
 
@@ -724,4 +726,144 @@ Loading checks the section in this order, and reports the first failure, naming 
 
 A price checks if its money and `per` are at least 1, and it is within the bounds under [Prices](#prices).
 
-Every switched value and condition is checked as [above](#values-that-depend-on-a-switch). The goods, gateways, recipes, kinds of actor, occupations, kinds of store, kinds of fund and labour groups that the section and obligation terms name are references to other sections, resolved by the pass described under [References between sections](#references-between-sections).
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch). The money good and the goods of the rate tables are resolved by the final pass described under [References between sections](#references-between-sections), since the section of goods is checked after this one; obligation terms, which later sections hold, are checked against the section of goods directly. The gateways, recipes, kinds of actor, occupations, kinds of store, kinds of fund and labour groups that the section and obligation terms name are references to other sections, resolved by the same pass.
+
+## Goods
+
+`goods.json` holds the goods of the section of goods and production:
+
+- `goods`: the goods ([M9](mechanisms.md#m9-good)), flow goods ([M10](mechanisms.md#m10-flow-good)) among them, at most 100 in all.
+- `needs`: optional. The needs ([M11](mechanisms.md#m11-need)).
+- `restrictions`: optional. The restrictions ([M12](mechanisms.md#m12-restriction)).
+
+Loading checks the section after money and obligations, in the order of the list above. Its needs name marks of the calendar, its restrictions' dates are days of the calendar, and its fees and conditions name switches. The code is in `crates/tenure-core/src/ruleset/goods.rs`.
+
+```json
+{
+  "goods": [
+    {
+      "id": "wheat",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": 100, "days": 365 },
+      "measures": [{ "id": "setier", "quantity": 117000 }]
+    },
+    { "id": "rye", "unit": "kilogram", "mass": 1000 },
+    { "id": "hay", "unit": "kilogram", "mass": 3000 },
+    { "id": "ox", "unit": { "count": "head" }, "mass": 500000, "capital": true, "livestock": { "fodder": { "need": "fodder", "per_day": 8000 } } },
+    { "id": "well-water", "unit": "litre", "mass": 1000, "flow": { "carried": true } },
+    { "id": "bath", "unit": { "count": "attendance" }, "flow": { "fee": [{ "classes": ["poor"] }, { "price": 50 }] } }
+  ],
+  "needs": [
+    {
+      "id": "bread-grain",
+      "members": [{ "good": "wheat", "quantity": 1000 }, { "good": "rye", "quantity": 1050 }],
+      "preferences": [{ "classes": ["labourer"], "order": ["rye", "wheat"] }]
+    },
+    { "id": "fodder", "members": [{ "good": "hay", "quantity": 1000 }] }
+  ],
+  "restrictions": [
+    {
+      "id": "bakers",
+      "goods": ["wheat", "rye"],
+      "act": "sell-retail",
+      "place": { "kind": "jurisdiction", "actor_kind": "commune" },
+      "favoured": [{ "kind": "members", "actor_kind": "bakers-guild" }],
+      "others": { "kind": "fee", "fee": { "kind": "share", "share": 50 }, "payee": { "actor_kind": "bakers-guild", "fund": "box" } },
+      "compliance": 900,
+      "leak_factor": 1200
+    }
+  ]
+}
+```
+
+A good's price rule ([M18](mechanisms.md#m18-price-rule)) belongs to the section of markets, stocks and carriage, which sets prices.
+
+### Goods
+
+A good is a kind of thing held in stocks. A good is tracked only where a household, an establishment or a levy treats it differently from the goods around it, and a grade that is treated differently is a separate good. A good has:
+
+- `id`;
+- `unit`: the unit it is measured or counted in. A measured good's unit is one of `kilogram`, `litre`, `cubic-metre`, `metre` and `square-metre`, and every amount of it is in thousandths of that unit. A counted good's unit is an object naming one item, such as `{"count": "head"}` for livestock, `{"count": "pair"}` or `{"count": "tonne-of-burden"}` for boats, and every amount of it is in whole items.
+- `mass`: the chargeable mass of one unit in grams, at least 1, on which carriage is charged: its mass, or more for a bulky good such as firewood, charcoal or hay, which fills a cart or a hold before it reaches the load's weight. A good measured in kilograms therefore has at least 1000. Every good that carriers can take has a mass, and a flow good that they do not take has none.
+- `keeping`: optional. The share lost in a household's store, a [loss](#losses); a store's own rate replaces it ([M20](mechanisms.md#m20-store)). Absent, nothing is lost in store.
+- `wear`: optional. The share of a durable lost in use, a [loss](#losses). Absent, it does not wear.
+- `livestock`: optional. For livestock, which is counted by head and can walk to market: `fodder`, the fodder a head needs each day when there is no grazing, with `need`, the [need](#needs) its fodder fills, and `per_day`, the amount of the need a head takes each day, in thousandths of a unit of the need, at least 1. Livestock's unit is a count.
+- `capital`: optional, false if absent. Whether the good can serve as an unconsumed input of a recipe or of carriage, as draught animals, ploughs and boats do.
+- `measures`: optional. The period's measures of the good, for reading sources and printing reports: each with an `id`, such as `bushel`, and the `quantity` of the good in one measure, in thousandths of its unit or in items, at least 1. Amounts in the ruleset and in the simulation are in the good's unit, never in a measure.
+- `flow`: optional. Present, the good is a [flow good](#flow-goods).
+
+No field of a good depends on a switch but the fee of a flow good, and a good has no condition.
+
+#### Losses
+
+A loss is a share lost over a number of days, so that both slow and fast losses are whole numbers:
+
+- `share`: the share lost, in thousandths, from 1 to 1000;
+- `days`: the days over which it is lost, at least 1.
+
+So a tenth of a store of grain lost in a year is `{"share": 100, "days": 365}`, and half of a catch of fresh fish lost in a day is `{"share": 500, "days": 1}`. The simulation loses a stock at the steady daily rate that comes to the share over the days. How each day's loss on a stock held in whole thousandths or items is rounded, including for a counted good and for a share of 1000, is fixed by the simulation and is not a parameter of the ruleset, as the arithmetic of the lunisolar rule is not.
+
+### Flow goods
+
+A flow good exists only as a daily capacity, at a facility or in a practitioner's working day, and is never stocked: water at a well, a bath, a healer's attendance. Each day the capacity is allotted among those who seek it; what is taken is used that day, and what is not is lost. Its capacity is a parameter of the facility, building type or water network that provides it, or for a service the days of its practitioners, and not of the good. `flow` has:
+
+- `fee`: optional. What a user pays: a list of rows, tried in order, of which the first that matches the user applies. A switched value. Each row has:
+    - `classes`: optional. The classes ([M27](mechanisms.md#m27-class)) of user it applies to, each given once. Absent, it applies to every class.
+    - `needs`: optional. The needs on whose occasion it applies, each given once and each with the good as a member. Absent, it applies whatever the need.
+    - `price`: optional. A [price](#prices) for each unit of the good. Absent, those the row matches pay nothing.
+
+  A user whom no row matches pays nothing, and without a fee the good is free. A row with neither classes nor needs matches every user, so it can only be the last.
+- `carried`: optional, false if absent. Whether carriers may take the good and sell it on, which is counted once, on delivery.
+- `cistern`: optional, false if absent. Whether a cistern may hold the good as a stock.
+
+A flow good does not wear and is neither livestock nor capital, and it has a keeping only if a cistern may hold it.
+
+### Needs
+
+A need is a named need that any of several goods can fill, each at an equivalence: bread grain, fat, drink, fuel, light. Ladders of wants ([M28](mechanisms.md#m28-ladder-of-wants)), rations and the fodder of livestock state amounts of a need, in thousandths of a unit of the need, and each member says how much of its good fills one unit. A need for bread grain whose unit is a kilogram of wheat has wheat as a member at 1000 and rye at 1050, if 1.05 kg of rye does the work of a kilogram of wheat. A need has:
+
+- `id`;
+- `members`: the goods that fill it, at least one, in the order of preference of every class without an order of its own. Each has:
+    - `good`, given once in the need;
+    - `quantity`: the amount of the good that fills one unit of the need, in thousandths of its unit or in items, at least 1;
+    - `forbidden`: optional. The marks on which the good may not fill the need, each with a `mark` of the calendar, given once among the member's, and `statuses`, optional, the statuses ([M25](mechanisms.md#m25-status)) to which it is forbidden, each given once. Absent, it is forbidden to everyone.
+- `preferences`: optional. Orders of preference for some classes, each with:
+    - `classes`: at least one, each given once and in no earlier preference of the need;
+    - `order`: every member's good, once each, most preferred first.
+
+### Restrictions
+
+A restriction reserves an act concerning goods, at a place, to a status, a class or the members of a body. Others are shut out, confined to a market, limited to selling wholesale to those it favours, or admitted for a fee. A restriction has:
+
+- `id`;
+- `when`: optional. A [condition](#conditions).
+- `first_date` and `last_date`: optional. The first and last days on which the restriction is in force, both included, each a [date](#dates). Absent, it is in force from the start of a run and stays in force. With a condition as well, it is in force on the days between its dates on which the condition holds.
+- `goods`: the goods it concerns, at least one, each given once.
+- `act`: the act it reserves, one of `buy`; `hold`; `use`; `make`; `sell-retail`, selling at retail; `buy-to-resell`, buying to sell again; `carry`, carrying on a stretch of route; and `cross-gateway`, taking through a gateway.
+- `place`: where it applies, an object whose `kind` is one of:
+    - `jurisdiction`: the jurisdiction of each actor of a kind, `actor_kind` ([M35](mechanisms.md#m35-corporate-actor)), for any act;
+    - `market`: markets of a form, `form` ([M17](mechanisms.md#m17-market)), for buying, selling at retail and buying to resell;
+    - `leg`: legs of a kind, `leg_kind` ([M22](mechanisms.md#m22-route-leg)), for carrying;
+    - `gateway`: a gateway, `gateway` ([M23](mechanisms.md#m23-gateway-and-outside-market)), for crossing it.
+- `favoured`: those to whom the act is reserved, at least one, each given once, each an object whose `kind` is one of `status`, with `status`; `class`, with `class`; and `members`, the members of a body of a kind of actor, with `actor_kind`.
+- `others`: what others may do, an object whose `kind` is one of:
+    - `shut-out`: nothing;
+    - `market`: the act only at markets of a form, `form`, for buying, selling at retail and buying to resell;
+    - `wholesale`: selling only wholesale, to those the restriction favours, for a restriction on selling at retail;
+    - `fee`: the act for a fee, charged on each sale for buying, selling at retail and buying to resell, and on each shipment for carrying and crossing a gateway. Holding, using and making involve no sale or shipment, so a restriction on them has no fee. It has `fee`, which is `{"kind": "share", "share": ...}`, a share of the goods' value at the city's price, in thousandths, from 1 to 1000, or, for a shipment only, `{"kind": "load", "money": ...}`, a sum for each load, at least 1; and `payee`, the fund that receives it, with `actor_kind` and `fund`, a kind of fund ([M37](mechanisms.md#m37-fund)) of that kind of actor.
+- `compliance`: optional, 1000 if absent. The share of others that comply, in thousandths, at most 1000.
+- `leak_factor`: the factor on the price, in thousandths, at least 1 and above or below 1000, but not 1000, at which the demand of those who do not comply is met from ordinary supply. It is given if and only if the compliance is below 1000.
+- `gifts_exempt`: optional, false if absent. Whether goods received as awards and gifts are exempt.
+- `duty`: optional. The labour obligation ([M33](mechanisms.md#m33-labour-obligation)) that goes with the privilege.
+
+### Checks
+
+Loading checks the section in this order, and reports the first failure, naming the field:
+
+- The goods: there are at most 100, flow goods included.
+- Each good: it has a mass, of at least 1, if and only if it can be carried, and at least 1000 if it is measured in kilograms; its keeping and wear are losses whose share is from 1 to 1000 and whose days are at least 1; a flow good has a keeping only if a cistern may hold it, and has no wear, livestock or capital; livestock is counted, its fodder is a declared need and its fodder a day is at least 1; each measure holds at least 1; and the rows of a flow good's fee, under every value, give no class or need twice, name declared needs of which the good is a member, have prices that check, and have a row that matches every user only at the end.
+- Each need: it has a member; each member is a declared good, not given twice, with a quantity of at least 1, forbidden on marks of the calendar, each given once, to statuses each given once; each preference names a class, gives none twice and none that an earlier preference gives, and orders every member once and nothing else.
+- Each restriction: its condition; its first and last dates are days of the calendar, both of the declared year or neither, and the last is not before the first; it concerns a good, gives none twice, and each is declared; its place suits its act; it favours someone, and no one twice; what others may do suits its act: a fee only for an act charged on a sale or a shipment, a fee for a load only on a shipment, a fee's share from 1 to 1000 and a fee for a load at least 1; the compliance is at most 1000; and a leak factor of at least 1, other than 1000, is given if and only if the compliance is below 1000.
+
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The classes, statuses, kinds of actor, forms of market, kinds of leg, gateways, kinds of fund and labour obligations that the section names are references to other sections, resolved by the pass described under [References between sections](#references-between-sections).
