@@ -21,6 +21,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use super::FieldError;
 use super::mechanisms::{Declarations, Declared};
 use super::number::{Number, NumberVisitor};
+use super::switch::{SwitchCondition, Switches, check_when};
 use crate::document::Id;
 
 /// The calendar: one per ruleset.
@@ -638,6 +639,11 @@ pub struct Mark {
     /// The kinds of settlement it applies to; absent or empty, it applies to all.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub settlement_kinds: Vec<Id>,
+    /// The switch values under which the mark holds, such as a feast that a reform abolishes;
+    /// absent, it always does. The calendar is checked before the switches, so the condition is
+    /// checked with them, by [`Calendar::check_conditions`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<SwitchCondition>,
 }
 
 impl Declared for Mark {
@@ -706,7 +712,7 @@ pub fn days_from_julian(year: i64, month: u32, day: u32) -> i64 {
 }
 
 /// Checks a list of identifiers for one given twice.
-fn check_unique(ids: &[Id], field: &str) -> Result<(), FieldError> {
+pub(crate) fn check_unique(ids: &[Id], field: &str) -> Result<(), FieldError> {
     let mut seen = BTreeSet::new();
     for (at, id) in ids.iter().enumerate() {
         if !seen.insert(id) {
@@ -768,6 +774,20 @@ impl Calendar {
                 date => self.check_expr(date, Holder::Shared),
             };
             checked.map_err(|error| error.within(&format!("{field}.date")))?;
+        }
+        Ok(())
+    }
+
+    /// Checks the marks' conditions against the ruleset's switches.
+    ///
+    /// # Errors
+    ///
+    /// The first condition, in the order of the marks, that [`SwitchCondition::check`] refuses,
+    /// with its path from the calendar.
+    pub fn check_conditions(&self, switches: &Switches) -> Result<(), FieldError> {
+        for mark in &self.marks {
+            check_when(mark.when.as_ref(), switches)
+                .map_err(|error| error.within(&format!("marks[{}]", mark.id)))?;
         }
         Ok(())
     }

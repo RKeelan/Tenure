@@ -33,8 +33,44 @@ fn a_ruleset_directory_loads() {
         "the Book of Common Prayer"
     );
     let ids: Vec<&str> = calendar.marks.iter().map(|mark| mark.id.as_str()).collect();
-    assert_eq!(ids, ["sunday", "michaelmas", "ash-wednesday", "market-day"]);
+    assert_eq!(
+        ids,
+        [
+            "sunday",
+            "michaelmas",
+            "ash-wednesday",
+            "market-day",
+            "winter"
+        ]
+    );
     assert_eq!(Number::from(Quantity(650)).get(), Quantity(650));
+}
+
+#[test]
+fn the_fixture_has_working_time_and_switches() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let time = &ruleset.mechanisms.time;
+    let dearth = time.switches.get("dearth").unwrap();
+    assert_eq!(dearth.default.as_str(), "normal");
+    assert_eq!(
+        dearth.triggers.get("dear-bread").unwrap().value.as_str(),
+        "declared"
+    );
+    let winter = &time.working_time.seasons[0].allowance;
+    assert_eq!(winter.switch().unwrap().as_str(), "dearth");
+    assert_eq!(winter.get("declared").unwrap().get(), 0);
+    assert_eq!(winter.get("normal").unwrap().get(), 30);
+    let market_day = time.calendar.marks.get("market-day").unwrap();
+    assert_eq!(
+        market_day.when.as_ref().unwrap().values[0].as_str(),
+        "granted"
+    );
+    let fair = time.working_time.stoppages.get("michaelmas-fair").unwrap();
+    assert_eq!(fair.when.as_ref().unwrap().switch.as_str(), "charter");
+    assert_eq!(
+        fair.owed_labour.as_ref().unwrap().get("declared"),
+        Some(&true)
+    );
 }
 
 #[test]

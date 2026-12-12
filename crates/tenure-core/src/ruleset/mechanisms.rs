@@ -11,6 +11,11 @@
 //! another, such as a harvest anchor naming a crop, are resolved, and loops through them refused,
 //! in a final pass after every section is checked, which grows with the sections it names.
 //!
+//! The switches (M3) are the exception: the time section is checked first, and every later
+//! section's `validate` is given its switches, against which it checks its switched values and
+//! conditions with [`super::switch::Switched::check`] and
+//! [`super::switch::SwitchCondition::check`].
+//!
 //! The instances a ruleset declares of one kind, such as its goods or its marks, are a
 //! [`Declarations`]: a list of objects, each with an `id` unique in the list.
 
@@ -22,6 +27,8 @@ use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::calendar::Calendar;
+use super::switch::{self, Switches};
+use super::working_time::WorkingTime;
 use super::{FieldError, Files, LoadError};
 use crate::document::Id;
 
@@ -57,16 +64,23 @@ impl Mechanisms {
     }
 }
 
-/// The section of time and changing rules: the calendar (M1).
+/// The section of time and changing rules: the calendar (M1), working time (M2) and switches
+/// (M3).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Time {
     /// The calendar (M1): the base year, cycles, any lunisolar reckoning, and the marks.
     pub calendar: Calendar,
+    /// Working time (M2): daylight, its allowances, and the stoppages on marked days.
+    pub working_time: WorkingTime,
+    /// The switches (M3), each with its triggers.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub switches: Switches,
 }
 
 impl Time {
-    /// Checks the section.
+    /// Checks the section: the calendar, then the switches, then the marks' conditions on them,
+    /// then working time, which refers to marks and switches.
     ///
     /// # Errors
     ///
@@ -74,7 +88,14 @@ impl Time {
     pub fn validate(&self) -> Result<(), FieldError> {
         self.calendar
             .validate()
-            .map_err(|error| error.within("calendar"))
+            .map_err(|error| error.within("calendar"))?;
+        switch::validate(&self.switches).map_err(|error| error.within("switches"))?;
+        self.calendar
+            .check_conditions(&self.switches)
+            .map_err(|error| error.within("calendar"))?;
+        self.working_time
+            .validate(&self.calendar, &self.switches)
+            .map_err(|error| error.within("working_time"))
     }
 }
 

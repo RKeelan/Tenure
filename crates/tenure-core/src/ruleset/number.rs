@@ -263,6 +263,11 @@ impl<'de, T: Scalar> Visitor<'de> for NumberVisitor<T> {
                 "note" => note = Some(map.next_value()?),
                 "source" if source.is_some() => return Err(de::Error::duplicate_field("source")),
                 "source" => source = Some(map.next_value()?),
+                // The keys of a switched value (`super::switch::Switched`), which a field that
+                // does not take one is given.
+                "switch" | "values" | "default" => {
+                    return Err(de::Error::custom("this number cannot depend on a switch"));
+                }
                 other => return Err(de::Error::unknown_field(other, FIELDS)),
             }
         }
