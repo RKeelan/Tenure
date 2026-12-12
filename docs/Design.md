@@ -112,7 +112,7 @@ In Scenario mode the document is the scenario's starting state and play never wr
 
 ### Rulesets
 
-A ruleset is a directory, loaded from a path, with a manifest that names it and gives the number of the ruleset format it is written for. The format is the interface between the game's repository and any repository that holds a ruleset. The game publishes a JSON Schema for the format, so agents can write rulesets against it, and refuses a ruleset written for a different format number with an error that says what changed.
+A ruleset is a directory, loaded from a path, with a manifest that names it and gives the number of the ruleset format it is written for. The format is the interface between the game's repository and any repository that holds a ruleset. The game publishes a JSON Schema for the format, so agents can write rulesets against it, and refuses a ruleset written for a different format number with an error that says what changed. The format is specified in [docs/specs/ruleset.md](specs/ruleset.md).
 
 A ruleset contains:
 
