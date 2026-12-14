@@ -593,7 +593,8 @@ fn the_occupations_and_kinds_of_markets_resolve_against_the_section() {
 fn the_occupations_and_kinds_of_society_resolve_against_the_section() {
     let work = section(&full());
     let society = |json: Value| -> SocietySection {
-        let mut society = json!({"dimensions": [], "statuses": [], "classes": []});
+        let mut society =
+            json!({"dimensions": [], "statuses": [], "classes": [], "scale": [{"share": 1000}]});
         society
             .as_object_mut()
             .unwrap()

@@ -1,6 +1,7 @@
-//! Society (mechanisms M25 to M27): the dimensions of status and the statuses within them, the
+//! Society (mechanisms M25 to M29): the dimensions of status and the statuses within them, the
 //! bonds by which a master holds a person's labour, the transitions between statuses, the classes
-//! of households, and the shares of a structure that a dwelling may be.
+//! of households with their ladders of wants and what they consume, and the shares of a structure
+//! that a dwelling may be.
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! A status's identifier is unique across the ruleset, not only within its dimension, so that
@@ -21,11 +22,15 @@ use crate::document::Id;
 use crate::fixed::Money;
 
 mod bond;
+mod consumption;
+mod ladder;
 mod transition;
 
 pub use bond::{
     AgeBounds, Apart, Bond, Entry, Member, OutsideSale, Power, Price, PriceSum, Repayment, Term,
 };
+pub use consumption::{ScaleBand, Staple};
+pub use ladder::{Ladder, Obliged, Renewal, Rung, Surplus, Want};
 pub use transition::{
     Asset, Cap, CapBand, LandGrant, Move, Passing, Payee, Payer, Payment, Prompt, Service,
     Transition,
@@ -35,7 +40,8 @@ pub use transition::{
 pub const MAX_DIMENSIONS: usize = 6;
 
 /// The section's dimensions of status, statuses and transitions (M25), bonds (M26), classes
-/// (M27), and the shares of a structure that a dwelling may be.
+/// (M27) with their ladders of wants (M28), the scale of household consumption (M29), and the
+/// shares of a structure that a dwelling may be.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SocietySection {
@@ -56,6 +62,9 @@ pub struct SocietySection {
     /// down to the smallest, such as a bed.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub dwelling_shares: Declarations<DwellingShare>,
+    /// The scale of household consumption (M29): the fraction of an adult man's consumption for
+    /// each band of sex and age, tried in order, the last without a condition.
+    pub scale: Vec<ScaleBand>,
 }
 
 /// A dimension of status, in which every person holds one status.
@@ -228,6 +237,19 @@ pub struct Class {
     /// The dwellings it seeks, in order, each a building type and a share of one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dwellings: Vec<Dwelling>,
+    /// Its ladder of wants (M28). Absent, every household of the class is in a grade that has
+    /// one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ladder: Option<Ladder>,
+    /// The form in which it takes its staple (M29). Absent, it takes its staple's members by
+    /// their order of preference and works none at home.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub staple: Option<Staple>,
+    /// The money, in base units of the money of account, at least 1, above which a row of its
+    /// households in a rural unit buys the city's manufactures (M29). Absent, it holds nothing
+    /// back.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub balance: Option<Number<Money>>,
 }
 
 impl Declared for Class {
@@ -246,6 +268,10 @@ pub struct Grade {
     /// earlier grade is in it, so only the last grade may lack one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub by: Option<GradeBy>,
+    /// The grade's ladder of wants (M28), which its households spend by in place of the class's.
+    /// Absent, they spend by the class's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ladder: Option<Ladder>,
 }
 
 impl Declared for Grade {
@@ -504,12 +530,14 @@ impl SocietySection {
     }
 
     /// Checks the section, against the calendar, the switches and the sections of money and goods
-    /// for the terms of bonds' prices and transitions' payments, and against the section of
-    /// production for the crops that transitions' dates name and the kinds of land they grant.
+    /// for the terms of bonds' prices and transitions' payments, and for the marks, needs and
+    /// goods that ladders of wants name, and against the section of production for the crops
+    /// that transitions' dates name, the kinds of land they grant and the recipes of staples.
     ///
     /// # Errors
     ///
-    /// The first field found, in the order statuses, dimensions, bonds, classes, transitions, that
+    /// The first field found, in the order statuses, dimensions, bonds, classes, transitions,
+    /// ladders of wants and staples, the transitions that rungs must name, and the scale, that
     /// breaks a rule, with its path from the top of the file.
     pub fn validate(
         &self,
@@ -546,7 +574,16 @@ impl SocietySection {
             self.check_transition(transition, context, production)
                 .map_err(|error| error.within(&format!("transitions[{}]", transition.id)))?;
         }
-        Ok(())
+        for class in &self.classes {
+            self.check_ladders(class, context)
+                .and_then(|()| Self::check_consumption(class, context, production))
+                .map_err(|error| error.within(&format!("classes[{}]", class.id)))?;
+        }
+        for transition in &self.transitions {
+            self.check_named(transition)
+                .map_err(|error| error.within(&format!("transitions[{}]", transition.id)))?;
+        }
+        self.check_scale()
     }
 
     /// The declared status `id`, which must be of the dimension `dimension`.

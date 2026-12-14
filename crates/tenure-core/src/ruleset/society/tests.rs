@@ -197,7 +197,11 @@ pub(super) fn full() -> Value {
             {
                 "id": "great",
                 "grades": [
-                    {"id": "noble", "by": {"kind": "status", "status": "noble"}},
+                    {
+                        "id": "noble",
+                        "by": {"kind": "status", "status": "noble"},
+                        "ladder": {"rungs": [{"id": "bread", "want": {"kind": "need", "need": "bread-grain", "quantity": 1500}}]},
+                    },
                     {"id": "prelate", "by": {"kind": "office", "office": "bishop"}},
                     {"id": "patrician"},
                 ],
@@ -210,6 +214,29 @@ pub(super) fn full() -> Value {
                     {"bond": "slavery", "number": 2, "cap": 10},
                 ],
                 "dwellings": [{"building_type": "hotel", "share": "house"}],
+                "ladder": {
+                    "rungs": [
+                        {"id": "bread", "want": {"kind": "need", "need": "bread-grain", "quantity": 1200, "share": 300}},
+                        {"id": "house", "want": {"kind": "dwelling", "building_type": "hotel", "share": "house"}},
+                        {
+                            "id": "servants",
+                            "want": {"kind": "dependant", "hire": "servant-by-year"},
+                            "obligatory": [{"kind": "status", "status": "noble"}, {"kind": "grade", "grade": "prelate"}],
+                        },
+                        {"id": "slaves", "want": {"kind": "dependant", "bond": "slavery"}},
+                        {"id": "capes", "want": {"kind": "good", "good": "cape", "quantity": 4}, "marks": ["michaelmas"]},
+                        {"id": "baths", "want": {"kind": "good", "good": "bath", "quantity": 52}},
+                        {"id": "tutor", "want": {"kind": "premium", "hire": "tutorship"}, "prepares": ["examined"]},
+                        {"id": "rank", "want": {"kind": "purchase", "transition": "ennoblement"}},
+                        {"id": "alms", "want": {"kind": "gift", "gift": "alms", "amount": 2400}},
+                        {"id": "confraternity", "want": {"kind": "dues", "actor": "confraternity", "amount": 1200}},
+                        {"id": "land", "want": {"kind": "asset", "asset": "land", "amount": 100_000}},
+                    ],
+                    "protected": "house",
+                    "withhold": "servants",
+                    "renewal": {"mark": "michaelmas", "rungs": ["capes"]},
+                    "surplus": "lend",
+                },
             },
             {
                 "id": "artisan",
@@ -226,11 +253,34 @@ pub(super) fn full() -> Value {
                     {"building_type": "row-house", "share": "floor"},
                     {"building_type": "row-house", "share": "room"},
                 ],
+                "ladder": {
+                    "rungs": [
+                        {"id": "bread", "want": {"kind": "need", "need": "bread-grain", "quantity": 1000}},
+                        {"id": "room", "want": {"kind": "dwelling", "building_type": "row-house", "share": "room"}},
+                        {"id": "floor", "want": {"kind": "dwelling", "building_type": "row-house", "share": "floor"}},
+                        {"id": "house", "want": {"kind": "asset", "asset": "building", "amount": 20_000, "transitions": ["builder"]}},
+                    ],
+                },
+                "staple": {"need": "bread-grain", "good": "wheat", "recipe": "bake", "fallback": "rye"},
+                "balance": 500,
             },
-            {"id": "serf-household", "by_birth": true},
-            {"id": "poor", "tests": [{"idle": true, "wealth": {"below": 60}}]},
+            {
+                "id": "serf-household",
+                "by_birth": true,
+                "ladder": {"rungs": [{"id": "bread", "want": {"kind": "need", "need": "bread-grain", "quantity": 900}}]},
+            },
+            {
+                "id": "poor",
+                "tests": [{"idle": true, "wealth": {"below": 60}}],
+                "ladder": {"rungs": [{"id": "bread", "want": {"kind": "need", "need": "bread-grain", "quantity": 700}}]},
+            },
         ],
         "dwelling_shares": [{"id": "house"}, {"id": "floor"}, {"id": "room"}, {"id": "bed"}],
+        "scale": [
+            {"sex": "female", "age": {"at_least": 15}, "share": 800},
+            {"age": {"below": 15}, "share": 500},
+            {"share": 1000},
+        ],
     })
 }
 
@@ -260,11 +310,30 @@ pub(super) fn check(society: &SocietySection) -> Result<(), FieldError> {
             {"id": "silver", "unit": "kilogram", "mass": 1000},
             {"id": "cape", "unit": {"count": "piece"}, "mass": 2000},
             {"id": "bath", "unit": {"count": "attendance"}, "flow": {}},
+            {"id": "wheat", "unit": "kilogram", "mass": 1000},
+            {"id": "rye", "unit": "kilogram", "mass": 1000},
         ],
+        "needs": [{
+            "id": "bread-grain",
+            "members": [{"good": "wheat", "quantity": 1000}, {"good": "rye", "quantity": 1050}],
+        }],
     }))
     .unwrap();
     let production: ProductionSection = serde_json::from_value(json!({
-        "recipes": [],
+        "recipes": [
+            {
+                "id": "bake",
+                "venue": {"kind": "household"},
+                "inputs": [{"good": "wheat", "quantity": 1000}],
+                "outputs": [{"good": "wheat", "quantity": 1000}],
+            },
+            {
+                "id": "bake-for-sale",
+                "venue": {"kind": "establishment", "establishment_kind": "bakery"},
+                "inputs": [{"good": "wheat", "quantity": 1000}],
+                "outputs": [{"good": "wheat", "quantity": 1000}],
+            },
+        ],
         "crops": [{
             "id": "wheat",
             "land_kind": "arable",
@@ -329,14 +398,22 @@ fn a_section_with_every_field_is_read_and_written_back() {
 }
 
 #[test]
-fn only_the_dimensions_statuses_and_classes_are_required() {
-    let json = json!({"dimensions": [], "statuses": [], "classes": []});
+fn only_the_dimensions_statuses_classes_and_scale_are_required() {
+    let json = json!({"dimensions": [], "statuses": [], "classes": [], "scale": [{"share": 1000}]});
     let society = section(&json);
     check(&society).unwrap();
     assert_eq!(serde_json::to_value(&society).unwrap(), json);
     assert!(
-        serde_json::from_value::<SocietySection>(json!({"dimensions": [], "statuses": []}))
-            .is_err()
+        serde_json::from_value::<SocietySection>(
+            json!({"dimensions": [], "statuses": [], "scale": [{"share": 1000}]})
+        )
+        .is_err()
+    );
+    assert!(
+        serde_json::from_value::<SocietySection>(
+            json!({"dimensions": [], "statuses": [], "classes": []})
+        )
+        .is_err()
     );
 }
 

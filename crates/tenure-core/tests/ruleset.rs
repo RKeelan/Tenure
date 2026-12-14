@@ -16,7 +16,7 @@ use tenure_core::ruleset::markets::{
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::{Course, Take, Venue};
 use tenure_core::ruleset::society::{
-    Access, Birth, Entry, GradeBy, Payee, Power, Prompt, Service, Sex,
+    Access, Birth, Entry, GradeBy, Payee, Power, Prompt, Service, Sex, Surplus, Want,
 };
 use tenure_core::ruleset::switch::TriggerCondition;
 use tenure_core::ruleset::work::{PostNumber, Source, Workplace};
@@ -449,7 +449,7 @@ fn the_fixture_has_kinds_of_gateway_outside_markets_and_consignments() {
 }
 
 #[test]
-fn the_fixture_has_statuses_bonds_transitions_classes_and_dwelling_shares() {
+fn the_fixture_has_statuses_bonds_transitions_classes_ladders_and_dwelling_shares() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let society = &ruleset.mechanisms.society;
     let estate = society.dimensions.get("estate").unwrap();
@@ -535,6 +535,25 @@ fn the_fixture_has_statuses_bonds_transitions_classes_and_dwelling_shares() {
     );
     let poor = society.classes.get("poor").unwrap();
     assert!(poor.tests[0].idle);
+    let ladder = great.ladder.as_ref().unwrap();
+    assert_eq!(ladder.rungs.len(), 9);
+    assert!(matches!(
+        &ladder.rungs.get("feast").unwrap().want,
+        Want::Good { good, .. } if good.as_str() == "bacon"
+    ));
+    assert_eq!(ladder.surplus, Surplus::Lend);
+    let artisan = society.classes.get("artisan").unwrap();
+    assert!(matches!(
+        &artisan.ladder.as_ref().unwrap().rungs.get("freedom").unwrap().want,
+        Want::Purchase { transition } if transition.as_str() == "admission-to-the-freedom"
+    ));
+    assert_eq!(artisan.balance.as_ref().unwrap().get(), Money(2400));
+    let notable = society.classes.get("notable").unwrap();
+    let renewal = notable.ladder.as_ref().unwrap().renewal.as_ref().unwrap();
+    assert_eq!(renewal.mark.as_str(), "michaelmas");
+    assert_eq!(society.ladders().count(), 6);
+    assert_eq!(society.scale.len(), 4);
+    assert_eq!(society.scale[2].sex, Some(Sex::Female));
     let shares: Vec<&str> = society
         .dwelling_shares
         .iter()
