@@ -21,7 +21,7 @@
 //!   classes and dwelling shares.
 //! - [`work`] holds the section of work (M30 to M32): labour groups, occupations, terms of hire
 //!   and kinds of establishment.
-//! - [`actors`] holds the section of corporate actors (M35): kinds of actor.
+//! - [`actors`] holds the section of corporate actors (M35, M36): kinds of actor and their offices.
 //! - [`mechanisms`] holds the sections of the mechanisms, one file each, and the frame for the
 //!   instances a ruleset declares.
 //!

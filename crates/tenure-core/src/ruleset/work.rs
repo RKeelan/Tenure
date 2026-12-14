@@ -21,7 +21,7 @@ use super::number::Number;
 use super::obligation::TermsContext;
 use super::production::{GroupLabour, ProductionSection, Venue};
 use super::society::{
-    Access, AgeBounds, GradeBy, Ladder, Prompt, Service, Sex, SocietySection, Want, check_bounds,
+    Access, AgeBounds, GradeBy, Ladder, Prompt, Service, Sex, SocietySection, Want,
 };
 use super::switch::{Switches, at_most};
 use super::working_time::WorkingTime;
@@ -931,15 +931,8 @@ impl WorkSection {
 /// Checks a labour group against the groups declared before it.
 fn check_labour_group(group: &LabourGroup, earlier: &[&LabourGroup]) -> Result<(), FieldError> {
     if let Some(age) = &group.age {
-        let (at_least, below) = age.values();
-        check_bounds(at_least.map(i64::from), below.map(i64::from))
+        age.check("falls in the group")
             .map_err(|error| error.within("age"))?;
-        if below == Some(0) {
-            return Err(FieldError::new(
-                "age.below",
-                "no age is below 0, so no person falls in the group",
-            ));
-        }
     }
     at_least_one(&group.share, "a share of the working day")
         .map_err(|error| error.within("share"))?;

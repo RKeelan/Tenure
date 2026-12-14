@@ -215,6 +215,20 @@ impl AgeBounds {
             self.below.as_ref().map(Number::get),
         )
     }
+
+    /// Checks that the bounds give at least one bound and admit some age, for persons who, as
+    /// `admitted` says, fall in a group or may hold an office.
+    pub(crate) fn check(&self, admitted: &str) -> Result<(), FieldError> {
+        let (at_least, below) = self.values();
+        check_bounds(at_least.map(i64::from), below.map(i64::from))?;
+        if below == Some(0) {
+            return Err(FieldError::new(
+                "below",
+                format!("no age is below 0, so no person {admitted}"),
+            ));
+        }
+        Ok(())
+    }
 }
 
 /// The sale of persons under a bond to the outside world (M23), which pays the price under its

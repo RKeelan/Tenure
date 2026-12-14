@@ -100,6 +100,13 @@
             }
           ],
           "description": "The members of each actor of the kind, which make it a body. Absent, it has none."
+        },
+        "offices": {
+          "description": "The offices (M36) of each actor of the kind. Absent, none.",
+          "items": {
+            "$ref": "#/$defs/Office"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -595,6 +602,21 @@
         }
       },
       "type": "object"
+    },
+    "Appointer": {
+      "description": "Who appoints the holder of an office.",
+      "oneOf": [
+        {
+          "const": "head",
+          "description": "The actor's head.",
+          "type": "string"
+        },
+        {
+          "const": "overlord",
+          "description": "The actor's overlord.",
+          "type": "string"
+        }
+      ]
     },
     "Area": {
       "description": "Where a stoppage binds.",
@@ -3945,6 +3967,64 @@
       ],
       "type": "object"
     },
+    "Eligibility": {
+      "additionalProperties": false,
+      "description": "Who may hold an office: every condition given, at least one.",
+      "properties": {
+        "age": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgeBounds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Bounds on the age in years of those who may hold it. Absent, any age."
+        },
+        "body": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kind of actor of a body of which the holder's household is a member. Absent, none."
+        },
+        "classes": {
+          "description": "The classes (M27) of the households whose members may hold it, each given once. Absent, any.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "office": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A lower office that the holder has held, as a step on a ladder of offices. Absent, none."
+        },
+        "sex": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sex"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The sex of those who may hold it. Absent, either."
+        }
+      },
+      "type": "object"
+    },
     "Entry": {
       "description": "A way a person enters a bond.",
       "oneOf": [
@@ -4556,6 +4636,118 @@
         "hectares"
       ],
       "type": "object"
+    },
+    "Filling": {
+      "description": "How an office is filled.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Appointment by the actor's head or its overlord.",
+          "properties": {
+            "by": {
+              "$ref": "#/$defs/Appointer",
+              "description": "Who appoints."
+            },
+            "kind": {
+              "const": "appointment",
+              "type": "string"
+            },
+            "outside": {
+              "description": "Whether the holder comes from outside, the household arriving with the appointment and leaving at the end of the term (M62); false if absent, for a resident.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "by"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A draw for a term among the eligible, weighted by precedence and wealth. No voting is modelled.",
+          "properties": {
+            "kind": {
+              "const": "draw",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Rotation among the members of the actor, which is a body.",
+          "properties": {
+            "kind": {
+              "const": "rotation",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Draft in rotation, a duty post of a labour obligation (M33) used at the office.",
+          "properties": {
+            "kind": {
+              "const": "draft",
+              "type": "string"
+            },
+            "obligation": {
+              "$ref": "#/$defs/Id",
+              "description": "The labour obligation."
+            }
+          },
+          "required": [
+            "kind",
+            "obligation"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Inheritance.",
+          "properties": {
+            "confirmed": {
+              "description": "Whether the overlord confirms the heir; false if absent.",
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "inheritance",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A holding (M38), which may be sold, divided or let as the tenure's rights allow.",
+          "properties": {
+            "kind": {
+              "const": "holding",
+              "type": "string"
+            },
+            "tenure": {
+              "$ref": "#/$defs/Id",
+              "description": "The tenure under which it is held."
+            }
+          },
+          "required": [
+            "kind",
+            "tenure"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Flow": {
       "additionalProperties": false,
@@ -5675,6 +5867,49 @@
         "heads"
       ],
       "type": "object"
+    },
+    "Kept": {
+      "description": "What an office keeps.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The institutional households (M34) of a kind that its actor keeps, which it commands.",
+          "properties": {
+            "institution": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of institutional household."
+            },
+            "kind": {
+              "const": "household",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "institution"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The actor's stores (M20) of a kind.",
+          "properties": {
+            "kind": {
+              "const": "store",
+              "type": "string"
+            },
+            "store_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of store."
+            }
+          },
+          "required": [
+            "kind",
+            "store_kind"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Key": {
       "additionalProperties": false,
@@ -8391,6 +8626,263 @@
         "price"
       ],
       "type": "object"
+    },
+    "Office": {
+      "additionalProperties": false,
+      "description": "An office (M36): a post of an actor that carries one of its functions, such as heading it, collecting, assessing, judging, keeping its stores or commanding an institutional household. Its holder is a person. Its identifier is unique across the ruleset, not only within its kind of actor, so that other sections name an office by its identifier alone.",
+      "properties": {
+        "assesses": {
+          "description": "Whether it makes the assessments (M39) of its actor's jurisdiction; false if absent.",
+          "type": "boolean"
+        },
+        "collects": {
+          "description": "The levies (M42) it collects, each given once, its court's fines among them. Absent, none.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "eligible": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Eligibility"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who may hold it, beyond the statuses to which it is open. Absent, anyone of those."
+        },
+        "filling": {
+          "$ref": "#/$defs/Filling",
+          "description": "How it is filled."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The office's identifier."
+        },
+        "keeps": {
+          "description": "The institutional households and stores it keeps, each given once. Absent, none.",
+          "items": {
+            "$ref": "#/$defs/Kept"
+          },
+          "type": "array"
+        },
+        "liable": {
+          "description": "Whether the holder makes good from their own property a shortfall in what the office collects or keeps; false if absent.",
+          "type": "boolean"
+        },
+        "number": {
+          "$ref": "#/$defs/OfficeNumber",
+          "description": "How many holders it has."
+        },
+        "pay": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OfficePay"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What its holder is paid. Absent, nothing."
+        },
+        "spending": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Spending"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The least its holder spends of their own money in the term. Absent, nothing."
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The status (M25) that holding it confers, for as long as it is held. Absent, none."
+        },
+        "term": {
+          "$ref": "#/$defs/OfficeTerm",
+          "description": "How long a holder holds it."
+        }
+      },
+      "required": [
+        "id",
+        "number",
+        "filling",
+        "term"
+      ],
+      "type": "object"
+    },
+    "OfficeNumber": {
+      "description": "How many holders an office has.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A number for each actor of the kind.",
+          "properties": {
+            "count": {
+              "$ref": "#/$defs/Count",
+              "description": "The number, at least 1."
+            },
+            "kind": {
+              "const": "actor",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A number for each district, such as a ward, of the actor's jurisdiction.",
+          "properties": {
+            "count": {
+              "$ref": "#/$defs/Count",
+              "description": "The number, at least 1."
+            },
+            "kind": {
+              "const": "district",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "One for each so many households of the actor's jurisdiction.",
+          "properties": {
+            "households": {
+              "$ref": "#/$defs/Count",
+              "description": "The households, at least 1."
+            },
+            "kind": {
+              "const": "households",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "households"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "OfficePay": {
+      "additionalProperties": false,
+      "description": "What the holder of an office is paid: every part given, at least one.",
+      "properties": {
+        "hire": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The term of hire (M31) on which the holder is paid: for a term of office, a salary or an attached income, or by the piece, fees for each act."
+        },
+        "share": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of what the office collects that the holder keeps, in thousandths, from 1 to 1000."
+        }
+      },
+      "type": "object"
+    },
+    "OfficeTerm": {
+      "description": "How long a holder holds an office.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A number of months, as in a rotation.",
+          "properties": {
+            "kind": {
+              "const": "months",
+              "type": "string"
+            },
+            "months": {
+              "$ref": "#/$defs/Count",
+              "description": "The months, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "months"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A number of years.",
+          "properties": {
+            "kind": {
+              "const": "years",
+              "type": "string"
+            },
+            "years": {
+              "$ref": "#/$defs/Count",
+              "description": "The years, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "years"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The holder's life.",
+          "properties": {
+            "kind": {
+              "const": "life",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "At the pleasure of whoever appoints to it, for an office filled by appointment.",
+          "properties": {
+            "kind": {
+              "const": "pleasure",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Ordinal": {
       "anyOf": [
@@ -11885,6 +12377,39 @@
       ],
       "type": "object"
     },
+    "Spending": {
+      "additionalProperties": false,
+      "description": "The least that the holder of an office spends of their own money in the term on its purpose, as purchases by their household.",
+      "properties": {
+        "allowance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The allowance toward it from the actor's fund (M37), in base units of the money of account, at least 1. Absent, none."
+        },
+        "amount": {
+          "$ref": "#/$defs/Money",
+          "description": "The least sum, in base units of the money of account, at least 1."
+        },
+        "goods": {
+          "description": "The goods (M9) it buys, such as those of games, a service or a feast, at least one, each given once, none a flow good.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "amount",
+        "goods"
+      ],
+      "type": "object"
+    },
     "Staple": {
       "additionalProperties": false,
       "description": "The form in which a class takes its staple: a member of a need that it works at home, with a bought member as the fallback when the household lacks the hours for the home recipe.",
@@ -14828,7 +15353,7 @@
   "properties": {
     "actors.json": {
       "$ref": "#/$defs/ActorsSection",
-      "description": "Corporate actors: kinds of actor."
+      "description": "Corporate actors: kinds of actor and their offices."
     },
     "goods.json": {
       "$ref": "#/$defs/GoodsSection",

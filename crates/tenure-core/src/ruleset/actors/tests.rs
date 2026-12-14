@@ -7,7 +7,7 @@ use super::*;
 use crate::ruleset::Ruleset;
 
 /// The files of the fixture ruleset, by name.
-fn fixture() -> BTreeMap<String, Value> {
+pub(super) fn fixture() -> BTreeMap<String, Value> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/ruleset");
     std::fs::read_dir(root)
         .unwrap()
@@ -22,7 +22,7 @@ fn fixture() -> BTreeMap<String, Value> {
         .collect()
 }
 
-fn load(files: &BTreeMap<String, Value>) -> Result<(), String> {
+pub(super) fn load(files: &BTreeMap<String, Value>) -> Result<(), String> {
     Ruleset::from_files(
         files
             .iter()
@@ -33,14 +33,14 @@ fn load(files: &BTreeMap<String, Value>) -> Result<(), String> {
 }
 
 /// Loads the fixture ruleset with the value at `pointer` in the file `file` replaced.
-fn with(file: &str, pointer: &str, value: Value) -> Result<(), String> {
+pub(super) fn with(file: &str, pointer: &str, value: Value) -> Result<(), String> {
     let mut files = fixture();
     *files.get_mut(file).unwrap().pointer_mut(pointer).unwrap() = value;
     load(&files)
 }
 
 /// Loads the fixture ruleset with `value` pushed onto the list at `pointer` in the file `file`.
-fn with_more(file: &str, pointer: &str, value: Value) -> Result<(), String> {
+pub(super) fn with_more(file: &str, pointer: &str, value: Value) -> Result<(), String> {
     let mut files = fixture();
     files
         .get_mut(file)
@@ -466,10 +466,10 @@ fn the_kinds_of_actor_of_work_are_resolved() {
     assert_eq!(
         with(
             "work.json",
-            "/institutional_households/0/keeper",
+            "/institutional_households/2/keeper",
             json!("nowhere")
         ),
-        no_kind("work.json", "institutional_households[chapter].keeper")
+        no_kind("work.json", "institutional_households[garrison].keeper")
     );
     assert_eq!(
         with(

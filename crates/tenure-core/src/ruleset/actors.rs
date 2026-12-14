@@ -1,8 +1,8 @@
 //! Corporate actors (mechanisms M35 to M37): the kinds of actor (M35), each with the members of a
-//! body. `docs/specs/ruleset.md` specifies the encoding.
+//! body and its offices (M36). `docs/specs/ruleset.md` specifies the encoding.
 //!
-//! The section is checked after the section of work, so the kinds of actor that earlier sections
-//! name are resolved against it in the final pass, by the `resolve_` methods of
+//! The section is checked after the section of work, so the kinds of actor and offices that earlier
+//! sections name are resolved against it in the final pass, by the `resolve_` methods of
 //! [`ActorsSection`].
 
 use schemars::JsonSchema;
@@ -19,6 +19,13 @@ use super::society::{Ladder, Payee, Prompt, SocietySection, Want};
 use super::switch::Switches;
 use super::work::{Attached, Creditor, LabourSource, Lodging, WorkSection};
 use crate::document::Id;
+
+mod office;
+
+pub use office::{
+    Appointer, Eligibility, Filling, Kept, Office, OfficeNumber, OfficePay, OfficeTerm, Spending,
+};
+use office::{OfficeContext, check_office};
 
 /// The section's kinds of actor (M35).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -40,6 +47,9 @@ pub struct ActorKind {
     /// The members of each actor of the kind, which make it a body. Absent, it has none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub members: Option<Members>,
+    /// The offices (M36) of each actor of the kind. Absent, none.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub offices: Declarations<Office>,
 }
 
 impl Declared for ActorKind {
@@ -113,16 +123,42 @@ impl ActorsSection {
     }
 
     /// Checks the section against the sections checked before it: the section of society,
-    /// whose statuses bodies' members hold and whose ladders of wants pay the dues of bodies
-    /// joined by choice, and the section of work, whose occupations they practise.
+    /// whose statuses bodies' members hold and offices confer, whose classes may hold offices
+    /// and whose ladders of wants pay the dues of bodies joined by choice; the section of work,
+    /// whose occupations bodies' members practise, and whose terms of hire, labour obligations
+    /// and kinds of institutional household offices name; the section of goods, whose goods
+    /// offices spend on; and the section of markets, whose kinds of store offices keep.
     ///
     /// # Errors
     ///
-    /// The first field found that breaks a rule, with its path from the top of the file.
-    pub fn validate(&self, society: &SocietySection, work: &WorkSection) -> Result<(), FieldError> {
+    /// The first field found that breaks a rule, with its path from the top of the file: each
+    /// kind's members, then that no two kinds declare an office with one identifier, then each
+    /// kind's offices.
+    pub fn validate(
+        &self,
+        goods: &GoodsSection,
+        markets: &MarketsSection,
+        society: &SocietySection,
+        work: &WorkSection,
+    ) -> Result<(), FieldError> {
         for kind in &self.actors {
             check_members(kind, society, work)
                 .map_err(|error| error.within(&format!("actors[{}]", kind.id)))?;
+        }
+        self.check_office_ids()?;
+        let context = OfficeContext {
+            actors: self,
+            goods,
+            markets,
+            society,
+            work,
+        };
+        for kind in &self.actors {
+            for office in &kind.offices {
+                check_office(kind, office, &context).map_err(|error| {
+                    error.within(&format!("actors[{}].offices[{}]", kind.id, office.id))
+                })?;
+            }
         }
         Ok(())
     }
@@ -277,12 +313,15 @@ impl ActorsSection {
     /// Resolves the kinds of actor that `society.json` names: the bodies through which statuses'
     /// levies and orders pass; those for which an establishment works, those that grant, those
     /// that grant land and those whose funds receive payments, in transitions; and the bodies
-    /// whose dues rungs of ladders of wants pay, which households join by choice.
+    /// whose dues rungs of ladders of wants pay, which households join by choice. Then it
+    /// resolves the offices that the section names.
     ///
     /// # Errors
     ///
-    /// The first that is not declared, a body that has no members, or dues paid to a body that
-    /// households do not join by choice, with its path from the top of `society.json`.
+    /// The first that is not declared, a body that has no members, dues paid to a body that
+    /// households do not join by choice, a transition at the end of a term in an office held for
+    /// life, or one at the end of a term served in an office whose term does not end that gives
+    /// no years, with its path from the top of `society.json`.
     pub fn resolve_society(&self, society: &SocietySection) -> Result<(), FieldError> {
         for status in &society.statuses {
             if let Some(body) = &status.body {
@@ -325,7 +364,7 @@ impl ActorsSection {
                 }
             }
         }
-        Ok(())
+        self.resolve_society_offices(society)
     }
 
     /// Resolves the bodies whose dues the rungs of a ladder of wants pay, each of which
@@ -353,12 +392,14 @@ impl ActorsSection {
     /// occupations require; those whose funds give attached incomes to terms of hire; the
     /// actors in whose jurisdiction, bodies of whose membership, and grantors of whose grants
     /// labour obligations arise, and those to which they are owed; and the keepers of kinds of
-    /// institutional household and the actors that owe them lodging.
+    /// institutional household and the actors that owe them lodging. Then it resolves the
+    /// offices that the section names, and the terms of hire for a term of office.
     ///
     /// # Errors
     ///
-    /// The first that is not declared, or a body that has no members, with its path from the top
-    /// of `work.json`.
+    /// The first that is not declared, a body that has no members, a term of hire for a term of
+    /// office that no office pays on, or one that an office held for no fixed term pays on and that
+    /// gives no days of payment, with its path from the top of `work.json`.
     pub fn resolve_work(&self, work: &WorkSection) -> Result<(), FieldError> {
         for occupation in &work.occupations {
             if let Some(body) = &occupation.body {
@@ -408,7 +449,7 @@ impl ActorsSection {
                 }
             }
         }
-        Ok(())
+        self.resolve_work_offices(work)
     }
 }
 
