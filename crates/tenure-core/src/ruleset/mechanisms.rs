@@ -130,12 +130,7 @@ impl Mechanisms {
             .validate(&terms, &self.production)
             .map_err(|error| error.in_file(MARKETS_FILE))?;
         self.society
-            .validate(&TermsContext {
-                calendar: &self.time.calendar,
-                switches: &self.time.switches,
-                money: &self.money,
-                goods: &self.goods,
-            })
+            .validate(&terms, &self.production)
             .map_err(|error| error.in_file(SOCIETY_FILE))?;
         self.resolve()
     }

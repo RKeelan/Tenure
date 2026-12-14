@@ -15,10 +15,11 @@ use super::{
 use crate::document::Id;
 use crate::fixed::Money;
 use crate::ruleset::FieldError;
-use crate::ruleset::calendar::check_unique;
+use crate::ruleset::calendar::{DateExpr, DateRef, Holder, check_unique};
 use crate::ruleset::mechanisms::Declared;
 use crate::ruleset::number::Number;
 use crate::ruleset::obligation::{Denomination, ObligationTerms, TermsContext};
+use crate::ruleset::production::ProductionSection;
 use crate::ruleset::switch::{SwitchCondition, at_most, check_when};
 
 /// A rule that moves a person from one status to another in the same dimension, and optionally
@@ -76,6 +77,9 @@ pub struct Transition {
     /// The labour obligation (M33) created by the transition.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub labour: Option<Id>,
+    /// The land granted to the person with the transition (M40). Absent, none is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub land: Option<LandGrant>,
     /// Whether the person owes the former master keep for the master's life; false if absent.
     #[serde(default, skip_serializing_if = "is_false")]
     pub keep: bool,
@@ -131,11 +135,52 @@ pub enum Prompt {
     /// A payment the household chooses to make, as a rung of its ladder of wants (M28), which
     /// names the transition.
     Purchase {},
+    /// The household's acquiring an asset of a kind, at a rung of its ladder of wants (M28), at
+    /// a cost of at least one of `cost` and `share`.
+    Asset {
+        /// The kind of asset.
+        asset: Asset,
+        /// The least cost, in base units of the money of account, at least 1.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        cost: Option<Number<Money>>,
+        /// The least cost as a share of the household's wealth before it acquires the asset, in
+        /// thousandths, from 1 to 1000.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        share: Option<Number<u32>>,
+    },
     /// Repayment of what ends a bond on the person's status (M26), as the bond's term gives,
     /// by the person or kin to the master.
     Redemption {},
     /// The end of the years of a bond on the person's status.
     TermEnd {},
+    /// The end of the person's term in an office, a term of hire or an institutional household,
+    /// or of years served in one.
+    Served {
+        /// What the person serves in.
+        service: Service,
+        /// The years served, at least 1. Absent, the transition comes at the end of the term
+        /// that the office or the term of hire gives, or at the person's discharge from the
+        /// institutional household.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        years: Option<Number<u32>>,
+    },
+    /// Years running an establishment of a kind (M30), for an actor where one is given.
+    Establishment {
+        /// The kind of establishment.
+        establishment: Id,
+        /// The kind of actor (M35) for which the establishment works, such as a ship that
+        /// carries its grain. Absent, it may work for anyone.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        actor: Option<Id>,
+        /// The years, at least 1.
+        years: Number<u32>,
+    },
+    /// Days of residence in a settlement. Where only some settlements' standing (M52) allows
+    /// the transition, its condition `when` names the standing.
+    Residence {
+        /// The days, at least 1.
+        days: Number<u32>,
+    },
     /// The master's death.
     MasterDeath {
         /// The share of the master's persons under a bond who make the transition, in
@@ -176,6 +221,23 @@ pub enum Prompt {
         /// 1000 if absent.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         share: Option<Number<u32>>,
+        /// The least number of captives the person has taken in campaigns, in all, at least 1,
+        /// for a rank won by deeds. Absent, service alone prompts it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        captives: Option<Number<u32>>,
+    },
+    /// A competition, such as an examination, among those who meet the conditions, which are
+    /// those who may enter.
+    Competition {
+        /// The days on which it is held.
+        on: DateExpr,
+        /// The number of entrants who pass each time it is held, at least 1.
+        passes: Number<u32>,
+        /// The weight of an entrant whose household has reached a rung of its ladder of wants
+        /// (M28) that prepares the transition, such as schooling, against 1000 for one whose
+        /// household has not, above 1000. Absent, every entrant has the same chance.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        prepared: Option<Number<u32>>,
     },
     /// A grant by an actor (M35).
     Grant {
@@ -215,14 +277,19 @@ impl Prompt {
         match self {
             Self::Rate { .. } => "rate",
             Self::Purchase {} => "purchase",
+            Self::Asset { .. } => "asset",
             Self::Redemption {} => "redemption",
             Self::TermEnd {} => "term-end",
+            Self::Served { .. } => "served",
+            Self::Establishment { .. } => "establishment",
+            Self::Residence { .. } => "residence",
             Self::MasterDeath { .. } => "master-death",
             Self::Return {} => "return",
             Self::Marriage { .. } => "marriage",
             Self::LoanDefault {} => "default",
             Self::Sentence { .. } => "sentence",
             Self::Campaign { .. } => "campaign",
+            Self::Competition { .. } => "competition",
             Self::Grant { .. } => "grant",
             Self::Act { .. } => "act",
             Self::WealthLost { .. } => "wealth-lost",
@@ -230,6 +297,60 @@ impl Prompt {
             Self::OccupationTaken { .. } => "occupation-taken",
         }
     }
+}
+
+/// A kind of asset whose acquisition prompts a transition, as a rung of a ladder of wants (M28)
+/// names one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Asset {
+    /// Land.
+    Land,
+    /// A house.
+    House,
+    /// A new building (M65).
+    Building,
+    /// A rent charge (M48).
+    RentCharge,
+    /// An office or a share of one (M38).
+    OfficeShare,
+    /// A loan made (M48).
+    Loan,
+}
+
+/// What a person serves a term in.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
+pub enum Service {
+    /// An office (M36).
+    Office {
+        /// The office.
+        office: Id,
+    },
+    /// A term of hire (M31), such as an apprenticeship.
+    Hire {
+        /// The term of hire.
+        hire: Id,
+    },
+    /// An institutional household (M34), such as a corps of the watch or an army.
+    Institution {
+        /// The kind of institutional household.
+        institution: Id,
+    },
+}
+
+/// Land granted to a person with a transition, from an actor's land in hand (M40).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LandGrant {
+    /// The kind of actor (M35) that grants it.
+    pub actor: Id,
+    /// The kind of land (M14).
+    pub land: Id,
+    /// The area, in square metres, at least 1.
+    pub area: Number<u32>,
+    /// The tenure (M38) under which the person holds it.
+    pub tenure: Id,
 }
 
 /// The most persons one master may free at death: at least one of bands and a most.
@@ -335,6 +456,29 @@ fn check_share(share: &Number<u32>, what: &str) -> Result<(), FieldError> {
     at_most(share, 1000, "a share in thousandths")
 }
 
+/// Checks that a count, where one is given, is at least 1, in the field `field`.
+fn count(number: Option<&Number<u32>>, field: &str, what: &str) -> Result<(), FieldError> {
+    number.map_or(Ok(()), |number| {
+        at_least_one(number, what).map_err(|error| error.within(field))
+    })
+}
+
+/// Checks the days of a competition by the calendar's rules, and the crops whose harvests they
+/// name against the section of production.
+fn check_dates(
+    on: &DateExpr,
+    context: &TermsContext<'_>,
+    production: &ProductionSection,
+) -> Result<(), FieldError> {
+    context.calendar.check_expr(on, Holder::Shared)?;
+    for (field, reference) in on.references() {
+        if let DateRef::Crop(crop) = reference {
+            production.crop(crop, &field)?;
+        }
+    }
+    Ok(())
+}
+
 /// Checks bounds on an age.
 fn check_age(age: &AgeBounds) -> Result<(), FieldError> {
     check_bounds(
@@ -416,15 +560,17 @@ impl SocietySection {
         Ok(())
     }
 
-    /// Checks the transition `transition`, after the statuses, dimensions and bonds.
+    /// Checks the transition `transition`, after the statuses, dimensions and bonds, against the
+    /// section of production for the crops its dates name and the kinds of land it grants.
     pub(super) fn check_transition(
         &self,
         transition: &Transition,
         context: &TermsContext<'_>,
+        production: &ProductionSection,
     ) -> Result<(), FieldError> {
         let (from, to) = self.check_pair(transition)?;
         self.check_also(transition, to)?;
-        self.check_prompt(transition, from, context)
+        self.check_prompt(transition, from, context, production)
             .map_err(|error| error.within("prompt"))?;
         check_when(transition.when.as_ref(), context.switches)?;
         self.check_conditions(transition, from)?;
@@ -438,13 +584,39 @@ impl SocietySection {
                 "a transition the household purchases has a payment",
             ));
         }
-        let all_pass = to.passes_to_children
-            && transition.also.iter().all(|id| {
-                self.statuses
-                    .get(id.as_str())
-                    .is_some_and(|status| status.passes_to_children)
-            });
-        check_consequences(transition, from, all_pass)
+        let given = || {
+            transition
+                .also
+                .iter()
+                .filter_map(|id| self.statuses.get(id.as_str()))
+                .chain([to])
+        };
+        let all_pass = given().all(|status| status.passes_to_children);
+        check_consequences(transition, from, all_pass)?;
+        if let Some(land) = &transition.land {
+            if let Some(status) = given().find(|status| !status.holds_property) {
+                return Err(FieldError::new(
+                    "land",
+                    format!(
+                        "a holder of `{}` holds no property, so cannot be granted land",
+                        status.id
+                    ),
+                ));
+            }
+            if transition.lapses.is_some() && !from.holds_property {
+                return Err(FieldError::new(
+                    "land",
+                    format!(
+                        "the statuses the transition gives lapse, and a holder of `{}` holds no \
+                         property, so cannot keep the land",
+                        from.id
+                    ),
+                ));
+            }
+            production.land_kind(&land.land, "land.land").map(|_| ())?;
+            at_least_one(&land.area, "an area").map_err(|error| error.within("land.area"))?;
+        }
+        Ok(())
     }
 
     /// Checks a transition's `from` and `to`: both declared, different, of one dimension, and
@@ -508,6 +680,7 @@ impl SocietySection {
         transition: &Transition,
         from: &Status,
         context: &TermsContext<'_>,
+        production: &ProductionSection,
     ) -> Result<(), FieldError> {
         let no_bond = |what: &str| {
             Err(FieldError::new(
@@ -578,7 +751,43 @@ impl SocietySection {
                 }
                 share(of, "a share")
             }
-            Prompt::Sentence { share: of } | Prompt::Campaign { share: of } => share(of, "a share"),
+            Prompt::Sentence { share: of } => share(of, "a share"),
+            Prompt::Campaign {
+                share: of,
+                captives,
+            } => {
+                share(of, "a share")?;
+                count(captives.as_ref(), "captives", "a number of captives")
+            }
+            Prompt::Asset {
+                cost, share: of, ..
+            } => {
+                if cost.is_none() && of.is_none() {
+                    return Err(FieldError::new("", "it gives no cost and no share"));
+                }
+                if cost.as_ref().is_some_and(|cost| cost.get().0 < 1) {
+                    return Err(FieldError::new("cost", "a cost is at least 1"));
+                }
+                share(of, "a share")
+            }
+            Prompt::Served { years, .. } => count(years.as_ref(), "years", "a number of years"),
+            Prompt::Establishment { years, .. } => count(Some(years), "years", "a number of years"),
+            Prompt::Residence { days } => count(Some(days), "days", "a number of days"),
+            Prompt::Competition {
+                on,
+                passes,
+                prepared,
+            } => {
+                check_dates(on, context, production).map_err(|error| error.within("on"))?;
+                count(Some(passes), "passes", "a number of passes")?;
+                if prepared.as_ref().is_some_and(|weight| weight.get() <= 1000) {
+                    return Err(FieldError::new(
+                        "prepared",
+                        "the weight of a prepared entrant is above 1000, that of one who is not",
+                    ));
+                }
+                Ok(())
+            }
             Prompt::Act { on } => on
                 .check(context.switches)
                 .map_err(|error| error.within("on")),

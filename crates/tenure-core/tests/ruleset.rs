@@ -15,7 +15,9 @@ use tenure_core::ruleset::markets::{
 };
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::{Course, Take, Venue};
-use tenure_core::ruleset::society::{Access, Birth, Entry, GradeBy, Payee, Power, Prompt, Sex};
+use tenure_core::ruleset::society::{
+    Access, Birth, Entry, GradeBy, Payee, Power, Prompt, Service, Sex,
+};
 use tenure_core::ruleset::switch::TriggerCondition;
 use tenure_core::ruleset::{LoadError, Ruleset, schema_text};
 
@@ -486,7 +488,17 @@ fn the_fixture_has_statuses_bonds_transitions_classes_and_dwelling_shares() {
         &enfranchisement.payment.as_ref().unwrap().payee,
         Payee::Fund { fund, .. } if fund.as_str() == "chamber"
     ));
-    assert_eq!(society.transitions.len(), 7);
+    assert_eq!(society.transitions.len(), 9);
+    let ennoblement = society.transitions.get("ennoblement").unwrap();
+    assert_eq!(ennoblement.land.as_ref().unwrap().land.as_str(), "arable");
+    assert!(matches!(
+        &society.transitions.get("freedom-by-apprenticeship").unwrap().prompt,
+        Prompt::Served { service: Service::Hire { hire }, years: None }
+            if hire.as_str() == "apprenticeship"
+    ));
+    let residence = society.transitions.get("year-and-a-day").unwrap();
+    assert!(matches!(&residence.prompt, Prompt::Residence { days } if days.get() == 366));
+    assert!(residence.when.is_some());
     let ids: Vec<&str> = society
         .classes
         .iter()

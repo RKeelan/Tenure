@@ -84,8 +84,33 @@ fn transitions_are_read_and_found_by_identifier() {
             "office-ended",
             "act",
             "grant",
+            "residence",
+            "served",
+            "served",
+            "served",
+            "establishment",
+            "asset",
+            "competition",
         ]
     );
+    let knighted = society.transition(&id("knighted"), "transition").unwrap();
+    let land = knighted.land.as_ref().unwrap();
+    assert_eq!(
+        (land.land.as_str(), land.area.get(), land.tenure.as_str()),
+        ("arable", 400_000, "fief")
+    );
+    let watchman = society.transition(&id("watchman"), "transition").unwrap();
+    assert!(matches!(
+        &watchman.prompt,
+        Prompt::Served { service: Service::Institution { institution }, years: Some(years) }
+            if institution.as_str() == "watch" && years.get() == 6
+    ));
+    let builder = society.transition(&id("builder"), "transition").unwrap();
+    assert!(matches!(
+        &builder.prompt,
+        Prompt::Asset { asset: Asset::Building, cost: Some(cost), share: Some(share) }
+            if cost.get() == Money(200_000) && share.get() == 500
+    ));
     assert_eq!(
         society
             .transition(&id("apotheosis"), "transition")
@@ -742,4 +767,161 @@ fn consequences_are_ones_the_person_can_bear() {
             "a holder of `slave` lives in the master's household, which does not follow"
         )
     );
+}
+
+#[test]
+fn counts_of_years_days_captives_and_passes_are_at_least_one() {
+    for (id, field, message) in [
+        ("watchman", "years", "a number of years is at least 1"),
+        ("shipmaster", "years", "a number of years is at least 1"),
+        ("year-and-a-day", "days", "a number of days is at least 1"),
+        ("valour", "captives", "a number of captives is at least 1"),
+        ("examined", "passes", "a number of passes is at least 1"),
+    ] {
+        assert_eq!(
+            error_in(id, &|transition| transition["prompt"][field] = json!(0)),
+            error(&format!("transitions[{id}].prompt.{field}"), message)
+        );
+    }
+}
+
+#[test]
+fn an_asset_has_a_cost_or_a_share_of_wealth() {
+    assert_eq!(
+        error_in("builder", &|transition| {
+            let prompt = transition["prompt"].as_object_mut().unwrap();
+            prompt.remove("cost");
+            prompt.remove("share");
+        }),
+        error(
+            "transitions[builder].prompt",
+            "it gives no cost and no share"
+        )
+    );
+    assert_eq!(
+        error_in("builder", &|transition| transition["prompt"]["cost"] =
+            json!(0)),
+        error("transitions[builder].prompt.cost", "a cost is at least 1")
+    );
+    assert_eq!(
+        error_in("builder", &|transition| transition["prompt"]["share"] =
+            json!(1001)),
+        error(
+            "transitions[builder].prompt.share",
+            "1001 is too large for a share in thousandths, which is at most 1000"
+        )
+    );
+    check(&section(&changed("builder", &|transition| {
+        transition["prompt"].as_object_mut().unwrap().remove("cost");
+    })))
+    .unwrap();
+}
+
+#[test]
+fn a_competition_is_held_on_dates_with_a_weight_above_even_for_the_prepared() {
+    assert_eq!(
+        error_in("examined", &|transition| {
+            transition["prompt"]["on"]["date"]["anchor"] = json!({"harvest-end": "rye"});
+        }),
+        error(
+            "transitions[examined].prompt.on.date.anchor.harvest-end",
+            "there is no crop `rye`"
+        )
+    );
+    assert_eq!(
+        error_in("examined", &|transition| {
+            transition["prompt"]["on"] = json!({"kind": "mark", "mark": "lady-day"});
+        }),
+        error(
+            "transitions[examined].prompt.on.mark",
+            "there is no mark `lady-day`"
+        )
+    );
+    assert_eq!(
+        error_in("examined", &|transition| {
+            transition["prompt"]["on"] = json!({"kind": "from-start", "days": 3});
+        }),
+        error(
+            "transitions[examined].prompt.on",
+            "only an obligation's own dates can be counted from its start"
+        )
+    );
+    assert_eq!(
+        error_in("examined", &|transition| transition["prompt"]["prepared"] =
+            json!(1000)),
+        error(
+            "transitions[examined].prompt.prepared",
+            "the weight of a prepared entrant is above 1000, that of one who is not"
+        )
+    );
+    check(&section(&changed("examined", &|transition| {
+        transition["prompt"]["on"] = json!({"kind": "mark", "mark": "michaelmas"});
+    })))
+    .unwrap();
+}
+
+#[test]
+fn land_is_granted_of_a_declared_kind_to_a_person_who_may_hold_it() {
+    assert_eq!(
+        error_in("knighted", &|transition| transition["land"]["land"] =
+            json!("vineyard")),
+        error(
+            "transitions[knighted].land.land",
+            "there is no kind of land `vineyard`"
+        )
+    );
+    assert_eq!(
+        error_in("knighted", &|transition| transition["land"]["area"] =
+            json!(0)),
+        error("transitions[knighted].land.area", "an area is at least 1")
+    );
+    let mut json = full();
+    json["statuses"][3]["holds_property"] = json!(false);
+    assert_eq!(
+        error_of(&json),
+        error(
+            "transitions[knighted].land",
+            "a holder of `noble` holds no property, so cannot be granted land"
+        )
+    );
+    let mut json = changed("magistracy", &|transition| {
+        transition["also"] = json!(["page"]);
+        transition["land"] =
+            json!({"actor": "crown", "land": "arable", "area": 1, "tenure": "fief"});
+    });
+    json["statuses"][7]["holds_property"] = json!(false);
+    assert_eq!(
+        error_of(&json),
+        error(
+            "transitions[magistracy].land",
+            "a holder of `page` holds no property, so cannot be granted land"
+        )
+    );
+}
+
+#[test]
+fn land_granted_with_a_lapse_is_kept_only_by_a_from_that_holds_property() {
+    let lapsing = || changed("knighted", &|transition| transition["lapses"] = json!(10));
+    check(&section(&lapsing())).unwrap();
+    let mut json = lapsing();
+    json["statuses"][2]["holds_property"] = json!(false);
+    assert_eq!(
+        error_of(&json),
+        error(
+            "transitions[knighted].land",
+            "the statuses the transition gives lapse, and a holder of `commoner` holds no \
+             property, so cannot keep the land"
+        )
+    );
+    // Without a lapse, the person never holds `commoner` again.
+    json["transitions"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|transition| transition["id"] == "knighted")
+        .unwrap()
+        .as_object_mut()
+        .unwrap()
+        .remove("lapses");
+    check(&section(&json)).unwrap();
 }
