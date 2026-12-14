@@ -195,6 +195,33 @@ fn who_may_hold_an_office_is_checked() {
 }
 
 #[test]
+fn only_a_body_with_a_head_appoints_by_its_head() {
+    // The crown has no members, so its head is its own.
+    assert_eq!(with_office(office(json!({}))), Ok(()));
+    let mut files = fixture();
+    files.get_mut("actors.json").unwrap()["actors"][5]
+        .as_object_mut()
+        .unwrap()
+        .remove("rules");
+    assert_eq!(
+        load(&files),
+        Err(
+            "actors.json: actors[commune].offices[granary-keeper].filling.by: the body `commune` \
+             has no head in its rules, so no head appoints"
+                .to_owned()
+        )
+    );
+    assert_eq!(
+        with("actors.json", &commune(0, "/filling/by"), json!("head")),
+        Err(
+            "actors.json: actors[commune].offices[mayor].filling.by: the office heads the body, \
+             so it is not appointed by its head"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
 fn how_an_office_is_filled_is_checked() {
     assert_eq!(
         with_office(office(json!({"filling": {"kind": "rotation"}}))),

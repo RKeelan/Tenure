@@ -2233,7 +2233,7 @@ An occupation is a kind of work. Which statuses may follow it is the statuses' o
 
 - `id`;
 - `groups`: optional. The labour groups that may follow it, each given once. Absent, every group may.
-- `body`: optional. The kind of actor ([M35](mechanisms.md#m35-corporate-actor)) of the body, such as a guild, whose membership practising it requires. Absent, it requires none.
+- `body`: optional. The kind of actor ([M35](mechanisms.md#m35-corporate-actor)) of the body, such as a guild, whose membership practising it requires. Its members are the practitioners of occupations, this one among them. Absent, it requires none.
 - `grades`: optional. The grades of the occupation, lowest first, such as apprentice, journeyman and master, each with an `id` and, for every grade but the first, `rise`. A person enters the occupation at the first grade. `rise` is what a person needs to rise to the grade from the grade below, every condition given, at least one:
     - `years`: optional. The years served in the grade below, at least 1.
     - `fee`: optional. A fee in base units of the money of account, at least 1, paid by the person's household to the body, for an occupation that requires one.
@@ -2400,7 +2400,7 @@ The kinds of settlement of rates, the tenures of attached incomes, the tenures, 
 
 - `actors`: optional. The [kinds of actor](#kinds-of-actor) ([M35](mechanisms.md#m35-corporate-actor)).
 
-Loading checks the section after the section of work: kinds of actor, whose members name the occupations of `work.json` and the statuses of `society.json`, and whose bodies joined by choice are named by the dues rungs of the ladders of wants of `society.json`; and their offices, which name the classes, statuses and terms of hire, labour obligations and kinds of institutional household of those sections, the goods of `goods.json` and the kinds of store of `markets.json`; and their funds, which name the offices of the section, the kinds of establishment and of institutional household of `work.json`, the stockholding rules of `markets.json`, the goods of `goods.json` and the marks of the calendar. No field of a kind of actor, an office or a fund depends on a switch. The code is in `crates/tenure-core/src/ruleset/actors.rs`, `crates/tenure-core/src/ruleset/actors/office.rs` and `crates/tenure-core/src/ruleset/actors/fund.rs`.
+Loading checks the section after the section of work: kinds of actor, whose members name the occupations of `work.json` and the statuses of `society.json`, whose bodies joined by choice are named by the dues rungs of the ladders of wants of `society.json`, and whose rules name the statuses of `society.json`, the terms of hire of `work.json`, the goods of `goods.json`, the marks of the calendar and the switches of `time.json`; and their offices, which name the classes, statuses and terms of hire, labour obligations and kinds of institutional household of those sections, the goods of `goods.json` and the kinds of store of `markets.json`; and their funds, which name the offices of the section, the kinds of establishment and of institutional household of `work.json`, the stockholding rules of `markets.json`, the goods of `goods.json` and the marks of the calendar. The fixed places of a body and the input each gives may depend on a switch; no other field of a kind of actor, an office or a fund does. A switch also dissolves the actors of a kind that need authorisation and lack it. The code is in `crates/tenure-core/src/ruleset/actors.rs`, `crates/tenure-core/src/ruleset/actors/office.rs` and `crates/tenure-core/src/ruleset/actors/fund.rs`.
 
 ```json
 {
@@ -2456,11 +2456,12 @@ Loading checks the section after the section of work: kinds of actor, whose memb
     {
       "id": "ward",
       "members": { "kind": "residents" },
+      "rules": { "head": "alderman" },
       "offices": [
         {
           "id": "alderman",
           "number": { "kind": "actor", "count": 1 },
-          "filling": { "kind": "appointment", "by": "head" },
+          "filling": { "kind": "appointment", "by": "overlord" },
           "term": { "kind": "life" },
           "collects": ["tallage"],
           "pay": { "share": 50 },
@@ -2468,8 +2469,32 @@ Loading checks the section after the section of work: kinds of actor, whose memb
         }
       ]
     },
-    { "id": "village", "members": { "kind": "holders", "tenure": "villeinage" } },
-    { "id": "bakers-guild", "members": { "kind": "occupations", "occupations": ["baker"] } },
+    {
+      "id": "village",
+      "members": { "kind": "holders", "tenure": "villeinage" },
+      "rules": { "groups": 10, "entry": { "consent": { "refused": 100 } } }
+    },
+    {
+      "id": "bakers-guild",
+      "members": { "kind": "occupations", "occupations": ["baker"] },
+      "rules": {
+        "places": { "count": { "switch": "dearth", "values": { "declared": 20 }, "default": 24 } },
+        "entry": { "apprentices": { "hire": "apprenticeship", "most": 2 }, "descent": true, "purchase": true },
+        "ranks": ["yeomanry", "livery"],
+        "head": "master",
+        "work": { "no_night_work": true, "closed": ["sunday"] },
+        "status": "burgess"
+      },
+      "authorisation": { "dissolved": { "switch": "sworn-associations", "values": ["suppressed"] } },
+      "offices": [
+        {
+          "id": "master",
+          "number": { "kind": "actor", "count": 1 },
+          "filling": { "kind": "rotation" },
+          "term": { "kind": "years", "years": 1 }
+        }
+      ]
+    },
     { "id": "confraternity", "members": { "kind": "choice" } }
   ]
 }
@@ -2488,10 +2513,39 @@ A kind of actor is what every corporate actor of the kind shares, such as a crow
     - `choice`: the households that join it by choice, at a `dues` rung of their [ladder of wants](#ladders-of-wants) that names the kind, as a fraternity's do. A household may belong to several.
 
   Absent, it has none, as a ruler, a state, a lord, a religious house or a trust has none.
+- `rules`: optional. The [rules of the body](#rules-of-a-body), for a kind with members.
+- `authorisation`: optional. Present, an actor of the kind needs its overlord's authorisation, such as a royal charter or letters patent, which the city document records as the actor's `authorised` ([upper-layers.md](upper-layers.md#actors)). An object with:
+    - `dissolved`: optional. The `switch` and its `values` under which the actors of the kind without authorisation are dissolved, as a sworn association was when a ruler suppressed unchartered ones. Absent, they are never dissolved, and authorisation is a record only.
 - `offices`: optional. The [offices](#offices) of each actor of the kind.
 - `funds`: optional. The [funds](#funds) of each actor of the kind.
 
 A field of another section that names a body, such as the body an occupation requires or the members a restriction favours, names a kind with members. A `dues` rung of a ladder of wants names a body that households join by choice, and each such body is named by one, so that a household can join it.
+
+### Rules of a body
+
+The rules of a body are how many members it has, how they enter, its ranks and officers, the rules of work it sets them and the status its membership confers ([M35](mechanisms.md#m35-corporate-actor)). Its levies, such as an entry fee, dues and fines, are not rules of the body. What a practitioner of an occupation needs to rise in it, the years served, a fee to the body, capital and a vacant place, are the grades of the [occupation](#occupations), and whether practising it requires membership of a body is its `body`. Some rules fit only the bodies whose members are the practitioners of occupations, such as a craft, and some only bodies of holders, such as a village. The rules of a body are an object with:
+
+- `places`: optional, for a body of the practitioners of occupations. A fixed number of places in each body, each a share that passes with its holder's establishment by sale or inheritance, as a closed company of bakers or of millers had. Absent, it is open. An object with:
+    - `count`: the places in each body, at least 1. It may take a [switched value](#switched-values), as an authority raised or lowered the number.
+    - `input`: optional. The quantity of an input that each place gives its holder in a year, such as a quota of grain to grind: the `good`, which is not a flow good, and the `quantity`, in thousandths of the good's unit or in items, at least 1, which may take a switched value.
+- `tenants_excluded`: optional, false if absent. Whether its members' tenants are shut out of it.
+- `groups`: optional. The size of the smaller groups within it, at least 2, whose members guarantee each other, such as a tithing of frankpledge. Absent, it has none.
+- `entry`: optional. How a household enters it beyond the rule of its members, giving at least one of:
+    - `apprentices`: optional, for a body of the practitioners of occupations. The apprentices a member may take: `hire`, the term of hire on which they are bound, which is for a term worked and of an occupation that the members practise, and `most`, optional, the most a member may have at once, at least 1. Absent, any number on any term. The length of the apprenticeship is the length of the term.
+    - `descent`: optional, false if absent, for a body of the practitioners of occupations. Whether a member's child enters by descent.
+    - `purchase`: optional, false if absent, for a body of the practitioners of occupations. Whether a household may enter by purchase of a place or a mastership.
+    - `consent`: optional, for a body of holders. The consent it gives to the transfer of a holding to a newcomer, as a village community admitted outsiders: `refused`, the share of transfers it refuses, in thousandths, from 1 to 1000. Absent, a transfer needs none.
+- `ranks`: optional. Its ranks, lowest first, each given once, such as the yeomanry and the livery. Absent, it has none.
+- `head`: optional. The [office](#offices) of the kind that heads it, such as a master or a headman. Absent, it has no head.
+- `wardens`: optional. The offices of the kind of its wardens, each given once.
+- `register`: optional. The office of the kind that keeps its register of members.
+- `work`: optional, for a body of the practitioners of occupations. The rules of work it sets its members ([M2](mechanisms.md#m2-working-time)), at least one of:
+    - `no_night_work`: optional, false if absent. Whether night work is forbidden.
+    - `closed`: optional. The [marks](#marks) of the days on which members' establishments are closed, each given once.
+    - `search_reaches_others`: optional, false if absent. Whether its search for faults of work reaches non-members.
+- `status`: optional. The [status](#statuses) that membership confers, such as citizenship of a town for a guild's members, which is not bondable. A body whose members are the holders of a status confers none.
+
+The head, wardens and register are each a different office.
 
 ### Offices
 
@@ -2501,7 +2555,7 @@ An office is a post of an actor that carries one of its functions, such as headi
 - `number`: how many hold it, an object whose `kind` is one of `actor`, with `count`, at least 1, for each actor of the kind; `district`, with `count`, at least 1, for each district of the actor's jurisdiction, such as the alderman of each ward; or `households`, with `households`, at least 1, one for each so many households of the jurisdiction;
 - `eligible`: optional. Who may hold it, besides the statuses to which it is open, with at least one of `classes`, the [classes](#classes) of the households whose members may hold it, each given once; `sex`, `female` or `male`; `age`, bounds in years, with `at_least` or `below` or both, as a [labour group](#labour-groups)'s are; `body`, a kind of actor with members, of a body of which the holder's household is a member; and `office`, a lower office the holder has held, as a step on a ladder of offices. Absent, anyone of a status to which it is open;
 - `filling`: how it is filled, an object whose `kind` is one of:
-    - `appointment`: by the actor's head or its overlord, as `by`, `head` or `overlord`, with `outside`, optional, true for a holder from outside the settlement whose household arrives with the appointment and leaves at the end of the term ([M62](mechanisms.md#m62-movement-of-persons-and-households)), false if absent;
+    - `appointment`: by the actor's head or its overlord, as `by`, `head` or `overlord`, where the head of a body is the office its [rules](#rules-of-a-body) name as `head`, other than this one, with `outside`, optional, true for a holder from outside the settlement whose household arrives with the appointment and leaves at the end of the term ([M62](mechanisms.md#m62-movement-of-persons-and-households)), false if absent;
     - `draw`: a draw for a term among the eligible, weighted by precedence and wealth. No voting is modelled;
     - `rotation`: rotation among the members of the actor, which is a body;
     - `draft`: draft in rotation, a duty post of the [labour obligation](#labour-obligations) `obligation`, which owes days used at the office;
@@ -2546,10 +2600,10 @@ The transfers between funds and from them, such as a loan between funds of one a
 
 Loading checks the section in this order, and reports the first failure, naming the field:
 
-- Each kind of actor: a body of those who practise occupations names at least one, each a declared occupation given once; a body of the holders of a status names a declared status; and a body that households join by choice is named by a `dues` rung of the ladder of wants of a class or of a grade of one.
+- Each kind of actor: a body of those who practise occupations names at least one, each a declared occupation given once; a body of the holders of a status names a declared status; and a body that households join by choice is named by a `dues` rung of the ladder of wants of a class or of a grade of one. Its rules, in the order of their fields, are those of a kind with members: its fixed places are at least 1 under every value of their switch, of a body of the practitioners of occupations, and their input is a declared good that is not a flow good, in a quantity of at least 1; its groups are of at least 2; its entry gives at least one rule, its apprentices and entry by descent or purchase are of a body of the practitioners of occupations, its apprentices are bound on a declared term of hire for a term worked of an occupation the members practise, and the most a member may have at once is at least 1, and its consent is of a body of holders and refuses a share from 1 to 1000; its ranks are given once; its head, wardens and register are offices of the kind, each a different office; its rules of work are of a body of the practitioners of occupations and set at least one rule, closing on declared marks given once; and the status it confers is declared, not bondable, and not of a body of the holders of a status. Its authorisation dissolves actors under a declared switch and declared values of it.
 - No two kinds of actor declare an office with one identifier.
-- Each office, in the order of its fields: its number and term are at least 1; who may hold it gives at least one condition, its classes are declared and given once, its bounds on age admit some age, and none is below 0, its body is a kind of actor with members, and its lower office is declared and does not need the office itself to have been held, by way of the offices below it; an office filled by rotation is of a body, and one filled by draft names a declared labour obligation that owes days used at the office; an office held at pleasure is filled by appointment; its pay gives at least one part, its term of hire is declared and is for a term of office or by the piece, and its share is from 1 to 1000 and is of an office that collects; its spending is at least 1, on at least one declared good given once, none a flow good, with an allowance of at least 1; its levies are given once; a liable office collects or keeps something; what it keeps is given once, a kind of institutional household that its kind of actor keeps or a declared kind of store that lies somewhere other than households' dwellings and rural units; and the status it confers is declared, not bondable, and not barred from the office, by a closed list that names it or an open list that leaves it out.
+- Each office, in the order of its fields: its number and term are at least 1; who may hold it gives at least one condition, its classes are declared and given once, its bounds on age admit some age, and none is below 0, its body is a kind of actor with members, and its lower office is declared and does not need the office itself to have been held, by way of the offices below it; an office appointed by its head is not of a body without a head in its rules, nor the office that heads it; an office filled by rotation is of a body, and one filled by draft names a declared labour obligation that owes days used at the office; an office held at pleasure is filled by appointment; its pay gives at least one part, its term of hire is declared and is for a term of office or by the piece, and its share is from 1 to 1000 and is of an office that collects; its spending is at least 1, on at least one declared good given once, none a flow good, with an allowance of at least 1; its levies are given once; a liable office collects or keeps something; what it keeps is given once, a kind of institutional household that its kind of actor keeps or a declared kind of store that lies somewhere other than households' dwellings and rural units; and the status it confers is declared, not bondable, and not barred from the office, by a closed list that names it or an open list that leaves it out.
 - Each fund of each kind of actor, in the order of its fields: the share of a levy assigned to it is from 1 to 1000, and its kinds of establishment are declared; each charge's sum is at least 1 base unit and its share from 1 to 1000, a charge of what remains is the last, a sum a head pays for an office or an institutional household, and the shares of the fund's charges come to at most 1000; a charge pays for an office of the kind, a kind of institutional household the kind keeps, an allowance of a kind that is not a body, purchases for a declared stockholding rule whose owner is the fund, or spending on a declared mark on at least one declared good given once, none a flow good; a term of restriction is at least 1 year, and a restricted fund does not pass its surplus on; and a fund with a surplus rule has no charge of what remains, and its steps are each of a different kind, a reserve of money is at least 1 base unit and one of stock at least 1 of a declared good that is not a flow good, a widening names at least one of the fund's charges, each once, and a passing is the last step and names another fund of the kind, by funds that do not lead back to this one.
 - The funds of each kind of actor: they share a levy in shares that come to at most the whole of it, and no two of them are assigned any other revenue.
 
-The tenures of bodies of holders, of offices held as holdings and of funds' holdings; the levies that offices collect and that funds are assigned; and the remittances, gifts, kinds of loan, building types, distributions and recourse lists that funds name, are references to sections not yet part of the format. The kinds of actor that the other sections name are resolved against this section by the final pass described under [References between sections](#references-between-sections): the kinds of actor that act on triggers in `time.json`; those of mints and of the rate tables an actor posts in `money.json`; those in whose jurisdiction restrictions apply, whose members they favour and whose funds receive their fees in `goods.json`; those whose members hold common rights and whose funds receive their dues in `production.json`; those of forms' sale-only rules, of bounds on prices, of funds that own under stockholding rules, of the jurisdictions in which modes of carriage are forbidden, and of consignments, in `markets.json`; those of the bodies of statuses, of transitions' prompts, grants of land and payments, and of the bodies whose dues rungs of ladders of wants pay, in `society.json`; and those of the bodies that occupations require, of attached incomes, of the sources and creditors of labour obligations, and of the keepers of kinds of institutional household and the hosts who owe them lodging, in `work.json`. The pass refuses a kind without members where a body is named, and dues paid at a rung to a body that households do not join by choice. So are the offices that the other sections name: those open or closed to statuses, those of classes' grades, and those whose end or term served prompts a transition, in `society.json`, where an `office-ended` transition names an office not held for life, and a transition at the end of a term served that gives no years names an office held for a term that ends; and those of the exemptions, creditors and uses of labour obligations in `work.json`. Each term of hire for a term of office in `work.json` is the pay of an office, and where an office held for life or at pleasure pays on it, it gives the days on which its pay is paid. So are the funds that the other sections name: those that receive restrictions' fees in `goods.json` and common rights' dues in `production.json`; those that own under stockholding rules, and those whose goods consignments move, to which they pay their proceeds and from which their depots buy, in `markets.json`; those that receive transitions' payments in `society.json`; and those of attached incomes, and the keeper's funds of the endowments and funding of kinds of institutional household, in `work.json`. The funds at which claims under the terms of bonds' prices, transitions' payments and terms of hire's pay are redeemed are each a fund that some kind of actor declares. An actor's kind in the city document is resolved when a city is validated against the ruleset ([validation.md](validation.md#ruleset-keys)).
+The tenures of bodies of holders, of offices held as holdings and of funds' holdings; the levies that offices collect and that funds are assigned; and the remittances, gifts, kinds of loan, building types, distributions and recourse lists that funds name, are references to sections not yet part of the format. The kinds of actor that the other sections name are resolved against this section by the final pass described under [References between sections](#references-between-sections): the kinds of actor that act on triggers in `time.json`; those of mints and of the rate tables an actor posts in `money.json`; those in whose jurisdiction restrictions apply, whose members they favour and whose funds receive their fees in `goods.json`; those whose members hold common rights and whose funds receive their dues in `production.json`; those of forms' sale-only rules, of bounds on prices, of funds that own under stockholding rules, of the jurisdictions in which modes of carriage are forbidden, and of consignments, in `markets.json`; those of the bodies of statuses, of transitions' prompts, grants of land and payments, and of the bodies whose dues rungs of ladders of wants pay, in `society.json`; and those of the bodies that occupations require, whose members are the practitioners of the occupation, of attached incomes, of the sources and creditors of labour obligations, and of the keepers of kinds of institutional household and the hosts who owe them lodging, in `work.json`. The pass refuses a kind without members where a body is named, and dues paid at a rung to a body that households do not join by choice. So are the offices that the other sections name: those open or closed to statuses, those of classes' grades, and those whose end or term served prompts a transition, in `society.json`, where an `office-ended` transition names an office not held for life, and a transition at the end of a term served that gives no years names an office held for a term that ends; and those of the exemptions, creditors and uses of labour obligations in `work.json`. Each term of hire for a term of office in `work.json` is the pay of an office, and where an office held for life or at pleasure pays on it, it gives the days on which its pay is paid. So are the funds that the other sections name: those that receive restrictions' fees in `goods.json` and common rights' dues in `production.json`; those that own under stockholding rules, and those whose goods consignments move, to which they pay their proceeds and from which their depots buy, in `markets.json`; those that receive transitions' payments in `society.json`; and those of attached incomes, and the keeper's funds of the endowments and funding of kinds of institutional household, in `work.json`. The funds at which claims under the terms of bonds' prices, transitions' payments and terms of hire's pay are redeemed are each a fund that some kind of actor declares. An actor's kind in the city document is resolved when a city is validated against the ruleset ([validation.md](validation.md#ruleset-keys)).

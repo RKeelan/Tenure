@@ -136,6 +136,12 @@
       "values": ["sound", "debased"],
       "default": "sound",
       "set_by": ["scenario-schedule", "command"]
+    },
+    {
+      "id": "sworn-associations",
+      "values": ["tolerated", "suppressed"],
+      "default": "tolerated",
+      "set_by": ["scenario-schedule", "command"]
     }
   ]
 }

@@ -127,6 +127,7 @@ fn sample() -> Town {
                     kind: key("commune"),
                     overlord: None,
                     outside: false,
+                    authorised: false,
                     jurisdiction: vec![key("town")],
                 },
             )

@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use tenure_core::document::Id;
 use tenure_core::fixed::{Money, Price, Quantity};
 use tenure_core::ruleset::actors::{
-    ChargeAmount, Filling, Kept, Members, OfficeTerm, Purpose, SurplusStep,
+    Authorisation, ChargeAmount, Filling, Kept, Members, OfficeTerm, Purpose, SurplusStep,
 };
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Others, Unit};
@@ -792,6 +792,34 @@ fn the_fixture_has_funds() {
             "{kind} {fund}"
         );
     }
+}
+
+#[test]
+fn the_fixture_has_rules_of_bodies() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let actors = &ruleset.mechanisms.actors.actors;
+    let bakers = actors.get("bakers-guild").unwrap();
+    let rules = bakers.rules.as_ref().unwrap();
+    assert_eq!(rules.head.as_ref().map(Id::as_str), Some("bakers-master"));
+    assert!(
+        rules
+            .entry
+            .as_ref()
+            .is_some_and(|entry| entry.descent && entry.purchase)
+    );
+    assert!(rules.work.as_ref().is_some_and(|work| work.no_night_work));
+    assert!(
+        bakers
+            .authorisation
+            .as_ref()
+            .is_some_and(|authorisation| authorisation.dissolved.is_some())
+    );
+    assert_eq!(
+        actors.get("guild").unwrap().authorisation,
+        Some(Authorisation { dissolved: None })
+    );
+    let village = actors.get("village").unwrap().rules.as_ref().unwrap();
+    assert_eq!(village.groups.as_ref().map(|groups| groups.get()), Some(10));
 }
 
 #[test]

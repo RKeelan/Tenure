@@ -666,9 +666,9 @@ impl Layers {
     /// The first error found, layer by layer from the bottom: those of [`PhysicalLayers::load`],
     /// and for the upper layers a record that does not match its layer's schema, a reference that
     /// does not resolve or that a feature makes to itself, a rural unit that gives a kind of land
-    /// twice, a route with no legs, an actor that gives a place twice, a household with the fields
-    /// of both an institutional and an ordinary household or a size of 0, a person who gives a
-    /// dimension of status twice, a household with two heads, a holding or an establishment that
+    /// twice, a route with no legs, an actor that gives a place twice or is authorised without an
+    /// overlord, a household with the fields of both an institutional and an ordinary household
+    /// or a size of 0, a person who gives a dimension of status twice, a household with two heads, a holding or an establishment that
     /// gives its object, place, holder or operator wrongly, an entry of the gazetteer with an
     /// empty name or naming no feature, a feature named twice, or a generated feature from a
     /// generation its city block has not reached, or a generated dwelling or establishment in a

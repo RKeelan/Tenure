@@ -2,7 +2,8 @@
 //! persons a builder states, such as a named family or a garrison of a stated size.
 //!
 //! A corporate actor has a kind, which the ruleset declares with its offices, funds and levies,
-//! and in the document an overlord, a seat on the map or outside it, and a jurisdiction of places.
+//! and in the document an overlord, a seat on the map or outside it, whether it holds its
+//! overlord's authorisation, and a jurisdiction of places.
 //! An authored household is an ordinary household, with a class, or an institutional household,
 //! with a kind and a keeper. A person is a member of an authored household, with a sex, a year of
 //! birth, a status in each dimension the builder gives and an occupation. Ordinary households and
@@ -48,6 +49,9 @@ pub struct ActorRecord {
     /// Whether it is seated outside the map.
     #[serde(default, skip_serializing_if = "is_default")]
     pub outside: bool,
+    /// Whether it holds its overlord's authorisation, for a kind that needs one.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub authorised: bool,
     /// The places where its levies, rules and offices apply, each at most once.
     #[serde(default, skip_serializing_if = "is_default")]
     pub jurisdiction: Vec<Id>,
@@ -205,6 +209,8 @@ columns! {
         pub overlord: Option<Handle<Actor>>,
         /// Whether it is seated outside the map.
         pub outside: bool,
+        /// Whether it holds its overlord's authorisation.
+        pub authorised: bool,
         /// The places of its jurisdiction.
         pub jurisdiction: Vec<Place>,
     }
@@ -281,10 +287,13 @@ fn repeated<'a>(ids: impl Iterator<Item = &'a Id>) -> Option<&'a Id> {
         .map(|pair| pair[0])
 }
 
-/// Checks that an actor does not answer to itself and gives no place of its jurisdiction twice.
+/// Checks that an actor does not answer to itself, is authorised only with an overlord, and
+/// gives no place of its jurisdiction twice.
 fn check_actor(id: &Id, record: &ActorRecord) -> Result<(), String> {
     if let Some(overlord) = &record.overlord {
         not_itself(id, overlord, "overlord")?;
+    } else if record.authorised {
+        return Err("it is authorised, and it has no overlord to authorise it".to_owned());
     }
     match repeated(record.jurisdiction.iter()) {
         Some(place) => Err(format!("it gives the place `{place}` twice")),
@@ -361,10 +370,10 @@ impl Actors {
     /// # Errors
     ///
     /// A record that does not match its layer's schema, a reference that does not resolve or that
-    /// an actor makes to itself, an actor that gives a place twice, a household with the fields of
-    /// both kinds of household or a size of 0, a person who gives a dimension of status twice, a
-    /// second head of a household, or a generated feature from a generation its city block has
-    /// not reached.
+    /// an actor makes to itself, an actor that gives a place twice or is authorised without an
+    /// overlord, a household with the fields of both kinds of household or a size of 0, a person
+    /// who gives a dimension of status twice, a second head of a household, or a generated feature
+    /// from a generation its city block has not reached.
     pub(crate) fn load(
         document: &mut ParsedDocument,
         generations: &Generations,
@@ -385,6 +394,7 @@ impl Actors {
                         .collect::<Result<_, _>>()?,
                     kind: record.kind,
                     outside: record.outside,
+                    authorised: record.authorised,
                 })
             },
         )?;
@@ -442,6 +452,7 @@ impl Actors {
                 kind: row.kind,
                 overlord: optional_id_of(&self.actors, row.overlord, "corporate actor")?,
                 outside: row.outside,
+                authorised: row.authorised,
                 jurisdiction: row
                     .jurisdiction
                     .into_iter()

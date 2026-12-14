@@ -3,11 +3,13 @@
 //! gateways, declared in `markets.json`; a dwelling's share, a household's class, a person's
 //! statuses with their dimensions, and an open holding's class, declared in `society.json`;
 //! an establishment's kind, a person's occupation and an institutional household's kind,
-//! declared in `work.json`; and an actor's kind, declared in `actors.json`. The other keys of the
-//! document name sections not yet in the ruleset format, so they are not checked.
+//! declared in `work.json`; and an actor's kind, declared in `actors.json`, which needs
+//! authorisation if the actor is authorised. The other keys of the document name sections not
+//! yet in the ruleset format, so they are not checked.
 
 use super::{
-    Context, STATUS_NOT_IN_DIMENSION, UNKNOWN_RULESET_KEY, count, error, subject_capitalised,
+    AUTHORISATION_NOT_NEEDED, Context, STATUS_NOT_IN_DIMENSION, UNKNOWN_RULESET_KEY, count, error,
+    subject_capitalised,
 };
 use crate::finding::Finding;
 use crate::layers::gazetteer::Named;
@@ -117,9 +119,19 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
                 return;
             };
             let kind = row.kind.as_str();
-            if ruleset.mechanisms.actors.actors.get(kind).is_none() {
-                let message = unknown_in("kind", kind, "kinds of actor", "actors.json");
-                findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+            match ruleset.mechanisms.actors.actors.get(kind) {
+                None => {
+                    let message = unknown_in("kind", kind, "kinds of actor", "actors.json");
+                    findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+                }
+                Some(declared) if row.authorised && declared.authorisation.is_none() => {
+                    let message = format!(
+                        "{subject} is `authorised`, and its kind `{kind}` needs no authorisation \
+                         in actors.json. Remove `authorised`, or give the kind an `authorisation`."
+                    );
+                    findings.push(error(context, AUTHORISATION_NOT_NEEDED, [], message));
+                }
+                Some(_) => {}
             }
         }
         FeatureHandle::Beneath(Named::Household(h)) => {

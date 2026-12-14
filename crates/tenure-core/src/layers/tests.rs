@@ -670,7 +670,7 @@ const UPPER: [(&str, &str); 16] = [
     (
         "authored/actors.jsonl",
         concat!(
-            "{\"id\":\"guild\",\"status\":\"canon\",\"kind\":\"guild\",\"overlord\":\"lord\",\"jurisdiction\":[\"ward\",\"block\",\"village\",\"landing\",\"river-leg\"]}\n",
+            "{\"id\":\"guild\",\"status\":\"canon\",\"kind\":\"guild\",\"overlord\":\"lord\",\"authorised\":true,\"jurisdiction\":[\"ward\",\"block\",\"village\",\"landing\",\"river-leg\"]}\n",
             "{\"id\":\"lord\",\"status\":\"canon\",\"kind\":\"lord\",\"outside\":true}\n",
         ),
     ),
@@ -1178,6 +1178,11 @@ fn actors_households_and_persons_check_their_records() {
             "`lord`: it gives the place `ward` twice",
         ),
         (
+            "authored/actors.jsonl",
+            "{\"id\":\"lord\",\"status\":\"canon\",\"kind\":\"lord\",\"authorised\":true}\n",
+            "`lord`: it is authorised, and it has no overlord to authorise it",
+        ),
+        (
             "authored/households.jsonl",
             "{\"id\":\"garrison\",\"status\":\"canon\",\"kind\":\"garrison\",\"class\":\"noble\"}\n",
             "`garrison`: an institutional household has no class",
@@ -1395,6 +1400,7 @@ fn reordering_rewrites_every_reference_of_dwellings_and_actors() {
     let guild = layers.actors.actors.handle("guild").unwrap();
     let (_, guild) = layers.actors.actors.get(guild).unwrap();
     assert_eq!(guild.overlord, Some(lord));
+    assert!(guild.authorised);
     let family = layers.actors.households.handle("family").unwrap();
     assert_eq!(family.slot(), 0);
 }
