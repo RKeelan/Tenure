@@ -122,7 +122,7 @@ A person is a member of an authored household, stated by a builder, such as the 
 - `statuses`: default empty, the person's status in each dimension of status given ([M25](mechanisms.md#m25-status)), each an object of:
     - `dimension`: a ruleset key, the dimension of status, declared in the ruleset's `society.json` ([ruleset](ruleset.md#dimensions));
     - `status`: a ruleset key, the status within it, declared in the same section ([ruleset](ruleset.md#statuses)). A status's identifier is unique across the ruleset's dimensions, so the dimension given must be the status's own. Checking that belongs to the topology tier of static validation ([validation](validation.md)), where the document's ruleset keys are resolved against the ruleset.
-- `occupation`: optional, a ruleset key, the person's occupation, which the ruleset's section of work declares ([M30](mechanisms.md#m30-occupation-and-posts)).
+- `occupation`: optional, a ruleset key, the person's occupation, declared in the ruleset's `work.json` ([ruleset](ruleset.md#occupations)).
 
 A dimension is given at most once. What is not given, of a person's birth, status and occupation, is drawn when a run is populated.
 
@@ -158,7 +158,7 @@ The operator runs the establishment: its household is among the sources of the e
 
 ### establishments
 
-- `kind`: a ruleset key, the kind of establishment, which the ruleset's section of work declares ([M30](mechanisms.md#m30-occupation-and-posts)).
+- `kind`: a ruleset key, the kind of establishment, declared in the ruleset's `work.json` ([ruleset](ruleset.md#kinds-of-establishment)).
 - Where it is, exactly one of:
     - `structure`: a structure, the building it is in;
     - `parcel`: a parcel, the open ground it is on, as a market or a yard is.

@@ -34,6 +34,7 @@ use super::obligation::TermsContext;
 use super::production::{ProductionSection, Venue};
 use super::society::{Entry, SocietySection};
 use super::switch::{self, Switches, TriggerCondition};
+use super::work::WorkSection;
 use super::working_time::WorkingTime;
 use super::{FieldError, Files, LoadError};
 use crate::document::Id;
@@ -47,6 +48,7 @@ pub const FILES: &[&str] = &[
     PRODUCTION_FILE,
     MARKETS_FILE,
     SOCIETY_FILE,
+    WORK_FILE,
 ];
 
 /// The file of the time section.
@@ -66,6 +68,9 @@ pub const MARKETS_FILE: &str = "markets.json";
 
 /// The file of the section of society.
 pub const SOCIETY_FILE: &str = "society.json";
+
+/// The file of the section of work.
+pub const WORK_FILE: &str = "work.json";
 
 /// Every section of the mechanisms, in its files.
 #[derive(Clone, Debug, PartialEq, Eq, JsonSchema)]
@@ -90,6 +95,9 @@ pub struct Mechanisms {
     /// Society: statuses, bonds, transitions, classes and dwelling shares.
     #[schemars(rename = "society.json")]
     pub society: SocietySection,
+    /// Work: labour groups, occupations and kinds of establishment.
+    #[schemars(rename = "work.json")]
+    pub work: WorkSection,
 }
 
 impl Mechanisms {
@@ -102,6 +110,7 @@ impl Mechanisms {
             production: files.required(PRODUCTION_FILE)?,
             markets: files.required(MARKETS_FILE)?,
             society: files.required(SOCIETY_FILE)?,
+            work: files.required(WORK_FILE)?,
         })
     }
 
@@ -132,18 +141,26 @@ impl Mechanisms {
         self.society
             .validate(&terms, &self.production)
             .map_err(|error| error.in_file(SOCIETY_FILE))?;
+        self.work
+            .validate(&self.production)
+            .map_err(|error| error.in_file(WORK_FILE))?;
         self.resolve()
     }
 
     /// Resolves the references from each section to a later one, in the order of [`FILES`]: the
     /// crops that the calendar's harvest anchors name; the goods and crops that triggers'
-    /// conditions name; the money good, the goods of rate tables and the recipes of mints; the
-    /// mints that the recipes without outputs serve; the forms of market, kinds of leg, kinds of
-    /// gateway, classes and statuses that goods name; the classes that kinds of store and
-    /// stockholding rules name; and the kinds of gateway at which bonds' persons are bought and
-    /// sold, and the kinds of store that the terms of bonds' prices and transitions' payments
-    /// deliver to. A crop whose harvest is dated by its own harvest, through the calendar's marks,
-    /// is refused after the crops that the marks name are resolved.
+    /// conditions name; the kinds of establishment and occupations that working time names; the
+    /// money good, the goods of rate tables and the recipes of mints; the occupations that buy
+    /// claims; the mints that the recipes without outputs serve; the kinds of establishment,
+    /// occupations and labour groups of recipes, crops, herds and conversions of land; the forms
+    /// of market, kinds of leg, kinds of gateway, classes and statuses that goods name; the
+    /// classes that kinds of store and stockholding rules name; the kinds of establishment that
+    /// own under stockholding rules and the occupations of carriage crews; the kinds of gateway
+    /// at which bonds' persons are bought and sold, and the kinds of store that the terms of
+    /// bonds' prices and transitions' payments deliver to; and the occupations, grades of
+    /// occupations and kinds of establishment that the section of society names. A crop whose
+    /// harvest is dated by its own harvest, through the calendar's marks, is refused after the
+    /// crops that the marks name are resolved.
     ///
     /// # Errors
     ///
@@ -207,6 +224,9 @@ impl Mechanisms {
                 }
             }
         }
+        self.work
+            .resolve_time(&self.time.working_time, &self.time.switches)
+            .map_err(|error| error.in_file(TIME_FILE))?;
         if let Some(money_good) = &self.money.money_good {
             let good = self
                 .goods
@@ -263,6 +283,9 @@ impl Mechanisms {
                 .in_file(MONEY_FILE));
             }
         }
+        self.work
+            .resolve_money(&self.money)
+            .map_err(|error| error.in_file(MONEY_FILE))?;
         for recipe in &self.production.recipes {
             if recipe.outputs.is_empty()
                 && !self.money.mints.iter().any(|mint| mint.recipe == recipe.id)
@@ -277,6 +300,9 @@ impl Mechanisms {
         self.production
             .check_harvest_loops(&self.time.calendar)
             .map_err(|error| error.in_file(PRODUCTION_FILE))?;
+        self.work
+            .resolve_production(&self.production)
+            .map_err(|error| error.in_file(PRODUCTION_FILE))?;
         self.markets
             .resolve_goods(&self.goods)
             .map_err(|error| error.in_file(GOODS_FILE))?;
@@ -285,6 +311,9 @@ impl Mechanisms {
             .map_err(|error| error.in_file(GOODS_FILE))?;
         self.markets
             .resolve_society(&self.society)
+            .map_err(|error| error.in_file(MARKETS_FILE))?;
+        self.work
+            .resolve_markets(&self.markets)
             .map_err(|error| error.in_file(MARKETS_FILE))?;
         for bond in &self.society.bonds {
             let in_file = |error: FieldError| {
@@ -331,6 +360,9 @@ impl Mechanisms {
                 }
             }
         }
+        self.work
+            .resolve_society(&self.society)
+            .map_err(|error| error.in_file(SOCIETY_FILE))?;
         Ok(())
     }
 }

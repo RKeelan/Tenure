@@ -367,6 +367,71 @@ fn days_of_labour_are_converted_only_at_a_day_rate_into_money_or_a_good() {
 }
 
 #[test]
+fn a_day_rate_may_be_a_share_of_the_day_wage_into_money_only() {
+    let commuted = |rate: Value, denomination: Value| {
+        json!({
+            "denomination": {"kind": "labour", "group": "adult-man"},
+            "components": [{"share": 1000, "denomination": denomination, "rate": rate}],
+        })
+    };
+    let money = json!({"kind": "money"});
+    // A day commuted at three quarters of the group's reference day wage.
+    let rate = json!({"kind": "day-rate", "wage_factor": 750});
+    check(&commuted(rate.clone(), money.clone())).unwrap();
+    let parsed = terms(&commuted(rate, money.clone()));
+    let Some(Switched::Fixed(components)) = &parsed.components else {
+        panic!("the terms have components");
+    };
+    assert_eq!(
+        components[0].rate,
+        Some(Conversion::DayRate {
+            per_day: None,
+            wage_factor: Some(Number::new(750)),
+        })
+    );
+    let cases = [
+        (
+            json!({"kind": "day-rate", "wage_factor": 750}),
+            json!({"kind": "good", "good": "rice"}),
+            "components[0].rate.wage_factor",
+            "a share of the day wage is a sum of money, so it converts into money, not the good \
+             `rice`",
+        ),
+        (
+            json!({"kind": "day-rate", "per_day": 80, "wage_factor": 750}),
+            money.clone(),
+            "components[0].rate",
+            "a day rate gives an amount a day or a share of the day wage, exactly one",
+        ),
+        (
+            json!({"kind": "day-rate"}),
+            money.clone(),
+            "components[0].rate",
+            "a day rate gives an amount a day or a share of the day wage, exactly one",
+        ),
+        (
+            json!({"kind": "day-rate", "wage_factor": 0}),
+            money.clone(),
+            "components[0].rate.wage_factor",
+            "a factor is at least 1",
+        ),
+        (
+            json!({"kind": "day-rate", "wage_factor": 1_000_001}),
+            money,
+            "components[0].rate.wage_factor",
+            "1000001 is too large for a factor in thousandths, which is at most 1000000",
+        ),
+    ];
+    for (rate, denomination, field, message) in cases {
+        assert_eq!(
+            check(&commuted(rate, denomination)),
+            Err(error(field, message)),
+            "{message}"
+        );
+    }
+}
+
+#[test]
 fn money_and_the_money_good_convert_at_par_with_no_rate() {
     let json = json!({
         "denomination": {"kind": "good", "good": "silver"},

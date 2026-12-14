@@ -1,0 +1,101 @@
+{
+  "labour_groups": [
+    { "id": "man", "sex": "male", "age": { "at_least": 14 }, "share": 1000, "day_wage": { "value": 2400, "note": "illustrative: two sous" } },
+    { "id": "woman", "sex": "female", "age": { "at_least": 14 }, "share": 1000, "day_wage": { "value": 1200, "note": "illustrative: one sou" } },
+    { "id": "boy", "sex": "male", "age": { "at_least": 7, "below": 14 }, "share": 500, "day_wage": 600 },
+    { "id": "girl", "sex": "female", "age": { "at_least": 7, "below": 14 }, "share": 500, "day_wage": 600 }
+  ],
+  "occupations": [
+    {
+      "id": "baker",
+      "groups": ["man", "woman", "boy"],
+      "body": "bakers-guild",
+      "grades": [
+        { "id": "apprentice" },
+        { "id": "journeyman", "rise": { "years": { "value": 4, "note": "illustrative: an apprenticeship of four years" } } },
+        { "id": "master", "rise": { "years": 3, "fee": 4800, "capital": { "value": 48000, "note": "illustrative: two livres to set up an oven" }, "vacancy": true } }
+      ]
+    },
+    { "id": "bath-keeper" },
+    { "id": "boatman", "groups": ["man", "boy"] },
+    { "id": "brewer" },
+    { "id": "butcher", "groups": ["man"], "body": "butchers-guild" },
+    { "id": "carter", "groups": ["man"] },
+    { "id": "day-labourer" },
+    { "id": "draper", "body": "drapers-guild" },
+    { "id": "drover", "groups": ["man", "boy"] },
+    { "id": "fisher", "groups": ["man", "boy"] },
+    { "id": "labourer" },
+    { "id": "mercer", "body": "mercers-guild" },
+    { "id": "money-changer" },
+    { "id": "moneyer", "groups": ["man"], "body": "moneyers" },
+    { "id": "mower", "groups": ["man"] },
+    { "id": "notary", "groups": ["man"] },
+    { "id": "physician", "groups": ["man"] },
+    { "id": "porter", "groups": ["man"] },
+    { "id": "smith", "groups": ["man", "boy"] },
+    { "id": "soldier", "groups": ["man"] },
+    { "id": "water-carrier" },
+    { "id": "weaver", "groups": ["man", "woman"] }
+  ],
+  "establishments": [
+    {
+      "id": "bakery",
+      "working_capital": 2,
+      "posts": [{ "occupation": "baker", "number": { "kind": "fixed", "count": 3 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "bathhouse",
+      "working_capital": 4,
+      "posts": [{ "occupation": "bath-keeper", "number": { "kind": "output", "most": 4 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "brewhouse",
+      "working_capital": { "value": 6, "note": "illustrative: grain bought after harvest" },
+      "posts": [{ "occupation": "brewer", "number": { "kind": "output" }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "cloth-hall",
+      "working_capital": 1,
+      "posts": [{ "occupation": "porter", "number": { "kind": "fixed", "count": 2 }, "sources": ["hire"] }]
+    },
+    {
+      "id": "corn-chandler",
+      "working_capital": 8,
+      "posts": [{ "occupation": "porter", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "drapery",
+      "working_capital": 12,
+      "posts": [
+        { "occupation": "draper", "number": { "kind": "fixed", "count": 1 }, "sources": ["household"] },
+        { "occupation": "weaver", "number": { "kind": "fixed", "count": 6 }, "at": "home", "sources": ["hire"] }
+      ]
+    },
+    {
+      "id": "market",
+      "working_capital": 1,
+      "posts": [{ "occupation": "porter", "number": { "kind": "fixed", "count": 4 }, "sources": ["owed", "hire"] }]
+    },
+    {
+      "id": "mercery",
+      "working_capital": 8,
+      "posts": [{ "occupation": "mercer", "number": { "kind": "fixed", "count": 1 }, "sources": ["household"] }]
+    },
+    {
+      "id": "mint",
+      "working_capital": 2,
+      "posts": [{ "occupation": "moneyer", "number": { "kind": "output", "most": 12 }, "sources": ["hire"] }]
+    },
+    {
+      "id": "smithy",
+      "working_capital": 4,
+      "posts": [{ "occupation": "smith", "number": { "kind": "fixed", "count": 2 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "workshop",
+      "working_capital": 4,
+      "posts": [{ "occupation": "weaver", "number": { "kind": "fixed", "count": 2 }, "sources": ["household", "hire"] }]
+    }
+  ]
+}

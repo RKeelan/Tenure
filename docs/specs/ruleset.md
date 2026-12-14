@@ -15,6 +15,7 @@ A ruleset directory holds one manifest and one file for each section of the mech
   production.json
   markets.json
   society.json
+  work.json
 ```
 
 - `ruleset.json` is the manifest.
@@ -24,6 +25,7 @@ A ruleset directory holds one manifest and one file for each section of the mech
 - `production.json` holds the production of the section of goods and production.
 - `markets.json` holds the section of markets, stocks and carriage.
 - `society.json` holds the section of persons and households.
+- `work.json` holds the section of work.
 
 Each section of [mechanisms.md](mechanisms.md) is one file, named for the section, except the section of goods and production, which is two: one for its goods and one for its production. Each file holds a JSON object with one key for each of its mechanisms that has parameters. A section's mechanisms are specified below under the section's own heading, and goods and production under one heading each.
 
@@ -176,7 +178,7 @@ time.json: calendar.marks[michaelmas].date.month: 13 is not a month of the moder
 
 ### References between sections
 
-Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, recipes, crops, herds, conversions of land and common rights name the goods of `goods.json` and the marks of the calendar, and prices name the goods of `goods.json` and the recipes and crops of `production.json`, and transitions name the crops and kinds of land of `production.json`. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the crops that the calendar's harvest anchors name, the goods and crops that triggers' conditions name, the money good, the goods of the rate tables, the recipes of the mints, the forms of market, kinds of leg, kinds of gateway, classes and statuses that `goods.json` names, the classes that kinds of store and stockholding rules name in `markets.json`, and, in `society.json`, the kinds of gateway at which a bond's persons are bought and sold and the kinds of store that the terms of a bond's price or a transition's payment deliver to. It refuses a flow good as the money good, in a rate table or in a trigger on price, since a flow good has a fee but no market price and nothing is owed or paid in it, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections: a crop whose harvest is dated by its own harvest, through marks of the calendar or the harvests of other crops, such as a crop harvested on a mark whose date is that crop's harvest. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
+Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, recipes, crops, herds, conversions of land and common rights name the goods of `goods.json` and the marks of the calendar, and prices name the goods of `goods.json` and the recipes and crops of `production.json`, and transitions name the crops and kinds of land of `production.json`, and the posts of kinds of establishment in `work.json` are checked against the recipes of `production.json` worked at them. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the crops that the calendar's harvest anchors name, the goods and crops that triggers' conditions name, the money good, the goods of the rate tables, the recipes of the mints, the forms of market, kinds of leg, kinds of gateway, classes and statuses that `goods.json` names, the classes that kinds of store and stockholding rules name in `markets.json`, and, in `society.json`, the kinds of gateway at which a bond's persons are bought and sold and the kinds of store that the terms of a bond's price or a transition's payment deliver to, and the occupations, grades of occupations, labour groups and kinds of establishment that `time.json`, `money.json`, `production.json`, `markets.json` and `society.json` name, against [`work.json`](#work). It refuses a flow good as the money good, in a rate table or in a trigger on price, since a flow good has a fee but no market price and nothing is owed or paid in it, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections: a crop whose harvest is dated by its own harvest, through marks of the calendar or the harvests of other crops, such as a crop harvested on a mark whose date is that crop's harvest. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
 
 ## Time and changing rules
 
@@ -428,7 +430,7 @@ Loading checks working time in this order, and reports the first failure, naming
 - No kind that works after dark is given twice under any value.
 - Each stoppage: its condition, its mark is a mark of the calendar, no kind of establishment or occupation is given twice, its share is at most 1000 and its cut at most 1440 under every value, and its flags are switched values that check.
 
-Every switched value and condition is checked as [above](#values-that-depend-on-a-switch). The kinds of establishment and the occupations are references to the section of work, resolved by the pass described under [References between sections](#references-between-sections).
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch). The kinds of establishment and the occupations are declared in [`work.json`](#work) and resolved by the pass described under [References between sections](#references-between-sections).
 
 ### Switches
 
@@ -695,7 +697,7 @@ A `table` or `market` conversion values each side in money and gives as much of 
 
 - `table`: `table`, a rate table, which has an entry for every good and reckoning unit on either side other than the money good.
 - `market`: each side at its market price, with the amount paid multiplied by `factor`, in thousandths, from 1 to 1,000,000. The factor applies once, to the side being paid, so that it does not cancel between two goods: rice owed and settled in millet at a factor of 1100 is paid in 1.1 times the millet that the rice is worth at market prices. Neither side is a reckoning unit, which has no market price.
-- `day-rate`: `per_day`, at least 1, what a day of labour comes to in the denomination it is converted into: base units of money, or thousandths of a good's SI unit or items of a counted good. It converts only out of days of labour, and only into money or a good. A day rate as a share of a labour group's reference day wage waits for the labour groups of work ([M30](mechanisms.md#m30-occupation-and-posts) to [M34](mechanisms.md#m34-institutional-household)).
+- `day-rate`: what a day of labour comes to, by exactly one of `per_day`, at least 1, an amount in the denomination it is converted into: base units of money, or thousandths of a good's SI unit or items of a counted good; and `wage_factor`, a share of the reference day wage of the [labour group](#labour-groups) whose days are converted, in thousandths, from 1 to 1,000,000, which converts into money only. It converts only out of days of labour, and only into money or a good.
 
 Days of labour are converted only out of, by a day rate, as a labour obligation commuted into money or a good is ([M33](mechanisms.md#m33-labour-obligation)). Nothing is converted into days of labour, which are served, not paid.
 
@@ -714,7 +716,7 @@ Loading checks terms in this order, and reports the first failure, naming the fi
 - The denomination: a good is declared and is not a flow good, and a reckoning unit is declared.
 - The components, under every value: there is at least one part; each share is from 1 to 1000; each denomination checks as the obligation's does and is not given twice; a part has a rate exactly when it is in another denomination than the obligation's and the two are not money and the money good, and the rate is a conversion that checks; the shares sum to 1000.
 - The settlement, under every value: there is at least one medium; each denomination checks as the obligation's does, is money or a good, is not given twice, and is not the denomination of every part; a medium has a rate exactly when some part, under any value of the components, is in a denomination that converts into it other than at par, and the rate converts each such part into it. Without a settlement, no part is in a reckoning unit under any value of the components.
-- A conversion converts nothing into days of labour, and days of labour only at a day rate; a table exists and has an entry for each good, other than the money good, and each reckoning unit on either side; a market conversion has no reckoning unit on either side and a factor from 1 to 1,000,000; a day rate converts out of days of labour into money or a good, and is at least 1.
+- A conversion converts nothing into days of labour, and days of labour only at a day rate; a table exists and has an entry for each good, other than the money good, and each reckoning unit on either side; a market conversion has no reckoning unit on either side and a factor from 1 to 1,000,000; a day rate converts out of days of labour into money or a good, and gives exactly one of an amount a day, at least 1, and a share of the day wage, from 1 to 1,000,000, which converts into money only.
 - The due date is a date expression that checks, held by an obligation, and not `from-start` with 0 days, which would never fall due strictly after the row is created; a row due on presentation is redeemed.
 - The delivery: a good is owed or paid under some value of the components or the settlement; under every value, a distance is at least 1 and is given only when the payer bears the carriage to a place other than its own.
 - A redeemed obligation is transferable, due on presentation, without components, in money or a good, and without a settlement.
@@ -758,7 +760,7 @@ Loading checks the section in this order, and reports the first failure, naming 
 
 A price checks if its money and `per` are at least 1, and it is within the bounds under [Prices](#prices).
 
-Every switched value and condition is checked as [above](#values-that-depend-on-a-switch). The money good, the goods of the rate tables, neither of which is a flow good, and the recipes of the mints are resolved by the final pass described under [References between sections](#references-between-sections), since the sections of goods and production are checked after this one; obligation terms, which later sections hold, are checked against the section of goods directly. The kinds of actor, occupations, kinds of store, kinds of fund and labour groups that the section and obligation terms name are references to other sections, resolved by the same pass.
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch). The money good, the goods of the rate tables, neither of which is a flow good, and the recipes of the mints are resolved by the final pass described under [References between sections](#references-between-sections), since the sections of goods and production are checked after this one; obligation terms, which later sections hold, are checked against the section of goods directly. The occupations that buy claims are resolved against [`work.json`](#work) by the same pass. The kinds of actor, kinds of store, kinds of fund and labour groups that obligation terms name are references to other sections, resolved with the references of the section that holds the terms.
 
 ## Goods
 
@@ -1128,7 +1130,7 @@ A recipe turns inputs into outputs in one step of work, a batch. The inputs are 
     - `hire`: optional. A [price](#prices) for a day's use, at which an operator who lacks the good hires it from a household with some to spare. Absent, the good is not hired, and an operator without it does not work the recipe.
 
   The capital wears at the good's own rate of wear.
-- `labour`: optional. The labour of a batch, each entry with exactly one of `occupation` ([M30](mechanisms.md#m30-occupation-and-posts)) and `group`, a labour group ([M32](mechanisms.md#m32-labour-budget)), given once among the entries, and `minutes`, at least 1. An establishment and a site state labour by occupation, and a household and a rural unit by labour group. Limits by status are stated once, on the occupation.
+- `labour`: optional. The labour of a batch, each entry with exactly one of `occupation` ([M30](mechanisms.md#m30-occupation-and-posts)) and `group`, a labour group ([M32](mechanisms.md#m32-labour-budget)), given once among the entries, and `minutes`, at least 1. An establishment and a site state labour by occupation, and a household and a rural unit by labour group. Limits by status are stated once, on the statuses' open and closed [occupations](#statuses).
 - `outputs`: optional. The goods a batch makes, each with a `good`, given once among the outputs, and a `quantity`, at least 1. A flow good may be an output only of an establishment, whose output of it is the day's capacity. A recipe without outputs makes only money, and is the recipe of a [mint](#mints).
 - `season`: optional. The mark ([M1](mechanisms.md#m1-calendar)) whose days are the season in which it is worked. Absent, it is worked all year.
 
@@ -1307,7 +1309,7 @@ Loading checks the section in this order, and reports the first failure, naming 
 - Land use: it has a kind of land. Each kind: each course has a share of at least 1; a course's crop is declared and grown on the kind, and a course with a second crop has a crop that is not a tree crop and a second crop that is declared, grown on the kind and can be a second crop, with a share from 1 to 1000; the shares of the courses come to 1000; a kind that rotates has two or more courses and no tree crop; its site's kind is a kind of site at which a recipe is worked, and its hectares are at least 1; the kind it reverts to is declared, and the kind is not the first, in the order of declaration, of kinds that revert to one another in a cycle; and its condition belongs to a kind with a crop among its courses, its fall is from 1 to 1000, its recoveries are at most 1000, its floor is below 1000, and each crop it bars is declared, grown on the kind and given once, at a condition above the floor and at most 1000. Each conversion: its condition; its kinds of land are declared and differ; each entry of its labour names a labour group given once with at least 1 minute; each material is a declared good that is not a flow good, given once, in a quantity of at least 1; its years are at least 1; its holder's share is from 1 to 1000; the rights it ends are given once, declared, and rights on the land it converts; and its share of a water source is from 1 to 1000. A responsive plan's share is from 1 to 1000.
 - Each common right: its condition; its kind of land is declared and is not closed to all use; its season is a mark of the calendar; grazing is on land with courses, and names a declared good that is livestock and that a herd keeps, with head and hectares of at least 1; a good taken is declared, is not a flow good, and is an output of a recipe worked at the kind of site that the land is, in a quantity of at least 1; and its due has a price that checks.
 
-Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). A recipe without outputs is checked by the final pass described under [References between sections](#references-between-sections), which refuses it unless a mint strikes money with it, and the same pass refuses a crop whose harvest is dated by its own harvest. The kinds of establishment, occupations and labour groups that the section names are references to other sections, resolved by the same pass. The kinds of work ([M55](mechanisms.md#m55-work)), the kinds of actor and their funds, and the water sources ([M56](mechanisms.md#m56-water-network)) are declared by sections not yet part of the format, so they are held as identifiers. A kind of site is the kind that recipes are worked at; land of a kind with a site is a site of that kind, and the city document names the other places that are sites of a kind.
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). A recipe without outputs is checked by the final pass described under [References between sections](#references-between-sections), which refuses it unless a mint strikes money with it, and the same pass refuses a crop whose harvest is dated by its own harvest. The kinds of establishment, occupations and labour groups that the section names are declared in [`work.json`](#work) and resolved by the same pass. The kinds of work ([M55](mechanisms.md#m55-work)), the kinds of actor and their funds, and the water sources ([M56](mechanisms.md#m56-water-network)) are declared by sections not yet part of the format, so they are held as identifiers. A kind of site is the kind that recipes are worked at; land of a kind with a site is a site of that kind, and the city document names the other places that are sites of a kind.
 
 ## Markets, stocks and carriage
 
@@ -1755,7 +1757,7 @@ Loading checks the section in this order, and reports the first failure, naming 
 
 A charge checks if its money is at least 0 and it is for at least 1 tonne or tonne-kilometre. A stock price checks if a sum is a price that checks, a multiple is from 1 to 1,000,000 and times the reference price is a price that checks, and a market factor is from 1 to 1,000,000.
 
-Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The forms of market, kinds of leg and kinds of gateway that `goods.json` names, and the kinds of gateway that bonds name in `society.json`, are resolved by the final pass described under [References between sections](#references-between-sections), and so are the classes that the stockholding rules and kinds of store name, since the section of society is checked after this one. The kinds of route leg, street segment and gateway that the city document names are resolved against the kinds of leg and of gateway when a city is validated against the ruleset ([validation.md](validation.md#ruleset-keys)). The kinds of actor and their funds, the kinds of establishment, the occupations, the distributions, kinds of loan, levies, labour obligations and kinds of institutional household that the section names are references to sections not yet part of the format. Building types list the kinds of store they have ([M55](mechanisms.md#m55-work)), so a kind of store does not name them.
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The forms of market, kinds of leg and kinds of gateway that `goods.json` names, and the kinds of gateway that bonds name in `society.json`, are resolved by the final pass described under [References between sections](#references-between-sections), and so are the classes that the stockholding rules and kinds of store name, since the section of society is checked after this one. The kinds of route leg, street segment and gateway that the city document names are resolved against the kinds of leg and of gateway when a city is validated against the ruleset ([validation.md](validation.md#ruleset-keys)). The kinds of establishment that own under stockholding rules and the occupations of carriage crews are resolved against [`work.json`](#work) by the same pass. The kinds of actor and their funds, the distributions, kinds of loan, levies, labour obligations and kinds of institutional household that the section names are references to sections not yet part of the format. Building types list the kinds of store they have ([M55](mechanisms.md#m55-work)), so a kind of store does not name them.
 
 ## Society
 
@@ -1977,4 +1979,114 @@ Loading checks the section in this order, and reports the first failure, naming 
 - Each class: its statuses are declared, none twice; only the last grade lacks a condition, no grade's condition is an earlier grade's, and a grade's status is declared and, where the class names statuses of its dimension, one of them; it has tests if and only if it is not taken by birth; each test gives a condition, its statuses are declared, none twice, and each is among the class's statuses of its dimension where the class names any, its occupations are given once each, an idle test gives no occupations or tenure, and its bounds give a bound and admit a value; each dependant is kept by a term of hire or a bond and not both, given once, with a number of at least 1, a cap of at least the number and a declared bond; and each dwelling's share is declared and no dwelling is given twice.
 - Each transition: `from` and `to` are declared, differ and are of one dimension, and `to` is not bondable; each status it also gives is declared, not bondable, and of a dimension that no other status it gives is of; a rate or share of its prompt is from 1 to 1000, and its years, days, captives and passes are at least 1; an `asset` gives a cost or a share, and a cost of at least 1; a `competition`'s days check as a date expression that is not an obligation's does, the crops of their harvest anchors are declared in `production.json`, and its weight for the prepared is above 1000; a `redemption`, `term-end` or `return` has a bond on `from` that ends so, and a redemption has no payment; a `master-death` is from a bondable status; a marriage's spouse statuses are declared, none twice; an act's switch and values check as a condition's do; an `occupation-taken` names at least one occupation, none twice; a `purchase` has a payment; its condition `when` checks; its bounds give a bound and admit a value, and a master's age is for a bondable `from`; its statuses are declared, none twice, none of the dimension of `from`; a cap is for a `master-death`, gives bands or a most, and its bands rise from at least 1, with shares from 1 to 1000 and a most of at least 1; a share refused is from 1 to 999; a payment's terms check as obligation terms do and are not in days of labour, its amount is at least 1, a master pays or is paid only for a bondable `from` and does not pay itself, the person pays only where `from` holds property or a bond on it gives a fund, a body is paid only where `to` has one, and a yearly number, of at least 1, is only for a purchase not paid to the master; a transition whose household follows is not from a bondable status and does not move the person, and a share of those who move is from 1 to 1000; keep is owed only from a bondable status; `passes` is not `always` where every status it gives passes of itself; a lapse is at least 1 year and not from a bondable status; and land is granted only where every status the transition gives holds property, and `from` too where the transition lapses, of a kind of land declared in `production.json`, with an area of at least 1.
 
-The occupations, offices, kinds of actor, kinds of fund, kinds of establishment, tenures, terms of hire, building types, kinds of quarter, labour obligations and kinds of institutional household that the section names, and the kinds of fund that the terms of a bond's price or a transition's payment name, are references to sections not yet part of the format. The kinds of gateway at which persons are bought and sold, and the kinds of store that those terms deliver to, are resolved against `markets.json` by the final pass described under [References between sections](#references-between-sections). The goods, rate tables and reckoning units that those terms name are checked against the sections of goods and of money directly, and the crops and kinds of land that transitions name against the section of production, since those are checked before this one.
+The offices, kinds of actor, kinds of fund, tenures, terms of hire, building types, kinds of quarter, labour obligations and kinds of institutional household that the section names, and the kinds of fund that the terms of a bond's price or a transition's payment name, are references to sections not yet part of the format. The kinds of gateway at which persons are bought and sold, and the kinds of store that those terms deliver to, are resolved against `markets.json` by the final pass described under [References between sections](#references-between-sections), and the occupations, the grades of occupations and the kinds of establishment that the section names are resolved against [`work.json`](#work) by the same pass. The goods, rate tables and reckoning units that those terms name are checked against the sections of goods and of money directly, and the crops and kinds of land that transitions name against the section of production, since those are checked before this one.
+
+## Work
+
+`work.json` holds the section of work:
+
+- `labour_groups`: the labour groups ([M32](mechanisms.md#m32-labour-budget)), at least one.
+- `occupations`: optional. The occupations ([M30](mechanisms.md#m30-occupation-and-posts)).
+- `establishments`: optional. The kinds of establishment ([M30](mechanisms.md#m30-occupation-and-posts)).
+
+Loading checks the section after the section of society: labour groups first, then occupations, which name labour groups, then kinds of establishment, whose posts name occupations and are checked against the recipes of `production.json` worked at them. Nothing in it depends on a switch, and no instance has a condition: the labour groups fix the accounts ([What cannot vary](#what-cannot-vary)), and what an occupation or a kind of establishment is does not change with a switch. The code is in `crates/tenure-core/src/ruleset/work.rs`.
+
+```json
+{
+  "labour_groups": [
+    { "id": "man", "sex": "male", "age": { "at_least": 14 }, "share": 1000, "day_wage": { "value": 2400, "note": "two sous" } },
+    { "id": "woman", "sex": "female", "age": { "at_least": 14 }, "share": 1000, "day_wage": 1200 },
+    { "id": "boy", "sex": "male", "age": { "at_least": 7, "below": 14 }, "share": 500, "day_wage": 600 },
+    { "id": "girl", "sex": "female", "age": { "at_least": 7, "below": 14 }, "share": 500, "day_wage": 600 }
+  ],
+  "occupations": [
+    {
+      "id": "baker",
+      "groups": ["man", "woman", "boy"],
+      "body": "bakers-guild",
+      "grades": [
+        { "id": "apprentice" },
+        { "id": "journeyman", "rise": { "years": 4 } },
+        { "id": "master", "rise": { "years": 3, "fee": 4800, "capital": 48000, "vacancy": true } }
+      ]
+    },
+    { "id": "brewer" },
+    { "id": "draper", "body": "drapers-guild" },
+    { "id": "weaver", "groups": ["man", "woman"] }
+  ],
+  "establishments": [
+    {
+      "id": "bakery",
+      "working_capital": 2,
+      "posts": [{ "occupation": "baker", "number": { "kind": "fixed", "count": 3 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "brewery",
+      "working_capital": 6,
+      "posts": [{ "occupation": "brewer", "number": { "kind": "output", "most": 4 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "drapery",
+      "working_capital": 12,
+      "posts": [
+        { "occupation": "draper", "number": { "kind": "fixed", "count": 1 }, "sources": ["household"] },
+        { "occupation": "weaver", "number": { "kind": "fixed", "count": 6 }, "at": "home", "sources": ["hire"] }
+      ]
+    }
+  ]
+}
+```
+
+Terms of hire ([M31](mechanisms.md#m31-term-of-hire)), the rest of the labour budget ([M32](mechanisms.md#m32-labour-budget)), labour obligations ([M33](mechanisms.md#m33-labour-obligation)) and institutional households ([M34](mechanisms.md#m34-institutional-household)) are not yet part of the format.
+
+### Labour groups
+
+A labour group is a band of sex and age within which hours are interchangeable. A household's hours are divided among the claims on them by group ([M32](mechanisms.md#m32-labour-budget)), and the recipes of households and rural units, crops, herds and conversions of land state their labour by group. A ruleset that makes no distinction of sex or age declares one group. A labour group has:
+
+- `id`;
+- `sex`: optional, `female` or `male`. Absent, the group has persons of both sexes.
+- `age`: optional. Bounds on the age in years of the persons in the group, written as a class's [bounds](#classes) are. Absent, the group has persons of every age.
+- `share`: the share of an adult's working day ([M2](mechanisms.md#m2-working-time)) that a person of the group can work, in thousandths, from 1 to 1000.
+- `day_wage`: the reference day wage, in base units of the money of account, at least 1 and less than 2³¹, the highest price the simulation holds. It values a day of the group's labour owed or claimed, as a household's wealth counts it ([Terms](mechanisms.md#terms)) and a [day rate](#conversions) given as a share of it converts it.
+
+No person falls in two groups: two groups whose sexes are the same, or either of which has none, have ages that do not overlap.
+
+### Occupations
+
+An occupation is a kind of work. Which statuses may follow it is the statuses' own, given as their open and closed [occupations](#statuses). An occupation has:
+
+- `id`;
+- `groups`: optional. The labour groups that may follow it, each given once. Absent, every group may.
+- `body`: optional. The kind of actor ([M35](mechanisms.md#m35-corporate-actor)) of the body, such as a guild, whose membership practising it requires. Absent, it requires none.
+- `grades`: optional. The grades of the occupation, lowest first, such as apprentice, journeyman and master, each with an `id` and, for every grade but the first, `rise`. A person enters the occupation at the first grade. `rise` is what a person needs to rise to the grade from the grade below, every condition given, at least one:
+    - `years`: optional. The years served in the grade below, at least 1.
+    - `fee`: optional. A fee in base units of the money of account, at least 1, paid by the person's household to the body, for an occupation that requires one.
+    - `capital`: optional. The least wealth of the person's household, in base units of the money of account, at least 1, as the capital to set up on its own account.
+    - `vacancy`: optional, false if absent. Whether the person needs a vacant place among the body's places in the grade, for an occupation that requires a body.
+
+A class's grade may place a household by a grade of its head's occupation ([Classes](#classes)).
+
+### Kinds of establishment
+
+A kind of establishment, such as a bakery, a tavern or a smithy, is what every establishment of the kind shares: the weeks of working capital it keeps and its posts. Its recipes name it as their venue ([Recipes](#recipes)), and building types list the kinds of establishment they house ([M55](mechanisms.md#m55-work)), so a kind does not name them. The city document names the kind of each establishment ([upper-layers.md](upper-layers.md#establishments)). A kind of establishment has:
+
+- `id`;
+- `working_capital`: the weeks of its last completed week's output whose inputs and wages it keeps back as working capital at each weekly pass ([M13](mechanisms.md#m13-recipe)), at least 1.
+- `posts`: its posts, at least one, no occupation having two at one place of work. A post has:
+    - `occupation`: the occupation of its workers.
+    - `number`: the number of positions, an object whose `kind` is one of `fixed`, with `count`, at least 1; and `output`, as many as the labour of the occupation in the recipes worked at the establishment needs at its output, with `most`, optional, the most positions, at least 1, absent for no limit. A post by output needs a recipe worked at the kind with labour of its occupation.
+    - `at`: optional. Where the work is done: `establishment`, at the establishment; `home`, in the worker's home, as work put out is; or `away`, away from the settlement. Absent, at the establishment.
+    - `sources`: the sources from which the positions are filled, in order, at least one, each given once: `household`, the operator's own household, with its kin, resident dependants and bonded persons; `institution`, members of an institutional household the operator keeps ([M34](mechanisms.md#m34-institutional-household)); `owed`, labour owed to the operator ([M33](mechanisms.md#m33-labour-obligation)); and `hire` ([M31](mechanisms.md#m31-term-of-hire)).
+
+Every occupation whose labour a recipe worked at the kind needs has a post at the kind, so that an establishment of the kind can staff its recipes.
+
+### Checks
+
+Loading checks the section in this order, and reports the first failure, naming the field:
+
+- There is at least one labour group.
+- Each labour group: its bounds give a bound and admit an age; its share is from 1 to 1000; its day wage is at least 1 and less than 2³¹; and no person of some sex and age falls in both it and an earlier group.
+- Each occupation: its groups are declared, none twice; the first grade has no rise and every other grade has one; and each rise gives a condition, its years, fee and capital are at least 1, and it gives a fee or needs a vacancy only for an occupation that requires a body.
+- Each kind of establishment: its weeks of working capital are at least 1; it has a post; each post's occupation is declared and has no earlier post at the same place of work, its fixed number or most is at least 1, a post by output has an occupation whose labour a recipe worked at the kind needs, and it has a source, none twice; and each occupation whose labour a recipe worked at the kind needs has a post.
+
+The kinds of actor of bodies are references to a section not yet part of the format. The occupations, labour groups and kinds of establishment that the other sections name are resolved against this section by the final pass described under [References between sections](#references-between-sections): the kinds of establishment and occupations of working time in `time.json`; the occupations that buy claims in `money.json`; the kinds of establishment and labour of recipes, and the labour groups of crops' tasks, herds and conversions of land, in `production.json`; the kinds of establishment that own under stockholding rules and the occupations of carriage crews in `markets.json`; and the occupations of statuses, classes' grades and tests, bonds' prices and transitions' prompts, the grades that classes' grades name, and the kinds of establishment whose running prompts a transition, in `society.json`. A person's occupation and an establishment's kind in the city document are resolved when a city is validated against the ruleset ([validation.md](validation.md#ruleset-keys)).

@@ -456,7 +456,7 @@ impl JsonSchema for UnitPrice {
 }
 
 /// Checks that a number of money is at least 1, as `what` must be.
-fn positive_money(number: &Number<Money>, what: &str) -> Result<(), FieldError> {
+pub(crate) fn positive_money(number: &Number<Money>, what: &str) -> Result<(), FieldError> {
     let value = number.get().0;
     if value < 1 {
         return Err(FieldError::new(

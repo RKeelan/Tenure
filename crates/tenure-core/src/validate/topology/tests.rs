@@ -529,7 +529,14 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
     edit(&mut layers.actors.households, "smiths", |_, row| {
         row.class = Some(id("merchant"));
     });
+    edit(&mut layers.establishments, "forge", |_, row| {
+        row.kind = id("tannery");
+    });
+    edit(&mut layers.actors.persons, "bob", |_, row| {
+        row.occupation = Some(id("alchemist"));
+    });
     edit(&mut layers.actors.persons, "ann", |_, row| {
+        row.occupation = Some(id("smith"));
         row.statuses = vec![
             PersonStatus {
                 dimension: id("citizenship"),
@@ -562,6 +569,8 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
             (UNKNOWN_RULESET_KEY, vec!["ann"]),
             (UNKNOWN_RULESET_KEY, vec!["ann"]),
             (STATUS_NOT_IN_DIMENSION, vec!["ann"]),
+            (UNKNOWN_RULESET_KEY, vec!["bob"]),
+            (UNKNOWN_RULESET_KEY, vec!["forge"]),
         ]
     );
     assert_eq!(
@@ -603,6 +612,16 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
          of `estate`."
     );
     assert_eq!(found[4].numbers, BTreeMap::from([("index", 2)]));
+    assert_eq!(
+        found[5].message,
+        "The person `bob` gives `alchemist` in `occupation`, which the ruleset does not declare \
+         among its occupations in work.json. Use a declared key, or declare it."
+    );
+    assert_eq!(
+        found[6].message,
+        "The establishment `forge` gives `tannery` in `kind`, which the ruleset does not declare \
+         among its kinds of establishment in work.json. Use a declared key, or declare it."
+    );
 }
 
 #[test]
@@ -643,6 +662,20 @@ fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
         ),
     ];
     assert!(!Validation::new(&with_files(&files), None).reads_ruleset());
+    // A person with an occupation has a key to resolve, and so does every establishment.
+    let mut layers = with_files(&files);
+    edit(&mut layers.actors.persons, "ann", |_, row| {
+        row.occupation = Some(id("smith"));
+    });
+    assert!(Validation::new(&layers, None).reads_ruleset());
+    let with_establishment = [
+        no_segments,
+        (
+            "authored/establishments.jsonl",
+            "{\"id\":\"stall\",\"status\":\"canon\",\"kind\":\"market\",\"parcel\":\"plot\",\"tenure\":\"at-will\",\"owner_kind\":\"owner-occupied\"}\n",
+        ),
+    ];
+    assert!(Validation::new(&with_files(&with_establishment), None).reads_ruleset());
 }
 
 #[test]
