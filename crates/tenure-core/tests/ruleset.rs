@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use tenure_core::document::Id;
 use tenure_core::fixed::{Money, Price, Quantity};
-use tenure_core::ruleset::actors::Members;
+use tenure_core::ruleset::actors::{Filling, Kept, Members, OfficeTerm};
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Others, Unit};
 use tenure_core::ruleset::markets::{
@@ -726,6 +726,32 @@ fn the_fixture_has_kinds_of_actor() {
     // The kinds of actor of the fixture city and of the reference town are declared too.
     for kind in ["abbey", "commune", "crown", "guild", "lord", "ward"] {
         assert!(actors.actors.get(kind).is_some(), "{kind}");
+    }
+}
+
+#[test]
+fn the_fixture_has_offices() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let actors = &ruleset.mechanisms.actors;
+    let (kind, watch) = actors.office(&Id::new("watch").unwrap(), "office").unwrap();
+    assert_eq!(kind.id.as_str(), "commune");
+    assert!(
+        matches!(&watch.filling, Filling::Draft { obligation } if obligation.as_str() == "watch")
+    );
+    let (kind, bishop) = actors
+        .office(&Id::new("bishop").unwrap(), "office")
+        .unwrap();
+    assert_eq!(kind.id.as_str(), "church");
+    assert_eq!(bishop.term, OfficeTerm::Life {});
+    assert!(
+        matches!(&bishop.keeps[..], [Kept::Household { institution }] if institution.as_str() == "chapter")
+    );
+    // The offices that the sections of society and work name are declared.
+    for office in ["alderman", "bishop", "echevin", "juror", "watch"] {
+        assert!(
+            actors.office(&Id::new(office).unwrap(), "office").is_ok(),
+            "{office}"
+        );
     }
 }
 

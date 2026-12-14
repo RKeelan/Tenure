@@ -4,9 +4,83 @@
     { "id": "lord" },
     { "id": "lordship" },
     { "id": "abbey" },
-    { "id": "church", "members": { "kind": "status", "status": "cleric" } },
-    { "id": "commune", "members": { "kind": "status", "status": "burgess" } },
-    { "id": "ward", "members": { "kind": "residents" } },
+    {
+      "id": "church",
+      "members": { "kind": "status", "status": "cleric" },
+      "offices": [
+        {
+          "id": "bishop",
+          "number": { "kind": "actor", "count": 1 },
+          "eligible": { "sex": "male", "age": { "at_least": { "value": 30, "note": "the canonical age for a bishop" } } },
+          "filling": { "kind": "appointment", "by": "overlord", "outside": true },
+          "term": { "kind": "life" },
+          "keeps": [{ "kind": "household", "institution": "chapter" }],
+          "status": "cleric"
+        }
+      ]
+    },
+    {
+      "id": "commune",
+      "members": { "kind": "status", "status": "burgess" },
+      "offices": [
+        {
+          "id": "mayor",
+          "number": { "kind": "actor", "count": 1 },
+          "eligible": { "office": "echevin" },
+          "filling": { "kind": "appointment", "by": "overlord" },
+          "term": { "kind": "years", "years": 1 },
+          "spending": {
+            "amount": { "value": 48000, "note": "illustrative: forty sous on the feast of the mayoralty" },
+            "goods": ["wine", "bacon"],
+            "allowance": { "value": 12000, "note": "illustrative: ten sous" }
+          }
+        },
+        {
+          "id": "echevin",
+          "number": { "kind": "actor", "count": { "value": 12, "note": "the twelve échevins of the Établissements de Rouen" } },
+          "eligible": { "office": "juror" },
+          "filling": { "kind": "draw" },
+          "term": { "kind": "years", "years": 1 },
+          "assesses": true
+        },
+        {
+          "id": "juror",
+          "number": { "kind": "actor", "count": { "value": 100, "note": "the hundred peers of the Établissements de Rouen" } },
+          "eligible": { "classes": ["great", "notable"], "sex": "male" },
+          "filling": { "kind": "rotation" },
+          "term": { "kind": "years", "years": 1 }
+        },
+        {
+          "id": "watch",
+          "number": { "kind": "households", "households": { "value": 50, "note": "illustrative" } },
+          "filling": { "kind": "draft", "obligation": "watch" },
+          "term": { "kind": "months", "months": 1 }
+        },
+        {
+          "id": "granary-keeper",
+          "number": { "kind": "actor", "count": 1 },
+          "filling": { "kind": "appointment", "by": "head" },
+          "term": { "kind": "pleasure" },
+          "liable": true,
+          "keeps": [{ "kind": "store", "store_kind": "granary" }]
+        }
+      ]
+    },
+    {
+      "id": "ward",
+      "members": { "kind": "residents" },
+      "offices": [
+        {
+          "id": "alderman",
+          "number": { "kind": "actor", "count": 1 },
+          "filling": { "kind": "appointment", "by": "head" },
+          "term": { "kind": "life" },
+          "collects": ["tallage"],
+          "pay": { "share": { "value": 50, "note": "illustrative: a twentieth of what he collects" } },
+          "liable": true
+        }
+      ]
+    },
     { "id": "village", "members": { "kind": "holders", "tenure": "villeinage" } },
     { "id": "bakers-guild", "members": { "kind": "occupations", "occupations": ["baker"] } },
     { "id": "brewers-guild", "members": { "kind": "occupations", "occupations": ["brewer"] } },

@@ -104,7 +104,7 @@ pub struct Mechanisms {
     /// Work: labour groups, occupations, terms of hire and kinds of establishment.
     #[schemars(rename = "work.json")]
     pub work: WorkSection,
-    /// Corporate actors: kinds of actor.
+    /// Corporate actors: kinds of actor and their offices.
     #[schemars(rename = "actors.json")]
     pub actors: ActorsSection,
 }
@@ -155,7 +155,7 @@ impl Mechanisms {
             .validate(&terms, &self.society, &self.production)
             .map_err(|error| error.in_file(WORK_FILE))?;
         self.actors
-            .validate(&self.society, &self.work)
+            .validate(&self.goods, &self.markets, &self.society, &self.work)
             .map_err(|error| error.in_file(ACTORS_FILE))?;
         self.resolve()
     }
@@ -178,7 +178,8 @@ impl Mechanisms {
     /// wages is for; and the kinds of store that the terms of terms of hire's pay and of labour
     /// obligations deliver to, the kinds of leg on which labour obligations carry, and the modes
     /// whose official rate they pay; and last, the kinds of actor that every earlier section
-    /// names, against the section of corporate actors. A crop whose harvest is dated by its own
+    /// names, and the offices that the sections of society and work name, against the section of
+    /// corporate actors. A crop whose harvest is dated by its own
     /// harvest, through the calendar's marks, is refused after the crops that the marks name are
     /// resolved.
     ///
@@ -394,8 +395,9 @@ impl Mechanisms {
         self.resolve_actors()
     }
 
-    /// Resolves the kinds of actor that each earlier section names against the section of
-    /// corporate actors, in the order of [`FILES`].
+    /// Resolves the kinds of actor that each earlier section names, and the offices that the
+    /// sections of society and work name, against the section of corporate actors, in the order
+    /// of [`FILES`].
     fn resolve_actors(&self) -> Result<(), LoadError> {
         let actors = &self.actors;
         actors
