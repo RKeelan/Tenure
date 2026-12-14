@@ -39,8 +39,8 @@ pub use hire::{
     Rate, TermOfHire,
 };
 pub use institution::{
-    Admission, Animal, Exit, ExitTo, InstitutionKind, InstitutionWork, Members, Places, Ration,
-    Recruitment, Residence, Stay, Supply, Support,
+    Admission, Animal, Exit, ExitTo, Funding, Hosts, InstitutionKind, InstitutionWork, Lodging,
+    Members, Places, Presence, Ration, Recruitment, Residence, Schedule, Stay, Supply, Support,
 };
 pub use labour::{
     Allotment, Calls, CapitalGood, Creditor, Defaulting, DuringService, Exempted, Exemption,

@@ -3,11 +3,15 @@
 //! house, a hospital or a school. `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! A kind says who keeps it, how many places it has, who its members are, how they are
-//! admitted, how long they stay and where they go, whether they live in, how they are supported
-//! and what work they do.
+//! admitted, how long they stay and where they go, whether they live in, how they are supported,
+//! what work they do, and when and where it is present, how it lodges and how it is funded.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+
+mod presence;
+
+pub use presence::{Funding, Hosts, Lodging, Presence, Schedule};
 
 use super::WorkSection;
 use super::labour::{RationGood, check_ration, counted_good};
@@ -66,6 +70,10 @@ pub struct InstitutionKind {
     /// The work the members do. Absent, they do none for the keeper.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub work: Option<InstitutionWork>,
+    /// When and where it is present, how it lodges and how it is funded. Absent, it is here always,
+    /// in its own building, funded by its keeper here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub presence: Option<Presence>,
 }
 
 impl Declared for InstitutionKind {
@@ -451,6 +459,7 @@ impl WorkSection {
             self.check_support(kind, support, context)
                 .map_err(|error| error.within("support"))?;
         }
+        presence::check(kind, context, society)?;
         Ok(())
     }
 
