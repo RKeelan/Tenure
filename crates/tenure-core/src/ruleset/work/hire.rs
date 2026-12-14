@@ -14,7 +14,6 @@ use crate::document::Id;
 use crate::ruleset::FieldError;
 use crate::ruleset::calendar::{Calendar, DateExpr, check_unique};
 use crate::ruleset::goods::{at_least_one, is_false};
-use crate::ruleset::markets::MarketsSection;
 use crate::ruleset::mechanisms::Declared;
 use crate::ruleset::number::Number;
 use crate::ruleset::obligation::{Denomination, ObligationTerms, TermsContext};
@@ -286,26 +285,6 @@ impl WorkSection {
         self.terms_of_hire
             .get(id.as_str())
             .ok_or_else(|| FieldError::new(field, format!("there is no term of hire `{id}`")))
-    }
-
-    /// Resolves the kinds of store (M20) that the terms of the pay of terms of hire deliver to
-    /// against `markets.json`.
-    ///
-    /// # Errors
-    ///
-    /// The first kind of store that is not declared, with its path from the top of `work.json`.
-    pub fn resolve_store_kinds(&self, markets: &MarketsSection) -> Result<(), FieldError> {
-        for term in &self.terms_of_hire {
-            if let Some(pay) = &term.pay {
-                for (field, store_kind) in pay.terms.store_kinds() {
-                    markets.store_kind(
-                        store_kind,
-                        &format!("terms_of_hire[{}].pay.terms.{field}", term.id),
-                    )?;
-                }
-            }
-        }
-        Ok(())
     }
 
     /// Checks the term of hire `term`, after the occupations.

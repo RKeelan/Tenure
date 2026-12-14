@@ -1187,6 +1187,65 @@ fn the_occupations_groups_and_kinds_of_establishment_are_resolved_against_work()
 }
 
 #[test]
+fn the_labour_obligations_that_goods_name_and_the_legs_they_use_are_resolved() {
+    let goods = |duty: &str| {
+        json!({
+            "goods": [{"id": "wheat", "unit": "kilogram", "mass": 1000}],
+            "restrictions": [{
+                "id": "carters",
+                "goods": ["wheat"],
+                "act": "carry",
+                "place": {"kind": "jurisdiction", "actor_kind": "town"},
+                "favoured": [{"kind": "members", "actor_kind": "carters"}],
+                "others": {"kind": "shut-out"},
+                "duty": duty,
+            }],
+        })
+    };
+    let files = |goods: &Value, leg_kind: &str| {
+        let mut markets = markets_for(goods, &money());
+        markets["legs"] = json!({"fielded": 250, "kinds": [{"id": "road"}]});
+        let mut work = work();
+        work["labour_obligations"] = json!([{
+            "id": "relay",
+            "source": {"kind": "residence", "actor_kind": "town"},
+            "base": {"kind": "community", "allot": "rotation"},
+            "creditor": {"kind": "actor", "actor_kind": "town"},
+            "use": {"kind": "leg", "leg_kind": leg_kind},
+            "amount": {"kind": "task"},
+            "terms": {"denomination": {"kind": "labour", "group": "man"}},
+        }]);
+        load(&[
+            ("ruleset.json", manifest()),
+            ("time.json", time()),
+            ("money.json", money()),
+            ("goods.json", goods.clone()),
+            ("production.json", production()),
+            ("markets.json", markets),
+            ("society.json", society()),
+            ("work.json", work),
+        ])
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+    };
+    assert_eq!(files(&goods("relay"), "road"), Ok(()));
+    assert_eq!(
+        files(&goods("cartage"), "road"),
+        Err(
+            "goods.json: restrictions[carters].duty: there is no labour obligation `cartage`"
+                .to_owned()
+        )
+    );
+    assert_eq!(
+        files(&goods("relay"), "river"),
+        Err(
+            "work.json: labour_obligations[relay].use.leg_kind: there is no kind of leg `river`"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
 fn the_kinds_of_gateway_that_goods_and_bonds_name_are_resolved_against_markets() {
     let goods = json!({
         "goods": [{"id": "wheat", "unit": "kilogram", "mass": 1000}],

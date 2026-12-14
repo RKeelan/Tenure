@@ -154,16 +154,18 @@ impl Mechanisms {
     /// money good, the goods of rate tables and the recipes of mints; the occupations that buy
     /// claims; the mints that the recipes without outputs serve; the kinds of establishment,
     /// occupations and labour groups of recipes, crops, herds and conversions of land; the forms
-    /// of market, kinds of leg, kinds of gateway, classes and statuses that goods name; the
-    /// classes that kinds of store and stockholding rules name; the kinds of establishment that
-    /// own under stockholding rules and the occupations of carriage crews; the kinds of gateway
-    /// at which bonds' persons are bought and sold, and the kinds of store that the terms of
-    /// bonds' prices and transitions' payments deliver to; and the occupations, grades of
-    /// occupations, kinds of establishment and terms of hire that the section of society names,
-    /// and the labour groups of the persons a bond's price in day wages is for; and the kinds of
-    /// store that the terms of terms of hire's pay deliver to. A crop whose
-    /// harvest is dated by its own harvest, through the calendar's marks, is refused after the
-    /// crops that the marks name are resolved.
+    /// of market, kinds of leg, kinds of gateway, classes and statuses that goods name, and the
+    /// labour obligations that go with restrictions' privileges; the classes that kinds of store
+    /// and stockholding rules name; the kinds of establishment that own under stockholding rules,
+    /// the occupations of carriage crews and the labour obligations that carry consignments; the
+    /// kinds of gateway at which bonds' persons are bought and sold, and the kinds of store that
+    /// the terms of bonds' prices and transitions' payments deliver to; and the occupations,
+    /// grades of occupations, kinds of establishment, terms of hire and labour obligations that
+    /// the section of society names, and the labour groups of the persons a bond's price in day
+    /// wages is for; and the kinds of store that the terms of terms of hire's pay and of labour
+    /// obligations deliver to, and the kinds of leg on which labour obligations carry. A crop
+    /// whose harvest is dated by its own harvest, through the calendar's marks, is refused after
+    /// the crops that the marks name are resolved.
     ///
     /// # Errors
     ///
@@ -312,6 +314,9 @@ impl Mechanisms {
         self.society
             .resolve_goods(&self.goods, &self.time.switches)
             .map_err(|error| error.in_file(GOODS_FILE))?;
+        self.work
+            .resolve_goods(&self.goods)
+            .map_err(|error| error.in_file(GOODS_FILE))?;
         self.markets
             .resolve_society(&self.society)
             .map_err(|error| error.in_file(MARKETS_FILE))?;
@@ -367,7 +372,7 @@ impl Mechanisms {
             .resolve_society(&self.society)
             .map_err(|error| error.in_file(SOCIETY_FILE))?;
         self.work
-            .resolve_store_kinds(&self.markets)
+            .resolve_against_markets(&self.markets)
             .map_err(|error| error.in_file(WORK_FILE))?;
         Ok(())
     }

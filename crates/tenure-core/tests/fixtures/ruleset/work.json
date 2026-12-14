@@ -183,5 +183,51 @@
       { "class": "smallholder", "sex": "female", "share": 500, "age": 14, "hire": "servant-by-year" }
     ],
     "rural": ["crops", "dues", "carriage", "craft", "hire"]
-  }
+  },
+  "labour_obligations": [
+    {
+      "id": "watch",
+      "source": { "kind": "status", "key": "watch" },
+      "base": { "kind": "person" },
+      "creditor": { "kind": "actor", "actor_kind": "commune" },
+      "use": { "kind": "office", "office": "watch" },
+      "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "note": "illustrative: one night in three weeks" } },
+      "terms": {
+        "denomination": { "kind": "labour", "group": "man" },
+        "settlement": {
+          "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "wage_factor": { "value": 500, "note": "illustrative: half a day's wage" } } }],
+          "chosen_by": "payer"
+        }
+      },
+      "substitute": true,
+      "proceeds_hire": true
+    },
+    {
+      "id": "market-porterage",
+      "source": { "kind": "residence", "actor_kind": "commune" },
+      "base": { "kind": "household" },
+      "creditor": { "kind": "actor", "actor_kind": "commune" },
+      "use": { "kind": "establishment", "establishment_kind": "market" },
+      "amount": { "kind": "yearly", "days": 4000 },
+      "terms": {
+        "denomination": { "kind": "labour", "group": "man" },
+        "components": {
+          "switch": "dearth",
+          "values": {
+            "declared": [{ "share": 1000, "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": 2400 } }]
+          },
+          "default": [{ "share": 1000, "denomination": { "kind": "labour", "group": "man" } }]
+        }
+      }
+    },
+    {
+      "id": "host",
+      "source": { "kind": "status", "key": "host-service" },
+      "base": { "kind": "person" },
+      "creditor": { "kind": "actor", "actor_kind": "crown" },
+      "use": { "kind": "armed-service" },
+      "amount": { "kind": "extraordinary", "chance": { "value": 100, "note": "illustrative" }, "days": 40000 },
+      "terms": { "denomination": { "kind": "labour", "group": "man" } }
+    }
+  ]
 }

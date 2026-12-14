@@ -551,6 +551,52 @@ impl ObligationTerms {
             .collect()
     }
 
+    /// The labour groups (M32) whose days the terms are stated in, under any value of a switch,
+    /// each with the path of its field from the terms: those of the denomination and of the
+    /// parts. Nothing is paid or converted into days of labour, so no medium names one.
+    #[must_use]
+    pub fn labour_groups(&self) -> Vec<(String, &Id)> {
+        let mut groups = Vec::new();
+        if let Denomination::Labour { group } = &self.denomination {
+            groups.push(("denomination.group".to_owned(), group));
+        }
+        let Some(components) = &self.components else {
+            return groups;
+        };
+        let lists: Vec<(String, &Vec<Component>)> = match components {
+            Switched::Fixed(parts) => vec![("components".to_owned(), parts)],
+            Switched::BySwitch(by) => by
+                .values
+                .iter()
+                .map(|(value, parts)| (format!("components.values.{value}"), parts))
+                .chain(
+                    by.default
+                        .iter()
+                        .map(|parts| ("components.default".to_owned(), parts)),
+                )
+                .collect(),
+        };
+        for (field, parts) in lists {
+            for (at, part) in parts.iter().enumerate() {
+                if let Denomination::Labour { group } = &part.denomination {
+                    groups.push((format!("{field}[{at}].denomination.group"), group));
+                }
+            }
+        }
+        groups
+    }
+
+    /// Whether anything other than days of labour may be paid under the terms, under some value
+    /// of a switch: a part in another denomination, or a medium of settlement.
+    #[must_use]
+    pub fn pays_besides_labour(&self) -> bool {
+        self.settlement.is_some()
+            || self
+                .part_denominations()
+                .into_iter()
+                .any(|part| !part.is_labour())
+    }
+
     /// The denomination of every part under any value of a switch, each once.
     fn part_denominations(&self) -> Vec<&Denomination> {
         let mut parts = Vec::new();
@@ -592,7 +638,8 @@ fn branches<T>(value: &Switched<T>) -> Box<dyn Iterator<Item = &T> + '_> {
 }
 
 /// Checks that a good is declared and is not a flow good, and that a reckoning unit is
-/// declared. Labour groups are references to another section.
+/// declared. Labour groups are resolved by the section that holds the terms, against the
+/// section of work, with [`ObligationTerms::labour_groups`].
 fn check_denomination(
     denomination: &Denomination,
     context: &TermsContext<'_>,

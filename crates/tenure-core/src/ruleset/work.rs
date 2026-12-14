@@ -1,10 +1,11 @@
-//! Work (mechanisms M30 to M32): the labour groups (M32), the occupations and their grades (M30),
-//! the terms of hire (M31), the kinds of establishment with their posts (M30), and the rest of
-//! the labour budget (M32). `docs/specs/ruleset.md` specifies the encoding.
+//! Work (mechanisms M30 to M33): the labour groups (M32), the occupations and their grades (M30),
+//! the terms of hire (M31), the kinds of establishment with their posts (M30), the rest of the
+//! labour budget (M32), and the labour obligations (M33). `docs/specs/ruleset.md` specifies the
+//! encoding.
 //!
-//! The section is checked after the section of society, so the occupations, labour groups and
-//! kinds of establishment that earlier sections name are resolved against it in the final pass,
-//! by the `resolve_` methods of [`WorkSection`].
+//! The section is checked after the section of society, so the occupations, labour groups,
+//! kinds of establishment and labour obligations that earlier sections name are resolved against
+//! it in the final pass, by the `resolve_` methods of [`WorkSection`].
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -28,15 +29,20 @@ use crate::fixed::{Money, Price};
 
 mod budget;
 mod hire;
+mod labour;
 
 pub use budget::{Claim, Compelled, HarvestWork, LabourBudget, LeavingHome, RuralClaim};
 pub use hire::{
     Advance, AdvanceRecipient, Attached, Deduction, Keep, Length, Maximum, Pay, Period, Premium,
     Rate, TermOfHire,
 };
+pub use labour::{
+    Allotment, Creditor, LabourAmount, LabourBase, LabourObligation, LabourSource, LabourUse,
+    Measure,
+};
 
 /// The section's labour groups (M32), occupations (M30), terms of hire (M31), kinds of
-/// establishment (M30) and the rest of the labour budget (M32).
+/// establishment (M30), the rest of the labour budget (M32) and labour obligations (M33).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct WorkSection {
@@ -57,6 +63,9 @@ pub struct WorkSection {
     /// the others.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub labour_budget: Option<LabourBudget>,
+    /// The labour obligations (M33).
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub labour_obligations: Declarations<LabourObligation>,
 }
 
 /// A labour group (M32): a band of sex and age within which hours are interchangeable.
@@ -301,7 +310,8 @@ impl WorkSection {
     /// # Errors
     ///
     /// The first field found, in the order labour groups, occupations, terms of hire, kinds of
-    /// establishment, labour budget, that breaks a rule, with its path from the top of the file.
+    /// establishment, labour budget, labour obligations, that breaks a rule, with its path from
+    /// the top of the file.
     pub fn validate(
         &self,
         context: &TermsContext<'_>,
@@ -335,6 +345,10 @@ impl WorkSection {
         if let Some(budget) = &self.labour_budget {
             self.check_labour_budget(budget, context.calendar, society)
                 .map_err(|error| error.within("labour_budget"))?;
+        }
+        for obligation in &self.labour_obligations {
+            self.check_labour_obligation(obligation, context, society)
+                .map_err(|error| error.within(&format!("labour_obligations[{}]", obligation.id)))?;
         }
         Ok(())
     }
@@ -488,6 +502,21 @@ impl WorkSection {
                     ),
                 ));
             }
+            if *source == Source::Owed
+                && !self.labour_obligations.iter().any(|obligation| {
+                    matches!(&obligation.use_, LabourUse::Establishment { establishment_kind }
+                        if *establishment_kind == kind.id)
+                })
+            {
+                return Err(FieldError::new(
+                    format!("sources[{index}]"),
+                    format!(
+                        "the post is filled from owed labour, and no labour obligation is used at \
+                         `{}`",
+                        kind.id
+                    ),
+                ));
+            }
         }
         Ok(())
     }
@@ -604,8 +633,10 @@ impl WorkSection {
         })
     }
 
-    /// Resolves the kinds of establishment and occupations that `markets.json` names: the
-    /// establishments that own under stockholding rules, and the crews of modes of carriage.
+    /// Resolves the kinds of establishment, occupations and labour obligations that
+    /// `markets.json` names: the establishments that own under stockholding rules, the crews of
+    /// modes of carriage, and the labour obligations that carry consignments, each of which is
+    /// used for the carriage of consignments.
     ///
     /// # Errors
     ///
@@ -631,23 +662,56 @@ impl WorkSection {
                 }
             }
         }
-        Ok(())
+        self.resolve_consignments(markets)
     }
 
-    /// Resolves the occupations, kinds of establishment and terms of hire that `society.json`
-    /// names: the occupations open or closed to statuses, the grades of occupations that place
-    /// households in a class's grades, the occupations of classes' tests and of bonds' prices,
-    /// the terms of hire of classes' dependants and of their ladders' rungs, the occupations
-    /// whose taking up prompts a transition, the kinds of establishment whose running does, and
-    /// the terms of hire whose end does. It also checks that the persons a bond's price in day
-    /// wages is for fall in labour groups.
+    /// Resolves the kinds of store (M20) and kinds of leg (M22) that the section names against
+    /// `markets.json`: the kinds of store that the terms of the pay of terms of hire and of
+    /// labour obligations deliver to, and the kinds of leg on which labour obligations are used
+    /// for carriage.
     ///
     /// # Errors
     ///
-    /// The first occupation, grade of one, kind of establishment or term of hire that is not
-    /// declared, a rung that pays the premium of a term without one, a transition at the end of
-    /// a term that does not end, or a person priced in day wages who falls in no labour group,
-    /// with its path from the top of `society.json`.
+    /// The first that is not declared, with its path from the top of `work.json`.
+    pub fn resolve_against_markets(&self, markets: &MarketsSection) -> Result<(), FieldError> {
+        for term in &self.terms_of_hire {
+            if let Some(pay) = &term.pay {
+                for (field, store_kind) in pay.terms.store_kinds() {
+                    markets.store_kind(
+                        store_kind,
+                        &format!("terms_of_hire[{}].pay.terms.{field}", term.id),
+                    )?;
+                }
+            }
+        }
+        for obligation in &self.labour_obligations {
+            let at = format!("labour_obligations[{}]", obligation.id);
+            for (field, store_kind) in obligation.terms.store_kinds() {
+                markets.store_kind(store_kind, &format!("{at}.terms.{field}"))?;
+            }
+            if let LabourUse::Leg { leg_kind } = &obligation.use_ {
+                markets.leg_kind(leg_kind, &format!("{at}.use.leg_kind"))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the occupations, kinds of establishment, terms of hire and labour obligations
+    /// that `society.json` names: the occupations open or closed to statuses, the grades of
+    /// occupations that place households in a class's grades, the occupations of classes' tests
+    /// and of bonds' prices, the terms of hire of classes' dependants and of their ladders'
+    /// rungs, the occupations whose taking up prompts a transition, the kinds of establishment
+    /// whose running does, the terms of hire whose end does, and the labour obligations that
+    /// households apart owe and that transitions create. It also checks that the persons a
+    /// bond's price in day wages is for fall in labour groups.
+    ///
+    /// # Errors
+    ///
+    /// The first occupation, grade of one, kind of establishment, term of hire or labour
+    /// obligation that is not declared, a rung that pays the premium of a term without one, a
+    /// transition at the end of a term that does not end, a person priced in day wages who falls
+    /// in no labour group, or a transition that creates a labour obligation that does not arise
+    /// from a transition, with its path from the top of `society.json`.
     pub fn resolve_society(&self, society: &SocietySection) -> Result<(), FieldError> {
         let occupations = |ids: &[Id], field: &str| {
             ids.iter()
@@ -749,7 +813,7 @@ impl WorkSection {
                 _ => {}
             }
         }
-        Ok(())
+        self.resolve_society_obligations(society)
     }
 
     /// Resolves the terms of hire that the rungs of a ladder of wants name: those of the
