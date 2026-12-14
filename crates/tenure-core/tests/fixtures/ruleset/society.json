@@ -87,7 +87,13 @@
       "to": "noble",
       "prompt": { "kind": "grant", "actor": "crown" },
       "wealth": { "at_least": 240000 },
-      "household": true
+      "household": true,
+      "land": {
+        "actor": "crown",
+        "land": "arable",
+        "area": { "value": 400000, "note": "illustrative: a fief of forty hectares" },
+        "tenure": "fief"
+      }
     },
     {
       "id": "derogation",
@@ -110,6 +116,20 @@
         "payee": { "kind": "fund", "actor": "commune", "fund": "chamber" }
       },
       "household": true
+    },
+    {
+      "id": "freedom-by-apprenticeship",
+      "from": "inhabitant",
+      "to": "burgess",
+      "prompt": { "kind": "served", "service": { "kind": "hire", "hire": "apprenticeship" } },
+      "statuses": ["free"]
+    },
+    {
+      "id": "year-and-a-day",
+      "from": "serf",
+      "to": "free",
+      "prompt": { "kind": "residence", "days": { "value": 366, "note": "a year and a day in a chartered town" } },
+      "when": { "switch": "charter", "values": ["granted"] }
     },
     {
       "id": "ordination",

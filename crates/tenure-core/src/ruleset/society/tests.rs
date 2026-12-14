@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 use super::*;
 use crate::ruleset::calendar::Calendar;
 use crate::ruleset::money::MoneySection;
+use crate::ruleset::production::ProductionSection;
 
 /// The section with every field, written as it serialises.
 pub(super) fn full() -> Value {
@@ -121,8 +122,14 @@ pub(super) fn full() -> Value {
                 "passes": "once",
                 "lapses": 10,
             },
-            {"id": "knighted", "from": "commoner", "to": "noble", "prompt": {"kind": "grant", "actor": "crown", "rate": 1}},
-            {"id": "valour", "from": "commoner", "to": "noble", "prompt": {"kind": "campaign", "share": 50}},
+            {
+                "id": "knighted",
+                "from": "commoner",
+                "to": "noble",
+                "prompt": {"kind": "grant", "actor": "crown", "rate": 1},
+                "land": {"actor": "crown", "land": "arable", "area": 400_000, "tenure": "fief"},
+            },
+            {"id": "valour", "from": "commoner", "to": "noble", "prompt": {"kind": "campaign", "share": 50, "captives": 2}},
             {"id": "derogation", "from": "noble", "to": "commoner", "prompt": {"kind": "occupation-taken", "occupations": ["butcher"]}},
             {"id": "ruin", "from": "noble", "to": "commoner", "prompt": {"kind": "wealth-lost", "below": 1000}},
             {"id": "admission", "from": "inhabitant", "to": "burgess", "prompt": {"kind": "marriage", "spouse": ["burgess"], "share": 500}},
@@ -136,6 +143,54 @@ pub(super) fn full() -> Value {
                 "to": "page",
                 "prompt": {"kind": "grant", "actor": "court"},
                 "moves": {"kind": "institution", "institution": "palace"},
+            },
+            {
+                "id": "year-and-a-day",
+                "from": "inhabitant",
+                "to": "burgess",
+                "prompt": {"kind": "residence", "days": 366},
+                "when": {"switch": "dearth", "values": ["normal"]},
+            },
+            {
+                "id": "apprenticed",
+                "from": "inhabitant",
+                "to": "burgess",
+                "prompt": {"kind": "served", "service": {"kind": "hire", "hire": "apprenticeship"}},
+            },
+            {
+                "id": "watchman",
+                "from": "inhabitant",
+                "to": "burgess",
+                "prompt": {"kind": "served", "service": {"kind": "institution", "institution": "watch"}, "years": 6},
+            },
+            {
+                "id": "magistracy",
+                "from": "commoner",
+                "to": "noble",
+                "prompt": {"kind": "served", "service": {"kind": "office", "office": "juror"}},
+            },
+            {
+                "id": "shipmaster",
+                "from": "inhabitant",
+                "to": "burgess",
+                "prompt": {"kind": "establishment", "establishment": "grain-ship", "actor": "crown", "years": 6},
+            },
+            {
+                "id": "builder",
+                "from": "inhabitant",
+                "to": "burgess",
+                "prompt": {"kind": "asset", "asset": "building", "cost": 200_000, "share": 500},
+            },
+            {
+                "id": "examined",
+                "from": "commoner",
+                "to": "noble",
+                "prompt": {
+                    "kind": "competition",
+                    "on": {"kind": "every", "years": 3, "date": {"kind": "anchor", "anchor": {"harvest-end": "wheat"}}},
+                    "passes": 4,
+                    "prepared": 3000,
+                },
             },
         ],
         "classes": [
@@ -184,7 +239,7 @@ pub(super) fn section(json: &Value) -> SocietySection {
 }
 
 /// Checks the section `society` against a calendar, switches and sections of money and goods
-/// that its bonds' prices may name.
+/// that its bonds' prices may name, and a section of production with a crop and a kind of land.
 pub(super) fn check(society: &SocietySection) -> Result<(), FieldError> {
     let calendar: Calendar = serde_json::from_value(json!({
         "year": {"kind": "modern"},
@@ -208,12 +263,28 @@ pub(super) fn check(society: &SocietySection) -> Result<(), FieldError> {
         ],
     }))
     .unwrap();
-    society.validate(&TermsContext {
-        calendar: &calendar,
-        switches: &switches,
-        money: &money,
-        goods: &goods,
-    })
+    let production: ProductionSection = serde_json::from_value(json!({
+        "recipes": [],
+        "crops": [{
+            "id": "wheat",
+            "land_kind": "arable",
+            "group": "grain",
+            "outputs": [{"good": "silver", "quantity": 1}],
+            "harvest": {"kind": "date", "month": 8, "day": 1},
+            "tasks": [],
+        }],
+        "land_use": {"kinds": [{"id": "arable"}]},
+    }))
+    .unwrap();
+    society.validate(
+        &TermsContext {
+            calendar: &calendar,
+            switches: &switches,
+            money: &money,
+            goods: &goods,
+        },
+        &production,
+    )
 }
 
 /// The error from checking the section `json`.

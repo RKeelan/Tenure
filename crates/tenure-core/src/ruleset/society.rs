@@ -15,6 +15,7 @@ use super::goods::{Favoured, GoodsSection};
 use super::mechanisms::{Declarations, Declared};
 use super::number::Number;
 use super::obligation::TermsContext;
+use super::production::ProductionSection;
 use super::switch::{Switches, at_most};
 use crate::document::Id;
 use crate::fixed::Money;
@@ -25,7 +26,10 @@ mod transition;
 pub use bond::{
     AgeBounds, Apart, Bond, Entry, Member, OutsideSale, Power, Price, PriceSum, Repayment, Term,
 };
-pub use transition::{Cap, CapBand, Move, Passing, Payee, Payer, Payment, Prompt, Transition};
+pub use transition::{
+    Asset, Cap, CapBand, LandGrant, Move, Passing, Payee, Payer, Payment, Prompt, Service,
+    Transition,
+};
 
 /// The most dimensions of status a ruleset declares.
 pub const MAX_DIMENSIONS: usize = 6;
@@ -500,13 +504,18 @@ impl SocietySection {
     }
 
     /// Checks the section, against the calendar, the switches and the sections of money and goods
-    /// for the terms of bonds' prices and transitions' payments.
+    /// for the terms of bonds' prices and transitions' payments, and against the section of
+    /// production for the crops that transitions' dates name and the kinds of land they grant.
     ///
     /// # Errors
     ///
     /// The first field found, in the order statuses, dimensions, bonds, classes, transitions, that
     /// breaks a rule, with its path from the top of the file.
-    pub fn validate(&self, context: &TermsContext<'_>) -> Result<(), FieldError> {
+    pub fn validate(
+        &self,
+        context: &TermsContext<'_>,
+        production: &ProductionSection,
+    ) -> Result<(), FieldError> {
         for status in &self.statuses {
             self.check_status(status)
                 .map_err(|error| error.within(&format!("statuses[{}]", status.id)))?;
@@ -534,7 +543,7 @@ impl SocietySection {
                 .map_err(|error| error.within(&format!("classes[{}]", class.id)))?;
         }
         for transition in &self.transitions {
-            self.check_transition(transition, context)
+            self.check_transition(transition, context, production)
                 .map_err(|error| error.within(&format!("transitions[{}]", transition.id)))?;
         }
         Ok(())

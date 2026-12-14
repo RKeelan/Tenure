@@ -296,6 +296,41 @@
       },
       "type": "object"
     },
+    "Asset": {
+      "description": "A kind of asset whose acquisition prompts a transition, as a rung of a ladder of wants (M28) names one.",
+      "oneOf": [
+        {
+          "const": "land",
+          "description": "Land.",
+          "type": "string"
+        },
+        {
+          "const": "house",
+          "description": "A house.",
+          "type": "string"
+        },
+        {
+          "const": "building",
+          "description": "A new building (M65).",
+          "type": "string"
+        },
+        {
+          "const": "rent-charge",
+          "description": "A rent charge (M48).",
+          "type": "string"
+        },
+        {
+          "const": "office-share",
+          "description": "An office or a share of one (M38).",
+          "type": "string"
+        },
+        {
+          "const": "loan",
+          "description": "A loan made (M48).",
+          "type": "string"
+        }
+      ]
+    },
     "Attachment": {
       "description": "A kind of place where stores of a kind lie.",
       "oneOf": [
@@ -4426,6 +4461,35 @@
       ],
       "type": "object"
     },
+    "LandGrant": {
+      "additionalProperties": false,
+      "description": "Land granted to a person with a transition, from an actor's land in hand (M40).",
+      "properties": {
+        "actor": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor (M35) that grants it."
+        },
+        "area": {
+          "$ref": "#/$defs/Count",
+          "description": "The area, in square metres, at least 1."
+        },
+        "land": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of land (M14)."
+        },
+        "tenure": {
+          "$ref": "#/$defs/Id",
+          "description": "The tenure (M38) under which the person holds it."
+        }
+      },
+      "required": [
+        "actor",
+        "land",
+        "area",
+        "tenure"
+      ],
+      "type": "object"
+    },
     "LandKind": {
       "additionalProperties": false,
       "description": "A kind of land: what it is used for, what it depends on and how cropping wears it.",
@@ -6767,6 +6831,47 @@
         },
         {
           "additionalProperties": false,
+          "description": "The household's acquiring an asset of a kind, at a rung of its ladder of wants (M28), at a cost of at least one of `cost` and `share`.",
+          "properties": {
+            "asset": {
+              "$ref": "#/$defs/Asset",
+              "description": "The kind of asset."
+            },
+            "cost": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Money"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The least cost, in base units of the money of account, at least 1."
+            },
+            "kind": {
+              "const": "asset",
+              "type": "string"
+            },
+            "share": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The least cost as a share of the household's wealth before it acquires the asset, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "asset"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
           "description": "Repayment of what ends a bond on the person's status (M26), as the bond's term gives, by the person or kin to the master.",
           "properties": {
             "kind": {
@@ -6790,6 +6895,90 @@
           },
           "required": [
             "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The end of the person's term in an office, a term of hire or an institutional household, or of years served in one.",
+          "properties": {
+            "kind": {
+              "const": "served",
+              "type": "string"
+            },
+            "service": {
+              "$ref": "#/$defs/Service",
+              "description": "What the person serves in."
+            },
+            "years": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The years served, at least 1. Absent, the transition comes at the end of the term that the office or the term of hire gives, or at the person's discharge from the institutional household."
+            }
+          },
+          "required": [
+            "kind",
+            "service"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Years running an establishment of a kind (M30), for an actor where one is given.",
+          "properties": {
+            "actor": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The kind of actor (M35) for which the establishment works, such as a ship that carries its grain. Absent, it may work for anyone."
+            },
+            "establishment": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of establishment."
+            },
+            "kind": {
+              "const": "establishment",
+              "type": "string"
+            },
+            "years": {
+              "$ref": "#/$defs/Count",
+              "description": "The years, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "establishment",
+            "years"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Days of residence in a settlement. Where only some settlements' standing (M52) allows the transition, its condition `when` names the standing.",
+          "properties": {
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "The days, at least 1."
+            },
+            "kind": {
+              "const": "residence",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "days"
           ],
           "type": "object"
         },
@@ -6911,6 +7100,17 @@
           "additionalProperties": false,
           "description": "Service in a campaign (M59).",
           "properties": {
+            "captives": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The least number of captives the person has taken in campaigns, in all, at least 1, for a rank won by deeds. Absent, service alone prompts it."
+            },
             "kind": {
               "const": "campaign",
               "type": "string"
@@ -6929,6 +7129,41 @@
           },
           "required": [
             "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A competition, such as an examination, among those who meet the conditions, which are those who may enter.",
+          "properties": {
+            "kind": {
+              "const": "competition",
+              "type": "string"
+            },
+            "on": {
+              "$ref": "#/$defs/DateExpr",
+              "description": "The days on which it is held."
+            },
+            "passes": {
+              "$ref": "#/$defs/Count",
+              "description": "The number of entrants who pass each time it is held, at least 1."
+            },
+            "prepared": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The weight of an entrant whose household has reached a rung of its ladder of wants (M28) that prepares the transition, such as schooling, against 1000 for one whose household has not, above 1000. Absent, every entrant has the same chance."
+            }
+          },
+          "required": [
+            "kind",
+            "on",
+            "passes"
           ],
           "type": "object"
         },
@@ -8064,6 +8299,68 @@
           "const": "proportion",
           "description": "Every shipment in proportion to what it sought.",
           "type": "string"
+        }
+      ]
+    },
+    "Service": {
+      "description": "What a person serves a term in.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "An office (M36).",
+          "properties": {
+            "kind": {
+              "const": "office",
+              "type": "string"
+            },
+            "office": {
+              "$ref": "#/$defs/Id",
+              "description": "The office."
+            }
+          },
+          "required": [
+            "kind",
+            "office"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A term of hire (M31), such as an apprenticeship.",
+          "properties": {
+            "hire": {
+              "$ref": "#/$defs/Id",
+              "description": "The term of hire."
+            },
+            "kind": {
+              "const": "hire",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "hire"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An institutional household (M34), such as a corps of the watch or an army.",
+          "properties": {
+            "institution": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of institutional household."
+            },
+            "kind": {
+              "const": "institution",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "institution"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -9599,6 +9896,17 @@
             }
           ],
           "description": "The labour obligation (M33) created by the transition."
+        },
+        "land": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LandGrant"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The land granted to the person with the transition (M40). Absent, none is."
         },
         "lapses": {
           "anyOf": [
