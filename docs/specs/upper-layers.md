@@ -94,7 +94,7 @@ What every actor or household of a kind shares is the ruleset's: an actor's powe
 
 A corporate actor is a body that owns property, receives levies, fills offices, keeps institutional households and pays for works: a ruler, a lord, a commune, a guild, a religious house.
 
-- `kind`: a ruleset key, the kind of actor, which the ruleset's section of corporate actors declares ([M35](mechanisms.md#m35-corporate-actor)).
+- `kind`: a ruleset key, the kind of actor, declared in the ruleset's `actors.json` ([ruleset](ruleset.md#kinds-of-actor)).
 - `overlord`: optional, an actor, the one it answers to, which confirms its head, receives its remittances and may step in when it is in deficit.
 - `outside`: default false, whether it is seated outside the map. An actor seated outside has no funds on the map: its receipts go to the outside world's account, and what it pays for on the map is paid from that account.
 - `jurisdiction`: default empty, the places where its levies, rules and offices apply, each a district, a city block, a rural unit, a gateway or a route leg, and each given at most once. A place may lie in the jurisdictions of several actors.

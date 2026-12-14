@@ -526,6 +526,9 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
     edit(&mut layers.dwellings, "house-floor", |_, row| {
         row.share = id("loft")
     });
+    edit(&mut layers.actors.actors, "abbey", |_, row| {
+        row.kind = id("priory");
+    });
     edit(&mut layers.actors.households, "smiths", |_, row| {
         row.class = Some(id("merchant"));
     });
@@ -568,6 +571,7 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
             (UNKNOWN_RULESET_KEY, vec!["landing"]),
             (UNKNOWN_RULESET_KEY, vec!["track"]),
             (UNKNOWN_RULESET_KEY, vec!["house-floor"]),
+            (UNKNOWN_RULESET_KEY, vec!["abbey"]),
             (UNKNOWN_RULESET_KEY, vec!["monks"]),
             (UNKNOWN_RULESET_KEY, vec!["smiths"]),
             (UNKNOWN_RULESET_KEY, vec!["ann"]),
@@ -604,6 +608,12 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
         "The dwelling `house-floor` gives `loft` in `share`, which the ruleset does not declare \
          among its dwelling shares in society.json. Use a declared key, or declare it."
     );
+    assert_eq!(
+        found[1].message,
+        "The actor `abbey` gives `priory` in `kind`, which the ruleset does not declare among \
+         its kinds of actor in actors.json. Use a declared key, or declare it."
+    );
+    let found = &found[1..];
     assert_eq!(
         found[1].message,
         "The household `monks` gives `leper-house` in `kind`, which the ruleset does not declare \
@@ -694,6 +704,15 @@ fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
         ),
     ];
     assert!(Validation::new(&with_files(&with_establishment), None).reads_ruleset());
+    // Every actor has a kind to resolve.
+    let with_actor = [
+        no_segments,
+        (
+            "authored/actors.jsonl",
+            "{\"id\":\"lord\",\"status\":\"canon\",\"kind\":\"lord\"}\n",
+        ),
+    ];
+    assert!(Validation::new(&with_files(&with_actor), None).reads_ruleset());
 }
 
 #[test]

@@ -21,12 +21,14 @@
 //!   classes and dwelling shares.
 //! - [`work`] holds the section of work (M30 to M32): labour groups, occupations, terms of hire
 //!   and kinds of establishment.
+//! - [`actors`] holds the section of corporate actors (M35): kinds of actor.
 //! - [`mechanisms`] holds the sections of the mechanisms, one file each, and the frame for the
 //!   instances a ruleset declares.
 //!
 //! [`Ruleset::read_dir`] loads a ruleset directory, and [`schema`] gives the JSON Schema of the
 //! format, which is checked in at `schema/ruleset-v1.json`.
 
+pub mod actors;
 pub mod calendar;
 pub mod goods;
 pub mod manifest;
