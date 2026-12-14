@@ -511,8 +511,14 @@ fn a_longer_cycle_names_its_features_in_order() {
 #[test]
 fn ruleset_keys_are_resolved_against_the_ruleset() {
     let mut layers = upper();
+    edit(&mut layers.physical.streets.segments, "stub", |_, row| {
+        row.kind = id("tramway");
+    });
     edit(&mut layers.region.rural_units, "vale", |_, row| {
         row.land[1].kind = id("fen");
+    });
+    edit(&mut layers.region.route_legs, "track", |_, row| {
+        row.kind = id("causeway");
     });
     edit(&mut layers.dwellings, "house-floor", |_, row| {
         row.share = id("loft")
@@ -544,7 +550,9 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
     assert_eq!(
         summary(&found),
         [
+            (UNKNOWN_RULESET_KEY, vec!["stub"]),
             (UNKNOWN_RULESET_KEY, vec!["vale"]),
+            (UNKNOWN_RULESET_KEY, vec!["track"]),
             (UNKNOWN_RULESET_KEY, vec!["house-floor"]),
             (UNKNOWN_RULESET_KEY, vec!["smiths"]),
             (UNKNOWN_RULESET_KEY, vec!["ann"]),
@@ -554,11 +562,21 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
     );
     assert_eq!(
         found[0].message,
+        "The street segment `stub` gives `tramway` in `kind`, which the ruleset does not declare \
+         among its kinds of leg in markets.json. Use a declared key, or declare it."
+    );
+    assert_eq!(
+        found[1].message,
         "The rural unit `vale` gives `fen` in `land`, which the ruleset does not declare among \
          its kinds of land in production.json. Use a declared key, or declare it."
     );
-    assert_eq!(found[0].numbers, BTreeMap::from([("index", 1)]));
-    let found = &found[1..];
+    assert_eq!(found[1].numbers, BTreeMap::from([("index", 1)]));
+    assert_eq!(
+        found[2].message,
+        "The route leg `track` gives `causeway` in `kind`, which the ruleset does not declare \
+         among its kinds of leg in markets.json. Use a declared key, or declare it."
+    );
+    let found = &found[3..];
     assert_eq!(
         found[0].message,
         "The dwelling `house-floor` gives `loft` in `share`, which the ruleset does not declare \
@@ -579,11 +597,29 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
 }
 
 #[test]
+fn kinds_of_leg_do_not_resolve_against_a_ruleset_that_declares_none() {
+    let mut ruleset = fixture_ruleset();
+    ruleset.mechanisms.markets.legs = None;
+    let found = validate(&upper(), Some(&ruleset));
+    assert_eq!(
+        summary(&found),
+        [
+            (UNKNOWN_RULESET_KEY, vec!["lane"]),
+            (UNKNOWN_RULESET_KEY, vec!["stub"]),
+            (UNKNOWN_RULESET_KEY, vec!["track"]),
+        ]
+    );
+}
+
+#[test]
 fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
-    assert!(!Validation::new(&with_files(&VALID), None).reads_ruleset());
-    // A rural unit without land, a household without a class, and a person without statuses,
-    // have no key to resolve.
+    // Every street segment has a kind to resolve, so the city has none. A rural unit without
+    // land, a household without a class, and a person without statuses, have no key to resolve.
+    let no_segments = ("authored/street-segments.jsonl", "");
+    assert!(Validation::new(&with_files(&VALID), None).reads_ruleset());
+    assert!(!Validation::new(&with_files(&[no_segments]), None).reads_ruleset());
     let files = [
+        no_segments,
         (
             "authored/rural-units.jsonl",
             "{\"id\":\"vale\",\"status\":\"canon\",\"households\":10}\n",

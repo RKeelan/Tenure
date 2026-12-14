@@ -41,6 +41,7 @@ fn goods() -> GoodsSection {
             {"id": "bread", "unit": "kilogram", "mass": 1000},
             {"id": "salt", "unit": "kilogram", "mass": 1000},
             {"id": "silver", "unit": "kilogram", "mass": 1000},
+            {"id": "ox", "unit": {"count": "head"}, "mass": 500_000, "capital": true},
             {"id": "well-water", "unit": "litre", "mass": 1000, "flow": {"carried": true}},
         ],
         "needs": [
@@ -114,7 +115,7 @@ pub(super) fn full() -> Value {
         "groups": [
             {"id": "grain", "goods": ["wheat", "flour", "bran"]},
             {"id": "bread", "goods": ["bread"]},
-            {"id": "wares", "goods": ["salt", "silver"]},
+            {"id": "wares", "goods": ["salt", "silver", "ox"]},
         ],
         "forms": [
             {
@@ -160,6 +161,7 @@ pub(super) fn full() -> Value {
                 "bounds": [{"bound": "ceiling", "limit": {"kind": "multiple", "factor": 1500}, "actor_kind": "commune"}],
             },
             {"good": "salt", "reference": 30, "rule": {"kind": "posted"}},
+            {"good": "ox", "reference": 120_000},
         ],
         "stockholding": {
             "response": 1000,
@@ -229,11 +231,62 @@ pub(super) fn full() -> Value {
             {"id": "bin", "attached": [{"kind": "dwelling", "classes": ["peasant"]}, {"kind": "rural-unit"}], "capacity": 2000},
             {
                 "id": "warehouse",
-                "attached": [{"kind": "building"}],
+                "attached": [{"kind": "building"}, {"kind": "depot"}],
                 "capacity": 500_000,
                 "custody": {"rent": {"kind": "share", "share": 10, "days": 365}},
             },
         ],
+        "carriage": {
+            "walking_speed": 5000,
+            "modes": [
+                {
+                    "id": "cart",
+                    "legs": ["road"],
+                    "forbidden": [
+                        {"when": {"switch": "charter", "values": ["granted"]}, "actor_kind": "commune", "hours": "daylight"},
+                        {"actor_kind": "crown"},
+                    ],
+                    "load": {"kind": "goods", "kilograms": 500},
+                    "capital": [{"good": "ox", "quantity": 2}],
+                    "crew": [{"occupation": "carter", "persons": 1}, {"occupation": "porter", "persons": 1}],
+                    "speed": 20,
+                    "tariff": {"money": 1, "per": 4},
+                    "official": {"money": 0},
+                    "loss": {"kind": "distance", "share": 2},
+                    "handling": {"minutes": 60, "charge": {"money": 1, "per": 2}, "stations": 30},
+                },
+                {
+                    "id": "barge",
+                    "legs": ["river", "canal"],
+                    "load": {"kind": "goods", "kilograms": 10_000},
+                    "crew": [{"occupation": "boatman", "persons": 2}],
+                    "speed": 25,
+                    "tariff": {"money": 1, "per": 20},
+                    "official": {"money": 1, "per": 40},
+                    "upstream": {"speed": 10, "tariff": {"money": 1, "per": 8}, "official": {"money": 1, "per": 16}},
+                    "downstream": {"speed": 40},
+                    "loss": {"kind": "voyage", "share": 5},
+                    "handling": {"minutes": 30},
+                },
+                {
+                    "id": "drove",
+                    "legs": ["road", "footpath"],
+                    "load": {"kind": "drove", "head": 40, "loss": 3},
+                    "crew": [{"occupation": "drover", "persons": 1}],
+                    "speed": 15,
+                    "tariff": {"money": 1, "per": 10},
+                },
+            ],
+        },
+        "legs": {
+            "fielded": 250,
+            "kinds": [
+                {"id": "road"},
+                {"id": "footpath"},
+                {"id": "river", "water": true, "tariff": 800, "depot": "warehouse", "serve": "official-first"},
+                {"id": "canal", "water": true, "season": "market-day", "serve": "proportion"},
+            ],
+        },
     })
 }
 
@@ -292,7 +345,7 @@ fn a_section_with_every_field_is_read_and_written_back() {
 #[test]
 fn the_groups_and_the_market_rule_are_required() {
     let json = json!({
-        "groups": [{"id": "all", "goods": ["wheat", "flour", "bran", "bread", "salt", "silver"]}],
+        "groups": [{"id": "all", "goods": ["wheat", "flour", "bran", "bread", "salt", "silver", "ox"]}],
         "market_rule": {"damping": 100, "step": 50, "carry_over": 0, "days": 30},
         "prices": [
             {"good": "wheat", "reference": 25},
@@ -300,6 +353,7 @@ fn the_groups_and_the_market_rule_are_required() {
             {"good": "bran", "reference": 5},
             {"good": "bread", "reference": 40},
             {"good": "salt", "reference": 30},
+            {"good": "ox", "reference": 120_000},
         ],
     });
     check(&json).unwrap();
@@ -355,7 +409,7 @@ fn every_good_but_a_flow_good_is_in_exactly_one_group() {
 #[test]
 fn there_are_at_most_eight_groups() {
     let mut json = full();
-    let goods = ["wheat", "flour", "bran", "bread", "salt", "silver"];
+    let goods = ["wheat", "flour", "bran", "bread", "salt", "silver", "ox"];
     let mut groups: Vec<Value> = goods
         .iter()
         .map(|good| json!({"id": good, "goods": [good]}))
@@ -363,8 +417,12 @@ fn there_are_at_most_eight_groups() {
     json["groups"] = json!(groups);
     json["forms"] = json!([]);
     json["stores"] = json!([]);
+    json["legs"]["kinds"][2]
+        .as_object_mut()
+        .unwrap()
+        .remove("depot");
     check(&json).unwrap();
-    groups.extend((0..3).map(|at| json!({"id": format!("empty-{at}"), "goods": []})));
+    groups.extend((0..2).map(|at| json!({"id": format!("empty-{at}"), "goods": []})));
     json["groups"] = json!(groups);
     assert_eq!(
         error_of(&json),
@@ -511,7 +569,7 @@ fn every_good_but_a_flow_good_and_the_money_good_has_one_price() {
     json["prices"].as_array_mut().unwrap().pop();
     assert_eq!(
         error_of(&json),
-        error("prices", "the good `salt` has no price")
+        error("prices", "the good `ox` has no price")
     );
     let mut json = full();
     json["prices"][4]["good"] = json!("wheat");

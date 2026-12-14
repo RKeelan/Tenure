@@ -401,6 +401,9 @@ fn a_section_without_stockholding_or_stores_is_read() {
     let object = json.as_object_mut().unwrap();
     object.remove("stockholding");
     object.remove("stores");
+    // The kinds of leg name a kind of store as a depot.
+    object.remove("legs");
+    object.remove("carriage");
     check(&json).unwrap();
     let markets = section(&json);
     assert!(markets.stockholding.is_none() && markets.stores.is_empty());

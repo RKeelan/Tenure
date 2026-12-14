@@ -865,7 +865,8 @@ pub(super) fn fixture_ruleset() -> Ruleset {
 
 #[test]
 fn a_change_of_ruleset_rechecks_the_checks_that_read_it() {
-    let layers = valid();
+    // Every street segment has a kind to resolve, so the city has none.
+    let layers = with("authored/street-segments.jsonl", "");
     assert!(!Validation::new(&layers, None).reads_ruleset());
     let mut validation = Validation::with_checks(&layers, None, TEST_CHECKS);
     assert!(validation.reads_ruleset());
