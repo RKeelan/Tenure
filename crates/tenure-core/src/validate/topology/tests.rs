@@ -9,8 +9,10 @@ use crate::layers::Layers;
 use crate::layers::actors::{PersonRow, PersonStatus, Sex};
 use crate::layers::cadastre::{CityBlockRow, ParcelRow};
 use crate::layers::dwellings::DwellingRow;
+use crate::layers::establishments::{Operator, Premises};
 use crate::layers::fortifications::FortificationShape;
 use crate::layers::gazetteer::Named;
+use crate::layers::holdings::{Holder, HoldingObject, Party};
 use crate::layers::position::{Position, Side, Span};
 use crate::layers::region::LandArea;
 use crate::layers::streets::StreetSegmentRow;
@@ -24,7 +26,7 @@ use crate::validate::{Change, Validation, validate};
 /// The upper layers of a small city on the valid city of the framework's tests, with a city
 /// block divided into authored parcels and a generation of a parcel, a structure and a dwelling.
 /// It has no topological faults.
-const UPPER: [(&str, &str); 15] = [
+const UPPER: [(&str, &str); 17] = [
     (
         "authored/city-blocks.jsonl",
         "{\"id\":\"block\",\"status\":\"canon\",\"generation\":1,\"ring\":[[50,0],[90,0],[90,90]]}\n",
@@ -35,6 +37,7 @@ const UPPER: [(&str, &str); 15] = [
             "{\"id\":\"block-g1-0\",\"layer\":\"parcels\",\"status\":\"generated\",\"city_block\":\"block\",\"ring\":[[70,20],[90,20],[90,90]]}\n",
             "{\"id\":\"block-g1-1\",\"layer\":\"structures\",\"status\":\"generated\",\"parcel\":\"block-g1-0\",\"kind\":\"shed\",\"height\":300,\"footprint\":[[72,22],[90,22],[90,85]]}\n",
             "{\"id\":\"block-g1-2\",\"layer\":\"dwellings\",\"status\":\"generated\",\"structure\":\"block-g1-1\",\"share\":\"bed\",\"floor_area\":4}\n",
+            "{\"id\":\"block-g1-3\",\"layer\":\"establishments\",\"status\":\"generated\",\"kind\":\"bakery\",\"structure\":\"block-g1-1\",\"tenure\":\"lease\",\"owner_kind\":\"owner-occupied\"}\n",
         ),
     ),
     (
@@ -108,6 +111,19 @@ const UPPER: [(&str, &str); 15] = [
         "authored/structures.jsonl",
         "{\"id\":\"house\",\"status\":\"canon\",\"parcel\":\"plot\",\"kind\":\"house\",\"height\":600,\"footprint\":[[50,0],[70,0],[70,20]]}\n",
     ),
+    (
+        "authored/holdings.jsonl",
+        concat!(
+            "{\"id\":\"floor-let\",\"status\":\"canon\",\"dwelling\":\"house-floor\",\"tenure\":\"at-will\",\"held_of\":\"plot-freehold\",\"holder\":\"smiths\"}\n",
+            "{\"id\":\"plot-freehold\",\"status\":\"canon\",\"parcel\":\"plot\",\"tenure\":\"freehold\",\"holder\":\"lord\"}\n",
+            "{\"id\":\"vale-demesne\",\"status\":\"canon\",\"rural_unit\":\"vale\",\"tenure\":\"frankalmoign\",\"holder\":\"abbey\"}\n",
+            "{\"id\":\"vale-fields\",\"status\":\"canon\",\"rural_unit\":\"vale\",\"land\":\"arable\",\"area\":800,\"number\":4,\"tenure\":\"villeinage\",\"held_of\":\"vale-demesne\",\"owner_kind\":\"customary\",\"class\":\"smallholder\"}\n",
+        ),
+    ),
+    (
+        "authored/establishments.jsonl",
+        "{\"id\":\"forge\",\"status\":\"canon\",\"kind\":\"smithy\",\"structure\":\"house\",\"operator\":\"smiths\"}\n",
+    ),
 ];
 
 /// The city of [`UPPER`].
@@ -179,6 +195,8 @@ fn a_reference_to_a_removed_feature_is_reported_by_the_feature_that_makes_it() {
             (DANGLING_REFERENCE, vec!["vale-road"]),
             (DANGLING_REFERENCE, vec!["leat"]),
             (DANGLING_REFERENCE, vec!["abbey"]),
+            (DANGLING_REFERENCE, vec!["vale-demesne"]),
+            (DANGLING_REFERENCE, vec!["vale-fields"]),
         ]
     );
     assert_eq!(found[1].numbers, BTreeMap::from([("index", 0)]));
@@ -260,6 +278,10 @@ fn every_kind_of_reference_is_checked() {
         ("house-floor", "structure"),
         ("monks", "keeper"),
         ("smiths", "family_of"),
+        ("plot-freehold", "parcel"),
+        ("plot-freehold", "holder"),
+        ("vale-demesne", "holder"),
+        ("forge", "structure"),
         ("lane-name", "of"),
         ("lane-name", "of"),
     ];
@@ -623,6 +645,7 @@ fn generated_features_must_come_from_a_generation_of_their_city_block() {
             (GENERATION_NOT_REACHED, vec!["block-g1-0", "block"]),
             (GENERATION_NOT_REACHED, vec!["block-g1-1", "block"]),
             (GENERATION_NOT_REACHED, vec!["block-g1-2", "block"]),
+            (GENERATION_NOT_REACHED, vec!["block-g1-3", "block"]),
         ]
     );
     assert_eq!(
@@ -662,8 +685,8 @@ fn a_generated_feature_must_lie_in_its_own_city_block() {
         },
     );
     let found = findings(&layers);
-    // The parcel lies in the yard, and so do the structure on it and the dwelling in that. The
-    // block has lost the parcel, and the yard has only that one.
+    // The parcel lies in the yard, and so do the structure on it and the dwelling and the
+    // establishment in that. The block has lost the parcel, and the yard has only that one.
     assert_eq!(
         summary(&found),
         [
@@ -672,10 +695,15 @@ fn a_generated_feature_must_lie_in_its_own_city_block() {
             (GENERATED_OUTSIDE_SCOPE, vec!["block-g1-0", "yard", "block"]),
             (GENERATED_OUTSIDE_SCOPE, vec!["block-g1-1", "yard", "block"]),
             (GENERATED_OUTSIDE_SCOPE, vec!["block-g1-2", "yard", "block"]),
+            (GENERATED_OUTSIDE_SCOPE, vec!["block-g1-3", "yard", "block"]),
         ]
     );
     assert!(found[4].message.starts_with(
         "The dwelling `block-g1-2` was generated by the city block `block` but lies in `yard`"
+    ));
+    assert!(found[5].message.starts_with(
+        "The establishment `block-g1-3` was generated by the city block `block` but lies in \
+         `yard`"
     ));
 }
 
@@ -895,6 +923,8 @@ fn incremental_validation_matches_a_full_validation_after_each_topological_edit(
         [
             (DANGLING_REFERENCE, vec!["ann"]),
             (DANGLING_REFERENCE, vec!["bob"]),
+            (DANGLING_REFERENCE, vec!["floor-let"]),
+            (DANGLING_REFERENCE, vec!["forge"]),
         ]
     );
     let smiths = layers
@@ -909,6 +939,14 @@ fn incremental_validation_matches_a_full_validation_after_each_topological_edit(
         });
     }
     revalidate(&mut validation, &layers, ruleset, &["ann", "bob"]);
+    let smiths = Party::Household(smiths);
+    edit(&mut layers.holdings, "floor-let", |_, row| {
+        row.holder = Holder::Party(smiths);
+    });
+    edit(&mut layers.establishments, "forge", |_, row| {
+        row.operator = Operator::Party(smiths);
+    });
+    revalidate(&mut validation, &layers, ruleset, &["floor-let", "forge"]);
     assert!(validation.findings().is_empty());
 
     // Bob comes to head the smiths beside Ann, and the household, which did not change, is
@@ -969,7 +1007,7 @@ fn incremental_validation_matches_a_full_validation_after_each_topological_edit(
         |_, row| row.generation = 0,
     );
     revalidate(&mut validation, &layers, ruleset, &["block"]);
-    assert_eq!(validation.findings().len(), 3);
+    assert_eq!(validation.findings().len(), 4);
     edit(
         &mut layers.physical.cadastre.city_blocks,
         "block",
@@ -1329,9 +1367,215 @@ fn incremental_validation_matches_a_full_validation_over_random_topological_edit
 }
 
 #[test]
+fn the_references_of_holdings_and_establishments_are_checked() {
+    // Each object, superior, holder, premises and operator, removed.
+    let mut layers = upper();
+    layers.dwellings.remove_id("house-floor").unwrap();
+    layers.holdings.remove_id("vale-demesne").unwrap();
+    layers.actors.actors.remove_id("lord").unwrap();
+    let abbey = layers.actors.actors.handle("abbey").unwrap();
+    edit(&mut layers.actors.actors, "abbey", |_, row| {
+        row.overlord = None
+    });
+    let block_g1_0 = layers
+        .physical
+        .cadastre
+        .parcels
+        .handle("block-g1-0")
+        .unwrap();
+    edit(&mut layers.establishments, "block-g1-3", |_, row| {
+        row.premises = Premises::Parcel(block_g1_0);
+        row.operator = Operator::Party(Party::Actor(abbey));
+    });
+    edit(&mut layers.holdings, "floor-let", |_, row| {
+        row.holder = Holder::Party(Party::Actor(abbey));
+    });
+    layers
+        .physical
+        .cadastre
+        .parcels
+        .remove_id("block-g1-0")
+        .unwrap();
+    layers.actors.actors.remove_id("abbey").unwrap();
+    layers.actors.households.remove_id("smiths").unwrap();
+    let found: Vec<Finding> = findings(&layers)
+        .into_iter()
+        .filter(|f| f.code == DANGLING_REFERENCE && f.features[0].as_str() != "monks")
+        .collect();
+    let fields: Vec<(&str, String)> = found
+        .iter()
+        .map(|f| {
+            let field = f.message.split('`').nth(3).unwrap().to_owned();
+            (f.features[0].as_str(), field)
+        })
+        .collect();
+    let expected = [
+        ("block-g1-1", "parcel"),
+        ("ann", "household"),
+        ("bob", "household"),
+        ("floor-let", "dwelling"),
+        ("floor-let", "holder"),
+        ("plot-freehold", "holder"),
+        ("vale-fields", "held_of"),
+        ("block-g1-3", "parcel"),
+        ("block-g1-3", "operator"),
+        ("forge", "operator"),
+    ];
+    let expected: Vec<(&str, String)> = expected
+        .iter()
+        .map(|(feature, field)| (*feature, (*field).to_owned()))
+        .collect();
+    assert_eq!(fields, expected);
+    assert!(
+        found[4]
+            .message
+            .contains("names in `holder` a corporate actor")
+    );
+    assert!(found[9].message.contains("names in `operator` a household"));
+
+    // A rural unit held, removed.
+    let mut layers = upper();
+    layers.holdings.remove_id("vale-fields").unwrap();
+    layers.region.routes.remove_id("vale-road").unwrap();
+    layers.region.channels.remove_id("leat").unwrap();
+    edit(&mut layers.actors.actors, "abbey", |_, row| {
+        row.jurisdiction.truncate(1)
+    });
+    layers.region.rural_units.remove_id("vale").unwrap();
+    assert_eq!(
+        summary(&findings(&layers)),
+        [(DANGLING_REFERENCE, vec!["vale-demesne"])]
+    );
+}
+
+#[test]
+fn holdings_held_of_one_another_are_a_cycle() {
+    let mut layers = upper();
+    let floor_let = layers.holdings.handle("floor-let").unwrap();
+    edit(&mut layers.holdings, "plot-freehold", |_, row| {
+        row.held_of = Some(floor_let);
+    });
+    let found = findings(&layers);
+    assert_eq!(
+        summary(&found),
+        [
+            (REFERENCE_CYCLE, vec!["floor-let", "plot-freehold"]),
+            (REFERENCE_CYCLE, vec!["plot-freehold", "floor-let"]),
+        ]
+    );
+    assert!(found[0].message.contains("through `held_of`"));
+}
+
+#[test]
+fn the_land_and_class_of_a_holding_are_resolved_against_the_ruleset() {
+    let ruleset = fixture_ruleset();
+    let mut layers = upper();
+    edit(&mut layers.holdings, "vale-fields", |_, row| {
+        if let HoldingObject::RuralUnit(_, Some(land)) = &mut row.object {
+            land.kind = id("wood");
+        }
+        if let Holder::Open(open) = &mut row.holder {
+            open.class = Some(id("baron"));
+        }
+    });
+    assert_eq!(findings(&layers), Vec::new());
+    let found = validate(&layers, Some(&ruleset));
+    assert_eq!(
+        summary(&found),
+        [
+            (UNKNOWN_RULESET_KEY, vec!["vale-fields"]),
+            (UNKNOWN_RULESET_KEY, vec!["vale-fields"]),
+        ]
+    );
+    assert!(found[0].message.contains("`wood` in `land`"));
+    assert!(found[0].message.contains("production.json"));
+    assert!(found[1].message.contains("`baron` in `class`"));
+}
+
+#[test]
+fn incremental_validation_matches_a_full_validation_after_edits_to_holdings_and_establishments() {
+    let ruleset = fixture_ruleset();
+    let ruleset = Some(&ruleset);
+    let mut layers = upper();
+    let mut validation = Validation::new(&layers, ruleset);
+    assert!(validation.findings().is_empty());
+
+    // The freehold comes to be held of the tenancy held of it, and both are rechecked.
+    let floor_let = layers.holdings.handle("floor-let").unwrap();
+    edit(&mut layers.holdings, "plot-freehold", |_, row| {
+        row.held_of = Some(floor_let);
+    });
+    revalidate(&mut validation, &layers, ruleset, &["plot-freehold"]);
+    assert_eq!(validation.findings().len(), 2);
+    edit(&mut layers.holdings, "plot-freehold", |_, row| {
+        row.held_of = None
+    });
+    revalidate(&mut validation, &layers, ruleset, &["plot-freehold"]);
+    assert!(validation.findings().is_empty());
+
+    // The floor of the house is removed, and the holding of it reports it.
+    let (frame, row) = {
+        let dwellings = &layers.dwellings;
+        dwellings
+            .get(dwellings.handle("house-floor").unwrap())
+            .unwrap()
+    };
+    layers.dwellings.remove_id("house-floor").unwrap();
+    revalidate(&mut validation, &layers, ruleset, &["house-floor"]);
+    assert_eq!(
+        summary(&validation.findings()),
+        [(DANGLING_REFERENCE, vec!["floor-let"])]
+    );
+    let floor = layers
+        .dwellings
+        .insert(id("house-floor"), (frame, row))
+        .unwrap();
+    edit(&mut layers.holdings, "floor-let", |_, row| {
+        row.object = HoldingObject::Dwelling(floor);
+    });
+    revalidate(
+        &mut validation,
+        &layers,
+        ruleset,
+        &["house-floor", "floor-let"],
+    );
+    assert!(validation.findings().is_empty());
+
+    // The generated bakery moves to the plot, which another city block holds.
+    let blocks = &mut layers.physical.cadastre.city_blocks;
+    let (frame, block) = blocks.get(blocks.handle("block").unwrap()).unwrap();
+    let yard = blocks.insert(id("yard"), (frame, block)).unwrap();
+    revalidate(&mut validation, &layers, ruleset, &["yard"]);
+    edit(&mut layers.physical.cadastre.parcels, "plot", |_, row| {
+        row.city_block = yard;
+    });
+    revalidate(&mut validation, &layers, ruleset, &["plot"]);
+    let before = validation.findings().len();
+    let plot = layers.physical.cadastre.parcels.handle("plot").unwrap();
+    edit(&mut layers.establishments, "block-g1-3", |_, row| {
+        row.premises = Premises::Parcel(plot);
+    });
+    revalidate(&mut validation, &layers, ruleset, &["block-g1-3"]);
+    assert!(
+        summary(&validation.findings())
+            .contains(&(GENERATED_OUTSIDE_SCOPE, vec!["block-g1-3", "yard", "block"]))
+    );
+    assert_eq!(validation.findings().len(), before + 1);
+
+    // The open fields' class is one the ruleset does not declare.
+    edit(&mut layers.holdings, "vale-fields", |_, row| {
+        if let Holder::Open(open) = &mut row.holder {
+            open.class = Some(id("baron"));
+        }
+    });
+    revalidate(&mut validation, &layers, ruleset, &["vale-fields"]);
+    assert!(summary(&validation.findings()).contains(&(UNKNOWN_RULESET_KEY, vec!["vale-fields"])));
+}
+
+#[test]
 fn every_layer_has_a_word() {
     assert_eq!(kind(0), "district");
-    assert_eq!(kind(NAMES - 1), "person");
+    assert_eq!(kind(NAMES - 1), "establishment");
     assert_eq!(kind(NAMES), "entry of the gazetteer");
 }
 

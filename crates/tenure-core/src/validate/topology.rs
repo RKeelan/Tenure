@@ -28,7 +28,7 @@ use crate::table::Handle;
 pub const DANGLING_REFERENCE: &str = "dangling-reference";
 /// An identifier given to features of two layers.
 pub const DUPLICATE_IDENTIFIER: &str = "duplicate-identifier";
-/// A feature that leads back to itself through `within`, `fed_by`, `on` or `overlord`.
+/// A feature that leads back to itself through `within`, `fed_by`, `on`, `overlord` or `held_of`.
 pub const REFERENCE_CYCLE: &str = "reference-cycle";
 /// A ruleset key that the ruleset does not declare.
 pub const UNKNOWN_RULESET_KEY: &str = "unknown-ruleset-key";
@@ -42,7 +42,8 @@ pub const IDENTIFIER_NOT_GENERATED_FORM: &str = "identifier-not-generated-form";
 pub const GENERATION_NOT_REACHED: &str = "generation-not-reached";
 /// A generated feature of a layer inside city blocks whose scope is not a city block.
 pub const SCOPE_NOT_A_CITY_BLOCK: &str = "scope-not-a-city-block";
-/// A generated parcel, structure or dwelling that lies in a city block other than its scope.
+/// A generated parcel, structure, dwelling or establishment that lies in a city block other than
+/// its scope.
 pub const GENERATED_OUTSIDE_SCOPE: &str = "generated-outside-scope";
 /// A rural unit that gives a kind of land twice.
 pub const LAND_KIND_TWICE: &str = "land-kind-twice";
@@ -140,6 +141,8 @@ fn kind(layer: usize) -> &'static str {
         "actor",
         "household",
         "person",
+        "holding",
+        "establishment",
     ];
     KINDS
         .get(layer)

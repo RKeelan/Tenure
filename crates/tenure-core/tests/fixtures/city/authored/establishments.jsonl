@@ -1,0 +1,3 @@
+{"id":"cloth-hall","status":"canon","kind":"cloth-hall","structure":"guildhall-hall","operator":"weavers"}
+{"id":"market-stalls","status":"canon","kind":"market","parcel":"market-yard","operator":"town-commune"}
+{"id":"mercer-shop","status":"canon","kind":"mercery","structure":"west-1-g1-1","operator":"mercer-household"}

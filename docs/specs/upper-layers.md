@@ -1,6 +1,6 @@
 # The upper layers
 
-The upper layers lie above [the physical layers](layers.md): the region, dwellings, actors, holdings, establishments and the gazetteer ([Design](../Design.md), "The city document"). This document specifies the record of each upper layer the document has so far, the region, dwellings, actors and authored households, and the gazetteer: its fields, the layers its references name, and where its features are stored. The envelope, identifiers, files and canonical lines are the frame's, specified in [the city document](document.md), and the conventions are those of the physical layers. The code is in `crates/tenure-core/src/layers/`.
+The upper layers lie above [the physical layers](layers.md): the region, dwellings, actors, holdings, establishments and the gazetteer ([Design](../Design.md), "The city document"). This document specifies the record of each upper layer: its fields, the layers its references name, and where its features are stored. The envelope, identifiers, files and canonical lines are the frame's, specified in [the city document](document.md), and the conventions are those of the physical layers. The code is in `crates/tenure-core/src/layers/`.
 
 ## Layers
 
@@ -10,11 +10,13 @@ Every layer of the document, from the bottom, with the physical layers first:
 - `rural-units`, `gateways`, `route-legs`, `routes` and `channels`, the region;
 - `dwellings`;
 - `actors`, `households` and `persons`, the actors and authored households;
+- `holdings`;
+- `establishments`;
 - `names`, the gazetteer.
 
-A feature refers only to its own layer and the layers listed before it. Dwellings lie inside city blocks, as the structures they are in do, so their generated features are stored in the file of the city block that generated them. No feature of the region, the actors and authored households or the gazetteer lies inside a city block, so the generated features of each of these layers are stored in `generated/<layer>.jsonl`.
+A feature refers only to its own layer and the layers listed before it. Dwellings and establishments lie inside city blocks, as the structures and parcels they are in do, so their generated features are stored in the file of the city block that generated them. No feature of the region, the actors and authored households or the gazetteer lies inside a city block, and a holding of a rural unit lies inside none, so the generated features of each of these layers and of holdings are stored in `generated/<layer>.jsonl`.
 
-The ruleset keys of the upper layers, such as a kind of land, a kind of route leg, a kind of actor, a class or a status, are stored unresolved, as the physical layers' are. Checking them against a ruleset belongs to the ruleset.
+The ruleset keys of the upper layers, such as a kind of land, a kind of route leg, a kind of actor, a class, a status, a tenure or a kind of establishment, are stored unresolved, as the physical layers' are. Checking them against a ruleset belongs to the ruleset.
 
 ## The region
 
@@ -123,6 +125,48 @@ A person is a member of an authored household, stated by a builder, such as the 
 
 A dimension is given at most once. What is not given, of a person's birth, status and occupation, is drawn when a run is populated.
 
+## Holdings
+
+A holding is one object held by one holder on the terms of a tenure ([M38](mechanisms.md#m38-tenure)). A holding may be held of another, its superior, which gives chains such as owner, head tenant and occupier, and lets one city be a patchwork of superiors. The occupier is the holder at the bottom of a chain.
+
+What every holding of a tenure shares is the ruleset's: who may hold it, its term, its rights, what it is held for, who bears the upkeep and the levies, and how it is lost and regranted. What a run does to holdings, who holds each one, under what charges and divided into what parts, is run state laid over the document's ([Design](../Design.md), "The run state").
+
+Ordinary households are never in the document, so a holding they hold is left open: it names no holder, and gives instead a kind of owner, such as owner-occupied or let by a private landlord. Populating a run assigns ordinary households to the open holdings ([Design](../Design.md), "The city document").
+
+### holdings
+
+- The object, exactly one of:
+    - `parcel`: a parcel;
+    - `dwelling`: a dwelling, such as a floor or a room of a building;
+    - `rural_unit`: a rural unit, held whole, as a lord holds a manor, or with `land`, an area of one kind of land in it. A holding of land may stand for several holdings of one tenure and class, with their number and their area together.
+- `land`: optional, only with `rural_unit`, a ruleset key, the kind of land held, declared among the kinds of land of the ruleset's `production.json` ([ruleset](ruleset.md#kinds-of-land)).
+- `area`: given with `land` and only with it, the area of all the holdings the holding stands for, in square metres.
+- `number`: optional, only with `land`, the number of holdings it stands for, at least 1. Absent, it is 1.
+- `tenure`: a ruleset key, the tenure it is held on, which the ruleset's section of holdings declares ([M38](mechanisms.md#m38-tenure)).
+- `held_of`: optional, a holding, its superior. Absent, the holding is held of no one in the document.
+- The holder, exactly one of:
+    - `holder`: an actor or an authored household;
+    - `owner_kind`: a ruleset key, the kind of owner of an open holding, which the ruleset's section of holdings declares ([M38](mechanisms.md#m38-tenure)).
+- `class`: optional, only with `owner_kind`, a ruleset key, the class of the households an open holding is assigned to, declared in the ruleset's `society.json` ([ruleset](ruleset.md#classes)). Absent, populating a run chooses it.
+
+## Establishments
+
+An establishment is a unit of production or service of a kind the ruleset declares, such as a bakery, a smithy or a tavern, in a building or on open ground ([M30](mechanisms.md#m30-occupation-and-posts)). What every establishment of a kind shares is the ruleset's: its posts and the sources that fill them, the weeks of working capital it keeps, and the recipes worked in it. A building houses an establishment of a kind only if its building type lists the kind ([M55](mechanisms.md#m55-work)).
+
+The operator runs the establishment: its household is among the sources of the establishment's posts, and it takes what remains of the takings ([Design](../Design.md), "People, households and establishments"). An operator who is an ordinary household is left open, with the tenure on which it has the premises and a kind of owner, as an open holder is.
+
+### establishments
+
+- `kind`: a ruleset key, the kind of establishment, which the ruleset's section of work declares ([M30](mechanisms.md#m30-occupation-and-posts)).
+- Where it is, exactly one of:
+    - `structure`: a structure, the building it is in;
+    - `parcel`: a parcel, the open ground it is on, as a market or a yard is.
+- The operator, either:
+    - `operator`: an actor or an authored household; or
+    - for an open operator, both of:
+        - `tenure`: a ruleset key, the tenure on which the operator has the premises, which the ruleset's section of holdings declares ([M38](mechanisms.md#m38-tenure));
+        - `owner_kind`: a ruleset key, the kind of owner, which the ruleset's section of holdings declares.
+
 ## The gazetteer
 
 The gazetteer holds the names of a city: of its streets, places and people. Each entry gives one name to one or more features, so a street made of several segments has one entry, and the name lives in one place rather than in a field of every layer.
@@ -150,21 +194,23 @@ The upper layers are loaded after the physical layers, from the bottom, as the p
 - an actor that names itself as its `overlord`, or gives a place of its jurisdiction twice;
 - a household with a `keeper` and no `kind`, or with a `kind` and a `class` or a `family_of`, or with a `size` of 0;
 - a person who gives a dimension of status twice, or a second head of a household;
+- a holding that does not give exactly one object or exactly one of a `holder` and an `owner_kind`, that gives `land`, `area` or `number` without a `rural_unit`, `land` without `area` or `area` without `land`, a `number` without `land`, a `number` of 0, or a `class` with a `holder`, or that names itself in `held_of`;
+- an establishment that does not give exactly one of a `structure` and a `parcel`, or that does not give either an `operator` or both a `tenure` and an `owner_kind`;
 - an entry of the gazetteer with an empty name or naming no feature, or a feature named twice, by one entry or by two;
-- a generated feature whose scope is a city block and whose generation is later than that city block's counter, or a generated dwelling in a structure that lies in a city block other than its scope, since a city block's generation makes dwellings only inside it.
+- a generated feature whose scope is a city block and whose generation is later than that city block's counter, or a generated dwelling or establishment that lies in a city block other than its scope, the city block of its structure or parcel, since a city block's generation makes dwellings and establishments only inside it.
 
 An edit to the place can make most of what loading refuses, and static validation reports what it makes ([validation](validation.md#what-an-edit-can-break)).
 
 Loading checks nothing else. These are static validation, which reports findings rather than refusing the document, and [validation](validation.md#tiers) assigns each to a tier:
 
-- cycles of channels longer than one feature, channels feeding one another, and of actors, actors answering to one another;
+- cycles of channels longer than one feature, channels feeding one another, of actors, actors answering to one another, and of holdings, holdings held of one another;
 - whether the floor areas of a structure's dwellings fit within it;
 - whether a household has more persons than its size.
 
 ## Saving
 
-Saving writes each row back as a feature, with each reference as the identifier of the feature it resolves to. A document in the canonical form saves back to the same bytes. Saving checks what loading checks of generated features, of actors, households and persons, and of names, so that a document it writes loads again: a reference to a feature no longer in the place, a record of an actor, a household or a person that loading refuses, a second head of a household, a feature named twice, a generated feature whose scope is a city block that has not reached its generation, and a generated dwelling in a city block other than its scope are errors naming the feature that makes them.
+Saving writes each row back as a feature, with each reference as the identifier of the feature it resolves to. A document in the canonical form saves back to the same bytes. Saving checks what loading checks of generated features, of actors, households and persons, of holdings, and of names, so that a document it writes loads again: a reference to a feature no longer in the place, a record of an actor, a household or a person that loading refuses, a second head of a household, a holding held of itself, a feature named twice, a generated feature whose scope is a city block that has not reached its generation, and a generated dwelling or establishment in a city block other than its scope are errors naming the feature that makes them.
 
 ## Reordering
 
-Reordering the layers puts every table of every layer in identifier order, in slots from 0, as loading leaves them, and rewrites every reference through the reorders: those of the upper layers to the physical layers and to the region, those within the region and within the actors and authored households, and the features the gazetteer names in every layer beneath it. A reference to a feature no longer in the place is an error.
+Reordering the layers puts every table of every layer in identifier order, in slots from 0, as loading leaves them, and rewrites every reference through the reorders: those of the upper layers to the physical layers and to the region, those of holdings and establishments to the actors and authored households, those within the region, within the actors and authored households and within holdings, and the features the gazetteer names in every layer beneath it. A reference to a feature no longer in the place is an error.

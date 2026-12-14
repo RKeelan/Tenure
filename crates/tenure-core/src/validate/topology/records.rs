@@ -14,6 +14,7 @@ use crate::document::{FeatureTable, Frame, Id, Placement, Status};
 use crate::finding::Finding;
 use crate::layers::actors::{Household, Person};
 use crate::layers::cadastre::{CityBlock, Parcel};
+use crate::layers::establishments::Premises;
 use crate::layers::gazetteer::Named;
 use crate::layers::structures::Structure;
 use crate::layers::{LAYERS, Layers};
@@ -54,6 +55,8 @@ fn frame(layers: &Layers, handle: FeatureHandle) -> Option<Frame> {
         Named::Actor(h) => of(&actors.actors, h),
         Named::Household(h) => of(&actors.households, h),
         Named::Person(h) => of(&actors.persons, h),
+        Named::Holding(h) => of(&layers.holdings, h),
+        Named::Establishment(h) => of(&layers.establishments, h),
     }
 }
 
@@ -157,8 +160,9 @@ pub(super) fn envelope(
     }
 }
 
-/// The city block a parcel, structure or dwelling lies in, read through the features between,
-/// or `None` for a feature of another layer or a reference that does not resolve.
+/// The city block a parcel, structure, dwelling or establishment lies in, read through the
+/// features between, or `None` for a feature of another layer or a reference that does not
+/// resolve.
 fn city_block_of(context: &mut Context<'_>, handle: FeatureHandle) -> Option<Id> {
     let layers = context.layers();
     let physical = &layers.physical;
@@ -168,6 +172,14 @@ fn city_block_of(context: &mut Context<'_>, handle: FeatureHandle) -> Option<Id>
         FeatureHandle::Beneath(Named::Dwelling(h)) => {
             let structure: Handle<Structure> = layers.dwellings.get(h)?.1.structure;
             context.get(&physical.structures, structure)?.1.parcel
+        }
+        FeatureHandle::Beneath(Named::Establishment(h)) => {
+            match layers.establishments.get(h)?.1.premises {
+                Premises::Structure(structure) => {
+                    context.get(&physical.structures, structure)?.1.parcel
+                }
+                Premises::Parcel(parcel) => parcel,
+            }
         }
         _ => return None,
     };

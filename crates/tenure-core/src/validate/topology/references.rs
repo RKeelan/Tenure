@@ -9,9 +9,11 @@ use super::{
 };
 use crate::document::{FeatureTable, Id, Layer};
 use crate::finding::Finding;
-use crate::layers::actors::Place;
+use crate::layers::actors::{Actors, Place};
+use crate::layers::establishments::{Operator, Premises};
 use crate::layers::fortifications::FortificationShape;
 use crate::layers::gazetteer::Named;
+use crate::layers::holdings::{Holder, HoldingObject, Party};
 use crate::table::{Columns, Handle};
 use crate::validate::features::{FeatureHandle, layer_index, layer_of};
 
@@ -83,6 +85,14 @@ impl Dangling<'_, '_> {
     ) {
         if !resolves(self.context, table, handle) {
             self.found.push((field, index, what));
+        }
+    }
+
+    /// Notes the reference `party` of the field `field` to an actor or an authored household.
+    fn party(&mut self, field: &'static str, actors: &Actors, party: Party) {
+        match party {
+            Party::Actor(h) => self.check(field, None, "corporate actor", &actors.actors, h),
+            Party::Household(h) => self.check(field, None, "household", &actors.households, h),
         }
     }
 
@@ -212,7 +222,13 @@ pub(super) fn dangling(
             Named::Actor(h) => {
                 if let Some((_, row)) = actors.actors.get(h) {
                     if let Some(overlord) = row.overlord {
-                        d.check("overlord", None, "actor", &actors.actors, overlord);
+                        d.check(
+                            "overlord",
+                            None,
+                            "corporate actor",
+                            &actors.actors,
+                            overlord,
+                        );
                     }
                     for (i, place) in row.jurisdiction.into_iter().enumerate() {
                         let field = "jurisdiction";
@@ -241,10 +257,16 @@ pub(super) fn dangling(
             Named::Household(h) => {
                 if let Some((_, row)) = actors.households.get(h) {
                     if let Some(keeper) = row.keeper {
-                        d.check("keeper", None, "actor", &actors.actors, keeper);
+                        d.check("keeper", None, "corporate actor", &actors.actors, keeper);
                     }
                     if let Some(family_of) = row.family_of {
-                        d.check("family_of", None, "actor", &actors.actors, family_of);
+                        d.check(
+                            "family_of",
+                            None,
+                            "corporate actor",
+                            &actors.actors,
+                            family_of,
+                        );
                     }
                 }
             }
@@ -252,6 +274,45 @@ pub(super) fn dangling(
                 if let Some((_, row)) = actors.persons.get(h) {
                     let households = &actors.households;
                     d.check("household", None, "household", households, row.household);
+                }
+            }
+            Named::Holding(h) => {
+                if let Some((_, row)) = layers.holdings.get(h) {
+                    match row.object {
+                        HoldingObject::Parcel(p) => {
+                            let parcels = &physical.cadastre.parcels;
+                            d.check("parcel", None, "parcel", parcels, p);
+                        }
+                        HoldingObject::Dwelling(p) => {
+                            d.check("dwelling", None, "dwelling", &layers.dwellings, p);
+                        }
+                        HoldingObject::RuralUnit(p, _) => {
+                            d.check("rural_unit", None, "rural unit", &region.rural_units, p);
+                        }
+                    }
+                    if let Some(held_of) = row.held_of {
+                        d.check("held_of", None, "holding", &layers.holdings, held_of);
+                    }
+                    if let Holder::Party(party) = row.holder {
+                        d.party("holder", actors, party);
+                    }
+                }
+            }
+            Named::Establishment(h) => {
+                if let Some((_, row)) = layers.establishments.get(h) {
+                    match row.premises {
+                        Premises::Structure(p) => {
+                            let structures = &physical.structures;
+                            d.check("structure", None, "structure", structures, p);
+                        }
+                        Premises::Parcel(p) => {
+                            let parcels = &physical.cadastre.parcels;
+                            d.check("parcel", None, "parcel", parcels, p);
+                        }
+                    }
+                    if let Operator::Party(party) = row.operator {
+                        d.party("operator", actors, party);
+                    }
                 }
             }
             Named::Terrace(_)
@@ -293,7 +354,8 @@ pub(super) fn dangling(
 }
 
 /// Reports a cycle of references that leads from the subject back to it: through `within` of a
-/// district, `fed_by` of water or of a channel, `on` of a fortification or `overlord` of an actor.
+/// district, `fed_by` of water or of a channel, `on` of a fortification, `overlord` of an actor or
+/// `held_of` of a holding.
 /// Every feature on a cycle reports it, from itself.
 pub(super) fn cycles(
     context: &mut Context<'_>,
@@ -332,6 +394,13 @@ pub(super) fn cycles(
             let actors = &layers.actors.actors;
             let found = cycle(context, actors, h, |row| row.overlord.into_iter().collect());
             found.map(|ids| ("overlord", ids))
+        }
+        Named::Holding(h) => {
+            let holdings = &layers.holdings;
+            let found = cycle(context, holdings, h, |row| {
+                row.held_of.into_iter().collect()
+            });
+            found.map(|ids| ("held_of", ids))
         }
         _ => None,
     };
