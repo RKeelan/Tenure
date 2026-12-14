@@ -86,6 +86,13 @@
       "additionalProperties": false,
       "description": "A kind of actor (M35): a ruler, a state, a lord, a religious house, a trust, or a body with members, such as a craft, a village, a ward or a fraternity.",
       "properties": {
+        "funds": {
+          "description": "The funds (M37) of each actor of the kind. Absent, none.",
+          "items": {
+            "$ref": "#/$defs/Fund"
+          },
+          "type": "array"
+        },
         "id": {
           "$ref": "#/$defs/Id",
           "description": "The kind's identifier."
@@ -459,6 +466,25 @@
       "required": [
         "good",
         "price"
+      ],
+      "type": "object"
+    },
+    "Allowance2": {
+      "additionalProperties": false,
+      "description": "An allowance toward the spending of the holder of an office from a fund (M37) of its actor.",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/Money",
+          "description": "The allowance, in base units of the money of account, at least 1."
+        },
+        "fund": {
+          "$ref": "#/$defs/Id",
+          "description": "The fund of the actor from which it is paid."
+        }
+      },
+      "required": [
+        "amount",
+        "fund"
       ],
       "type": "object"
     },
@@ -1636,6 +1662,106 @@
         "money"
       ],
       "type": "object"
+    },
+    "Charge2": {
+      "additionalProperties": false,
+      "description": "A charge that a fund meets.",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/ChargeAmount",
+          "description": "How much it is."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The charge's identifier, unique within its fund."
+        },
+        "purpose": {
+          "$ref": "#/$defs/Purpose",
+          "description": "What it pays for."
+        }
+      },
+      "required": [
+        "id",
+        "amount",
+        "purpose"
+      ],
+      "type": "object"
+    },
+    "ChargeAmount": {
+      "description": "How much a charge is.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A fixed sum a year.",
+          "properties": {
+            "kind": {
+              "const": "fixed",
+              "type": "string"
+            },
+            "money": {
+              "$ref": "#/$defs/Money",
+              "description": "The sum, in base units of the money of account, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "money"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A sum a year for each holder of the office or member of the institutional household it pays for.",
+          "properties": {
+            "kind": {
+              "const": "head",
+              "type": "string"
+            },
+            "money": {
+              "$ref": "#/$defs/Money",
+              "description": "The sum, in base units of the money of account, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "money"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of the fund's revenue.",
+          "properties": {
+            "kind": {
+              "const": "share",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "What remains after the charges before it.",
+          "properties": {
+            "kind": {
+              "const": "remainder",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Claim": {
       "description": "A claim on a household's hours.",
@@ -4875,6 +5001,63 @@
       "required": [
         "id",
         "groups"
+      ],
+      "type": "object"
+    },
+    "Fund": {
+      "additionalProperties": false,
+      "description": "A fund (M37): an account of an actor with its own balance of money and stocks of goods, such as a treasury, a revenue tied to one expense or an endowed trust. Its identifier is unique within its kind of actor, so that other sections name a fund by its kind of actor and its identifier.",
+      "properties": {
+        "charges": {
+          "description": "The charges it meets, in order. Absent, none.",
+          "items": {
+            "$ref": "#/$defs/Charge2"
+          },
+          "type": "array"
+        },
+        "deficit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The deficit rule: the recourse list (M50) it follows when it cannot meet its charges. Absent, the charges it cannot meet go unmet."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The fund's identifier."
+        },
+        "restriction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Restriction2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How its purposes and holdings are restricted. Absent, they are not."
+        },
+        "revenues": {
+          "description": "The revenues assigned to it, none given twice. Absent, none, as for a fund that other funds pass their surplus to.",
+          "items": {
+            "$ref": "#/$defs/Revenue"
+          },
+          "type": "array"
+        },
+        "surplus": {
+          "description": "The surplus rule: what it does with what remains after its charges, as steps in order. Absent, the surplus stays in the fund.",
+          "items": {
+            "$ref": "#/$defs/SurplusStep"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id"
       ],
       "type": "object"
     },
@@ -10781,6 +10964,218 @@
         }
       ]
     },
+    "Purpose": {
+      "description": "What a charge pays for.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The pay of an office (M36) of the actor.",
+          "properties": {
+            "kind": {
+              "const": "office",
+              "type": "string"
+            },
+            "office": {
+              "$ref": "#/$defs/Id",
+              "description": "The office."
+            }
+          },
+          "required": [
+            "kind",
+            "office"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The support of the actor's institutional households of a kind (M34).",
+          "properties": {
+            "institution": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of institutional household."
+            },
+            "kind": {
+              "const": "institution",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "institution"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An allowance to the actor's family household, for an actor that is not a body.",
+          "properties": {
+            "kind": {
+              "const": "allowance",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The upkeep of the actor's works of a building type (M55).",
+          "properties": {
+            "building_type": {
+              "$ref": "#/$defs/Id",
+              "description": "The building type."
+            },
+            "kind": {
+              "const": "upkeep",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "building_type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A remittance (M45) sent.",
+          "properties": {
+            "kind": {
+              "const": "remittance",
+              "type": "string"
+            },
+            "remittance": {
+              "$ref": "#/$defs/Id",
+              "description": "The remittance."
+            }
+          },
+          "required": [
+            "kind",
+            "remittance"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The service of the actor's debt on loans of a kind (M48).",
+          "properties": {
+            "kind": {
+              "const": "debt",
+              "type": "string"
+            },
+            "loan": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of loan."
+            }
+          },
+          "required": [
+            "kind",
+            "loan"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A distribution (M46).",
+          "properties": {
+            "distribution": {
+              "$ref": "#/$defs/Id",
+              "description": "The distribution."
+            },
+            "kind": {
+              "const": "distribution",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "distribution"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Purchases for the stock a stockholding rule (M19) gives the fund.",
+          "properties": {
+            "kind": {
+              "const": "stock",
+              "type": "string"
+            },
+            "rule": {
+              "$ref": "#/$defs/Id",
+              "description": "The stockholding rule, whose owner is the fund."
+            }
+          },
+          "required": [
+            "kind",
+            "rule"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Spending on a mark of the calendar: the purchase of the goods used that day, such as those of games or a festival.",
+          "properties": {
+            "goods": {
+              "description": "The goods bought, at least one, each given once, none a flow good.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "mark",
+              "type": "string"
+            },
+            "mark": {
+              "$ref": "#/$defs/Id",
+              "description": "The mark."
+            }
+          },
+          "required": [
+            "kind",
+            "mark",
+            "goods"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Building works of a building type (M55).",
+          "properties": {
+            "building_type": {
+              "$ref": "#/$defs/Id",
+              "description": "The building type."
+            },
+            "kind": {
+              "const": "building",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "building_type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Gifts (M47) to households or the outside world.",
+          "properties": {
+            "kind": {
+              "const": "gifts",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Quantity": {
       "anyOf": [
         {
@@ -11448,6 +11843,54 @@
         }
       ]
     },
+    "Reserve2": {
+      "description": "The target of a reserve.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A sum of money.",
+          "properties": {
+            "kind": {
+              "const": "money",
+              "type": "string"
+            },
+            "money": {
+              "$ref": "#/$defs/Money",
+              "description": "The sum, in base units of the money of account, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "money"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A stock of a good.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id",
+              "description": "The good, which is not a flow good."
+            },
+            "kind": {
+              "const": "stock",
+              "type": "string"
+            },
+            "quantity": {
+              "$ref": "#/$defs/Quantity",
+              "description": "The stock, at least 1, in thousandths of the good's unit or in items."
+            }
+          },
+          "required": [
+            "kind",
+            "good",
+            "quantity"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Residence": {
       "description": "Whether the members of an institutional household live in.",
       "oneOf": [
@@ -11599,6 +12042,174 @@
         "others"
       ],
       "type": "object"
+    },
+    "Restriction2": {
+      "description": "How a fund's purposes and holdings are restricted.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Its purposes are fixed, and its holdings cannot be sold.",
+          "properties": {
+            "kind": {
+              "const": "fixed",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "It and its revenue last for a term, for one work.",
+          "properties": {
+            "building_type": {
+              "$ref": "#/$defs/Id",
+              "description": "The building type (M55) of the work."
+            },
+            "kind": {
+              "const": "term",
+              "type": "string"
+            },
+            "years": {
+              "$ref": "#/$defs/Count",
+              "description": "The years, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "years",
+            "building_type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Revenue": {
+      "description": "A revenue assigned to a fund.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A levy (M42), or a share of one.",
+          "properties": {
+            "kind": {
+              "const": "levy",
+              "type": "string"
+            },
+            "levy": {
+              "$ref": "#/$defs/Id",
+              "description": "The levy."
+            },
+            "share": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The share of it, in thousandths, from 1 to 1000. Absent, all of it."
+            }
+          },
+          "required": [
+            "kind",
+            "levy"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The dues and rents of the actor's holdings held under a tenure (M38).",
+          "properties": {
+            "kind": {
+              "const": "holdings",
+              "type": "string"
+            },
+            "tenure": {
+              "$ref": "#/$defs/Id",
+              "description": "The tenure."
+            }
+          },
+          "required": [
+            "kind",
+            "tenure"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The takings of the actor's establishments of a kind (M30).",
+          "properties": {
+            "establishment_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of establishment."
+            },
+            "kind": {
+              "const": "establishments",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "establishment_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A remittance (M45) received.",
+          "properties": {
+            "kind": {
+              "const": "remittance",
+              "type": "string"
+            },
+            "remittance": {
+              "$ref": "#/$defs/Id",
+              "description": "The remittance."
+            }
+          },
+          "required": [
+            "kind",
+            "remittance"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Gifts (M47) to the actor.",
+          "properties": {
+            "kind": {
+              "const": "gifts",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The charges on the actor's loans (M48) of a kind.",
+          "properties": {
+            "kind": {
+              "const": "loans",
+              "type": "string"
+            },
+            "loan": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of loan."
+            }
+          },
+          "required": [
+            "kind",
+            "loan"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "RightHolders": {
       "description": "Those who hold a common right.",
@@ -12384,13 +12995,13 @@
         "allowance": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Money"
+              "$ref": "#/$defs/Allowance2"
             },
             {
               "type": "null"
             }
           ],
-          "description": "The allowance toward it from the actor's fund (M37), in base units of the money of account, at least 1. Absent, none."
+          "description": "The allowance toward it from a fund of the actor. Absent, none."
         },
         "amount": {
           "$ref": "#/$defs/Money",
@@ -13097,6 +13708,132 @@
           "const": "lend",
           "description": "It lends it (M48).",
           "type": "string"
+        }
+      ]
+    },
+    "SurplusStep": {
+      "description": "A step of a fund's surplus rule.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Hold a reserve, up to a target.",
+          "properties": {
+            "kind": {
+              "const": "reserve",
+              "type": "string"
+            },
+            "target": {
+              "$ref": "#/$defs/Reserve2",
+              "description": "The target."
+            }
+          },
+          "required": [
+            "kind",
+            "target"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Pay down debt.",
+          "properties": {
+            "kind": {
+              "const": "debt",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Build works of a building type (M55).",
+          "properties": {
+            "building_type": {
+              "$ref": "#/$defs/Id",
+              "description": "The building type."
+            },
+            "kind": {
+              "const": "build",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "building_type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Buy holdings or rent charges (M40, M48).",
+          "properties": {
+            "kind": {
+              "const": "buy",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Lend (M48).",
+          "properties": {
+            "kind": {
+              "const": "lend",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Widen charges of the fund.",
+          "properties": {
+            "charges": {
+              "description": "The charges, at least one, each given once, none a remainder.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "widen",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "charges"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Pass the rest to another fund of the actor. It is the last step.",
+          "properties": {
+            "fund": {
+              "$ref": "#/$defs/Id",
+              "description": "The fund."
+            },
+            "kind": {
+              "const": "pass",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "fund"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -15353,7 +16090,7 @@
   "properties": {
     "actors.json": {
       "$ref": "#/$defs/ActorsSection",
-      "description": "Corporate actors: kinds of actor and their offices."
+      "description": "Corporate actors: kinds of actor, with their offices and funds."
     },
     "goods.json": {
       "$ref": "#/$defs/GoodsSection",

@@ -7,7 +7,9 @@ use std::path::{Path, PathBuf};
 
 use tenure_core::document::Id;
 use tenure_core::fixed::{Money, Price, Quantity};
-use tenure_core::ruleset::actors::{Filling, Kept, Members, OfficeTerm};
+use tenure_core::ruleset::actors::{
+    ChargeAmount, Filling, Kept, Members, OfficeTerm, Purpose, SurplusStep,
+};
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Others, Unit};
 use tenure_core::ruleset::markets::{
@@ -751,6 +753,43 @@ fn the_fixture_has_offices() {
         assert!(
             actors.office(&Id::new(office).unwrap(), "office").is_ok(),
             "{office}"
+        );
+    }
+}
+
+#[test]
+fn the_fixture_has_funds() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let actors = &ruleset.mechanisms.actors;
+    let id = |text: &str| Id::new(text).unwrap();
+    let chamber = actors
+        .fund(&id("commune"), &id("chamber"), "actor", "fund")
+        .unwrap();
+    assert_eq!(chamber.charges.iter().count(), 2);
+    assert_eq!(
+        chamber.surplus.last(),
+        Some(&SurplusStep::Pass {
+            fund: id("granary")
+        })
+    );
+    let granary = actors
+        .fund(&id("commune"), &id("granary"), "actor", "fund")
+        .unwrap();
+    let stock = granary.charges.get("stock").unwrap();
+    assert_eq!(stock.amount, ChargeAmount::Remainder {});
+    assert!(matches!(&stock.purpose, Purpose::Stock { rule } if rule.as_str() == "town-granary"));
+    // The funds that the other sections name are declared.
+    for (kind, fund) in [
+        ("abbey", "cellarer"),
+        ("bakers-guild", "box"),
+        ("church", "chapter-chest"),
+        ("church", "prebends"),
+        ("commune", "box"),
+        ("lordship", "chamber"),
+    ] {
+        assert!(
+            actors.fund(&id(kind), &id(fund), "actor", "fund").is_ok(),
+            "{kind} {fund}"
         );
     }
 }

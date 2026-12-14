@@ -59,7 +59,7 @@ fn an_office_reads_and_writes_every_field() {
                     "filling": {"kind": "appointment", "by": "overlord", "outside": true},
                     "term": {"kind": "years", "years": 1},
                     "pay": {"hire": "mayors-fee", "share": 10},
-                    "spending": {"amount": 100, "goods": ["wine"], "allowance": 10},
+                    "spending": {"amount": 100, "goods": ["wine"], "allowance": {"amount": 10, "fund": "chamber"}},
                     "liable": true,
                     "collects": ["tallage"],
                     "assesses": true,
@@ -308,8 +308,22 @@ fn the_spending_of_an_office_is_checked() {
         )
     );
     assert_eq!(
-        spending(json!({"amount": 10, "goods": ["wine"], "allowance": 0})),
-        failure("spending.allowance", "an allowance is at least 1, not 0")
+        spending(
+            json!({"amount": 10, "goods": ["wine"], "allowance": {"amount": 0, "fund": "chamber"}})
+        ),
+        failure(
+            "spending.allowance.amount",
+            "an allowance is at least 1, not 0"
+        )
+    );
+    assert_eq!(
+        spending(
+            json!({"amount": 10, "goods": ["wine"], "allowance": {"amount": 10, "fund": "chamber"}})
+        ),
+        failure(
+            "spending.allowance.fund",
+            "the kind of actor `crown` has no fund `chamber`"
+        )
     );
 }
 

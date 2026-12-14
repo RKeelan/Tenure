@@ -1,14 +1,15 @@
 //! Corporate actors (mechanisms M35 to M37): the kinds of actor (M35), each with the members of a
-//! body and its offices (M36). `docs/specs/ruleset.md` specifies the encoding.
+//! body, its offices (M36) and its funds (M37). `docs/specs/ruleset.md` specifies the encoding.
 //!
-//! The section is checked after the section of work, so the kinds of actor and offices that earlier
-//! sections name are resolved against it in the final pass, by the `resolve_` methods of
+//! The section is checked after the section of work, so the kinds of actor, offices and funds that
+//! earlier sections name are resolved against it in the final pass, by the `resolve_` methods of
 //! [`ActorsSection`].
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::FieldError;
+use super::calendar::Calendar;
 use super::calendar::check_unique;
 use super::goods::{Favoured, GoodsSection, Others, Place};
 use super::markets::{MarketsSection, Owner};
@@ -17,15 +18,29 @@ use super::money::MoneySection;
 use super::production::{ProductionSection, RightHolders};
 use super::society::{Ladder, Payee, Prompt, SocietySection, Want};
 use super::switch::Switches;
-use super::work::{Attached, Creditor, LabourSource, Lodging, WorkSection};
+use super::work::{Attached, Creditor, Funding, LabourSource, Lodging, WorkSection};
 use crate::document::Id;
 
+mod fund;
 mod office;
 
+use fund::check_fund;
+pub use fund::{Charge, ChargeAmount, Fund, Purpose, Reserve, Restriction, Revenue, SurplusStep};
+use office::check_office;
 pub use office::{
-    Appointer, Eligibility, Filling, Kept, Office, OfficeNumber, OfficePay, OfficeTerm, Spending,
+    Allowance, Appointer, Eligibility, Filling, Kept, Office, OfficeNumber, OfficePay, OfficeTerm,
+    Spending,
 };
-use office::{OfficeContext, check_office};
+
+/// The sections that the offices and funds of a kind of actor are checked against.
+pub(super) struct Context<'a> {
+    pub actors: &'a ActorsSection,
+    pub calendar: &'a Calendar,
+    pub goods: &'a GoodsSection,
+    pub markets: &'a MarketsSection,
+    pub society: &'a SocietySection,
+    pub work: &'a WorkSection,
+}
 
 /// The section's kinds of actor (M35).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -50,6 +65,9 @@ pub struct ActorKind {
     /// The offices (M36) of each actor of the kind. Absent, none.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub offices: Declarations<Office>,
+    /// The funds (M37) of each actor of the kind. Absent, none.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub funds: Declarations<Fund>,
 }
 
 impl Declared for ActorKind {
@@ -127,15 +145,19 @@ impl ActorsSection {
     /// and whose ladders of wants pay the dues of bodies joined by choice; the section of work,
     /// whose occupations bodies' members practise, and whose terms of hire, labour obligations
     /// and kinds of institutional household offices name; the section of goods, whose goods
-    /// offices spend on; and the section of markets, whose kinds of store offices keep.
+    /// offices and funds spend on; the section of markets, whose kinds of store offices keep and
+    /// whose stockholding rules give funds their stocks; and the calendar, on whose marks funds
+    /// spend. Funds also name the kinds of establishment of the section of work, whose takings
+    /// they receive.
     ///
     /// # Errors
     ///
     /// The first field found that breaks a rule, with its path from the top of the file: each
     /// kind's members, then that no two kinds declare an office with one identifier, then each
-    /// kind's offices.
+    /// kind's offices, then each kind's funds, and then the revenues assigned to each kind's funds.
     pub fn validate(
         &self,
+        calendar: &Calendar,
         goods: &GoodsSection,
         markets: &MarketsSection,
         society: &SocietySection,
@@ -146,8 +168,9 @@ impl ActorsSection {
                 .map_err(|error| error.within(&format!("actors[{}]", kind.id)))?;
         }
         self.check_office_ids()?;
-        let context = OfficeContext {
+        let context = Context {
             actors: self,
+            calendar,
             goods,
             markets,
             society,
@@ -159,6 +182,17 @@ impl ActorsSection {
                     error.within(&format!("actors[{}].offices[{}]", kind.id, office.id))
                 })?;
             }
+        }
+        for kind in &self.actors {
+            let within = |error: FieldError| error.within(&format!("actors[{}]", kind.id));
+            for fund in &kind.funds {
+                check_fund(kind, fund, &context)
+                    .map_err(|error| within(error.within(&format!("funds[{}]", fund.id))))?;
+            }
+        }
+        for kind in &self.actors {
+            Self::check_revenues(kind)
+                .map_err(|error| error.within(&format!("actors[{}]", kind.id)))?;
         }
         Ok(())
     }
@@ -206,12 +240,12 @@ impl ActorsSection {
 
     /// Resolves the kinds of actor that restrictions name in `goods.json`: those in whose
     /// jurisdiction they apply, the bodies whose members they favour, and those whose funds
-    /// receive their fees.
+    /// receive their fees, with the funds.
     ///
     /// # Errors
     ///
-    /// The first that is not declared, or a body that has no members, with its path from the top
-    /// of `goods.json`.
+    /// The first kind of actor or fund that is not declared, or a body that has no members, with
+    /// its path from the top of `goods.json`.
     pub fn resolve_goods(&self, goods: &GoodsSection) -> Result<(), FieldError> {
         for restriction in &goods.restrictions {
             let within =
@@ -227,20 +261,25 @@ impl ActorsSection {
                 }
             }
             if let Others::Fee { payee, .. } = &restriction.others {
-                self.actor_kind(&payee.actor_kind, "others.payee.actor_kind")
-                    .map_err(within)?;
+                self.fund(
+                    &payee.actor_kind,
+                    &payee.fund,
+                    "others.payee.actor_kind",
+                    "others.payee.fund",
+                )
+                .map_err(within)?;
             }
         }
         Ok(())
     }
 
     /// Resolves the kinds of actor that common rights name in `production.json`: the bodies
-    /// whose members hold them, and those whose funds receive their dues.
+    /// whose members hold them, and those whose funds receive their dues, with the funds.
     ///
     /// # Errors
     ///
-    /// The first that is not declared, or a body that has no members, with its path from the top
-    /// of `production.json`.
+    /// The first kind of actor or fund that is not declared, or a body that has no members, with
+    /// its path from the top of `production.json`.
     pub fn resolve_production(&self, production: &ProductionSection) -> Result<(), FieldError> {
         for right in &production.common_rights {
             let within = |error: FieldError| error.within(&format!("common_rights[{}]", right.id));
@@ -249,8 +288,13 @@ impl ActorsSection {
                     .map_err(within)?;
             }
             if let Some(due) = &right.due {
-                self.actor_kind(&due.payee.actor_kind, "due.payee.actor_kind")
-                    .map_err(within)?;
+                self.fund(
+                    &due.payee.actor_kind,
+                    &due.payee.fund,
+                    "due.payee.actor_kind",
+                    "due.payee.fund",
+                )
+                .map_err(within)?;
             }
         }
         Ok(())
@@ -259,11 +303,14 @@ impl ActorsSection {
     /// Resolves the kinds of actor that `markets.json` names: those in whose jurisdiction a
     /// form of market's sale-only rule holds, those that set bounds on prices, the owners of
     /// funds under stockholding rules, those in whose jurisdiction a mode of carriage is
-    /// forbidden, and those whose orders consignments are.
+    /// forbidden, and those whose orders consignments are; and the funds of stockholding rules'
+    /// owners, and the funds whose goods consignments move, to which they pay their proceeds and
+    /// from which their depots buy, each a fund of the consignment's kind of actor.
     ///
     /// # Errors
     ///
-    /// The first that is not declared, with its path from the top of `markets.json`.
+    /// The first kind of actor or fund that is not declared, with its path from the top of
+    /// `markets.json`.
     pub fn resolve_markets(&self, markets: &MarketsSection) -> Result<(), FieldError> {
         for form in &markets.forms {
             if let Some(sale_only) = &form.sale_only {
@@ -283,10 +330,13 @@ impl ActorsSection {
         }
         if let Some(stockholding) = &markets.stockholding {
             for rule in &stockholding.rules {
-                if let Owner::Fund { actor_kind, .. } = &rule.owner {
-                    self.actor_kind(
+                if let Owner::Fund { actor_kind, fund } = &rule.owner {
+                    let field = format!("stockholding.rules[{}].owner", rule.id);
+                    self.fund(
                         actor_kind,
-                        &format!("stockholding.rules[{}].owner.actor_kind", rule.id),
+                        fund,
+                        &format!("{field}.actor_kind"),
+                        &format!("{field}.fund"),
                     )?;
                 }
             }
@@ -302,27 +352,43 @@ impl ActorsSection {
             }
         }
         for consignment in &markets.consignments {
-            self.actor_kind(
-                &consignment.actor_kind,
-                &format!("consignments[{}].actor_kind", consignment.id),
-            )?;
+            let field = format!("consignments[{}]", consignment.id);
+            let kind = self.actor_kind(&consignment.actor_kind, &format!("{field}.actor_kind"))?;
+            kind.fund(&consignment.fund, &format!("{field}.fund"))?;
+            if let Some(proceeds) = &consignment.proceeds {
+                kind.fund(proceeds, &format!("{field}.proceeds"))?;
+            }
+            for (at, depot) in consignment.depots.iter().enumerate() {
+                if let Some(purchase) = &depot.purchase {
+                    kind.fund(
+                        &purchase.fund,
+                        &format!("{field}.depots[{at}].purchase.fund"),
+                    )?;
+                }
+            }
         }
         Ok(())
     }
 
     /// Resolves the kinds of actor that `society.json` names: the bodies through which statuses'
     /// levies and orders pass; those for which an establishment works, those that grant, those
-    /// that grant land and those whose funds receive payments, in transitions; and the bodies
-    /// whose dues rungs of ladders of wants pay, which households join by choice. Then it
-    /// resolves the offices that the section names.
+    /// that grant land and those whose funds receive payments, with the funds, in transitions;
+    /// the bodies whose dues rungs of ladders of wants pay, which households join by choice; and
+    /// the funds at which claims under bonds' prices and transitions' payments are redeemed, each
+    /// of which some kind of actor declares. Then it resolves the offices that the section names.
     ///
     /// # Errors
     ///
-    /// The first that is not declared, a body that has no members, dues paid to a body that
-    /// households do not join by choice, a transition at the end of a term in an office held for
-    /// life, or one at the end of a term served in an office whose term does not end that gives
-    /// no years, with its path from the top of `society.json`.
+    /// The first kind of actor or fund that is not declared, a body that has no members, dues paid
+    /// to a body that households do not join by choice, a transition at the end of a term in an
+    /// office held for life, or one at the end of a term served in an office whose term does not
+    /// end that gives no years, with its path from the top of `society.json`.
     pub fn resolve_society(&self, society: &SocietySection) -> Result<(), FieldError> {
+        for bond in &society.bonds {
+            if let Some(price) = &bond.price {
+                self.resolve_redemption(&price.terms, &format!("bonds[{}].price.terms", bond.id))?;
+            }
+        }
         for status in &society.statuses {
             if let Some(body) = &status.body {
                 self.body(body, &format!("statuses[{}].body", status.id))?;
@@ -343,10 +409,12 @@ impl ActorsSection {
             if let Some(land) = &transition.land {
                 self.actor_kind(&land.actor, "land.actor").map_err(within)?;
             }
-            if let Some(payment) = &transition.payment
-                && let Payee::Fund { actor, .. } = &payment.payee
-            {
-                self.actor_kind(actor, "payment.payee.actor")
+            if let Some(payment) = &transition.payment {
+                if let Payee::Fund { actor, fund } = &payment.payee {
+                    self.fund(actor, fund, "payment.payee.actor", "payment.payee.fund")
+                        .map_err(within)?;
+                }
+                self.resolve_redemption(&payment.terms, "payment.terms")
                     .map_err(within)?;
             }
         }
@@ -389,17 +457,20 @@ impl ActorsSection {
     }
 
     /// Resolves the kinds of actor that `work.json` names: the bodies whose membership
-    /// occupations require; those whose funds give attached incomes to terms of hire; the
+    /// occupations require; those whose funds give attached incomes to terms of hire, with the
+    /// funds; the
     /// actors in whose jurisdiction, bodies of whose membership, and grantors of whose grants
     /// labour obligations arise, and those to which they are owed; and the keepers of kinds of
-    /// institutional household and the actors that owe them lodging. Then it resolves the
-    /// offices that the section names, and the terms of hire for a term of office.
+    /// institutional household, with the keeper's funds of their endowments and their funding,
+    /// and the actors that owe them lodging; and the funds at which claims under terms of hire's
+    /// pay are redeemed, each of which some kind of actor declares. Then it resolves the offices
+    /// that the section names, and the terms of hire for a term of office.
     ///
     /// # Errors
     ///
-    /// The first that is not declared, a body that has no members, a term of hire for a term of
-    /// office that no office pays on, or one that an office held for no fixed term pays on and that
-    /// gives no days of payment, with its path from the top of `work.json`.
+    /// The first kind of actor or fund that is not declared, a body that has no members, a term of
+    /// hire for a term of office that no office pays on, or one that an office held for no fixed
+    /// term pays on and that gives no days of payment, with its path from the top of `work.json`.
     pub fn resolve_work(&self, work: &WorkSection) -> Result<(), FieldError> {
         for occupation in &work.occupations {
             if let Some(body) = &occupation.body {
@@ -407,8 +478,17 @@ impl ActorsSection {
             }
         }
         for term in &work.terms_of_hire {
-            if let Some(Attached::Fund { actor, .. }) = &term.attached {
-                self.actor_kind(actor, &format!("terms_of_hire[{}].attached.actor", term.id))?;
+            let field = format!("terms_of_hire[{}]", term.id);
+            if let Some(Attached::Fund { actor, fund }) = &term.attached {
+                self.fund(
+                    actor,
+                    fund,
+                    &format!("{field}.attached.actor"),
+                    &format!("{field}.attached.fund"),
+                )?;
+            }
+            if let Some(pay) = &term.pay {
+                self.resolve_redemption(&pay.terms, &format!("{field}.pay.terms"))?;
             }
         }
         for obligation in &work.labour_obligations {
@@ -436,7 +516,23 @@ impl ActorsSection {
             let within =
                 |error: FieldError| error.within(&format!("institutional_households[{}]", kind.id));
             if let Some(keeper) = &kind.keeper {
-                self.actor_kind(keeper, "keeper").map_err(within)?;
+                let keeper = self.actor_kind(keeper, "keeper").map_err(within)?;
+                if let Some(endowment) = kind
+                    .support
+                    .as_ref()
+                    .and_then(|support| support.endowment.as_ref())
+                {
+                    keeper
+                        .fund(endowment, "support.endowment")
+                        .map_err(within)?;
+                }
+                if let Some(Funding::Keeper { fund }) = kind
+                    .presence
+                    .as_ref()
+                    .and_then(|presence| presence.funding.as_ref())
+                {
+                    keeper.fund(fund, "presence.funding.fund").map_err(within)?;
+                }
             }
             if let Some(presence) = &kind.presence {
                 for (at, lodging) in presence.lodging.iter().enumerate() {

@@ -282,6 +282,8 @@ fn the_kinds_of_actor_of_markets_are_resolved() {
     let markets = files.get_mut("markets.json").unwrap();
     markets["stockholding"]["rules"][2]["owner"]["actor_kind"] = json!("nowhere");
     markets["consignments"][0]["actor_kind"] = json!("nowhere");
+    // The commune's granary buys for the stock the rule gives it.
+    files.get_mut("actors.json").unwrap()["actors"][5]["funds"][1]["charges"] = json!([]);
     assert_eq!(
         load(&files),
         no_kind(
