@@ -2,8 +2,36 @@
   "actors": [
     { "id": "crown" },
     { "id": "lord" },
-    { "id": "lordship" },
-    { "id": "abbey" },
+    {
+      "id": "lordship",
+      "funds": [
+        {
+          "id": "chamber",
+          "revenues": [{ "kind": "levy", "levy": "champart" }, { "kind": "holdings", "tenure": "villeinage" }],
+          "charges": [
+            { "id": "household", "amount": { "kind": "remainder" }, "purpose": { "kind": "allowance" } }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "abbey",
+      "funds": [
+        {
+          "id": "cellarer",
+          "revenues": [{ "kind": "levy", "levy": "tithe" }, { "kind": "gifts" }],
+          "charges": [
+            {
+              "id": "monks",
+              "amount": { "kind": "head", "money": { "value": 36000, "note": "illustrative: thirty sous a monk a year" } },
+              "purpose": { "kind": "institution", "institution": "religious-house" }
+            }
+          ],
+          "restriction": { "kind": "fixed" },
+          "surplus": [{ "kind": "reserve", "target": { "kind": "stock", "good": "wheat", "quantity": 20000000 } }, { "kind": "buy" }]
+        }
+      ]
+    },
     {
       "id": "church",
       "members": { "kind": "status", "status": "cleric" },
@@ -16,6 +44,30 @@
           "term": { "kind": "life" },
           "keeps": [{ "kind": "household", "institution": "chapter" }],
           "status": "cleric"
+        }
+      ],
+      "funds": [
+        {
+          "id": "chapter-chest",
+          "revenues": [{ "kind": "levy", "levy": "tithe" }, { "kind": "gifts" }],
+          "charges": [
+            {
+              "id": "canons",
+              "amount": { "kind": "head", "money": { "value": 48000, "note": "illustrative: forty sous a canon a year" } },
+              "purpose": { "kind": "institution", "institution": "chapter" }
+            },
+            {
+              "id": "bishop",
+              "amount": { "kind": "fixed", "money": { "value": 240000, "note": "illustrative: ten livres a year" } },
+              "purpose": { "kind": "office", "office": "bishop" }
+            }
+          ],
+          "surplus": [{ "kind": "widen", "charges": ["canons"] }, { "kind": "pass", "fund": "prebends" }]
+        },
+        {
+          "id": "prebends",
+          "revenues": [{ "kind": "holdings", "tenure": "prebend" }],
+          "restriction": { "kind": "fixed" }
         }
       ]
     },
@@ -32,7 +84,7 @@
           "spending": {
             "amount": { "value": 48000, "note": "illustrative: forty sous on the feast of the mayoralty" },
             "goods": ["wine", "bacon"],
-            "allowance": { "value": 12000, "note": "illustrative: ten sous" }
+            "allowance": { "amount": { "value": 12000, "note": "illustrative: ten sous" }, "fund": "chamber" }
           }
         },
         {
@@ -64,6 +116,36 @@
           "liable": true,
           "keeps": [{ "kind": "store", "store_kind": "granary" }]
         }
+      ],
+      "funds": [
+        {
+          "id": "chamber",
+          "revenues": [{ "kind": "levy", "levy": "tallage", "share": { "value": 800, "note": "illustrative" } }, { "kind": "gifts" }],
+          "charges": [
+            {
+              "id": "hospital",
+              "amount": { "kind": "fixed", "money": { "value": 120000, "note": "illustrative: five livres a year" } },
+              "purpose": { "kind": "institution", "institution": "hotel-dieu" }
+            },
+            {
+              "id": "feast",
+              "amount": { "kind": "share", "share": { "value": 50, "note": "illustrative" } },
+              "purpose": { "kind": "mark", "mark": "michaelmas", "goods": ["wine", "bacon"] }
+            }
+          ],
+          "surplus": [{ "kind": "reserve", "target": { "kind": "money", "money": 480000 } }, { "kind": "pass", "fund": "granary" }],
+          "deficit": "town-recourse"
+        },
+        {
+          "id": "granary",
+          "revenues": [{ "kind": "levy", "levy": "tallage", "share": 200 }, { "kind": "establishments", "establishment_kind": "market" }],
+          "charges": [{ "id": "stock", "amount": { "kind": "remainder" }, "purpose": { "kind": "stock", "rule": "town-granary" } }]
+        },
+        {
+          "id": "box",
+          "revenues": [{ "kind": "holdings", "tenure": "burgage" }],
+          "restriction": { "kind": "term", "years": 10, "building_type": "bridge" }
+        }
       ]
     },
     {
@@ -82,7 +164,24 @@
       ]
     },
     { "id": "village", "members": { "kind": "holders", "tenure": "villeinage" } },
-    { "id": "bakers-guild", "members": { "kind": "occupations", "occupations": ["baker"] } },
+    {
+      "id": "bakers-guild",
+      "members": { "kind": "occupations", "occupations": ["baker"] },
+      "funds": [
+        {
+          "id": "box",
+          "revenues": [{ "kind": "gifts" }],
+          "charges": [
+            {
+              "id": "patron",
+              "amount": { "kind": "fixed", "money": { "value": 6000, "note": "illustrative: five sous" } },
+              "purpose": { "kind": "mark", "mark": "ash-wednesday", "goods": ["herring"] }
+            }
+          ],
+          "deficit": "guild-recourse"
+        }
+      ]
+    },
     { "id": "brewers-guild", "members": { "kind": "occupations", "occupations": ["brewer"] } },
     { "id": "butchers-guild", "members": { "kind": "occupations", "occupations": ["butcher"] } },
     { "id": "drapers-guild", "members": { "kind": "occupations", "occupations": ["draper"] } },

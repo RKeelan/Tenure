@@ -84,7 +84,7 @@ fn actors() -> Value {
         "actors": [
             {"id": "crown"},
             {"id": "commune"},
-            {"id": "temple"},
+            {"id": "temple", "funds": [{"id": "granary"}]},
             {"id": "town"},
             {"id": "bakers-guild", "members": {"kind": "residents"}},
             {"id": "boatmen", "members": {"kind": "occupations", "occupations": ["boatman"]}},

@@ -4,13 +4,13 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{ActorKind, ActorsSection};
+use super::{ActorKind, ActorsSection, Context};
 use crate::document::Id;
 use crate::fixed::Money;
 use crate::ruleset::FieldError;
 use crate::ruleset::calendar::check_unique;
 use crate::ruleset::goods::{GoodsSection, at_least_one, is_false};
-use crate::ruleset::markets::{Attachment, MarketsSection};
+use crate::ruleset::markets::Attachment;
 use crate::ruleset::mechanisms::Declared;
 use crate::ruleset::money::positive_money;
 use crate::ruleset::number::Number;
@@ -207,10 +207,19 @@ pub struct Spending {
     /// The goods (M9) it buys, such as those of games, a service or a feast, at least one, each
     /// given once, none a flow good.
     pub goods: Vec<Id>,
-    /// The allowance toward it from the actor's fund (M37), in base units of the money of
-    /// account, at least 1. Absent, none.
+    /// The allowance toward it from a fund of the actor. Absent, none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub allowance: Option<Number<Money>>,
+    pub allowance: Option<Allowance>,
+}
+
+/// An allowance toward the spending of the holder of an office from a fund (M37) of its actor.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Allowance {
+    /// The allowance, in base units of the money of account, at least 1.
+    pub amount: Number<Money>,
+    /// The fund of the actor from which it is paid.
+    pub fund: Id,
 }
 
 /// What an office keeps.
@@ -227,15 +236,6 @@ pub enum Kept {
         /// The kind of store.
         store_kind: Id,
     },
-}
-
-/// The sections that the offices of a kind of actor are checked against.
-pub(super) struct OfficeContext<'a> {
-    pub actors: &'a ActorsSection,
-    pub goods: &'a GoodsSection,
-    pub markets: &'a MarketsSection,
-    pub society: &'a SocietySection,
-    pub work: &'a WorkSection,
 }
 
 impl ActorsSection {
@@ -280,7 +280,7 @@ impl ActorsSection {
 pub(super) fn check_office(
     kind: &ActorKind,
     office: &Office,
-    context: &OfficeContext<'_>,
+    context: &Context<'_>,
 ) -> Result<(), FieldError> {
     match &office.number {
         OfficeNumber::Actor { count } | OfficeNumber::District { count } => {
@@ -317,7 +317,7 @@ pub(super) fn check_office(
         check_pay(office, pay, context.work).map_err(|error| error.within("pay"))?;
     }
     if let Some(spending) = &office.spending {
-        check_spending(spending, context.goods).map_err(|error| error.within("spending"))?;
+        check_spending(kind, spending, context.goods).map_err(|error| error.within("spending"))?;
     }
     check_unique(&office.collects, "collects")?;
     if office.liable && office.collects.is_empty() && office.keeps.is_empty() {
@@ -362,7 +362,7 @@ pub(super) fn check_office(
 fn check_eligibility(
     office: &Office,
     eligible: &Eligibility,
-    context: &OfficeContext<'_>,
+    context: &Context<'_>,
 ) -> Result<(), FieldError> {
     if *eligible == Eligibility::default() {
         return Err(FieldError::new("", "it gives no condition"));
@@ -417,7 +417,7 @@ fn check_eligibility(
 fn check_filling(
     kind: &ActorKind,
     office: &Office,
-    context: &OfficeContext<'_>,
+    context: &Context<'_>,
 ) -> Result<(), FieldError> {
     match &office.filling {
         Filling::Rotation {} if !kind.is_body() => Err(FieldError::new(
@@ -486,14 +486,34 @@ fn check_pay(office: &Office, pay: &OfficePay, work: &WorkSection) -> Result<(),
     Ok(())
 }
 
-fn check_spending(spending: &Spending, goods: &GoodsSection) -> Result<(), FieldError> {
+fn check_spending(
+    kind: &ActorKind,
+    spending: &Spending,
+    goods: &GoodsSection,
+) -> Result<(), FieldError> {
     positive_money(&spending.amount, "a sum").map_err(|error| error.within("amount"))?;
     if spending.goods.is_empty() {
         return Err(FieldError::new("goods", "the holder spends on no goods"));
     }
-    check_unique(&spending.goods, "goods")?;
-    for (at, good) in spending.goods.iter().enumerate() {
-        let field = format!("goods[{at}]");
+    check_bought(&spending.goods, goods, "goods")?;
+    if let Some(allowance) = &spending.allowance {
+        positive_money(&allowance.amount, "an allowance")
+            .map_err(|error| error.within("allowance.amount"))?;
+        kind.fund(&allowance.fund, "allowance.fund")?;
+    }
+    Ok(())
+}
+
+/// Checks goods bought at market, in the list `field`: each declared, given once, and not a flow
+/// good.
+pub(super) fn check_bought(
+    list: &[Id],
+    goods: &GoodsSection,
+    field: &str,
+) -> Result<(), FieldError> {
+    check_unique(list, field)?;
+    for (at, good) in list.iter().enumerate() {
+        let field = format!("{field}[{at}]");
         let declared = goods.good(good, &field)?;
         if declared.is_flow() {
             return Err(FieldError::new(
@@ -502,17 +522,10 @@ fn check_spending(spending: &Spending, goods: &GoodsSection) -> Result<(), Field
             ));
         }
     }
-    if let Some(allowance) = &spending.allowance {
-        positive_money(allowance, "an allowance").map_err(|error| error.within("allowance"))?;
-    }
     Ok(())
 }
 
-fn check_kept(
-    kind: &ActorKind,
-    kept: &Kept,
-    context: &OfficeContext<'_>,
-) -> Result<(), FieldError> {
+fn check_kept(kind: &ActorKind, kept: &Kept, context: &Context<'_>) -> Result<(), FieldError> {
     match kept {
         Kept::Household { institution } => {
             let declared = context.work.institution_kind(institution, "institution")?;
