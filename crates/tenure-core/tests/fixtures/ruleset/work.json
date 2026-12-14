@@ -174,5 +174,14 @@
       "working_capital": 4,
       "posts": [{ "occupation": "weaver", "number": { "kind": "fixed", "count": 2 }, "sources": ["household", "hire"] }]
     }
-  ]
+  ],
+  "labour_budget": {
+    "compelled": { "classes": ["labourer"], "statuses": ["serf"], "hire": ["servant-by-year"] },
+    "harvest": { "share": { "value": 300, "note": "illustrative" }, "distance": 10000, "season": "harvest-time" },
+    "leaving_home": [
+      { "class": "smallholder", "sex": "male", "share": { "value": 400, "note": "illustrative" }, "age": 12, "hire": "apprenticeship" },
+      { "class": "smallholder", "sex": "female", "share": 500, "age": 14, "hire": "servant-by-year" }
+    ],
+    "rural": ["crops", "dues", "carriage", "craft", "hire"]
+  }
 }

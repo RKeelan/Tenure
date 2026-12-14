@@ -1262,6 +1262,41 @@
       ],
       "type": "object"
     },
+    "Claim": {
+      "description": "A claim on a household's hours.",
+      "oneOf": [
+        {
+          "const": "trips",
+          "description": "Regular trips, as to a well or a market.",
+          "type": "string"
+        },
+        {
+          "const": "recipes",
+          "description": "The household's recipes for its own consumption (M13).",
+          "type": "string"
+        },
+        {
+          "const": "obligations",
+          "description": "Labour obligations due in the period (M33).",
+          "type": "string"
+        },
+        {
+          "const": "holding",
+          "description": "The household's own holding or establishment, with crop tasks on their dates.",
+          "type": "string"
+        },
+        {
+          "const": "contract",
+          "description": "Work contracted by the term or the piece (M31).",
+          "type": "string"
+        },
+        {
+          "const": "day-hire",
+          "description": "Hire by the day (M31).",
+          "type": "string"
+        }
+      ]
+    },
     "ClaimBuyer": {
       "description": "Who buys claims.",
       "oneOf": [
@@ -1594,6 +1629,37 @@
         "land_kind",
         "holders",
         "takes"
+      ],
+      "type": "object"
+    },
+    "Compelled": {
+      "additionalProperties": false,
+      "description": "Compelled service: who must take hire by the year when it is offered.",
+      "properties": {
+        "classes": {
+          "description": "The classes (M27) of households whose members are compelled, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "hire": {
+          "description": "The terms of hire (M31) they must take, at least one, each given once, each for a term worked.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "statuses": {
+          "description": "The statuses (M25) whose holders are compelled, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "hire"
       ],
       "type": "object"
     },
@@ -4338,6 +4404,30 @@
       ],
       "type": "object"
     },
+    "HarvestWork": {
+      "additionalProperties": false,
+      "description": "Harvest work: field work that a town's day labourers take in the harvest.",
+      "properties": {
+        "distance": {
+          "$ref": "#/$defs/Count",
+          "description": "The most distance from the town to the fields, in metres, at least 1."
+        },
+        "season": {
+          "$ref": "#/$defs/Id",
+          "description": "The mark (M1) whose days are the harvest."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the town's day labourers who take it, in thousandths, from 1 to 1000."
+        }
+      },
+      "required": [
+        "share",
+        "distance",
+        "season"
+      ],
+      "type": "object"
+    },
     "HazardShare": {
       "description": "What a hazard's share is of.",
       "oneOf": [
@@ -4626,6 +4716,56 @@
       "required": [
         "minutes"
       ],
+      "type": "object"
+    },
+    "LabourBudget": {
+      "additionalProperties": false,
+      "description": "The rule of the labour budget (M32), but for the labour groups.",
+      "properties": {
+        "claims": {
+          "description": "The order of the claims on a household's hours, each claim once. Absent, the order in which [`Claim`] lists them.",
+          "items": {
+            "$ref": "#/$defs/Claim"
+          },
+          "type": "array"
+        },
+        "compelled": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Compelled"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The classes and statuses that must take hire by the year when it is offered."
+        },
+        "harvest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HarvestWork"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of a town's day labourers who take field work in the harvest."
+        },
+        "leaving_home": {
+          "description": "The young who leave home to live as servants or apprentices in another household until they marry, by class and sex.",
+          "items": {
+            "$ref": "#/$defs/LeavingHome"
+          },
+          "type": "array"
+        },
+        "rural": {
+          "description": "The order of the claims on a rural unit's hours each month, each claim once. Absent, the order in which [`RuralClaim`] lists them.",
+          "items": {
+            "$ref": "#/$defs/RuralClaim"
+          },
+          "type": "array"
+        }
+      },
       "type": "object"
     },
     "LabourGroup": {
@@ -4997,6 +5137,46 @@
       "required": [
         "every",
         "days"
+      ],
+      "type": "object"
+    },
+    "LeavingHome": {
+      "additionalProperties": false,
+      "description": "The young of a class, and of a sex, who leave home to live as servants or apprentices in another household until they marry.",
+      "properties": {
+        "age": {
+          "$ref": "#/$defs/Count",
+          "description": "The age in years at which they leave, at least 1."
+        },
+        "class": {
+          "$ref": "#/$defs/Id",
+          "description": "The class (M27) of the household they leave."
+        },
+        "hire": {
+          "$ref": "#/$defs/Id",
+          "description": "The term of hire (M31) they take, for a term worked with the worker resident."
+        },
+        "sex": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sex"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Their sex. Absent, either."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share who leave, in thousandths, from 1 to 1000."
+        }
+      },
+      "required": [
+        "class",
+        "share",
+        "age",
+        "hire"
       ],
       "type": "object"
     },
@@ -9109,6 +9289,36 @@
       ],
       "type": "object"
     },
+    "RuralClaim": {
+      "description": "A claim on a rural unit's hours in a month.",
+      "oneOf": [
+        {
+          "const": "dues",
+          "description": "Dues, which are labour obligations (M33).",
+          "type": "string"
+        },
+        {
+          "const": "crops",
+          "description": "Crop tasks (M13).",
+          "type": "string"
+        },
+        {
+          "const": "carriage",
+          "description": "Carriage of its own goods, up to the share of its labour that its route allows (M22).",
+          "type": "string"
+        },
+        {
+          "const": "craft",
+          "description": "Craft and piece work.",
+          "type": "string"
+        },
+        {
+          "const": "hire",
+          "description": "Hire outside the unit.",
+          "type": "string"
+        }
+      ]
+    },
     "SaleOnly": {
       "additionalProperties": false,
       "description": "The sale-only rule of a form of market.",
@@ -12085,7 +12295,7 @@
     },
     "WorkSection": {
       "additionalProperties": false,
-      "description": "The section's labour groups (M32), occupations (M30), terms of hire (M31) and kinds of establishment (M30).",
+      "description": "The section's labour groups (M32), occupations (M30), terms of hire (M31), kinds of establishment (M30) and the rest of the labour budget (M32).",
       "properties": {
         "establishments": {
           "description": "The kinds of establishment (M30), such as a bakery, a tavern or a smithy.",
@@ -12093,6 +12303,17 @@
             "$ref": "#/$defs/EstablishmentKind"
           },
           "type": "array"
+        },
+        "labour_budget": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LabourBudget"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The rest of the labour budget (M32): the order of claims, compelled service, harvest work, leaving home and a rural unit's order. Absent, the mechanism's orders and none of the others."
         },
         "labour_groups": {
           "description": "The labour groups (M32): bands of sex and age within which hours are interchangeable, at least one, no two of which a person falls in.",

@@ -110,6 +110,16 @@ pub(super) fn full() -> Value {
                 ],
             },
         ],
+        "labour_budget": {
+            "claims": ["recipes", "trips", "obligations", "holding", "contract", "day-hire"],
+            "compelled": {"classes": ["labourer"], "statuses": ["free"], "hire": ["carrier-by-the-year"]},
+            "harvest": {"share": 300, "distance": 8000, "season": "harvest"},
+            "leaving_home": [
+                {"class": "yeoman", "sex": "male", "share": 400, "age": 12, "hire": "apprenticeship"},
+                {"class": "yeoman", "sex": "female", "share": 600, "age": 13, "hire": "apprenticeship"},
+            ],
+            "rural": ["crops", "dues", "carriage", "craft", "hire"],
+        },
     })
 }
 
@@ -118,7 +128,7 @@ pub(super) fn section(json: &Value) -> WorkSection {
 }
 
 /// Checks the section `work` against a calendar, switches, sections of money and goods, and a
-/// section of society that its terms of hire may name, and the section of `production()`.
+/// section of society that its terms of hire and labour budget name, and the section of `production()`.
 pub(super) fn validate(work: &WorkSection) -> Result<(), FieldError> {
     let calendar: Calendar = serde_json::from_value(json!({
         "year": {"kind": "modern"},
@@ -149,9 +159,12 @@ pub(super) fn validate(work: &WorkSection) -> Result<(), FieldError> {
         "statuses": [
             {"id": "free", "dimension": "freedom"},
             {"id": "apprenticed", "dimension": "freedom", "may_leave": false},
+            {"id": "villein", "dimension": "freedom", "occupations": {"closed": ["carrier"]}},
+            {"id": "burgher", "dimension": "freedom", "occupations": {"open": ["baker"]}},
+            {"id": "carter", "dimension": "freedom", "occupations": {"open": ["baker", "carrier"]}},
             {"id": "slave", "dimension": "freedom", "bondable": true},
         ],
-        "classes": [],
+        "classes": [{"id": "yeoman", "tests": [{"idle": true}]}, {"id": "labourer", "tests": [{"idle": true}]}],
         "scale": [{"share": 1000}],
     }))
     .unwrap();
