@@ -3,4 +3,5 @@
 {"id":"eastfield-village","status":"canon","name":"Eastfield","of":["eastfield"]}
 {"id":"guildhall-name","status":"canon","name":"Guildhall","of":["guildhall","guildhall-hall"]}
 {"id":"high-street","status":"canon","name":"High Street","of":["high-street-1","high-street-2"]}
+{"id":"mercer-shop-name","status":"canon","name":"The Sign of the Ship","of":["mercer-shop"]}
 {"id":"mill-river","status":"placeholder","name":"Mill River","of":["river"]}

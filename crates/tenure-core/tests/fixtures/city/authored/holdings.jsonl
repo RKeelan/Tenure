@@ -1,0 +1,6 @@
+{"id":"eastfield-abbey-land","status":"canon","rural_unit":"eastfield","tenure":"frankalmoign","holder":"eastfield-abbey"}
+{"id":"eastfield-villein-land","status":"placeholder","rural_unit":"eastfield","land":"arable","area":900000,"number":30,"tenure":"villeinage","held_of":"eastfield-abbey-land","owner_kind":"customary-tenant","class":"smallholder"}
+{"id":"guildhall-burgage","status":"canon","parcel":"guildhall","tenure":"burgage","holder":"weavers"}
+{"id":"keeper-room-let","status":"placeholder","dwelling":"guildhall-keeper-room","tenure":"at-will","held_of":"guildhall-burgage","holder":"widow-household"}
+{"id":"market-yard-lease","status":"canon","parcel":"market-yard","tenure":"lease","holder":"town-commune"}
+{"id":"northby-manor","status":"placeholder","rural_unit":"northby","tenure":"fief","holder":"lord-of-northby"}

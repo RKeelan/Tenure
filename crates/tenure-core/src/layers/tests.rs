@@ -613,7 +613,7 @@ fn reordering_rewrites_every_reference() {
 
 /// The upper layers of a small city above [`CANONICAL`], in the canonical form, using every
 /// optional field of every layer.
-const UPPER: [(&str, &str); 13] = [
+const UPPER: [(&str, &str); 16] = [
     (
         "authored/rural-units.jsonl",
         concat!(
@@ -664,6 +664,7 @@ const UPPER: [(&str, &str); 13] = [
             "{\"id\":\"block-g3-0\",\"layer\":\"parcels\",\"status\":\"generated\",\"city_block\":\"block\",\"ring\":[[70,0],[90,0],[90,40]]}\n",
             "{\"id\":\"block-g3-1\",\"layer\":\"structures\",\"status\":\"generated\",\"parcel\":\"block-g3-0\",\"kind\":\"shed\",\"height\":200,\"footprint\":[[72,2],[80,2],[80,10]]}\n",
             "{\"id\":\"block-g3-3\",\"layer\":\"dwellings\",\"status\":\"generated\",\"structure\":\"house\",\"share\":\"bed\",\"floor_area\":4}\n",
+            "{\"id\":\"block-g3-6\",\"layer\":\"establishments\",\"status\":\"generated\",\"kind\":\"bakery\",\"structure\":\"house\",\"tenure\":\"lease\",\"owner_kind\":\"owner-occupied\"}\n",
         ),
     ),
     (
@@ -689,6 +690,26 @@ const UPPER: [(&str, &str); 13] = [
         concat!(
             "{\"id\":\"heir\",\"status\":\"canon\",\"household\":\"family\",\"sex\":\"male\",\"born\":-12}\n",
             "{\"id\":\"lady\",\"status\":\"canon\",\"household\":\"family\",\"head\":true,\"sex\":\"female\",\"born\":-40,\"statuses\":[{\"dimension\":\"freedom\",\"status\":\"free\"},{\"dimension\":\"rank\",\"status\":\"noble\"}],\"occupation\":\"landholder\"}\n",
+        ),
+    ),
+    (
+        "authored/holdings.jsonl",
+        concat!(
+            "{\"id\":\"attic-let\",\"status\":\"canon\",\"dwelling\":\"attic\",\"tenure\":\"at-will\",\"held_of\":\"freehold\",\"holder\":\"family\"}\n",
+            "{\"id\":\"freehold\",\"status\":\"canon\",\"parcel\":\"plot\",\"tenure\":\"freehold\",\"holder\":\"lord\"}\n",
+            "{\"id\":\"manor\",\"status\":\"canon\",\"rural_unit\":\"village\",\"tenure\":\"fief\",\"holder\":\"guild\"}\n",
+            "{\"id\":\"village-fields\",\"status\":\"placeholder\",\"external\":\"terrier 2\",\"rural_unit\":\"village\",\"land\":\"arable\",\"area\":600000,\"number\":12,\"tenure\":\"villeinage\",\"held_of\":\"manor\",\"owner_kind\":\"customary\",\"class\":\"serf\"}\n",
+        ),
+    ),
+    (
+        "generated/holdings.jsonl",
+        "{\"id\":\"block-g3-5\",\"status\":\"generated\",\"parcel\":\"block-g3-0\",\"tenure\":\"burgage\",\"owner_kind\":\"landlord\"}\n",
+    ),
+    (
+        "authored/establishments.jsonl",
+        concat!(
+            "{\"id\":\"smithy\",\"status\":\"canon\",\"kind\":\"smithy\",\"structure\":\"house\",\"operator\":\"garrison\"}\n",
+            "{\"id\":\"yard\",\"status\":\"canon\",\"external\":\"lease 9\",\"kind\":\"market\",\"parcel\":\"plot\",\"operator\":\"guild\"}\n",
         ),
     ),
 ];
@@ -903,6 +924,8 @@ fn every_layer_beneath_the_gazetteer_can_be_named() {
         ("guild", "actors"),
         ("garrison", "households"),
         ("lady", "persons"),
+        ("freehold", "holdings"),
+        ("smithy", "establishments"),
     ];
     let of: Vec<String> = ids.iter().map(|(id, _)| format!("\"{id}\"")).collect();
     let text = format!(
@@ -1345,6 +1368,23 @@ fn reordering_rewrites_every_reference_of_dwellings_and_actors() {
         row.household = family;
         persons.set(person, (frame, row));
     }
+    let holdings = &mut layers.holdings;
+    for (id, holder) in [
+        ("attic-let", holdings::Party::Household(family)),
+        ("freehold", holdings::Party::Actor(lord)),
+    ] {
+        let holding = holdings.handle(id).unwrap();
+        let (frame, mut row) = holdings.get(holding).unwrap();
+        row.holder = holdings::Holder::Party(holder);
+        holdings.set(holding, (frame, row));
+    }
+    let establishments = &mut layers.establishments;
+    for id in ["smithy", "block-g3-6"] {
+        let establishment = establishments.handle(id).unwrap();
+        let (frame, mut row) = establishments.get(establishment).unwrap();
+        row.premises = establishments::Premises::Structure(house);
+        establishments.set(establishment, (frame, row));
+    }
 
     layers.reorder().unwrap();
     assert_same_files(&save_all(&layers).unwrap(), &all_files());
@@ -1431,4 +1471,312 @@ fn saving_an_actor_that_answers_to_itself_is_refused() {
         save_all(&layers).unwrap_err().to_string(),
         "`guild`: it names itself in `overlord`"
     );
+}
+
+#[test]
+fn an_unresolvable_reference_of_a_holding_or_an_establishment_names_the_feature_that_makes_it() {
+    let holdings = "authored/holdings.jsonl";
+    let establishments = "authored/establishments.jsonl";
+    let cases = [
+        (
+            holdings,
+            "{\"id\":\"freehold\",\"status\":\"canon\",\"parcel\":\"house\",\"tenure\":\"freehold\",\"holder\":\"lord\"}\n",
+            "`freehold`: there is no parcel `house`",
+        ),
+        (
+            holdings,
+            "{\"id\":\"freehold\",\"status\":\"canon\",\"dwelling\":\"cellar\",\"tenure\":\"freehold\",\"holder\":\"lord\"}\n",
+            "`freehold`: there is no dwelling `cellar`",
+        ),
+        (
+            holdings,
+            "{\"id\":\"freehold\",\"status\":\"canon\",\"rural_unit\":\"town\",\"tenure\":\"freehold\",\"holder\":\"lord\"}\n",
+            "`freehold`: there is no rural unit `town`",
+        ),
+        (
+            holdings,
+            "{\"id\":\"freehold\",\"status\":\"canon\",\"parcel\":\"plot\",\"tenure\":\"freehold\",\"held_of\":\"manor\",\"holder\":\"lord\"}\n",
+            "`freehold`: there is no holding `manor`",
+        ),
+        (
+            holdings,
+            "{\"id\":\"freehold\",\"status\":\"canon\",\"parcel\":\"plot\",\"tenure\":\"freehold\",\"held_of\":\"freehold\",\"holder\":\"lord\"}\n",
+            "`freehold`: it names itself in `held_of`",
+        ),
+        (
+            holdings,
+            "{\"id\":\"freehold\",\"status\":\"canon\",\"parcel\":\"plot\",\"tenure\":\"freehold\",\"holder\":\"heir\"}\n",
+            "`freehold`: there is no corporate actor or household `heir`",
+        ),
+        (
+            establishments,
+            "{\"id\":\"smithy\",\"status\":\"canon\",\"kind\":\"smithy\",\"structure\":\"plot\",\"operator\":\"guild\"}\n",
+            "`smithy`: there is no structure `plot`",
+        ),
+        (
+            establishments,
+            "{\"id\":\"smithy\",\"status\":\"canon\",\"kind\":\"smithy\",\"parcel\":\"house\",\"operator\":\"guild\"}\n",
+            "`smithy`: there is no parcel `house`",
+        ),
+        (
+            establishments,
+            "{\"id\":\"smithy\",\"status\":\"canon\",\"kind\":\"smithy\",\"structure\":\"house\",\"operator\":\"lady\"}\n",
+            "`smithy`: there is no corporate actor or household `lady`",
+        ),
+    ];
+    for (file, text, expected) in cases {
+        let error = error_all(with_all(file, text));
+        assert_eq!(error, format!("{file} line 1: {expected}"));
+    }
+}
+
+#[test]
+fn holdings_and_establishments_check_their_records() {
+    let holding = |fields: &str| {
+        format!("{{\"id\":\"freehold\",\"status\":\"canon\",{fields},\"tenure\":\"freehold\"}}\n")
+    };
+    let holdings = [
+        (
+            holding("\"holder\":\"lord\""),
+            "a holding holds exactly one of a `parcel`, a `dwelling` and a `rural_unit`",
+        ),
+        (
+            holding("\"parcel\":\"plot\",\"dwelling\":\"attic\",\"holder\":\"lord\""),
+            "a holding holds exactly one of a `parcel`, a `dwelling` and a `rural_unit`",
+        ),
+        (
+            holding("\"parcel\":\"plot\",\"number\":2,\"holder\":\"lord\""),
+            "only a holding in a rural unit gives a `land`, an `area` or a `number`",
+        ),
+        (
+            holding("\"rural_unit\":\"village\",\"land\":\"wood\",\"holder\":\"lord\""),
+            "a holding of land gives both its `land` and its `area`",
+        ),
+        (
+            holding("\"rural_unit\":\"village\",\"area\":5,\"holder\":\"lord\""),
+            "a holding of land gives both its `land` and its `area`",
+        ),
+        (
+            holding("\"rural_unit\":\"village\",\"number\":3,\"holder\":\"lord\""),
+            "only a holding of land gives a `number`",
+        ),
+        (
+            holding(
+                "\"rural_unit\":\"village\",\"land\":\"wood\",\"area\":5,\"number\":0,\"holder\":\"lord\"",
+            ),
+            "a holding of land stands for at least one holding",
+        ),
+        (
+            holding("\"parcel\":\"plot\""),
+            "a holding gives exactly one of a `holder` and an `owner_kind`",
+        ),
+        (
+            holding("\"parcel\":\"plot\",\"holder\":\"lord\",\"owner_kind\":\"landlord\""),
+            "a holding gives exactly one of a `holder` and an `owner_kind`",
+        ),
+        (
+            holding("\"parcel\":\"plot\",\"holder\":\"lord\",\"class\":\"serf\""),
+            "only an open holding gives a `class`",
+        ),
+    ];
+    for (text, expected) in holdings {
+        let error = error_all(with_all("authored/holdings.jsonl", &text));
+        assert_eq!(
+            error,
+            format!("authored/holdings.jsonl line 1: `freehold`: {expected}")
+        );
+    }
+    let establishment = |fields: &str| {
+        format!("{{\"id\":\"smithy\",\"status\":\"canon\",\"kind\":\"smithy\",{fields}}}\n")
+    };
+    let premises = "an establishment is in exactly one of a `structure` and a `parcel`";
+    let operator = "an establishment gives an `operator`, or the `tenure` and `owner_kind` of an \
+                    open operator, and not both";
+    let establishments = [
+        (establishment("\"operator\":\"guild\""), premises),
+        (
+            establishment("\"structure\":\"house\",\"parcel\":\"plot\",\"operator\":\"guild\""),
+            premises,
+        ),
+        (establishment("\"structure\":\"house\""), operator),
+        (
+            establishment("\"structure\":\"house\",\"tenure\":\"lease\""),
+            operator,
+        ),
+        (
+            establishment(
+                "\"structure\":\"house\",\"operator\":\"guild\",\"tenure\":\"lease\",\"owner_kind\":\"landlord\"",
+            ),
+            operator,
+        ),
+    ];
+    for (text, expected) in establishments {
+        let error = error_all(with_all("authored/establishments.jsonl", &text));
+        assert_eq!(
+            error,
+            format!("authored/establishments.jsonl line 1: `smithy`: {expected}")
+        );
+    }
+    // A number given as 1 is the default, and is not saved.
+    let one = "{\"id\":\"freehold\",\"status\":\"canon\",\"rural_unit\":\"village\",\"land\":\"wood\",\"area\":5,\"number\":1,\"tenure\":\"freehold\",\"owner_kind\":\"landlord\"}\n";
+    let layers = load_all(with_all("authored/holdings.jsonl", one)).unwrap();
+    let saved = save_all(&layers).unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&saved["authored/holdings.jsonl"]),
+        one.replace(",\"number\":1", "")
+    );
+}
+
+#[test]
+fn a_generated_establishment_lies_in_the_city_block_that_generated_it() {
+    // The establishment `block-g3-6` is in the structure `house`, on the parcel `plot`.
+    let mut files = with_all("authored/parcels.jsonl", PLOT_IN_EMPTY);
+    files.insert(
+        "generated/blocks/block.jsonl".to_owned(),
+        concat!(
+            "{\"id\":\"block-g3-0\",\"layer\":\"parcels\",\"status\":\"generated\",\"city_block\":\"block\",\"ring\":[[70,0],[90,0],[90,40]]}\n",
+            "{\"id\":\"block-g3-1\",\"layer\":\"structures\",\"status\":\"generated\",\"parcel\":\"block-g3-0\",\"kind\":\"shed\",\"height\":200,\"footprint\":[[72,2],[80,2],[80,10]]}\n",
+            "{\"id\":\"block-g3-6\",\"layer\":\"establishments\",\"status\":\"generated\",\"kind\":\"bakery\",\"parcel\":\"plot\",\"tenure\":\"lease\",\"owner_kind\":\"owner-occupied\"}\n",
+        )
+        .as_bytes()
+        .to_vec(),
+    );
+    assert_eq!(
+        error_all(files),
+        "generated/blocks/block.jsonl line 3: `block-g3-6`: it was generated by the city block \
+         `block` but lies in `empty`"
+    );
+
+    let mut layers = load_all(all_files()).unwrap();
+    layers.dwellings.remove_id("block-g3-3");
+    let empty = layers
+        .physical
+        .cadastre
+        .city_blocks
+        .handle("empty")
+        .unwrap();
+    let parcels = &mut layers.physical.cadastre.parcels;
+    let plot = parcels.handle("plot").unwrap();
+    let (frame, mut row) = parcels.get(plot).unwrap();
+    row.city_block = empty;
+    parcels.set(plot, (frame, row));
+    assert_eq!(
+        save_all(&layers).unwrap_err().to_string(),
+        "`block-g3-6`: it was generated by the city block `block` but lies in `empty`"
+    );
+}
+
+#[test]
+fn saving_a_holding_or_an_establishment_checks_its_references() {
+    type Remove = fn(&mut Layers);
+    let cases: [(Remove, &str); 4] = [
+        (
+            |layers| {
+                layers.dwellings.remove_id("attic");
+            },
+            "`attic-let`: it refers to a dwelling that is not in the place",
+        ),
+        (
+            |layers| {
+                layers.holdings.remove_id("freehold");
+            },
+            "`attic-let`: it refers to a holding that is not in the place",
+        ),
+        (
+            |layers| {
+                layers.actors.households.remove_id("garrison");
+            },
+            "`smithy`: it refers to a household that is not in the place",
+        ),
+        (
+            |layers| {
+                layers.physical.structures.remove_id("house");
+                layers.dwellings.remove_id("attic");
+                layers.dwellings.remove_id("block-g3-3");
+                layers.holdings.remove_id("attic-let");
+            },
+            "`block-g3-6`: it refers to a structure that is not in the place",
+        ),
+    ];
+    for (remove, expected) in cases {
+        let mut layers = load_all(all_files()).unwrap();
+        remove(&mut layers);
+        let error = save_all(&layers).unwrap_err().to_string();
+        assert_eq!(error, expected);
+        assert!(layers.reorder().is_err(), "{expected}");
+    }
+
+    // A holding held of itself.
+    let mut layers = load_all(all_files()).unwrap();
+    let freehold = layers.holdings.handle("freehold").unwrap();
+    let (frame, mut row) = layers.holdings.get(freehold).unwrap();
+    row.held_of = Some(freehold);
+    layers.holdings.set(freehold, (frame, row));
+    assert_eq!(
+        save_all(&layers).unwrap_err().to_string(),
+        "`freehold`: it names itself in `held_of`"
+    );
+}
+
+#[test]
+fn reordering_rewrites_every_reference_of_holdings_and_establishments() {
+    let mut layers = load_all(all_files()).unwrap();
+    // Free and refill a slot of each table that holdings and establishments refer to, and point
+    // the references at the refilled rows, so that rows move.
+    let parcels = &mut layers.physical.cadastre.parcels;
+    let lot = parcels.get(parcels.handle("block-g3-0").unwrap()).unwrap();
+    parcels.remove_id("block-g3-0");
+    let lot = parcels.insert(Id::new("block-g3-0").unwrap(), lot).unwrap();
+    let structures = &mut layers.physical.structures;
+    let shed = structures.handle("block-g3-1").unwrap();
+    let (frame, mut row) = structures.get(shed).unwrap();
+    row.parcel = lot;
+    structures.set(shed, (frame, row));
+
+    let dwellings = &mut layers.dwellings;
+    let attic = dwellings.get(dwellings.handle("attic").unwrap()).unwrap();
+    dwellings.remove_id("attic");
+    let attic = dwellings.insert(Id::new("attic").unwrap(), attic).unwrap();
+
+    let households = &mut layers.actors.households;
+    let garrison = households
+        .get(households.handle("garrison").unwrap())
+        .unwrap();
+    households.remove_id("garrison");
+    let garrison = households
+        .insert(Id::new("garrison").unwrap(), garrison)
+        .unwrap();
+
+    let holdings = &mut layers.holdings;
+    let manor = holdings.get(holdings.handle("manor").unwrap()).unwrap();
+    holdings.remove_id("manor");
+    let manor = holdings.insert(Id::new("manor").unwrap(), manor).unwrap();
+    let edit_holding =
+        |holdings: &mut holdings::Holdings, id: &str, f: &dyn Fn(&mut holdings::HoldingRow)| {
+            let holding = holdings.handle(id).unwrap();
+            let (frame, mut row) = holdings.get(holding).unwrap();
+            f(&mut row);
+            holdings.set(holding, (frame, row));
+        };
+    edit_holding(holdings, "village-fields", &|row| row.held_of = Some(manor));
+    edit_holding(holdings, "attic-let", &|row| {
+        row.object = holdings::HoldingObject::Dwelling(attic);
+    });
+    edit_holding(holdings, "block-g3-5", &|row| {
+        row.object = holdings::HoldingObject::Parcel(lot);
+    });
+    let establishments = &mut layers.establishments;
+    let smithy = establishments.handle("smithy").unwrap();
+    let (frame, mut row) = establishments.get(smithy).unwrap();
+    row.operator = establishments::Operator::Party(holdings::Party::Household(garrison));
+    establishments.set(smithy, (frame, row));
+
+    layers.reorder().unwrap();
+    assert_same_files(&save_all(&layers).unwrap(), &all_files());
+    // Every row is in identifier order, in slots from 0.
+    let manor = layers.holdings.handle("manor").unwrap();
+    assert_eq!(manor.slot(), 3);
+    let fields = layers.holdings.handle("village-fields").unwrap();
+    let (_, fields) = layers.holdings.get(fields).unwrap();
+    assert_eq!(fields.held_of, Some(manor));
 }

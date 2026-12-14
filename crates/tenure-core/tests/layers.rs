@@ -8,8 +8,10 @@ use std::path::{Path, PathBuf};
 use tenure_core::document::{DocumentWriter, ParsedDocument};
 use tenure_core::geom::{Point, Rect};
 use tenure_core::layers::actors::{Place, Sex};
+use tenure_core::layers::establishments::{Operator, Premises};
 use tenure_core::layers::fortifications::FortificationShape;
 use tenure_core::layers::gazetteer::Named;
+use tenure_core::layers::holdings::{Holder, HoldingObject, Party};
 use tenure_core::layers::position::Side;
 use tenure_core::layers::region::Flow;
 use tenure_core::layers::{LAYERS, Layers};
@@ -196,8 +198,9 @@ fn the_gazetteer_names_features_of_every_layer_beneath_it() {
     assert_eq!(names.get("market-1-g2-1"), Some("Cross Row"));
     assert_eq!(names.get("alice-mercer"), Some("Alice Mercer"));
     assert_eq!(names.get("town-commune"), Some("The Commune"));
+    assert_eq!(names.get("mercer-shop"), Some("The Sign of the Ship"));
     assert_eq!(names.get("back-lane"), None);
-    assert_eq!(names.iter().count(), 9);
+    assert_eq!(names.iter().count(), 10);
 
     let entry = layers.gazetteer.handle("guildhall-name").unwrap();
     let (_, entry) = layers.gazetteer.get(entry).unwrap();
@@ -290,4 +293,99 @@ fn references_of_actors_households_and_persons_resolve() {
     assert_eq!(alice.statuses[1].dimension.as_str(), "town");
     assert_eq!(alice.statuses[1].status.as_str(), "burgess");
     assert_eq!(alice.occupation.as_ref().unwrap().as_str(), "mercer");
+}
+
+#[test]
+fn references_of_holdings_and_establishments_resolve() {
+    let layers = load();
+    let holdings = &layers.holdings;
+    let actors = &layers.actors;
+    let holding = |id: &str| holdings.get(holdings.handle(id).unwrap()).unwrap();
+
+    // A tenant's room in the guildhall, held of the guild's burgage.
+    let (_, room) = holding("keeper-room-let");
+    let HoldingObject::Dwelling(dwelling) = room.object else {
+        panic!("the room is not a holding of a dwelling");
+    };
+    assert_eq!(
+        layers.dwellings.id(dwelling).unwrap().as_str(),
+        "guildhall-keeper-room"
+    );
+    assert_eq!(room.tenure.as_str(), "at-will");
+    assert_eq!(
+        holdings.id(room.held_of.unwrap()).unwrap().as_str(),
+        "guildhall-burgage"
+    );
+    let Holder::Party(Party::Household(widow)) = room.holder else {
+        panic!("the room is not held by a household");
+    };
+    assert_eq!(
+        actors.households.id(widow).unwrap().as_str(),
+        "widow-household"
+    );
+    let (_, burgage) = holding("guildhall-burgage");
+    assert!(matches!(burgage.object, HoldingObject::Parcel(_)));
+    assert!(matches!(burgage.holder, Holder::Party(Party::Actor(_))));
+
+    // The villeins' arable, an open holding that stands for thirty.
+    let (_, arable) = holding("eastfield-villein-land");
+    let HoldingObject::RuralUnit(unit, Some(land)) = arable.object else {
+        panic!("the arable is not a holding of land in a rural unit");
+    };
+    assert_eq!(
+        layers.region.rural_units.id(unit).unwrap().as_str(),
+        "eastfield"
+    );
+    assert_eq!(
+        (land.kind.as_str(), land.area, land.number.get()),
+        ("arable", 900_000, 30)
+    );
+    let Holder::Open(open) = arable.holder else {
+        panic!("the arable is not open");
+    };
+    assert_eq!(open.owner_kind.as_str(), "customary-tenant");
+    assert_eq!(open.class.unwrap().as_str(), "smallholder");
+    let (_, manor) = holding("northby-manor");
+    assert!(matches!(manor.object, HoldingObject::RuralUnit(_, None)));
+
+    // A generated holding is stored in the layer's generated file.
+    let (frame, _) = holding("market-1-g2-7");
+    assert_eq!(frame.status.as_str(), "generated");
+
+    let establishments = &layers.establishments;
+    let establishment = |id: &str| {
+        establishments
+            .get(establishments.handle(id).unwrap())
+            .unwrap()
+    };
+    let (_, shop) = establishment("mercer-shop");
+    assert_eq!(shop.kind.as_str(), "mercery");
+    let Premises::Structure(structure) = shop.premises else {
+        panic!("the shop is not in a structure");
+    };
+    assert_eq!(
+        layers.physical.structures.id(structure).unwrap().as_str(),
+        "west-1-g1-1"
+    );
+    let Operator::Party(Party::Household(mercers)) = shop.operator else {
+        panic!("the shop is not run by a household");
+    };
+    assert_eq!(
+        actors.households.id(mercers).unwrap().as_str(),
+        "mercer-household"
+    );
+    let (_, stalls) = establishment("market-stalls");
+    assert!(matches!(stalls.premises, Premises::Parcel(_)));
+    assert!(matches!(stalls.operator, Operator::Party(Party::Actor(_))));
+
+    // A generated establishment is stored in its city block's file, with an open operator.
+    let (frame, bakery) = establishment("market-1-g2-6");
+    assert_eq!(frame.status.as_str(), "generated");
+    let Operator::Open(open) = bakery.operator else {
+        panic!("the bakery's operator is not open");
+    };
+    assert_eq!(
+        (open.tenure.as_str(), open.owner_kind.as_str()),
+        ("burgage", "owner-occupied")
+    );
 }

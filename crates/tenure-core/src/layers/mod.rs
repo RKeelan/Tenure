@@ -612,7 +612,7 @@ pub(crate) struct PhysicalRemaps {
 
 /// Every layer of the document, from the bottom, as the frame needs to know them: the physical
 /// layers of [`PHYSICAL_LAYERS`], then the upper layers.
-pub const LAYERS: [LayerSpec; 21] = [
+pub const LAYERS: [LayerSpec; 23] = [
     districts::District::SPEC,
     terrain::TerraceLayer::SPEC,
     terrain::SpotHeightLayer::SPEC,
@@ -633,6 +633,8 @@ pub const LAYERS: [LayerSpec; 21] = [
     actors::Actor::SPEC,
     actors::Household::SPEC,
     actors::Person::SPEC,
+    holdings::Holding::SPEC,
+    establishments::Establishment::SPEC,
     gazetteer::Name::SPEC,
 ];
 
@@ -647,6 +649,10 @@ pub struct Layers {
     pub dwellings: dwellings::Dwellings,
     /// The actors and authored households.
     pub actors: actors::Actors,
+    /// The holdings.
+    pub holdings: holdings::Holdings,
+    /// The establishments.
+    pub establishments: establishments::Establishments,
     /// The gazetteer.
     pub gazetteer: gazetteer::Gazetteer,
 }
@@ -662,10 +668,11 @@ impl Layers {
     /// does not resolve or that a feature makes to itself, a rural unit that gives a kind of land
     /// twice, a route with no legs, an actor that gives a place twice, a household with the fields
     /// of both an institutional and an ordinary household or a size of 0, a person who gives a
-    /// dimension of status twice, a household with two heads, an entry of the gazetteer with an
+    /// dimension of status twice, a household with two heads, a holding or an establishment that
+    /// gives its object, place, holder or operator wrongly, an entry of the gazetteer with an
     /// empty name or naming no feature, a feature named twice, or a generated feature from a
-    /// generation its city block has not reached, or a generated dwelling in a city block other
-    /// than its scope. Each names the feature.
+    /// generation its city block has not reached, or a generated dwelling or establishment in a
+    /// city block other than its scope. Each names the feature.
     pub fn load(document: &mut ParsedDocument) -> Result<Self, LoadError> {
         let physical = PhysicalLayers::load(document)?;
         let generations = Generations::of_table(&physical.cadastre.city_blocks);
@@ -683,11 +690,26 @@ impl Layers {
             region: &region,
         };
         let actors = actors::Actors::load(document, &generations, places)?;
+        let objects = holdings::Objects {
+            parcels: &physical.cadastre.parcels,
+            dwellings: &dwellings,
+            region: &region,
+            actors: &actors,
+        };
+        let holdings = holdings::load(document, &generations, objects)?;
+        let sites = establishments::Sites {
+            structures: &physical.structures,
+            cadastre: &physical.cadastre,
+            actors: &actors,
+        };
+        let establishments = establishments::load(document, &generations, sites)?;
         let beneath = gazetteer::Beneath {
             physical: &physical,
             region: &region,
             dwellings: &dwellings,
             actors: &actors,
+            holdings: &holdings,
+            establishments: &establishments,
         };
         let gazetteer = gazetteer::load(document, &generations, beneath)?;
         Ok(Self {
@@ -695,6 +717,8 @@ impl Layers {
             region,
             dwellings,
             actors,
+            holdings,
+            establishments,
             gazetteer,
         })
     }
@@ -706,9 +730,10 @@ impl Layers {
     ///
     /// As [`PhysicalLayers::save`], and [`SaveError::Record`] naming a feature of an upper layer
     /// that refers to a feature no longer in the place, an actor, household or person that
-    /// loading would refuse, an entry of the gazetteer that names a feature another entry names,
-    /// or a generated feature whose scope is a city block that has not reached its generation, or
-    /// of a layer inside city blocks whose scope is not a city block.
+    /// loading would refuse, a holding held of itself, an entry of the gazetteer that names a
+    /// feature another entry names, or a generated feature whose scope is a city block that has
+    /// not reached its generation, of a layer inside city blocks whose scope is not a city block,
+    /// or a generated dwelling or establishment in a city block other than its scope.
     pub fn save(&self, writer: &mut DocumentWriter) -> Result<(), SaveError> {
         self.physical.save(writer)?;
         let generations = Generations::of_table(&self.physical.cadastre.city_blocks);
@@ -726,6 +751,8 @@ impl Layers {
             &self.physical.cadastre,
         )?;
         self.actors.save(&generations, writer, self.places())?;
+        holdings::save(&self.holdings, &generations, writer, self.objects())?;
+        establishments::save(&self.establishments, &generations, writer, self.sites())?;
         gazetteer::save(&self.gazetteer, &generations, writer, self.beneath())
     }
 
@@ -742,6 +769,9 @@ impl Layers {
             .reorder(&physical.water, &physical.street_nodes)?;
         let dwellings = dwellings::reorder(&mut self.dwellings, &physical.structures)?;
         let actors = self.actors.reorder(&physical, &region)?;
+        let holdings =
+            holdings::reorder(&mut self.holdings, &physical, &dwellings, &region, &actors)?;
+        let establishments = establishments::reorder(&mut self.establishments, &physical, &actors)?;
         gazetteer::reorder(
             &mut self.gazetteer,
             &gazetteer::Remaps {
@@ -749,6 +779,8 @@ impl Layers {
                 region: &region,
                 dwellings: &dwellings,
                 actors: &actors,
+                holdings: &holdings,
+                establishments: &establishments,
             },
         )
     }
@@ -762,6 +794,25 @@ impl Layers {
         }
     }
 
+    /// The layers a holding's object and holder are in.
+    fn objects(&self) -> holdings::Objects<'_> {
+        holdings::Objects {
+            parcels: &self.physical.cadastre.parcels,
+            dwellings: &self.dwellings,
+            region: &self.region,
+            actors: &self.actors,
+        }
+    }
+
+    /// The layers an establishment's premises and operator are in.
+    fn sites(&self) -> establishments::Sites<'_> {
+        establishments::Sites {
+            structures: &self.physical.structures,
+            cadastre: &self.physical.cadastre,
+            actors: &self.actors,
+        }
+    }
+
     /// The layers beneath the gazetteer.
     #[must_use]
     pub fn beneath(&self) -> gazetteer::Beneath<'_> {
@@ -770,6 +821,8 @@ impl Layers {
             region: &self.region,
             dwellings: &self.dwellings,
             actors: &self.actors,
+            holdings: &self.holdings,
+            establishments: &self.establishments,
         }
     }
 

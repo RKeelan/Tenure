@@ -1,13 +1,15 @@
-//! The document's ruleset keys, resolved against the ruleset: a rural unit's kinds of land,
-//! declared in `production.json`, and a dwelling's share, a household's class, and a person's
-//! statuses with their dimensions, declared in `society.json`. The other keys of the document
-//! name sections not yet in the ruleset format, so they are not checked.
+//! The document's ruleset keys, resolved against the ruleset: a rural unit's kinds of land and a
+//! holding's land, declared in `production.json`, and a dwelling's share, a household's class, a
+//! person's statuses with their dimensions, and an open holding's class, declared in
+//! `society.json`. The other keys of the document name sections not yet in the ruleset format, so
+//! they are not checked.
 
 use super::{
     Context, STATUS_NOT_IN_DIMENSION, UNKNOWN_RULESET_KEY, count, error, subject_capitalised,
 };
 use crate::finding::Finding;
 use crate::layers::gazetteer::Named;
+use crate::layers::holdings::{Holder, HoldingObject};
 use crate::validate::features::FeatureHandle;
 
 /// Reports each ruleset key of the subject that the ruleset does not declare, and a status given
@@ -77,6 +79,47 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
                 .classes
                 .get(class.as_str())
                 .is_none()
+            {
+                let message = unknown("class", class.as_str(), "classes");
+                findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+            }
+        }
+        FeatureHandle::Beneath(Named::Holding(h)) => {
+            let Some((_, row)) = layers.holdings.get(h) else {
+                return;
+            };
+            let land = match row.object {
+                HoldingObject::RuralUnit(_, Some(land)) => Some(land.kind),
+                _ => None,
+            };
+            let class = match row.holder {
+                Holder::Open(open) => open.class,
+                Holder::Party(_) => None,
+            };
+            if land.is_none() && class.is_none() {
+                return;
+            }
+            let Some(ruleset) = context.ruleset() else {
+                return;
+            };
+            if let Some(land) = land {
+                let land_use = ruleset.mechanisms.production.land_use.as_ref();
+                if land_use
+                    .and_then(|land_use| land_use.kinds.get(land.as_str()))
+                    .is_none()
+                {
+                    let message =
+                        unknown_in("land", land.as_str(), "kinds of land", "production.json");
+                    findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+                }
+            }
+            if let Some(class) = class
+                && ruleset
+                    .mechanisms
+                    .society
+                    .classes
+                    .get(class.as_str())
+                    .is_none()
             {
                 let message = unknown("class", class.as_str(), "classes");
                 findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));

@@ -9,6 +9,8 @@ use serde::{Deserialize, Serialize};
 
 use super::actors::{self, ActorRemaps, Actors};
 use super::dwellings::{self, Dwellings};
+use super::establishments::{self, Establishments};
+use super::holdings::{self, Holdings};
 use super::region::{self, Region, RegionRemaps};
 use super::{
     Generations, PhysicalLayers, PhysicalRemaps, cadastre, columns, districts, fortifications,
@@ -52,6 +54,10 @@ pub struct Beneath<'a> {
     pub dwellings: &'a Dwellings,
     /// The actors and authored households.
     pub actors: &'a Actors,
+    /// The holdings.
+    pub holdings: &'a Holdings,
+    /// The establishments.
+    pub establishments: &'a Establishments,
 }
 
 /// Defines [`Named`], with a variant for each layer beneath the gazetteer, and the functions that
@@ -139,6 +145,8 @@ named! {
     Actor(actors::Actor), "actors", actors.actors, actors.actors;
     Household(actors::Household), "households", actors.households, actors.households;
     Person(actors::Person), "persons", actors.persons, actors.persons;
+    Holding(holdings::Holding), "holdings", holdings, holdings;
+    Establishment(establishments::Establishment), "establishments", establishments, establishments;
 }
 
 /// The reorders of the layers beneath the gazetteer.
@@ -147,6 +155,8 @@ pub(crate) struct Remaps<'a> {
     pub region: &'a RegionRemaps,
     pub dwellings: &'a Remap<dwellings::Dwelling>,
     pub actors: &'a ActorRemaps,
+    pub holdings: &'a Remap<holdings::Holding>,
+    pub establishments: &'a Remap<establishments::Establishment>,
 }
 
 columns! {

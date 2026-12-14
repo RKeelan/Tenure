@@ -4,8 +4,10 @@
 use crate::document::{FeatureTable, Id, Layer};
 use crate::geom::{Point, Rect};
 use crate::layers::actors::Place;
+use crate::layers::establishments::{Operator, Premises};
 use crate::layers::fortifications::FortificationShape;
 use crate::layers::gazetteer::{Name, Named};
+use crate::layers::holdings::{Holder, HoldingObject, Party};
 use crate::layers::{LAYERS, Layers, Shape as LayerShape};
 use crate::table::{Columns, Handle};
 
@@ -66,6 +68,8 @@ impl FeatureHandle {
             17 => actors.actors.handle(id).map(Named::Actor),
             18 => actors.households.handle(id).map(Named::Household),
             19 => actors.persons.handle(id).map(Named::Person),
+            20 => layers.holdings.handle(id).map(Named::Holding),
+            21 => layers.establishments.handle(id).map(Named::Establishment),
             NAMES => return layers.gazetteer.handle(id).map(Self::Name),
             _ => unreachable!("there are {} layers", LAYERS.len()),
         };
@@ -136,6 +140,8 @@ pub(crate) fn layer_ids(layers: &Layers, layer: usize) -> Vec<Id> {
         17 => ids(&actors.actors).collect(),
         18 => ids(&actors.households).collect(),
         19 => ids(&actors.persons).collect(),
+        20 => ids(&layers.holdings).collect(),
+        21 => ids(&layers.establishments).collect(),
         NAMES => ids(&layers.gazetteer).collect(),
         _ => unreachable!("there are {} layers", LAYERS.len()),
     }
@@ -275,6 +281,32 @@ pub(crate) fn references(layers: &Layers, handle: FeatureHandle) -> Vec<Subject>
                     add(feature(&actors.households, row.household));
                 }
             }
+            Named::Holding(h) => {
+                if let Some(row) = row(layers.holdings.get(h)) {
+                    add(match row.object {
+                        HoldingObject::Parcel(h) => feature(&physical.cadastre.parcels, h),
+                        HoldingObject::Dwelling(h) => feature(&layers.dwellings, h),
+                        HoldingObject::RuralUnit(h, _) => feature(&region.rural_units, h),
+                    });
+                    if let Some(held_of) = row.held_of {
+                        add(feature(&layers.holdings, held_of));
+                    }
+                    if let Holder::Party(party) = row.holder {
+                        add(party_feature(layers, party));
+                    }
+                }
+            }
+            Named::Establishment(h) => {
+                if let Some(row) = row(layers.establishments.get(h)) {
+                    add(match row.premises {
+                        Premises::Structure(h) => feature(&physical.structures, h),
+                        Premises::Parcel(h) => feature(&physical.cadastre.parcels, h),
+                    });
+                    if let Operator::Party(party) = row.operator {
+                        add(party_feature(layers, party));
+                    }
+                }
+            }
         },
         FeatureHandle::Name(h) => {
             if let Some(row) = row(layers.gazetteer.get(h)) {
@@ -288,6 +320,15 @@ pub(crate) fn references(layers: &Layers, handle: FeatureHandle) -> Vec<Subject>
         }
     }
     out
+}
+
+/// The actor or authored household `party`, as a subject, or `None` if it is no longer in the
+/// place.
+fn party_feature(layers: &Layers, party: Party) -> Option<Subject> {
+    match party {
+        Party::Actor(h) => feature(&layers.actors.actors, h),
+        Party::Household(h) => feature(&layers.actors.households, h),
+    }
 }
 
 /// The shape a check of geometry sees.
