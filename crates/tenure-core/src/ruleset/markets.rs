@@ -1,5 +1,6 @@
 //! Markets, stocks and carriage (mechanisms M17 to M24): the groups of goods, the forms of
-//! market (M17) and the price rule of each good (M18). `docs/specs/ruleset.md` specifies the
+//! market (M17), the price rule of each good (M18), the stockholding rules (M19), in
+//! [`stock`], and the kinds of store (M20), in [`store`]. `docs/specs/ruleset.md` specifies the
 //! encoding.
 //!
 //! A good's price is held as a [`crate::fixed::Price`], and every price the simulation computes
@@ -19,14 +20,24 @@ use super::money::{UnitPrice, check_factor};
 use super::number::Number;
 use super::obligation::{Denomination, Settlement, TermsContext, check_settlement};
 use super::production::ProductionSection;
+use super::society::SocietySection;
 use super::switch::{SwitchCondition, Switched, at_most, check_when};
 use crate::document::Id;
+
+mod stock;
+mod store;
+
+pub use stock::{
+    Channel, Keep, Owner, Purchase, Release, Reserve, StockPrice, StockRule, Stockholding,
+};
+pub use store::{Attachment, Custody, Rent, StoreKind, StoreLoss};
 
 /// The most groups of goods a ruleset declares, which is the most markets a household is
 /// assigned.
 pub const MAX_GROUPS: usize = 8;
 
-/// The section's groups of goods, forms of market (M17) and price rules (M18).
+/// The section's groups of goods, forms of market (M17), price rules (M18), stockholding rules
+/// (M19) and kinds of store (M20).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct MarketsSection {
@@ -42,6 +53,12 @@ pub struct MarketsSection {
     /// The price rule (M18) of every good but a flow good and the money good, each given once.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub prices: Vec<PriceRule>,
+    /// The stockholding rules (M19).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stockholding: Option<Stockholding>,
+    /// The kinds of store (M20).
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub stores: Declarations<StoreKind>,
 }
 
 /// A group of goods.
@@ -261,8 +278,8 @@ impl MarketsSection {
     ///
     /// # Errors
     ///
-    /// The first field found, in the order groups, forms, market rule, prices, that breaks a
-    /// rule, with its path from the top of the file.
+    /// The first field found, in the order groups, forms, market rule, prices, stockholding,
+    /// stores, that breaks a rule, with its path from the top of the file.
     pub fn validate(
         &self,
         context: &TermsContext<'_>,
@@ -274,7 +291,51 @@ impl MarketsSection {
                 .map_err(|error| error.within(&format!("forms[{}]", form.id)))?;
         }
         check_market_rule(&self.market_rule).map_err(|error| error.within("market_rule"))?;
-        self.check_prices(context, production)
+        self.check_prices(context, production)?;
+        if let Some(stockholding) = &self.stockholding {
+            let stock_context = stock::StockContext {
+                switches: context.switches,
+                goods: context.goods,
+                money_good: context.money.money_good.as_ref().map(|money| &money.good),
+                production,
+            };
+            self.check_stockholding(stockholding, &stock_context)
+                .map_err(|error| error.within("stockholding"))?;
+        }
+        self.check_stores()
+    }
+
+    /// Resolves the classes (M27) that the section names against the section of society: the
+    /// classes whose dwellings hold a kind of store, and the classes that own under a
+    /// stockholding rule.
+    ///
+    /// # Errors
+    ///
+    /// The first class that is not declared, with its path from the top of the file.
+    pub fn resolve_society(&self, society: &SocietySection) -> Result<(), FieldError> {
+        if let Some(stockholding) = &self.stockholding {
+            for rule in &stockholding.rules {
+                if let Owner::Class { class } = &rule.owner {
+                    society.class(
+                        class,
+                        &format!("stockholding.rules[{}].owner.class", rule.id),
+                    )?;
+                }
+            }
+        }
+        for store in &self.stores {
+            for (at, attachment) in store.attached.iter().enumerate() {
+                if let Attachment::Dwelling { classes } = attachment {
+                    for (index, class) in classes.iter().enumerate() {
+                        society.class(
+                            class,
+                            &format!("stores[{}].attached[{at}].classes[{index}]", store.id),
+                        )?;
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     fn check_groups(&self, goods: &GoodsSection) -> Result<(), FieldError> {
@@ -698,34 +759,46 @@ fn check_derived(
     Ok(())
 }
 
+/// Checks a price given as a multiple of the reference price or as a sum.
+fn check_limit(limit: &Limit, reference: &UnitPrice) -> Result<(), FieldError> {
+    match limit {
+        Limit::Multiple { factor } => {
+            check_multiple(factor, reference).map_err(|error| error.within("factor"))
+        }
+        Limit::Sum { price } => price.check().map_err(|error| error.within("price")),
+    }
+}
+
+/// Checks a multiple of the reference price `reference`, in thousandths: from 1 to 1,000,000, and
+/// a price the simulation holds.
+fn check_multiple(factor: &Number<u32>, reference: &UnitPrice) -> Result<(), FieldError> {
+    check_factor(factor)?;
+    let factor = factor.get();
+    let fits = if factor >= 1000 {
+        reference.raised_fits(factor - 1000)
+    } else {
+        reference.lowered_fits(1000 - factor)
+    };
+    if !fits {
+        return Err(FieldError::new(
+            "",
+            format!(
+                "{factor} thousandths of the reference price is not a price the simulation \
+                 holds: it is 2^31 base units or more for an item, or rounds to nothing for a \
+                 thousandth of a unit"
+            ),
+        ));
+    }
+    Ok(())
+}
+
 fn check_bound(
     bound: &Bound,
     reference: &UnitPrice,
     context: &TermsContext<'_>,
 ) -> Result<(), FieldError> {
     check_when(bound.when.as_ref(), context.switches)?;
-    match &bound.limit {
-        Limit::Multiple { factor } => {
-            check_factor(factor).map_err(|error| error.within("limit.factor"))?;
-            let factor = factor.get();
-            let fits = if factor >= 1000 {
-                reference.raised_fits(factor - 1000)
-            } else {
-                reference.lowered_fits(1000 - factor)
-            };
-            if !fits {
-                return Err(FieldError::new(
-                    "limit.factor",
-                    format!(
-                        "{factor} thousandths of the reference price is not a price the \
-                         simulation holds: it is 2^31 base units or more for an item, or rounds \
-                         to nothing for a thousandth of a unit"
-                    ),
-                ));
-            }
-        }
-        Limit::Sum { price } => price.check().map_err(|error| error.within("limit.price"))?,
-    }
+    check_limit(&bound.limit, reference).map_err(|error| error.within("limit"))?;
     if let Some(compensation) = &bound.compensation {
         if bound.bound == BoundKind::Floor {
             return Err(FieldError::new(

@@ -296,6 +296,74 @@
       },
       "type": "object"
     },
+    "Attachment": {
+      "description": "A kind of place where stores of a kind lie.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "In buildings of the types (M55) that list the kind among their stores.",
+          "properties": {
+            "kind": {
+              "const": "building",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "In the dwellings of households of some classes (M27), one store to a household.",
+          "properties": {
+            "classes": {
+              "description": "The classes, each given once. Absent, every class.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "dwelling",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "In rural units, one store to each of a unit's households.",
+          "properties": {
+            "kind": {
+              "const": "rural-unit",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "At depots on routes (M22, M24).",
+          "properties": {
+            "kind": {
+              "const": "depot",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "BaseYear": {
       "description": "The base solar year, in which every day has a place.",
       "oneOf": [
@@ -739,6 +807,82 @@
         "quantity"
       ],
       "type": "object"
+    },
+    "Channel": {
+      "description": "Where what an owner lets go goes.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Sale on a market (M17).",
+          "properties": {
+            "kind": {
+              "const": "market",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A distribution (M46).",
+          "properties": {
+            "distribution": {
+              "$ref": "#/$defs/Id",
+              "description": "The distribution."
+            },
+            "kind": {
+              "const": "distribution",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "distribution"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Loans in the good (M48).",
+          "properties": {
+            "kind": {
+              "const": "loan",
+              "type": "string"
+            },
+            "loan": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of loan."
+            }
+          },
+          "required": [
+            "kind",
+            "loan"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A consignment (M24).",
+          "properties": {
+            "consignment": {
+              "$ref": "#/$defs/Id",
+              "description": "The consignment."
+            },
+            "kind": {
+              "const": "consignment",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "consignment"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "ClaimBuyer": {
       "description": "Who buys claims.",
@@ -1469,6 +1613,28 @@
         "variation",
         "floor"
       ],
+      "type": "object"
+    },
+    "Custody": {
+      "additionalProperties": false,
+      "description": "The terms on which a kind of store holds goods that belong to others. The goods stay their owner's, and can change owner where they lie.",
+      "properties": {
+        "liable": {
+          "description": "Whether the keeper pays the owner the value of what is lost in store; false if absent.",
+          "type": "boolean"
+        },
+        "rent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the owner pays the keeper. Absent, nothing."
+        }
+      },
       "type": "object"
     },
     "Cut": {
@@ -3315,6 +3481,43 @@
       ],
       "type": "object"
     },
+    "Keep": {
+      "additionalProperties": false,
+      "description": "What an owner keeps back for its own use.",
+      "properties": {
+        "consumption": {
+          "description": "Whether it keeps what it will consume until its next receipt; false if absent.",
+          "type": "boolean"
+        },
+        "reserve": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Reserve"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A reserve kept beyond these. Absent, none."
+        },
+        "seed": {
+          "description": "Whether it keeps the seed for its next sowing; false if absent. Only a good that is the seed of a crop, or a need with such a good, is kept for seed.",
+          "type": "boolean"
+        },
+        "turnover": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of the reserve sold and bought again each year, so that it does not spoil, in thousandths from 1 to 1000. Only a rule with a reserve has it; absent, none."
+        }
+      },
+      "type": "object"
+    },
     "Key": {
       "additionalProperties": false,
       "description": "A key a status gives, which levies and other mechanisms read.",
@@ -3883,7 +4086,7 @@
     },
     "MarketsSection": {
       "additionalProperties": false,
-      "description": "The section's groups of goods, forms of market (M17) and price rules (M18).",
+      "description": "The section's groups of goods, forms of market (M17), price rules (M18), stockholding rules (M19) and kinds of store (M20).",
       "properties": {
         "forms": {
           "description": "The forms of market (M17).",
@@ -3907,6 +4110,24 @@
           "description": "The price rule (M18) of every good but a flow good and the money good, each given once.",
           "items": {
             "$ref": "#/$defs/PriceRule"
+          },
+          "type": "array"
+        },
+        "stockholding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stockholding"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The stockholding rules (M19)."
+        },
+        "stores": {
+          "description": "The kinds of store (M20).",
+          "items": {
+            "$ref": "#/$defs/StoreKind"
           },
           "type": "array"
         }
@@ -4513,6 +4734,87 @@
       ],
       "type": "object"
     },
+    "Owner": {
+      "description": "The kind of owner a stockholding rule applies to.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The households of a class (M27).",
+          "properties": {
+            "class": {
+              "$ref": "#/$defs/Id",
+              "description": "The class."
+            },
+            "kind": {
+              "const": "class",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "class"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The establishments of a kind (M30).",
+          "properties": {
+            "establishment_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of establishment."
+            },
+            "kind": {
+              "const": "establishment",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "establishment_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A kind of fund (M37) of the actors of a kind (M35).",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor."
+            },
+            "fund": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of fund."
+            },
+            "kind": {
+              "const": "fund",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind",
+            "fund"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The rural units, for what their households hold together.",
+          "properties": {
+            "kind": {
+              "const": "rural-unit",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Party": {
       "description": "A party to an obligation.",
       "oneOf": [
@@ -4888,6 +5190,63 @@
         "recipes"
       ],
       "type": "object"
+    },
+    "Purchase": {
+      "description": "A way an owner buys stock.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "After a harvest, up to its storage and its balance, when the rise in price it expects before the next harvest exceeds the cost of storing. Only a good that a crop yields, or a need with such a good, is bought so.",
+          "properties": {
+            "kind": {
+              "const": "after-harvest",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "At a gateway (M23), when the city's price exceeds the landed cost.",
+          "properties": {
+            "kind": {
+              "const": "gateway",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "For a public stock: at a stated price, up to a yearly limit and the owner's fund. Only a rule for a good and a fund buys so.",
+          "properties": {
+            "kind": {
+              "const": "public",
+              "type": "string"
+            },
+            "limit": {
+              "$ref": "#/$defs/Quantity",
+              "description": "The most it buys in a year, at least 1, in thousandths of the good's unit or in items."
+            },
+            "price": {
+              "$ref": "#/$defs/StockPrice",
+              "description": "The price it buys at."
+            }
+          },
+          "required": [
+            "kind",
+            "price",
+            "limit"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Quantity": {
       "anyOf": [
@@ -5269,6 +5628,129 @@
       ],
       "type": "object"
     },
+    "Release": {
+      "description": "How an owner lets stock go.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The design's pace: at the rate that lasts to the next receipt, faster as the price rises.",
+          "properties": {
+            "kind": {
+              "const": "paced",
+              "type": "string"
+            },
+            "multiplier": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Switched_Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A multiple of the rate, in thousandths from 1 to 1,000,000, by which a switch forces a release or holds one back. Absent, 1000."
+            },
+            "response": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The response to price, as the section's. Absent, the section's."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "For a public stock: sale at a stated price while the market price is above a threshold. Only a rule for a good and a fund releases so.",
+          "properties": {
+            "kind": {
+              "const": "public",
+              "type": "string"
+            },
+            "price": {
+              "$ref": "#/$defs/StockPrice",
+              "description": "The price it sells at."
+            },
+            "threshold": {
+              "$ref": "#/$defs/Limit",
+              "description": "The market price above which it sells."
+            }
+          },
+          "required": [
+            "kind",
+            "threshold",
+            "price"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Rent": {
+      "description": "The rent an owner pays the keeper of a store for goods held there.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Money for each `per` kilograms of chargeable mass held for each `days` days.",
+          "properties": {
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "The days it is paid for, at least 1."
+            },
+            "kind": {
+              "const": "money",
+              "type": "string"
+            },
+            "money": {
+              "$ref": "#/$defs/Money",
+              "description": "The money, at least 1 base unit."
+            },
+            "per": {
+              "$ref": "#/$defs/Count",
+              "description": "The kilograms of chargeable mass it is paid for, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "money",
+            "per",
+            "days"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of the goods held, taken over each `days` days.",
+          "properties": {
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "The days over which it is taken, at least 1."
+            },
+            "kind": {
+              "const": "share",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "share",
+            "days"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Repayment": {
       "description": "What is repaid to end a bond.",
       "oneOf": [
@@ -5281,6 +5763,49 @@
           "const": "price-and-keep",
           "description": "That, and the cost of the person's keep since.",
           "type": "string"
+        }
+      ]
+    },
+    "Reserve": {
+      "description": "A reserve an owner keeps.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "So many days of the owner's use, at least 1.",
+          "properties": {
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "The days."
+            },
+            "kind": {
+              "const": "days",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "days"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of its receipts, in thousandths from 1 to 1000.",
+          "properties": {
+            "kind": {
+              "const": "share",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -5929,6 +6454,189 @@
       ],
       "type": "object"
     },
+    "StockPrice": {
+      "description": "A price at which a public stock buys or sells.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A price.",
+          "properties": {
+            "kind": {
+              "const": "sum",
+              "type": "string"
+            },
+            "price": {
+              "$ref": "#/$defs/UnitPrice",
+              "description": "The price."
+            }
+          },
+          "required": [
+            "kind",
+            "price"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A multiple of the good's reference price.",
+          "properties": {
+            "factor": {
+              "$ref": "#/$defs/Count",
+              "description": "The multiple in thousandths, from 1 to 1,000,000."
+            },
+            "kind": {
+              "const": "multiple",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "factor"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A multiple of the day's market price, as a premium above it or a discount below it.",
+          "properties": {
+            "factor": {
+              "$ref": "#/$defs/Count",
+              "description": "The multiple in thousandths, from 1 to 1,000,000."
+            },
+            "kind": {
+              "const": "market",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "factor"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "StockRule": {
+      "additionalProperties": false,
+      "description": "A stockholding rule (M19): how a kind of owner acquires, keeps and lets go a good, or the goods of a need.",
+      "properties": {
+        "buy": {
+          "description": "The ways the owner buys the good, besides what it receives, each given once. Absent, it holds only what it receives.",
+          "items": {
+            "$ref": "#/$defs/Purchase"
+          },
+          "type": "array"
+        },
+        "channel": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_Channel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where what is let go goes. Absent, to sale on a market."
+        },
+        "export": {
+          "description": "Whether the owner sends the good to an outside market (M23) when it returns more than the city's price; false if absent.",
+          "type": "boolean"
+        },
+        "good": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The good it applies to, which is not a flow good. A rule has a good or a need."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The rule's identifier."
+        },
+        "keep": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Keep"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the owner keeps back for its own use before it lets any go. Absent, nothing."
+        },
+        "need": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The need (M11) to whose members it applies, leaving out flow goods and the money good. A rule has a good or a need."
+        },
+        "owner": {
+          "$ref": "#/$defs/Owner",
+          "description": "The kind of owner it applies to."
+        },
+        "recourse": {
+          "description": "Whether the owner sells the stock when short of money, as a step of its recourse (M50), in the order of its rules; false if absent.",
+          "type": "boolean"
+        },
+        "release": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Release"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the owner lets the good go. Absent, at the design's pace with the section's response."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which the rule holds; absent, it always does."
+        }
+      },
+      "required": [
+        "id",
+        "owner"
+      ],
+      "type": "object"
+    },
+    "Stockholding": {
+      "additionalProperties": false,
+      "description": "The stockholding rules (M19), with the response to price of the design's paced release.",
+      "properties": {
+        "response": {
+          "$ref": "#/$defs/Count",
+          "description": "How much faster than its pace an owner releases stock as the price rises, unless a rule gives its own: the rise in the rate, as a share of the paced rate, for each 1000 thousandths by which the day's price exceeds the reference price, and in proportion for less. Below the reference price the rate falls in the same proportion, to no less than nothing. In thousandths, at most 1,000,000."
+        },
+        "rules": {
+          "description": "The rules, each for a kind of owner and a good or a need. An owner's rules are also the order in which it sells stock when short of money.",
+          "items": {
+            "$ref": "#/$defs/StockRule"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "response"
+      ],
+      "type": "object"
+    },
     "Stocking": {
       "additionalProperties": false,
       "description": "The head of livestock that so many hectares carry.",
@@ -6044,6 +6752,79 @@
       "required": [
         "id",
         "mark"
+      ],
+      "type": "object"
+    },
+    "StoreKind": {
+      "additionalProperties": false,
+      "description": "A kind of store (M20).",
+      "properties": {
+        "attached": {
+          "description": "Where stores of the kind lie, at least one, each kind of place given once.",
+          "items": {
+            "$ref": "#/$defs/Attachment"
+          },
+          "type": "array"
+        },
+        "capacity": {
+          "$ref": "#/$defs/Count",
+          "description": "The goods one store of the kind holds, in kilograms of chargeable mass, at least 1."
+        },
+        "custody": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Custody"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether the kind holds goods that belong to someone other than its keeper, and on what terms. Absent, it holds only its keeper's goods."
+        },
+        "fireproof": {
+          "description": "Whether goods in it survive a fire (M58); false if absent.",
+          "type": "boolean"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind's identifier."
+        },
+        "losses": {
+          "description": "The rate at which the kind loses some groups of goods, each group given once. A good of a group not given is lost at its own keeping rate, as in a household's store.",
+          "items": {
+            "$ref": "#/$defs/StoreLoss"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "attached",
+        "capacity"
+      ],
+      "type": "object"
+    },
+    "StoreLoss": {
+      "additionalProperties": false,
+      "description": "The rate at which a kind of store loses the goods of a group.",
+      "properties": {
+        "days": {
+          "$ref": "#/$defs/Count",
+          "description": "The days over which it is lost, at least 1."
+        },
+        "group": {
+          "$ref": "#/$defs/Id",
+          "description": "The group of goods."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share lost, in thousandths, at most 1000. A share of 0 is a store that loses none of the group."
+        }
+      },
+      "required": [
+        "group",
+        "share",
+        "days"
       ],
       "type": "object"
     },
@@ -6269,6 +7050,40 @@
                   "$ref": "#/$defs/IssueStep"
                 },
                 "type": "array"
+              },
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "switch",
+            "values"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
+    },
+    "Switched_Channel": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Channel"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "$ref": "#/$defs/Channel"
+            },
+            "switch": {
+              "$ref": "#/$defs/Id"
+            },
+            "values": {
+              "additionalProperties": {
+                "$ref": "#/$defs/Channel"
               },
               "minProperties": 1,
               "propertyNames": {
@@ -7481,7 +8296,7 @@
     },
     "markets.json": {
       "$ref": "#/$defs/MarketsSection",
-      "description": "Markets, stocks and carriage: groups of goods, forms of market and price rules."
+      "description": "Markets, stocks and carriage: groups of goods, forms of market, price rules, stockholding rules and kinds of store."
     },
     "money.json": {
       "$ref": "#/$defs/MoneySection",

@@ -9,7 +9,9 @@ use tenure_core::document::Id;
 use tenure_core::fixed::{Money, Price, Quantity};
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Others, Unit};
-use tenure_core::ruleset::markets::{BoundKind, Rule};
+use tenure_core::ruleset::markets::{
+    Attachment, BoundKind, Channel, Owner, Purchase, Release, Rule,
+};
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::{Course, Take, Venue};
 use tenure_core::ruleset::society::{Access, Birth, Entry, GradeBy, Power, Sex};
@@ -330,6 +332,42 @@ fn the_fixture_has_groups_forms_of_market_and_price_rules() {
         panic!("forestallers buy to resell only at a market");
     };
     assert!(markets.forms.get(form.as_str()).is_some());
+}
+
+#[test]
+fn the_fixture_has_stockholding_rules_and_kinds_of_store() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let markets = &ruleset.mechanisms.markets;
+    let stockholding = markets.stockholding.as_ref().unwrap();
+    assert_eq!(stockholding.response.get(), 1000);
+    let smallholders = stockholding.rules.get("smallholder-grain").unwrap();
+    assert_eq!(
+        smallholders.owner,
+        Owner::Class {
+            class: Id::try_from("smallholder").unwrap()
+        }
+    );
+    assert!(smallholders.keep.as_ref().unwrap().seed && smallholders.recourse);
+    let merchant = stockholding.rules.get("corn-merchant").unwrap();
+    assert_eq!(
+        merchant.buy,
+        [Purchase::AfterHarvest {}, Purchase::Gateway {}]
+    );
+    let granary = stockholding.rules.get("town-granary").unwrap();
+    assert!(matches!(granary.release, Some(Release::Public { .. })));
+    assert_eq!(
+        granary.channel.as_ref().unwrap().get("declared"),
+        Some(&Channel::Distribution {
+            distribution: Id::try_from("dole").unwrap()
+        })
+    );
+    let store = markets
+        .store_kind(&Id::try_from("granary").unwrap(), "store_kind")
+        .unwrap();
+    assert!(store.fireproof && store.custody.as_ref().unwrap().liable);
+    assert_eq!(store.losses[0].share.get(), 30);
+    let loft = markets.stores.get("cottage-loft").unwrap();
+    assert!(matches!(&loft.attached[0], Attachment::Dwelling { classes } if classes.len() == 3));
 }
 
 #[test]
