@@ -852,6 +852,101 @@ fn the_classes_and_statuses_that_goods_name_are_resolved_against_society() {
 }
 
 #[test]
+fn the_classes_and_kinds_of_store_that_markets_and_society_name_are_resolved() {
+    let goods = json!({"goods": [{"id": "wheat", "unit": "kilogram", "mass": 1000}]});
+    let mut markets = markets_for(&goods, &money());
+    markets["stockholding"] = json!({
+        "response": 1000,
+        "rules": [{"id": "household-grain", "owner": {"kind": "class", "class": "peasant"}, "good": "wheat"}],
+    });
+    markets["stores"] = json!([
+        {"id": "bin", "attached": [{"kind": "dwelling", "classes": ["peasant"]}], "capacity": 2000},
+    ]);
+    let mut society = json!({
+        "dimensions": [{"id": "freedom", "birth": {"kind": "mother"}, "default": "free"}],
+        "statuses": [
+            {"id": "free", "dimension": "freedom"},
+            {"id": "slave", "dimension": "freedom", "bondable": true, "passes_to_children": false},
+        ],
+        "bonds": [{
+            "id": "slavery",
+            "status": "slave",
+            "entry": [{"kind": "purchase"}],
+            "price": {
+                "terms": {
+                    "denomination": {"kind": "good", "good": "wheat"},
+                    "delivery": {
+                        "switch": "dearth",
+                        "values": {"declared": {"place": {"kind": "payee"}}},
+                        "default": {"place": {"kind": "store", "store_kind": "granary"}},
+                    },
+                },
+                "sums": [{"amount": 500_000}],
+            },
+        }],
+        "classes": [{"id": "labourer", "by_birth": true}],
+    });
+    let mut time = time();
+    time["switches"] = json!([
+        {"id": "dearth", "values": ["normal", "declared"], "default": "normal", "set_by": ["command"]},
+    ]);
+    let files = |markets: &Value, society: &Value| {
+        load(&[
+            ("ruleset.json", manifest()),
+            ("time.json", time.clone()),
+            ("money.json", money()),
+            ("goods.json", goods.clone()),
+            ("production.json", production()),
+            ("markets.json", markets.clone()),
+            ("society.json", society.clone()),
+        ])
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+    };
+    assert_eq!(
+        files(&markets, &society),
+        Err(
+            "markets.json: stockholding.rules[household-grain].owner.class: there is no class \
+             `peasant`"
+                .to_owned()
+        )
+    );
+    markets["stockholding"]["rules"][0]["owner"]["class"] = json!("labourer");
+    assert_eq!(
+        files(&markets, &society),
+        Err(
+            "markets.json: stores[bin].attached[0].classes[0]: there is no class `peasant`"
+                .to_owned()
+        )
+    );
+    markets["stores"][0]["attached"][0]["classes"][0] = json!("labourer");
+    assert_eq!(
+        files(&markets, &society),
+        Err(
+            "society.json: bonds[slavery].price.terms.delivery.default.place.store_kind: there \
+             is no kind of store `granary`"
+                .to_owned()
+        )
+    );
+    markets["stores"][0]["id"] = json!("granary");
+    assert_eq!(files(&markets, &society), Ok(()));
+    society["bonds"][0]["price"]["terms"]["delivery"] =
+        json!({"place": {"kind": "store", "store_kind": "depot"}});
+    assert_eq!(
+        files(&markets, &society),
+        Err(
+            "society.json: bonds[slavery].price.terms.delivery.place.store_kind: there is no \
+             kind of store `depot`"
+                .to_owned()
+        )
+    );
+    society["bonds"][0]["price"]["terms"]["delivery"] = json!({"place": {"kind": "payer"}});
+    assert_eq!(files(&markets, &society), Ok(()));
+    society["bonds"][0] = json!({"id": "slavery", "status": "slave", "entry": [{"kind": "default", "who": ["child"]}]});
+    assert_eq!(files(&markets, &society), Ok(()));
+}
+
+#[test]
 fn errors_name_their_file() {
     let read = LoadError::Read {
         file: ".".to_owned(),

@@ -65,5 +65,64 @@
       "reference": 300,
       "bounds": [{ "bound": "floor", "limit": { "kind": "sum", "price": 240 }, "actor_kind": "crown" }]
     }
+  ],
+  "stockholding": {
+    "response": { "value": 1000, "note": "an estimate: at twice the reference price, stock goes twice as fast" },
+    "rules": [
+      {
+        "id": "smallholder-grain",
+        "owner": { "kind": "class", "class": "smallholder" },
+        "need": "bread-grain",
+        "keep": { "consumption": true, "seed": true, "reserve": { "kind": "days", "days": 30 } },
+        "recourse": true
+      },
+      {
+        "id": "corn-merchant",
+        "owner": { "kind": "establishment", "establishment_kind": "corn-chandler" },
+        "good": "wheat",
+        "buy": [{ "kind": "after-harvest" }, { "kind": "gateway" }],
+        "release": { "kind": "paced", "multiplier": { "switch": "dearth", "values": { "declared": 2000 }, "default": 1000 } },
+        "export": true
+      },
+      {
+        "id": "town-granary",
+        "owner": { "kind": "fund", "actor_kind": "commune", "fund": "granary" },
+        "good": "wheat",
+        "keep": { "reserve": { "kind": "share", "share": 250 }, "turnover": 333 },
+        "buy": [{ "kind": "public", "price": { "kind": "market", "factor": 1050 }, "limit": { "value": 200000000, "note": "illustrative: 200 tonnes a year" } }],
+        "release": {
+          "kind": "public",
+          "threshold": { "kind": "multiple", "factor": 1500 },
+          "price": { "kind": "multiple", "factor": 1250 }
+        },
+        "channel": {
+          "switch": "dearth",
+          "values": { "declared": { "kind": "distribution", "distribution": "dole" } },
+          "default": { "kind": "market" }
+        }
+      }
+    ]
+  },
+  "stores": [
+    {
+      "id": "granary",
+      "attached": [{ "kind": "building" }, { "kind": "depot" }],
+      "losses": [{ "group": "grain", "share": { "value": 30, "note": "an estimate for grain kept dry and turned" }, "days": 365 }],
+      "capacity": 300000,
+      "custody": { "rent": { "kind": "share", "share": 20, "days": 365 }, "liable": true },
+      "fireproof": true
+    },
+    {
+      "id": "cottage-loft",
+      "attached": [{ "kind": "dwelling", "classes": ["smallholder", "labourer", "poor"] }, { "kind": "rural-unit" }],
+      "losses": [{ "group": "grain", "share": 100, "days": 365 }],
+      "capacity": 1500
+    },
+    {
+      "id": "warehouse",
+      "attached": [{ "kind": "building" }],
+      "capacity": 800000,
+      "custody": { "rent": { "kind": "money", "money": 1, "per": 100, "days": 30 } }
+    }
   ]
 }

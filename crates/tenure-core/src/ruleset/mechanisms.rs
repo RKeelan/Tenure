@@ -82,7 +82,8 @@ pub struct Mechanisms {
     /// Recipes, cuts, crops, herds, harvest variation, land use and common rights.
     #[schemars(rename = "production.json")]
     pub production: ProductionSection,
-    /// Markets, stocks and carriage: groups of goods, forms of market and price rules.
+    /// Markets, stocks and carriage: groups of goods, forms of market, price rules, stockholding
+    /// rules and kinds of store.
     #[schemars(rename = "markets.json")]
     pub markets: MarketsSection,
     /// Society: statuses, bonds, classes and dwelling shares.
@@ -141,9 +142,11 @@ impl Mechanisms {
     /// Resolves the references from each section to a later one, in the order of [`FILES`]: the
     /// crops that the calendar's harvest anchors name; the goods and crops that triggers'
     /// conditions name; the money good, the goods of rate tables and the recipes of mints; the
-    /// mints that the recipes without outputs serve; and the forms of market, classes and
-    /// statuses that goods name. A crop whose harvest is dated by its own harvest, through the calendar's marks, is
-    /// refused after the crops that the marks name are resolved.
+    /// mints that the recipes without outputs serve; the forms of market, classes and statuses
+    /// that goods name; the classes that kinds of store and stockholding rules name; and the kinds
+    /// of store that the terms of bonds' prices deliver to. A crop whose harvest is dated by its
+    /// own harvest, through the calendar's marks, is refused after the crops that the marks name
+    /// are resolved.
     ///
     /// # Errors
     ///
@@ -283,6 +286,21 @@ impl Mechanisms {
         self.society
             .resolve_goods(&self.goods, &self.time.switches)
             .map_err(|error| error.in_file(GOODS_FILE))?;
+        self.markets
+            .resolve_society(&self.society)
+            .map_err(|error| error.in_file(MARKETS_FILE))?;
+        for bond in &self.society.bonds {
+            if let Some(price) = &bond.price {
+                for (field, store_kind) in price.terms.store_kinds() {
+                    self.markets
+                        .store_kind(
+                            store_kind,
+                            &format!("bonds[{}].price.terms.{field}", bond.id),
+                        )
+                        .map_err(|error| error.in_file(SOCIETY_FILE))?;
+                }
+            }
+        }
         Ok(())
     }
 }

@@ -514,6 +514,37 @@ impl ObligationTerms {
         Ok(())
     }
 
+    /// The kinds of store (M20) that the terms deliver to, under any value of a switch, each with
+    /// the path of its field from the terms.
+    #[must_use]
+    pub fn store_kinds(&self) -> Vec<(String, &Id)> {
+        let Some(delivery) = &self.delivery else {
+            return Vec::new();
+        };
+        let branches: Vec<(String, &Delivery)> = match delivery {
+            Switched::Fixed(delivery) => vec![("delivery".to_owned(), delivery)],
+            Switched::BySwitch(by) => by
+                .values
+                .iter()
+                .map(|(value, delivery)| (format!("delivery.values.{value}"), delivery))
+                .chain(
+                    by.default
+                        .iter()
+                        .map(|delivery| ("delivery.default".to_owned(), delivery)),
+                )
+                .collect(),
+        };
+        branches
+            .into_iter()
+            .filter_map(|(field, delivery)| match &delivery.place {
+                DeliveryPlace::Store { store_kind } => {
+                    Some((format!("{field}.place.store_kind"), store_kind))
+                }
+                DeliveryPlace::Payee {} | DeliveryPlace::Payer {} => None,
+            })
+            .collect()
+    }
+
     /// The denomination of every part under any value of a switch, each once.
     fn part_denominations(&self) -> Vec<&Denomination> {
         let mut parts = Vec::new();

@@ -16,6 +16,7 @@ fn calendar() -> Calendar {
 fn switches() -> Switches {
     serde_json::from_value(json!([
         {"id": "dearth", "values": ["normal", "declared"], "default": "normal", "set_by": ["command"]},
+        {"id": "charter", "values": ["withheld", "granted"], "default": "withheld", "set_by": ["command"]},
     ]))
     .unwrap()
 }
@@ -41,6 +42,11 @@ fn goods() -> GoodsSection {
             {"id": "salt", "unit": "kilogram", "mass": 1000},
             {"id": "silver", "unit": "kilogram", "mass": 1000},
             {"id": "well-water", "unit": "litre", "mass": 1000, "flow": {"carried": true}},
+        ],
+        "needs": [
+            {"id": "bread-grain", "members": [{"good": "wheat", "quantity": 1000}, {"good": "flour", "quantity": 800}]},
+            {"id": "drink", "members": [{"good": "well-water", "quantity": 1000}, {"good": "silver", "quantity": 1}]},
+            {"id": "victuals", "members": [{"good": "bread", "quantity": 1000}, {"good": "well-water", "quantity": 1000}, {"good": "silver", "quantity": 1}]},
         ],
         "restrictions": [
             {
@@ -92,6 +98,7 @@ fn production() -> ProductionSection {
                 "id": "wheat",
                 "land_kind": "arable",
                 "group": "grain",
+                "seed": {"good": "wheat", "quantity": 180_000},
                 "outputs": [{"good": "wheat", "quantity": 900_000}],
                 "harvest": {"kind": "date", "month": 8, "day": 1},
                 "tasks": [],
@@ -102,7 +109,7 @@ fn production() -> ProductionSection {
 }
 
 /// The section with every field, written as it serialises.
-fn full() -> Value {
+pub(super) fn full() -> Value {
     json!({
         "groups": [
             {"id": "grain", "goods": ["wheat", "flour", "bran"]},
@@ -154,14 +161,87 @@ fn full() -> Value {
             },
             {"good": "salt", "reference": 30, "rule": {"kind": "posted"}},
         ],
+        "stockholding": {
+            "response": 1000,
+            "rules": [
+                {
+                    "id": "household-grain",
+                    "owner": {"kind": "class", "class": "peasant"},
+                    "need": "bread-grain",
+                    "keep": {"consumption": true, "seed": true, "reserve": {"kind": "days", "days": 30}},
+                    "recourse": true,
+                },
+                {
+                    "id": "corn-merchant",
+                    "owner": {"kind": "establishment", "establishment_kind": "corn-chandler"},
+                    "good": "wheat",
+                    "buy": [{"kind": "after-harvest"}, {"kind": "gateway"}],
+                    "release": {
+                        "kind": "paced",
+                        "response": 1500,
+                        "multiplier": {"switch": "dearth", "values": {"declared": 3000}, "default": 1000},
+                    },
+                    "export": true,
+                },
+                {
+                    "id": "annona",
+                    "when": {"switch": "dearth", "values": ["declared"]},
+                    "owner": {"kind": "fund", "actor_kind": "commune", "fund": "annona"},
+                    "good": "wheat",
+                    "keep": {"reserve": {"kind": "share", "share": 200}, "turnover": 333},
+                    "buy": [{"kind": "public", "price": {"kind": "market", "factor": 1100}, "limit": 500_000_000}],
+                    "release": {
+                        "kind": "public",
+                        "threshold": {"kind": "multiple", "factor": 1500},
+                        "price": {"kind": "multiple", "factor": 1200},
+                    },
+                    "channel": {
+                        "switch": "dearth",
+                        "values": {"declared": {"kind": "distribution", "distribution": "dole"}},
+                        "default": {"kind": "market"},
+                    },
+                },
+                {
+                    "id": "salt-loans",
+                    "owner": {"kind": "fund", "actor_kind": "crown", "fund": "treasury"},
+                    "good": "salt",
+                    "buy": [{"kind": "public", "price": {"kind": "sum", "price": 25}, "limit": 1_000_000}],
+                    "release": {"kind": "public", "threshold": {"kind": "sum", "price": 35}, "price": {"kind": "sum", "price": 32}},
+                    "channel": {"kind": "loan", "loan": "salt-loan"},
+                },
+                {
+                    "id": "bran-tribute",
+                    "owner": {"kind": "rural-unit"},
+                    "good": "bran",
+                    "channel": {"kind": "consignment", "consignment": "tribute-bran"},
+                },
+            ],
+        },
+        "stores": [
+            {
+                "id": "granary",
+                "attached": [{"kind": "building"}, {"kind": "depot"}],
+                "losses": [{"group": "grain", "share": 20, "days": 365}, {"group": "bread", "share": 0, "days": 1}],
+                "capacity": 200_000,
+                "custody": {"rent": {"kind": "money", "money": 1, "per": 100, "days": 30}, "liable": true},
+                "fireproof": true,
+            },
+            {"id": "bin", "attached": [{"kind": "dwelling", "classes": ["peasant"]}, {"kind": "rural-unit"}], "capacity": 2000},
+            {
+                "id": "warehouse",
+                "attached": [{"kind": "building"}],
+                "capacity": 500_000,
+                "custody": {"rent": {"kind": "share", "share": 10, "days": 365}},
+            },
+        ],
     })
 }
 
-fn section(json: &Value) -> MarketsSection {
+pub(super) fn section(json: &Value) -> MarketsSection {
     serde_json::from_value(json.clone()).unwrap()
 }
 
-fn check(json: &Value) -> Result<(), FieldError> {
+pub(super) fn check(json: &Value) -> Result<(), FieldError> {
     let (calendar, switches, money, goods) = (calendar(), switches(), money(), goods());
     let context = TermsContext {
         calendar: &calendar,
@@ -172,11 +252,11 @@ fn check(json: &Value) -> Result<(), FieldError> {
     section(json).validate(&context, &production())
 }
 
-fn error_of(json: &Value) -> FieldError {
+pub(super) fn error_of(json: &Value) -> FieldError {
     check(json).expect_err("the section is refused")
 }
 
-fn error(field: &str, message: &str) -> FieldError {
+pub(super) fn error(field: &str, message: &str) -> FieldError {
     FieldError::new(field, message)
 }
 
@@ -282,6 +362,7 @@ fn there_are_at_most_eight_groups() {
         .collect();
     json["groups"] = json!(groups);
     json["forms"] = json!([]);
+    json["stores"] = json!([]);
     check(&json).unwrap();
     groups.extend((0..3).map(|at| json!({"id": format!("empty-{at}"), "goods": []})));
     json["groups"] = json!(groups);

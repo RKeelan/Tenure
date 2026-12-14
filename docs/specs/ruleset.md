@@ -176,7 +176,7 @@ time.json: calendar.marks[michaelmas].date.month: 13 is not a month of the moder
 
 ### References between sections
 
-Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, recipes, crops, herds, conversions of land and common rights name the goods of `goods.json` and the marks of the calendar, and prices name the goods of `goods.json` and the recipes and crops of `production.json`. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the crops that the calendar's harvest anchors name, the goods and crops that triggers' conditions name, the money good, the goods of the rate tables, the recipes of the mints, and the forms of market, classes and statuses that `goods.json` names. It refuses a flow good as the money good, in a rate table or in a trigger on price, since a flow good has a fee but no market price and nothing is owed or paid in it, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections: a crop whose harvest is dated by its own harvest, through marks of the calendar or the harvests of other crops, such as a crop harvested on a mark whose date is that crop's harvest. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
+Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, recipes, crops, herds, conversions of land and common rights name the goods of `goods.json` and the marks of the calendar, and prices name the goods of `goods.json` and the recipes and crops of `production.json`. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the crops that the calendar's harvest anchors name, the goods and crops that triggers' conditions name, the money good, the goods of the rate tables, the recipes of the mints, the forms of market, classes and statuses that `goods.json` names, the classes that kinds of store and stockholding rules name in `markets.json`, and the kinds of store that the terms of a bond's price deliver to in `society.json`. It refuses a flow good as the money good, in a rate table or in a trigger on price, since a flow good has a fee but no market price and nothing is owed or paid in it, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections: a crop whose harvest is dated by its own harvest, through marks of the calendar or the harvests of other crops, such as a crop harvested on a mark whose date is that crop's harvest. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
 
 ## Time and changing rules
 
@@ -1319,8 +1319,10 @@ Every switched value and condition is checked as [above](#values-that-depend-on-
 - `forms`: optional. The forms of market ([M17](mechanisms.md#m17-market)).
 - `market_rule`: the parameters of the market rule ([M18](mechanisms.md#m18-price-rule)) that every good priced by it shares, unless its own rule gives others.
 - `prices`: optional. The price rule of each good ([M18](mechanisms.md#m18-price-rule)).
+- `stockholding`: optional. The stockholding rules ([M19](mechanisms.md#m19-stockholding-rule)).
+- `stores`: optional. The kinds of store ([M20](mechanisms.md#m20-store)).
 
-Loading checks the section after the section of production, in the order of the list above. Its forms' days are marks of the calendar, a form's settlement names goods and rate tables of `money.json` and switches, its prices name goods, and the recipes and crops of `production.json`, and its bounds' conditions name switches. The code is in `crates/tenure-core/src/ruleset/markets.rs`.
+Loading checks the section after the section of production, in the order of the list above. Its forms' days are marks of the calendar, a form's settlement names goods and rate tables of `money.json` and switches, its prices name goods, and the recipes and crops of `production.json`, its bounds' conditions name switches, and its stockholding rules name goods, needs, switches, and the crops of `production.json`. The code is in `crates/tenure-core/src/ruleset/markets.rs`, that of stockholding in `markets/stock.rs` and that of stores in `markets/store.rs`.
 
 ```json
 {
@@ -1362,11 +1364,50 @@ Loading checks the section after the section of production, in the order of the 
     { "good": "ale", "reference": { "money": 1, "per": 10 } },
     { "good": "herring", "reference": { "money": 1, "per": 8 }, "rule": { "kind": "market", "days": 14 } },
     { "good": "salt", "reference": 2, "rule": { "kind": "posted" } }
+  ],
+  "stockholding": {
+    "response": 1000,
+    "rules": [
+      {
+        "id": "household-grain",
+        "owner": { "kind": "class", "class": "smallholder" },
+        "need": "bread-grain",
+        "keep": { "consumption": true, "seed": true, "reserve": { "kind": "days", "days": 30 } },
+        "recourse": true
+      },
+      {
+        "id": "corn-merchant",
+        "owner": { "kind": "establishment", "establishment_kind": "corn-chandler" },
+        "good": "wheat",
+        "buy": [{ "kind": "after-harvest" }, { "kind": "gateway" }],
+        "release": { "kind": "paced", "multiplier": { "switch": "dearth", "values": { "declared": 2000 }, "default": 1000 } }
+      },
+      {
+        "id": "town-granary",
+        "owner": { "kind": "fund", "actor_kind": "commune", "fund": "granary" },
+        "good": "wheat",
+        "keep": { "reserve": { "kind": "share", "share": 250 }, "turnover": 333 },
+        "buy": [{ "kind": "public", "price": { "kind": "market", "factor": 1050 }, "limit": 200000000 }],
+        "release": { "kind": "public", "threshold": { "kind": "multiple", "factor": 1500 }, "price": { "kind": "multiple", "factor": 1250 } },
+        "channel": { "switch": "dearth", "values": { "declared": { "kind": "distribution", "distribution": "dole" } }, "default": { "kind": "market" } }
+      }
+    ]
+  },
+  "stores": [
+    {
+      "id": "granary",
+      "attached": [{ "kind": "building" }, { "kind": "depot" }],
+      "losses": [{ "group": "grain", "share": 30, "days": 365 }],
+      "capacity": 300000,
+      "custody": { "rent": { "kind": "share", "share": 20, "days": 365 }, "liable": true },
+      "fireproof": true
+    },
+    { "id": "cottage-loft", "attached": [{ "kind": "dwelling", "classes": ["smallholder"] }, { "kind": "rural-unit" }], "capacity": 1500 }
   ]
 }
 ```
 
-Stores and stockholding ([M19](mechanisms.md#m19-stockholding-rule), [M20](mechanisms.md#m20-store)), carriage and route legs ([M21](mechanisms.md#m21-carriage-mode), [M22](mechanisms.md#m22-route-leg)), and gateways, outside markets and consignments ([M23](mechanisms.md#m23-gateway-and-outside-market), [M24](mechanisms.md#m24-consignment)) are not yet part of the format.
+Carriage and route legs ([M21](mechanisms.md#m21-carriage-mode), [M22](mechanisms.md#m22-route-leg)), and gateways, outside markets and consignments ([M23](mechanisms.md#m23-gateway-and-outside-market), [M24](mechanisms.md#m24-consignment)) are not yet part of the format.
 
 ### Groups of goods
 
@@ -1427,6 +1468,64 @@ Where several bounds are in force, the price is raised to the highest floor and 
 
 Every price the simulation computes from another is held at no more than the highest price it holds, less than 2³¹ base units for an item (`tenure_core::fixed::Price::MAX`), and at no less than the smallest positive price, 2⁻³² of a base unit for a thousandth of an SI unit or an item. A computation that would pass either gives that price, so that no price reaches nothing and stays there. Such prices are the market price after a day's step, a derived price, a bound, a rate or conversion at a factor of the market price ([Rate tables](#rate-tables), [Conversions](#conversions)), and the price at a restriction's leak factor ([Restrictions](#restrictions)). Loading refuses a product it can see that would pass it, or would round to nothing: a bound given as a multiple of the reference price.
 
+### Stockholding rules
+
+A stockholding rule is how a kind of owner acquires a stock of a good, keeps part for its own use and lets the rest go ([M19](mechanisms.md#m19-stockholding-rule)). It covers a household whose income arrives in a good, a merchant who buys to resell, a public granary with a buying and a selling price, and an institution filled by levy and emptied by rations. `stockholding` has:
+
+- `response`: how much faster than its pace an owner releases stock as the price rises, unless a rule gives its own: the rise in the rate, as a share of the paced rate, for each 1000 thousandths by which the day's price exceeds the reference price, and in proportion for less. Below the reference price the rate falls in the same proportion, to no less than nothing. In thousandths, at most 1,000,000. With 1000, stock goes twice as fast at twice the reference price and half as fast at half of it.
+- `rules`: optional. The rules. An owner's rules, in the order given, are also the order in which it sells stock when short of money.
+
+A rule has:
+
+- `id`;
+- `when`: optional. A [condition](#conditions), under which the rule holds. A public stock that buys or sells only in a dearth, or at other prices then, is a rule for each value of the switch, each with a condition.
+- `owner`: the kind of owner it applies to, an object whose `kind` is one of `class`, the households of a `class` ([M27](mechanisms.md#m27-class)); `establishment`, the establishments of an `establishment_kind` ([M30](mechanisms.md#m30-occupation-and-posts)); `fund`, a kind of `fund` ([M37](mechanisms.md#m37-fund)) of the actors of an `actor_kind` ([M35](mechanisms.md#m35-corporate-actor)); and `rural-unit`, the rural units, for what their households hold together.
+- `good` or `need`, not both: the good it applies to, which is neither a flow good nor the money good, or the need ([M11](mechanisms.md#m11-need)) to whose goods it applies. A rule for a need holds only the members that a stock can be held of, leaving out flow goods and the money good, and the need has at least one such member.
+- `keep`: optional. What the owner keeps back for its own use before it lets any go. Absent, nothing. It has:
+    - `consumption`: optional, false if absent. Whether it keeps what it will consume until its next receipt.
+    - `seed`: optional, false if absent. Whether it keeps the seed for its next sowing. Only a good that is the seed of a crop, or a need with such a good, is kept for seed.
+    - `reserve`: optional. A reserve beyond these, an object whose `kind` is `days`, with `days` of the owner's use, at least 1, or `share`, with `share` of its receipts, in thousandths from 1 to 1000.
+    - `turnover`: optional. The share of the reserve sold and bought again each year, so that it does not spoil, in thousandths from 1 to 1000. Only a rule with a reserve has it.
+- `buy`: optional. The ways the owner buys the good besides what it receives, each given once, each an object whose `kind` is one of:
+    - `after-harvest`: after a harvest, up to its storage and its balance, when the rise in price it expects before the next harvest exceeds the cost of storing. Only a good that a crop yields, or a need with such a good, is bought so.
+    - `gateway`: at a gateway ([M23](mechanisms.md#m23-gateway-and-outside-market)), when the city's price exceeds the landed cost, tolls and duties included.
+    - `public`: for a public stock, at `price`, a [stock price](#stock-prices), up to `limit`, the most it buys in a year, at least 1, and to what its fund holds. Only a rule for a good whose owner is a kind of fund buys so.
+
+  Absent, the owner holds only what it receives.
+- `release`: optional. How the owner lets the good go, an object whose `kind` is one of:
+    - `paced`: the design's rule, at the rate that would make the stock last to the next receipt, faster as the price rises. `response`, optional, replaces the section's. `multiplier`, optional, is a multiple of the rate in thousandths, from 1 to 1,000,000, and 1000 if absent: a switched value, so that a switch can force a release, as against engrossing, or hold one back.
+    - `public`: for a public stock, sale at `price`, a [stock price](#stock-prices), while the market price is above `threshold`, which is a multiple of the reference price or a sum, written as a bound's `limit` is ([Price rules](#price-rules)). Only a rule for a good whose owner is a kind of fund releases so.
+
+  Absent, `paced` with the section's response and no multiplier.
+- `channel`: optional. Where what is let go goes, an object whose `kind` is one of `market`, sale on a market ([M17](mechanisms.md#m17-market)); `distribution`, the `distribution` named ([M46](mechanisms.md#m46-distribution)); `loan`, loans in the good of the kind `loan` ([M48](mechanisms.md#m48-loan)); and `consignment`, the `consignment` named ([M24](mechanisms.md#m24-consignment)). A switched value. Absent, sale on a market.
+- `recourse`: optional, false if absent. Whether the owner sells the stock when short of money, as a step of its recourse ([M50](mechanisms.md#m50-recourse)), in the order of its rules.
+- `export`: optional, false if absent. Whether the owner sends the good to an outside market ([M23](mechanisms.md#m23-gateway-and-outside-market)) when it returns more than the city's price.
+
+An owner has at most one rule for a good under any values of the switches: no two rules for the same kind of owner apply to the same good, through its own `good` or a need it fills, unless their conditions are on the same switch and share no value.
+
+#### Stock prices
+
+A price at which a public stock buys or sells is an object whose `kind` is one of `sum`, with `price`, a [price](#prices); `multiple`, with `factor`, a multiple of the good's reference price in thousandths, from 1 to 1,000,000, which times the reference price is a price the simulation holds; and `market`, with `factor`, a multiple of the day's market price in thousandths, from 1 to 1,000,000, above 1000 for a premium and below it for a discount.
+
+### Kinds of store
+
+A kind of store is a kind of storage, with the rate at which it loses each group of goods, a capacity, and optionally the right to hold goods that belong to someone other than its keeper ([M20](mechanisms.md#m20-store)). Every stock has a store, and goods held for another stay their owner's, so ownership can pass by sale in store without the goods moving. A kind has:
+
+- `id`;
+- `attached`: where stores of the kind lie, at least one, each kind of place given once, each an object whose `kind` is one of:
+    - `building`: in buildings of the types that list the kind among their stores ([M55](mechanisms.md#m55-work)).
+    - `dwelling`: in the dwellings of households of `classes`, optional, each given once, and every class if absent. A household has one store in its dwelling, so no two kinds lie in the dwellings of one class.
+    - `rural-unit`: in rural units, one store to each of a unit's households.
+    - `depot`: at depots on routes ([M22](mechanisms.md#m22-route-leg), [M24](mechanisms.md#m24-consignment)).
+- `losses`: optional. The rate at which the kind loses some groups of goods, each with a `group`, given once, a `share`, in thousandths, at most 1000, and `days`, at least 1, as a [loss](#losses) is written, except that a share of 0 is a store that loses none of the group. A good of a group not given is lost at its own `keeping` rate, as in a household's store.
+- `capacity`: the goods one store of the kind holds, in kilograms of chargeable mass ([Goods](#goods)), at least 1. Chargeable mass is used so that a bulky good fills a store as it fills a cart.
+- `custody`: optional. The terms on which the kind holds goods that belong to others. Absent, it holds only its keeper's goods. It has:
+    - `rent`: optional. What the owner pays the keeper, an object whose `kind` is `money`, with `money` base units, at least 1, for each `per` kilograms of chargeable mass held for each `days` days, each at least 1; or `share`, a `share` of the goods held, in thousandths from 1 to 1000, taken over each `days` days, at least 1. Absent, nothing.
+    - `liable`: optional, false if absent. Whether the keeper pays the owner the value of what is lost in store.
+- `fireproof`: optional, false if absent. Whether goods in it survive a fire ([M58](mechanisms.md#m58-hazard)).
+
+No field of a stockholding rule but its condition, its multiplier and its channel, and no field of a kind of store, depends on a switch.
+
 ### Checks
 
 Loading checks the section in this order, and reports the first failure, naming the field:
@@ -1437,8 +1536,12 @@ Loading checks the section in this order, and reports the first failure, naming 
 - Each price: its good is declared, is neither a flow good nor the money good, and has no earlier price; its reference price checks; a market rule's damping is from 1 to 1000 and its step from 1 to 999, it has a carry-over only for a good that a crop yields, and days, at least 1, only for a good that none yields; a derived rule's recipe is declared, makes the good and has an input, each allowance is an input of the recipe, given once, with a price that checks, and a recipe whose inputs are all flow goods has an allowance; a posted price has no bounds; and each bound's condition checks, a multiple is from 1 to 1,000,000 and times the reference price is a price that checks, a sum is a price that checks, and only a ceiling has a compensation, which is a price that checks.
 - Every good but a flow good and the money good has a price.
 - No derived price depends on itself.
+- The stockholding rules: the response is at most 1,000,000. Each rule: its condition; it has a good or a need and not both; its good is declared and is neither a flow good nor the money good, and its need is declared and has a member that is neither; it keeps seed only of a good that is the seed of a crop, a reserve of days has at least 1 and a reserve of a share is from 1 to 1000, and only a rule with a reserve has a turnover, from 1 to 1000; it gives no way of buying twice, buys after a harvest only a good that a crop yields, and buys as a public stock only for a good and a kind of fund, at a stock price that checks and with a limit of at least 1; a paced release's response is at most 1,000,000 and its multiplier from 1 to 1,000,000 under every value; a public release is only for a good and a kind of fund, with a threshold that checks as a bound's limit does and a stock price that checks; and its channel checks under every value. No two rules for the same kind of owner apply to the same good unless their conditions are on one switch and share no value.
+- Each kind of store: it is attached to a kind of place, gives none twice, and the classes of a dwelling are given once; each loss names a declared group of goods, given once, with a share of at most 1000 and days of at least 1; its capacity is at least 1; and a rent in money has money, kilograms and days of at least 1, and a rent in a share a share from 1 to 1000 and days of at least 1. No two kinds lie in the dwellings of one class.
 
-Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The forms of market that `goods.json` names are resolved by the final pass described under [References between sections](#references-between-sections). The kinds of actor that the section names are references to sections not yet part of the format.
+A stock price checks if a sum is a price that checks, a multiple is from 1 to 1,000,000 and times the reference price is a price that checks, and a market factor is from 1 to 1,000,000.
+
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The forms of market that `goods.json` names are resolved by the final pass described under [References between sections](#references-between-sections), and so are the classes that the stockholding rules and kinds of store name, since the section of society is checked after this one. The kinds of actor and their funds, the kinds of establishment, the distributions, kinds of loan and consignments that the section names are references to sections not yet part of the format. Building types list the kinds of store they have ([M55](mechanisms.md#m55-work)), so a kind of store does not name them.
 
 ## Society
 
@@ -1588,4 +1691,4 @@ Loading checks the section in this order, and reports the first failure, naming 
 - Each bond: its status is declared and bondable, is not its dimension's default and is not drawn at birth; it is entered by birth if and only if its status passes to children, and then its dimension takes a child's status from the mother; it has a way of entry, no kind given twice, each list of members naming at least one, none twice, and no gateway of a purchase given twice; it has a price where one is needed, whose terms check as [obligation terms](#obligation-terms) do and are not in days of labour, and whose sums are at least one, only the last without a condition, none with an earlier one's conditions, each with age bounds that give a bound and admit a value and an amount of at least 1; it gives no power twice, and hires out only a person whose status does not receive its own wages; a sale to the outside world names at least one gateway, none twice, and returns at most 1000; a term gives years or repayment, and years of at least 1; a joint bond is entered by sale; and a household apart gives takings or labour, and takings from 1 to 1000.
 - Each class: its statuses are declared, none twice; only the last grade lacks a condition, no grade's condition is an earlier grade's, and a grade's status is declared and, where the class names statuses of its dimension, one of them; it has tests if and only if it is not taken by birth; each test gives a condition, its statuses are declared, none twice, and each is among the class's statuses of its dimension where the class names any, its occupations are given once each, an idle test gives no occupations or tenure, and its bounds give a bound and admit a value; each dependant is kept by a term of hire or a bond and not both, given once, with a number of at least 1, a cap of at least the number and a declared bond; and each dwelling's share is declared and no dwelling is given twice.
 
-The occupations, offices, kinds of actor, tenures, terms of hire, building types, kinds of quarter, gateways and labour obligations that the section names, and the kinds of store and of fund that the terms of a bond's price name, are references to sections not yet part of the format. The goods, rate tables and reckoning units that the terms of a bond's price name are checked against the sections of goods and of money directly, since those are checked before this one.
+The occupations, offices, kinds of actor, tenures, terms of hire, building types, kinds of quarter, gateways and labour obligations that the section names, and the kinds of fund that the terms of a bond's price name, are references to sections not yet part of the format. The kinds of store that the terms of a bond's price deliver to are resolved against `markets.json` by the final pass described under [References between sections](#references-between-sections). The goods, rate tables and reckoning units that the terms of a bond's price name are checked against the sections of goods and of money directly, since those are checked before this one.
