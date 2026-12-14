@@ -14,7 +14,7 @@ use tenure_core::ruleset::markets::{
 };
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::{Course, Take, Venue};
-use tenure_core::ruleset::society::{Access, Birth, Entry, GradeBy, Power, Sex};
+use tenure_core::ruleset::society::{Access, Birth, Entry, GradeBy, Payee, Power, Prompt, Sex};
 use tenure_core::ruleset::switch::TriggerCondition;
 use tenure_core::ruleset::{LoadError, Ruleset, schema_text};
 
@@ -371,7 +371,7 @@ fn the_fixture_has_stockholding_rules_and_kinds_of_store() {
 }
 
 #[test]
-fn the_fixture_has_statuses_bonds_classes_and_dwelling_shares() {
+fn the_fixture_has_statuses_bonds_transitions_classes_and_dwelling_shares() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let society = &ruleset.mechanisms.society;
     let estate = society.dimensions.get("estate").unwrap();
@@ -404,6 +404,14 @@ fn the_fixture_has_statuses_bonds_classes_and_dwelling_shares() {
         slavery.powers,
         [Power::Sell, Power::Bequeath, Power::HireOut]
     );
+    let enfranchisement = society.transitions.get("enfranchisement").unwrap();
+    assert_eq!(enfranchisement.prompt, Prompt::Purchase {});
+    assert!(enfranchisement.household);
+    assert!(matches!(
+        &enfranchisement.payment.as_ref().unwrap().payee,
+        Payee::Fund { fund, .. } if fund.as_str() == "chamber"
+    ));
+    assert_eq!(society.transitions.len(), 7);
     let ids: Vec<&str> = society
         .classes
         .iter()

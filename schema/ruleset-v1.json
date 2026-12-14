@@ -778,6 +778,50 @@
       ],
       "type": "object"
     },
+    "Cap": {
+      "additionalProperties": false,
+      "description": "The most persons one master may free at death: at least one of bands and a most.",
+      "properties": {
+        "bands": {
+          "description": "The shares by the number of persons the master holds under bonds, in rising order of that number. A master who holds fewer than the first band's number is not limited.",
+          "items": {
+            "$ref": "#/$defs/CapBand"
+          },
+          "type": "array"
+        },
+        "most": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The most persons, at least 1, whatever the band."
+        }
+      },
+      "type": "object"
+    },
+    "CapBand": {
+      "additionalProperties": false,
+      "description": "A band of a cap: a master holding at least the number may free the share of them.",
+      "properties": {
+        "at_least": {
+          "$ref": "#/$defs/Count",
+          "description": "The least number of persons held under bonds, at least 1."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of them the master may free, in thousandths, from 1 to 1000."
+        }
+      },
+      "required": [
+        "at_least",
+        "share"
+      ],
+      "type": "object"
+    },
     "Capital": {
       "additionalProperties": false,
       "description": "A good that a recipe uses without consuming it.",
@@ -4464,6 +4508,55 @@
       ],
       "type": "object"
     },
+    "Move2": {
+      "description": "Where a person goes on a transition.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "To form a household of their own.",
+          "properties": {
+            "kind": {
+              "const": "household",
+              "type": "string"
+            },
+            "share": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The share who do, in thousandths, from 1 to 1000; 1000 if absent. The rest stay."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Into an institutional household (M34).",
+          "properties": {
+            "institution": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of institutional household."
+            },
+            "kind": {
+              "const": "institution",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "institution"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Need": {
       "additionalProperties": false,
       "description": "A named need that any of several goods can fill, each at an equivalence. Amounts of a need are in thousandths of a unit of the need.",
@@ -4830,6 +4923,21 @@
         }
       ]
     },
+    "Passing": {
+      "description": "How far the statuses a transition gives pass to children.",
+      "oneOf": [
+        {
+          "const": "once",
+          "description": "To the person's children, and not to theirs.",
+          "type": "string"
+        },
+        {
+          "const": "always",
+          "description": "To every descendant.",
+          "type": "string"
+        }
+      ]
+    },
     "Payee": {
       "additionalProperties": false,
       "description": "The fund that receives a fee.",
@@ -4846,6 +4954,123 @@
       "required": [
         "actor_kind",
         "fund"
+      ],
+      "type": "object"
+    },
+    "Payee2": {
+      "description": "Who receives the payment for a transition.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The former master.",
+          "properties": {
+            "kind": {
+              "const": "master",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The body through which the levies and orders of the status taken pass.",
+          "properties": {
+            "kind": {
+              "const": "body",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A fund (M37) of an actor (M35).",
+          "properties": {
+            "actor": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor."
+            },
+            "fund": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of fund."
+            },
+            "kind": {
+              "const": "fund",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor",
+            "fund"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Payer": {
+      "description": "Who pays for a transition.",
+      "oneOf": [
+        {
+          "const": "person",
+          "description": "The person, from their own property or fund.",
+          "type": "string"
+        },
+        {
+          "const": "household",
+          "description": "The person's household.",
+          "type": "string"
+        },
+        {
+          "const": "master",
+          "description": "The person's master.",
+          "type": "string"
+        }
+      ]
+    },
+    "Payment": {
+      "additionalProperties": false,
+      "description": "A payment for a transition.",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/LargeInteger",
+          "description": "The sum in the unit of the terms' denomination, at least 1."
+        },
+        "payee": {
+          "$ref": "#/$defs/Payee2",
+          "description": "Who receives it."
+        },
+        "payer": {
+          "$ref": "#/$defs/Payer",
+          "description": "Who pays."
+        },
+        "terms": {
+          "$ref": "#/$defs/ObligationTerms",
+          "description": "The terms on which it is stated and paid (M7). Its denomination is not days of labour."
+        },
+        "yearly": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a status an actor sells, the most it sells in a year, at least 1. Absent, there is no limit."
+        }
+      },
+      "required": [
+        "terms",
+        "amount",
+        "payer",
+        "payee"
       ],
       "type": "object"
     },
@@ -5190,6 +5415,320 @@
         "recipes"
       ],
       "type": "object"
+    },
+    "Prompt": {
+      "description": "What prompts a transition.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A yearly rate among those who meet the conditions.",
+          "properties": {
+            "kind": {
+              "const": "rate",
+              "type": "string"
+            },
+            "rate": {
+              "$ref": "#/$defs/Count",
+              "description": "The share of them who make the transition each year, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "rate"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A payment the household chooses to make, as a rung of its ladder of wants (M28), which names the transition.",
+          "properties": {
+            "kind": {
+              "const": "purchase",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Repayment of what ends a bond on the person's status (M26), as the bond's term gives, by the person or kin to the master.",
+          "properties": {
+            "kind": {
+              "const": "redemption",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The end of the years of a bond on the person's status.",
+          "properties": {
+            "kind": {
+              "const": "term-end",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The master's death.",
+          "properties": {
+            "children": {
+              "description": "Whether only the master's children by a woman under the bond make it, with their mothers; false if absent.",
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "master-death",
+              "type": "string"
+            },
+            "share": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The share of the master's persons under a bond who make the transition, in thousandths, from 1 to 1000; 1000 if absent."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The return of a person sold to the outside world under a bond, by redemption by kin or otherwise.",
+          "properties": {
+            "kind": {
+              "const": "return",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The person's marriage.",
+          "properties": {
+            "kind": {
+              "const": "marriage",
+              "type": "string"
+            },
+            "share": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The share of marriages that prompt the transition, in thousandths, from 1 to 1000; 1000 if absent."
+            },
+            "spouse": {
+              "description": "Statuses, each given once, of which the spouse holds one. Absent, any spouse.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Default by the person's household on a loan (M49).",
+          "properties": {
+            "kind": {
+              "const": "default",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A sentence.",
+          "properties": {
+            "kind": {
+              "const": "sentence",
+              "type": "string"
+            },
+            "share": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The share of sentences that prompt the transition, in thousandths, from 1 to 1000; 1000 if absent."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Service in a campaign (M59).",
+          "properties": {
+            "kind": {
+              "const": "campaign",
+              "type": "string"
+            },
+            "share": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The share of those who serve who make the transition, in thousandths, from 1 to 1000; 1000 if absent."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A grant by an actor (M35).",
+          "properties": {
+            "actor": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor that grants it."
+            },
+            "kind": {
+              "const": "grant",
+              "type": "string"
+            },
+            "rate": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The share of those who meet the conditions to whom it is granted each year, in thousandths, from 1 to 1000. Absent, it is granted by command."
+            }
+          },
+          "required": [
+            "kind",
+            "actor"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A general act, which moves everyone who holds `from` when a switch takes one of the values.",
+          "properties": {
+            "kind": {
+              "const": "act",
+              "type": "string"
+            },
+            "on": {
+              "$ref": "#/$defs/SwitchCondition",
+              "description": "The switch and the values that make the act."
+            }
+          },
+          "required": [
+            "kind",
+            "on"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The household's wealth falling below a threshold.",
+          "properties": {
+            "below": {
+              "$ref": "#/$defs/Money",
+              "description": "The threshold, in base units of the money of account."
+            },
+            "kind": {
+              "const": "wealth-lost",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "below"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The end of the person's term in an office (M36).",
+          "properties": {
+            "kind": {
+              "const": "office-ended",
+              "type": "string"
+            },
+            "office": {
+              "$ref": "#/$defs/Id",
+              "description": "The office."
+            }
+          },
+          "required": [
+            "kind",
+            "office"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The person taking up an occupation (M30) that the status forbids on pain of losing it.",
+          "properties": {
+            "kind": {
+              "const": "occupation-taken",
+              "type": "string"
+            },
+            "occupations": {
+              "description": "The occupations, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "occupations"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Purchase": {
       "description": "A way an owner buys stock.",
@@ -6259,7 +6798,7 @@
     },
     "SocietySection": {
       "additionalProperties": false,
-      "description": "The section's dimensions of status and statuses (M25), bonds (M26), classes (M27), and the shares of a structure that a dwelling may be.",
+      "description": "The section's dimensions of status, statuses and transitions (M25), bonds (M26), classes (M27), and the shares of a structure that a dwelling may be.",
       "properties": {
         "bonds": {
           "description": "The bonds (M26), each attached to a bondable status.",
@@ -6293,6 +6832,13 @@
           "description": "The statuses (M25), each within one dimension. A status's identifier is unique across every dimension.",
           "items": {
             "$ref": "#/$defs/Status"
+          },
+          "type": "array"
+        },
+        "transitions": {
+          "description": "The transitions between statuses (M25).",
+          "items": {
+            "$ref": "#/$defs/Transition"
           },
           "type": "array"
         }
@@ -7574,6 +8120,178 @@
       ],
       "type": "object"
     },
+    "Transition": {
+      "additionalProperties": false,
+      "description": "A rule that moves a person from one status to another in the same dimension, and optionally sets statuses in other dimensions at the same moment.",
+      "properties": {
+        "age": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgeBounds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Bounds on the person's age in years. Absent, any age."
+        },
+        "also": {
+          "description": "Statuses the person takes at the same moment in other dimensions, each in a dimension of its own, none bondable.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "cap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cap"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The most persons one master may free at death, for a transition prompted by the master's death. Absent, there is no limit."
+        },
+        "from": {
+          "$ref": "#/$defs/Id",
+          "description": "The status the person leaves."
+        },
+        "household": {
+          "description": "Whether the members of the person's household who hold `from` follow the person; false if absent.",
+          "type": "boolean"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The transition's identifier."
+        },
+        "keep": {
+          "description": "Whether the person owes the former master keep for the master's life; false if absent.",
+          "type": "boolean"
+        },
+        "labour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The labour obligation (M33) created by the transition."
+        },
+        "lapses": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The years after which the statuses taken lapse and the person holds `from` again, at least 1. Absent, they do not lapse."
+        },
+        "master_age": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgeBounds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Bounds on the master's age in years, for a transition out of a bondable status. Absent, any age."
+        },
+        "moves": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Move2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the person goes. Absent, the person stays in the household, as a dependant where it is a former master's."
+        },
+        "passes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Passing"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How far the statuses taken pass to children, where that differs from their own flag. Absent, as each status's flag says."
+        },
+        "payment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Payment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What is paid for the transition. Absent, nothing is."
+        },
+        "prompt": {
+          "$ref": "#/$defs/Prompt",
+          "description": "What prompts the transition."
+        },
+        "refused": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of cases refused, in thousandths, from 1 to 999. Absent, none is refused."
+        },
+        "statuses": {
+          "description": "Statuses of other dimensions than that of `from`, each given once. In each dimension that one of them is of, the person holds one of them.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "to": {
+          "$ref": "#/$defs/Id",
+          "description": "The status the person takes, of the same dimension as `from`, and not bondable."
+        },
+        "wealth": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WealthBounds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Bounds on the wealth of the person's household, in base units of the money of account."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The condition on a switch under which the transition is present. Absent, it always is."
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "to",
+        "prompt"
+      ],
+      "type": "object"
+    },
     "Trigger": {
       "additionalProperties": false,
       "description": "A rule by which each actor of a kind sets a switch in its jurisdiction while a condition holds.",
@@ -8312,7 +9030,7 @@
     },
     "society.json": {
       "$ref": "#/$defs/SocietySection",
-      "description": "Society: statuses, bonds, classes and dwelling shares."
+      "description": "Society: statuses, bonds, transitions, classes and dwelling shares."
     },
     "time.json": {
       "$ref": "#/$defs/Time",

@@ -15,11 +15,24 @@ fn bond_error(change: &dyn Fn(&mut Value)) -> FieldError {
     error_of(&bond_changed(change))
 }
 
-/// `full()` with its bond replaced by the least bond of debt service.
+/// `json` without the transitions `ids`.
+fn without_transitions(mut json: Value, ids: &[&str]) -> Value {
+    json["transitions"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|transition| !ids.contains(&transition["id"].as_str().unwrap()));
+    json
+}
+
+/// `full()` with its bond replaced by the least bond of debt service, and without the
+/// transitions out of the ways it does not end.
 fn debt_service() -> Value {
-    bond_changed(&|bond| {
-        *bond = json!({"id": "slavery", "status": "slave", "entry": [{"kind": "default", "who": ["child"]}]});
-    })
+    without_transitions(
+        bond_changed(&|bond| {
+            *bond = json!({"id": "slavery", "status": "slave", "entry": [{"kind": "default", "who": ["child"]}]});
+        }),
+        &["redeemed", "released", "returned", "manumission"],
+    )
 }
 
 #[test]
@@ -230,6 +243,9 @@ fn a_bond_has_a_price_where_a_person_is_sold_or_valued() {
     // The debt is repaid for a person pledged or taken for one.
     let mut json = debt_service();
     json["bonds"][0]["term"] = json!({"repaid": "price"});
+    json["transitions"].as_array_mut().unwrap().push(
+        json!({"id": "redeemed", "from": "slave", "to": "free", "prompt": {"kind": "redemption"}}),
+    );
     check(&section(&json)).unwrap();
     json["bonds"][0]["entry"]
         .as_array_mut()
@@ -403,7 +419,10 @@ fn a_term_is_years_or_repayment() {
         bond_error(&|bond| bond["term"]["years"] = json!(0)),
         error("bonds[slavery].term.years", "a term in years is at least 1")
     );
-    let json = bond_changed(&|bond| bond["term"] = json!({"years": 4}));
+    let json = without_transitions(
+        bond_changed(&|bond| bond["term"] = json!({"years": 4})),
+        &["redeemed"],
+    );
     check(&section(&json)).unwrap();
 }
 

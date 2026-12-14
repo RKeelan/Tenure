@@ -884,6 +884,9 @@ fn the_classes_and_kinds_of_store_that_markets_and_society_name_are_resolved() {
                 "sums": [{"amount": 500_000}],
             },
         }],
+        "transitions": [
+            {"id": "freed-at-death", "from": "slave", "to": "free", "prompt": {"kind": "master-death"}},
+        ],
         "classes": [{"id": "labourer", "by_birth": true}],
     });
     let mut time = time();
@@ -941,6 +944,32 @@ fn the_classes_and_kinds_of_store_that_markets_and_society_name_are_resolved() {
         )
     );
     society["bonds"][0]["price"]["terms"]["delivery"] = json!({"place": {"kind": "payer"}});
+    assert_eq!(files(&markets, &society), Ok(()));
+    society["transitions"].as_array_mut().unwrap().push(json!({
+        "id": "freed",
+        "from": "slave",
+        "to": "free",
+        "prompt": {"kind": "rate", "rate": 10},
+        "payment": {
+            "terms": {
+                "denomination": {"kind": "good", "good": "wheat"},
+                "delivery": {"place": {"kind": "store", "store_kind": "depot"}},
+            },
+            "amount": 100,
+            "payer": "master",
+            "payee": {"kind": "fund", "actor": "temple", "fund": "granary"},
+        },
+    }));
+    assert_eq!(
+        files(&markets, &society),
+        Err(
+            "society.json: transitions[freed].payment.terms.delivery.place.store_kind: there is \
+             no kind of store `depot`"
+                .to_owned()
+        )
+    );
+    society["transitions"][1]["payment"]["terms"]["delivery"] =
+        json!({"place": {"kind": "store", "store_kind": "granary"}});
     assert_eq!(files(&markets, &society), Ok(()));
     society["bonds"][0] = json!({"id": "slavery", "status": "slave", "entry": [{"kind": "default", "who": ["child"]}]});
     assert_eq!(files(&markets, &society), Ok(()));

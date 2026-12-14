@@ -86,7 +86,7 @@ pub struct Mechanisms {
     /// rules and kinds of store.
     #[schemars(rename = "markets.json")]
     pub markets: MarketsSection,
-    /// Society: statuses, bonds, classes and dwelling shares.
+    /// Society: statuses, bonds, transitions, classes and dwelling shares.
     #[schemars(rename = "society.json")]
     pub society: SocietySection,
 }
@@ -144,7 +144,7 @@ impl Mechanisms {
     /// conditions name; the money good, the goods of rate tables and the recipes of mints; the
     /// mints that the recipes without outputs serve; the forms of market, classes and statuses
     /// that goods name; the classes that kinds of store and stockholding rules name; and the kinds
-    /// of store that the terms of bonds' prices deliver to. A crop whose harvest is dated by its
+    /// of store that the terms of bonds' prices and transitions' payments deliver to. A crop whose harvest is dated by its
     /// own harvest, through the calendar's marks, is refused after the crops that the marks name
     /// are resolved.
     ///
@@ -296,6 +296,18 @@ impl Mechanisms {
                         .store_kind(
                             store_kind,
                             &format!("bonds[{}].price.terms.{field}", bond.id),
+                        )
+                        .map_err(|error| error.in_file(SOCIETY_FILE))?;
+                }
+            }
+        }
+        for transition in &self.society.transitions {
+            if let Some(payment) = &transition.payment {
+                for (field, store_kind) in payment.terms.store_kinds() {
+                    self.markets
+                        .store_kind(
+                            store_kind,
+                            &format!("transitions[{}].payment.terms.{field}", transition.id),
                         )
                         .map_err(|error| error.in_file(SOCIETY_FILE))?;
                 }
