@@ -120,6 +120,39 @@ pub(super) fn full() -> Value {
             ],
             "rural": ["crops", "dues", "carriage", "craft", "hire"],
         },
+        "labour_obligations": [
+            {
+                "id": "boon-work",
+                "source": {"kind": "status", "key": "boon"},
+                "base": {"kind": "household"},
+                "creditor": {"kind": "household"},
+                "use": {"kind": "establishment", "establishment_kind": "bakery"},
+                "amount": {
+                    "switch": "statute",
+                    "values": {"enacted": {"kind": "yearly", "days": 3000}},
+                    "default": {"kind": "turn", "days": 2, "every": 14},
+                },
+                "terms": {
+                    "denomination": {"kind": "labour", "group": "man"},
+                    "settlement": {
+                        "media": [{"denomination": {"kind": "money"}, "rate": {"kind": "day-rate", "wage_factor": 800}}],
+                        "chosen_by": "payer",
+                    },
+                },
+                "substitute": true,
+                "proceeds_hire": true,
+            },
+            {
+                "id": "carrying",
+                "when": {"switch": "statute", "values": ["enacted"]},
+                "source": {"kind": "holding", "tenure": "villeinage"},
+                "base": {"kind": "holding", "by": "area", "unit": 40000},
+                "creditor": {"kind": "actor", "actor_kind": "manor"},
+                "use": {"kind": "consignment"},
+                "amount": {"kind": "task"},
+                "terms": {"denomination": {"kind": "labour", "group": "man"}},
+            },
+        ],
     })
 }
 
@@ -151,6 +184,8 @@ pub(super) fn validate(work: &WorkSection) -> Result<(), FieldError> {
         "goods": [
             {"id": "bread", "unit": {"count": "loaf"}, "mass": 500},
             {"id": "bath", "unit": {"count": "attendance"}, "flow": {}},
+            {"id": "ox", "unit": {"count": "head"}, "mass": 500_000},
+            {"id": "wheat", "unit": "kilogram", "mass": 1000},
         ],
     }))
     .unwrap();
@@ -159,13 +194,14 @@ pub(super) fn validate(work: &WorkSection) -> Result<(), FieldError> {
         "statuses": [
             {"id": "free", "dimension": "freedom"},
             {"id": "apprenticed", "dimension": "freedom", "may_leave": false},
-            {"id": "villein", "dimension": "freedom", "occupations": {"closed": ["carrier"]}},
+            {"id": "villein", "dimension": "freedom", "occupations": {"closed": ["carrier"]}, "keys": [{"id": "boon"}]},
             {"id": "burgher", "dimension": "freedom", "occupations": {"open": ["baker"]}},
             {"id": "carter", "dimension": "freedom", "occupations": {"open": ["baker", "carrier"]}},
             {"id": "slave", "dimension": "freedom", "bondable": true},
         ],
         "classes": [{"id": "yeoman", "tests": [{"idle": true}]}, {"id": "labourer", "tests": [{"idle": true}]}],
         "scale": [{"share": 1000}],
+        "transitions": [{"id": "manumission", "from": "slave", "to": "free", "prompt": {"kind": "rate", "rate": 10}, "labour": "boon-work"}],
     }))
     .unwrap();
     work.validate(
@@ -458,7 +494,7 @@ fn a_kind_of_establishment_keeps_working_capital_and_has_posts() {
             "the post has no source to fill it from",
         ),
         (
-            json!({"id": "shop", "working_capital": 1, "posts": [{"occupation": "carrier", "number": {"kind": "fixed", "count": 1}, "sources": ["hire", "owed", "hire"]}]}),
+            json!({"id": "shop", "working_capital": 1, "posts": [{"occupation": "carrier", "number": {"kind": "fixed", "count": 1}, "sources": ["hire", "household", "hire"]}]}),
             "establishments[shop].posts[0].sources[2]",
             "the source is given twice",
         ),

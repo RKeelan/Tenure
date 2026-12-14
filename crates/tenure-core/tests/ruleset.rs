@@ -20,7 +20,8 @@ use tenure_core::ruleset::society::{
 };
 use tenure_core::ruleset::switch::TriggerCondition;
 use tenure_core::ruleset::work::{
-    AdvanceRecipient, Claim, Keep, Length, Period, PostNumber, RuralClaim, Source, Workplace,
+    AdvanceRecipient, Claim, Keep, LabourBase, LabourUse, Length, Period, PostNumber, RuralClaim,
+    Source, Workplace,
 };
 use tenure_core::ruleset::{LoadError, Ruleset, schema_text};
 
@@ -635,6 +636,18 @@ fn the_fixture_has_labour_groups_occupations_and_kinds_of_establishment() {
     );
     assert_eq!(budget.leaving_home[1].sex, Some(Sex::Female));
     assert_eq!(budget.leaving_home[0].hire.as_str(), "apprenticeship");
+    let watch = work.labour_obligations.get("watch").unwrap();
+    assert_eq!(watch.base, LabourBase::Person {});
+    assert!(watch.substitute && watch.proceeds_hire);
+    assert!(watch.terms.settlement.is_some());
+    let porterage = work.labour_obligations.get("market-porterage").unwrap();
+    assert!(matches!(
+        &porterage.use_,
+        LabourUse::Establishment { establishment_kind } if establishment_kind.as_str() == "market"
+    ));
+    assert!(porterage.terms.pays_besides_labour());
+    let host = work.labour_obligations.get("host").unwrap();
+    assert_eq!(host.use_, LabourUse::ArmedService {});
     let brewhouse = work.establishments.get("brewhouse").unwrap();
     assert_eq!(brewhouse.working_capital.get(), 6);
     assert_eq!(brewhouse.posts[0].number, PostNumber::Output { most: None });

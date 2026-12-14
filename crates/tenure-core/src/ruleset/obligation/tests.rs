@@ -773,3 +773,47 @@ fn a_denomination_says_what_it_is() {
     assert!(labour.is_labour());
     assert!(!Denomination::Money {}.is_labour());
 }
+
+#[test]
+fn the_labour_groups_of_terms_are_listed_with_their_fields() {
+    let days = |group: &str| json!({"kind": "labour", "group": group});
+    let mut json = json!({"denomination": days("man")});
+    assert_eq!(
+        terms(&json).labour_groups(),
+        vec![(
+            "denomination.group".to_owned(),
+            &Id::try_from("man").unwrap()
+        )]
+    );
+    assert!(!terms(&json).pays_besides_labour());
+    json["components"] = json!({
+        "switch": "reform",
+        "values": {"new": [{"share": 1000, "denomination": {"kind": "money"}, "rate": {"kind": "day-rate", "wage_factor": 1000}}]},
+        "default": [{"share": 1000, "denomination": days("man")}],
+    });
+    let listed: Vec<String> = terms(&json)
+        .labour_groups()
+        .into_iter()
+        .map(|(field, group)| format!("{field}: {group}"))
+        .collect();
+    assert_eq!(
+        listed,
+        [
+            "denomination.group: man",
+            "components.default[0].denomination.group: man"
+        ]
+    );
+    assert!(terms(&json).pays_besides_labour());
+    let fixed = json!({
+        "denomination": days("man"),
+        "components": [{"share": 1000, "denomination": days("man")}],
+        "settlement": {"media": [{"denomination": {"kind": "money"}, "rate": {"kind": "day-rate", "per_day": 2}}], "chosen_by": "payer"},
+    });
+    assert_eq!(terms(&fixed).labour_groups().len(), 2);
+    assert_eq!(
+        terms(&fixed).labour_groups()[1].0,
+        "components[0].denomination.group"
+    );
+    assert!(terms(&fixed).pays_besides_labour());
+    assert!(terms(&full()).labour_groups().is_empty());
+}

@@ -150,6 +150,36 @@
       },
       "type": "object"
     },
+    "Allotment": {
+      "description": "How a community allots what it owes among its households.",
+      "oneOf": [
+        {
+          "const": "rotation",
+          "description": "By rotation, each household in turn.",
+          "type": "string"
+        },
+        {
+          "const": "adult-men",
+          "description": "By the number of its adult men.",
+          "type": "string"
+        },
+        {
+          "const": "assessment",
+          "description": "By its assessment (M39).",
+          "type": "string"
+        },
+        {
+          "const": "frontage",
+          "description": "By its frontage.",
+          "type": "string"
+        },
+        {
+          "const": "band",
+          "description": "By its band of assessment (M39).",
+          "type": "string"
+        }
+      ]
+    },
     "Allowance": {
       "additionalProperties": false,
       "description": "The allowance a maker is paid for each unit of an input of a derived price.",
@@ -2142,6 +2172,63 @@
           "required": [
             "kind",
             "share"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Creditor": {
+      "description": "To whom a labour obligation is owed.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "An actor of a kind (M35).",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor."
+            },
+            "kind": {
+              "const": "actor",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The holder of an office (M36).",
+          "properties": {
+            "kind": {
+              "const": "office",
+              "type": "string"
+            },
+            "office": {
+              "$ref": "#/$defs/Id",
+              "description": "The office."
+            }
+          },
+          "required": [
+            "kind",
+            "office"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A household that the source gives, such as a lord, a former master or a lender.",
+          "properties": {
+            "kind": {
+              "const": "household",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
           ],
           "type": "object"
         }
@@ -4718,6 +4805,232 @@
       ],
       "type": "object"
     },
+    "LabourAmount": {
+      "description": "How much of a labour obligation is owed for each unit of its base.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A number of days a year.",
+          "properties": {
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "The days, in thousandths of a day, at least 1."
+            },
+            "kind": {
+              "const": "yearly",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "days"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A turn of so many days every so many days.",
+          "properties": {
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "The days of a turn, at least 1."
+            },
+            "every": {
+              "$ref": "#/$defs/Count",
+              "description": "The days from the start of one turn to the start of the next, at least the days of a turn."
+            },
+            "kind": {
+              "const": "turn",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "days",
+            "every"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "What the use's task needs, divided over the base.",
+          "properties": {
+            "kind": {
+              "const": "task",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "What the creditor calls as it needs, up to a cap.",
+          "properties": {
+            "cap": {
+              "$ref": "#/$defs/Count",
+              "description": "The most days a year, in thousandths of a day, at least 1."
+            },
+            "kind": {
+              "const": "need",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "cap"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An extraordinary call, with a yearly chance.",
+          "properties": {
+            "chance": {
+              "$ref": "#/$defs/Count",
+              "description": "The chance of a call in a year, in thousandths, from 1 to 1000."
+            },
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "The days a call lasts, in thousandths of a day, at least 1."
+            },
+            "kind": {
+              "const": "extraordinary",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "chance",
+            "days"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "LabourBase": {
+      "description": "The units on which a labour obligation is owed.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Each person of the labour group whose days are owed.",
+          "properties": {
+            "kind": {
+              "const": "person",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each household.",
+          "properties": {
+            "kind": {
+              "const": "household",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each holding, or each unit of a measure of it.",
+          "properties": {
+            "by": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Measure2"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The measure. Absent, each holding is one unit."
+            },
+            "kind": {
+              "const": "holding",
+              "type": "string"
+            },
+            "unit": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The size of one unit of the measure, at least 1: square metres of area, units of the assessment (M39), or metres of frontage. Given if and only if the measure is."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each head of a capital good, such as a yoke of oxen, a horse or a boat.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id",
+              "description": "The good, which is counted in items."
+            },
+            "kind": {
+              "const": "capital",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "good"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each member of the body whose membership is the source.",
+          "properties": {
+            "kind": {
+              "const": "member",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A community, which owes a total and allots it among its households.",
+          "properties": {
+            "allot": {
+              "$ref": "#/$defs/Allotment",
+              "description": "How the total is allotted."
+            },
+            "kind": {
+              "const": "community",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "allot"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "LabourBudget": {
       "additionalProperties": false,
       "description": "The rule of the labour budget (M32), but for the labour groups.",
@@ -4813,6 +5126,329 @@
         "day_wage"
       ],
       "type": "object"
+    },
+    "LabourObligation": {
+      "additionalProperties": false,
+      "description": "A labour obligation (M33).",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/Switched_LabourAmount",
+          "description": "How much is owed for each unit of the base."
+        },
+        "base": {
+          "$ref": "#/$defs/LabourBase",
+          "description": "The units on which it is owed."
+        },
+        "creditor": {
+          "$ref": "#/$defs/Creditor",
+          "description": "To whom it is owed."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The obligation's identifier."
+        },
+        "proceeds_hire": {
+          "description": "Whether the creditor spends what is paid in place of the days on hire for the same use; false if absent.",
+          "type": "boolean"
+        },
+        "source": {
+          "$ref": "#/$defs/LabourSource",
+          "description": "What it arises from: a standing rule or an event."
+        },
+        "substitute": {
+          "description": "Whether the debtor may hire a substitute to serve in its place; false if absent.",
+          "type": "boolean"
+        },
+        "terms": {
+          "$ref": "#/$defs/ObligationTerms",
+          "description": "The terms of its rows (M7), in days of a labour group, which say in what else the days may be settled and who chooses."
+        },
+        "use": {
+          "$ref": "#/$defs/LabourUse",
+          "description": "What the creditor uses the days for."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The condition on a switch under which it creates rows. Absent, it always does."
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "base",
+        "creditor",
+        "use",
+        "amount",
+        "terms"
+      ],
+      "type": "object"
+    },
+    "LabourSource": {
+      "description": "What a labour obligation arises from.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A standing rule on a status: the holders of the statuses that give a key (M25).",
+          "properties": {
+            "key": {
+              "$ref": "#/$defs/Id",
+              "description": "The key."
+            },
+            "kind": {
+              "const": "status",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "key"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A standing rule on residence in the jurisdiction of an actor of a kind (M35).",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor."
+            },
+            "kind": {
+              "const": "residence",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A standing rule on membership of a body of a kind of actor (M35).",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor of the body."
+            },
+            "kind": {
+              "const": "body",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A standing rule on a holding under a tenure (M38), with which it passes.",
+          "properties": {
+            "kind": {
+              "const": "holding",
+              "type": "string"
+            },
+            "tenure": {
+              "$ref": "#/$defs/Id",
+              "description": "The tenure."
+            }
+          },
+          "required": [
+            "kind",
+            "tenure"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A status transition (M25) that names the obligation.",
+          "properties": {
+            "kind": {
+              "const": "transition",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A loan of a kind (M48) to be repaid in work.",
+          "properties": {
+            "kind": {
+              "const": "loan",
+              "type": "string"
+            },
+            "loan": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of loan."
+            }
+          },
+          "required": [
+            "kind",
+            "loan"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A grant by an actor of a kind (M35).",
+          "properties": {
+            "actor": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor that grants it."
+            },
+            "kind": {
+              "const": "grant",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "LabourUse": {
+      "description": "What the creditor uses the days of a labour obligation for.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The creditor's establishments of a kind (M30), whose posts are filled from owed labour.",
+          "properties": {
+            "establishment_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of establishment."
+            },
+            "kind": {
+              "const": "establishment",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "establishment_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The creditor's holdings worked in hand, such as a demesne or designated fields.",
+          "properties": {
+            "kind": {
+              "const": "holding",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A work of a kind (M55), or its upkeep.",
+          "properties": {
+            "kind": {
+              "const": "work",
+              "type": "string"
+            },
+            "upkeep": {
+              "description": "Whether the days go to its upkeep rather than to building it; false if absent.",
+              "type": "boolean"
+            },
+            "work": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of work."
+            }
+          },
+          "required": [
+            "kind",
+            "work"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A post that is a duty, such as a watch, a fire brigade or an unpaid office (M36).",
+          "properties": {
+            "kind": {
+              "const": "office",
+              "type": "string"
+            },
+            "office": {
+              "$ref": "#/$defs/Id",
+              "description": "The office."
+            }
+          },
+          "required": [
+            "kind",
+            "office"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Carriage on legs of a kind (M22), as the relay duty of villages on a road.",
+          "properties": {
+            "kind": {
+              "const": "leg",
+              "type": "string"
+            },
+            "leg_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of leg."
+            }
+          },
+          "required": [
+            "kind",
+            "leg_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Carriage for the consignments (M24) that name the obligation as their carrier.",
+          "properties": {
+            "kind": {
+              "const": "consignment",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Armed service in a campaign (M59).",
+          "properties": {
+            "kind": {
+              "const": "armed-service",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Ladder": {
       "additionalProperties": false,
@@ -5813,6 +6449,26 @@
         "quantity"
       ],
       "type": "object"
+    },
+    "Measure2": {
+      "description": "A measure of a holding.",
+      "oneOf": [
+        {
+          "const": "area",
+          "description": "Its area.",
+          "type": "string"
+        },
+        {
+          "const": "assessment",
+          "description": "Its assessment (M39).",
+          "type": "string"
+        },
+        {
+          "const": "frontage",
+          "description": "Its frontage.",
+          "type": "string"
+        }
+      ]
     },
     "Medium": {
       "additionalProperties": false,
@@ -10589,6 +11245,40 @@
       ],
       "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
     },
+    "Switched_LabourAmount": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LabourAmount"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "$ref": "#/$defs/LabourAmount"
+            },
+            "switch": {
+              "$ref": "#/$defs/Id"
+            },
+            "values": {
+              "additionalProperties": {
+                "$ref": "#/$defs/LabourAmount"
+              },
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "switch",
+            "values"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
+    },
     "Switched_Money": {
       "anyOf": [
         {
@@ -12295,7 +12985,7 @@
     },
     "WorkSection": {
       "additionalProperties": false,
-      "description": "The section's labour groups (M32), occupations (M30), terms of hire (M31), kinds of establishment (M30) and the rest of the labour budget (M32).",
+      "description": "The section's labour groups (M32), occupations (M30), terms of hire (M31), kinds of establishment (M30), the rest of the labour budget (M32) and labour obligations (M33).",
       "properties": {
         "establishments": {
           "description": "The kinds of establishment (M30), such as a bakery, a tavern or a smithy.",
@@ -12319,6 +13009,13 @@
           "description": "The labour groups (M32): bands of sex and age within which hours are interchangeable, at least one, no two of which a person falls in.",
           "items": {
             "$ref": "#/$defs/LabourGroup"
+          },
+          "type": "array"
+        },
+        "labour_obligations": {
+          "description": "The labour obligations (M33).",
+          "items": {
+            "$ref": "#/$defs/LabourObligation"
           },
           "type": "array"
         },
