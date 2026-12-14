@@ -1268,6 +1268,17 @@
       "additionalProperties": false,
       "description": "A household's social standing, which governs its dwelling, consumption and make-up.",
       "properties": {
+        "balance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The money, in base units of the money of account, at least 1, above which a row of its households in a rural unit buys the city's manufactures (M29). Absent, it holds nothing back."
+        },
         "by_birth": {
           "description": "Whether a household takes the class by birth, from its parents, rather than by the tests; false if absent.",
           "type": "boolean"
@@ -1296,6 +1307,28 @@
         "id": {
           "$ref": "#/$defs/Id",
           "description": "The class's identifier."
+        },
+        "ladder": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ladder"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its ladder of wants (M28). Absent, every household of the class is in a grade that has one."
+        },
+        "staple": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Staple"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The form in which it takes its staple (M29). Absent, it takes its staple's members by their order of preference and works none at home."
         },
         "statuses": {
           "description": "The statuses it sits within, each given once. In each dimension of these statuses, a household's head holds one of them. Absent, the class is open to every status.",
@@ -3912,6 +3945,17 @@
         "id": {
           "$ref": "#/$defs/Id",
           "description": "The grade's identifier."
+        },
+        "ladder": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ladder"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The grade's ladder of wants (M28), which its households spend by in place of the class's. Absent, they spend by the class's."
         }
       },
       "required": [
@@ -4506,6 +4550,60 @@
         "id",
         "share",
         "day_wage"
+      ],
+      "type": "object"
+    },
+    "Ladder": {
+      "additionalProperties": false,
+      "description": "The rungs on which a household spends, lowest first, and the rules for the ladder as a whole.",
+      "properties": {
+        "protected": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The rung up to which consumption is protected before rent, dues and levies are paid. Absent, none is."
+        },
+        "renewal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Renewal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mark on which stated durables are written off and bought again. Absent, none are."
+        },
+        "rungs": {
+          "description": "The rungs, at least one, lowest first.",
+          "items": {
+            "$ref": "#/$defs/Rung"
+          },
+          "type": "array"
+        },
+        "surplus": {
+          "$ref": "#/$defs/Surplus",
+          "description": "What the household does with money beyond the top rung; held if absent."
+        },
+        "withhold": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The rung at which the household offers no more day labour (M32). Absent, it never stops."
+        }
+      },
+      "required": [
+        "rungs"
       ],
       "type": "object"
     },
@@ -5868,6 +5966,49 @@
         "claims"
       ],
       "type": "object"
+    },
+    "Obliged": {
+      "description": "Those who must meet a rung before any other.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Households whose head holds a status.",
+          "properties": {
+            "kind": {
+              "const": "status",
+              "type": "string"
+            },
+            "status": {
+              "$ref": "#/$defs/Id",
+              "description": "The status."
+            }
+          },
+          "required": [
+            "kind",
+            "status"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Households of a grade of the class.",
+          "properties": {
+            "grade": {
+              "$ref": "#/$defs/Id",
+              "description": "The grade."
+            },
+            "kind": {
+              "const": "grade",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "grade"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Occupation": {
       "additionalProperties": false,
@@ -8021,6 +8162,28 @@
         }
       ]
     },
+    "Renewal": {
+      "additionalProperties": false,
+      "description": "The mark on which stated durables are written off and bought again.",
+      "properties": {
+        "mark": {
+          "$ref": "#/$defs/Id",
+          "description": "The mark (M1)."
+        },
+        "rungs": {
+          "description": "The rungs of goods that are renewed, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "mark",
+        "rungs"
+      ],
+      "type": "object"
+    },
     "Rent": {
       "description": "The rent an owner pays the keeper of a store for goods held there.",
       "oneOf": [
@@ -8473,6 +8636,46 @@
         }
       ]
     },
+    "Rung": {
+      "additionalProperties": false,
+      "description": "A rung of a ladder of wants.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The rung's identifier, unique in its ladder."
+        },
+        "marks": {
+          "description": "The marks (M1) on which the rung applies, each given once. Absent, it always applies.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "obligatory": {
+          "description": "The statuses and grades that must meet the rung before any other, such as the attendants and arms a rank prescribes, each given once.",
+          "items": {
+            "$ref": "#/$defs/Obliged"
+          },
+          "type": "array"
+        },
+        "prepares": {
+          "description": "The transitions prompted by a competition that the rung prepares for, such as schooling, each given once; an entrant whose household has reached the rung has the competition's weight for the prepared.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "want": {
+          "$ref": "#/$defs/Want",
+          "description": "What the household spends on at the rung."
+        }
+      },
+      "required": [
+        "id",
+        "want"
+      ],
+      "type": "object"
+    },
     "SaleOnly": {
       "additionalProperties": false,
       "description": "The sale-only rule of a form of market.",
@@ -8491,6 +8694,42 @@
       },
       "required": [
         "actor_kind"
+      ],
+      "type": "object"
+    },
+    "ScaleBand": {
+      "additionalProperties": false,
+      "description": "A band of the scale: the fraction of an adult man's consumption that a person of a sex and age consumes.",
+      "properties": {
+        "age": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgeBounds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Bounds on the person's age in years. Absent, any age."
+        },
+        "sex": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sex"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The person's sex. Absent, either."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The fraction of an adult man's consumption, in thousandths, at least 1."
+        }
+      },
+      "required": [
+        "share"
       ],
       "type": "object"
     },
@@ -8713,7 +8952,7 @@
     },
     "SocietySection": {
       "additionalProperties": false,
-      "description": "The section's dimensions of status, statuses and transitions (M25), bonds (M26), classes (M27), and the shares of a structure that a dwelling may be.",
+      "description": "The section's dimensions of status, statuses and transitions (M25), bonds (M26), classes (M27) with their ladders of wants (M28), the scale of household consumption (M29), and the shares of a structure that a dwelling may be.",
       "properties": {
         "bonds": {
           "description": "The bonds (M26), each attached to a bondable status.",
@@ -8743,6 +8982,13 @@
           },
           "type": "array"
         },
+        "scale": {
+          "description": "The scale of household consumption (M29): the fraction of an adult man's consumption for each band of sex and age, tried in order, the last without a condition.",
+          "items": {
+            "$ref": "#/$defs/ScaleBand"
+          },
+          "type": "array"
+        },
         "statuses": {
           "description": "The statuses (M25), each within one dimension. A status's identifier is unique across every dimension.",
           "items": {
@@ -8761,7 +9007,8 @@
       "required": [
         "dimensions",
         "statuses",
-        "classes"
+        "classes",
+        "scale"
       ],
       "type": "object"
     },
@@ -8832,6 +9079,35 @@
         "floor",
         "region",
         "correlation"
+      ],
+      "type": "object"
+    },
+    "Staple": {
+      "additionalProperties": false,
+      "description": "The form in which a class takes its staple: a member of a need that it works at home, with a bought member as the fallback when the household lacks the hours for the home recipe.",
+      "properties": {
+        "fallback": {
+          "$ref": "#/$defs/Id",
+          "description": "The member of the need the household buys in its place when it lacks the hours for the recipe, such as bread."
+        },
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The member of the need the household takes, such as grain."
+        },
+        "need": {
+          "$ref": "#/$defs/Id",
+          "description": "The need (M11) that is the staple."
+        },
+        "recipe": {
+          "$ref": "#/$defs/Id",
+          "description": "The recipe (M13) worked in the household that makes the good ready to eat, with the good among its inputs."
+        }
+      },
+      "required": [
+        "need",
+        "good",
+        "recipe",
+        "fallback"
       ],
       "type": "object"
     },
@@ -9313,6 +9589,21 @@
         "days"
       ],
       "type": "object"
+    },
+    "Surplus": {
+      "description": "What a household does with money beyond the top rung of its ladder.",
+      "oneOf": [
+        {
+          "const": "hold",
+          "description": "It holds it.",
+          "type": "string"
+        },
+        {
+          "const": "lend",
+          "description": "It lends it (M48).",
+          "type": "string"
+        }
+      ]
     },
     "Switch": {
       "additionalProperties": false,
@@ -10852,6 +11143,247 @@
         }
       ]
     },
+    "Want": {
+      "description": "What a household spends on at a rung, so that the money reaches an establishment, a household, an actor or the outside world.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A quantity of a need (M11) for each adult-male equivalent a day.",
+          "properties": {
+            "kind": {
+              "const": "need",
+              "type": "string"
+            },
+            "need": {
+              "$ref": "#/$defs/Id",
+              "description": "The need."
+            },
+            "quantity": {
+              "$ref": "#/$defs/Quantity",
+              "description": "The quantity, in thousandths of a unit of the need, at least 1."
+            },
+            "share": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The share of the period's spending money the household gives the need before it takes a cheaper member, in thousandths, from 1 to 1000; 1000 if absent."
+            }
+          },
+          "required": [
+            "kind",
+            "need",
+            "quantity"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A quantity of a good or a flow good in a year.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id",
+              "description": "The good."
+            },
+            "kind": {
+              "const": "good",
+              "type": "string"
+            },
+            "quantity": {
+              "$ref": "#/$defs/Quantity",
+              "description": "The quantity a year, in thousandths of its SI unit or in items, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "good",
+            "quantity"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A step of dwelling: one of the dwellings the class seeks.",
+          "properties": {
+            "building_type": {
+              "$ref": "#/$defs/Id",
+              "description": "The building type."
+            },
+            "kind": {
+              "const": "dwelling",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Id",
+              "description": "The share of it, a declared dwelling share."
+            }
+          },
+          "required": [
+            "kind",
+            "building_type",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A dependant kept, one of the class's dependants.",
+          "properties": {
+            "bond": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The bond (M26) they are kept by. Given if and only if there is no term of hire."
+            },
+            "hire": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The term of hire (M31) they are kept by. Given if and only if there is no bond."
+            },
+            "kind": {
+              "const": "dependant",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An asset of a kind, toward which the rung puts a sum a year.",
+          "properties": {
+            "amount": {
+              "$ref": "#/$defs/Money",
+              "description": "The money a year, in base units of the money of account, at least 1."
+            },
+            "asset": {
+              "$ref": "#/$defs/Asset",
+              "description": "The kind of asset."
+            },
+            "kind": {
+              "const": "asset",
+              "type": "string"
+            },
+            "transitions": {
+              "description": "The transitions prompted by acquiring an asset of the kind that acquiring one at the rung prompts, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "asset",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The payment that buys a status transition prompted by a purchase, such as a rank or a freedom.",
+          "properties": {
+            "kind": {
+              "const": "purchase",
+              "type": "string"
+            },
+            "transition": {
+              "$ref": "#/$defs/Id",
+              "description": "The transition."
+            }
+          },
+          "required": [
+            "kind",
+            "transition"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The premium paid to put a member to a term of hire (M31), such as an apprenticeship.",
+          "properties": {
+            "hire": {
+              "$ref": "#/$defs/Id",
+              "description": "The term of hire, whose premium is paid."
+            },
+            "kind": {
+              "const": "premium",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "hire"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A gift (M47).",
+          "properties": {
+            "amount": {
+              "$ref": "#/$defs/Money",
+              "description": "The money a year, in base units of the money of account, at least 1."
+            },
+            "gift": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of gift."
+            },
+            "kind": {
+              "const": "gift",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "gift",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Dues to a body (M35).",
+          "properties": {
+            "actor": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor of the body."
+            },
+            "amount": {
+              "$ref": "#/$defs/Money",
+              "description": "The money a year, in base units of the money of account, at least 1."
+            },
+            "kind": {
+              "const": "dues",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor",
+            "amount"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Water": {
       "additionalProperties": false,
       "description": "The water a crop on irrigated land needs, and the yield it loses without it.",
@@ -11119,7 +11651,7 @@
     },
     "society.json": {
       "$ref": "#/$defs/SocietySection",
-      "description": "Society: statuses, bonds, transitions, classes and dwelling shares."
+      "description": "Society: statuses, bonds, transitions, classes with their ladders of wants, dwelling shares and the scale of household consumption."
     },
     "time.json": {
       "$ref": "#/$defs/Time",

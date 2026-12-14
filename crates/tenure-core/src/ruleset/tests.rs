@@ -56,7 +56,7 @@ fn markets_for(goods: &Value, money: &Value) -> Value {
 }
 
 fn society() -> Value {
-    json!({"dimensions": [], "statuses": [], "classes": []})
+    json!({"dimensions": [], "statuses": [], "classes": [], "scale": [{"share": 1000}]})
 }
 
 /// A section of work that declares the labour groups, occupations and kinds of establishment
@@ -891,8 +891,13 @@ fn the_classes_and_statuses_that_goods_name_are_resolved_against_society() {
     });
     let mut society = json!({
         "dimensions": [{"id": "freedom", "birth": {"kind": "mother"}, "default": "free"}],
+        "scale": [{"share": 1000}],
         "statuses": [{"id": "free", "dimension": "fredom"}],
-        "classes": [{"id": "labourer", "tests": [{"occupations": ["porter"]}]}],
+        "classes": [{
+            "id": "labourer",
+            "tests": [{"occupations": ["porter"]}],
+            "ladder": {"rungs": [{"id": "dues", "want": {"kind": "dues", "actor": "parish", "amount": 12}}]},
+        }],
     });
     let files = |society: &Value| {
         load(&[
@@ -938,6 +943,7 @@ fn the_classes_and_kinds_of_store_that_markets_and_society_name_are_resolved() {
     ]);
     let mut society = json!({
         "dimensions": [{"id": "freedom", "birth": {"kind": "mother"}, "default": "free"}],
+        "scale": [{"share": 1000}],
         "statuses": [
             {"id": "free", "dimension": "freedom"},
             {"id": "slave", "dimension": "freedom", "bondable": true, "passes_to_children": false},
@@ -961,7 +967,11 @@ fn the_classes_and_kinds_of_store_that_markets_and_society_name_are_resolved() {
         "transitions": [
             {"id": "freed-at-death", "from": "slave", "to": "free", "prompt": {"kind": "master-death"}},
         ],
-        "classes": [{"id": "labourer", "by_birth": true}],
+        "classes": [{
+            "id": "labourer",
+            "by_birth": true,
+            "ladder": {"rungs": [{"id": "dues", "want": {"kind": "dues", "actor": "parish", "amount": 12}}]},
+        }],
     });
     let mut time = time();
     time["switches"] = json!([
@@ -1161,6 +1171,7 @@ fn the_kinds_of_gateway_that_goods_and_bonds_name_are_resolved_against_markets()
     let mut markets = markets_for(&goods, &money());
     let mut society = json!({
         "dimensions": [{"id": "freedom", "birth": {"kind": "mother"}, "default": "free"}],
+        "scale": [{"share": 1000}],
         "statuses": [
             {"id": "free", "dimension": "freedom"},
             {"id": "slave", "dimension": "freedom", "bondable": true, "passes_to_children": false},

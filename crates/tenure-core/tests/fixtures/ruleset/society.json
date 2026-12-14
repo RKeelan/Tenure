@@ -161,13 +161,45 @@
         { "hire": "servant-by-year", "number": 12 },
         { "bond": "slavery", "number": 1, "cap": 4 }
       ],
-      "dwellings": [{ "building_type": "hotel", "share": "house" }]
+      "dwellings": [{ "building_type": "hotel", "share": "house" }],
+      "ladder": {
+        "rungs": [
+          { "id": "bread", "want": { "kind": "need", "need": "bread-grain", "quantity": { "value": 800, "note": "illustrative" } } },
+          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": 400 } },
+          { "id": "hotel", "want": { "kind": "dwelling", "building_type": "hotel", "share": "house" } },
+          {
+            "id": "servants",
+            "want": { "kind": "dependant", "hire": "servant-by-year" },
+            "obligatory": [{ "kind": "grade", "grade": "noble" }]
+          },
+          { "id": "wine", "want": { "kind": "good", "good": "wine", "quantity": { "value": 1072000, "note": "illustrative: four muids" } } },
+          { "id": "feast", "want": { "kind": "good", "good": "bacon", "quantity": 20000 }, "marks": ["harvest-home"] },
+          { "id": "slave", "want": { "kind": "dependant", "bond": "slavery" } },
+          { "id": "alms", "want": { "kind": "gift", "gift": "alms", "amount": { "value": 4800, "note": "illustrative: a livre a year" } } },
+          { "id": "rents", "want": { "kind": "asset", "asset": "rent-charge", "amount": 24000 } }
+        ],
+        "protected": "hotel",
+        "withhold": "bread",
+        "surplus": "lend"
+      }
     },
     {
       "id": "notable",
       "tests": [{ "occupations": ["draper", "mercer", "notary", "physician"] }],
       "dependants": [{ "hire": "servant-by-year", "number": 2, "cap": 4 }],
-      "dwellings": [{ "building_type": "town-house", "share": "house" }]
+      "dwellings": [{ "building_type": "town-house", "share": "house" }],
+      "ladder": {
+        "rungs": [
+          { "id": "bread", "want": { "kind": "need", "need": "bread-grain", "quantity": 800 } },
+          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": 300 } },
+          { "id": "town-house", "want": { "kind": "dwelling", "building_type": "town-house", "share": "house" } },
+          { "id": "servant", "want": { "kind": "dependant", "hire": "servant-by-year" } },
+          { "id": "plough", "want": { "kind": "good", "good": "plough", "quantity": 1 } },
+          { "id": "confraternity", "want": { "kind": "dues", "actor": "confraternity", "amount": 1200 } }
+        ],
+        "withhold": "relish",
+        "renewal": { "mark": "michaelmas", "rungs": ["plough"] }
+      }
     },
     {
       "id": "artisan",
@@ -181,12 +213,32 @@
       "dwellings": [
         { "building_type": "row-house", "share": "floor" },
         { "building_type": "row-house", "share": "room" }
-      ]
+      ],
+      "ladder": {
+        "rungs": [
+          { "id": "bread", "want": { "kind": "need", "need": "bread-grain", "quantity": 800, "share": 600 } },
+          { "id": "room", "want": { "kind": "dwelling", "building_type": "row-house", "share": "room" } },
+          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": 200 } },
+          { "id": "baths", "want": { "kind": "good", "good": "bath", "quantity": 26 } },
+          { "id": "apprentice", "want": { "kind": "dependant", "hire": "apprenticeship" } },
+          { "id": "floor", "want": { "kind": "dwelling", "building_type": "row-house", "share": "floor" } },
+          { "id": "freedom", "want": { "kind": "purchase", "transition": "admission-to-the-freedom" } }
+        ],
+        "protected": "room"
+      },
+      "balance": { "value": 2400, "note": "illustrative: ten sous" }
     },
     {
       "id": "smallholder",
       "tests": [{ "tenure": { "tenure": "censive", "area": { "at_least": 10000, "below": 40000 } } }],
-      "dwellings": [{ "building_type": "cottage", "share": "house" }]
+      "dwellings": [{ "building_type": "cottage", "share": "house" }],
+      "ladder": {
+        "rungs": [
+          { "id": "bread", "want": { "kind": "need", "need": "bread-grain", "quantity": 900 } },
+          { "id": "cottage", "want": { "kind": "dwelling", "building_type": "cottage", "share": "house" } },
+          { "id": "enfranchisement", "want": { "kind": "purchase", "transition": "enfranchisement" } }
+        ]
+      }
     },
     {
       "id": "labourer",
@@ -194,12 +246,34 @@
       "dwellings": [
         { "building_type": "row-house", "share": "room" },
         { "building_type": "lodging-house", "share": "bed" }
-      ]
+      ],
+      "ladder": {
+        "rungs": [
+          { "id": "bread", "want": { "kind": "need", "need": "bread-grain", "quantity": 900 } },
+          { "id": "bed", "want": { "kind": "dwelling", "building_type": "lodging-house", "share": "bed" } },
+          { "id": "ale", "want": { "kind": "good", "good": "ale", "quantity": 100000 } },
+          { "id": "room", "want": { "kind": "dwelling", "building_type": "row-house", "share": "room" } }
+        ],
+        "protected": "bed",
+        "withhold": "ale"
+      }
     },
     {
       "id": "poor",
       "tests": [{ "idle": true, "wealth": { "below": { "value": 60, "note": "less than a month's bread" } } }],
-      "dwellings": [{ "building_type": "lodging-house", "share": "bed" }]
+      "dwellings": [{ "building_type": "lodging-house", "share": "bed" }],
+      "ladder": {
+        "rungs": [
+          { "id": "bread", "want": { "kind": "need", "need": "bread-grain", "quantity": 700 } },
+          { "id": "bed", "want": { "kind": "dwelling", "building_type": "lodging-house", "share": "bed" } }
+        ]
+      }
     }
+  ],
+  "scale": [
+    { "age": { "below": 2 }, "share": { "value": 200, "note": "illustrative" } },
+    { "age": { "below": 14 }, "share": 500 },
+    { "sex": "female", "share": 800 },
+    { "share": 1000 }
   ]
 }

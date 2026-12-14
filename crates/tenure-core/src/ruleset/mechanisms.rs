@@ -92,7 +92,8 @@ pub struct Mechanisms {
     /// consignments.
     #[schemars(rename = "markets.json")]
     pub markets: MarketsSection,
-    /// Society: statuses, bonds, transitions, classes and dwelling shares.
+    /// Society: statuses, bonds, transitions, classes with their ladders of wants, dwelling shares
+    /// and the scale of household consumption.
     #[schemars(rename = "society.json")]
     pub society: SocietySection,
     /// Work: labour groups, occupations and kinds of establishment.
