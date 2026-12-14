@@ -775,6 +775,25 @@ pub(crate) fn check_unique(ids: &[Id], field: &str) -> Result<(), FieldError> {
 }
 
 impl Calendar {
+    /// The days of the longest year: 366 for the modern year, and for a declared or world year
+    /// its months and extra days with the most days its leap rule adds in any year.
+    #[must_use]
+    pub fn longest_year(&self) -> u32 {
+        let Some(shape) = self.year.shape() else {
+            return 366;
+        };
+        let months = shape
+            .months
+            .iter()
+            .fold(0_u32, |days, month| days.saturating_add(month.days.get()));
+        let extra = shape.extra_days.map_or(0, |extra| extra.days.get());
+        let leap = shape
+            .leap
+            .and_then(LeapRule::extremes)
+            .map_or(0, |(_, most)| u32::try_from(most.max(0)).unwrap_or(0));
+        months.saturating_add(extra).saturating_add(leap)
+    }
+
     /// The reckoning of a date that does not name one: the declared year in a ruleset with a
     /// world year, the modern calendar otherwise.
     #[must_use]

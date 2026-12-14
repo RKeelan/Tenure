@@ -226,14 +226,28 @@ fn institutions() -> Value {
                 "endowment": "dowry",
             },
             "work": {"occupations": ["spinner"], "assign": true},
+            "presence": {
+                "schedule": {"kind": "marks", "marks": ["lady-day", "martinmas"]},
+                "visits": ["york"],
+                "passes": ["selby"],
+                "standing": 200,
+                "lodging": [
+                    {"kind": "keeper"},
+                    {"kind": "rented", "rent": "inn-rent"},
+                    {"kind": "hosts", "class": "yeoman", "persons": 2, "days": 40},
+                ],
+                "funding": {"kind": "remittance", "remittance": "tithe-remittance"},
+            },
         },
         {
             "id": "hospital",
             "keeper": "commune",
+            "building": "spital",
             "places": {"kind": "per-establishment", "count": 2, "establishment_kind": "bakery"},
             "admission": [{"kind": "need", "sick": true, "old": 60, "destitute": true}],
             "stay": {"kind": "recovery", "recovery": 300, "death": 50},
             "exit": {"to": {"kind": "home"}},
+            "presence": {"schedule": {"kind": "permanent"}, "funding": {"kind": "keeper", "fund": "alms"}},
         },
         {
             "id": "almshouse",
@@ -241,12 +255,21 @@ fn institutions() -> Value {
             "places": {"kind": "fixed", "count": 6},
             "admission": [{"kind": "fee", "fee": 24000}],
             "stay": {"kind": "life"},
+            "presence": {
+                "schedule": {"kind": "cycle", "every": 2, "year": 1, "marks": ["martinmas"]},
+                "lodging": [{"kind": "hosts", "status": "free", "persons": 1, "days": 10}],
+            },
         },
         {
             "id": "fair",
             "places": {"kind": "fixed", "count": 100},
             "stay": {"kind": "term", "years": 1},
             "exit": {"to": {"kind": "away"}},
+            "presence": {
+                "schedule": {"kind": "drawn", "visits": 1500, "days": 5},
+                "lodging": [{"kind": "hosts", "actor_kind": "abbey", "persons": 20, "days": 3}],
+                "funding": {"kind": "outside", "per_day": 12},
+            },
         },
     ])
 }

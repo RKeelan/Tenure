@@ -4647,6 +4647,68 @@
       ],
       "type": "object"
     },
+    "Funding": {
+      "description": "How an institutional household is funded while here.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "From the keeper's fund (M37) here.",
+          "properties": {
+            "fund": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of fund."
+            },
+            "kind": {
+              "const": "keeper",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "fund"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "By a remittance (M45) from the keeper's fund elsewhere.",
+          "properties": {
+            "kind": {
+              "const": "remittance",
+              "type": "string"
+            },
+            "remittance": {
+              "$ref": "#/$defs/Id",
+              "description": "The remittance."
+            }
+          },
+          "required": [
+            "kind",
+            "remittance"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "With money the visitors bring from the outside world.",
+          "properties": {
+            "kind": {
+              "const": "outside",
+              "type": "string"
+            },
+            "per_day": {
+              "$ref": "#/$defs/Money",
+              "description": "The money each member brings for each day here, in base units of the money of account, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "per_day"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "GatewayKind": {
       "additionalProperties": false,
       "description": "A kind of gateway (M23): what every gateway of the kind in the city document shares.",
@@ -5362,6 +5424,17 @@
         "places": {
           "$ref": "#/$defs/Switched_Places",
           "description": "How many places it has."
+        },
+        "presence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Presence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When and where it is present, how it lodges and how it is funded. Absent, it is here always, in its own building, funded by its keeper here."
         },
         "residence": {
           "$ref": "#/$defs/Residence",
@@ -7003,6 +7076,101 @@
             "kind",
             "head",
             "loss"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Lodging": {
+      "description": "How an institutional household lodges while here.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "In the keeper's own buildings.",
+          "properties": {
+            "kind": {
+              "const": "keeper",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "In rooms rented by the night, at a rent (M42).",
+          "properties": {
+            "kind": {
+              "const": "rented",
+              "type": "string"
+            },
+            "rent": {
+              "$ref": "#/$defs/Id",
+              "description": "The rent."
+            }
+          },
+          "required": [
+            "kind",
+            "rent"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "With hosts who owe it lodging for so many persons and days.",
+          "properties": {
+            "actor_kind": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The kind of actor whose actors owe it."
+            },
+            "class": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Who owes it: the households of a class (M27), the holders of a status (M25), or the actors of a kind (M35), such as religious houses that owe a right of hospitality. Exactly one is given."
+            },
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "The days a year each host owes, at least 1."
+            },
+            "kind": {
+              "const": "hosts",
+              "type": "string"
+            },
+            "persons": {
+              "$ref": "#/$defs/Count",
+              "description": "The persons each host lodges, at least 1."
+            },
+            "status": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The status whose holders owe it."
+            }
+          },
+          "required": [
+            "kind",
+            "persons",
+            "days"
           ],
           "type": "object"
         }
@@ -9202,6 +9370,63 @@
       ],
       "type": "object"
     },
+    "Presence": {
+      "additionalProperties": false,
+      "description": "When and where an institutional household is present, how it lodges and how it is funded.",
+      "properties": {
+        "funding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Funding"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How it is funded while here. Absent, by its keeper's fund here."
+        },
+        "lodging": {
+          "description": "How it lodges while here, in order of use, each kind once. Absent, in its own building, which a kind without one gives.",
+          "items": {
+            "$ref": "#/$defs/Lodging"
+          },
+          "type": "array"
+        },
+        "passes": {
+          "description": "The settlements it passes through, each given once and none that it visits. Absent, none.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "schedule": {
+          "$ref": "#/$defs/Schedule",
+          "description": "When it is here."
+        },
+        "standing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of its places that stays here all year, in thousandths, from 1 to 999. Absent, none."
+        },
+        "visits": {
+          "description": "The settlements it visits, each given once. Absent, none.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "schedule"
+      ],
+      "type": "object"
+    },
     "Price": {
       "additionalProperties": false,
       "description": "The price of a person under a bond, as sums by sex, age and occupation.",
@@ -11089,6 +11314,108 @@
           "const": "raises-finding",
           "description": "The actor raises a finding for the player, who may take the measure in its place.",
           "type": "string"
+        }
+      ]
+    },
+    "Schedule": {
+      "description": "When an institutional household is here.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Always.",
+          "properties": {
+            "kind": {
+              "const": "permanent",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "On the days of marks (M1), such as law terms, a session or a fair.",
+          "properties": {
+            "kind": {
+              "const": "marks",
+              "type": "string"
+            },
+            "marks": {
+              "description": "The marks, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "marks"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "At a frequency and for a length of stay drawn each year.",
+          "properties": {
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "The days of a stay on average, at least 1."
+            },
+            "kind": {
+              "const": "drawn",
+              "type": "string"
+            },
+            "visits": {
+              "$ref": "#/$defs/Count",
+              "description": "The visits expected each year, in thousandths, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "visits",
+            "days"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "One year in a fixed cycle of years, such as alternate years.",
+          "properties": {
+            "every": {
+              "$ref": "#/$defs/Count",
+              "description": "The years of the cycle, at least 2."
+            },
+            "kind": {
+              "const": "cycle",
+              "type": "string"
+            },
+            "marks": {
+              "description": "The marks (M1) on whose days it is here in those years, each given once, as in an examination year. Absent, it is here all of those years.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "year": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The year of the cycle in which it is here, counted from 0 at the start of the scenario, below `every`; 0 if absent."
+            }
+          },
+          "required": [
+            "kind",
+            "every"
+          ],
+          "type": "object"
         }
       ]
     },

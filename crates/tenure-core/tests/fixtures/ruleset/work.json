@@ -265,12 +265,19 @@
         "supply": [{ "kind": "stores" }, { "kind": "land" }],
         "endowment": "prebends"
       },
-      "work": { "occupations": ["notary"] }
+      "work": { "occupations": ["notary"] },
+      "presence": { "schedule": { "kind": "permanent" }, "funding": { "kind": "keeper", "fund": "chapter-chest" } }
     },
     {
       "id": "gathering",
       "places": { "kind": "fixed", "count": { "value": 200, "note": "illustrative: pilgrims at a shrine's feast" } },
-      "stay": { "kind": "term", "years": 1 }
+      "stay": { "kind": "term", "years": 1 },
+      "presence": {
+        "schedule": { "kind": "marks", "marks": ["michaelmas"] },
+        "passes": ["chartres"],
+        "lodging": [{ "kind": "rented", "rent": "inn-beds" }, { "kind": "hosts", "actor_kind": "abbey", "persons": 30, "days": 3 }],
+        "funding": { "kind": "outside", "per_day": { "value": 24, "note": "illustrative: two deniers a day" } }
+      }
     },
     {
       "id": "garrison",
@@ -303,11 +310,19 @@
         "pay": ["porterage"],
         "supply": [{ "kind": "market" }, { "kind": "compulsory", "purchase": "purveyance" }]
       },
-      "work": { "occupations": ["soldier", "porter"], "assign": true }
+      "work": { "occupations": ["soldier", "porter"], "assign": true },
+      "presence": {
+        "schedule": { "kind": "cycle", "every": 2 },
+        "visits": ["rouen"],
+        "standing": { "value": 250, "note": "illustrative: a quarter keeps the castle in the off year" },
+        "lodging": [{ "kind": "keeper" }, { "kind": "hosts", "class": "artisan", "persons": 2, "days": 60 }],
+        "funding": { "kind": "remittance", "remittance": "exchequer-transfer" }
+      }
     },
     {
       "id": "hotel-dieu",
       "keeper": "commune",
+      "building": "hospital",
       "places": { "kind": "per-establishment", "count": 2, "establishment_kind": "bakery" },
       "admission": [{ "kind": "need", "sick": true, "old": 60, "destitute": true }],
       "stay": { "kind": "recovery", "recovery": { "value": 300, "note": "illustrative" }, "death": 100 },
@@ -317,6 +332,7 @@
     {
       "id": "religious-house",
       "keeper": "abbey",
+      "building": "abbey",
       "places": { "kind": "fixed", "count": 12 },
       "admission": [{ "kind": "fee", "fee": { "value": 96000, "note": "illustrative: a corrody bought for four livres" } }],
       "stay": { "kind": "life" }
