@@ -3,21 +3,26 @@
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! An obligation says what it arises from, on what base it is owed, to whom, for what use and
-//! how much. Its rows are in days of a labour group, on obligation terms (M7) whose settlement
-//! and parts commute the days into money or a good at a day rate.
+//! how much, with what capital, when it is called, who is exempt, what those who serve are
+//! given, and what follows a default. Its rows are in days of a labour group, on obligation
+//! terms (M7) whose settlement and parts commute the days into money or a good at a day rate.
+//! A duty of keep is owed in place of hours, and creates no rows of days.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::WorkSection;
 use crate::document::Id;
+use crate::fixed::Money;
 use crate::ruleset::FieldError;
+use crate::ruleset::calendar::check_unique;
 use crate::ruleset::goods::{GoodsSection, at_least_one, is_false};
 use crate::ruleset::markets::{Carrier, MarketsSection};
 use crate::ruleset::mechanisms::Declared;
+use crate::ruleset::money::positive_money;
 use crate::ruleset::number::Number;
 use crate::ruleset::obligation::{Denomination, ObligationTerms, TermsContext};
-use crate::ruleset::society::SocietySection;
+use crate::ruleset::society::{AgeBounds, Sex, SocietySection, check_bounds};
 use crate::ruleset::switch::{SwitchCondition, Switched, at_most, check_when};
 
 /// A labour obligation (M33).
@@ -38,11 +43,28 @@ pub struct LabourObligation {
     /// What the creditor uses the days for.
     #[serde(rename = "use")]
     pub use_: LabourUse,
-    /// How much is owed for each unit of the base.
-    pub amount: Switched<LabourAmount>,
+    /// How much is owed for each unit of the base. Every obligation of hours has it, and a duty
+    /// of keep does not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amount: Option<Switched<LabourAmount>>,
+    /// The capital goods that serve with the persons, each good once. Absent, persons serve
+    /// alone.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub with: Vec<CapitalGood>,
+    /// A duty of keep in place of hours: an animal of the creditor's placed with the household.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keep: Option<KeepDuty>,
+    /// When the days may be called. Absent, on any day.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calls: Option<Calls>,
+    /// The exemptions and reduced rates, no two of whom they apply to the same.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exemptions: Vec<Exemption>,
     /// The terms of its rows (M7), in days of a labour group, which say in what else the days
-    /// may be settled and who chooses.
-    pub terms: ObligationTerms,
+    /// may be settled and who chooses. Every obligation of hours has them, and a duty of keep
+    /// does not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub terms: Option<ObligationTerms>,
     /// Whether the debtor may hire a substitute to serve in its place; false if absent.
     #[serde(default, skip_serializing_if = "is_false")]
     pub substitute: bool,
@@ -50,6 +72,151 @@ pub struct LabourObligation {
     /// false if absent.
     #[serde(default, skip_serializing_if = "is_false")]
     pub proceeds_hire: bool,
+    /// What the creditor gives those who serve. Absent, nothing: they serve at their own keep.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub during: Option<DuringService>,
+    /// What follows when days are not served. Absent, they are carried as arrears.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default: Option<Defaulting>,
+}
+
+/// A capital good that serves with each person who serves, such as a cart and its team.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CapitalGood {
+    /// The good, which is counted in items.
+    pub good: Id,
+    /// The heads of it with each person, at least 1.
+    pub number: Number<u32>,
+}
+
+/// A duty of keep: an animal of the creditor's placed with the household, which feeds it from
+/// its own stock and makes good its death.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct KeepDuty {
+    /// The animal, a good counted in items.
+    pub good: Id,
+    /// The heads placed with each unit of the base, at least 1.
+    pub heads: Number<u32>,
+    /// The dues (M42) from which the household is relieved in return, each given once.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub relief: Vec<Id>,
+}
+
+/// When the days of a labour obligation may be called: every condition given, at least one.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Calls {
+    /// The mark (M1) whose days are the season in which they may be called.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub season: Option<Id>,
+    /// The marks on whose days they may not be called, each given once.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub not_on: Vec<Id>,
+    /// Whether they are called on the dates of the use's own task, such as a crop task on a
+    /// demesne, in place of a season; false if absent.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub task_dates: bool,
+}
+
+/// An exemption from a labour obligation, or a reduced rate of it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Exemption {
+    /// Whom it applies to.
+    pub by: Exempted,
+    /// The share of the amount they still owe, in thousandths, from 1 to 999. Absent, they owe
+    /// none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rate: Option<Number<u32>>,
+}
+
+/// Whom an exemption applies to.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
+pub enum Exempted {
+    /// The holders of a status (M25).
+    Status {
+        /// The status.
+        status: Id,
+    },
+    /// The households of a class (M27).
+    Class {
+        /// The class.
+        class: Id,
+    },
+    /// Persons whose age is within bounds.
+    Age {
+        /// The bounds, in years.
+        age: AgeBounds,
+    },
+    /// Persons of a sex.
+    Sex {
+        /// The sex.
+        sex: Sex,
+    },
+    /// Households whose members of the obligation's labour group number within bounds, such as
+    /// a widow's household with no man in it.
+    Household {
+        /// The bounds on the number of members.
+        members: AgeBounds,
+    },
+    /// The holders of an office (M36).
+    Office {
+        /// The office.
+        office: Id,
+    },
+    /// Those who owe the same service to another creditor.
+    OwedElsewhere {},
+}
+
+/// What the creditor gives those who serve.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
+pub enum DuringService {
+    /// A ration for each day served, from the creditor's stock, eaten that day.
+    Ration {
+        /// The goods of the ration, at least one, each good once.
+        goods: Vec<RationGood>,
+    },
+    /// A fare in money for each day served, paid to the worker's household, below the reference
+    /// day wage of the labour group whose days are owed.
+    Fare {
+        /// The fare a day, in base units of the money of account, at least 1.
+        per_day: Number<Money>,
+    },
+    /// For carriage, the official tariff of a carriage mode (M21), paid to the carrier's
+    /// household.
+    OfficialRate {
+        /// The carriage mode.
+        mode: Id,
+    },
+}
+
+/// A good of a ration.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RationGood {
+    /// The good, which is not a flow good.
+    pub good: Id,
+    /// The quantity a day served, at least 1, in thousandths of its SI unit or in items.
+    pub quantity: Number<u32>,
+}
+
+/// What follows when the days of a labour obligation are not served.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
+pub enum Defaulting {
+    /// They are carried as arrears.
+    Arrears {},
+    /// They are fined, by a levy (M42).
+    Fine {
+        /// The levy.
+        levy: Id,
+    },
+    /// The holding on which it is owed is forfeit (M38).
+    Forfeit {},
 }
 
 impl Declared for LabourObligation {
@@ -289,12 +456,68 @@ impl WorkSection {
         if let LabourUse::Establishment { establishment_kind } = &obligation.use_ {
             self.establishment_kind(establishment_kind, "use.establishment_kind")?;
         }
-        obligation
-            .amount
+        match &obligation.keep {
+            Some(keep) => check_keep(obligation, keep, context)?,
+            None => self.check_hours(obligation, context)?,
+        }
+        for (at, exemption) in obligation.exemptions.iter().enumerate() {
+            let keep = obligation.keep.is_some();
+            check_exemption(exemption, &obligation.exemptions[..at], keep, society)
+                .map_err(|error| error.within(&format!("exemptions[{at}]")))?;
+        }
+        if obligation.default == Some(Defaulting::Forfeit {})
+            && !matches!(obligation.source, LabourSource::Holding { .. })
+        {
+            return Err(FieldError::new(
+                "default",
+                "only a holding can be forfeit, and the obligation does not arise from one",
+            ));
+        }
+        Ok(())
+    }
+
+    /// Checks what an obligation of hours gives: its amount, the capital that serves with the
+    /// persons, when it is called, its terms, the spending of its proceeds, and what those who
+    /// serve are given.
+    fn check_hours(
+        &self,
+        obligation: &LabourObligation,
+        context: &TermsContext<'_>,
+    ) -> Result<(), FieldError> {
+        let Some(amount) = &obligation.amount else {
+            return Err(FieldError::new(
+                "amount",
+                "the obligation owes hours, so it gives how many",
+            ));
+        };
+        amount
             .check(context.switches, check_amount)
             .map_err(|error| error.within("amount"))?;
-        let terms = &obligation.terms;
-        if !matches!(terms.denomination, Denomination::Labour { .. }) {
+        for (at, capital) in obligation.with.iter().enumerate() {
+            let within = |error: FieldError| error.within(&format!("with[{at}]"));
+            counted_good(&capital.good, context).map_err(within)?;
+            if obligation.with[..at]
+                .iter()
+                .any(|earlier| earlier.good == capital.good)
+            {
+                return Err(within(FieldError::new(
+                    "good",
+                    format!("`{}` is given twice", capital.good),
+                )));
+            }
+            at_least_one(&capital.number, "a number of heads")
+                .map_err(|error| within(error.within("number")))?;
+        }
+        if let Some(calls) = &obligation.calls {
+            check_calls(calls, amount, context).map_err(|error| error.within("calls"))?;
+        }
+        let Some(terms) = &obligation.terms else {
+            return Err(FieldError::new(
+                "terms",
+                "the obligation owes days of labour, so it gives the terms of its rows",
+            ));
+        };
+        let Denomination::Labour { group } = &terms.denomination else {
             return Err(FieldError::new(
                 "terms.denomination",
                 format!(
@@ -302,12 +525,12 @@ impl WorkSection {
                     terms.denomination
                 ),
             ));
-        }
+        };
         terms
             .check(context)
             .map_err(|error| error.within("terms"))?;
-        for (field, group) in terms.labour_groups() {
-            self.labour_group(group, &field)
+        for (field, named) in terms.labour_groups() {
+            self.labour_group(named, &field)
                 .map_err(|error| error.within("terms"))?;
         }
         if obligation.proceeds_hire && !terms.pays_besides_labour() {
@@ -315,6 +538,14 @@ impl WorkSection {
                 "proceeds_hire",
                 "nothing is paid in place of the days, so there are no proceeds to spend on hire",
             ));
+        }
+        if let Some(during) = &obligation.during {
+            let wage = self
+                .labour_group(group, "terms.denomination.group")?
+                .day_wage
+                .get();
+            check_during(during, &obligation.use_, group, wage, context)
+                .map_err(|error| error.within("during"))?;
         }
         Ok(())
     }
@@ -335,12 +566,14 @@ impl WorkSection {
     }
 
     /// Resolves the labour obligations that `markets.json` names: those that carry
-    /// consignments, each of which is used for the carriage of consignments.
+    /// consignments, each of which owes days and is used for the carriage of
+    /// consignments.
     pub(super) fn resolve_consignments(&self, markets: &MarketsSection) -> Result<(), FieldError> {
         for consignment in &markets.consignments {
             if let Carrier::Owed { obligation } = &consignment.carrier {
                 let field = format!("consignments[{}].carrier.obligation", consignment.id);
                 let owed = self.labour_obligation(obligation, &field)?;
+                owes_days(owed, &field)?;
                 if owed.use_ != (LabourUse::Consignment {}) {
                     return Err(FieldError::new(
                         field,
@@ -356,8 +589,8 @@ impl WorkSection {
     }
 
     /// Resolves the labour obligations that `society.json` names: those by which a household
-    /// apart owes its master days, each of which is owed to a household, and those that
-    /// transitions create, each of which arises from a transition.
+    /// apart owes its master days, each of which owes days and is owed to a household, and
+    /// those that transitions create, each of which arises from a transition.
     pub(super) fn resolve_society_obligations(
         &self,
         society: &SocietySection,
@@ -366,6 +599,7 @@ impl WorkSection {
             if let Some(labour) = bond.apart.as_ref().and_then(|apart| apart.labour.as_ref()) {
                 let field = format!("bonds[{}].apart.labour", bond.id);
                 let owed = self.labour_obligation(labour, &field)?;
+                owes_days(owed, &field)?;
                 if owed.creditor != (Creditor::Household {}) {
                     return Err(FieldError::new(
                         field,
@@ -395,6 +629,255 @@ impl WorkSection {
     }
 }
 
+/// Checks that `obligation`, named in `field` where days are needed, owes days rather than a
+/// duty of keep.
+fn owes_days(obligation: &LabourObligation, field: &str) -> Result<(), FieldError> {
+    if obligation.keep.is_some() {
+        return Err(FieldError::new(
+            field,
+            format!(
+                "the labour obligation `{}` is a duty of keep, which owes no days",
+                obligation.id
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// Checks that `good` is a declared good counted in items and not a flow good, as a head of
+/// capital or an animal is, in the field `good`.
+fn counted_good(good: &Id, context: &TermsContext<'_>) -> Result<(), FieldError> {
+    let declared = context.goods.good(good, "good")?;
+    if declared.is_flow() {
+        return Err(FieldError::new(
+            "good",
+            format!("`{good}` is a flow good, which is never stocked, so no one has a head of it"),
+        ));
+    }
+    if !declared.unit.is_counted() {
+        return Err(FieldError::new(
+            "good",
+            format!("a head of capital is counted, and `{good}` is not counted in items"),
+        ));
+    }
+    Ok(())
+}
+
+/// Checks a duty of keep, which is owed in place of hours.
+fn check_keep(
+    obligation: &LabourObligation,
+    keep: &KeepDuty,
+    context: &TermsContext<'_>,
+) -> Result<(), FieldError> {
+    let hours = [
+        (obligation.amount.is_some(), "amount", "an amount of days"),
+        (!obligation.with.is_empty(), "with", "capital that serves"),
+        (obligation.calls.is_some(), "calls", "days to call"),
+        (obligation.terms.is_some(), "terms", "rows of days"),
+        (obligation.substitute, "substitute", "substitute"),
+        (
+            obligation.proceeds_hire,
+            "proceeds_hire",
+            "proceeds to spend on hire",
+        ),
+        (obligation.during.is_some(), "during", "ration or fare"),
+    ];
+    if let Some((_, field, what)) = hours.iter().find(|(given, _, _)| *given) {
+        return Err(FieldError::new(
+            *field,
+            format!("the obligation is a duty of keep in place of hours, so it has no {what}"),
+        ));
+    }
+    counted_good(&keep.good, context).map_err(|error| error.within("keep"))?;
+    at_least_one(&keep.heads, "a number of heads").map_err(|error| error.within("keep.heads"))?;
+    check_unique(&keep.relief, "keep.relief")
+}
+
+/// Checks when the days of an obligation whose amount is `amount` are called.
+fn check_calls(
+    calls: &Calls,
+    amount: &Switched<LabourAmount>,
+    context: &TermsContext<'_>,
+) -> Result<(), FieldError> {
+    if *calls == Calls::default() {
+        return Err(FieldError::new("", "it gives no condition on the days"));
+    }
+    let mark = |id: &Id, field: &str| {
+        if context.calendar.marks.get(id.as_str()).is_none() {
+            return Err(FieldError::new(field, format!("there is no mark `{id}`")));
+        }
+        Ok(())
+    };
+    if let Some(season) = &calls.season {
+        if calls.task_dates {
+            return Err(FieldError::new(
+                "task_dates",
+                "the days are called on the task's own dates in place of a season, and a season \
+                 is given",
+            ));
+        }
+        mark(season, "season")?;
+    }
+    check_unique(&calls.not_on, "not_on")?;
+    for (at, id) in calls.not_on.iter().enumerate() {
+        mark(id, &format!("not_on[{at}]"))?;
+    }
+    let all_tasks = match amount {
+        Switched::Fixed(amount) => *amount == LabourAmount::Task {},
+        Switched::BySwitch(by) => by
+            .values
+            .values()
+            .chain(&by.default)
+            .all(|amount| *amount == LabourAmount::Task {}),
+    };
+    if calls.task_dates && !all_tasks {
+        return Err(FieldError::new(
+            "task_dates",
+            "only what a task needs is called on the task's own dates, and the amount is not \
+             what a task needs under every value of its switch",
+        ));
+    }
+    Ok(())
+}
+
+/// Whether two exemptions apply to some of the same persons: those of the same kind that name
+/// the same status, class, sex or office, or whose bounds overlap.
+fn overlaps(one: &Exempted, other: &Exempted) -> bool {
+    let range = |bounds: &AgeBounds| {
+        let (at_least, below) = bounds.values();
+        (at_least.unwrap_or(0), below.unwrap_or(u32::MAX))
+    };
+    let ranges_meet = |one: &AgeBounds, other: &AgeBounds| {
+        let ((low, high), (other_low, other_high)) = (range(one), range(other));
+        low.max(other_low) < high.min(other_high)
+    };
+    match (one, other) {
+        (Exempted::Age { age }, Exempted::Age { age: other }) => ranges_meet(age, other),
+        (Exempted::Household { members }, Exempted::Household { members: other }) => {
+            ranges_meet(members, other)
+        }
+        _ => one == other,
+    }
+}
+
+/// Checks an exemption against those before it, on a duty of keep where `keep` is true.
+fn check_exemption(
+    exemption: &Exemption,
+    earlier: &[Exemption],
+    keep: bool,
+    society: &SocietySection,
+) -> Result<(), FieldError> {
+    if keep && matches!(exemption.by, Exempted::Household { .. }) {
+        return Err(FieldError::new(
+            "by",
+            "a duty of keep owes no days of a labour group, so there are no members of one to \
+             count",
+        ));
+    }
+    if keep && exemption.rate.is_some() {
+        return Err(FieldError::new(
+            "rate",
+            "a duty of keep owes no amount of days, so there is no rate to reduce",
+        ));
+    }
+    let bounds = |bounds: &AgeBounds, field: &str| {
+        let (at_least, below) = bounds.values();
+        check_bounds(at_least.map(i64::from), below.map(i64::from))
+            .map_err(|error| error.within(field))
+    };
+    match &exemption.by {
+        Exempted::Status { status } => {
+            society.status(status, "by.status")?;
+        }
+        Exempted::Class { class } => {
+            society.class(class, "by.class")?;
+        }
+        Exempted::Age { age } => bounds(age, "by.age")?,
+        Exempted::Household { members } => bounds(members, "by.members")?,
+        Exempted::Sex { .. } | Exempted::Office { .. } | Exempted::OwedElsewhere {} => {}
+    }
+    if earlier
+        .iter()
+        .any(|other| overlaps(&other.by, &exemption.by))
+    {
+        return Err(FieldError::new(
+            "by",
+            "an earlier exemption applies to some of the same persons",
+        ));
+    }
+    if let Some(rate) = &exemption.rate {
+        let within = |error: FieldError| error.within("rate");
+        at_least_one(rate, "a reduced rate").map_err(within)?;
+        at_most(rate, 999, "a reduced rate").map_err(within)?;
+    }
+    Ok(())
+}
+
+/// Checks what those who serve an obligation used for `use_` are given, the days owed being of
+/// the labour group `group`, whose reference day wage is `wage`.
+fn check_during(
+    during: &DuringService,
+    use_: &LabourUse,
+    group: &Id,
+    wage: Money,
+    context: &TermsContext<'_>,
+) -> Result<(), FieldError> {
+    match during {
+        DuringService::Ration { goods } => {
+            if goods.is_empty() {
+                return Err(FieldError::new("goods", "the ration has no good"));
+            }
+            for (at, part) in goods.iter().enumerate() {
+                let field = format!("goods[{at}]");
+                let declared = context.goods.good(&part.good, &format!("{field}.good"))?;
+                if declared.is_flow() {
+                    return Err(FieldError::new(
+                        format!("{field}.good"),
+                        format!(
+                            "`{}` is a flow good, which is never stocked, so the creditor has \
+                             none to give",
+                            part.good
+                        ),
+                    ));
+                }
+                if goods[..at].iter().any(|earlier| earlier.good == part.good) {
+                    return Err(FieldError::new(
+                        format!("{field}.good"),
+                        format!("`{}` is given twice", part.good),
+                    ));
+                }
+                at_least_one(&part.quantity, "a quantity")
+                    .map_err(|error| error.within(&format!("{field}.quantity")))?;
+            }
+            Ok(())
+        }
+        DuringService::Fare { per_day } => {
+            positive_money(per_day, "a fare").map_err(|error| error.within("per_day"))?;
+            if per_day.get() >= wage {
+                return Err(FieldError::new(
+                    "per_day",
+                    format!(
+                        "a fare is below the wage, and the reference day wage of `{group}` is {}",
+                        wage.0
+                    ),
+                ));
+            }
+            Ok(())
+        }
+        DuringService::OfficialRate { .. } => {
+            if matches!(use_, LabourUse::Leg { .. } | LabourUse::Consignment {}) {
+                Ok(())
+            } else {
+                Err(FieldError::new(
+                    "",
+                    "an official rate is paid for carriage, and the obligation is not used for \
+                     carriage",
+                ))
+            }
+        }
+    }
+}
+
 /// Checks the base of a labour obligation.
 fn check_base(obligation: &LabourObligation, context: &TermsContext<'_>) -> Result<(), FieldError> {
     match &obligation.base {
@@ -412,25 +895,7 @@ fn check_base(obligation: &LabourObligation, context: &TermsContext<'_>) -> Resu
             )),
             (None, None) => Ok(()),
         },
-        LabourBase::Capital { good } => {
-            let declared = context.goods.good(good, "good")?;
-            if declared.is_flow() {
-                return Err(FieldError::new(
-                    "good",
-                    format!(
-                        "`{good}` is a flow good, which is never stocked, so no one has a head of \
-                         it"
-                    ),
-                ));
-            }
-            if !declared.unit.is_counted() {
-                return Err(FieldError::new(
-                    "good",
-                    format!("a head of capital is counted, and `{good}` is not counted in items"),
-                ));
-            }
-            Ok(())
-        }
+        LabourBase::Capital { good } => counted_good(good, context),
         LabourBase::Member {} => {
             if matches!(obligation.source, LabourSource::Body { .. }) {
                 Ok(())

@@ -192,6 +192,12 @@
       "creditor": { "kind": "actor", "actor_kind": "commune" },
       "use": { "kind": "office", "office": "watch" },
       "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "note": "illustrative: one night in three weeks" } },
+      "calls": { "not_on": ["sunday"] },
+      "exemptions": [
+        { "by": { "kind": "status", "status": "cleric" } },
+        { "by": { "kind": "age", "age": { "at_least": 60 } } },
+        { "by": { "kind": "office", "office": "alderman" } }
+      ],
       "terms": {
         "denomination": { "kind": "labour", "group": "man" },
         "settlement": {
@@ -218,7 +224,9 @@
           },
           "default": [{ "share": 1000, "denomination": { "kind": "labour", "group": "man" } }]
         }
-      }
+      },
+      "during": { "kind": "fare", "per_day": { "value": 1200, "note": "illustrative: half a day's wage" } },
+      "default": { "kind": "fine", "levy": "corvee-fine" }
     },
     {
       "id": "host",
@@ -227,7 +235,19 @@
       "creditor": { "kind": "actor", "actor_kind": "crown" },
       "use": { "kind": "armed-service" },
       "amount": { "kind": "extraordinary", "chance": { "value": 100, "note": "illustrative" }, "days": 40000 },
-      "terms": { "denomination": { "kind": "labour", "group": "man" } }
+      "with": [{ "good": "ox", "number": 2 }],
+      "calls": { "season": "spring" },
+      "terms": { "denomination": { "kind": "labour", "group": "man" } },
+      "during": { "kind": "ration", "goods": [{ "good": "wheat", "quantity": { "value": 1000, "note": "illustrative: a kilogram of grain a day" } }] }
+    },
+    {
+      "id": "plough-team",
+      "source": { "kind": "holding", "tenure": "villeinage" },
+      "base": { "kind": "household" },
+      "creditor": { "kind": "actor", "actor_kind": "abbey" },
+      "use": { "kind": "holding" },
+      "keep": { "good": "ox", "heads": 1, "relief": ["heriot"] },
+      "default": { "kind": "forfeit" }
     }
   ]
 }

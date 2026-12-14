@@ -966,6 +966,35 @@
       ],
       "type": "object"
     },
+    "Calls": {
+      "additionalProperties": false,
+      "description": "When the days of a labour obligation may be called: every condition given, at least one.",
+      "properties": {
+        "not_on": {
+          "description": "The marks on whose days they may not be called, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "season": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mark (M1) whose days are the season in which they may be called."
+        },
+        "task_dates": {
+          "description": "Whether they are called on the dates of the use's own task, such as a crop task on a demesne, in place of a season; false if absent.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "Cap": {
       "additionalProperties": false,
       "description": "The most persons one master may free at death: at least one of bands and a most.",
@@ -1081,6 +1110,25 @@
       "required": [
         "good",
         "quantity"
+      ],
+      "type": "object"
+    },
+    "CapitalGood": {
+      "additionalProperties": false,
+      "description": "A capital good that serves with each person who serves, such as a cart and its team.",
+      "properties": {
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good, which is counted in items."
+        },
+        "number": {
+          "$ref": "#/$defs/Count",
+          "description": "The heads of it with each person, at least 1."
+        }
+      },
+      "required": [
+        "good",
+        "number"
       ],
       "type": "object"
     },
@@ -2923,6 +2971,58 @@
       ],
       "type": "object"
     },
+    "Defaulting": {
+      "description": "What follows when the days of a labour obligation are not served.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "They are carried as arrears.",
+          "properties": {
+            "kind": {
+              "const": "arrears",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "They are fined, by a levy (M42).",
+          "properties": {
+            "kind": {
+              "const": "fine",
+              "type": "string"
+            },
+            "levy": {
+              "$ref": "#/$defs/Id",
+              "description": "The levy."
+            }
+          },
+          "required": [
+            "kind",
+            "levy"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The holding on which it is owed is forfeit (M38).",
+          "properties": {
+            "kind": {
+              "const": "forfeit",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Delay": {
       "additionalProperties": false,
       "description": "A delay laid on arrivals at a gateway.",
@@ -3472,6 +3572,71 @@
       ],
       "description": "When a row falls due: a date expression, `{\"kind\": \"on-presentation\"}` for a claim payable when it is presented, or `{\"kind\": \"never\"}`."
     },
+    "DuringService": {
+      "description": "What the creditor gives those who serve.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A ration for each day served, from the creditor's stock, eaten that day.",
+          "properties": {
+            "goods": {
+              "description": "The goods of the ration, at least one, each good once.",
+              "items": {
+                "$ref": "#/$defs/RationGood"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "ration",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "goods"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A fare in money for each day served, paid to the worker's household, below the reference day wage of the labour group whose days are owed.",
+          "properties": {
+            "kind": {
+              "const": "fare",
+              "type": "string"
+            },
+            "per_day": {
+              "$ref": "#/$defs/Money",
+              "description": "The fare a day, in base units of the money of account, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "per_day"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "For carriage, the official tariff of a carriage mode (M21), paid to the carrier's household.",
+          "properties": {
+            "kind": {
+              "const": "official-rate",
+              "type": "string"
+            },
+            "mode": {
+              "$ref": "#/$defs/Id",
+              "description": "The carriage mode."
+            }
+          },
+          "required": [
+            "kind",
+            "mode"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Dwelling": {
       "additionalProperties": false,
       "description": "A dwelling a class seeks.",
@@ -3663,6 +3828,164 @@
         "id",
         "working_capital",
         "posts"
+      ],
+      "type": "object"
+    },
+    "Exempted": {
+      "description": "Whom an exemption applies to.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The holders of a status (M25).",
+          "properties": {
+            "kind": {
+              "const": "status",
+              "type": "string"
+            },
+            "status": {
+              "$ref": "#/$defs/Id",
+              "description": "The status."
+            }
+          },
+          "required": [
+            "kind",
+            "status"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The households of a class (M27).",
+          "properties": {
+            "class": {
+              "$ref": "#/$defs/Id",
+              "description": "The class."
+            },
+            "kind": {
+              "const": "class",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "class"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Persons whose age is within bounds.",
+          "properties": {
+            "age": {
+              "$ref": "#/$defs/AgeBounds",
+              "description": "The bounds, in years."
+            },
+            "kind": {
+              "const": "age",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "age"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Persons of a sex.",
+          "properties": {
+            "kind": {
+              "const": "sex",
+              "type": "string"
+            },
+            "sex": {
+              "$ref": "#/$defs/Sex",
+              "description": "The sex."
+            }
+          },
+          "required": [
+            "kind",
+            "sex"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Households whose members of the obligation's labour group number within bounds, such as a widow's household with no man in it.",
+          "properties": {
+            "kind": {
+              "const": "household",
+              "type": "string"
+            },
+            "members": {
+              "$ref": "#/$defs/AgeBounds",
+              "description": "The bounds on the number of members."
+            }
+          },
+          "required": [
+            "kind",
+            "members"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The holders of an office (M36).",
+          "properties": {
+            "kind": {
+              "const": "office",
+              "type": "string"
+            },
+            "office": {
+              "$ref": "#/$defs/Id",
+              "description": "The office."
+            }
+          },
+          "required": [
+            "kind",
+            "office"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Those who owe the same service to another creditor.",
+          "properties": {
+            "kind": {
+              "const": "owed-elsewhere",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Exemption": {
+      "additionalProperties": false,
+      "description": "An exemption from a labour obligation, or a reduced rate of it.",
+      "properties": {
+        "by": {
+          "$ref": "#/$defs/Exempted",
+          "description": "Whom it applies to."
+        },
+        "rate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of the amount they still owe, in thousandths, from 1 to 999. Absent, they owe none."
+        }
+      },
+      "required": [
+        "by"
       ],
       "type": "object"
     },
@@ -4744,6 +5067,32 @@
         }
       ]
     },
+    "KeepDuty": {
+      "additionalProperties": false,
+      "description": "A duty of keep: an animal of the creditor's placed with the household, which feeds it from its own stock and makes good its death.",
+      "properties": {
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The animal, a good counted in items."
+        },
+        "heads": {
+          "$ref": "#/$defs/Count",
+          "description": "The heads placed with each unit of the base, at least 1."
+        },
+        "relief": {
+          "description": "The dues (M42) from which the household is relieved in return, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "good",
+        "heads"
+      ],
+      "type": "object"
+    },
     "Key": {
       "additionalProperties": false,
       "description": "A key a status gives, which levies and other mechanisms read.",
@@ -5132,20 +5481,78 @@
       "description": "A labour obligation (M33).",
       "properties": {
         "amount": {
-          "$ref": "#/$defs/Switched_LabourAmount",
-          "description": "How much is owed for each unit of the base."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_LabourAmount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How much is owed for each unit of the base. Every obligation of hours has it, and a duty of keep does not."
         },
         "base": {
           "$ref": "#/$defs/LabourBase",
           "description": "The units on which it is owed."
         },
+        "calls": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Calls"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When the days may be called. Absent, on any day."
+        },
         "creditor": {
           "$ref": "#/$defs/Creditor",
           "description": "To whom it is owed."
         },
+        "default": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Defaulting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What follows when days are not served. Absent, they are carried as arrears."
+        },
+        "during": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DuringService"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the creditor gives those who serve. Absent, nothing: they serve at their own keep."
+        },
+        "exemptions": {
+          "description": "The exemptions and reduced rates, no two of whom they apply to the same.",
+          "items": {
+            "$ref": "#/$defs/Exemption"
+          },
+          "type": "array"
+        },
         "id": {
           "$ref": "#/$defs/Id",
           "description": "The obligation's identifier."
+        },
+        "keep": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/KeepDuty"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A duty of keep in place of hours: an animal of the creditor's placed with the household."
         },
         "proceeds_hire": {
           "description": "Whether the creditor spends what is paid in place of the days on hire for the same use; false if absent.",
@@ -5160,8 +5567,15 @@
           "type": "boolean"
         },
         "terms": {
-          "$ref": "#/$defs/ObligationTerms",
-          "description": "The terms of its rows (M7), in days of a labour group, which say in what else the days may be settled and who chooses."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObligationTerms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The terms of its rows (M7), in days of a labour group, which say in what else the days may be settled and who chooses. Every obligation of hours has them, and a duty of keep does not."
         },
         "use": {
           "$ref": "#/$defs/LabourUse",
@@ -5177,6 +5591,13 @@
             }
           ],
           "description": "The condition on a switch under which it creates rows. Absent, it always does."
+        },
+        "with": {
+          "description": "The capital goods that serve with the persons, each good once. Absent, persons serve alone.",
+          "items": {
+            "$ref": "#/$defs/CapitalGood"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -5184,9 +5605,7 @@
         "source",
         "base",
         "creditor",
-        "use",
-        "amount",
-        "terms"
+        "use"
       ],
       "type": "object"
     },
@@ -9196,6 +9615,25 @@
           "type": "array"
         }
       },
+      "type": "object"
+    },
+    "RationGood": {
+      "additionalProperties": false,
+      "description": "A good of a ration.",
+      "properties": {
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good, which is not a flow good."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Count",
+          "description": "The quantity a day served, at least 1, in thousandths of its SI unit or in items."
+        }
+      },
+      "required": [
+        "good",
+        "quantity"
+      ],
       "type": "object"
     },
     "Recipe": {
