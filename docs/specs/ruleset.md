@@ -176,7 +176,7 @@ time.json: calendar.marks[michaelmas].date.month: 13 is not a month of the moder
 
 ### References between sections
 
-Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, recipes, crops, herds, conversions of land and common rights name the goods of `goods.json` and the marks of the calendar, and prices name the goods of `goods.json` and the recipes and crops of `production.json`. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the crops that the calendar's harvest anchors name, the goods and crops that triggers' conditions name, the money good, the goods of the rate tables, the recipes of the mints, the forms of market, classes and statuses that `goods.json` names, the classes that kinds of store and stockholding rules name in `markets.json`, and the kinds of store that the terms of a bond's price or a transition's payment deliver to in `society.json`. It refuses a flow good as the money good, in a rate table or in a trigger on price, since a flow good has a fee but no market price and nothing is owed or paid in it, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections: a crop whose harvest is dated by its own harvest, through marks of the calendar or the harvests of other crops, such as a crop harvested on a mark whose date is that crop's harvest. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
+Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, recipes, crops, herds, conversions of land and common rights name the goods of `goods.json` and the marks of the calendar, and prices name the goods of `goods.json` and the recipes and crops of `production.json`. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the crops that the calendar's harvest anchors name, the goods and crops that triggers' conditions name, the money good, the goods of the rate tables, the recipes of the mints, the forms of market, kinds of leg, classes and statuses that `goods.json` names, the classes that kinds of store and stockholding rules name in `markets.json`, and the kinds of store that the terms of a bond's price or a transition's payment deliver to in `society.json`. It refuses a flow good as the money good, in a rate table or in a trigger on price, since a flow good has a fee but no market price and nothing is owed or paid in it, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections: a crop whose harvest is dated by its own harvest, through marks of the calendar or the harvests of other crops, such as a crop harvested on a mark whose date is that crop's harvest. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
 
 ## Time and changing rules
 
@@ -902,7 +902,7 @@ Loading checks the section in this order, and reports the first failure, naming 
 - Each need: it has a member; each member is a declared good, not given twice, with a quantity of at least 1, forbidden on marks of the calendar, each given once, to statuses each given once; each preference names a class, gives none twice and none that an earlier preference gives, and orders every member once and nothing else.
 - Each restriction: its condition; its first and last dates are days of the calendar, both of the declared year or neither, and the last is not before the first; it concerns a good, gives none twice, and each is declared; its place suits its act; it favours someone, and no one twice; what others may do suits its act: a fee only for an act charged on a sale or a shipment, a fee for a load only on a shipment, a fee's share from 1 to 1000 and a fee for a load at least 1; the compliance is at most 1000; and a leak factor of at least 1, other than 1000, is given if and only if the compliance is below 1000.
 
-Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The classes and statuses that the section names, in the fees of flow goods under every value, the members and preferences of needs, and those restrictions favour, are declared in [`society.json`](#society) and resolved by the pass described under [References between sections](#references-between-sections). The forms of market that restrictions name are declared in [`markets.json`](#markets-stocks-and-carriage) and resolved by the same pass, which also refuses a form that does not sell every good of its restriction. The kinds of actor, kinds of leg, gateways, kinds of fund and labour obligations it names are references to sections not yet part of the format.
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The classes and statuses that the section names, in the fees of flow goods under every value, the members and preferences of needs, and those restrictions favour, are declared in [`society.json`](#society) and resolved by the pass described under [References between sections](#references-between-sections). The forms of market and kinds of leg that restrictions name are declared in [`markets.json`](#markets-stocks-and-carriage) and resolved by the same pass, which also refuses a form that does not sell every good of its restriction. The kinds of actor, gateways, kinds of fund and labour obligations it names are references to sections not yet part of the format.
 
 ## Production
 
@@ -1321,8 +1321,10 @@ Every switched value and condition is checked as [above](#values-that-depend-on-
 - `prices`: optional. The price rule of each good ([M18](mechanisms.md#m18-price-rule)).
 - `stockholding`: optional. The stockholding rules ([M19](mechanisms.md#m19-stockholding-rule)).
 - `stores`: optional. The kinds of store ([M20](mechanisms.md#m20-store)).
+- `carriage`: optional. The walking speed and the modes of carriage ([M21](mechanisms.md#m21-carriage-mode)).
+- `legs`: optional. The kinds of route leg ([M22](mechanisms.md#m22-route-leg)).
 
-Loading checks the section after the section of production, in the order of the list above. Its forms' days are marks of the calendar, a form's settlement names goods and rate tables of `money.json` and switches, its prices name goods, and the recipes and crops of `production.json`, its bounds' conditions name switches, and its stockholding rules name goods, needs, switches, and the crops of `production.json`. The code is in `crates/tenure-core/src/ruleset/markets.rs`, that of stockholding in `markets/stock.rs` and that of stores in `markets/store.rs`.
+Loading checks the section after the section of production, in the order of the list above. Its forms' days are marks of the calendar, a form's settlement names goods and rate tables of `money.json` and switches, its prices name goods, and the recipes and crops of `production.json`, its bounds' conditions name switches, its stockholding rules name goods, needs, switches, and the crops of `production.json`, its modes of carriage name goods and switches, and its kinds of leg name marks of the calendar. The code is in `crates/tenure-core/src/ruleset/markets.rs`, that of stockholding in `markets/stock.rs`, that of stores in `markets/store.rs`, and that of carriage and kinds of leg in `markets/carriage.rs`.
 
 ```json
 {
@@ -1403,11 +1405,55 @@ Loading checks the section after the section of production, in the order of the 
       "fireproof": true
     },
     { "id": "cottage-loft", "attached": [{ "kind": "dwelling", "classes": ["smallholder"] }, { "kind": "rural-unit" }], "capacity": 1500 }
-  ]
+  ],
+  "carriage": {
+    "walking_speed": 5000,
+    "modes": [
+      {
+        "id": "ox-cart",
+        "legs": ["road"],
+        "forbidden": [{ "actor_kind": "commune", "hours": "dark" }],
+        "load": { "kind": "goods", "kilograms": 500 },
+        "capital": [{ "good": "ox", "quantity": 2 }],
+        "crew": [{ "occupation": "carter", "persons": 1 }],
+        "speed": 20,
+        "tariff": { "money": 1, "per": 4 },
+        "loss": { "kind": "distance", "share": 2 },
+        "handling": { "minutes": 60, "charge": { "money": 1, "per": 2 } }
+      },
+      {
+        "id": "barge",
+        "legs": ["river"],
+        "load": { "kind": "goods", "kilograms": 10000 },
+        "crew": [{ "occupation": "boatman", "persons": 2 }],
+        "speed": 25,
+        "tariff": { "money": 1, "per": 20 },
+        "upstream": { "speed": 10, "tariff": { "money": 1, "per": 8 } },
+        "downstream": { "speed": 40 },
+        "loss": { "kind": "voyage", "share": 5 }
+      },
+      {
+        "id": "drove",
+        "legs": ["road", "footpath"],
+        "load": { "kind": "drove", "head": 40, "loss": 3 },
+        "crew": [{ "occupation": "drover", "persons": 1 }],
+        "speed": 15,
+        "tariff": { "money": 1, "per": 10 }
+      }
+    ]
+  },
+  "legs": {
+    "fielded": 250,
+    "kinds": [
+      { "id": "road" },
+      { "id": "footpath" },
+      { "id": "river", "water": true, "tariff": 800, "depot": "granary", "serve": "official-first" }
+    ]
+  }
 }
 ```
 
-Carriage and route legs ([M21](mechanisms.md#m21-carriage-mode), [M22](mechanisms.md#m22-route-leg)), and gateways, outside markets and consignments ([M23](mechanisms.md#m23-gateway-and-outside-market), [M24](mechanisms.md#m24-consignment)) are not yet part of the format.
+Gateways, outside markets and consignments ([M23](mechanisms.md#m23-gateway-and-outside-market), [M24](mechanisms.md#m24-consignment)) are not yet part of the format.
 
 ### Groups of goods
 
@@ -1526,6 +1572,59 @@ A kind of store is a kind of storage, with the rate at which it loses each group
 
 No field of a stockholding rule but its condition, its multiplier and its channel, and no field of a kind of store, depends on a switch.
 
+### Carriage
+
+Carriage is how goods move: by modes, each with a load, a speed, a tariff for each tonne-kilometre that is the same for every good, and the capital and crew it takes ([M21](mechanisms.md#m21-carriage-mode)). Carriage is reserved before goods move and is charged in money and in the crew's hours. `carriage` has:
+
+- `walking_speed`: the speed at which a person walks, in metres an hour, at least 1. Walkers use the street segments of every kind of leg that is not on water.
+- `modes`: optional. The modes of carriage.
+
+A mode has:
+
+- `id`;
+- `legs`: the kinds of leg that it can use, at least one, each given once. Street segments carry the same kinds, so these are also the segments it can use.
+- `forbidden`: optional. Where and when a city forbids the mode, each with `when`, an optional [condition](#conditions); `actor_kind`, the kind of actor ([M35](mechanisms.md#m35-corporate-actor)) in whose jurisdiction it is forbidden; and `hours`, optional, `daylight` or `dark`, the hours in which it is forbidden, and every hour if absent.
+- `load`: what one unit of the mode carries, an object whose `kind` is one of:
+    - `goods`: goods up to `kilograms` of chargeable mass ([Goods](#goods)), at least 1;
+    - `drove`: livestock, which carry themselves. `head` is the head one unit drives, at least 1, and `loss` the share of the head lost on each day of the way, which stands also for weight lost, in thousandths, at most 1000. A drove carries its accumulated loss in thousandths of a head and loses a whole head each time that total reaches one, so a drove of one animal arrives whole or not at all.
+- `capital`: optional. The capital that one unit takes, each with a `good` that can serve as capital ([Goods](#goods)), given once, and a `quantity`, in thousandths of its unit or in items, at least 1. Absent, it takes none, as a porter does.
+- `crew`: the crew of one unit, at least one, each with an `occupation` ([M30](mechanisms.md#m30-occupation-and-posts)), given once, and the number of `persons`, at least 1.
+- `speed`: the kilometres it goes in a day, on land and on still water, at least 1.
+- `tariff`: what the shipper pays the carrier for each tonne-kilometre of chargeable mass, a [charge](#charges).
+- `official`: optional. The tariff for an actor's official traffic, a charge. Absent, official traffic pays the tariff.
+- `upstream` and `downstream`: optional. The speed and tariffs against and with the current, on a leg that has one, for a mode that uses a kind of leg on water. Each has any of `speed`, `tariff` and `official`, at least one, each replacing the mode's own; it has `official` only if the mode does. Absent, the mode goes and is paid as on still water.
+- `loss`: optional. The share of a cargo lost on the way, to the spoilage account, an object whose `kind` is `distance`, with the `share` lost for each hundred kilometres, or `voyage`, with the `share` lost on each voyage, which is each run of legs that the cargo goes by the mode without changing to another. The share is in thousandths, from 1 to 1000. Absent, nothing is lost. A drove has no `loss`, since it loses head by its load's.
+- `handling`: optional. What it takes to load a tonne onto the mode at each change of mode and each relay station: `minutes`, the minutes a tonne takes, by which the shipment is delayed; `charge`, optional, what the shipper pays the handlers for each tonne, a charge, and nothing if absent; and `stations`, optional, the kilometres between relay stations along the mode's way, at least 1, at each of which the cargo is handled again, as at a post-station. Absent, loading costs neither time nor money.
+
+The shipper pays the tariff of each leg times the leg's kind's multiplier. Who receives it follows [M21](mechanisms.md#m21-carriage-mode): the households whose hours were used on a rural unit's route, the outside world beyond the map, and the carrier's household or establishment inside the plane. A carrier's food and a drove's pasture are inside the tariff.
+
+No field of a mode but the condition of a ban depends on a switch.
+
+#### Charges
+
+A charge is a sum of money for a number of tonnes, or of tonne-kilometres for a tariff, so that a charge of a fraction of a base unit is written for as many as make it whole:
+
+- `money`: the base units, a number, at least 0;
+- `per`: optional, 1 if absent. The number of tonnes or tonne-kilometres it is paid for, a number, at least 1.
+
+### Kinds of leg
+
+A kind of leg is a kind of route leg, such as a road, a footpath, a river, a canal, a lake or the sea ([M22](mechanisms.md#m22-route-leg)). Route legs are features of the region layer, each of a kind, and street segments carry the same kinds, so that a canal through a town is a segment for boats. What every leg of a kind shares is the kind's; a leg's length and the flow of its water are the city document's ([upper-layers.md](upper-layers.md#route-legs)). `legs` has:
+
+- `fielded`: the most of the labour a rural unit has left in a month, after its crop tasks and dues ([M32](mechanisms.md#m32-labour-budget)), that it fields to carry on its routes, in thousandths, from 1 to 1000. A leg of a rural unit's route carries in a month the lesser of what the unit's carrying capital and what that labour can move, at each mode's load and speed; a mode with no capital is limited by labour alone.
+- `kinds`: optional. The kinds of leg.
+
+A kind has:
+
+- `id`;
+- `water`: optional, false if absent. Whether legs of the kind are on water. A city with segments on water has a second pair of travel tables for carriage by water.
+- `season`: optional. The mark of the calendar outside whose days legs of the kind are closed. Absent, they are always open.
+- `tariff`: optional. The multiple of a mode's tariff charged on legs of the kind, in thousandths, from 1 to 1,000,000, and 1000 if absent, as a broad, slow river is cheaper than its mode's tariff.
+- `depot`: optional. A kind of store attached to depots ([Kinds of store](#kinds-of-store)) that lies at each point where cargo changes mode onto or off a leg of the kind, as a granary at a landing. Absent, there is none.
+- `serve`: optional. The order in which shipments are served when a leg of the kind is full: `arrival`, in order of arrival; `official-first`, an actor's official traffic first and the rest in order of arrival; or `proportion`, each shipment in proportion to what it sought. Absent, `arrival`.
+
+No field of a kind of leg depends on a switch. A work ([M55](mechanisms.md#m55-work)) whose condition scales or closes a leg, the flow that a channel needs to be navigable ([M56](mechanisms.md#m56-water-network)), and the capacity that an actor's own fleet and the capacity owed to it ([M33](mechanisms.md#m33-labour-obligation)) add to a leg, belong to the sections of those mechanisms, which are not yet part of the format. The fixed capacity of a leg beyond the map is the scenario's.
+
 ### Checks
 
 Loading checks the section in this order, and reports the first failure, naming the field:
@@ -1538,10 +1637,12 @@ Loading checks the section in this order, and reports the first failure, naming 
 - No derived price depends on itself.
 - The stockholding rules: the response is at most 1,000,000. Each rule: its condition; it has a good or a need and not both; its good is declared and is neither a flow good nor the money good, and its need is declared and has a member that is neither; it keeps seed only of a good that is the seed of a crop, a reserve of days has at least 1 and a reserve of a share is from 1 to 1000, and only a rule with a reserve has a turnover, from 1 to 1000; it gives no way of buying twice, buys after a harvest only a good that a crop yields, and buys as a public stock only for a good and a kind of fund, at a stock price that checks and with a limit of at least 1; a paced release's response is at most 1,000,000 and its multiplier from 1 to 1,000,000 under every value; a public release is only for a good and a kind of fund, with a threshold that checks as a bound's limit does and a stock price that checks; and its channel checks under every value. No two rules for the same kind of owner apply to the same good unless their conditions are on one switch and share no value.
 - Each kind of store: it is attached to a kind of place, gives none twice, and the classes of a dwelling are given once; each loss names a declared group of goods, given once, with a share of at most 1000 and days of at least 1; its capacity is at least 1; and a rent in money has money, kilograms and days of at least 1, and a rent in a share a share from 1 to 1000 and days of at least 1. No two kinds lie in the dwellings of one class.
+- Carriage: the walking speed is at least 1. Each mode: it uses a kind of leg, gives none twice, and each is declared; each ban's condition checks; a load of goods is at least 1 kilogram, and a drove drives at least 1 head and loses at most 1000 thousandths a day and has no `loss`; each good of its capital is declared, can serve as capital, is given once and has a quantity of at least 1; it has a crew, each occupation given once with at least 1 person; its speed is at least 1; its tariff and official tariff are charges that check; an upstream or downstream is only for a mode that uses a kind of leg on water, gives a speed or a tariff, with a speed of at least 1 and charges that check, and gives an official tariff only for a mode that has one; a loss is a share from 1 to 1000; and its handling's charge checks and its distance between stations is at least 1.
+- The kinds of leg: the share fielded is from 1 to 1000. Each kind: its season is a mark of the calendar; its tariff is from 1 to 1,000,000; and its depot is a declared kind of store that lies at depots.
 
-A stock price checks if a sum is a price that checks, a multiple is from 1 to 1,000,000 and times the reference price is a price that checks, and a market factor is from 1 to 1,000,000.
+A charge checks if its money is at least 0 and it is for at least 1 tonne or tonne-kilometre. A stock price checks if a sum is a price that checks, a multiple is from 1 to 1,000,000 and times the reference price is a price that checks, and a market factor is from 1 to 1,000,000.
 
-Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The forms of market that `goods.json` names are resolved by the final pass described under [References between sections](#references-between-sections), and so are the classes that the stockholding rules and kinds of store name, since the section of society is checked after this one. The kinds of actor and their funds, the kinds of establishment, the distributions, kinds of loan and consignments that the section names are references to sections not yet part of the format. Building types list the kinds of store they have ([M55](mechanisms.md#m55-work)), so a kind of store does not name them.
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The forms of market and kinds of leg that `goods.json` names are resolved by the final pass described under [References between sections](#references-between-sections), and so are the classes that the stockholding rules and kinds of store name, since the section of society is checked after this one. The kinds of route leg and street segment that the city document names are resolved against the kinds of leg when a city is validated against the ruleset ([validation.md](validation.md#ruleset-keys)). The kinds of actor and their funds, the kinds of establishment, the occupations, the distributions, kinds of loan and consignments that the section names are references to sections not yet part of the format. Building types list the kinds of store they have ([M55](mechanisms.md#m55-work)), so a kind of store does not name them.
 
 ## Society
 

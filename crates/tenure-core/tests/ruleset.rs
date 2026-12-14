@@ -10,7 +10,7 @@ use tenure_core::fixed::{Money, Price, Quantity};
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Others, Unit};
 use tenure_core::ruleset::markets::{
-    Attachment, BoundKind, Channel, Owner, Purchase, Release, Rule,
+    Attachment, BoundKind, Channel, Hours, Load, Owner, Purchase, Release, Rule, Serve,
 };
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::{Course, Take, Venue};
@@ -368,6 +368,36 @@ fn the_fixture_has_stockholding_rules_and_kinds_of_store() {
     assert_eq!(store.losses[0].share.get(), 30);
     let loft = markets.stores.get("cottage-loft").unwrap();
     assert!(matches!(&loft.attached[0], Attachment::Dwelling { classes } if classes.len() == 3));
+}
+
+#[test]
+fn the_fixture_has_modes_of_carriage_and_kinds_of_leg() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let markets = &ruleset.mechanisms.markets;
+    let carriage = markets.carriage.as_ref().unwrap();
+    assert_eq!(carriage.walking_speed.get(), 5000);
+    let cart = carriage.modes.get("ox-cart").unwrap();
+    assert_eq!(cart.forbidden[0].hours, Some(Hours::Dark));
+    assert!(matches!(cart.load, Load::Goods { .. }));
+    assert_eq!(cart.capital[0].good.as_str(), "ox");
+    let barge = carriage.modes.get("barge").unwrap();
+    assert!(barge.upstream.is_some() && barge.downstream.is_some());
+    let drove = carriage.modes.get("drove").unwrap();
+    assert!(matches!(drove.load, Load::Drove { .. }));
+    let legs = markets.legs.as_ref().unwrap();
+    assert_eq!(legs.fielded.get(), 250);
+    let river = markets
+        .leg_kind(&Id::try_from("river").unwrap(), "leg_kind")
+        .unwrap();
+    assert!(river.water);
+    assert_eq!(river.serve, Some(Serve::OfficialFirst));
+    assert_eq!(river.depot.as_ref().unwrap().as_str(), "granary");
+    // Every mode uses kinds of leg declared here.
+    for mode in &carriage.modes {
+        for leg in &mode.legs {
+            assert!(legs.kinds.get(leg.as_str()).is_some());
+        }
+    }
 }
 
 #[test]

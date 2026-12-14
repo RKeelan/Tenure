@@ -793,6 +793,44 @@ fn the_section_of_markets_is_checked_after_production_and_resolves_the_forms_goo
 }
 
 #[test]
+fn the_kinds_of_leg_that_goods_name_are_resolved_against_markets() {
+    let goods = json!({
+        "goods": [{"id": "wheat", "unit": "kilogram", "mass": 1000}],
+        "restrictions": [{
+            "id": "boatmen",
+            "goods": ["wheat"],
+            "act": "carry",
+            "place": {"kind": "leg", "leg_kind": "river"},
+            "favoured": [{"kind": "members", "actor_kind": "boatmen"}],
+            "others": {"kind": "shut-out"},
+        }],
+    });
+    let mut markets = markets_for(&goods, &money());
+    let files = |markets: &Value| {
+        load(&[
+            ("ruleset.json", manifest()),
+            ("time.json", time()),
+            ("money.json", money()),
+            ("goods.json", goods.clone()),
+            ("production.json", production()),
+            ("markets.json", markets.clone()),
+            ("society.json", society()),
+        ])
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+    };
+    assert_eq!(
+        files(&markets),
+        Err(
+            "goods.json: restrictions[boatmen].place.leg_kind: there is no kind of leg `river`"
+                .to_owned()
+        )
+    );
+    markets["legs"] = json!({"fielded": 250, "kinds": [{"id": "river", "water": true}]});
+    assert_eq!(files(&markets), Ok(()));
+}
+
+#[test]
 fn the_classes_and_statuses_that_goods_name_are_resolved_against_society() {
     assert_eq!(
         load_error(&[

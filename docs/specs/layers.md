@@ -107,7 +107,7 @@ A street segment:
 
 - `from`: a street node, where the segment starts.
 - `to`: a street node, where it ends.
-- `kind`: a ruleset key, the kind of segment, such as a road, a footpath or a canal. Segments carry the same kinds as the region's route legs, so that a canal through a town is a segment for boats.
+- `kind`: a ruleset key, the kind of segment, such as a road, a footpath or a canal. Segments carry the same kinds as the region's route legs, declared among the kinds of leg of the ruleset's `markets.json` ([ruleset](ruleset.md#kinds-of-leg)), so that a canal through a town is a segment for boats.
 - `rank`: optional, a ruleset key, the street's rank, which the ruleset's priors and building rules read.
 - `width`: the width, in decimetres.
 - `via`: default empty, the vertices of the segment's line between its nodes, in order from `from`.

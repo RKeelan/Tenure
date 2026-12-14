@@ -83,7 +83,7 @@ pub struct Mechanisms {
     #[schemars(rename = "production.json")]
     pub production: ProductionSection,
     /// Markets, stocks and carriage: groups of goods, forms of market, price rules, stockholding
-    /// rules and kinds of store.
+    /// rules, kinds of store, carriage and kinds of route leg.
     #[schemars(rename = "markets.json")]
     pub markets: MarketsSection,
     /// Society: statuses, bonds, transitions, classes and dwelling shares.
@@ -142,11 +142,11 @@ impl Mechanisms {
     /// Resolves the references from each section to a later one, in the order of [`FILES`]: the
     /// crops that the calendar's harvest anchors name; the goods and crops that triggers'
     /// conditions name; the money good, the goods of rate tables and the recipes of mints; the
-    /// mints that the recipes without outputs serve; the forms of market, classes and statuses
-    /// that goods name; the classes that kinds of store and stockholding rules name; and the kinds
-    /// of store that the terms of bonds' prices and transitions' payments deliver to. A crop whose harvest is dated by its
-    /// own harvest, through the calendar's marks, is refused after the crops that the marks name
-    /// are resolved.
+    /// mints that the recipes without outputs serve; the forms of market, kinds of leg, classes
+    /// and statuses that goods name; the classes that kinds of store and stockholding rules name;
+    /// and the kinds of store that the terms of bonds' prices and transitions' payments deliver
+    /// to. A crop whose harvest is dated by its own harvest, through the calendar's marks, is
+    /// refused after the crops that the marks name are resolved.
     ///
     /// # Errors
     ///

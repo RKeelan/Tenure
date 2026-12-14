@@ -364,6 +364,42 @@
         }
       ]
     },
+    "Ban": {
+      "additionalProperties": false,
+      "description": "Where and when a mode is forbidden.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor (M35) in whose jurisdiction the mode is forbidden."
+        },
+        "hours": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Hours"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The hours in which it is forbidden. Absent, at every hour."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which it holds; absent, it always does."
+        }
+      },
+      "required": [
+        "actor_kind"
+      ],
+      "type": "object"
+    },
     "BaseYear": {
       "description": "The base solar year, in which every day has a place.",
       "oneOf": [
@@ -852,6 +888,46 @@
       ],
       "type": "object"
     },
+    "Capital2": {
+      "additionalProperties": false,
+      "description": "Goods with a capital role that one unit of a mode takes.",
+      "properties": {
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good, which can serve as capital."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "The amount, in thousandths of its unit or in items, at least 1."
+        }
+      },
+      "required": [
+        "good",
+        "quantity"
+      ],
+      "type": "object"
+    },
+    "Carriage": {
+      "additionalProperties": false,
+      "description": "Carriage (M21): the speed at which people walk, and the modes of carriage.",
+      "properties": {
+        "modes": {
+          "description": "The modes of carriage.",
+          "items": {
+            "$ref": "#/$defs/Mode"
+          },
+          "type": "array"
+        },
+        "walking_speed": {
+          "$ref": "#/$defs/Count",
+          "description": "The speed at which a person walks, in metres an hour, at least 1."
+        }
+      },
+      "required": [
+        "walking_speed"
+      ],
+      "type": "object"
+    },
     "Channel": {
       "description": "Where what an owner lets go goes.",
       "oneOf": [
@@ -927,6 +1003,31 @@
           "type": "object"
         }
       ]
+    },
+    "Charge": {
+      "additionalProperties": false,
+      "description": "A charge in money for a number of tonnes or tonne-kilometres.",
+      "properties": {
+        "money": {
+          "$ref": "#/$defs/Money",
+          "description": "The money, in base units, at least 0."
+        },
+        "per": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The number of tonnes or tonne-kilometres it is paid for, at least 1; one if absent."
+        }
+      },
+      "required": [
+        "money"
+      ],
+      "type": "object"
     },
     "ClaimBuyer": {
       "description": "Who buys claims.",
@@ -1486,6 +1587,25 @@
           "type": "object"
         }
       ]
+    },
+    "Crew": {
+      "additionalProperties": false,
+      "description": "The persons of one occupation in the crew of one unit of a mode.",
+      "properties": {
+        "occupation": {
+          "$ref": "#/$defs/Id",
+          "description": "The occupation (M30)."
+        },
+        "persons": {
+          "$ref": "#/$defs/Count",
+          "description": "The persons, at least 1."
+        }
+      },
+      "required": [
+        "occupation",
+        "persons"
+      ],
+      "type": "object"
     },
     "Crop": {
       "additionalProperties": false,
@@ -2427,6 +2547,46 @@
         }
       ]
     },
+    "Direction2": {
+      "additionalProperties": false,
+      "description": "The speed and tariffs of a mode in one direction on a leg with a current, each replacing the mode's own.",
+      "properties": {
+        "official": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Charge"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The tariff for official traffic, for a mode that has one. Absent, the mode's."
+        },
+        "speed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The distance it goes in a day, in kilometres, at least 1. Absent, the mode's."
+        },
+        "tariff": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Charge"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The tariff. Absent, the mode's."
+        }
+      },
+      "type": "object"
+    },
     "DistanceBand": {
       "additionalProperties": false,
       "description": "The correlation of two rural units of one region no farther apart than a distance.",
@@ -3281,6 +3441,42 @@
       ],
       "type": "object"
     },
+    "Handling": {
+      "additionalProperties": false,
+      "description": "The time and charge for loading a tonne onto a mode, at each change of mode and each relay station.",
+      "properties": {
+        "charge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Charge"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the shipper pays the handlers, for each tonne. Absent, nothing."
+        },
+        "minutes": {
+          "$ref": "#/$defs/Count",
+          "description": "The minutes a tonne takes to load, by which the shipment is delayed."
+        },
+        "stations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kilometres between relay stations, at each of which the cargo is handled again, at least 1. Absent, there are none."
+        }
+      },
+      "required": [
+        "minutes"
+      ],
+      "type": "object"
+    },
     "HarvestVariation": {
       "additionalProperties": false,
       "description": "The rule that draws each year's harvest factor (M15): for each weather region, rural unit and crop group, a multiplier on the mean yield.",
@@ -3454,6 +3650,21 @@
         "outputs"
       ],
       "type": "object"
+    },
+    "Hours": {
+      "description": "The hours of a day in which a ban holds.",
+      "oneOf": [
+        {
+          "const": "daylight",
+          "description": "By daylight.",
+          "type": "string"
+        },
+        {
+          "const": "dark",
+          "description": "After dark.",
+          "type": "string"
+        }
+      ]
     },
     "Id": {
       "description": "A kebab-case identifier: one or more segments of lowercase ASCII letters and digits joined by single hyphens, at most 128 bytes, and not a name Windows reserves for a device (aux, con, nul, prn, or com or lpt followed by one digit).",
@@ -3866,6 +4077,89 @@
       ],
       "type": "object"
     },
+    "LegKind": {
+      "additionalProperties": false,
+      "description": "A kind of route leg (M22), and of street segment.",
+      "properties": {
+        "depot": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kind of store (M20), attached to depots, that lies at each point where cargo changes mode onto or off a leg of the kind. Absent, there is none."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind's identifier."
+        },
+        "season": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mark (M1) outside whose days legs of the kind are closed. Absent, they are always open."
+        },
+        "serve": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Serve"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The order in which shipments are served when a leg of the kind is full. Absent, in order of arrival."
+        },
+        "tariff": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The multiple of a mode's tariff charged on legs of the kind, in thousandths, from 1 to 1,000,000; 1000 if absent."
+        },
+        "water": {
+          "description": "Whether legs of the kind are on water, as a river, a canal or the sea is; false if absent.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "Legs": {
+      "additionalProperties": false,
+      "description": "The kinds of route leg (M22), with how much of its labour a rural unit fields for carriage.",
+      "properties": {
+        "fielded": {
+          "$ref": "#/$defs/Count",
+          "description": "The most of the labour a rural unit has left in a month, after its crop tasks and dues, that it fields to carry on its routes, in thousandths, from 1 to 1000."
+        },
+        "kinds": {
+          "description": "The kinds of leg, which street segments carry too.",
+          "items": {
+            "$ref": "#/$defs/LegKind"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "fielded"
+      ],
+      "type": "object"
+    },
     "Level": {
       "additionalProperties": false,
       "description": "A level of an input: the quantity given a hectare and the multiplier on the yield it brings.",
@@ -3941,6 +4235,54 @@
         "fodder"
       ],
       "type": "object"
+    },
+    "Load": {
+      "description": "What one unit of a mode carries.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Goods, up to a chargeable mass.",
+          "properties": {
+            "kilograms": {
+              "$ref": "#/$defs/Count",
+              "description": "The chargeable mass it carries, in kilograms, at least 1."
+            },
+            "kind": {
+              "const": "goods",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "kilograms"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Livestock, which carry themselves, driven on the hoof.",
+          "properties": {
+            "head": {
+              "$ref": "#/$defs/Count",
+              "description": "The head that one unit drives, at least 1."
+            },
+            "kind": {
+              "const": "drove",
+              "type": "string"
+            },
+            "loss": {
+              "$ref": "#/$defs/Count",
+              "description": "The share of the head lost each day on the way, which stands also for weight lost, in thousandths, at most 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "head",
+            "loss"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Loss": {
       "additionalProperties": false,
@@ -4130,8 +4472,19 @@
     },
     "MarketsSection": {
       "additionalProperties": false,
-      "description": "The section's groups of goods, forms of market (M17), price rules (M18), stockholding rules (M19) and kinds of store (M20).",
+      "description": "The section's groups of goods, forms of market (M17), price rules (M18), stockholding rules (M19), kinds of store (M20), carriage (M21) and kinds of route leg (M22).",
       "properties": {
+        "carriage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Carriage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Carriage (M21): the walking speed and the modes of carriage."
+        },
         "forms": {
           "description": "The forms of market (M17).",
           "items": {
@@ -4145,6 +4498,17 @@
             "$ref": "#/$defs/Group"
           },
           "type": "array"
+        },
+        "legs": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Legs"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kinds of route leg (M22), which street segments carry too."
         },
         "market_rule": {
           "$ref": "#/$defs/MarketRule",
@@ -4314,6 +4678,120 @@
         "actor_kind",
         "face_value",
         "quota"
+      ],
+      "type": "object"
+    },
+    "Mode": {
+      "additionalProperties": false,
+      "description": "A mode of carriage (M21): a way of moving goods.",
+      "properties": {
+        "capital": {
+          "description": "The capital that one unit of the mode takes, each good given once. Absent, none.",
+          "items": {
+            "$ref": "#/$defs/Capital2"
+          },
+          "type": "array"
+        },
+        "crew": {
+          "description": "The crew of one unit, by occupation, at least one, each occupation given once.",
+          "items": {
+            "$ref": "#/$defs/Crew"
+          },
+          "type": "array"
+        },
+        "downstream": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Direction2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The speed and tariffs with the current, where they differ. Absent, as on still water."
+        },
+        "forbidden": {
+          "description": "The places and hours where it is forbidden.",
+          "items": {
+            "$ref": "#/$defs/Ban"
+          },
+          "type": "array"
+        },
+        "handling": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Handling"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The time and charge for a tonne loaded onto the mode. Absent, none."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The mode's identifier."
+        },
+        "legs": {
+          "description": "The kinds of leg (M22), and so of street segment, that it can use, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "load": {
+          "$ref": "#/$defs/Load",
+          "description": "What one unit of the mode carries."
+        },
+        "loss": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TransitLoss"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of a cargo lost on the way. Absent, none; a drove loses head instead."
+        },
+        "official": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Charge"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a shipper pays for an actor's official traffic, for each tonne-kilometre. Absent, the tariff."
+        },
+        "speed": {
+          "$ref": "#/$defs/Count",
+          "description": "The distance it goes in a day, in kilometres, at least 1, on land and on still water."
+        },
+        "tariff": {
+          "$ref": "#/$defs/Charge",
+          "description": "What a shipper pays the carrier, for each tonne-kilometre of chargeable mass."
+        },
+        "upstream": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Direction2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The speed and tariffs against the current, where they differ. Absent, as on still water."
+        }
+      },
+      "required": [
+        "id",
+        "legs",
+        "load",
+        "crew",
+        "speed",
+        "tariff"
       ],
       "type": "object"
     },
@@ -6734,6 +7212,26 @@
       ],
       "type": "object"
     },
+    "Serve": {
+      "description": "The order in which shipments are served on a full leg.",
+      "oneOf": [
+        {
+          "const": "arrival",
+          "description": "In order of arrival.",
+          "type": "string"
+        },
+        {
+          "const": "official-first",
+          "description": "An actor's official traffic first, and the rest in order of arrival.",
+          "type": "string"
+        },
+        {
+          "const": "proportion",
+          "description": "Every shipment in proportion to what it sought.",
+          "type": "string"
+        }
+      ]
+    },
     "Setter": {
       "description": "Who may set a switch, besides its triggers.",
       "oneOf": [
@@ -8120,6 +8618,49 @@
       ],
       "type": "object"
     },
+    "TransitLoss": {
+      "description": "The share of a cargo lost on the way.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A share lost for each hundred kilometres.",
+          "properties": {
+            "kind": {
+              "const": "distance",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share lost on each voyage: each run of legs that the cargo goes by the mode without changing to another.",
+          "properties": {
+            "kind": {
+              "const": "voyage",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Transition": {
       "additionalProperties": false,
       "description": "A rule that moves a person from one status to another in the same dimension, and optionally sets statuses in other dimensions at the same moment.",
@@ -9014,7 +9555,7 @@
     },
     "markets.json": {
       "$ref": "#/$defs/MarketsSection",
-      "description": "Markets, stocks and carriage: groups of goods, forms of market, price rules, stockholding rules and kinds of store."
+      "description": "Markets, stocks and carriage: groups of goods, forms of market, price rules, stockholding rules, kinds of store, carriage and kinds of route leg."
     },
     "money.json": {
       "$ref": "#/$defs/MoneySection",

@@ -47,7 +47,7 @@ The outside markets behind a gateway, and its capacity, the goods open to pass i
 
 A route leg is one stretch of a route ([M22](mechanisms.md#m22-route-leg)). Legs are shared: a river that the routes of several units follow is one leg, whose capacity they share.
 
-- `kind`: a ruleset key, the kind of leg, such as a road, a footpath, a river or the sea. Street segments carry the same kinds.
+- `kind`: a ruleset key, the kind of leg, such as a road, a footpath, a river or the sea, declared among the kinds of leg of the ruleset's `markets.json` ([ruleset](ruleset.md#kinds-of-leg)). Street segments carry the same kinds.
 - `length`: its length, in metres.
 - `flow`: optional, `inward` or `outward`, the way water flows along it relative to the city, for a leg with a current. Every route runs towards the city, so a leg whose water flows towards the city is downstream for the goods the city is sent.
 

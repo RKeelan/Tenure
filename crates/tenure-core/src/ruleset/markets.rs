@@ -1,7 +1,7 @@
 //! Markets, stocks and carriage (mechanisms M17 to M24): the groups of goods, the forms of
 //! market (M17), the price rule of each good (M18), the stockholding rules (M19), in
-//! [`stock`], and the kinds of store (M20), in [`store`]. `docs/specs/ruleset.md` specifies the
-//! encoding.
+//! [`stock`], the kinds of store (M20), in [`store`], and carriage and the kinds of route leg
+//! (M21, M22), in [`carriage`]. `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! A good's price is held as a [`crate::fixed::Price`], and every price the simulation computes
 //! from another is held at most at [`crate::fixed::Price::MAX`]. Loading refuses the products it
@@ -24,9 +24,14 @@ use super::society::SocietySection;
 use super::switch::{SwitchCondition, Switched, at_most, check_when};
 use crate::document::Id;
 
+mod carriage;
 mod stock;
 mod store;
 
+pub use carriage::{
+    Ban, Capital, Carriage, Charge, Crew, Direction, Handling, Hours, LegKind, Legs, Load, Mode,
+    Serve, TransitLoss,
+};
 pub use stock::{
     Channel, Keep, Owner, Purchase, Release, Reserve, StockPrice, StockRule, Stockholding,
 };
@@ -37,7 +42,7 @@ pub use store::{Attachment, Custody, Rent, StoreKind, StoreLoss};
 pub const MAX_GROUPS: usize = 8;
 
 /// The section's groups of goods, forms of market (M17), price rules (M18), stockholding rules
-/// (M19) and kinds of store (M20).
+/// (M19), kinds of store (M20), carriage (M21) and kinds of route leg (M22).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct MarketsSection {
@@ -59,6 +64,12 @@ pub struct MarketsSection {
     /// The kinds of store (M20).
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub stores: Declarations<StoreKind>,
+    /// Carriage (M21): the walking speed and the modes of carriage.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carriage: Option<Carriage>,
+    /// The kinds of route leg (M22), which street segments carry too.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub legs: Option<Legs>,
 }
 
 /// A group of goods.
@@ -279,7 +290,7 @@ impl MarketsSection {
     /// # Errors
     ///
     /// The first field found, in the order groups, forms, market rule, prices, stockholding,
-    /// stores, that breaks a rule, with its path from the top of the file.
+    /// stores, carriage, legs, that breaks a rule, with its path from the top of the file.
     pub fn validate(
         &self,
         context: &TermsContext<'_>,
@@ -302,7 +313,20 @@ impl MarketsSection {
             self.check_stockholding(stockholding, &stock_context)
                 .map_err(|error| error.within("stockholding"))?;
         }
-        self.check_stores()
+        self.check_stores()?;
+        if let Some(carriage) = &self.carriage {
+            let carriage_context = carriage::CarriageContext {
+                switches: context.switches,
+                goods: context.goods,
+            };
+            self.check_carriage(carriage, &carriage_context)
+                .map_err(|error| error.within("carriage"))?;
+        }
+        if let Some(legs) = &self.legs {
+            self.check_legs(legs, context.calendar)
+                .map_err(|error| error.within("legs"))?;
+        }
+        Ok(())
     }
 
     /// Resolves the classes (M27) that the section names against the section of society: the
@@ -519,20 +543,27 @@ impl MarketsSection {
         Ok(())
     }
 
-    /// Resolves the forms of market that the restrictions of `goods.json` name: each is declared
-    /// and sells every good the restriction concerns.
+    /// Resolves the forms of market and kinds of leg that the restrictions of `goods.json` name:
+    /// each form is declared and sells every good the restriction concerns, and each kind of leg
+    /// is declared.
     ///
     /// # Errors
     ///
-    /// The first form that is not declared or does not sell a good of its restriction, with its
-    /// path from the top of `goods.json`.
+    /// The first form that is not declared or does not sell a good of its restriction, or kind of
+    /// leg that is not declared, with its path from the top of `goods.json`.
     pub fn resolve_goods(&self, goods: &GoodsSection) -> Result<(), FieldError> {
         for restriction in &goods.restrictions {
             let within =
                 |error: FieldError| error.within(&format!("restrictions[{}]", restriction.id));
-            if let Place::Market { form } = &restriction.place {
-                self.check_restricted_form(restriction, form, "place.form")
-                    .map_err(within)?;
+            match &restriction.place {
+                Place::Market { form } => {
+                    self.check_restricted_form(restriction, form, "place.form")
+                        .map_err(within)?;
+                }
+                Place::Leg { leg_kind } => {
+                    self.leg_kind(leg_kind, "place.leg_kind").map_err(within)?;
+                }
+                _ => {}
             }
             if let Others::Market { form } = &restriction.others {
                 self.check_restricted_form(restriction, form, "others.form")

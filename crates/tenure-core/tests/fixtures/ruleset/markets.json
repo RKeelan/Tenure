@@ -124,5 +124,61 @@
       "capacity": 800000,
       "custody": { "rent": { "kind": "money", "money": 1, "per": 100, "days": 30 } }
     }
-  ]
+  ],
+  "carriage": {
+    "walking_speed": { "value": 5000, "note": "an ordinary walking pace of 5 km an hour" },
+    "modes": [
+      {
+        "id": "ox-cart",
+        "legs": ["road"],
+        "forbidden": [{ "actor_kind": "commune", "hours": "dark" }],
+        "load": { "kind": "goods", "kilograms": { "value": 500, "note": "an estimate for a two-ox cart on a poor road" } },
+        "capital": [{ "good": "ox", "quantity": 2 }],
+        "crew": [{ "occupation": "carter", "persons": 1 }],
+        "speed": 20,
+        "tariff": { "money": 1, "per": 4 },
+        "official": { "money": 0 },
+        "loss": { "kind": "distance", "share": 2 },
+        "handling": { "minutes": 60, "charge": { "money": 1, "per": 2 } }
+      },
+      {
+        "id": "barge",
+        "legs": ["river", "canal"],
+        "load": { "kind": "goods", "kilograms": 10000 },
+        "crew": [{ "occupation": "boatman", "persons": 2 }],
+        "speed": 25,
+        "tariff": { "money": 1, "per": 20 },
+        "upstream": { "speed": 10, "tariff": { "money": 1, "per": 8 } },
+        "downstream": { "speed": 40 },
+        "loss": { "kind": "voyage", "share": 5 },
+        "handling": { "minutes": 30, "charge": { "money": 1 } }
+      },
+      {
+        "id": "pack-horse",
+        "legs": ["road", "footpath"],
+        "load": { "kind": "goods", "kilograms": 100 },
+        "crew": [{ "occupation": "carter", "persons": 1 }],
+        "speed": 30,
+        "tariff": { "money": 1 },
+        "handling": { "minutes": 15, "stations": 30 }
+      },
+      {
+        "id": "drove",
+        "legs": ["road", "footpath"],
+        "load": { "kind": "drove", "head": 40, "loss": { "value": 3, "note": "an estimate of head and weight lost on the hoof" } },
+        "crew": [{ "occupation": "drover", "persons": 1 }],
+        "speed": 15,
+        "tariff": { "money": 1, "per": 10 }
+      }
+    ]
+  },
+  "legs": {
+    "fielded": { "value": 250, "note": "an estimate: a quarter of the labour left after the crops" },
+    "kinds": [
+      { "id": "road" },
+      { "id": "footpath" },
+      { "id": "river", "water": true, "tariff": 800, "depot": "granary", "serve": "official-first" },
+      { "id": "canal", "water": true, "season": "grazing", "serve": "proportion" }
+    ]
+  }
 }
