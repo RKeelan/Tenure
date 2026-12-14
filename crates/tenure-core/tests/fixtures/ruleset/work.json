@@ -33,10 +33,87 @@
     { "id": "notary", "groups": ["man"] },
     { "id": "physician", "groups": ["man"] },
     { "id": "porter", "groups": ["man"] },
+    { "id": "servant" },
     { "id": "smith", "groups": ["man", "boy"] },
     { "id": "soldier", "groups": ["man"] },
     { "id": "water-carrier" },
     { "id": "weaver", "groups": ["man", "woman"] }
+  ],
+  "terms_of_hire": [
+    {
+      "id": "apprenticeship",
+      "occupation": "baker",
+      "period": { "kind": "term", "length": { "kind": "years", "years": { "value": 4, "note": "illustrative: as the journeyman's rise" } } },
+      "keep": "resident",
+      "premium": { "amount": { "value": 4800, "note": "illustrative: a livre paid to the master" }, "years": 1 },
+      "may_leave": false
+    },
+    {
+      "id": "baker-by-the-day",
+      "occupation": "baker",
+      "period": { "kind": "day" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": 2400 }] },
+      "keep": "table"
+    },
+    {
+      "id": "bath-keeper-by-the-day",
+      "occupation": "bath-keeper",
+      "period": { "kind": "day" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": 1800 }] }
+    },
+    {
+      "id": "brewer-by-the-day",
+      "occupation": "brewer",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": 2400 }],
+        "short": { "value": 50, "note": "illustrative" }
+      },
+      "deductions": [{ "good": "ale", "quantity": 1000 }]
+    },
+    {
+      "id": "moneyer-by-the-day",
+      "occupation": "moneyer",
+      "period": { "kind": "day" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": 3600 }] }
+    },
+    {
+      "id": "porterage",
+      "occupation": "porter",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "season": "harvest-time", "amount": { "value": 3000, "note": "illustrative: hands are dear at harvest" } }, { "amount": 2400 }]
+      },
+      "maximum": { "amount": 2400, "share": { "value": 600, "note": "illustrative" } }
+    },
+    {
+      "id": "servant-by-year",
+      "occupation": "servant",
+      "period": { "kind": "term", "length": { "kind": "marks", "from": "michaelmas", "to": "michaelmas" } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 400, "note": "illustrative: wages and keep" } }],
+        "paid": { "kind": "mark", "mark": "michaelmas" }
+      },
+      "keep": "resident",
+      "advance": { "share": 250, "to": "parents" },
+      "held": true,
+      "days_off": { "kind": "mark", "mark": "sunday" }
+    },
+    {
+      "id": "smith-by-the-day",
+      "occupation": "smith",
+      "period": { "kind": "day" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": 3000 }] }
+    },
+    {
+      "id": "weaving",
+      "occupation": "weaver",
+      "period": { "kind": "piece" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 12000, "note": "illustrative: for a cloth" } }] }
+    }
   ],
   "establishments": [
     {

@@ -19,7 +19,9 @@ use tenure_core::ruleset::society::{
     Access, Birth, Entry, GradeBy, Payee, Power, Prompt, Service, Sex, Surplus, Want,
 };
 use tenure_core::ruleset::switch::TriggerCondition;
-use tenure_core::ruleset::work::{PostNumber, Source, Workplace};
+use tenure_core::ruleset::work::{
+    AdvanceRecipient, Keep, Length, Period, PostNumber, Source, Workplace,
+};
 use tenure_core::ruleset::{LoadError, Ruleset, schema_text};
 
 fn manifest_dir() -> &'static Path {
@@ -477,7 +479,8 @@ fn the_fixture_has_statuses_bonds_transitions_classes_ladders_and_dwelling_share
     assert!(matches!(&slavery.entry[0], Entry::Purchase { gateways } if gateways.len() == 1));
     let price = slavery.price.as_ref().unwrap();
     assert_eq!(price.sums[0].sex, Some(Sex::Female));
-    assert_eq!(price.sums[1].amount.get(), 240_000);
+    assert_eq!(price.sums[1].day_wages.as_ref().unwrap().get(), 150_000);
+    assert_eq!(price.sums[2].amount.as_ref().unwrap().get(), 240_000);
     assert_eq!(
         slavery.powers,
         [Power::Sell, Power::Bequeath, Power::HireOut]
@@ -595,6 +598,29 @@ fn the_fixture_has_labour_groups_occupations_and_kinds_of_establishment() {
     for occupation in ["moneyer", "carter", "money-changer", "labourer", "notary"] {
         assert!(work.occupations.get(occupation).is_some(), "{occupation}");
     }
+    let servant = work.terms_of_hire.get("servant-by-year").unwrap();
+    assert!(matches!(
+        &servant.period,
+        Period::Term { length: Length::Marks { from, to } } if from.as_str() == "michaelmas" && to == from
+    ));
+    assert_eq!(servant.keep, Some(Keep::Resident));
+    assert_eq!(
+        servant.advance.as_ref().unwrap().to,
+        AdvanceRecipient::Parents
+    );
+    let porterage = work.terms_of_hire.get("porterage").unwrap();
+    let pay = porterage.pay.as_ref().unwrap();
+    assert_eq!(
+        pay.rates[0].season.as_ref().unwrap().as_str(),
+        "harvest-time"
+    );
+    assert_eq!(porterage.maximum.as_ref().unwrap().share.get(), 600);
+    let apprenticeship = work.terms_of_hire.get("apprenticeship").unwrap();
+    assert_eq!(apprenticeship.premium.as_ref().unwrap().amount.get(), 4800);
+    assert_eq!(
+        work.terms_of_hire.get("weaving").unwrap().period,
+        Period::Piece {}
+    );
     let brewhouse = work.establishments.get("brewhouse").unwrap();
     assert_eq!(brewhouse.working_capital.get(), 6);
     assert_eq!(brewhouse.posts[0].number, PostNumber::Output { most: None });

@@ -96,7 +96,7 @@ pub struct Mechanisms {
     /// and the scale of household consumption.
     #[schemars(rename = "society.json")]
     pub society: SocietySection,
-    /// Work: labour groups, occupations and kinds of establishment.
+    /// Work: labour groups, occupations, terms of hire and kinds of establishment.
     #[schemars(rename = "work.json")]
     pub work: WorkSection,
 }
@@ -143,7 +143,7 @@ impl Mechanisms {
             .validate(&terms, &self.production)
             .map_err(|error| error.in_file(SOCIETY_FILE))?;
         self.work
-            .validate(&self.production)
+            .validate(&terms, &self.society, &self.production)
             .map_err(|error| error.in_file(WORK_FILE))?;
         self.resolve()
     }
@@ -159,7 +159,9 @@ impl Mechanisms {
     /// own under stockholding rules and the occupations of carriage crews; the kinds of gateway
     /// at which bonds' persons are bought and sold, and the kinds of store that the terms of
     /// bonds' prices and transitions' payments deliver to; and the occupations, grades of
-    /// occupations and kinds of establishment that the section of society names. A crop whose
+    /// occupations, kinds of establishment and terms of hire that the section of society names,
+    /// and the labour groups of the persons a bond's price in day wages is for; and the kinds of
+    /// store that the terms of terms of hire's pay deliver to. A crop whose
     /// harvest is dated by its own harvest, through the calendar's marks, is refused after the
     /// crops that the marks name are resolved.
     ///
@@ -364,6 +366,9 @@ impl Mechanisms {
         self.work
             .resolve_society(&self.society)
             .map_err(|error| error.in_file(SOCIETY_FILE))?;
+        self.work
+            .resolve_store_kinds(&self.markets)
+            .map_err(|error| error.in_file(WORK_FILE))?;
         Ok(())
     }
 }

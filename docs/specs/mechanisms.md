@@ -491,7 +491,7 @@ A relation in which a master—a household, an actor or an institutional househo
 - Type: a kind of bond declared by the ruleset, attached to a status. Each bond is a row joining a person and a master.
 - Parameters:
     - entry: purchase from the outside world, up to a yearly number the scenario gives; birth to a bonded mother; sale by a household of a member or of itself, as a step of its recourse ([M50](#m50-recourse)); default on a loan ([M49](#m49-security-and-default)); a sentence; captives delivered to an actor ([M59](#m59-campaign));
-    - the price: a sum by age, sex and skill, or a multiple of the day wage of the person's occupation;
+    - the price: a sum by age, sex and skill, or a multiple of the reference day wage of the person's labour group ([M32](#m32-labour-budget));
     - whether the master may sell, bequeath, pledge or hire out the person;
     - whether the outside world may buy, paying in money or in a named good at a gateway, and the share of those sold out who are redeemed or return;
     - the term: none; a number of years; or until the price, with or without the cost of keep, is repaid by the person or kin;

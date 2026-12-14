@@ -46,7 +46,7 @@ fn bonds_are_read_and_found_by_identifier() {
     assert!(matches!(&slavery.entry[3], Entry::LoanDefault { who } if who.len() == 3));
     let price = slavery.price.as_ref().unwrap();
     assert_eq!(price.sums[0].sex, Some(Sex::Male));
-    assert_eq!(price.sums[1].amount.get(), 30);
+    assert_eq!(price.sums[1].amount.as_ref().unwrap().get(), 30);
     assert_eq!(slavery.powers[3], Power::HireOut);
     assert_eq!(
         slavery
@@ -290,6 +290,59 @@ fn a_price_is_stated_on_terms_and_paid() {
         "due": {"kind": "mark", "mark": "michaelmas"},
     });
     check(&section(&json)).unwrap();
+}
+
+#[test]
+fn a_sum_is_an_amount_or_a_number_of_day_wages() {
+    let field = "bonds[slavery].price.sums[1]";
+    let in_money = |bond: &mut Value| {
+        bond["price"]["terms"] = json!({"denomination": {"kind": "money"}});
+    };
+    let mut json = full();
+    in_money(&mut json["bonds"][0]);
+    json["bonds"][0]["price"]["sums"][1] = json!({"day_wages": 300_000});
+    check(&section(&json)).unwrap();
+    assert_eq!(
+        bond_error(&|bond| bond["price"]["sums"][1] = json!({"day_wages": 300_000})),
+        error(
+            &format!("{field}.day_wages"),
+            "a day wage is a sum of money, so a price in day wages is in money, not the good \
+             `cape`"
+        )
+    );
+    let cases = [
+        (
+            json!({"amount": 1, "day_wages": 1000}),
+            field.to_owned(),
+            "a sum gives an amount or a number of day wages, exactly one",
+        ),
+        (
+            json!({}),
+            field.to_owned(),
+            "a sum gives an amount or a number of day wages, exactly one",
+        ),
+        (
+            json!({"day_wages": 0}),
+            format!("{field}.day_wages"),
+            "a number of day wages is at least 1",
+        ),
+        (
+            json!({"day_wages": 10_000_001}),
+            format!("{field}.day_wages"),
+            "10000001 is too large for a number of day wages in thousandths, which is at most \
+             10000000",
+        ),
+    ];
+    for (sum, field, message) in cases {
+        assert_eq!(
+            bond_error(&|bond| {
+                in_money(bond);
+                bond["price"]["sums"][1] = sum.clone();
+            }),
+            error(&field, message),
+            "{message}"
+        );
+    }
 }
 
 #[test]

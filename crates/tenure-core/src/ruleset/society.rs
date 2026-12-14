@@ -27,10 +27,12 @@ mod ladder;
 mod transition;
 
 pub use bond::{
-    AgeBounds, Apart, Bond, Entry, Member, OutsideSale, Power, Price, PriceSum, Repayment, Term,
+    AgeBounds, Apart, Bond, Entry, MAX_DAY_WAGES, Member, OutsideSale, Power, Price, PriceSum,
+    Repayment, Term,
 };
 pub use consumption::{ScaleBand, Staple};
 pub use ladder::{Ladder, Obliged, Renewal, Rung, Surplus, Want};
+pub(crate) use transition::check_dates;
 pub use transition::{
     Asset, Cap, CapBand, LandGrant, Move, Passing, Payee, Payer, Payment, Prompt, Service,
     Transition,

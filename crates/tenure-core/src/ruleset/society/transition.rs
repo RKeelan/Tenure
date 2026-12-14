@@ -463,9 +463,9 @@ fn count(number: Option<&Number<u32>>, field: &str, what: &str) -> Result<(), Fi
     })
 }
 
-/// Checks the days of a competition by the calendar's rules, and the crops whose harvests they
-/// name against the section of production.
-fn check_dates(
+/// Checks days held by a rule that is not an obligation, such as a competition's, by the
+/// calendar's rules, and the crops whose harvests they name against the section of production.
+pub(crate) fn check_dates(
     on: &DateExpr,
     context: &TermsContext<'_>,
     production: &ProductionSection,

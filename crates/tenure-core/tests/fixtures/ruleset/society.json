@@ -47,6 +47,7 @@
         "terms": { "denomination": { "kind": "money" } },
         "sums": [
           { "sex": "female", "age": { "at_least": 12, "below": 30 }, "amount": { "value": 288000, "note": "illustrative: twelve livres" } },
+          { "sex": "male", "age": { "at_least": 14 }, "occupation": "smith", "day_wages": { "value": 150000, "note": "illustrative: 150 days of a man's wage" } },
           { "amount": { "value": 240000, "note": "illustrative: ten livres" } }
         ]
       },
@@ -222,7 +223,8 @@
           { "id": "baths", "want": { "kind": "good", "good": "bath", "quantity": 26 } },
           { "id": "apprentice", "want": { "kind": "dependant", "hire": "apprenticeship" } },
           { "id": "floor", "want": { "kind": "dwelling", "building_type": "row-house", "share": "floor" } },
-          { "id": "freedom", "want": { "kind": "purchase", "transition": "admission-to-the-freedom" } }
+          { "id": "freedom", "want": { "kind": "purchase", "transition": "admission-to-the-freedom" } },
+          { "id": "put-to-a-trade", "want": { "kind": "premium", "hire": "apprenticeship" } }
         ],
         "protected": "room"
       },

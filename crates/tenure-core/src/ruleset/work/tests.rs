@@ -1,6 +1,8 @@
 use serde_json::{Value, json};
 
 use super::*;
+use crate::ruleset::calendar::Calendar;
+use crate::ruleset::goods::GoodsSection;
 
 /// A section of production whose recipe `bake` is worked at a bakery with a baker's labour, and
 /// whose recipe `knead` is worked at home by a labour group.
@@ -23,7 +25,7 @@ fn production() -> ProductionSection {
 }
 
 /// The section with every field, written as it serialises.
-fn full() -> Value {
+pub(super) fn full() -> Value {
     json!({
         "labour_groups": [
             {"id": "man", "sex": "male", "age": {"at_least": 14}, "share": 1000, "day_wage": 2400},
@@ -43,6 +45,51 @@ fn full() -> Value {
             },
             {"id": "spinner", "grades": [{"id": "spinner"}, {"id": "mistress", "rise": {"capital": 1200}}]},
             {"id": "carrier"},
+        ],
+        "terms_of_hire": [
+            {
+                "id": "journeyman-by-the-day",
+                "occupation": "baker",
+                "period": {"kind": "day"},
+                "pay": {
+                    "terms": {"denomination": {"kind": "money"}},
+                    "rates": [
+                        {"season": "harvest", "settlement_kinds": ["town"], "amount": 4},
+                        {"season": "harvest", "amount": 3},
+                        {"amount": 2},
+                    ],
+                    "short": 50,
+                },
+                "keep": "table",
+                "deductions": [{"good": "bread", "quantity": 1}],
+                "maximum": {"when": {"switch": "statute", "values": ["enacted"]}, "amount": 2, "share": 600},
+            },
+            {
+                "id": "apprenticeship",
+                "occupation": "baker",
+                "period": {"kind": "term", "length": {"kind": "years", "years": 7}},
+                "pay": {
+                    "terms": {"denomination": {"kind": "money"}},
+                    "rates": [{"amount": 1}],
+                    "paid": {"kind": "mark", "mark": "lady-day"},
+                },
+                "keep": "resident",
+                "premium": {"amount": 2400, "years": 1},
+                "held": true,
+                "days_off": {"kind": "mark", "mark": "harvest"},
+                "may_leave": false,
+                "status": "apprenticed",
+            },
+            {
+                "id": "carrier-by-the-year",
+                "occupation": "carrier",
+                "period": {"kind": "term", "length": {"kind": "marks", "from": "martinmas", "to": "martinmas"}},
+                "pay": {"terms": {"denomination": {"kind": "good", "good": "bread"}}, "rates": [{"amount": 2}]},
+                "advance": {"share": 250, "to": "parents"},
+            },
+            {"id": "spinning", "occupation": "spinner", "period": {"kind": "piece"}, "pay": {"terms": {"denomination": {"kind": "money"}}, "rates": [{"amount": 3}]}},
+            {"id": "spinning-mistress", "occupation": "spinner", "period": {"kind": "retained", "length": {"kind": "life"}}, "attached": {"kind": "fund", "actor": "guild", "fund": "chest"}},
+            {"id": "spinster-for-keep", "occupation": "spinner", "period": {"kind": "term", "length": {"kind": "days", "days": 30}}, "keep": "resident"},
         ],
         "establishments": [
             {
@@ -66,23 +113,73 @@ fn full() -> Value {
     })
 }
 
-fn section(json: &Value) -> WorkSection {
+pub(super) fn section(json: &Value) -> WorkSection {
     serde_json::from_value(json.clone()).unwrap()
 }
 
-fn check(json: &Value) -> Result<(), FieldError> {
-    section(json).validate(&production())
+/// Checks the section `work` against a calendar, switches, sections of money and goods, and a
+/// section of society that its terms of hire may name, and the section of `production()`.
+pub(super) fn validate(work: &WorkSection) -> Result<(), FieldError> {
+    let calendar: Calendar = serde_json::from_value(json!({
+        "year": {"kind": "modern"},
+        "marks": [
+            {"id": "martinmas", "date": {"kind": "date", "month": 11, "day": 11}},
+            {"id": "lady-day", "date": {"kind": "date", "month": 3, "day": 25}},
+            {"id": "harvest", "date": {"kind": "range", "from": {"kind": "date", "month": 8, "day": 1}, "to": {"kind": "date", "month": 9, "day": 15}}},
+        ],
+    }))
+    .unwrap();
+    let switches: Switches = serde_json::from_value(json!([
+        {"id": "statute", "values": ["none", "enacted"], "default": "none", "set_by": ["command"]},
+    ]))
+    .unwrap();
+    let money: MoneySection = serde_json::from_value(json!({
+        "money_of_account": {"base_unit": "penny", "accounts_in": "penny"},
+    }))
+    .unwrap();
+    let goods: GoodsSection = serde_json::from_value(json!({
+        "goods": [
+            {"id": "bread", "unit": {"count": "loaf"}, "mass": 500},
+            {"id": "bath", "unit": {"count": "attendance"}, "flow": {}},
+        ],
+    }))
+    .unwrap();
+    let society: SocietySection = serde_json::from_value(json!({
+        "dimensions": [{"id": "freedom", "birth": {"kind": "mother"}, "default": "free"}],
+        "statuses": [
+            {"id": "free", "dimension": "freedom"},
+            {"id": "apprenticed", "dimension": "freedom", "may_leave": false},
+            {"id": "slave", "dimension": "freedom", "bondable": true},
+        ],
+        "classes": [],
+        "scale": [{"share": 1000}],
+    }))
+    .unwrap();
+    work.validate(
+        &TermsContext {
+            calendar: &calendar,
+            switches: &switches,
+            money: &money,
+            goods: &goods,
+        },
+        &society,
+        &production(),
+    )
 }
 
-fn error_of(json: &Value) -> FieldError {
+pub(super) fn check(json: &Value) -> Result<(), FieldError> {
+    validate(&section(json))
+}
+
+pub(super) fn error_of(json: &Value) -> FieldError {
     check(json).expect_err("the section is refused")
 }
 
-fn error(field: &str, message: &str) -> FieldError {
+pub(super) fn error(field: &str, message: &str) -> FieldError {
     FieldError::new(field, message)
 }
 
-fn id(text: &str) -> Id {
+pub(super) fn id(text: &str) -> Id {
     Id::try_from(text).unwrap()
 }
 
@@ -301,7 +398,7 @@ fn an_occupation_names_declared_groups_once_and_its_grades_rise_from_the_first()
     ];
     for (occupation, field, message) in cases {
         assert_eq!(
-            section(&with(occupation)).validate(&production()),
+            validate(&section(&with(occupation))),
             Err(error(field, message)),
             "{message}"
         );
@@ -355,7 +452,7 @@ fn a_kind_of_establishment_keeps_working_capital_and_has_posts() {
     ];
     for (kind, field, message) in cases {
         assert_eq!(
-            section(&with(kind)).validate(&production()),
+            validate(&section(&with(kind))),
             Err(error(field, message)),
             "{message}"
         );
@@ -367,7 +464,7 @@ fn the_posts_of_a_kind_cover_the_labour_of_the_recipes_worked_at_it() {
     let bakery = |posts: Value| {
         let mut json = full();
         json["establishments"] = json!([{"id": "bakery", "working_capital": 2, "posts": posts}]);
-        section(&json).validate(&production())
+        validate(&section(&json))
     };
     let carrier = json!({"occupation": "carrier", "number": {"kind": "fixed", "count": 1}, "sources": ["hire"]});
     assert_eq!(
@@ -685,4 +782,121 @@ fn the_occupations_and_kinds_of_society_resolve_against_the_section() {
     for (json, field, message) in cases {
         assert_eq!(resolve(json), Err(error(field, message)), "{field}");
     }
+}
+
+#[test]
+fn the_terms_of_hire_and_day_wages_of_society_resolve_against_the_section() {
+    let work = section(&full());
+    let society = |json: Value| -> SocietySection {
+        let mut society =
+            json!({"dimensions": [], "statuses": [], "classes": [], "scale": [{"share": 1000}]});
+        society
+            .as_object_mut()
+            .unwrap()
+            .extend(json.as_object().unwrap().clone());
+        serde_json::from_value(society).unwrap()
+    };
+    let resolve = |work: &WorkSection, json: Value| work.resolve_society(&society(json));
+    let class = |class: Value| {
+        let mut class = class;
+        class["id"] = json!("c");
+        class["tests"] = json!([]);
+        json!({"classes": [class]})
+    };
+    let rung = |want: Value| json!({"rungs": [{"id": "r", "want": want}]});
+    let served = |hire: &str, years: Option<u32>| {
+        let mut prompt = json!({"kind": "served", "service": {"kind": "hire", "hire": hire}});
+        if let Some(years) = years {
+            prompt["years"] = json!(years);
+        }
+        json!({"transitions": [{"id": "t", "from": "a", "to": "b", "prompt": prompt}]})
+    };
+    let bond = |sums: Value| {
+        json!({"bonds": [{
+            "id": "b",
+            "status": "s",
+            "entry": [{"kind": "sentence"}],
+            "price": {"terms": {"denomination": {"kind": "money"}}, "sums": sums},
+        }]})
+    };
+    for json in [
+        class(json!({"dependants": [{"hire": "apprenticeship", "number": 1}]})),
+        class(json!({"ladder": rung(json!({"kind": "premium", "hire": "apprenticeship"}))})),
+        class(
+            json!({"grades": [{"id": "g", "ladder": rung(json!({"kind": "dependant", "hire": "spinster-for-keep"}))}]}),
+        ),
+        served("apprenticeship", None),
+        served("journeyman-by-the-day", Some(3)),
+        bond(json!([{"day_wages": 300_000}])),
+    ] {
+        resolve(&work, json).unwrap();
+    }
+    let cases = [
+        (
+            class(json!({"dependants": [{"hire": "ploughman", "number": 1}]})),
+            "classes[c].dependants[0].hire",
+            "there is no term of hire `ploughman`",
+        ),
+        (
+            class(json!({"ladder": rung(json!({"kind": "dependant", "hire": "ploughman"}))})),
+            "classes[c].ladder.rungs[r].want.hire",
+            "there is no term of hire `ploughman`",
+        ),
+        (
+            class(
+                json!({"grades": [{"id": "g", "ladder": rung(json!({"kind": "premium", "hire": "spinning"}))}]}),
+            ),
+            "classes[c].grades[g].ladder.rungs[r].want.hire",
+            "the term of hire `spinning` has no premium to pay",
+        ),
+        (
+            served("ploughman", Some(3)),
+            "transitions[t].prompt.service.hire",
+            "there is no term of hire `ploughman`",
+        ),
+        (
+            served("spinning-mistress", None),
+            "transitions[t].prompt.service.hire",
+            "the transition comes at the end of the term that `spinning-mistress` gives, and it \
+             gives none that ends, so the transition gives the years served",
+        ),
+        (
+            served("journeyman-by-the-day", None),
+            "transitions[t].prompt.service.hire",
+            "the transition comes at the end of the term that `journeyman-by-the-day` gives, and \
+             it gives none that ends, so the transition gives the years served",
+        ),
+    ];
+    for (json, field, message) in cases {
+        assert_eq!(resolve(&work, json), Err(error(field, message)), "{field}");
+    }
+
+    // A price in day wages is for persons who fall in a labour group.
+    let mut adults = full();
+    adults["labour_groups"].as_array_mut().unwrap().pop();
+    let adults = section(&adults);
+    let cases = [
+        (
+            json!([{"day_wages": 300_000}]),
+            "bonds[b].price.sums[0].day_wages",
+            "a female person aged 0 falls in no labour group, so has no day wage",
+        ),
+        (
+            json!([{"sex": "male", "age": {"at_least": 10}, "day_wages": 300_000}, {"amount": 1}]),
+            "bonds[b].price.sums[0].day_wages",
+            "a male person aged 10 falls in no labour group, so has no day wage",
+        ),
+    ];
+    for (sums, field, message) in cases {
+        assert_eq!(
+            resolve(&adults, bond(sums)),
+            Err(error(field, message)),
+            "{message}"
+        );
+    }
+    resolve(
+        &adults,
+        bond(json!([{"sex": "male", "age": {"at_least": 14, "below": 60}, "day_wages": 300_000}, {"amount": 1}])),
+    )
+    .unwrap();
 }

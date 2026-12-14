@@ -82,6 +82,45 @@
         }
       ]
     },
+    "Advance": {
+      "additionalProperties": false,
+      "description": "The share of the pay paid at the start of a term, set against later pay.",
+      "properties": {
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the term's pay, in thousandths, from 1 to 1000."
+        },
+        "to": {
+          "$ref": "#/$defs/AdvanceRecipient",
+          "description": "To whom it is paid."
+        }
+      },
+      "required": [
+        "share",
+        "to"
+      ],
+      "type": "object"
+    },
+    "AdvanceRecipient": {
+      "description": "To whom an advance is paid.",
+      "oneOf": [
+        {
+          "const": "worker",
+          "description": "The worker's household.",
+          "type": "string"
+        },
+        {
+          "const": "parents",
+          "description": "The worker's parents' household.",
+          "type": "string"
+        },
+        {
+          "const": "supplier",
+          "description": "Whoever supplied the worker.",
+          "type": "string"
+        }
+      ]
+    },
     "AgeBounds": {
       "additionalProperties": false,
       "description": "Bounds on a person's age in years: at least one, and when both are given, the lower below the upper.",
@@ -328,6 +367,54 @@
           "const": "loan",
           "description": "A loan made (M48).",
           "type": "string"
+        }
+      ]
+    },
+    "Attached": {
+      "description": "An income attached to a post in place of pay.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The yield of a holding tied to the post, such as a benefice or a field held for service.",
+          "properties": {
+            "kind": {
+              "const": "holding",
+              "type": "string"
+            },
+            "tenure": {
+              "$ref": "#/$defs/Id",
+              "description": "The tenure (M38) under which the holding is held."
+            }
+          },
+          "required": [
+            "kind",
+            "tenure"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The income of a fund tied to the post.",
+          "properties": {
+            "actor": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor (M35) whose fund it is."
+            },
+            "fund": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of fund (M37)."
+            },
+            "kind": {
+              "const": "fund",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor",
+            "fund"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -2664,6 +2751,25 @@
         }
       ]
     },
+    "Deduction": {
+      "additionalProperties": false,
+      "description": "A good the employer supplies, whose value at its market price is deducted from the pay.",
+      "properties": {
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good, which is not a flow good."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Count",
+          "description": "The quantity a day worked, at least 1, in thousandths of its SI unit or in items."
+        }
+      },
+      "required": [
+        "good",
+        "quantity"
+      ],
+      "type": "object"
+    },
     "Delay": {
       "additionalProperties": false,
       "description": "A delay laid on arrivals at a gateway.",
@@ -4446,6 +4552,21 @@
       },
       "type": "object"
     },
+    "Keep2": {
+      "description": "Whether a worker lives or eats with the employer.",
+      "oneOf": [
+        {
+          "const": "resident",
+          "description": "The worker lives in the employer's household as a resident dependant.",
+          "type": "string"
+        },
+        {
+          "const": "table",
+          "description": "The worker eats at the employer's table on the days worked.",
+          "type": "string"
+        }
+      ]
+    },
     "Key": {
       "additionalProperties": false,
       "description": "A key a status gives, which levies and other mechanisms read.",
@@ -4962,6 +5083,101 @@
       ],
       "type": "object"
     },
+    "Length": {
+      "description": "The length of a term.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A number of days, at least 1.",
+          "properties": {
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "The days."
+            },
+            "kind": {
+              "const": "days",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "days"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "From a hiring mark to the next day of another, or of the same mark for a year.",
+          "properties": {
+            "from": {
+              "$ref": "#/$defs/Id",
+              "description": "The mark on which the term begins, a single day."
+            },
+            "kind": {
+              "const": "marks",
+              "type": "string"
+            },
+            "to": {
+              "$ref": "#/$defs/Id",
+              "description": "The mark on which it ends, a single day."
+            }
+          },
+          "required": [
+            "kind",
+            "from",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A number of years, as an apprenticeship is, at least 1.",
+          "properties": {
+            "kind": {
+              "const": "years",
+              "type": "string"
+            },
+            "years": {
+              "$ref": "#/$defs/Count",
+              "description": "The years."
+            }
+          },
+          "required": [
+            "kind",
+            "years"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A term of office (M36).",
+          "properties": {
+            "kind": {
+              "const": "office",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The worker's life.",
+          "properties": {
+            "kind": {
+              "const": "life",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Level": {
       "additionalProperties": false,
       "description": "A level of an input: the quantity given a hectare and the multiplier on the yield it brings.",
@@ -5366,6 +5582,36 @@
       "required": [
         "groups",
         "market_rule"
+      ],
+      "type": "object"
+    },
+    "Maximum": {
+      "additionalProperties": false,
+      "description": "A legal maximum for the pay of a term of hire.",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/LargeInteger",
+          "description": "The most the pay may be, in the unit and for the work of the pay's rates, at least 1 and below some rate."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of hirings that keep to it, in thousandths, from 1 to 1000. The rest pay the rate."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The condition on a switch under which the maximum is in force. Absent, always."
+        }
+      },
+      "required": [
+        "amount",
+        "share"
       ],
       "type": "object"
     },
@@ -6591,6 +6837,50 @@
         }
       ]
     },
+    "Pay": {
+      "additionalProperties": false,
+      "description": "What a term of hire pays.",
+      "properties": {
+        "paid": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateExpr"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a term, the days on which its pay is paid. Absent, it is paid at the end of the term."
+        },
+        "rates": {
+          "description": "The rates, tried in order: the pay is at the first whose conditions hold. The last has no condition.",
+          "items": {
+            "$ref": "#/$defs/Rate2"
+          },
+          "type": "array"
+        },
+        "short": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share the payer pays short, which becomes arrears, in thousandths, from 1 to 999."
+        },
+        "terms": {
+          "$ref": "#/$defs/ObligationTerms",
+          "description": "The terms on which it is stated and paid (M7), which are not in days of labour."
+        }
+      },
+      "required": [
+        "terms",
+        "rates"
+      ],
+      "type": "object"
+    },
     "Payee": {
       "additionalProperties": false,
       "description": "The fund that receives a fee.",
@@ -6745,6 +7035,77 @@
         "due"
       ],
       "type": "object"
+    },
+    "Period": {
+      "description": "How long a worker is hired for, and how the work is reckoned.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "By the day, matched weekly.",
+          "properties": {
+            "kind": {
+              "const": "day",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "By the piece or the job.",
+          "properties": {
+            "kind": {
+              "const": "piece",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "For a term, working every day of it.",
+          "properties": {
+            "kind": {
+              "const": "term",
+              "type": "string"
+            },
+            "length": {
+              "$ref": "#/$defs/Length",
+              "description": "The length of the term."
+            }
+          },
+          "required": [
+            "kind",
+            "length"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Retained for a term, paid by the term and called only on summons.",
+          "properties": {
+            "kind": {
+              "const": "retained",
+              "type": "string"
+            },
+            "length": {
+              "$ref": "#/$defs/Length",
+              "description": "The length of the term."
+            }
+          },
+          "required": [
+            "kind",
+            "length"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Place": {
       "description": "Where a restriction applies.",
@@ -7002,6 +7363,31 @@
       ],
       "type": "object"
     },
+    "Premium": {
+      "additionalProperties": false,
+      "description": "The premium a worker's household pays the employer for a term, as for an apprenticeship.",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/LargeInteger",
+          "description": "The premium in base units of the money of account, at least 1."
+        },
+        "years": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The years of a term in years that it buys off, at least 1 and fewer than the term's. Absent, it buys off none."
+        }
+      },
+      "required": [
+        "amount"
+      ],
+      "type": "object"
+    },
     "Price": {
       "additionalProperties": false,
       "description": "The price of a person under a bond, as sums by sex, age and occupation.",
@@ -7077,8 +7463,26 @@
           "description": "Bounds on the person's age in years. Absent, any age."
         },
         "amount": {
-          "$ref": "#/$defs/LargeInteger",
-          "description": "The sum in the unit of the terms' denomination, at least 1: base units of money, thousandths of a good's SI unit, items of a counted good, or thousandths of a reckoning unit."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LargeInteger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The sum in the unit of the terms' denomination, at least 1: base units of money, thousandths of a good's SI unit, items of a counted good, or thousandths of a reckoning unit. Given if and only if there are no day wages."
+        },
+        "day_wages": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The sum as a multiple of the reference day wage of the person's labour group (M32), in thousandths of a day wage, from 1 to 10,000,000, for terms in money. Given if and only if there is no amount."
         },
         "occupation": {
           "anyOf": [
@@ -7103,9 +7507,6 @@
           "description": "The person's sex. Absent, either."
         }
       },
-      "required": [
-        "amount"
-      ],
       "type": "object"
     },
     "ProductionSection": {
@@ -7808,6 +8209,38 @@
           "type": "object"
         }
       ]
+    },
+    "Rate2": {
+      "additionalProperties": false,
+      "description": "A rate of pay, for the days or the work that meet its conditions.",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/LargeInteger",
+          "description": "The pay in the unit of the terms' denomination, at least 1: for each day worked by the day, for each batch of a recipe whose labour of the occupation the worker does by the piece, and for each day of a term."
+        },
+        "season": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mark (M1) whose days are the season of the rate. Absent, any day."
+        },
+        "settlement_kinds": {
+          "description": "The kinds of settlement in which it is paid, each given once. Absent, any.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "amount"
+      ],
+      "type": "object"
     },
     "RateBounds": {
       "additionalProperties": false,
@@ -10287,6 +10720,133 @@
       },
       "type": "object"
     },
+    "TermOfHire": {
+      "additionalProperties": false,
+      "description": "A term of hire (M31), attached to an occupation.",
+      "properties": {
+        "advance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Advance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of the pay paid at the start of a term, and to whom."
+        },
+        "attached": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Attached"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "In place of pay, the yield of a holding or a fund tied to the post."
+        },
+        "days_off": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateExpr"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The days of a term on which the worker does not work."
+        },
+        "deductions": {
+          "description": "Goods the employer supplies, whose value is deducted from the pay.",
+          "items": {
+            "$ref": "#/$defs/Deduction"
+          },
+          "type": "array"
+        },
+        "held": {
+          "description": "Whether the employer holds the pay until the worker leaves; false if absent, when the pay goes to the worker's household, or to the master of a worker whose status does not receive its own wages.",
+          "type": "boolean"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The term's identifier."
+        },
+        "keep": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Keep2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether the worker lives or eats with the employer. Absent, neither."
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Maximum"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A legal maximum for the pay."
+        },
+        "may_leave": {
+          "description": "Whether the worker may leave before the end of a term; true if absent.",
+          "type": "boolean"
+        },
+        "occupation": {
+          "$ref": "#/$defs/Id",
+          "description": "The occupation it hires for."
+        },
+        "pay": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pay"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What is paid. Absent, with no attached income, the worker works for keep alone."
+        },
+        "period": {
+          "$ref": "#/$defs/Period",
+          "description": "How long the worker is hired for, and how the work is reckoned."
+        },
+        "premium": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Premium"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The premium the worker's household pays the employer for a term."
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A status (M25) the worker holds for the term."
+        }
+      },
+      "required": [
+        "id",
+        "occupation",
+        "period"
+      ],
+      "type": "object"
+    },
     "Text": {
       "description": "A string that is not empty.",
       "minLength": 1,
@@ -11525,7 +12085,7 @@
     },
     "WorkSection": {
       "additionalProperties": false,
-      "description": "The section's labour groups (M32), occupations and kinds of establishment (M30).",
+      "description": "The section's labour groups (M32), occupations (M30), terms of hire (M31) and kinds of establishment (M30).",
       "properties": {
         "establishments": {
           "description": "The kinds of establishment (M30), such as a bakery, a tavern or a smithy.",
@@ -11545,6 +12105,13 @@
           "description": "The occupations (M30).",
           "items": {
             "$ref": "#/$defs/Occupation"
+          },
+          "type": "array"
+        },
+        "terms_of_hire": {
+          "description": "The terms of hire (M31), each attached to an occupation.",
+          "items": {
+            "$ref": "#/$defs/TermOfHire"
           },
           "type": "array"
         }
@@ -11659,7 +12226,7 @@
     },
     "work.json": {
       "$ref": "#/$defs/WorkSection",
-      "description": "Work: labour groups, occupations and kinds of establishment."
+      "description": "Work: labour groups, occupations, terms of hire and kinds of establishment."
     }
   },
   "required": [
