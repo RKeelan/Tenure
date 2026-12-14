@@ -103,7 +103,7 @@ A corporate actor is a body that owns property, receives levies, fills offices, 
 
 An authored household is an ordinary household or an institutional one. An institutional household is one whose members are not kin, such as a garrison, a religious house, a hospital or a gathering of visitors, and it has a kind and no class ([M34](mechanisms.md#m34-institutional-household)). An ordinary household has a class ([M27](mechanisms.md#m27-class)). The destitute are a class like any other.
 
-- `kind`: optional, a ruleset key, the kind of institutional household, which the ruleset's section of work declares ([M34](mechanisms.md#m34-institutional-household)). A household with a kind is institutional, and one without is ordinary.
+- `kind`: optional, a ruleset key, the kind of institutional household, declared in the ruleset's `work.json` ([ruleset](ruleset.md#kinds-of-institutional-household)). A household with a kind is institutional, and one without is ordinary.
 - `keeper`: optional, an actor, the one that keeps an institutional household. A gathering of visitors who pay their own way has none.
 - `family_of`: optional, an actor, the ruler or lord whose family household an ordinary household is, which the actor's fund supports.
 - `class`: optional, a ruleset key, the class of an ordinary household, declared in the ruleset's `society.json` ([ruleset](ruleset.md#classes)). Absent, the ruleset's rule of class sets it when a run is populated.

@@ -792,7 +792,7 @@ fn those_who_serve_are_given_a_ration_a_fare_below_the_wage_or_an_official_rate(
                     json!({"kind": "ration", "goods": [{"good": "bath", "quantity": 1}]});
             },
             ".during.goods[0].good",
-            "`bath` is a flow good, which is never stocked, so the creditor has none to give",
+            "`bath` is a flow good, which is never stocked, so there is none to give",
         ),
         (
             &|obligation| {

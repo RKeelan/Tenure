@@ -20,8 +20,8 @@ use tenure_core::ruleset::society::{
 };
 use tenure_core::ruleset::switch::TriggerCondition;
 use tenure_core::ruleset::work::{
-    AdvanceRecipient, Claim, Defaulting, DuringService, Keep, LabourBase, LabourUse, Length,
-    Period, PostNumber, RuralClaim, Source, Workplace,
+    Admission, AdvanceRecipient, Claim, Defaulting, DuringService, Keep, LabourBase, LabourUse,
+    Length, Period, PostNumber, Residence, RuralClaim, Source, Stay, Workplace,
 };
 use tenure_core::ruleset::{LoadError, Ruleset, schema_text};
 
@@ -655,6 +655,14 @@ fn the_fixture_has_labour_groups_occupations_and_kinds_of_establishment() {
     assert_eq!(team.keep.as_ref().unwrap().heads.get(), 1);
     assert_eq!(team.default, Some(Defaulting::Forfeit {}));
     assert!(team.amount.is_none() && team.terms.is_none());
+    let chapter = work.institutional_households.get("chapter").unwrap();
+    assert_eq!(chapter.stay, Stay::Life {});
+    assert_eq!(chapter.residence, Residence::Part);
+    let garrison = work.institutional_households.get("garrison").unwrap();
+    assert!(matches!(garrison.admission[2], Admission::Recruitment(_)));
+    assert_eq!(garrison.support.as_ref().unwrap().pay.len(), 1);
+    let hospital = work.institutional_households.get("hotel-dieu").unwrap();
+    assert!(matches!(hospital.stay, Stay::Recovery { .. }));
     let brewhouse = work.establishments.get("brewhouse").unwrap();
     assert_eq!(brewhouse.working_capital.get(), 6);
     assert_eq!(brewhouse.posts[0].number, PostNumber::Output { most: None });

@@ -178,7 +178,77 @@ pub(super) fn full() -> Value {
                 "default": {"kind": "fine", "levy": "boon-fine"},
             },
         ],
+        "institutional_households": institutions(),
     })
+}
+
+/// The kinds of institutional household of `full()`, with every field and every kind of each.
+fn institutions() -> Value {
+    json!([
+        {
+            "id": "convent",
+            "keeper": "abbey",
+            "building": "cloister",
+            "places": {
+                "switch": "statute",
+                "values": {"enacted": {"kind": "per-thousand", "count": 4}},
+                "default": {"kind": "fixed", "count": 30},
+            },
+            "members": {"groups": ["woman", "child"], "statuses": ["free"]},
+            "animals": [{"good": "ox", "heads": 100}],
+            "families": true,
+            "admission": [
+                {"kind": "hire", "hire": "spinning"},
+                {"kind": "transition", "transition": "profession"},
+                {"kind": "bond", "bond": "servitude"},
+                {"kind": "cohort", "status": "free", "share": 50, "age": 7},
+                {
+                    "kind": "recruitment",
+                    "when": {"switch": "statute", "values": ["enacted"]},
+                    "rate": {"switch": "statute", "values": {"enacted": 20}, "default": 5},
+                    "age": {"at_least": 12, "below": 30},
+                    "statuses": ["free", "burgher"],
+                    "bounty": 240,
+                    "sentence": true,
+                    "quota": 3,
+                },
+            ],
+            "stay": {"kind": "term", "years": 10},
+            "exit": {"to": {"kind": "bond", "bond": "servitude"}, "bounty": 1200, "grant": "dower-lots"},
+            "residence": "part",
+            "support": {
+                "rations": [
+                    {"group": "woman", "goods": [{"good": "bread", "quantity": 2}]},
+                    {"group": "woman", "occupation": "spinner", "goods": [{"good": "bread", "quantity": 3}, {"good": "wheat", "quantity": 500}]},
+                ],
+                "pay": ["spinning"],
+                "supply": [{"kind": "market"}, {"kind": "stores"}, {"kind": "compulsory", "purchase": "purveyance"}, {"kind": "land"}],
+                "endowment": "dowry",
+            },
+            "work": {"occupations": ["spinner"], "assign": true},
+        },
+        {
+            "id": "hospital",
+            "keeper": "commune",
+            "places": {"kind": "per-establishment", "count": 2, "establishment_kind": "bakery"},
+            "admission": [{"kind": "need", "sick": true, "old": 60, "destitute": true}],
+            "stay": {"kind": "recovery", "recovery": 300, "death": 50},
+            "exit": {"to": {"kind": "home"}},
+        },
+        {
+            "id": "almshouse",
+            "keeper": "guild",
+            "places": {"kind": "fixed", "count": 6},
+            "admission": [{"kind": "fee", "fee": 24000}],
+            "stay": {"kind": "life"},
+        },
+        {
+            "id": "fair",
+            "places": {"kind": "fixed", "count": 100},
+            "stay": {"kind": "term", "years": 1},
+            "exit": {"to": {"kind": "away"}},
+        },
+    ])
 }
 
 pub(super) fn section(json: &Value) -> WorkSection {
@@ -226,7 +296,11 @@ pub(super) fn validate(work: &WorkSection) -> Result<(), FieldError> {
         ],
         "classes": [{"id": "yeoman", "tests": [{"idle": true}]}, {"id": "labourer", "tests": [{"idle": true}]}],
         "scale": [{"share": 1000}],
-        "transitions": [{"id": "manumission", "from": "slave", "to": "free", "prompt": {"kind": "rate", "rate": 10}, "labour": "boon-work"}],
+        "bonds": [{"id": "servitude", "status": "slave", "entry": [{"kind": "sentence"}]}],
+        "transitions": [
+            {"id": "manumission", "from": "slave", "to": "free", "prompt": {"kind": "rate", "rate": 10}, "labour": "boon-work"},
+            {"id": "profession", "from": "burgher", "to": "free", "prompt": {"kind": "rate", "rate": 5}, "moves": {"kind": "institution", "institution": "convent"}},
+        ],
     }))
     .unwrap();
     work.validate(

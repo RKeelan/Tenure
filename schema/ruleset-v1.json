@@ -82,6 +82,223 @@
         }
       ]
     },
+    "Admission": {
+      "description": "A way in which an institutional household admits members.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Hire under a term of hire (M31).",
+          "properties": {
+            "hire": {
+              "$ref": "#/$defs/Id",
+              "description": "The term of hire."
+            },
+            "kind": {
+              "const": "hire",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "hire"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A status transition (M25), such as ordination or enlistment, that moves the person into a household of the kind.",
+          "properties": {
+            "kind": {
+              "const": "transition",
+              "type": "string"
+            },
+            "transition": {
+              "$ref": "#/$defs/Id",
+              "description": "The transition."
+            }
+          },
+          "required": [
+            "kind",
+            "transition"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A bond (M26), the household of the kind being the master.",
+          "properties": {
+            "bond": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of bond."
+            },
+            "kind": {
+              "const": "bond",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "bond"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A test of need, up to the places: every need given, at least one.",
+          "properties": {
+            "destitute": {
+              "description": "Whether the destitute are admitted; false if absent.",
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "need",
+              "type": "string"
+            },
+            "old": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The age in years, at least 1, from which the old are admitted. Absent, they are not admitted for their age."
+            },
+            "sick": {
+              "description": "Whether the sick are admitted; false if absent.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A cohort: a share of the young of a status, taken at an age for the term of years that the kind's stay gives, as into a young men's house, a temple school or a novitiate.",
+          "properties": {
+            "age": {
+              "$ref": "#/$defs/Count",
+              "description": "The age at which they are taken, in years, at least 1."
+            },
+            "kind": {
+              "const": "cohort",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share taken, in thousandths, from 1 to 1000."
+            },
+            "status": {
+              "$ref": "#/$defs/Id",
+              "description": "The status."
+            }
+          },
+          "required": [
+            "kind",
+            "status",
+            "share",
+            "age"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A fee paid by the entrant's household to the keeper, for board for life.",
+          "properties": {
+            "fee": {
+              "$ref": "#/$defs/Money",
+              "description": "The fee, in base units of the money of account, at least 1."
+            },
+            "kind": {
+              "const": "fee",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "fee"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Recruitment.",
+          "properties": {
+            "age": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/AgeBounds"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bounds on the age in years of those eligible. Absent, any age."
+            },
+            "bounty": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Money"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The bounty paid to a recruit, in base units of the money of account, at least 1. Absent, none."
+            },
+            "kind": {
+              "const": "recruitment",
+              "type": "string"
+            },
+            "quota": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Where recruitment is compulsory, the recruits that each thousand households furnish a year, at least 1. Absent, it is voluntary."
+            },
+            "rate": {
+              "$ref": "#/$defs/Switched_Count",
+              "description": "The share of those eligible who are recruited each year, in thousandths, from 1 to 1000. A switched value, which gives a higher rate in dearth."
+            },
+            "sentence": {
+              "description": "Whether persons also enter by sentence; false if absent.",
+              "type": "boolean"
+            },
+            "statuses": {
+              "description": "The statuses (M25) of those eligible, each given once. Absent, any status.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "when": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/SwitchCondition"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A condition on a switch under which it recruits, such as a call to arms. Absent, it always does."
+            }
+          },
+          "required": [
+            "kind",
+            "rate"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Advance": {
       "additionalProperties": false,
       "description": "The share of the pay paid at the start of a term, set against later pay.",
@@ -291,6 +508,25 @@
           "type": "object"
         }
       ]
+    },
+    "Animal": {
+      "additionalProperties": false,
+      "description": "An animal an institutional household keeps.",
+      "properties": {
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The animal, a good counted in items."
+        },
+        "heads": {
+          "$ref": "#/$defs/Count",
+          "description": "The heads kept for each place, in thousandths, at least 1."
+        }
+      },
+      "required": [
+        "good",
+        "heads"
+      ],
+      "type": "object"
     },
     "Apart": {
       "additionalProperties": false,
@@ -3989,6 +4225,108 @@
       ],
       "type": "object"
     },
+    "Exit": {
+      "additionalProperties": false,
+      "description": "Where a member of an institutional household who leaves alive goes.",
+      "properties": {
+        "bounty": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The bounty paid to the leaver, in base units of the money of account, at least 1. Absent, none."
+        },
+        "grant": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The grant of a holding (M40) made to the leaver. Absent, none."
+        },
+        "to": {
+          "$ref": "#/$defs/ExitTo",
+          "description": "Where the member goes."
+        }
+      },
+      "required": [
+        "to"
+      ],
+      "type": "object"
+    },
+    "ExitTo": {
+      "description": "Where a member of an institutional household who leaves alive goes.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Back to the household the member came from.",
+          "properties": {
+            "kind": {
+              "const": "home",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "To a new household here.",
+          "properties": {
+            "kind": {
+              "const": "household",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "To another settlement.",
+          "properties": {
+            "kind": {
+              "const": "away",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Into bound service, under a kind of bond (M26).",
+          "properties": {
+            "bond": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of bond."
+            },
+            "kind": {
+              "const": "bond",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "bond"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "ExtraDays": {
       "additionalProperties": false,
       "description": "Days at the end of a declared or world year that belong to no month, such as the five nemontemi of the Mexica year. Dates name them as they name a month, but they are not a month, so a rule that falls each month does not fall in them.",
@@ -4950,6 +5288,139 @@
       "maxLength": 128,
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
       "type": "string"
+    },
+    "InstitutionKind": {
+      "additionalProperties": false,
+      "description": "A kind of institutional household (M34). It has no class.",
+      "properties": {
+        "admission": {
+          "description": "The ways in which members are admitted, none twice. Absent, it admits no one here.",
+          "items": {
+            "$ref": "#/$defs/Admission"
+          },
+          "type": "array"
+        },
+        "animals": {
+          "description": "The animals it keeps, which need food, each good once.",
+          "items": {
+            "$ref": "#/$defs/Animal"
+          },
+          "type": "array"
+        },
+        "building": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The building type (M55) that houses it. Absent, it has no building of its own."
+        },
+        "exit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Exit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where a member who leaves alive goes. Absent, back to the household the member came from."
+        },
+        "families": {
+          "description": "Whether the members' families live with them as attached households, which remain ordinary households; false if absent.",
+          "type": "boolean"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind's identifier."
+        },
+        "keeper": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kind of actor (M35) that keeps it. Absent, it has no keeper, as a gathering of visitors who pay their own way has none."
+        },
+        "members": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Members"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who its members may be. Absent, anyone may."
+        },
+        "places": {
+          "$ref": "#/$defs/Switched_Places",
+          "description": "How many places it has."
+        },
+        "residence": {
+          "$ref": "#/$defs/Residence",
+          "description": "Whether the members live in; full if absent."
+        },
+        "stay": {
+          "$ref": "#/$defs/Stay",
+          "description": "How long a member stays."
+        },
+        "support": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Support"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the keeper supports the members. Absent, the members support themselves."
+        },
+        "work": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InstitutionWork"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The work the members do. Absent, they do none for the keeper."
+        }
+      },
+      "required": [
+        "id",
+        "places",
+        "stay"
+      ],
+      "type": "object"
+    },
+    "InstitutionWork": {
+      "additionalProperties": false,
+      "description": "The work the members of an institutional household do.",
+      "properties": {
+        "assign": {
+          "description": "Whether the keeper may assign them to any of its establishments, works and duties; false if absent.",
+          "type": "boolean"
+        },
+        "occupations": {
+          "description": "The occupations (M30) the members follow, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "occupations"
+      ],
+      "type": "object"
     },
     "Integer": {
       "anyOf": [
@@ -6960,6 +7431,27 @@
         }
       ]
     },
+    "Members": {
+      "additionalProperties": false,
+      "description": "Who the members of an institutional household may be.",
+      "properties": {
+        "groups": {
+          "description": "The labour groups (M32) of the members, each given once. Absent, every group.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "statuses": {
+          "description": "The statuses (M25) the members hold, each given once. Absent, any status.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "Mint": {
       "additionalProperties": false,
       "description": "A mint: a recipe (M13) whose product is money, struck from the issue account at face value.",
@@ -8443,6 +8935,73 @@
         }
       ]
     },
+    "Places": {
+      "description": "How many places an institutional household has.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A fixed number.",
+          "properties": {
+            "count": {
+              "$ref": "#/$defs/Count",
+              "description": "The number, at least 1."
+            },
+            "kind": {
+              "const": "fixed",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A number for each thousand residents of the settlement.",
+          "properties": {
+            "count": {
+              "$ref": "#/$defs/Count",
+              "description": "The number, at least 1."
+            },
+            "kind": {
+              "const": "per-thousand",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A number for each establishment of a kind that it serves, as a hospital of a guild serves its masters' shops.",
+          "properties": {
+            "count": {
+              "$ref": "#/$defs/Count",
+              "description": "The number, at least 1."
+            },
+            "establishment_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of establishment (M30)."
+            },
+            "kind": {
+              "const": "per-establishment",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "count",
+            "establishment_kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Plan": {
       "description": "The rule by which holders share each kind's area among its courses.",
       "oneOf": [
@@ -9617,6 +10176,39 @@
       },
       "type": "object"
     },
+    "Ration": {
+      "additionalProperties": false,
+      "description": "A daily ration for the members of a labour group.",
+      "properties": {
+        "goods": {
+          "description": "The goods of the ration, at least one, each good once.",
+          "items": {
+            "$ref": "#/$defs/RationGood"
+          },
+          "type": "array"
+        },
+        "group": {
+          "$ref": "#/$defs/Id",
+          "description": "The labour group (M32)."
+        },
+        "occupation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The occupation (M30), for a ration by rank. Absent, every member of the group."
+        }
+      },
+      "required": [
+        "group",
+        "goods"
+      ],
+      "type": "object"
+    },
     "RationGood": {
       "additionalProperties": false,
       "description": "A good of a ration.",
@@ -10004,6 +10596,21 @@
             "share"
           ],
           "type": "object"
+        }
+      ]
+    },
+    "Residence": {
+      "description": "Whether the members of an institutional household live in.",
+      "oneOf": [
+        {
+          "const": "full",
+          "description": "They live and eat in.",
+          "type": "string"
+        },
+        {
+          "const": "part",
+          "description": "They live in part, eating at home.",
+          "type": "string"
         }
       ]
     },
@@ -10953,6 +11560,68 @@
       ],
       "type": "object"
     },
+    "Stay": {
+      "description": "How long a member of an institutional household stays.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A term of years.",
+          "properties": {
+            "kind": {
+              "const": "term",
+              "type": "string"
+            },
+            "years": {
+              "$ref": "#/$defs/Count",
+              "description": "The years, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "years"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "For life.",
+          "properties": {
+            "kind": {
+              "const": "life",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Until recovery or death, as in a hospital.",
+          "properties": {
+            "death": {
+              "$ref": "#/$defs/Count",
+              "description": "The share who die each month, in thousandths, at least 1, the two together at most 1000."
+            },
+            "kind": {
+              "const": "recovery",
+              "type": "string"
+            },
+            "recovery": {
+              "$ref": "#/$defs/Count",
+              "description": "The share who recover each month, in thousandths, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "recovery",
+            "death"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "StockPrice": {
       "description": "A price at which a public stock buys or sells.",
       "oneOf": [
@@ -11325,6 +11994,111 @@
         "share",
         "days"
       ],
+      "type": "object"
+    },
+    "Supply": {
+      "description": "Where the goods of an institutional household's rations come from.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Bought at market.",
+          "properties": {
+            "kind": {
+              "const": "market",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Issued from the keeper's stores.",
+          "properties": {
+            "kind": {
+              "const": "stores",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Taken by a compulsory purchase (M43).",
+          "properties": {
+            "kind": {
+              "const": "compulsory",
+              "type": "string"
+            },
+            "purchase": {
+              "$ref": "#/$defs/Id",
+              "description": "The compulsory purchase."
+            }
+          },
+          "required": [
+            "kind",
+            "purchase"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Grown on land attached to it.",
+          "properties": {
+            "kind": {
+              "const": "land",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Support": {
+      "additionalProperties": false,
+      "description": "How the keeper of an institutional household supports its members.",
+      "properties": {
+        "endowment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kind of fund (M37) of the endowment that supports it. Absent, it has none."
+        },
+        "pay": {
+          "description": "The terms of hire (M31) on which members are paid, each given once and of an occupation the members follow.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "rations": {
+          "description": "The daily rations, by labour group and, where it differs by rank, by occupation, no two for the same group and occupation.",
+          "items": {
+            "$ref": "#/$defs/Ration"
+          },
+          "type": "array"
+        },
+        "supply": {
+          "description": "Where the goods of the rations come from, each kind once, at least one where there are rations and none where there are not.",
+          "items": {
+            "$ref": "#/$defs/Supply"
+          },
+          "type": "array"
+        }
+      },
       "type": "object"
     },
     "Surplus": {
@@ -11734,6 +12508,40 @@
             "values": {
               "additionalProperties": {
                 "$ref": "#/$defs/Money"
+              },
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "switch",
+            "values"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
+    },
+    "Switched_Places": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Places"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "$ref": "#/$defs/Places"
+            },
+            "switch": {
+              "$ref": "#/$defs/Id"
+            },
+            "values": {
+              "additionalProperties": {
+                "$ref": "#/$defs/Places"
               },
               "minProperties": 1,
               "propertyNames": {
@@ -13423,12 +14231,19 @@
     },
     "WorkSection": {
       "additionalProperties": false,
-      "description": "The section's labour groups (M32), occupations (M30), terms of hire (M31), kinds of establishment (M30), the rest of the labour budget (M32) and labour obligations (M33).",
+      "description": "The section's labour groups (M32), occupations (M30), terms of hire (M31), kinds of establishment (M30), the rest of the labour budget (M32), labour obligations (M33) and kinds of institutional household (M34).",
       "properties": {
         "establishments": {
           "description": "The kinds of establishment (M30), such as a bakery, a tavern or a smithy.",
           "items": {
             "$ref": "#/$defs/EstablishmentKind"
+          },
+          "type": "array"
+        },
+        "institutional_households": {
+          "description": "The kinds of institutional household (M34).",
+          "items": {
+            "$ref": "#/$defs/InstitutionKind"
           },
           "type": "array"
         },
