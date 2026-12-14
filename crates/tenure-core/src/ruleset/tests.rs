@@ -1014,6 +1014,86 @@ fn the_classes_and_kinds_of_store_that_markets_and_society_name_are_resolved() {
 }
 
 #[test]
+fn the_kinds_of_gateway_that_goods_and_bonds_name_are_resolved_against_markets() {
+    let goods = json!({
+        "goods": [{"id": "wheat", "unit": "kilogram", "mass": 1000}],
+        "restrictions": [{
+            "id": "staple",
+            "goods": ["wheat"],
+            "act": "cross-gateway",
+            "place": {"kind": "gateway", "gateway": "river-port"},
+            "favoured": [{"kind": "members", "actor_kind": "merchants"}],
+            "others": {"kind": "shut-out"},
+        }],
+    });
+    let mut markets = markets_for(&goods, &money());
+    let mut society = json!({
+        "dimensions": [{"id": "freedom", "birth": {"kind": "mother"}, "default": "free"}],
+        "statuses": [
+            {"id": "free", "dimension": "freedom"},
+            {"id": "slave", "dimension": "freedom", "bondable": true, "passes_to_children": false},
+        ],
+        "bonds": [{
+            "id": "slavery",
+            "status": "slave",
+            "entry": [{"kind": "purchase", "gateways": ["river-port", "road-gate"]}],
+            "price": {"terms": {"denomination": {"kind": "money"}}, "sums": [{"amount": 500}]},
+            "outside_sale": {"gateways": ["sea-gate"]},
+        }],
+        "transitions": [
+            {"id": "freed-at-death", "from": "slave", "to": "free", "prompt": {"kind": "master-death"}},
+        ],
+        "classes": [],
+    });
+    let files = |markets: &Value, society: &Value| {
+        load(&[
+            ("ruleset.json", manifest()),
+            ("time.json", time()),
+            ("money.json", money()),
+            ("goods.json", goods.clone()),
+            ("production.json", production()),
+            ("markets.json", markets.clone()),
+            ("society.json", society.clone()),
+        ])
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+    };
+    assert_eq!(
+        files(&markets, &society),
+        Err(
+            "goods.json: restrictions[staple].place.gateway: there is no kind of gateway \
+             `river-port`"
+                .to_owned()
+        )
+    );
+    markets["gateways"] = json!([{"id": "river-port", "modes": ["barge"]}]);
+    markets["carriage"] = json!({
+        "walking_speed": 5000,
+        "modes": [{"id": "barge", "legs": ["river"], "load": {"kind": "goods", "kilograms": 1000}, "crew": [{"occupation": "boatman", "persons": 1}], "speed": 20, "tariff": {"money": 1}}],
+    });
+    markets["legs"] = json!({"fielded": 250, "kinds": [{"id": "river", "water": true}]});
+    assert_eq!(
+        files(&markets, &society),
+        Err(
+            "society.json: bonds[slavery].entry[0].gateways[1]: there is no kind of gateway \
+             `road-gate`"
+                .to_owned()
+        )
+    );
+    society["bonds"][0]["entry"][0]["gateways"] = json!(["river-port"]);
+    assert_eq!(
+        files(&markets, &society),
+        Err(
+            "society.json: bonds[slavery].outside_sale.gateways[0]: there is no kind of gateway \
+             `sea-gate`"
+                .to_owned()
+        )
+    );
+    society["bonds"][0]["outside_sale"]["gateways"] = json!(["river-port"]);
+    assert_eq!(files(&markets, &society), Ok(()));
+}
+
+#[test]
 fn errors_name_their_file() {
     let read = LoadError::Read {
         file: ".".to_owned(),

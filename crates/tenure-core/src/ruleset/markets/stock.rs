@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{Limit, MarketsSection, check_limit, check_multiple};
+use super::{Limit, MarketsSection, Origin, check_limit, check_multiple};
 use crate::document::Id;
 use crate::fixed::Quantity;
 use crate::ruleset::FieldError;
@@ -416,8 +416,122 @@ impl MarketsSection {
         Ok(())
     }
 
+    /// Checks what each stockholding rule needs of the outside markets and the consignments: an
+    /// outside market that sells a good the rule buys at a gateway and one that buys a good it
+    /// exports, and, under every value of its channel, a consignment that moves a good of the
+    /// rule from the owner's own fund.
+    ///
+    /// # Errors
+    ///
+    /// The first field found that breaks a rule, with its path from the stockholding rules.
+    pub(super) fn check_trade(
+        &self,
+        stockholding: &Stockholding,
+        context: &StockContext<'_>,
+    ) -> Result<(), FieldError> {
+        for rule in &stockholding.rules {
+            let within = |error: FieldError| error.within(&format!("rules[{}]", rule.id));
+            let goods = covered(rule, context);
+            let what = rule
+                .good
+                .as_ref()
+                .map_or_else(|| "the need's goods".to_owned(), |good| format!("`{good}`"));
+            if let Some(at) = rule
+                .buy
+                .iter()
+                .position(|purchase| *purchase == Purchase::Gateway {})
+                && !goods.iter().any(|good| self.traded_outside(good, true))
+            {
+                return Err(within(FieldError::new(
+                    format!("buy[{at}]"),
+                    format!("no outside market sells {what}, so none is bought at a gateway"),
+                )));
+            }
+            if rule.export && !goods.iter().any(|good| self.traded_outside(good, false)) {
+                return Err(within(FieldError::new(
+                    "export",
+                    format!("no outside market buys {what}, so none is exported"),
+                )));
+            }
+            if let Some(channel) = &rule.channel {
+                for (field, condition, channel) in branches(channel, context.switches) {
+                    self.check_consigned(rule, condition.as_ref(), channel, &goods)
+                        .map_err(|error| {
+                            let error = if field.is_empty() {
+                                error
+                            } else {
+                                error.within(&field)
+                            };
+                            within(error.within("channel"))
+                        })?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Checks that a consignment that a rule's channel names is declared, moves a good of the
+    /// rule, and moves it from the rule's owner, which is a kind of fund of the consignment's.
+    fn check_consigned(
+        &self,
+        rule: &StockRule,
+        branch: Option<&SwitchCondition>,
+        channel: &Channel,
+        goods: &BTreeSet<&Id>,
+    ) -> Result<(), FieldError> {
+        let Channel::Consignment { consignment } = channel else {
+            return Ok(());
+        };
+        let declared = self.consignment(consignment, "consignment")?;
+        if !overlap(branch, declared.when.as_ref())
+            || !overlap(rule.when.as_ref(), declared.when.as_ref())
+        {
+            return Err(FieldError::new(
+                "consignment",
+                format!(
+                    "the consignment `{consignment}` never stands while the rule lets its goods go \
+                     into it"
+                ),
+            ));
+        }
+        if !matches!(declared.origin, Origin::Store { .. } | Origin::Depot { .. }) {
+            return Err(FieldError::new(
+                "consignment",
+                format!(
+                    "the consignment `{consignment}` does not take its goods from a store or a \
+                     depot, where the rule's stock is held"
+                ),
+            ));
+        }
+        let own = matches!(
+            &rule.owner,
+            Owner::Fund { actor_kind, fund }
+                if *actor_kind == declared.actor_kind && *fund == declared.fund
+        );
+        if !own {
+            return Err(FieldError::new(
+                "consignment",
+                format!(
+                    "the consignment `{consignment}` moves the goods of the fund `{}` of the \
+                     actors of the kind `{}`, so the rule's owner is that kind of fund",
+                    declared.fund, declared.actor_kind
+                ),
+            ));
+        }
+        if !goods.contains(&declared.good) {
+            return Err(FieldError::new(
+                "consignment",
+                format!(
+                    "the consignment `{consignment}` moves `{}`, which the rule does not hold",
+                    declared.good
+                ),
+            ));
+        }
+        Ok(())
+    }
+
     /// The reference price of the good `good`, if it has a price rule.
-    fn reference(&self, good: &Id) -> Option<&UnitPrice> {
+    pub(super) fn reference(&self, good: &Id) -> Option<&UnitPrice> {
         self.prices
             .iter()
             .find(|price| price.good == *good)
@@ -453,6 +567,48 @@ fn stocked_members<'a>(need: &'a Need, context: &StockContext<'_>) -> Vec<&'a Id
                     .is_some_and(|declared| !declared.is_flow())
         })
         .collect()
+}
+
+/// Each value that a channel takes, with the field it is given in, relative to the channel, and
+/// the condition under which it holds: none for a channel that does not depend on a switch.
+fn branches<'a>(
+    channel: &'a Switched<Channel>,
+    switches: &Switches,
+) -> Vec<(String, Option<SwitchCondition>, &'a Channel)> {
+    let by = match channel {
+        Switched::Fixed(channel) => return vec![(String::new(), None, channel)],
+        Switched::BySwitch(by) => by,
+    };
+    let condition = |values: Vec<Id>| SwitchCondition {
+        switch: by.switch.clone(),
+        values,
+    };
+    let mut branches: Vec<_> = by
+        .values
+        .iter()
+        .map(|(value, channel)| {
+            (
+                format!("values.{value}"),
+                Some(condition(vec![value.clone()])),
+                channel,
+            )
+        })
+        .collect();
+    if let Some(default) = &by.default {
+        let rest = switches
+            .get(by.switch.as_str())
+            .map(|switch| {
+                switch
+                    .values
+                    .iter()
+                    .filter(|value| !by.values.contains_key(*value))
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default();
+        branches.push(("default".to_owned(), Some(condition(rest)), default));
+    }
+    branches
 }
 
 /// Whether two conditions can hold at once: unless both are on one switch with no value in

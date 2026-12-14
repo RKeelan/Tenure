@@ -153,9 +153,15 @@ fn references_of_the_region_resolve() {
     assert_eq!(legs, ["northby-track", "lower-river"]);
     let (_, river) = region.route_legs.get(route.legs[1]).unwrap();
     assert_eq!((river.length, river.flow), (14000, Some(Flow::Inward)));
-    let (_, node) = region.gateways.get(route.gateway).unwrap();
+    let (_, gateway) = region.gateways.get(route.gateway).unwrap();
     assert_eq!(
-        layers.physical.streets.nodes.id(node).unwrap().as_str(),
+        layers
+            .physical
+            .streets
+            .nodes
+            .id(gateway.node)
+            .unwrap()
+            .as_str(),
         "high-street-s"
     );
 

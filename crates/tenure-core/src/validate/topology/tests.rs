@@ -46,7 +46,7 @@ const UPPER: [(&str, &str); 17] = [
     ),
     (
         "authored/gateways.jsonl",
-        "{\"id\":\"landing\",\"status\":\"canon\",\"node\":\"a\"}\n",
+        "{\"id\":\"landing\",\"status\":\"canon\",\"node\":\"a\",\"kind\":\"river-port\"}\n",
     ),
     (
         "authored/route-legs.jsonl",
@@ -520,6 +520,9 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
     edit(&mut layers.region.route_legs, "track", |_, row| {
         row.kind = id("causeway");
     });
+    edit(&mut layers.region.gateways, "landing", |_, row| {
+        row.kind = id("postern");
+    });
     edit(&mut layers.dwellings, "house-floor", |_, row| {
         row.share = id("loft")
     });
@@ -552,6 +555,7 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
         [
             (UNKNOWN_RULESET_KEY, vec!["stub"]),
             (UNKNOWN_RULESET_KEY, vec!["vale"]),
+            (UNKNOWN_RULESET_KEY, vec!["landing"]),
             (UNKNOWN_RULESET_KEY, vec!["track"]),
             (UNKNOWN_RULESET_KEY, vec!["house-floor"]),
             (UNKNOWN_RULESET_KEY, vec!["smiths"]),
@@ -573,10 +577,15 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
     assert_eq!(found[1].numbers, BTreeMap::from([("index", 1)]));
     assert_eq!(
         found[2].message,
+        "The gateway `landing` gives `postern` in `kind`, which the ruleset does not declare \
+         among its kinds of gateway in markets.json. Use a declared key, or declare it."
+    );
+    assert_eq!(
+        found[3].message,
         "The route leg `track` gives `causeway` in `kind`, which the ruleset does not declare \
          among its kinds of leg in markets.json. Use a declared key, or declare it."
     );
-    let found = &found[3..];
+    let found = &found[4..];
     assert_eq!(
         found[0].message,
         "The dwelling `house-floor` gives `loft` in `share`, which the ruleset does not declare \

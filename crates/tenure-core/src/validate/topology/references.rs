@@ -192,8 +192,14 @@ pub(super) fn dangling(
                 }
             }
             Named::Gateway(h) => {
-                if let Some((_, node)) = region.gateways.get(h) {
-                    d.check("node", None, "street node", &physical.streets.nodes, node);
+                if let Some((_, gateway)) = region.gateways.get(h) {
+                    d.check(
+                        "node",
+                        None,
+                        "street node",
+                        &physical.streets.nodes,
+                        gateway.node,
+                    );
                 }
             }
             Named::Route(h) => {

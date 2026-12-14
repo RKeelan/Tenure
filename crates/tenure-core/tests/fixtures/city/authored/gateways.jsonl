@@ -1,2 +1,2 @@
-{"id":"north-road","status":"canon","node":"high-street-n"}
-{"id":"south-quay","status":"canon","external":"survey/quay.pdf","node":"high-street-s"}
+{"id":"north-road","status":"canon","node":"high-street-n","kind":"road-gate"}
+{"id":"south-quay","status":"canon","external":"survey/quay.pdf","node":"high-street-s","kind":"river-port"}

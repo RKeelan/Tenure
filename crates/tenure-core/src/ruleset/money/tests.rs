@@ -24,10 +24,6 @@ fn full() -> Value {
         "money_good": {
             "good": "silver",
             "par": 6,
-            "outside": [
-                {"gateway": "river-port", "sells": 5800, "buys": {"money": 5600, "per": 1}},
-                {"gateway": "west-road", "sells": {"money": 11500, "per": 2}, "buys": 5500},
-            ],
         },
         "mints": [
             {
@@ -179,7 +175,7 @@ fn the_accounts_do_not_depend_on_a_switch() {
 }
 
 #[test]
-fn the_money_good_has_a_par_and_outside_prices() {
+fn the_money_good_has_a_par_that_the_simulation_holds() {
     let mut json = full();
     json["money_good"]["par"] = json!(0);
     assert_eq!(
@@ -196,45 +192,6 @@ fn the_money_good_has_a_par_and_outside_prices() {
         )
     );
     json["money_good"]["par"] = json!(2_147_483_647_i64);
-    section(&json).validate(&switches()).unwrap();
-    let mut json = full();
-    json["money_good"]["outside"][1]["gateway"] = json!("river-port");
-    assert_eq!(
-        error_of(&json),
-        error(
-            "money_good.outside[1].gateway",
-            "the gateway `river-port` is given twice"
-        )
-    );
-    let mut json = full();
-    json["money_good"]["outside"][0]["sells"] = json!(0);
-    assert_eq!(
-        error_of(&json),
-        error(
-            "money_good.outside[0].sells.money",
-            "0 is not a price, which is at least 1 base unit"
-        )
-    );
-    let mut json = full();
-    json["money_good"]["outside"][0]["buys"] = json!({"money": 1, "per": 0});
-    assert_eq!(
-        error_of(&json),
-        error(
-            "money_good.outside[0].buys.per",
-            "a price is for at least 1 unit of the good"
-        )
-    );
-    // 11,500 for 2 is 5,750, which is above 5,500 and below 5,800.
-    let mut json = full();
-    json["money_good"]["outside"][1]["buys"] = json!(5751);
-    assert_eq!(
-        error_of(&json),
-        error(
-            "money_good.outside[1].buys",
-            "the outside world buys the good dearer than it sells it"
-        )
-    );
-    json["money_good"]["outside"][1]["buys"] = json!({"money": 11500, "per": 2});
     section(&json).validate(&switches()).unwrap();
 }
 

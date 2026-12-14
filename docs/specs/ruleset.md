@@ -142,7 +142,7 @@ Without `when`, the instance is always present. An instance switched off creates
 
 ### What cannot vary
 
-The declarations that fix the accounts cannot depend on a switch: the money of account and its units, the money good with its par and its prices at the gateways, the goods and every field of a good except a flow good's fee, and the labour groups. Their fields keep their plain types and those instances have no `when`, so a ruleset that puts one under a switch does not match the schema and is refused when it is read. A plain number given in the switched form is refused with an error that says the number cannot depend on a switch.
+The declarations that fix the accounts cannot depend on a switch: the money of account and its units, the money good with its par, the goods and every field of a good except a flow good's fee, and the labour groups. Their fields keep their plain types and those instances have no `when`, so a ruleset that puts one under a switch does not match the schema and is refused when it is read. A plain number given in the switched form is refused with an error that says the number cannot depend on a switch.
 
 Nor can the switches themselves: a switch's values, default, scope and setters are plain, so that every switched value and condition is checked against a fixed set of values. A trigger may have a condition, which is how a trigger's numbers differ from one value of a switch to another. The calendar takes no switched values, since the dates of the year ahead are resolved once; a date that differs under a switch is written as a mark for each value, each with a condition. Daylight is the sun's and does not vary.
 
@@ -176,7 +176,7 @@ time.json: calendar.marks[michaelmas].date.month: 13 is not a month of the moder
 
 ### References between sections
 
-Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, recipes, crops, herds, conversions of land and common rights name the goods of `goods.json` and the marks of the calendar, and prices name the goods of `goods.json` and the recipes and crops of `production.json`. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the crops that the calendar's harvest anchors name, the goods and crops that triggers' conditions name, the money good, the goods of the rate tables, the recipes of the mints, the forms of market, kinds of leg, classes and statuses that `goods.json` names, the classes that kinds of store and stockholding rules name in `markets.json`, and the kinds of store that the terms of a bond's price or a transition's payment deliver to in `society.json`. It refuses a flow good as the money good, in a rate table or in a trigger on price, since a flow good has a fee but no market price and nothing is owed or paid in it, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections: a crop whose harvest is dated by its own harvest, through marks of the calendar or the harvests of other crops, such as a crop harvested on a mark whose date is that crop's harvest. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
+Sections are checked in the order of this document. Each section's checks resolve the references within it and its references to the sections checked before it: every later section's switched values and conditions name the switches of `time.json`, the needs in `goods.json` name marks of the calendar, and obligation terms name the rate tables of `money.json` and the goods of `goods.json`, recipes, crops, herds, conversions of land and common rights name the goods of `goods.json` and the marks of the calendar, and prices name the goods of `goods.json` and the recipes and crops of `production.json`. References from a section to a later one, such as the money good naming a good, a harvest anchor in the calendar naming a crop in the section of goods and production, or a mark naming kinds of settlement in the section of settlements, are resolved in a final pass after every section has been read and checked. The pass resolves the crops that the calendar's harvest anchors name, the goods and crops that triggers' conditions name, the money good, the goods of the rate tables, the recipes of the mints, the forms of market, kinds of leg, kinds of gateway, classes and statuses that `goods.json` names, the classes that kinds of store and stockholding rules name in `markets.json`, and, in `society.json`, the kinds of gateway at which a bond's persons are bought and sold and the kinds of store that the terms of a bond's price or a transition's payment deliver to. It refuses a flow good as the money good, in a rate table or in a trigger on price, since a flow good has a fee but no market price and nothing is owed or paid in it, and a flow good that no cistern holds in a trigger on supply, since no store has a supply of it. It refuses a mint's recipe that is not worked in an establishment, since a mint strikes in an actor's establishments, and a recipe that makes nothing unless a mint strikes money with it. It also refuses loops of references across sections: a crop whose harvest is dated by its own harvest, through marks of the calendar or the harvests of other crops, such as a crop harvested on a mark whose date is that crop's harvest. A reference to a section that is not yet part of the format is held as an identifier and is not resolved; the pass grows as the sections it names are added.
 
 ## Time and changing rules
 
@@ -543,8 +543,7 @@ Loading checks the section after time and changing rules, whose switches it name
   },
   "money_good": {
     "good": "silver",
-    "par": 22,
-    "outside": [{ "gateway": "river-port", "sells": 21500, "buys": { "money": 41000, "per": 2 } }]
+    "par": 22
   },
   "mints": [
     {
@@ -609,9 +608,8 @@ The money good is the good the money is made of, which converts to and from mone
 
 - `good`: the good ([M9](mechanisms.md#m9-good)), which is not a flow good.
 - `par`: the base units of money to a thousandth of the good's SI unit, or to one item of a good that is counted, at least 1 and less than 2³¹, the highest price the simulation holds. Conversion at par is therefore exact in both directions.
-- `outside`: optional. The prices at which the outside world sells and buys the good at a gateway ([M23](mechanisms.md#m23-gateway-and-outside-market)), each with `gateway`, given once in the list; `sells`, a [price](#prices); and `buys`, a price no higher than `sells`. A gateway not in the list does not trade the good.
 
-`par` is per thousandth of the SI unit, while `sells` and `buys`, like every price, are per unit. In the example, a par of 22 base units a gram is 22,000 a kilogram, and the outside world at the river port sells silver at 21,500 a kilogram and buys it at 41,000 for 2 kilograms, 20,500 a kilogram, both below par.
+`par` is per thousandth of the SI unit, while every price is per unit. In the example, a par of 22 base units a gram is 22,000 a kilogram. An outside market may sell and buy the money good at prices of its own ([Outside markets](#outside-markets)).
 
 Money and the money good convert into each other at par wherever an obligation is settled, with no rate table and no rate.
 
@@ -753,14 +751,14 @@ A rate table has no condition: a rate that changes under a switch is a switched 
 Loading checks the section in this order, and reports the first failure, naming the field:
 
 - The money of account: no named unit has the base unit's name, each has at least 1 base unit, and the unit of account is the base unit or a named unit.
-- The money good: its par is at least 1 and less than 2³¹; no gateway is given twice; each price checks; and the outside world buys at no more than it sells.
+- The money good: its par is at least 1 and less than 2³¹.
 - Each mint: its condition, and its face value and quota are at least 1 under every value.
 - The sale of claims: there is at least one buyer and none is given twice; the discount for each year is a switched value that checks; and the steps of the discount by issue have shares of at most 1000, ascending multiples and shares that do not fall, under every value.
 - Each rate table: it has an entry; each entry has a good or a reckoning unit but not both, the good is not the money good and the reckoning unit is declared, and neither has an earlier entry; its rate is a fixed price that checks, the scenario's with a default price that checks, or for a good a market factor from 1 to 1,000,000, under every value; and it has bounds only in a table an actor posts, for a rate that is not the scenario's under any value, with `below` at most 999 and `above` at most 1,000,000, and with a fixed price that still checks when raised by `above` or lowered by `below`.
 
 A price checks if its money and `per` are at least 1, and it is within the bounds under [Prices](#prices).
 
-Every switched value and condition is checked as [above](#values-that-depend-on-a-switch). The money good, the goods of the rate tables, neither of which is a flow good, and the recipes of the mints are resolved by the final pass described under [References between sections](#references-between-sections), since the sections of goods and production are checked after this one; obligation terms, which later sections hold, are checked against the section of goods directly. The gateways, kinds of actor, occupations, kinds of store, kinds of fund and labour groups that the section and obligation terms name are references to other sections, resolved by the same pass.
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch). The money good, the goods of the rate tables, neither of which is a flow good, and the recipes of the mints are resolved by the final pass described under [References between sections](#references-between-sections), since the sections of goods and production are checked after this one; obligation terms, which later sections hold, are checked against the section of goods directly. The kinds of actor, occupations, kinds of store, kinds of fund and labour groups that the section and obligation terms name are references to other sections, resolved by the same pass.
 
 ## Goods
 
@@ -879,7 +877,7 @@ A restriction reserves an act concerning goods, at a place, to a status, a class
     - `jurisdiction`: the jurisdiction of each actor of a kind, `actor_kind` ([M35](mechanisms.md#m35-corporate-actor)), for any act;
     - `market`: markets of a form, `form` ([M17](mechanisms.md#m17-market)), for buying, selling at retail and buying to resell;
     - `leg`: legs of a kind, `leg_kind` ([M22](mechanisms.md#m22-route-leg)), for carrying;
-    - `gateway`: a gateway, `gateway` ([M23](mechanisms.md#m23-gateway-and-outside-market)), for crossing it.
+    - `gateway`: the gateways of a kind, `gateway` ([Kinds of gateway](#kinds-of-gateway)), for crossing them.
 - `favoured`: those to whom the act is reserved, at least one, each given once, each an object whose `kind` is one of `status`, with `status`; `class`, with `class`; and `members`, the members of a body of a kind of actor, with `actor_kind`.
 - `others`: what others may do, an object whose `kind` is one of:
     - `shut-out`: nothing;
@@ -902,7 +900,7 @@ Loading checks the section in this order, and reports the first failure, naming 
 - Each need: it has a member; each member is a declared good, not given twice, with a quantity of at least 1, forbidden on marks of the calendar, each given once, to statuses each given once; each preference names a class, gives none twice and none that an earlier preference gives, and orders every member once and nothing else.
 - Each restriction: its condition; its first and last dates are days of the calendar, both of the declared year or neither, and the last is not before the first; it concerns a good, gives none twice, and each is declared; its place suits its act; it favours someone, and no one twice; what others may do suits its act: a fee only for an act charged on a sale or a shipment, a fee for a load only on a shipment, a fee's share from 1 to 1000 and a fee for a load at least 1; the compliance is at most 1000; and a leak factor of at least 1, other than 1000, is given if and only if the compliance is below 1000.
 
-Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The classes and statuses that the section names, in the fees of flow goods under every value, the members and preferences of needs, and those restrictions favour, are declared in [`society.json`](#society) and resolved by the pass described under [References between sections](#references-between-sections). The forms of market and kinds of leg that restrictions name are declared in [`markets.json`](#markets-stocks-and-carriage) and resolved by the same pass, which also refuses a form that does not sell every good of its restriction. The kinds of actor, gateways, kinds of fund and labour obligations it names are references to sections not yet part of the format.
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The classes and statuses that the section names, in the fees of flow goods under every value, the members and preferences of needs, and those restrictions favour, are declared in [`society.json`](#society) and resolved by the pass described under [References between sections](#references-between-sections). The forms of market, kinds of leg and kinds of gateway that restrictions name are declared in [`markets.json`](#markets-stocks-and-carriage) and resolved by the same pass, which also refuses a form that does not sell every good of its restriction. The kinds of actor, kinds of fund and labour obligations it names are references to sections not yet part of the format.
 
 ## Production
 
@@ -1201,7 +1199,7 @@ No field of a herd depends on a switch.
 
 `harvest_variation` is the rule that draws the harvest factor, a multiplier on a crop's mean yield, for each year, weather region, rural unit and crop group ([M15](mechanisms.md#m15-harvest-variation)). Drawing it is the simulation's work; the ruleset gives:
 
-- `regions`: the weather regions, at least one, each an object with an `id`. Which region each rural unit, field district and outside market belongs to is a fact of the city document, not of the ruleset.
+- `regions`: the weather regions, at least one, each an object with an `id`. Which region each rural unit and field district belongs to is a fact of the city document, not of the ruleset; an outside market gives its own ([Outside markets](#outside-markets)).
 - `groups`: the crop groups, at least one, each with:
     - `id`;
     - `variation`: the coefficient of variation of the factor, in thousandths, at most 1000;
@@ -1323,8 +1321,11 @@ Every switched value and condition is checked as [above](#values-that-depend-on-
 - `stores`: optional. The kinds of store ([M20](mechanisms.md#m20-store)).
 - `carriage`: optional. The walking speed and the modes of carriage ([M21](mechanisms.md#m21-carriage-mode)).
 - `legs`: optional. The kinds of route leg ([M22](mechanisms.md#m22-route-leg)).
+- `gateways`: optional. The kinds of gateway ([M23](mechanisms.md#m23-gateway-and-outside-market)).
+- `outside_markets`: optional. The outside markets ([M23](mechanisms.md#m23-gateway-and-outside-market)).
+- `consignments`: optional. The consignments ([M24](mechanisms.md#m24-consignment)).
 
-Loading checks the section after the section of production, in the order of the list above. Its forms' days are marks of the calendar, a form's settlement names goods and rate tables of `money.json` and switches, its prices name goods, and the recipes and crops of `production.json`, its bounds' conditions name switches, its stockholding rules name goods, needs, switches, and the crops of `production.json`, its modes of carriage name goods and switches, and its kinds of leg name marks of the calendar. The code is in `crates/tenure-core/src/ruleset/markets.rs`, that of stockholding in `markets/stock.rs`, that of stores in `markets/store.rs`, and that of carriage and kinds of leg in `markets/carriage.rs`.
+Loading checks the section after the section of production, in the order of the list above, and then checks the stockholding rules again against the outside markets and consignments, which are declared after them. Its forms' days are marks of the calendar, a form's settlement names goods and rate tables of `money.json` and switches, its prices name goods, and the recipes and crops of `production.json`, its bounds' conditions name switches, its stockholding rules name goods, needs, switches, and the crops of `production.json`, its modes of carriage name goods and switches, its kinds of leg name marks of the calendar, its kinds of gateway name modes of carriage, goods, switches and marks of the calendar, its outside markets name goods, marks of the calendar, and the weather regions and crop groups of `production.json`, and its consignments name goods, switches, marks of the calendar, kinds of store, kinds of gateway, outside markets and modes of carriage. The code is in `crates/tenure-core/src/ruleset/markets.rs`, that of stockholding in `markets/stock.rs`, that of stores in `markets/store.rs`, that of carriage and kinds of leg in `markets/carriage.rs`, that of kinds of gateway and outside markets in `markets/gateway.rs`, and that of consignments in `markets/consignment.rs`.
 
 ```json
 {
@@ -1391,7 +1392,7 @@ Loading checks the section after the section of production, in the order of the 
         "keep": { "reserve": { "kind": "share", "share": 250 }, "turnover": 333 },
         "buy": [{ "kind": "public", "price": { "kind": "market", "factor": 1050 }, "limit": 200000000 }],
         "release": { "kind": "public", "threshold": { "kind": "multiple", "factor": 1500 }, "price": { "kind": "multiple", "factor": 1250 } },
-        "channel": { "switch": "dearth", "values": { "declared": { "kind": "distribution", "distribution": "dole" } }, "default": { "kind": "market" } }
+        "channel": { "switch": "dearth", "values": { "declared": { "kind": "distribution", "distribution": "dole" } }, "default": { "kind": "consignment", "consignment": "granary-to-rouen" } }
       }
     ]
   },
@@ -1449,11 +1450,60 @@ Loading checks the section after the section of production, in the order of the 
       { "id": "footpath" },
       { "id": "river", "water": true, "tariff": 800, "depot": "granary", "serve": "official-first" }
     ]
-  }
+  },
+  "gateways": [
+    {
+      "id": "river-port",
+      "modes": ["barge", "ox-cart"],
+      "capacity": [{ "season": "sailing", "tonnes": 60 }, { "tonnes": 15 }],
+      "closures": [{ "when": { "switch": "dearth", "values": ["declared"] }, "direction": "outward", "goods": ["wheat", "rye", "flour"] }],
+      "delays": [{ "when": { "switch": "plague", "values": ["abroad"] }, "outside_market": "rouen", "days": 40 }],
+      "caps": [{ "outside_market": "rouen", "money": 240000000 }]
+    },
+    { "id": "road-gate", "modes": ["ox-cart", "drove"], "inward": ["wheat", "rye", "ale", "salt"] }
+  ],
+  "outside_markets": [
+    {
+      "id": "rouen",
+      "region": "delta",
+      "goods": [
+        {
+          "good": "wheat",
+          "sells": { "price": { "kind": "harvest", "group": "grain", "factor": 1100, "response": 1500 } },
+          "buys": { "price": { "kind": "harvest", "group": "grain", "factor": 900, "response": 1500 }, "quantity": 500000000 }
+        },
+        {
+          "good": "herring",
+          "sells": {
+            "price": {
+              "kind": "dated",
+              "entries": [{ "from": { "year": 1300, "month": 1, "day": 1 }, "price": { "money": 1, "per": 8 } }, { "from": { "year": 1348, "month": 6, "day": 1 }, "price": { "money": 1, "per": 5 } }]
+            }
+          }
+        },
+        { "good": "silver", "sells": { "price": { "kind": "fixed", "price": 21500 } }, "buys": { "price": { "kind": "fixed", "price": { "money": 41000, "per": 2 } } } }
+      ],
+      "terms": { "share": 500, "due": { "kind": "mark", "mark": "michaelmas" } }
+    }
+  ],
+  "consignments": [
+    {
+      "id": "granary-to-rouen",
+      "when": { "switch": "dearth", "values": ["normal"] },
+      "actor_kind": "commune",
+      "fund": "granary",
+      "good": "wheat",
+      "origin": { "kind": "store", "store_kind": "granary" },
+      "destination": { "kind": "outside-market", "outside_market": "rouen" },
+      "quantity": { "kind": "above-reserve", "reserve": 100000000 },
+      "season": "sailing",
+      "trips": 4,
+      "carrier": { "kind": "hired", "mode": "barge" },
+      "commission": 30
+    }
+  ]
 }
 ```
-
-Gateways, outside markets and consignments ([M23](mechanisms.md#m23-gateway-and-outside-market), [M24](mechanisms.md#m24-consignment)) are not yet part of the format.
 
 ### Groups of goods
 
@@ -1534,7 +1584,7 @@ A rule has:
     - `turnover`: optional. The share of the reserve sold and bought again each year, so that it does not spoil, in thousandths from 1 to 1000. Only a rule with a reserve has it.
 - `buy`: optional. The ways the owner buys the good besides what it receives, each given once, each an object whose `kind` is one of:
     - `after-harvest`: after a harvest, up to its storage and its balance, when the rise in price it expects before the next harvest exceeds the cost of storing. Only a good that a crop yields, or a need with such a good, is bought so.
-    - `gateway`: at a gateway ([M23](mechanisms.md#m23-gateway-and-outside-market)), when the city's price exceeds the landed cost, tolls and duties included.
+    - `gateway`: at a gateway, from an [outside market](#outside-markets), when the city's price exceeds the landed cost, tolls and duties included. Some outside market sells the good, or one of the need's goods.
     - `public`: for a public stock, at `price`, a [stock price](#stock-prices), up to `limit`, the most it buys in a year, at least 1, and to what its fund holds. Only a rule for a good whose owner is a kind of fund buys so.
 
   Absent, the owner holds only what it receives.
@@ -1543,9 +1593,9 @@ A rule has:
     - `public`: for a public stock, sale at `price`, a [stock price](#stock-prices), while the market price is above `threshold`, which is a multiple of the reference price or a sum, written as a bound's `limit` is ([Price rules](#price-rules)). Only a rule for a good whose owner is a kind of fund releases so.
 
   Absent, `paced` with the section's response and no multiplier.
-- `channel`: optional. Where what is let go goes, an object whose `kind` is one of `market`, sale on a market ([M17](mechanisms.md#m17-market)); `distribution`, the `distribution` named ([M46](mechanisms.md#m46-distribution)); `loan`, loans in the good of the kind `loan` ([M48](mechanisms.md#m48-loan)); and `consignment`, the `consignment` named ([M24](mechanisms.md#m24-consignment)). A switched value. Absent, sale on a market.
+- `channel`: optional. Where what is let go goes, an object whose `kind` is one of `market`, sale on a market ([M17](mechanisms.md#m17-market)); `distribution`, the `distribution` named ([M46](mechanisms.md#m46-distribution)); `loan`, loans in the good of the kind `loan` ([M48](mechanisms.md#m48-loan)); and `consignment`, the `consignment` named ([Consignments](#consignments)), whose owner is the rule's kind of fund, which takes its goods from a store or a depot, where the stock is held, whose good the rule holds, and which stands while the channel goes to it. A switched value. Absent, sale on a market.
 - `recourse`: optional, false if absent. Whether the owner sells the stock when short of money, as a step of its recourse ([M50](mechanisms.md#m50-recourse)), in the order of its rules.
-- `export`: optional, false if absent. Whether the owner sends the good to an outside market ([M23](mechanisms.md#m23-gateway-and-outside-market)) when it returns more than the city's price.
+- `export`: optional, false if absent. Whether the owner sends the good to an [outside market](#outside-markets) when it returns more than the city's price. Some outside market buys the good, or one of the need's goods.
 
 An owner has at most one rule for a good under any values of the switches: no two rules for the same kind of owner apply to the same good, through its own `good` or a need it fills, unless their conditions are on the same switch and share no value.
 
@@ -1625,6 +1675,65 @@ A kind has:
 
 No field of a kind of leg depends on a switch. A work ([M55](mechanisms.md#m55-work)) whose condition scales or closes a leg, the flow that a channel needs to be navigable ([M56](mechanisms.md#m56-water-network)), and the capacity that an actor's own fleet and the capacity owed to it ([M33](mechanisms.md#m33-labour-obligation)) add to a leg, belong to the sections of those mechanisms, which are not yet part of the format. The fixed capacity of a leg beyond the map is the scenario's.
 
+### Kinds of gateway
+
+A gateway is where a route from outside enters the plane, as a feature of the region layer; a quay inside the plane may be one ([M23](mechanisms.md#m23-gateway-and-outside-market)). Each gateway of the city document is of a kind ([upper-layers.md](upper-layers.md#gateways)), and what every gateway of a kind shares is the kind's. A kind has:
+
+- `id`;
+- `modes`: the modes of carriage ([Carriage](#carriage)) that reach it, at least one, each given once.
+- `capacity`: optional. The tonnes of chargeable mass ([Goods](#goods)) that pass it in a day, by season, each entry with `season`, optional, a mark of the calendar whose days are the season, and `tonnes`, at least 1. On each day the first entry whose season holds applies, and an entry without a season holds on every day, so only the last may be without one. On a day in no entry's season the gateway is closed. Absent, it has no limit, as in builder mode's unlimited imports.
+- `inward` and `outward`: optional. The goods open to pass into and out of the city, each given once, none a flow good. Absent, every good but a flow good. An empty list closes that way to every good.
+- `closures`: optional. Goods closed while a switch has some values, each with `when`, a [condition](#conditions); `direction`, optional, `inward` or `outward`, and both if absent; `goods`, optional, each given once, none a flow good, and every good if absent; and `outside_market`, optional, the [outside market](#outside-markets) from or to which they are closed, and every one if absent.
+- `delays`: optional. Delays laid on arrivals, as a quarantine is ([M61](mechanisms.md#m61-disease)), each with `when`, an optional condition; `outside_market`, optional, the outside market whose arrivals it is laid on, and every arrival if absent; and `days`, at least 1.
+- `caps`: optional. Caps on the yearly value of trade, each with `outside_market`, given once in the list, and `money`, the most its trade through a gateway of the kind comes to in a year, in base units, at least 1.
+
+No field of a kind of gateway but the conditions of its closures and delays depends on a switch.
+
+### Outside markets
+
+An outside market is a named place in the outside world that sells and buys goods at its own prices ([M23](mechanisms.md#m23-gateway-and-outside-market)). The ruleset declares the outside markets and their prices; the scenario places them behind gateways, with the outside legs between, and may replace their prices. Trade through a gateway is purchase from or sale to an outside market, with carriage on the outside legs paid to the outside world. A market has:
+
+- `id`;
+- `region`: optional. The weather region ([Harvest variation](#harvest-variation)) it lies in, whose harvest factor its harvest prices read.
+- `goods`: the goods it sells or buys, at least one, each given once, none a flow good. Each has `good`; `sells`, optional, what it sells of the good, to be imported; and `buys`, optional, what it buys of it, to be exported; at least one of the two. Each of `sells` and `buys` has `price`, an outside price, and `quantity`, optional, the most it sells or takes in a year, in thousandths of the good's unit or in items, at least 1, and no limit if absent.
+- `terms`: optional. The terms of payment: `share`, the share of the goods' price paid on the day, in thousandths from 0 to 999; and `due`, when the rest falls due, a [date expression](#date-expressions) after the day of the trade, so one counted from it is at least 1 day. The rest is a row of the ledger ([M7](mechanisms.md#m7-obligation)) with the outside world as creditor on a purchase and as debtor on a sale. Outside carriage is paid on the day. Absent, the whole price is paid on the day.
+
+An outside price is an object whose `kind` is one of:
+
+- `fixed`: `price`, a [price](#prices) that does not change.
+- `dated`: `entries`, a table of at least one price by date, each with `from`, a [date](#the-calendar), and `price`, a price. Each holds from its date until the next, and the first holds also before its date. The dates are in order, each after the one before it, and all are in the declared year or none is.
+- `harvest`: a multiple of the good's reference price ([Price rules](#price-rules)) that moves with the harvest factor ([M15](mechanisms.md#m15-weather-and-harvest-variation)) of the market's region, for a market that gives one. `group` is the crop group whose harvest factor it reads; `factor` the multiple at a harvest factor of 1000, in thousandths, from 1 to 1,000,000, which times the reference price is a price that checks; and `response` the rise in the price, as a share of that multiple, for each 1000 thousandths by which the harvest factor falls below 1000, and in proportion for less, in thousandths, at most 1,000,000. Above 1000 the multiple is divided by one plus the same share of the rise above 1000: with a factor of 1100 and a response of 1500, the price is 1.1 times the reference price at a harvest factor of 1000, 1.925 times it at 500, and 0.44 times it at 2000. Harvest factors have a floor but no ceiling, so dividing keeps the price above nothing however good the harvest. The simulation holds the price it computes, like every price it computes from another ([Price rules](#price-rules)), between the smallest positive price and the highest price it holds. The money good has no reference price, so it has no harvest price.
+
+A market that sells and buys a good at fixed prices buys at no more than it sells. Owners import when the city's price exceeds the landed cost, and export when an outside market returns more ([Stockholding rules](#stockholding-rules)).
+
+No field of an outside market depends on a switch. A table by date, or a harvest price, is how its prices change over a run.
+
+### Consignments
+
+A consignment is a standing order by which the actors of a kind move a good of one of their funds: from where it is collected to their stores, between their stores, or to an outside market to be sold for them, in quantities that the order sets and not the price ([M24](mechanisms.md#m24-consignment)). The stores, depots and routes it uses are places of the city document. A consignment has:
+
+- `id`;
+- `when`: optional. A [condition](#conditions), under which the order stands.
+- `actor_kind` and `fund`: the kind of actor ([M35](mechanisms.md#m35-corporate-actor)) whose order it is, and the kind of fund ([M37](mechanisms.md#m37-fund)) whose goods it moves.
+- `good`: the good, which is neither a flow good nor the money good.
+- `origin`: where the goods are taken from, an object whose `kind` is one of `store`, the actor's stores of a `store_kind` ([Kinds of store](#kinds-of-store)); `collection`, the collection point of a `levy` ([M42](mechanisms.md#m42-levy)); `depot`, the actor's depots of a `store_kind` that lies at depots; and `gateway`, the gateways of a `gateway_kind`, where the actor's goods arrive from outside, which lets the good pass inward.
+- `destination`: where they are taken to, an object whose `kind` is `store`, the actor's stores of a `store_kind`, or `outside-market`, an `outside_market` that buys the good, where it is sold for the actor, and which some kind of gateway lets the good pass outward to.
+- `quantity`: how much is sent, an object whose `kind` is one of `quota`, a yearly `quantity`, at least 1; `share`, a `share` of what the origin receives, in thousandths from 1 to 1000; and `above-reserve`, whatever the origin holds above a `reserve`, at least 0. Quantities are in thousandths of the good's unit or in items.
+- `season`: optional. The mark of the calendar whose days are the season in which the trips are made. Absent, any day.
+- `trips`: the number of trips in a year, spread over the season, at least 1.
+- `carrier`: who carries the goods, an object whose `kind` is one of:
+    - `fleet`: the actor's own fleet, its capital in a `mode` of carriage, crewed from its institutional households ([M34](mechanisms.md#m34-institutional-household)) of the kind `crews`, to whom it pays wages and rations;
+    - `hired`: carriers hired at the tariff of a `mode` of carriage;
+    - `owed`: carriage owed to the actor under a labour `obligation` ([M33](mechanisms.md#m33-labour-obligation));
+    - `payer`: the payers of the levy, as part of what they owe ([M7](mechanisms.md#m7-obligation)), up to a `distance` in metres, at least 1. Only a consignment from a levy's collection point is carried so.
+
+  A fleet or hired carriers that take goods from gateways come by a mode that reaches gateways of the kind.
+- `depots`: optional. The depots on the way, each with `store_kind`, a kind of store that lies at depots, given once in the list; `target`, optional, the stock each depot keeps, with `when`, an optional condition, and `quantity`, at least 1, and none if absent, so that the depot only passes the goods on; and `purchase`, optional, how a depot buys locally to make up a shortfall of its target, with `when`, an optional condition, and `fund`, the kind of fund of the actor that pays. Only a depot with a target buys.
+- `commission`: optional. For an outside market, the agent's commission, as a share of the proceeds in thousandths from 1 to 1000. Absent, none.
+- `proceeds`: optional. For an outside market, the kind of fund of the actor to which the proceeds are paid. Absent, the fund whose goods were sold.
+
+A stockholding rule whose channel is a consignment lets go into it what it releases ([Stockholding rules](#stockholding-rules)). No field of a consignment but its condition and those of its depots' targets and purchases depends on a switch. Through traffic, which enters at one gateway and leaves at another and stays the outside world's, is the scenario's.
+
 ### Checks
 
 Loading checks the section in this order, and reports the first failure, naming the field:
@@ -1639,10 +1748,14 @@ Loading checks the section in this order, and reports the first failure, naming 
 - Each kind of store: it is attached to a kind of place, gives none twice, and the classes of a dwelling are given once; each loss names a declared group of goods, given once, with a share of at most 1000 and days of at least 1; its capacity is at least 1; and a rent in money has money, kilograms and days of at least 1, and a rent in a share a share from 1 to 1000 and days of at least 1. No two kinds lie in the dwellings of one class.
 - Carriage: the walking speed is at least 1. Each mode: it uses a kind of leg, gives none twice, and each is declared; each ban's condition checks; a load of goods is at least 1 kilogram, and a drove drives at least 1 head and loses at most 1000 thousandths a day and has no `loss`; each good of its capital is declared, can serve as capital, is given once and has a quantity of at least 1; it has a crew, each occupation given once with at least 1 person; its speed is at least 1; its tariff and official tariff are charges that check; an upstream or downstream is only for a mode that uses a kind of leg on water, gives a speed or a tariff, with a speed of at least 1 and charges that check, and gives an official tariff only for a mode that has one; a loss is a share from 1 to 1000; and its handling's charge checks and its distance between stations is at least 1.
 - The kinds of leg: the share fielded is from 1 to 1000. Each kind: its season is a mark of the calendar; its tariff is from 1 to 1,000,000; and its depot is a declared kind of store that lies at depots.
+- Each kind of gateway: a mode of carriage reaches it, none is given twice, and each is declared; each capacity's season is a mark of the calendar, only the last has no season, and its tonnes are at least 1; the goods open to pass each way, and those of each closure, are declared, are not flow goods and are given once; each closure's and delay's condition checks, and each outside market they name is declared; each delay is at least 1 day; and each cap names a declared outside market with no earlier cap, and is at least 1 base unit.
+- Each outside market: its region is a declared weather region; it trades a good; each good is declared, is not a flow good, is given once and is sold or bought; a fixed price checks; a table by date has a price, each date is a day of the calendar after the one before it, all are in the declared year or none is, and each price checks; a harvest price is not for the money good, is for a market with a region, names a declared crop group, has a factor from 1 to 1,000,000 that times the reference price is a price that checks, and a response of at most 1,000,000; each yearly quantity is at least 1; a good sold and bought at fixed prices is bought at no more than it is sold; and its terms pay a share from 0 to 999 on the day and fall due on a date expression that checks, after the day of the trade.
+- Each consignment: its condition checks; its good is declared and is neither a flow good nor the money good; a store or depot of its origin or destination is a declared kind of store, a depot one that lies at depots; a gateway of its origin is a declared kind that lets the good pass inward; an outside market of its destination is declared and buys the good, and some kind of gateway lets the good pass outward; a quota is at least 1, a share from 1 to 1000 and a reserve at least 0; its season is a mark of the calendar and its trips are at least 1; a fleet's or hired carrier's mode is a declared mode of carriage that, for a consignment from gateways, reaches gateways of the kind, and payers carry only from a levy's collection point, for a distance of at least 1; each depot is a kind of store that lies at depots, given once, its target's and purchase's conditions check, its target is at least 1, and it buys only with a target; and only a consignment to an outside market has a commission, from 1 to 1000, or names where the proceeds go.
+- The stockholding rules again: a rule that buys at a gateway holds a good that some outside market sells, and one that exports a good that some outside market buys; and under every value of its channel, a consignment it names is declared, stands under some values of the switches under which the rule and that value of the channel hold, judged as rules for one owner are, belongs to the rule's kind of fund, takes its goods from a store or a depot, and moves a good the rule holds.
 
 A charge checks if its money is at least 0 and it is for at least 1 tonne or tonne-kilometre. A stock price checks if a sum is a price that checks, a multiple is from 1 to 1,000,000 and times the reference price is a price that checks, and a market factor is from 1 to 1,000,000.
 
-Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The forms of market and kinds of leg that `goods.json` names are resolved by the final pass described under [References between sections](#references-between-sections), and so are the classes that the stockholding rules and kinds of store name, since the section of society is checked after this one. The kinds of route leg and street segment that the city document names are resolved against the kinds of leg when a city is validated against the ruleset ([validation.md](validation.md#ruleset-keys)). The kinds of actor and their funds, the kinds of establishment, the occupations, the distributions, kinds of loan and consignments that the section names are references to sections not yet part of the format. Building types list the kinds of store they have ([M55](mechanisms.md#m55-work)), so a kind of store does not name them.
+Every switched value and condition is checked as [above](#values-that-depend-on-a-switch), and a price as under [Prices](#prices). The forms of market, kinds of leg and kinds of gateway that `goods.json` names, and the kinds of gateway that bonds name in `society.json`, are resolved by the final pass described under [References between sections](#references-between-sections), and so are the classes that the stockholding rules and kinds of store name, since the section of society is checked after this one. The kinds of route leg, street segment and gateway that the city document names are resolved against the kinds of leg and of gateway when a city is validated against the ruleset ([validation.md](validation.md#ruleset-keys)). The kinds of actor and their funds, the kinds of establishment, the occupations, the distributions, kinds of loan, levies, labour obligations and kinds of institutional household that the section names are references to sections not yet part of the format. Building types list the kinds of store they have ([M55](mechanisms.md#m55-work)), so a kind of store does not name them.
 
 ## Society
 
@@ -1750,7 +1863,7 @@ Each bond is attached to a status, which a person under the bond holds in that s
 - `id`;
 - `status`: the status its persons hold, which is bondable. It is not its dimension's default, nor drawn at birth in its dimension, either of which a person would hold with no master.
 - `entry`: the ways a person enters the bond, at least one, each kind given once, each an object whose `kind` is one of:
-    - `purchase`: purchase from the outside world ([M23](mechanisms.md#m23-gateway-and-outside-market)), up to a yearly number that the scenario gives, with `gateways`, optional, the gateways at which persons are bought, each given once, absent for any;
+    - `purchase`: purchase from the outside world ([M23](mechanisms.md#m23-gateway-and-outside-market)), up to a yearly number that the scenario gives, with `gateways`, optional, the kinds of gateway ([Kinds of gateway](#kinds-of-gateway)) at which persons are bought, each given once, absent for any;
     - `birth`: birth to a mother under the bond, whose master the child then serves. A bond is entered by birth if and only if its status passes to children, and then its dimension takes a child's status from the mother, so that a child who takes the status at birth always has a master.
     - `sale`: sale by a household of a member, or of its head, as a step of its recourse ([M50](mechanisms.md#m50-recourse)), the price going to the household;
     - `pledge`: the pledge of a member of a debtor's household, or of the debtor, as the security of a loan ([M49](mechanisms.md#m49-security-and-default)), to serve the creditor in place of interest;
@@ -1765,7 +1878,7 @@ Each bond is attached to a status, which a person under the bond holds in that s
 
   A bond has a price if a person enters it by purchase or sale, the master may sell or pledge the person, the outside world buys, or the price is repaid to end it and a person enters it other than for a debt. A price as a multiple of the day wage of the person's occupation waits for the section of work ([M30](mechanisms.md#m30-occupation-and-posts) to [M34](mechanisms.md#m34-institutional-household)).
 - `powers`: optional. What the master may do with the person, each given once: `sell` to another master; `bequeath`, so that the bond passes with the master's estate ([M41](mechanisms.md#m41-succession)); `pledge` as the security of a loan ([M49](mechanisms.md#m49-security-and-default)); and `hire-out`, the master taking the wage ([M31](mechanisms.md#m31-term-of-hire)), for a status that does not receive its own wages. Absent, the master may do none of these.
-- `outside_sale`: optional. The sale of persons under the bond to the outside world, which pays the price under its terms at a gateway, where the person leaves the map. It has `gateways`, at least one, each given once, and `returns`, optional, 0 if absent, the share in thousandths, at most 1000, of those sold out who are later redeemed by kin or return. Absent, the outside world does not buy.
+- `outside_sale`: optional. The sale of persons under the bond to the outside world, which pays the price under its terms at a gateway, where the person leaves the map. It has `gateways`, the kinds of gateway at which they are sold, at least one, each given once, and `returns`, optional, 0 if absent, the share in thousandths, at most 1000, of those sold out who are later redeemed by kin or return. Absent, the outside world does not buy.
 - `term`: optional. How long the bond lasts, with at least one of `years`, at least 1, from the day the person enters it, and `repaid`, what the person or kin repay to end it: `price`, the price at which the person entered, or the debt for which they were pledged or taken, and `price-and-keep`, that and the cost of the person's keep since. With both, the bond ends at whichever comes first. Absent, the bond has no term.
 - `joint`: optional, false if absent. Whether a group of households stands for the bond jointly, keeping a person under it in the master's service and replacing one who dies or is redeemed, a duty that passes to their descendants. Otherwise the person alone stands for it. Households stand jointly for a member they sold, so a joint bond is entered by sale.
 - `fund`: optional, false if absent. Whether the master may grant the person a fund of money to manage, as a slave's peculium. Whether the person holds property is the status's flag.
@@ -1858,4 +1971,4 @@ Loading checks the section in this order, and reports the first failure, naming 
 - Each class: its statuses are declared, none twice; only the last grade lacks a condition, no grade's condition is an earlier grade's, and a grade's status is declared and, where the class names statuses of its dimension, one of them; it has tests if and only if it is not taken by birth; each test gives a condition, its statuses are declared, none twice, and each is among the class's statuses of its dimension where the class names any, its occupations are given once each, an idle test gives no occupations or tenure, and its bounds give a bound and admit a value; each dependant is kept by a term of hire or a bond and not both, given once, with a number of at least 1, a cap of at least the number and a declared bond; and each dwelling's share is declared and no dwelling is given twice.
 - Each transition: `from` and `to` are declared, differ and are of one dimension, and `to` is not bondable; each status it also gives is declared, not bondable, and of a dimension that no other status it gives is of; a rate or share of its prompt is from 1 to 1000; a `redemption`, `term-end` or `return` has a bond on `from` that ends so, and a redemption has no payment; a `master-death` is from a bondable status; a marriage's spouse statuses are declared, none twice; an act's switch and values check as a condition's do; an `occupation-taken` names at least one occupation, none twice; a `purchase` has a payment; its condition `when` checks; its bounds give a bound and admit a value, and a master's age is for a bondable `from`; its statuses are declared, none twice, none of the dimension of `from`; a cap is for a `master-death`, gives bands or a most, and its bands rise from at least 1, with shares from 1 to 1000 and a most of at least 1; a share refused is from 1 to 999; a payment's terms check as obligation terms do and are not in days of labour, its amount is at least 1, a master pays or is paid only for a bondable `from` and does not pay itself, the person pays only where `from` holds property or a bond on it gives a fund, a body is paid only where `to` has one, and a yearly number, of at least 1, is only for a purchase not paid to the master; a transition whose household follows is not from a bondable status and does not move the person, and a share of those who move is from 1 to 1000; keep is owed only from a bondable status; `passes` is not `always` where every status it gives passes of itself; and a lapse is at least 1 year and not from a bondable status.
 
-The occupations, offices, kinds of actor, kinds of fund, tenures, terms of hire, building types, kinds of quarter, gateways, labour obligations and kinds of institutional household that the section names, and the kinds of fund that the terms of a bond's price or a transition's payment name, are references to sections not yet part of the format. The kinds of store that those terms deliver to are resolved against `markets.json` by the final pass described under [References between sections](#references-between-sections). The goods, rate tables and reckoning units that those terms name are checked against the sections of goods and of money directly, since those are checked before this one.
+The occupations, offices, kinds of actor, kinds of fund, tenures, terms of hire, building types, kinds of quarter, labour obligations and kinds of institutional household that the section names, and the kinds of fund that the terms of a bond's price or a transition's payment name, are references to sections not yet part of the format. The kinds of gateway at which persons are bought and sold, and the kinds of store that those terms deliver to, are resolved against `markets.json` by the final pass described under [References between sections](#references-between-sections). The goods, rate tables and reckoning units that those terms name are checked against the sections of goods and of money directly, since those are checked before this one.

@@ -10,7 +10,8 @@ use tenure_core::fixed::{Money, Price, Quantity};
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Others, Unit};
 use tenure_core::ruleset::markets::{
-    Attachment, BoundKind, Channel, Hours, Load, Owner, Purchase, Release, Rule, Serve,
+    Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
+    Passage, Purchase, Release, Rule, Serve,
 };
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::{Course, Take, Venue};
@@ -97,9 +98,6 @@ fn the_fixture_has_money_and_obligations() {
     );
     let good = money.money_good.as_ref().unwrap();
     assert_eq!(good.par.get(), Money(22));
-    // The outside world buys silver at 20,500 base units a kilogram, 20.5 a gram.
-    let buys = good.outside[0].buys.to_price(false).unwrap();
-    assert_eq!(buys, Price::from_ratio(Money(41), Quantity(2)).unwrap());
     let mint = money.mints.get("royal-mint").unwrap();
     assert_eq!(mint.face_value.get("debased").unwrap().get(), Money(30000));
     assert_eq!(mint.quota.get("sound").unwrap().get(), Money(2_400_000));
@@ -398,6 +396,53 @@ fn the_fixture_has_modes_of_carriage_and_kinds_of_leg() {
             assert!(legs.kinds.get(leg.as_str()).is_some());
         }
     }
+}
+
+#[test]
+fn the_fixture_has_kinds_of_gateway_outside_markets_and_consignments() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let markets = &ruleset.mechanisms.markets;
+    let port = markets
+        .gateway_kind(&Id::try_from("river-port").unwrap(), "gateway_kind")
+        .unwrap();
+    assert_eq!(port.capacity[1].tonnes.get(), 60);
+    assert_eq!(port.closures[0].direction, Some(Passage::Outward));
+    let road = markets.gateways.get("road-gate").unwrap();
+    assert!(port.inward.is_none() && road.inward.as_ref().unwrap().len() == 6);
+    let rouen = markets
+        .outside_market(&Id::try_from("rouen").unwrap(), "outside_market")
+        .unwrap();
+    // Rouen buys silver at 20,500 base units a kilogram, 20.5 a gram.
+    let silver = &rouen.goods[2];
+    let Some(OutsidePrice::Fixed { price }) = silver.buys.as_ref().map(|offer| &offer.price) else {
+        panic!("Rouen buys silver at a fixed price");
+    };
+    assert_eq!(
+        price.to_price(false).unwrap(),
+        Price::from_ratio(Money(41), Quantity(2)).unwrap()
+    );
+    assert!(matches!(
+        &rouen.goods[0].sells.as_ref().unwrap().price,
+        OutsidePrice::Harvest { factor, .. } if factor.get() == 1100
+    ));
+    assert_eq!(rouen.terms.as_ref().unwrap().share.get(), 500);
+    let tithe = markets
+        .consignment(&Id::try_from("tithe-barn").unwrap(), "consignment")
+        .unwrap();
+    assert!(matches!(tithe.carrier, Carrier::Payer { .. }));
+    assert!(matches!(tithe.destination, Destination::Store { .. }));
+    let granary = markets
+        .stockholding
+        .as_ref()
+        .unwrap()
+        .rules
+        .get("town-granary");
+    assert_eq!(
+        granary.unwrap().channel.as_ref().unwrap().get("normal"),
+        Some(&Channel::Consignment {
+            consignment: Id::try_from("granary-to-rouen").unwrap()
+        })
+    );
 }
 
 #[test]

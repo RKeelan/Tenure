@@ -105,6 +105,10 @@ fn production() -> ProductionSection {
                 "tasks": [],
             },
         ],
+        "harvest_variation": {
+            "regions": [{"id": "seine"}, {"id": "loire"}],
+            "groups": [{"id": "grain", "variation": 200, "floor": 300}],
+        },
     }))
     .unwrap()
 }
@@ -213,9 +217,13 @@ pub(super) fn full() -> Value {
                 },
                 {
                     "id": "bran-tribute",
-                    "owner": {"kind": "rural-unit"},
+                    "owner": {"kind": "fund", "actor_kind": "crown", "fund": "tribute"},
                     "good": "bran",
-                    "channel": {"kind": "consignment", "consignment": "tribute-bran"},
+                    "channel": {
+                        "switch": "dearth",
+                        "values": {"normal": {"kind": "consignment", "consignment": "bran-sale"}},
+                        "default": {"kind": "market"},
+                    },
                 },
             ],
         },
@@ -234,6 +242,123 @@ pub(super) fn full() -> Value {
                 "attached": [{"kind": "building"}, {"kind": "depot"}],
                 "capacity": 500_000,
                 "custody": {"rent": {"kind": "share", "share": 10, "days": 365}},
+            },
+            {"id": "relay", "attached": [{"kind": "depot"}], "capacity": 50_000},
+        ],
+        "gateways": [
+            {
+                "id": "river-port",
+                "modes": ["barge", "cart"],
+                "capacity": [{"season": "market-day", "tonnes": 20}, {"tonnes": 60}],
+                "inward": ["wheat", "salt", "silver"],
+                "outward": ["wheat", "bran", "silver"],
+                "closures": [
+                    {
+                        "when": {"switch": "dearth", "values": ["declared"]},
+                        "direction": "outward",
+                        "goods": ["wheat"],
+                        "outside_market": "rouen",
+                    },
+                ],
+                "delays": [
+                    {"when": {"switch": "charter", "values": ["withheld"]}, "outside_market": "rouen", "days": 40},
+                ],
+                "caps": [{"outside_market": "rouen", "money": 1_000_000}],
+            },
+            {"id": "road-gate", "modes": ["cart"]},
+        ],
+        "outside_markets": [
+            {
+                "id": "rouen",
+                "region": "seine",
+                "goods": [
+                    {
+                        "good": "wheat",
+                        "sells": {
+                            "price": {"kind": "harvest", "group": "grain", "factor": 1100, "response": 1500},
+                            "quantity": 500_000_000,
+                        },
+                        "buys": {"price": {"kind": "harvest", "group": "grain", "factor": 900, "response": 1500}},
+                    },
+                    {
+                        "good": "salt",
+                        "sells": {
+                            "price": {
+                                "kind": "dated",
+                                "entries": [
+                                    {"from": {"year": 1250, "month": 1, "day": 1}, "price": 20},
+                                    {"from": {"year": 1300, "month": 1, "day": 1}, "price": {"money": 45, "per": 2}},
+                                ],
+                            },
+                        },
+                    },
+                    {
+                        "good": "silver",
+                        "sells": {"price": {"kind": "fixed", "price": 5800}},
+                        "buys": {"price": {"kind": "fixed", "price": {"money": 11000, "per": 2}}, "quantity": 1000},
+                    },
+                ],
+                "terms": {"share": 500, "due": {"kind": "from-start", "days": 90}},
+            },
+            {"id": "fair", "goods": [{"good": "bran", "buys": {"price": {"kind": "fixed", "price": 1}}}]},
+        ],
+        "consignments": [
+            {
+                "id": "tribute-bran",
+                "when": {"switch": "dearth", "values": ["normal"]},
+                "actor_kind": "crown",
+                "fund": "tribute",
+                "good": "bran",
+                "origin": {"kind": "collection", "levy": "bran-due"},
+                "destination": {"kind": "outside-market", "outside_market": "fair"},
+                "quantity": {"kind": "share", "share": 1000},
+                "season": "market-day",
+                "trips": 12,
+                "carrier": {"kind": "payer", "distance": 10_000},
+                "depots": [
+                    {
+                        "store_kind": "relay",
+                        "target": {"when": {"switch": "charter", "values": ["granted"]}, "quantity": 1_000_000},
+                        "purchase": {"when": {"switch": "dearth", "values": ["normal"]}, "fund": "tribute"},
+                    },
+                ],
+                "commission": 50,
+                "proceeds": "treasury",
+            },
+            {
+                "id": "annona-shipment",
+                "actor_kind": "commune",
+                "fund": "annona",
+                "good": "wheat",
+                "origin": {"kind": "gateway", "gateway_kind": "river-port"},
+                "destination": {"kind": "store", "store_kind": "granary"},
+                "quantity": {"kind": "quota", "quantity": 100_000_000},
+                "trips": 4,
+                "carrier": {"kind": "fleet", "mode": "barge", "crews": "bargemen"},
+            },
+            {
+                "id": "wheat-relay",
+                "actor_kind": "crown",
+                "fund": "treasury",
+                "good": "wheat",
+                "origin": {"kind": "depot", "store_kind": "relay"},
+                "destination": {"kind": "store", "store_kind": "warehouse"},
+                "quantity": {"kind": "above-reserve", "reserve": 0},
+                "trips": 1,
+                "carrier": {"kind": "hired", "mode": "cart"},
+                "depots": [{"store_kind": "relay"}],
+            },
+            {
+                "id": "bran-sale",
+                "when": {"switch": "dearth", "values": ["normal"]},
+                "actor_kind": "crown",
+                "fund": "tribute",
+                "good": "bran",
+                "origin": {"kind": "store", "store_kind": "granary"},
+                "destination": {"kind": "outside-market", "outside_market": "fair"},
+                "quantity": {"kind": "above-reserve", "reserve": 0},
+                "trips": 2,
+                "carrier": {"kind": "hired", "mode": "cart"},
             },
         ],
         "carriage": {
@@ -416,11 +541,10 @@ fn there_are_at_most_eight_groups() {
         .collect();
     json["groups"] = json!(groups);
     json["forms"] = json!([]);
-    json["stores"] = json!([]);
-    json["legs"]["kinds"][2]
-        .as_object_mut()
-        .unwrap()
-        .remove("depot");
+    // The kinds of store lose the goods of groups that are replaced.
+    for store in json["stores"].as_array_mut().unwrap() {
+        store.as_object_mut().unwrap().remove("losses");
+    }
     check(&json).unwrap();
     groups.extend((0..2).map(|at| json!({"id": format!("empty-{at}"), "goods": []})));
     json["groups"] = json!(groups);

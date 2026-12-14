@@ -54,8 +54,8 @@ pub(super) fn check(context: &mut Context<'_>) -> Vec<Finding> {
         }
     }
     for (_, handle) in layers.region.gateways.index().iter() {
-        if let Some((_, node)) = context.get(&layers.region.gateways, handle)
-            && let Some(i) = node_of(node)
+        if let Some((_, gateway)) = context.get(&layers.region.gateways, handle)
+            && let Some(i) = node_of(gateway.node)
         {
             needed[i] = true;
         }

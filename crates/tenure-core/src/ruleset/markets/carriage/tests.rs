@@ -63,11 +63,14 @@ fn carriage_and_kinds_of_leg_are_read_and_found_by_identifier() {
         error("leg_kind", "there is no kind of leg `sea`")
     );
 
-    // Without kinds of leg, none is found, and carriage and legs may both be left out.
+    // Without kinds of leg, none is found, and carriage and legs may both be left out, with the
+    // kinds of gateway and consignments that name modes and the stockholding that names those.
     let mut json = full();
     let object = json.as_object_mut().unwrap();
     object.remove("carriage");
-    object.remove("legs");
+    for key in ["legs", "gateways", "consignments", "stockholding"] {
+        object.remove(key);
+    }
     check(&json).unwrap();
     assert_eq!(
         section(&json)
@@ -78,6 +81,9 @@ fn carriage_and_kinds_of_leg_are_read_and_found_by_identifier() {
     let mut json = full();
     json["carriage"] = json!({"walking_speed": 4000});
     json["legs"] = json!({"fielded": 1000});
+    for key in ["gateways", "consignments", "stockholding"] {
+        json.as_object_mut().unwrap().remove(key);
+    }
     check(&json).unwrap();
     assert_eq!(serde_json::to_value(section(&json)).unwrap(), json);
 }
