@@ -2,8 +2,9 @@
 //! holding's land, declared in `production.json`; the kinds of street segments, route legs and
 //! gateways, declared in `markets.json`; a dwelling's share, a household's class, a person's
 //! statuses with their dimensions, and an open holding's class, declared in `society.json`; and
-//! an establishment's kind and a person's occupation, declared in `work.json`. The other keys of
-//! the document name sections not yet in the ruleset format, so they are not checked.
+//! an establishment's kind, a person's occupation and an institutional household's kind,
+//! declared in `work.json`. The other keys of the document name sections not yet in the ruleset
+//! format, so they are not checked.
 
 use super::{
     Context, STATUS_NOT_IN_DIMENSION, UNKNOWN_RULESET_KEY, count, error, subject_capitalised,
@@ -112,20 +113,37 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
             let Some((_, row)) = layers.actors.households.get(h) else {
                 return;
             };
-            let Some(class) = row.class else {
+            if row.class.is_none() && row.kind.is_none() {
                 return;
-            };
+            }
             let Some(ruleset) = context.ruleset() else {
                 return;
             };
-            if ruleset
-                .mechanisms
-                .society
-                .classes
-                .get(class.as_str())
-                .is_none()
+            if let Some(class) = row.class
+                && ruleset
+                    .mechanisms
+                    .society
+                    .classes
+                    .get(class.as_str())
+                    .is_none()
             {
                 let message = unknown("class", class.as_str(), "classes");
+                findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+            }
+            if let Some(kind) = row.kind
+                && ruleset
+                    .mechanisms
+                    .work
+                    .institutional_households
+                    .get(kind.as_str())
+                    .is_none()
+            {
+                let message = unknown_in(
+                    "kind",
+                    kind.as_str(),
+                    "kinds of institutional household",
+                    "work.json",
+                );
                 findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
             }
         }

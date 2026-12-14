@@ -157,15 +157,16 @@ impl Mechanisms {
     /// of market, kinds of leg, kinds of gateway, classes and statuses that goods name, and the
     /// labour obligations that go with restrictions' privileges; the classes that kinds of store
     /// and stockholding rules name; the kinds of establishment that own under stockholding rules,
-    /// the occupations of carriage crews and the labour obligations that carry consignments; the
-    /// kinds of gateway at which bonds' persons are bought and sold, and the kinds of store that
-    /// the terms of bonds' prices and transitions' payments deliver to; and the occupations,
-    /// grades of occupations, kinds of establishment, terms of hire and labour obligations that
+    /// the occupations of carriage crews, the labour obligations that carry consignments and the
+    /// kinds of institutional household that crew fleets; the kinds of gateway at which bonds'
+    /// persons are bought and sold, and the kinds of store that the terms of bonds' prices and
+    /// transitions' payments deliver to; and the occupations, grades of occupations, kinds of
+    /// establishment, terms of hire, labour obligations and kinds of institutional household that
     /// the section of society names, and the labour groups of the persons a bond's price in day
     /// wages is for; and the kinds of store that the terms of terms of hire's pay and of labour
-    /// obligations deliver to, and the kinds of leg on which labour obligations carry. A crop
-    /// whose harvest is dated by its own harvest, through the calendar's marks, is refused after
-    /// the crops that the marks name are resolved.
+    /// obligations deliver to, the kinds of leg on which labour obligations carry, and the modes
+    /// whose official rate they pay. A crop whose harvest is dated by its own harvest, through the
+    /// calendar's marks, is refused after the crops that the marks name are resolved.
     ///
     /// # Errors
     ///

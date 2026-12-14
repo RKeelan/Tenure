@@ -646,7 +646,7 @@ fn owes_days(obligation: &LabourObligation, field: &str) -> Result<(), FieldErro
 
 /// Checks that `good` is a declared good counted in items and not a flow good, as a head of
 /// capital or an animal is, in the field `good`.
-fn counted_good(good: &Id, context: &TermsContext<'_>) -> Result<(), FieldError> {
+pub(super) fn counted_good(good: &Id, context: &TermsContext<'_>) -> Result<(), FieldError> {
     let declared = context.goods.good(good, "good")?;
     if declared.is_flow() {
         return Err(FieldError::new(
@@ -823,34 +823,7 @@ fn check_during(
     context: &TermsContext<'_>,
 ) -> Result<(), FieldError> {
     match during {
-        DuringService::Ration { goods } => {
-            if goods.is_empty() {
-                return Err(FieldError::new("goods", "the ration has no good"));
-            }
-            for (at, part) in goods.iter().enumerate() {
-                let field = format!("goods[{at}]");
-                let declared = context.goods.good(&part.good, &format!("{field}.good"))?;
-                if declared.is_flow() {
-                    return Err(FieldError::new(
-                        format!("{field}.good"),
-                        format!(
-                            "`{}` is a flow good, which is never stocked, so the creditor has \
-                             none to give",
-                            part.good
-                        ),
-                    ));
-                }
-                if goods[..at].iter().any(|earlier| earlier.good == part.good) {
-                    return Err(FieldError::new(
-                        format!("{field}.good"),
-                        format!("`{}` is given twice", part.good),
-                    ));
-                }
-                at_least_one(&part.quantity, "a quantity")
-                    .map_err(|error| error.within(&format!("{field}.quantity")))?;
-            }
-            Ok(())
-        }
+        DuringService::Ration { goods } => check_ration(goods, context),
         DuringService::Fare { per_day } => {
             positive_money(per_day, "a fare").map_err(|error| error.within("per_day"))?;
             if per_day.get() >= wage {
@@ -876,6 +849,39 @@ fn check_during(
             }
         }
     }
+}
+
+/// Checks the goods of a ration: at least one, each declared, not a flow good and given once,
+/// with a quantity of at least 1.
+pub(super) fn check_ration(
+    goods: &[RationGood],
+    context: &TermsContext<'_>,
+) -> Result<(), FieldError> {
+    if goods.is_empty() {
+        return Err(FieldError::new("goods", "the ration has no good"));
+    }
+    for (at, part) in goods.iter().enumerate() {
+        let field = format!("goods[{at}]");
+        let declared = context.goods.good(&part.good, &format!("{field}.good"))?;
+        if declared.is_flow() {
+            return Err(FieldError::new(
+                format!("{field}.good"),
+                format!(
+                    "`{}` is a flow good, which is never stocked, so there is none to give",
+                    part.good
+                ),
+            ));
+        }
+        if goods[..at].iter().any(|earlier| earlier.good == part.good) {
+            return Err(FieldError::new(
+                format!("{field}.good"),
+                format!("`{}` is given twice", part.good),
+            ));
+        }
+        at_least_one(&part.quantity, "a quantity")
+            .map_err(|error| error.within(&format!("{field}.quantity")))?;
+    }
+    Ok(())
 }
 
 /// Checks the base of a labour obligation.

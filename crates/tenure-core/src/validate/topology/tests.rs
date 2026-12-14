@@ -529,6 +529,9 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
     edit(&mut layers.actors.households, "smiths", |_, row| {
         row.class = Some(id("merchant"));
     });
+    edit(&mut layers.actors.households, "monks", |_, row| {
+        row.kind = Some(id("leper-house"));
+    });
     edit(&mut layers.establishments, "forge", |_, row| {
         row.kind = id("tannery");
     });
@@ -565,6 +568,7 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
             (UNKNOWN_RULESET_KEY, vec!["landing"]),
             (UNKNOWN_RULESET_KEY, vec!["track"]),
             (UNKNOWN_RULESET_KEY, vec!["house-floor"]),
+            (UNKNOWN_RULESET_KEY, vec!["monks"]),
             (UNKNOWN_RULESET_KEY, vec!["smiths"]),
             (UNKNOWN_RULESET_KEY, vec!["ann"]),
             (UNKNOWN_RULESET_KEY, vec!["ann"]),
@@ -600,6 +604,13 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
         "The dwelling `house-floor` gives `loft` in `share`, which the ruleset does not declare \
          among its dwelling shares in society.json. Use a declared key, or declare it."
     );
+    assert_eq!(
+        found[1].message,
+        "The household `monks` gives `leper-house` in `kind`, which the ruleset does not declare \
+         among its kinds of institutional household in work.json. Use a declared key, or \
+         declare it."
+    );
+    let found = &found[1..];
     assert!(found[1].message.contains("`merchant` in `class`"));
     assert!(found[2].message.contains("among its dimensions of status"));
     assert_eq!(found[2].numbers, BTreeMap::from([("index", 0)]));
@@ -642,7 +653,8 @@ fn kinds_of_leg_do_not_resolve_against_a_ruleset_that_declares_none() {
 #[test]
 fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
     // Every street segment has a kind to resolve, so the city has none. A rural unit without
-    // land, a household without a class, and a person without statuses, have no key to resolve.
+    // land, a household without a class or a kind, and a person without statuses, have no key
+    // to resolve.
     let no_segments = ("authored/street-segments.jsonl", "");
     assert!(Validation::new(&with_files(&VALID), None).reads_ruleset());
     assert!(!Validation::new(&with_files(&[no_segments]), None).reads_ruleset());
@@ -666,6 +678,12 @@ fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
     let mut layers = with_files(&files);
     edit(&mut layers.actors.persons, "ann", |_, row| {
         row.occupation = Some(id("smith"));
+    });
+    assert!(Validation::new(&layers, None).reads_ruleset());
+    // So does an institutional household, by its kind.
+    let mut layers = with_files(&files);
+    edit(&mut layers.actors.households, "smiths", |_, row| {
+        row.kind = Some(id("religious-house"));
     });
     assert!(Validation::new(&layers, None).reads_ruleset());
     let with_establishment = [

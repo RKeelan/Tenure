@@ -249,5 +249,77 @@
       "keep": { "good": "ox", "heads": 1, "relief": ["heriot"] },
       "default": { "kind": "forfeit" }
     }
+  ],
+  "institutional_households": [
+    {
+      "id": "chapter",
+      "keeper": "church",
+      "building": "cathedral",
+      "places": { "kind": "fixed", "count": { "value": 24, "note": "illustrative" } },
+      "members": { "groups": ["man"], "statuses": ["cleric"] },
+      "admission": [{ "kind": "transition", "transition": "ordination" }],
+      "stay": { "kind": "life" },
+      "residence": "part",
+      "support": {
+        "rations": [{ "group": "man", "goods": [{ "good": "wheat", "quantity": 1000 }, { "good": "wine", "quantity": 1000 }] }],
+        "supply": [{ "kind": "stores" }, { "kind": "land" }],
+        "endowment": "prebends"
+      },
+      "work": { "occupations": ["notary"] }
+    },
+    {
+      "id": "gathering",
+      "places": { "kind": "fixed", "count": { "value": 200, "note": "illustrative: pilgrims at a shrine's feast" } },
+      "stay": { "kind": "term", "years": 1 }
+    },
+    {
+      "id": "garrison",
+      "keeper": "crown",
+      "building": "castle",
+      "places": {
+        "switch": "dearth",
+        "values": { "declared": { "kind": "per-thousand", "count": 20 } },
+        "default": { "kind": "per-thousand", "count": { "value": 10, "note": "illustrative" } }
+      },
+      "members": { "groups": ["man"] },
+      "animals": [{ "good": "ox", "heads": 200 }],
+      "families": true,
+      "admission": [
+        { "kind": "hire", "hire": "porterage" },
+        { "kind": "cohort", "status": "free", "share": { "value": 10, "note": "illustrative" }, "age": 16 },
+        {
+          "kind": "recruitment",
+          "rate": { "switch": "dearth", "values": { "declared": 20 }, "default": { "value": 5, "note": "illustrative: one in two hundred a year" } },
+          "age": { "at_least": 16, "below": 40 },
+          "statuses": ["free"],
+          "bounty": 2400,
+          "sentence": true
+        }
+      ],
+      "stay": { "kind": "term", "years": 6 },
+      "exit": { "to": { "kind": "household" }, "bounty": 4800, "grant": "veterans-lots" },
+      "support": {
+        "rations": [{ "group": "man", "goods": [{ "good": "wheat", "quantity": 1000 }] }, { "group": "man", "occupation": "porter", "goods": [{ "good": "wheat", "quantity": 1200 }] }],
+        "pay": ["porterage"],
+        "supply": [{ "kind": "market" }, { "kind": "compulsory", "purchase": "purveyance" }]
+      },
+      "work": { "occupations": ["soldier", "porter"], "assign": true }
+    },
+    {
+      "id": "hotel-dieu",
+      "keeper": "commune",
+      "places": { "kind": "per-establishment", "count": 2, "establishment_kind": "bakery" },
+      "admission": [{ "kind": "need", "sick": true, "old": 60, "destitute": true }],
+      "stay": { "kind": "recovery", "recovery": { "value": 300, "note": "illustrative" }, "death": 100 },
+      "exit": { "to": { "kind": "home" } },
+      "support": { "rations": [{ "group": "woman", "goods": [{ "good": "rye", "quantity": 500 }] }], "supply": [{ "kind": "stores" }] }
+    },
+    {
+      "id": "religious-house",
+      "keeper": "abbey",
+      "places": { "kind": "fixed", "count": 12 },
+      "admission": [{ "kind": "fee", "fee": { "value": 96000, "note": "illustrative: a corrody bought for four livres" } }],
+      "stay": { "kind": "life" }
+    }
   ]
 }
