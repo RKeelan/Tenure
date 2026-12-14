@@ -10,10 +10,7 @@
   },
   "money_good": {
     "good": "silver",
-    "par": { "value": 22, "note": "about 4.5 g of silver to the sou" },
-    "outside": [
-      { "gateway": "river-port", "sells": 21500, "buys": { "money": 41000, "per": 2 } }
-    ]
+    "par": { "value": 22, "note": "about 4.5 g of silver to the sou" }
   },
   "mints": [
     {

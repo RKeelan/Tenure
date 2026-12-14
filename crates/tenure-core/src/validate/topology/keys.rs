@@ -1,8 +1,9 @@
 //! The document's ruleset keys, resolved against the ruleset: a rural unit's kinds of land and a
-//! holding's land, declared in `production.json`; the kinds of street segments and route legs,
-//! declared in `markets.json`; and a dwelling's share, a household's class, a person's statuses
-//! with their dimensions, and an open holding's class, declared in `society.json`. The other keys
-//! of the document name sections not yet in the ruleset format, so they are not checked.
+//! holding's land, declared in `production.json`; the kinds of street segments, route legs and
+//! gateways, declared in `markets.json`; and a dwelling's share, a household's class, a person's
+//! statuses with their dimensions, and an open holding's class, declared in `society.json`. The
+//! other keys of the document name sections not yet in the ruleset format, so they are not
+//! checked.
 
 use super::{
     Context, STATUS_NOT_IN_DIMENSION, UNKNOWN_RULESET_KEY, count, error, subject_capitalised,
@@ -79,6 +80,19 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
                         error(context, UNKNOWN_RULESET_KEY, [], message).with("index", count(i)),
                     );
                 }
+            }
+        }
+        FeatureHandle::Beneath(Named::Gateway(h)) => {
+            let Some((_, row)) = layers.region.gateways.get(h) else {
+                return;
+            };
+            let Some(ruleset) = context.ruleset() else {
+                return;
+            };
+            let kind = row.kind.as_str();
+            if ruleset.mechanisms.markets.gateways.get(kind).is_none() {
+                let message = unknown_in("kind", kind, "kinds of gateway", "markets.json");
+                findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
             }
         }
         FeatureHandle::Beneath(Named::Dwelling(h)) => {

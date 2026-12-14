@@ -60,10 +60,10 @@ fn stockholding_rules_are_read_in_order() {
         annona.channel.as_ref().unwrap().get("normal"),
         Some(&Channel::Market {})
     );
-    assert_eq!(
-        stockholding.rules.get("bran-tribute").unwrap().owner,
-        Owner::RuralUnit {}
-    );
+    assert!(matches!(
+        &stockholding.rules.get("bran-tribute").unwrap().owner,
+        Owner::Fund { fund, .. } if fund.as_str() == "tribute"
+    ));
 }
 
 #[test]
@@ -396,17 +396,26 @@ fn an_owner_has_one_rule_for_a_good_under_any_values_of_the_switches() {
 }
 
 #[test]
-fn a_section_without_stockholding_or_stores_is_read() {
+fn a_section_without_stockholding_stores_or_trade_is_read() {
     let mut json = full();
     let object = json.as_object_mut().unwrap();
     object.remove("stockholding");
-    object.remove("stores");
-    // The kinds of leg name a kind of store as a depot.
-    object.remove("legs");
-    object.remove("carriage");
+    // The kinds of leg and the consignments name kinds of store.
+    for key in [
+        "stores",
+        "carriage",
+        "legs",
+        "gateways",
+        "outside_markets",
+        "consignments",
+    ] {
+        object.remove(key);
+    }
     check(&json).unwrap();
     let markets = section(&json);
     assert!(markets.stockholding.is_none() && markets.stores.is_empty());
+    assert!(markets.gateways.is_empty() && markets.outside_markets.is_empty());
+    assert!(markets.consignments.is_empty());
     let mut json = full();
     json["stockholding"]
         .as_object_mut()

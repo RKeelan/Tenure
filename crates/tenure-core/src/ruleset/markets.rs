@@ -1,7 +1,8 @@
 //! Markets, stocks and carriage (mechanisms M17 to M24): the groups of goods, the forms of
 //! market (M17), the price rule of each good (M18), the stockholding rules (M19), in
-//! [`stock`], the kinds of store (M20), in [`store`], and carriage and the kinds of route leg
-//! (M21, M22), in [`carriage`]. `docs/specs/ruleset.md` specifies the encoding.
+//! [`stock`], the kinds of store (M20), in [`store`], carriage and the kinds of route leg (M21,
+//! M22), in [`carriage`], the kinds of gateway and outside markets (M23), in [`gateway`], and the
+//! consignments (M24), in [`consignment`]. `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! A good's price is held as a [`crate::fixed::Price`], and every price the simulation computes
 //! from another is held at most at [`crate::fixed::Price::MAX`]. Loading refuses the products it
@@ -25,12 +26,21 @@ use super::switch::{SwitchCondition, Switched, at_most, check_when};
 use crate::document::Id;
 
 mod carriage;
+mod consignment;
+mod gateway;
 mod stock;
 mod store;
 
 pub use carriage::{
     Ban, Capital, Carriage, Charge, Crew, Direction, Handling, Hours, LegKind, Legs, Load, Mode,
     Serve, TransitLoss,
+};
+pub use consignment::{
+    Carrier, ConsignedQuantity, Consignment, Depot, DepotPurchase, Destination, Origin, Target,
+};
+pub use gateway::{
+    Capacity, Closure, DatedPrice, Delay, GatewayKind, Offer, OutsideGood, OutsideMarket,
+    OutsidePrice, Passage, PaymentTerms, TradeCap,
 };
 pub use stock::{
     Channel, Keep, Owner, Purchase, Release, Reserve, StockPrice, StockRule, Stockholding,
@@ -42,7 +52,8 @@ pub use store::{Attachment, Custody, Rent, StoreKind, StoreLoss};
 pub const MAX_GROUPS: usize = 8;
 
 /// The section's groups of goods, forms of market (M17), price rules (M18), stockholding rules
-/// (M19), kinds of store (M20), carriage (M21) and kinds of route leg (M22).
+/// (M19), kinds of store (M20), carriage (M21), kinds of route leg (M22), kinds of gateway and
+/// outside markets (M23), and consignments (M24).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct MarketsSection {
@@ -70,6 +81,15 @@ pub struct MarketsSection {
     /// The kinds of route leg (M22), which street segments carry too.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub legs: Option<Legs>,
+    /// The kinds of gateway (M23), of which each gateway of the city document is one.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub gateways: Declarations<GatewayKind>,
+    /// The outside markets (M23), which the scenario binds to gateways.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub outside_markets: Declarations<OutsideMarket>,
+    /// The consignments (M24).
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub consignments: Declarations<Consignment>,
 }
 
 /// A group of goods.
@@ -284,13 +304,15 @@ impl MarketsSection {
     }
 
     /// Checks the section against the sections before it: the calendar, whose marks are market
-    /// days, the switches, the money good and rate tables of the section of money, the goods,
-    /// and the recipes and crops of the section of production.
+    /// days and seasons, the switches, the money good and rate tables of the section of money,
+    /// the goods, and the recipes, crops, weather regions and crop groups of the section of
+    /// production.
     ///
     /// # Errors
     ///
     /// The first field found, in the order groups, forms, market rule, prices, stockholding,
-    /// stores, carriage, legs, that breaks a rule, with its path from the top of the file.
+    /// stores, carriage, legs, gateways, outside markets, consignments, and then the stockholding
+    /// rules' trade and consignments, that breaks a rule, with its path from the top of the file.
     pub fn validate(
         &self,
         context: &TermsContext<'_>,
@@ -303,13 +325,14 @@ impl MarketsSection {
         }
         check_market_rule(&self.market_rule).map_err(|error| error.within("market_rule"))?;
         self.check_prices(context, production)?;
+        let money_good = context.money.money_good.as_ref().map(|money| &money.good);
+        let stock_context = stock::StockContext {
+            switches: context.switches,
+            goods: context.goods,
+            money_good,
+            production,
+        };
         if let Some(stockholding) = &self.stockholding {
-            let stock_context = stock::StockContext {
-                switches: context.switches,
-                goods: context.goods,
-                money_good: context.money.money_good.as_ref().map(|money| &money.good),
-                production,
-            };
             self.check_stockholding(stockholding, &stock_context)
                 .map_err(|error| error.within("stockholding"))?;
         }
@@ -325,6 +348,20 @@ impl MarketsSection {
         if let Some(legs) = &self.legs {
             self.check_legs(legs, context.calendar)
                 .map_err(|error| error.within("legs"))?;
+        }
+        let trade_context = gateway::TradeContext {
+            calendar: context.calendar,
+            switches: context.switches,
+            goods: context.goods,
+            money_good,
+            production,
+        };
+        self.check_gateways(&trade_context)?;
+        self.check_outside_markets(&trade_context)?;
+        self.check_consignments(&trade_context)?;
+        if let Some(stockholding) = &self.stockholding {
+            self.check_trade(stockholding, &stock_context)
+                .map_err(|error| error.within("stockholding"))?;
         }
         Ok(())
     }
@@ -543,14 +580,14 @@ impl MarketsSection {
         Ok(())
     }
 
-    /// Resolves the forms of market and kinds of leg that the restrictions of `goods.json` name:
-    /// each form is declared and sells every good the restriction concerns, and each kind of leg
-    /// is declared.
+    /// Resolves the forms of market, kinds of leg and kinds of gateway that the restrictions of
+    /// `goods.json` name: each is declared, and each form sells every good the restriction
+    /// concerns.
     ///
     /// # Errors
     ///
-    /// The first form that is not declared or does not sell a good of its restriction, or kind of
-    /// leg that is not declared, with its path from the top of `goods.json`.
+    /// The first form, kind of leg or kind of gateway that is not declared, or form that does not
+    /// sell a good of its restriction, with its path from the top of `goods.json`.
     pub fn resolve_goods(&self, goods: &GoodsSection) -> Result<(), FieldError> {
         for restriction in &goods.restrictions {
             let within =
@@ -563,7 +600,11 @@ impl MarketsSection {
                 Place::Leg { leg_kind } => {
                     self.leg_kind(leg_kind, "place.leg_kind").map_err(within)?;
                 }
-                _ => {}
+                Place::Gateway { gateway } => {
+                    self.gateway_kind(gateway, "place.gateway")
+                        .map_err(within)?;
+                }
+                Place::Jurisdiction { .. } => {}
             }
             if let Others::Market { form } = &restriction.others {
                 self.check_restricted_form(restriction, form, "others.form")

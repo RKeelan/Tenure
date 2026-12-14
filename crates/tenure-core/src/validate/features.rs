@@ -219,8 +219,8 @@ pub(crate) fn references(layers: &Layers, handle: FeatureHandle) -> Vec<Subject>
                 }
             }
             Named::Gateway(h) => {
-                if let Some(node) = row(region.gateways.get(h)) {
-                    add(feature(&physical.streets.nodes, node));
+                if let Some(gateway) = row(region.gateways.get(h)) {
+                    add(feature(&physical.streets.nodes, gateway.node));
                 }
             }
             Named::Route(h) => {

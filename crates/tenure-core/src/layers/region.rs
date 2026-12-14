@@ -63,6 +63,8 @@ pub struct RuralUnitRecord {
 pub struct GatewayRecord {
     /// The street node at which the route enters the plane.
     pub node: Id,
+    /// What kind of gateway it is, as the ruleset declares it.
+    pub kind: RulesetKey,
 }
 
 /// Which way water flows along a route leg, relative to the city.
@@ -172,6 +174,16 @@ columns! {
 }
 
 columns! {
+    /// A gateway in the place.
+    pub struct GatewayRow in GatewayColumns {
+        /// The street node at which the route enters the plane.
+        pub node: Handle<StreetNode>,
+        /// What kind of gateway it is.
+        pub kind: RulesetKey,
+    }
+}
+
+columns! {
     /// A route leg in the place.
     pub struct RouteLegRow in RouteLegColumns {
         /// What kind of leg it is.
@@ -214,8 +226,8 @@ columns! {
 /// The table of rural units.
 pub type RuralUnits = FeatureTable<RuralUnit, RuralUnitColumns>;
 
-/// The table of gateways, with the street node of each.
-pub type Gateways = FeatureTable<Gateway, Vec<Handle<StreetNode>>>;
+/// The table of gateways.
+pub type Gateways = FeatureTable<Gateway, GatewayColumns>;
 
 /// The table of route legs.
 pub type RouteLegs = FeatureTable<RouteLeg, RouteLegColumns>;
@@ -298,7 +310,10 @@ impl Region {
             })?;
         let gateways: Gateways =
             build_table(generations.take::<Gateway>(document)?, |_, record, _| {
-                resolve(&streets.nodes, &record.node, "street node")
+                Ok(GatewayRow {
+                    node: resolve(&streets.nodes, &record.node, "street node")?,
+                    kind: record.kind,
+                })
             })?;
         let route_legs: RouteLegs =
             build_table(generations.take::<RouteLeg>(document)?, |_, record, _| {
@@ -364,9 +379,10 @@ impl Region {
                 land: row.land,
             })
         })?;
-        generations.save(&self.gateways, writer, |_, _, node| {
+        generations.save(&self.gateways, writer, |_, _, row| {
             Ok(GatewayRecord {
-                node: id_of(&streets.nodes, node, "street node")?,
+                node: id_of(&streets.nodes, row.node, "street node")?,
+                kind: row.kind,
             })
         })?;
         generations.save(&self.route_legs, writer, |_, _, row| {
@@ -412,7 +428,8 @@ impl Region {
             routes: self.routes.reorder_by_id(),
             channels: self.channels.reorder_by_id(),
         };
-        self.gateways.rewrite(nodes, |columns| &mut columns.1)?;
+        self.gateways
+            .rewrite(nodes, |columns| &mut columns.1.node)?;
         let routes = &mut self.routes;
         routes.rewrite(&remaps.rural_units, |columns| &mut columns.1.rural_unit)?;
         routes.rewrite(&remaps.gateways, |columns| &mut columns.1.gateway)?;

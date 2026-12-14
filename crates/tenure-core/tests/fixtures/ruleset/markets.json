@@ -98,7 +98,7 @@
         "channel": {
           "switch": "dearth",
           "values": { "declared": { "kind": "distribution", "distribution": "dole" } },
-          "default": { "kind": "market" }
+          "default": { "kind": "consignment", "consignment": "granary-to-rouen" }
         }
       }
     ]
@@ -180,5 +180,99 @@
       { "id": "river", "water": true, "tariff": 800, "depot": "granary", "serve": "official-first" },
       { "id": "canal", "water": true, "season": "grazing", "serve": "proportion" }
     ]
-  }
+  },
+  "gateways": [
+    {
+      "id": "river-port",
+      "modes": ["barge", "ox-cart"],
+      "capacity": [
+        { "season": "winter", "tonnes": { "value": 20, "note": "an estimate: high water slows the barges" } },
+        { "tonnes": 60 }
+      ],
+      "closures": [
+        {
+          "when": { "switch": "dearth", "values": ["declared"] },
+          "direction": "outward",
+          "goods": ["wheat", "rye", "oats"]
+        }
+      ],
+      "delays": [{ "outside_market": "rouen", "days": 2 }],
+      "caps": [{ "outside_market": "rouen", "money": 240000000 }]
+    },
+    { "id": "road-gate", "modes": ["ox-cart", "pack-horse", "drove"], "inward": ["wheat", "rye", "oats", "wine", "ox", "sheep"] }
+  ],
+  "outside_markets": [
+    {
+      "id": "rouen",
+      "region": "paris-basin",
+      "goods": [
+        {
+          "good": "wheat",
+          "sells": {
+            "price": { "kind": "harvest", "group": "grain", "factor": 1100, "response": 1500 },
+            "quantity": { "value": 500000000, "note": "illustrative: 500 tonnes a year" }
+          },
+          "buys": { "price": { "kind": "harvest", "group": "grain", "factor": 900, "response": 1500 } }
+        },
+        {
+          "good": "herring",
+          "sells": {
+            "price": {
+              "kind": "dated",
+              "entries": [
+                { "from": { "year": 1250, "month": 1, "day": 1 }, "price": 25 },
+                { "from": { "year": 1300, "month": 1, "day": 1 }, "price": 35 }
+              ]
+            }
+          }
+        },
+        {
+          "good": "silver",
+          "sells": { "price": { "kind": "fixed", "price": 21500 } },
+          "buys": { "price": { "kind": "fixed", "price": { "money": 41000, "per": 2 } } }
+        }
+      ],
+      "terms": { "share": 500, "due": { "kind": "mark", "mark": "michaelmas" } }
+    },
+    {
+      "id": "burgundy-staple",
+      "region": "burgundy",
+      "goods": [{ "good": "wine", "sells": { "price": { "kind": "harvest", "group": "wine", "factor": 800, "response": 2000 } } }]
+    }
+  ],
+  "consignments": [
+    {
+      "id": "granary-to-rouen",
+      "when": { "switch": "dearth", "values": ["normal"] },
+      "actor_kind": "commune",
+      "fund": "granary",
+      "good": "wheat",
+      "origin": { "kind": "store", "store_kind": "granary" },
+      "destination": { "kind": "outside-market", "outside_market": "rouen" },
+      "quantity": { "kind": "above-reserve", "reserve": 50000000 },
+      "season": "winter",
+      "trips": 2,
+      "carrier": { "kind": "hired", "mode": "barge" },
+      "commission": { "value": 30, "note": "a factor's commission of 3 per cent" }
+    },
+    {
+      "id": "tithe-barn",
+      "actor_kind": "abbey",
+      "fund": "cellarer",
+      "good": "wheat",
+      "origin": { "kind": "collection", "levy": "tithe" },
+      "destination": { "kind": "store", "store_kind": "granary" },
+      "quantity": { "kind": "share", "share": 1000 },
+      "season": "harvest-time",
+      "trips": 4,
+      "carrier": { "kind": "payer", "distance": 5000 },
+      "depots": [
+        {
+          "store_kind": "granary",
+          "target": { "quantity": 10000000 },
+          "purchase": { "when": { "switch": "dearth", "values": ["normal"] }, "fund": "cellarer" }
+        }
+      ]
+    }
+  ]
 }

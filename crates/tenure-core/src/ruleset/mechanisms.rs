@@ -32,7 +32,7 @@ use super::markets::MarketsSection;
 use super::money::MoneySection;
 use super::obligation::TermsContext;
 use super::production::{ProductionSection, Venue};
-use super::society::SocietySection;
+use super::society::{Entry, SocietySection};
 use super::switch::{self, Switches, TriggerCondition};
 use super::working_time::WorkingTime;
 use super::{FieldError, Files, LoadError};
@@ -83,7 +83,8 @@ pub struct Mechanisms {
     #[schemars(rename = "production.json")]
     pub production: ProductionSection,
     /// Markets, stocks and carriage: groups of goods, forms of market, price rules, stockholding
-    /// rules, kinds of store, carriage and kinds of route leg.
+    /// rules, kinds of store, carriage, kinds of route leg, kinds of gateway, outside markets and
+    /// consignments.
     #[schemars(rename = "markets.json")]
     pub markets: MarketsSection,
     /// Society: statuses, bonds, transitions, classes and dwelling shares.
@@ -142,11 +143,12 @@ impl Mechanisms {
     /// Resolves the references from each section to a later one, in the order of [`FILES`]: the
     /// crops that the calendar's harvest anchors name; the goods and crops that triggers'
     /// conditions name; the money good, the goods of rate tables and the recipes of mints; the
-    /// mints that the recipes without outputs serve; the forms of market, kinds of leg, classes
-    /// and statuses that goods name; the classes that kinds of store and stockholding rules name;
-    /// and the kinds of store that the terms of bonds' prices and transitions' payments deliver
-    /// to. A crop whose harvest is dated by its own harvest, through the calendar's marks, is
-    /// refused after the crops that the marks name are resolved.
+    /// mints that the recipes without outputs serve; the forms of market, kinds of leg, kinds of
+    /// gateway, classes and statuses that goods name; the classes that kinds of store and
+    /// stockholding rules name; and the kinds of gateway at which bonds' persons are bought and
+    /// sold, and the kinds of store that the terms of bonds' prices and transitions' payments
+    /// deliver to. A crop whose harvest is dated by its own harvest, through the calendar's marks,
+    /// is refused after the crops that the marks name are resolved.
     ///
     /// # Errors
     ///
@@ -290,6 +292,27 @@ impl Mechanisms {
             .resolve_society(&self.society)
             .map_err(|error| error.in_file(MARKETS_FILE))?;
         for bond in &self.society.bonds {
+            let in_file = |error: FieldError| {
+                error
+                    .within(&format!("bonds[{}]", bond.id))
+                    .in_file(SOCIETY_FILE)
+            };
+            for (at, entry) in bond.entry.iter().enumerate() {
+                if let Entry::Purchase { gateways } = entry {
+                    for (index, gateway) in gateways.iter().enumerate() {
+                        self.markets
+                            .gateway_kind(gateway, &format!("entry[{at}].gateways[{index}]"))
+                            .map_err(in_file)?;
+                    }
+                }
+            }
+            if let Some(sale) = &bond.outside_sale {
+                for (index, gateway) in sale.gateways.iter().enumerate() {
+                    self.markets
+                        .gateway_kind(gateway, &format!("outside_sale.gateways[{index}]"))
+                        .map_err(in_file)?;
+                }
+            }
             if let Some(price) = &bond.price {
                 for (field, store_kind) in price.terms.store_kinds() {
                     self.markets

@@ -623,7 +623,7 @@ const UPPER: [(&str, &str); 16] = [
     ),
     (
         "authored/gateways.jsonl",
-        "{\"id\":\"landing\",\"status\":\"canon\",\"node\":\"a\"}\n",
+        "{\"id\":\"landing\",\"status\":\"canon\",\"node\":\"a\",\"kind\":\"river-port\"}\n",
     ),
     (
         "authored/route-legs.jsonl",
@@ -771,7 +771,7 @@ fn an_unresolvable_reference_in_an_upper_layer_names_the_feature_that_makes_it()
     let cases = [
         (
             "authored/gateways.jsonl",
-            "{\"id\":\"landing\",\"status\":\"canon\",\"node\":\"z\"}\n",
+            "{\"id\":\"landing\",\"status\":\"canon\",\"node\":\"z\",\"kind\":\"river-port\"}\n",
             "authored/gateways.jsonl line 1: `landing`: there is no street node `z`",
         ),
         (
@@ -1079,8 +1079,9 @@ fn reordering_rewrites_every_reference_of_the_upper_layers() {
     segments.set(canal, (frame, row));
     let gateways = &mut layers.region.gateways;
     let landing = gateways.handle("landing").unwrap();
-    let (frame, _) = gateways.get(landing).unwrap();
-    gateways.set(landing, (frame, a));
+    let (frame, mut row) = gateways.get(landing).unwrap();
+    row.node = a;
+    gateways.set(landing, (frame, row));
 
     let units = &mut layers.region.rural_units;
     let hamlet = units.get(units.handle("hamlet").unwrap()).unwrap();

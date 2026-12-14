@@ -22,7 +22,7 @@ The ruleset keys of the upper layers, such as a kind of land, a kind of route le
 
 The region is the country beyond the plane that feeds the city. Its rural units are stepped monthly as small sets of rows ([Design](../Design.md), "The hinterland"), and each sends its surplus to the city along a route of legs by road, river or sea to a gateway. The region holds no geometry: the plane's coordinates do not reach it, and a route leg is given by its length.
 
-What the region's features hold is what a builder states of a particular place. What every unit or leg of a kind shares is the ruleset's: the modes that can use a kind of leg, its tariff and its season ([M21](mechanisms.md#m21-carriage-mode), [M22](mechanisms.md#m22-route-leg)), and the yields, crops and households of a kind of land. The holders of a rural unit's land, with their tenures and classes, are holdings, in a layer above. The people of a rural unit are made from its households when a run is populated, as the people of the city are.
+What the region's features hold is what a builder states of a particular place. What every unit or leg of a kind shares is the ruleset's: the modes that can use a kind of leg, its tariff and its season ([M21](mechanisms.md#m21-carriage-mode), [M22](mechanisms.md#m22-route-leg)), the modes that reach a kind of gateway and the goods open to pass it ([M23](mechanisms.md#m23-gateway-and-outside-market)), and the yields, crops and households of a kind of land. The holders of a rural unit's land, with their tenures and classes, are holdings, in a layer above. The people of a rural unit are made from its households when a run is populated, as the people of the city are.
 
 ### rural-units
 
@@ -40,8 +40,9 @@ A kind of land is given at most once.
 A gateway is where a route from outside the plane enters it ([M23](mechanisms.md#m23-gateway-and-outside-market)), at a road's edge of the plane or at a quay.
 
 - `node`: a street node, where the route joins the street graph.
+- `kind`: a ruleset key, the kind of gateway, declared among the kinds of gateway of the ruleset's `markets.json` ([ruleset](ruleset.md#kinds-of-gateway)).
 
-The outside markets behind a gateway, and its capacity, the goods open to pass it and the delays laid on arrivals, are the scenario's.
+The modes that reach a gateway, its capacity, the goods open to pass it, and the closures, delays and caps laid on it are its kind's. The outside markets are the ruleset's ([ruleset](ruleset.md#outside-markets)); which of them lie behind each gateway, the outside legs between, and the through traffic that enters at one gateway and leaves at another are the scenario's.
 
 ### route-legs
 

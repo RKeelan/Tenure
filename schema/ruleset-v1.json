@@ -858,6 +858,31 @@
       ],
       "type": "object"
     },
+    "Capacity": {
+      "additionalProperties": false,
+      "description": "What passes a gateway in a day during a season.",
+      "properties": {
+        "season": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mark (M1) whose days are the season. Absent, every day."
+        },
+        "tonnes": {
+          "$ref": "#/$defs/Count",
+          "description": "The tonnes of chargeable mass that pass in a day, at least 1."
+        }
+      },
+      "required": [
+        "tonnes"
+      ],
+      "type": "object"
+    },
     "Capital": {
       "additionalProperties": false,
       "description": "A good that a recipe uses without consuming it.",
@@ -927,6 +952,92 @@
         "walking_speed"
       ],
       "type": "object"
+    },
+    "Carrier": {
+      "description": "Who carries a consignment.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The actor's own fleet: its capital in a carriage mode (M21), crewed from its institutional households (M34) of a kind, to whom it pays wages and rations.",
+          "properties": {
+            "crews": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of institutional household its crews come from."
+            },
+            "kind": {
+              "const": "fleet",
+              "type": "string"
+            },
+            "mode": {
+              "$ref": "#/$defs/Id",
+              "description": "The carriage mode."
+            }
+          },
+          "required": [
+            "kind",
+            "mode",
+            "crews"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Carriers hired at the tariff of a carriage mode (M21).",
+          "properties": {
+            "kind": {
+              "const": "hired",
+              "type": "string"
+            },
+            "mode": {
+              "$ref": "#/$defs/Id",
+              "description": "The carriage mode."
+            }
+          },
+          "required": [
+            "kind",
+            "mode"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Carriage owed to the actor under a labour obligation (M33).",
+          "properties": {
+            "kind": {
+              "const": "owed",
+              "type": "string"
+            },
+            "obligation": {
+              "$ref": "#/$defs/Id",
+              "description": "The labour obligation."
+            }
+          },
+          "required": [
+            "kind",
+            "obligation"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The payers of the levy at whose collection point the goods are taken, as part of what they owe (M7), up to a distance.",
+          "properties": {
+            "distance": {
+              "$ref": "#/$defs/Count",
+              "description": "The distance in metres up to which they carry, at least 1."
+            },
+            "kind": {
+              "const": "payer",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "distance"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Channel": {
       "description": "Where what an owner lets go goes.",
@@ -1218,6 +1329,49 @@
       },
       "type": "object"
     },
+    "Closure": {
+      "additionalProperties": false,
+      "description": "The closure of goods at a gateway while a switch has some values.",
+      "properties": {
+        "direction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Passage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The way they are closed. Absent, both ways."
+        },
+        "goods": {
+          "description": "The goods closed, each given once. Absent, every good.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "outside_market": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The outside market from or to which they are closed. Absent, every one."
+        },
+        "when": {
+          "$ref": "#/$defs/SwitchCondition",
+          "description": "The switch values under which the goods are closed."
+        }
+      },
+      "required": [
+        "when"
+      ],
+      "type": "object"
+    },
     "CommonRight": {
       "additionalProperties": false,
       "description": "A right of a set of households to take something from land of a kind that they do not hold (M16).",
@@ -1315,6 +1469,173 @@
       "required": [
         "share",
         "denomination"
+      ],
+      "type": "object"
+    },
+    "ConsignedQuantity": {
+      "description": "How much a consignment sends.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A quota for the year.",
+          "properties": {
+            "kind": {
+              "const": "quota",
+              "type": "string"
+            },
+            "quantity": {
+              "$ref": "#/$defs/Quantity",
+              "description": "The quota, at least 1, in thousandths of the good's unit or in items."
+            }
+          },
+          "required": [
+            "kind",
+            "quantity"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of what the origin receives.",
+          "properties": {
+            "kind": {
+              "const": "share",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Whatever the origin holds above a reserve.",
+          "properties": {
+            "kind": {
+              "const": "above-reserve",
+              "type": "string"
+            },
+            "reserve": {
+              "$ref": "#/$defs/Quantity",
+              "description": "The reserve, at least 0, in thousandths of the good's unit or in items."
+            }
+          },
+          "required": [
+            "kind",
+            "reserve"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Consignment": {
+      "additionalProperties": false,
+      "description": "A consignment (M24): a standing order by which the actors of a kind move a good of one of their funds.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor (M35) whose order it is."
+        },
+        "carrier": {
+          "$ref": "#/$defs/Carrier",
+          "description": "Who carries the goods."
+        },
+        "commission": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For an outside market, the agent's commission, as a share of the proceeds in thousandths from 1 to 1000. Absent, none."
+        },
+        "depots": {
+          "description": "The depots on the way, each kind given once.",
+          "items": {
+            "$ref": "#/$defs/Depot"
+          },
+          "type": "array"
+        },
+        "destination": {
+          "$ref": "#/$defs/Destination",
+          "description": "Where they are taken to."
+        },
+        "fund": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of fund (M37) of the actor whose goods it moves."
+        },
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good, which is neither a flow good nor the money good."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The consignment's identifier."
+        },
+        "origin": {
+          "$ref": "#/$defs/Origin",
+          "description": "Where the goods are taken from."
+        },
+        "proceeds": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For an outside market, the kind of fund (M37) of the actor to which the proceeds are paid. Absent, the fund whose goods were sold."
+        },
+        "quantity": {
+          "$ref": "#/$defs/ConsignedQuantity",
+          "description": "How much is sent."
+        },
+        "season": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mark (M1) whose days are the season in which the trips are made. Absent, any day."
+        },
+        "trips": {
+          "$ref": "#/$defs/Count",
+          "description": "The number of trips in a year, at least 1, spread over the season."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which the order stands; absent, it always does."
+        }
+      },
+      "required": [
+        "id",
+        "actor_kind",
+        "fund",
+        "good",
+        "origin",
+        "destination",
+        "quantity",
+        "trips",
+        "carrier"
       ],
       "type": "object"
     },
@@ -2179,6 +2500,25 @@
         }
       ]
     },
+    "DatedPrice": {
+      "additionalProperties": false,
+      "description": "A price of an outside market from a date.",
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/Date",
+          "description": "The first day on which it holds."
+        },
+        "price": {
+          "$ref": "#/$defs/UnitPrice",
+          "description": "The price."
+        }
+      },
+      "required": [
+        "from",
+        "price"
+      ],
+      "type": "object"
+    },
     "DayOfYear": {
       "additionalProperties": false,
       "description": "A day of a declared or world year, without a year.",
@@ -2238,6 +2578,42 @@
           "type": "object"
         }
       ]
+    },
+    "Delay": {
+      "additionalProperties": false,
+      "description": "A delay laid on arrivals at a gateway.",
+      "properties": {
+        "days": {
+          "$ref": "#/$defs/Count",
+          "description": "The days of the delay, at least 1."
+        },
+        "outside_market": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The outside market whose arrivals it is laid on. Absent, every arrival."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which it is laid; absent, it always is."
+        }
+      },
+      "required": [
+        "days"
+      ],
+      "type": "object"
     },
     "Delivery": {
       "additionalProperties": false,
@@ -2498,6 +2874,110 @@
             "kind",
             "source",
             "reverts_to"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Depot": {
+      "additionalProperties": false,
+      "description": "A depot on the way of a consignment.",
+      "properties": {
+        "purchase": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DepotPurchase"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How a depot makes up a shortfall of its target by buying locally. Absent, it does not."
+        },
+        "store_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of store (M20), attached to depots, of the depots."
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Target"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The stock that each depot keeps of the good. Absent, it keeps none and only passes the goods on."
+        }
+      },
+      "required": [
+        "store_kind"
+      ],
+      "type": "object"
+    },
+    "DepotPurchase": {
+      "additionalProperties": false,
+      "description": "How a depot buys locally to make up a shortfall of its target.",
+      "properties": {
+        "fund": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of fund (M37) of the actor from which it buys."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which it buys; absent, it always does."
+        }
+      },
+      "required": [
+        "fund"
+      ],
+      "type": "object"
+    },
+    "Destination": {
+      "description": "Where a consignment takes goods to.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The actor's stores of a kind (M20).",
+          "properties": {
+            "kind": {
+              "const": "store",
+              "type": "string"
+            },
+            "store_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of store."
+            }
+          },
+          "required": [
+            "kind",
+            "store_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An outside market (M23), where the goods are sold for the actor.",
+          "properties": {
+            "kind": {
+              "const": "outside-market",
+              "type": "string"
+            },
+            "outside_market": {
+              "$ref": "#/$defs/Id",
+              "description": "The outside market."
+            }
+          },
+          "required": [
+            "kind",
+            "outside_market"
           ],
           "type": "object"
         }
@@ -3132,6 +3612,76 @@
       "required": [
         "id",
         "groups"
+      ],
+      "type": "object"
+    },
+    "GatewayKind": {
+      "additionalProperties": false,
+      "description": "A kind of gateway (M23): what every gateway of the kind in the city document shares.",
+      "properties": {
+        "capacity": {
+          "description": "What passes it in a day, by season: the first entry whose season holds applies. Only the last may be without a season. On a day in no entry's season it is closed. Absent, it has no limit.",
+          "items": {
+            "$ref": "#/$defs/Capacity"
+          },
+          "type": "array"
+        },
+        "caps": {
+          "description": "The caps on the yearly value of trade with outside markets, each market given once.",
+          "items": {
+            "$ref": "#/$defs/TradeCap"
+          },
+          "type": "array"
+        },
+        "closures": {
+          "description": "The closures of goods under a switch, for every outside market or for one.",
+          "items": {
+            "$ref": "#/$defs/Closure"
+          },
+          "type": "array"
+        },
+        "delays": {
+          "description": "The delays laid on arrivals, as a quarantine (M61) is.",
+          "items": {
+            "$ref": "#/$defs/Delay"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind's identifier."
+        },
+        "inward": {
+          "description": "The goods open to pass inward, each given once. Absent, every good but a flow good.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "modes": {
+          "description": "The modes of carriage (M21) that reach it, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "outward": {
+          "description": "The goods open to pass outward, each given once. Absent, every good but a flow good.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "modes"
       ],
       "type": "object"
     },
@@ -4472,7 +5022,7 @@
     },
     "MarketsSection": {
       "additionalProperties": false,
-      "description": "The section's groups of goods, forms of market (M17), price rules (M18), stockholding rules (M19), kinds of store (M20), carriage (M21) and kinds of route leg (M22).",
+      "description": "The section's groups of goods, forms of market (M17), price rules (M18), stockholding rules (M19), kinds of store (M20), carriage (M21), kinds of route leg (M22), kinds of gateway and outside markets (M23), and consignments (M24).",
       "properties": {
         "carriage": {
           "anyOf": [
@@ -4485,10 +5035,24 @@
           ],
           "description": "Carriage (M21): the walking speed and the modes of carriage."
         },
+        "consignments": {
+          "description": "The consignments (M24).",
+          "items": {
+            "$ref": "#/$defs/Consignment"
+          },
+          "type": "array"
+        },
         "forms": {
           "description": "The forms of market (M17).",
           "items": {
             "$ref": "#/$defs/Form"
+          },
+          "type": "array"
+        },
+        "gateways": {
+          "description": "The kinds of gateway (M23), of which each gateway of the city document is one.",
+          "items": {
+            "$ref": "#/$defs/GatewayKind"
           },
           "type": "array"
         },
@@ -4513,6 +5077,13 @@
         "market_rule": {
           "$ref": "#/$defs/MarketRule",
           "description": "The parameters of the market rule (M18) that every good priced by it shares, unless its own rule gives others."
+        },
+        "outside_markets": {
+          "description": "The outside markets (M23), which the scenario binds to gateways.",
+          "items": {
+            "$ref": "#/$defs/OutsideMarket"
+          },
+          "type": "array"
         },
         "prices": {
           "description": "The price rule (M18) of every good but a flow good and the money good, each given once.",
@@ -4833,13 +5404,6 @@
           "$ref": "#/$defs/Id",
           "description": "The good (M9)."
         },
-        "outside": {
-          "description": "The prices at which the outside world sells and buys the good at each gateway (M23).",
-          "items": {
-            "$ref": "#/$defs/OutsidePrice"
-          },
-          "type": "array"
-        },
         "par": {
           "$ref": "#/$defs/Money",
           "description": "The base units of money to a thousandth of the good's unit, or to one item of a counted good; at least 1 and less than 2³¹, the highest price the simulation holds."
@@ -5151,6 +5715,31 @@
       ],
       "type": "object"
     },
+    "Offer": {
+      "additionalProperties": false,
+      "description": "The price at which an outside market sells or buys a good, and how much.",
+      "properties": {
+        "price": {
+          "$ref": "#/$defs/OutsidePrice",
+          "description": "The price."
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The most it sells or takes in a year, at least 1, in thousandths of the good's unit or in items. Absent, it has no limit."
+        }
+      },
+      "required": [
+        "price"
+      ],
+      "type": "object"
+    },
     "Ordinal": {
       "anyOf": [
         {
@@ -5161,6 +5750,87 @@
         }
       ],
       "description": "A month or a day of a cycle, given by its number from 1 or by its name."
+    },
+    "Origin": {
+      "description": "Where a consignment takes goods from.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The actor's stores of a kind (M20).",
+          "properties": {
+            "kind": {
+              "const": "store",
+              "type": "string"
+            },
+            "store_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of store."
+            }
+          },
+          "required": [
+            "kind",
+            "store_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The collection point of a levy (M42).",
+          "properties": {
+            "kind": {
+              "const": "collection",
+              "type": "string"
+            },
+            "levy": {
+              "$ref": "#/$defs/Id",
+              "description": "The levy."
+            }
+          },
+          "required": [
+            "kind",
+            "levy"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The actor's depots of a kind of store attached to depots.",
+          "properties": {
+            "kind": {
+              "const": "depot",
+              "type": "string"
+            },
+            "store_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of store."
+            }
+          },
+          "required": [
+            "kind",
+            "store_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Gateways of a kind (M23), where the actor's goods arrive from outside.",
+          "properties": {
+            "gateway_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of gateway."
+            },
+            "kind": {
+              "const": "gateway",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "gateway_kind"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Others": {
       "description": "What those a restriction does not favour may do.",
@@ -5253,29 +5923,160 @@
         }
       ]
     },
-    "OutsidePrice": {
+    "OutsideGood": {
       "additionalProperties": false,
-      "description": "The prices at which the outside world sells and buys the money good at one gateway.",
+      "description": "What an outside market sells and buys of a good.",
       "properties": {
         "buys": {
-          "$ref": "#/$defs/UnitPrice",
-          "description": "The price at which the outside world buys the good, at most the price at which it sells."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Offer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it buys of the good, to be exported. Absent, it does not buy it."
         },
-        "gateway": {
+        "good": {
           "$ref": "#/$defs/Id",
-          "description": "The gateway (M23)."
+          "description": "The good, which is not a flow good."
         },
         "sells": {
-          "$ref": "#/$defs/UnitPrice",
-          "description": "The price at which the outside world sells the good."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Offer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it sells of the good, to be imported. Absent, it does not sell it."
         }
       },
       "required": [
-        "gateway",
-        "sells",
-        "buys"
+        "good"
       ],
       "type": "object"
+    },
+    "OutsideMarket": {
+      "additionalProperties": false,
+      "description": "An outside market (M23): a named place in the outside world that sells and buys goods at its own prices.",
+      "properties": {
+        "goods": {
+          "description": "The goods it sells or buys, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/OutsideGood"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The market's identifier."
+        },
+        "region": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The weather region (M15) it lies in, whose harvest factor its harvest prices read."
+        },
+        "terms": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PaymentTerms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The terms of payment. Absent, the whole price is paid on the day."
+        }
+      },
+      "required": [
+        "id",
+        "goods"
+      ],
+      "type": "object"
+    },
+    "OutsidePrice": {
+      "description": "How an outside market's price for a good is set.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A price that does not change.",
+          "properties": {
+            "kind": {
+              "const": "fixed",
+              "type": "string"
+            },
+            "price": {
+              "$ref": "#/$defs/UnitPrice",
+              "description": "The price."
+            }
+          },
+          "required": [
+            "kind",
+            "price"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A table of prices by date: each holds from its date until the next, and the first holds before its date.",
+          "properties": {
+            "entries": {
+              "description": "The prices, at least one, in order of date.",
+              "items": {
+                "$ref": "#/$defs/DatedPrice"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "dated",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "entries"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A multiple of the good's reference price (M18) that rises as the harvest factor (M15) of the market's region falls, and falls as it rises without reaching nothing. The simulation holds the price it computes between the smallest positive price and `Price::MAX`.",
+          "properties": {
+            "factor": {
+              "$ref": "#/$defs/Count",
+              "description": "The multiple of the reference price at a harvest factor of 1000, in thousandths, from 1 to 1,000,000."
+            },
+            "group": {
+              "$ref": "#/$defs/Id",
+              "description": "The crop group whose harvest factor it reads."
+            },
+            "kind": {
+              "const": "harvest",
+              "type": "string"
+            },
+            "response": {
+              "$ref": "#/$defs/Count",
+              "description": "The rise in the price, as a share of that multiple, for each 1000 thousandths by which the harvest factor falls below 1000, and in proportion for less. Above 1000 the multiple is divided by one plus the same share of the rise above 1000, so a harvest factor has no value at which the price reaches nothing. In thousandths, at most 1,000,000."
+            }
+          },
+          "required": [
+            "kind",
+            "group",
+            "factor",
+            "response"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "OutsideSale": {
       "additionalProperties": false,
@@ -5397,6 +6198,21 @@
         {
           "const": "payee",
           "description": "The creditor.",
+          "type": "string"
+        }
+      ]
+    },
+    "Passage": {
+      "description": "The way goods pass a gateway.",
+      "oneOf": [
+        {
+          "const": "inward",
+          "description": "Into the city.",
+          "type": "string"
+        },
+        {
+          "const": "outward",
+          "description": "Out of the city.",
           "type": "string"
         }
       ]
@@ -5549,6 +6365,25 @@
         "amount",
         "payer",
         "payee"
+      ],
+      "type": "object"
+    },
+    "PaymentTerms": {
+      "additionalProperties": false,
+      "description": "The terms on which an outside market is paid and pays.",
+      "properties": {
+        "due": {
+          "$ref": "#/$defs/DateExpr",
+          "description": "When the rest falls due, as a row of the ledger (M7) with the outside world as creditor or debtor: the first day of a date expression after the trade."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the goods' price paid on the day, in thousandths, from 0 to 999."
+        }
+      },
+      "required": [
+        "share",
+        "due"
       ],
       "type": "object"
     },
@@ -8441,6 +9276,31 @@
         }
       ]
     },
+    "Target": {
+      "additionalProperties": false,
+      "description": "The stock that a depot keeps.",
+      "properties": {
+        "quantity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "The stock, at least 1, in thousandths of the good's unit or in items."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which it is kept; absent, it always is."
+        }
+      },
+      "required": [
+        "quantity"
+      ],
+      "type": "object"
+    },
     "Task": {
       "additionalProperties": false,
       "description": "A task of a crop: the labour and capital that work a hectare within its dates.",
@@ -8615,6 +9475,25 @@
       "required": [
         "calendar",
         "working_time"
+      ],
+      "type": "object"
+    },
+    "TradeCap": {
+      "additionalProperties": false,
+      "description": "A cap on the yearly value of trade through a gateway with one outside market.",
+      "properties": {
+        "money": {
+          "$ref": "#/$defs/Money",
+          "description": "The most money its trade comes to in a year, at least 1 base unit."
+        },
+        "outside_market": {
+          "$ref": "#/$defs/Id",
+          "description": "The outside market."
+        }
+      },
+      "required": [
+        "outside_market",
+        "money"
       ],
       "type": "object"
     },
@@ -9555,7 +10434,7 @@
     },
     "markets.json": {
       "$ref": "#/$defs/MarketsSection",
-      "description": "Markets, stocks and carriage: groups of goods, forms of market, price rules, stockholding rules, kinds of store, carriage and kinds of route leg."
+      "description": "Markets, stocks and carriage: groups of goods, forms of market, price rules, stockholding rules, kinds of store, carriage, kinds of route leg, kinds of gateway, outside markets and consignments."
     },
     "money.json": {
       "$ref": "#/$defs/MoneySection",

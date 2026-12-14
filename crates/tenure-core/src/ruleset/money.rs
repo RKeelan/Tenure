@@ -80,21 +80,6 @@ pub struct MoneyGood {
     /// The base units of money to a thousandth of the good's unit, or to one item of a counted
     /// good; at least 1 and less than 2³¹, the highest price the simulation holds.
     pub par: Number<Money>,
-    /// The prices at which the outside world sells and buys the good at each gateway (M23).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub outside: Vec<OutsidePrice>,
-}
-
-/// The prices at which the outside world sells and buys the money good at one gateway.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct OutsidePrice {
-    /// The gateway (M23).
-    pub gateway: Id,
-    /// The price at which the outside world sells the good.
-    pub sells: UnitPrice,
-    /// The price at which the outside world buys the good, at most the price at which it sells.
-    pub buys: UnitPrice,
 }
 
 /// A mint: a recipe (M13) whose product is money, struck from the issue account at face value.
@@ -559,9 +544,7 @@ impl MoneyGood {
     ///
     /// # Errors
     ///
-    /// The first of: a par below 1 or too high for a [`Price`]; a gateway given twice; a price
-    /// that does not check; a gateway at which the outside world buys the good dearer than it
-    /// sells it.
+    /// A par below 1 or too high for a [`Price`].
     pub fn validate(&self) -> Result<(), FieldError> {
         positive_money(&self.par, "a par").map_err(|error| error.within("par"))?;
         let par = self.par.get();
@@ -574,32 +557,6 @@ impl MoneyGood {
                     par.0
                 ),
             ));
-        }
-        for (at, outside) in self.outside.iter().enumerate() {
-            let field = format!("outside[{at}]");
-            if self.outside[..at]
-                .iter()
-                .any(|earlier| earlier.gateway == outside.gateway)
-            {
-                return Err(FieldError::new(
-                    format!("{field}.gateway"),
-                    format!("the gateway `{}` is given twice", outside.gateway),
-                ));
-            }
-            outside
-                .sells
-                .check()
-                .map_err(|error| error.within(&format!("{field}.sells")))?;
-            outside
-                .buys
-                .check()
-                .map_err(|error| error.within(&format!("{field}.buys")))?;
-            if outside.buys.compare(&outside.sells) == Ordering::Greater {
-                return Err(FieldError::new(
-                    format!("{field}.buys"),
-                    "the outside world buys the good dearer than it sells it",
-                ));
-            }
         }
         Ok(())
     }
