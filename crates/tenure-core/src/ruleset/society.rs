@@ -406,7 +406,7 @@ fn check_list(ids: &[Id], field: &str, what: &str) -> Result<(), FieldError> {
 }
 
 /// Checks bounds: at least one is given and, when both are, the lower is below the upper.
-fn check_bounds(at_least: Option<i64>, below: Option<i64>) -> Result<(), FieldError> {
+pub(crate) fn check_bounds(at_least: Option<i64>, below: Option<i64>) -> Result<(), FieldError> {
     match (at_least, below) {
         (None, None) => Err(FieldError::new("", "it gives no bound")),
         (Some(at_least), Some(below)) if at_least >= below => Err(FieldError::new(

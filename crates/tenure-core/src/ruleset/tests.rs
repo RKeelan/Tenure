@@ -59,6 +59,23 @@ fn society() -> Value {
     json!({"dimensions": [], "statuses": [], "classes": []})
 }
 
+/// A section of work that declares the labour groups, occupations and kinds of establishment
+/// that the other sections of these tests name.
+fn work() -> Value {
+    json!({
+        "labour_groups": [
+            {"id": "man", "sex": "male", "age": {"at_least": 14}, "share": 1000, "day_wage": 12},
+            {"id": "woman", "sex": "female", "age": {"at_least": 14}, "share": 1000, "day_wage": 8},
+        ],
+        "occupations": [{"id": "boatman"}, {"id": "moneyer"}, {"id": "porter"}],
+        "establishments": [{
+            "id": "mint",
+            "working_capital": 2,
+            "posts": [{"occupation": "moneyer", "number": {"kind": "fixed", "count": 4}, "sources": ["hire"]}],
+        }],
+    })
+}
+
 fn load(files: &[(&str, Value)]) -> Result<Ruleset, LoadError> {
     Ruleset::from_files(
         files
@@ -81,6 +98,7 @@ fn a_ruleset_loads_from_its_files() {
         ("production.json", production()),
         ("markets.json", markets()),
         ("society.json", society()),
+        ("work.json", work()),
     ])
     .unwrap();
     assert_eq!(ruleset.manifest.name.as_str(), "Test");
@@ -185,6 +203,7 @@ fn missing_unexpected_and_malformed_files_are_named() {
         ("production.json", production()),
         ("markets.json", markets()),
         ("society.json", society()),
+        ("work.json", work()),
     ]);
     assert!(
         error.starts_with("ruleset.json: unknown field `author`"),
@@ -221,6 +240,7 @@ fn a_field_that_breaks_a_rule_is_named_with_its_file() {
         ("production.json", production()),
         ("markets.json", markets()),
         ("society.json", society()),
+        ("work.json", work()),
     ])
     .unwrap_err();
     assert_eq!(
@@ -256,6 +276,7 @@ fn switches_are_checked_before_the_working_time_that_names_them() {
             ("production.json", production()),
             ("markets.json", markets()),
             ("society.json", society()),
+            ("work.json", work()),
         ]),
         "time.json: working_time.allowance.values.new: 1441 is too large for a number of minutes \
          in a day, which is at most 1440"
@@ -270,6 +291,7 @@ fn switches_are_checked_before_the_working_time_that_names_them() {
             ("production.json", production()),
             ("markets.json", markets()),
             ("society.json", society()),
+            ("work.json", work()),
         ]),
         "time.json: switches[reform].default: `newer` is not one of the switch's values"
     );
@@ -290,6 +312,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
         ("production.json", production()),
         ("markets.json", markets()),
         ("society.json", society()),
+        ("work.json", work()),
     ])
     .unwrap();
     let lady_day = ruleset
@@ -310,6 +333,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
             ("production.json", production()),
             ("markets.json", markets()),
             ("society.json", society()),
+            ("work.json", work()),
         ]),
         "time.json: calendar.marks[lady-day].when.values[0]: `abolished` is not a value of the \
          switch `reform`"
@@ -324,6 +348,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
             ("production.json", production()),
             ("markets.json", markets()),
             ("society.json", society()),
+            ("work.json", work()),
         ]),
         "time.json: calendar.marks[lady-day].when.switch: there is no switch `reformation`"
     );
@@ -355,6 +380,7 @@ fn the_section_of_money_is_read_after_time_and_checked_against_its_switches() {
         ("production.json", production()),
         ("markets.json", markets()),
         ("society.json", society()),
+        ("work.json", work()),
     ])
     .unwrap_err();
     assert_eq!(
@@ -370,6 +396,7 @@ fn the_section_of_money_is_read_after_time_and_checked_against_its_switches() {
         ("production.json", strike()),
         ("markets.json", markets()),
         ("society.json", society()),
+        ("work.json", work()),
     ])
     .unwrap();
     assert_eq!(ruleset.mechanisms.money.mints.len(), 1);
@@ -400,6 +427,7 @@ fn the_section_of_production_is_read_after_goods_and_checked_against_them() {
             files.push(("production.json", production.clone()));
             files.push(("markets.json", markets_for(&goods, &money())));
             files.push(("society.json", society()));
+            files.push(("work.json", work()));
         }
         load(&files).map(|_| ()).map_err(|error| error.to_string())
     };
@@ -448,6 +476,7 @@ fn the_recipes_of_mints_are_resolved_after_every_section_is_checked() {
             ("production.json", production.clone()),
             ("markets.json", markets()),
             ("society.json", society()),
+            ("work.json", work()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -529,6 +558,7 @@ fn the_crops_that_the_calendar_and_triggers_name_are_resolved_against_production
             ("production.json", production.clone()),
             ("markets.json", markets_for(&goods, &money())),
             ("society.json", society()),
+            ("work.json", work()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -594,6 +624,7 @@ fn the_section_of_goods_is_read_after_money_and_checked_against_marks_and_switch
             ("production.json", production()),
             ("markets.json", markets_for(goods, &money())),
             ("society.json", society()),
+            ("work.json", work()),
         ])
     };
     assert_eq!(
@@ -609,6 +640,7 @@ fn the_section_of_goods_is_read_after_money_and_checked_against_marks_and_switch
         ("production.json", production()),
         ("markets.json", markets_for(&goods, &money())),
         ("society.json", society()),
+        ("work.json", work()),
     ])
     .unwrap();
     assert!(ruleset.mechanisms.goods.needs.get("fish").is_some());
@@ -652,6 +684,7 @@ fn the_goods_that_earlier_sections_name_are_resolved_after_every_section_is_chec
             ("production.json", production()),
             ("markets.json", markets_for(&goods, money)),
             ("society.json", society()),
+            ("work.json", work()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -769,6 +802,7 @@ fn the_section_of_markets_is_checked_after_production_and_resolves_the_forms_goo
             ("production.json", production()),
             ("markets.json", markets.clone()),
             ("society.json", society()),
+            ("work.json", work()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -815,6 +849,7 @@ fn the_kinds_of_leg_that_goods_name_are_resolved_against_markets() {
             ("production.json", production()),
             ("markets.json", markets.clone()),
             ("society.json", society()),
+            ("work.json", work()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -868,6 +903,7 @@ fn the_classes_and_statuses_that_goods_name_are_resolved_against_society() {
             ("production.json", production()),
             ("markets.json", markets_for(&goods, &money())),
             ("society.json", society.clone()),
+            ("work.json", work()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -940,6 +976,7 @@ fn the_classes_and_kinds_of_store_that_markets_and_society_name_are_resolved() {
             ("production.json", production()),
             ("markets.json", markets.clone()),
             ("society.json", society.clone()),
+            ("work.json", work()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -1014,6 +1051,101 @@ fn the_classes_and_kinds_of_store_that_markets_and_society_name_are_resolved() {
 }
 
 #[test]
+fn the_occupations_groups_and_kinds_of_establishment_are_resolved_against_work() {
+    let goods = json!({"goods": [{"id": "yarn", "unit": "kilogram", "mass": 1000}]});
+    let files = |time: &Value, production: &Value, society: &Value, work: Option<&Value>| {
+        let mut files = vec![
+            ("ruleset.json", manifest()),
+            ("time.json", time.clone()),
+            ("money.json", money()),
+            ("goods.json", goods.clone()),
+            ("production.json", production.clone()),
+            ("markets.json", markets_for(&goods, &money())),
+            ("society.json", society.clone()),
+        ];
+        if let Some(work) = work {
+            files.push(("work.json", work.clone()));
+        }
+        load(&files).map(|_| ()).map_err(|error| error.to_string())
+    };
+    let production = json!({
+        "recipes": [{
+            "id": "spin",
+            "venue": {"kind": "household"},
+            "labour": [{"group": "woman", "minutes": 60}],
+            "outputs": [{"good": "yarn", "quantity": 1000}],
+        }],
+    });
+    assert_eq!(
+        files(&time(), &production, &society(), None),
+        Err("work.json: the file is missing".to_owned())
+    );
+    assert_eq!(
+        files(&time(), &production, &society(), Some(&work())),
+        Ok(())
+    );
+
+    // Each section names its file in the error.
+    let mut night = time();
+    night["working_time"]["after_dark"] = json!(["tavern"]);
+    assert_eq!(
+        files(&night, &production, &society(), Some(&work())),
+        Err(
+            "time.json: working_time.after_dark[0]: there is no kind of establishment `tavern`"
+                .to_owned()
+        )
+    );
+    let mut girl = production.clone();
+    girl["recipes"][0]["labour"][0]["group"] = json!("girl");
+    assert_eq!(
+        files(&time(), &girl, &society(), Some(&work())),
+        Err(
+            "production.json: recipes[spin].labour[0].group: there is no labour group `girl`"
+                .to_owned()
+        )
+    );
+    let mut society = society();
+    society["dimensions"] =
+        json!([{"id": "estate", "birth": {"kind": "father"}, "default": "commoner"}]);
+    society["statuses"] = json!([
+        {"id": "commoner", "dimension": "estate"},
+        {"id": "noble", "dimension": "estate"},
+    ]);
+    society["transitions"] = json!([{
+        "id": "derogation",
+        "from": "noble",
+        "to": "commoner",
+        "prompt": {"kind": "occupation-taken", "occupations": ["porter", "butcher"]},
+    }]);
+    assert_eq!(
+        files(&time(), &production, &society, Some(&work())),
+        Err(
+            "society.json: transitions[derogation].prompt.occupations[1]: there is no occupation \
+             `butcher`"
+                .to_owned()
+        )
+    );
+
+    // The section itself is checked against the recipes worked at its kinds.
+    let at_the_mint = json!({
+        "recipes": [{
+            "id": "assay",
+            "venue": {"kind": "establishment", "establishment_kind": "mint"},
+            "labour": [{"occupation": "porter", "minutes": 10}],
+            "outputs": [],
+        }],
+    });
+    assert_eq!(
+        files(&time(), &at_the_mint, &self::society(), Some(&work())),
+        Err(
+            "work.json: establishments[mint].posts: the recipe `assay` is worked at the kind with \
+             the labour of `porter`, and the kind has no post of that occupation"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
 fn the_kinds_of_gateway_that_goods_and_bonds_name_are_resolved_against_markets() {
     let goods = json!({
         "goods": [{"id": "wheat", "unit": "kilogram", "mass": 1000}],
@@ -1054,6 +1186,7 @@ fn the_kinds_of_gateway_that_goods_and_bonds_name_are_resolved_against_markets()
             ("production.json", production()),
             ("markets.json", markets.clone()),
             ("society.json", society.clone()),
+            ("work.json", work()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())

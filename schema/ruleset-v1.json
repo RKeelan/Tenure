@@ -1817,20 +1817,37 @@
         },
         {
           "additionalProperties": false,
-          "description": "What a day of labour comes to: from days of labour into money or a good only.",
+          "description": "What a day of labour comes to: from days of labour into money or a good only, by exactly one of an amount a day and a share of the labour group's reference day wage (M32).",
           "properties": {
             "kind": {
               "const": "day-rate",
               "type": "string"
             },
             "per_day": {
-              "$ref": "#/$defs/Count",
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "description": "The amount a day comes to, at least 1: base units of money, thousandths of the good's SI unit, or items."
+            },
+            "wage_factor": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The share of the reference day wage of the labour group whose days are converted, in thousandths, from 1 to 1,000,000. It converts into money only."
             }
           },
           "required": [
-            "kind",
-            "per_day"
+            "kind"
           ],
           "type": "object"
         }
@@ -3330,6 +3347,33 @@
         }
       ]
     },
+    "EstablishmentKind": {
+      "additionalProperties": false,
+      "description": "A kind of establishment (M30), such as a bakery, a tavern or a smithy. It is housed in a building of any type that lists it (M55).",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind's identifier."
+        },
+        "posts": {
+          "description": "Its posts, at least one, no occupation given twice at one place of work.",
+          "items": {
+            "$ref": "#/$defs/Post"
+          },
+          "type": "array"
+        },
+        "working_capital": {
+          "$ref": "#/$defs/Count",
+          "description": "The weeks of its last completed week's output whose inputs and wages it keeps back as working capital at each weekly pass (M13), at least 1."
+        }
+      },
+      "required": [
+        "id",
+        "working_capital",
+        "posts"
+      ],
+      "type": "object"
+    },
     "ExtraDays": {
       "additionalProperties": false,
       "description": "Days at the end of a declared or world year that belong to no month, such as the five nemontemi of the Mexica year. Dates name them as they name a month, but they are not a month, so a rule that falls each month does not fall in them.",
@@ -4416,6 +4460,52 @@
       },
       "required": [
         "minutes"
+      ],
+      "type": "object"
+    },
+    "LabourGroup": {
+      "additionalProperties": false,
+      "description": "A labour group (M32): a band of sex and age within which hours are interchangeable.",
+      "properties": {
+        "age": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgeBounds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Bounds on the age in years of the persons in the group. Absent, every age."
+        },
+        "day_wage": {
+          "$ref": "#/$defs/Money",
+          "description": "The reference day wage, in base units of the money of account, at least 1 and less than 2³¹, which values a day of the group's labour owed or claimed."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The group's identifier."
+        },
+        "sex": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sex"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The sex of the persons in the group. Absent, both sexes."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of an adult's working day that a person of the group can work, in thousandths, from 1 to 1000."
+        }
+      },
+      "required": [
+        "id",
+        "share",
+        "day_wage"
       ],
       "type": "object"
     },
@@ -5779,6 +5869,70 @@
       ],
       "type": "object"
     },
+    "Occupation": {
+      "additionalProperties": false,
+      "description": "An occupation (M30): a kind of work.",
+      "properties": {
+        "body": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kind of actor (M35) of the body whose membership practising it requires. Absent, it requires none."
+        },
+        "grades": {
+          "description": "The grades of the occupation, lowest first, such as apprentice, journeyman and master.",
+          "items": {
+            "$ref": "#/$defs/OccupationGrade"
+          },
+          "type": "array"
+        },
+        "groups": {
+          "description": "The labour groups that may follow it, each given once. Absent, every group may.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The occupation's identifier."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "OccupationGrade": {
+      "additionalProperties": false,
+      "description": "A grade of an occupation.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The grade's identifier."
+        },
+        "rise": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rise"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a person needs to rise to the grade from the grade below. The first grade, which a person enters with the occupation, has none, and every other grade has one."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
     "Offer": {
       "additionalProperties": false,
       "description": "The price at which an outside market sells or buys a good, and how much.",
@@ -6565,6 +6719,93 @@
           "required": [
             "kind",
             "share"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Post": {
+      "additionalProperties": false,
+      "description": "A post: positions for workers of an occupation, and the sources from which they are filled.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Workplace"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the work is done; at the establishment if absent."
+        },
+        "number": {
+          "$ref": "#/$defs/PostNumber",
+          "description": "The number of positions."
+        },
+        "occupation": {
+          "$ref": "#/$defs/Id",
+          "description": "The occupation."
+        },
+        "sources": {
+          "description": "The sources from which the positions are filled, in order, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "occupation",
+        "number",
+        "sources"
+      ],
+      "type": "object"
+    },
+    "PostNumber": {
+      "description": "The number of positions of a post.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A fixed number.",
+          "properties": {
+            "count": {
+              "$ref": "#/$defs/Count",
+              "description": "The number, at least 1."
+            },
+            "kind": {
+              "const": "fixed",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "As many as the labour of the occupation in the recipes worked at the establishment needs at its output.",
+          "properties": {
+            "kind": {
+              "const": "output",
+              "type": "string"
+            },
+            "most": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The most positions, at least 1. Absent, there is no limit."
+            }
+          },
+          "required": [
+            "kind"
           ],
           "type": "object"
         }
@@ -8085,6 +8326,50 @@
         }
       ]
     },
+    "Rise": {
+      "additionalProperties": false,
+      "description": "What a person needs to rise to a grade from the grade below: every condition given, at least one.",
+      "properties": {
+        "capital": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The least wealth of the person's household, in base units of the money of account, at least 1, as the capital to set up on its own account."
+        },
+        "fee": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A fee in base units of the money of account, at least 1, paid by the person's household to the body that the occupation requires."
+        },
+        "vacancy": {
+          "description": "Whether the person needs a vacant place among the body's places in the grade; false if absent.",
+          "type": "boolean"
+        },
+        "years": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The years served in the grade below, at least 1."
+        }
+      },
+      "type": "object"
+    },
     "Rule": {
       "description": "How a good's price is set.",
       "oneOf": [
@@ -8479,6 +8764,31 @@
         "classes"
       ],
       "type": "object"
+    },
+    "Source": {
+      "description": "A source from which a post is filled.",
+      "oneOf": [
+        {
+          "const": "household",
+          "description": "The operator's own household, with its kin, resident dependants and bonded persons.",
+          "type": "string"
+        },
+        {
+          "const": "institution",
+          "description": "Members of an institutional household (M34) the operator keeps.",
+          "type": "string"
+        },
+        {
+          "const": "owed",
+          "description": "Labour owed to the operator (M33).",
+          "type": "string"
+        },
+        {
+          "const": "hire",
+          "description": "Hire (M31).",
+          "type": "string"
+        }
+      ]
     },
     "SourceFactor": {
       "additionalProperties": false,
@@ -10681,6 +10991,37 @@
       ],
       "type": "object"
     },
+    "WorkSection": {
+      "additionalProperties": false,
+      "description": "The section's labour groups (M32), occupations and kinds of establishment (M30).",
+      "properties": {
+        "establishments": {
+          "description": "The kinds of establishment (M30), such as a bakery, a tavern or a smithy.",
+          "items": {
+            "$ref": "#/$defs/EstablishmentKind"
+          },
+          "type": "array"
+        },
+        "labour_groups": {
+          "description": "The labour groups (M32): bands of sex and age within which hours are interchangeable, at least one, no two of which a person falls in.",
+          "items": {
+            "$ref": "#/$defs/LabourGroup"
+          },
+          "type": "array"
+        },
+        "occupations": {
+          "description": "The occupations (M30).",
+          "items": {
+            "$ref": "#/$defs/Occupation"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "labour_groups"
+      ],
+      "type": "object"
+    },
     "WorkingTime": {
       "additionalProperties": false,
       "description": "Working time: one daylight rule per ruleset, with its allowances and stoppages.",
@@ -10730,6 +11071,26 @@
         "daylight"
       ],
       "type": "object"
+    },
+    "Workplace": {
+      "description": "Where the work of a post is done.",
+      "oneOf": [
+        {
+          "const": "establishment",
+          "description": "At the establishment.",
+          "type": "string"
+        },
+        {
+          "const": "home",
+          "description": "In the worker's home, as work put out is.",
+          "type": "string"
+        },
+        {
+          "const": "away",
+          "description": "Away from the settlement.",
+          "type": "string"
+        }
+      ]
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -10763,6 +11124,10 @@
     "time.json": {
       "$ref": "#/$defs/Time",
       "description": "Time and changing rules."
+    },
+    "work.json": {
+      "$ref": "#/$defs/WorkSection",
+      "description": "Work: labour groups, occupations and kinds of establishment."
     }
   },
   "required": [
@@ -10772,7 +11137,8 @@
     "goods.json",
     "production.json",
     "markets.json",
-    "society.json"
+    "society.json",
+    "work.json"
   ],
   "title": "Tenure ruleset, format 1",
   "type": "object"

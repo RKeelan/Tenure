@@ -200,7 +200,7 @@ pub struct AgeBounds {
 
 impl AgeBounds {
     /// The bounds' values, without their notes and sources.
-    fn values(&self) -> (Option<u32>, Option<u32>) {
+    pub(crate) fn values(&self) -> (Option<u32>, Option<u32>) {
         (
             self.at_least.as_ref().map(Number::get),
             self.below.as_ref().map(Number::get),

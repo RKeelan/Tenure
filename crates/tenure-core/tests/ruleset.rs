@@ -19,6 +19,7 @@ use tenure_core::ruleset::society::{
     Access, Birth, Entry, GradeBy, Payee, Power, Prompt, Service, Sex,
 };
 use tenure_core::ruleset::switch::TriggerCondition;
+use tenure_core::ruleset::work::{PostNumber, Source, Workplace};
 use tenure_core::ruleset::{LoadError, Ruleset, schema_text};
 
 fn manifest_dir() -> &'static Path {
@@ -542,6 +543,58 @@ fn the_fixture_has_statuses_bonds_transitions_classes_and_dwelling_shares() {
     assert_eq!(shares, ["house", "floor", "room", "bed"]);
     // The classes the goods' fees and preferences name are declared here.
     assert!(society.classes.get("labourer").is_some());
+}
+
+#[test]
+fn the_fixture_has_labour_groups_occupations_and_kinds_of_establishment() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let work = &ruleset.mechanisms.work;
+    let groups: Vec<&str> = work
+        .labour_groups
+        .iter()
+        .map(|group| group.id.as_str())
+        .collect();
+    assert_eq!(groups, ["man", "woman", "boy", "girl"]);
+    let man = work.labour_groups.get("man").unwrap();
+    assert_eq!(man.sex, Some(Sex::Male));
+    assert_eq!(man.day_wage.get(), Money(2400));
+    assert_eq!(
+        man.day_wage.note.as_ref().unwrap().as_str(),
+        "illustrative: two sous"
+    );
+    let boy = work.labour_groups.get("boy").unwrap();
+    assert_eq!(boy.share.get(), 500);
+    assert_eq!(boy.age.as_ref().unwrap().below.as_ref().unwrap().get(), 14);
+    let baker = work.occupations.get("baker").unwrap();
+    assert_eq!(baker.body.as_ref().unwrap().as_str(), "bakers-guild");
+    let grades: Vec<&str> = baker.grades.iter().map(|grade| grade.id.as_str()).collect();
+    assert_eq!(grades, ["apprentice", "journeyman", "master"]);
+    let master = baker.grades.get("master").unwrap().rise.as_ref().unwrap();
+    assert_eq!(master.fee.as_ref().unwrap().get(), Money(4800));
+    assert!(master.vacancy);
+    // The occupations that the other sections name are declared here.
+    for occupation in ["moneyer", "carter", "money-changer", "labourer", "notary"] {
+        assert!(work.occupations.get(occupation).is_some(), "{occupation}");
+    }
+    let brewhouse = work.establishments.get("brewhouse").unwrap();
+    assert_eq!(brewhouse.working_capital.get(), 6);
+    assert_eq!(brewhouse.posts[0].number, PostNumber::Output { most: None });
+    let drapery = work.establishments.get("drapery").unwrap();
+    assert_eq!(drapery.posts[1].at, Some(Workplace::Home));
+    assert_eq!(drapery.posts[1].sources, [Source::Hire]);
+    let market = work.establishments.get("market").unwrap();
+    assert_eq!(market.posts[0].sources, [Source::Owed, Source::Hire]);
+    // The kinds of establishment of the fixture city and of the reference town are declared too.
+    for kind in [
+        "bakery",
+        "cloth-hall",
+        "market",
+        "mercery",
+        "smithy",
+        "workshop",
+    ] {
+        assert!(work.establishments.get(kind).is_some(), "{kind}");
+    }
 }
 
 #[test]

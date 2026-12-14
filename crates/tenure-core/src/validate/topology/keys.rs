@@ -1,9 +1,9 @@
 //! The document's ruleset keys, resolved against the ruleset: a rural unit's kinds of land and a
 //! holding's land, declared in `production.json`; the kinds of street segments, route legs and
-//! gateways, declared in `markets.json`; and a dwelling's share, a household's class, a person's
-//! statuses with their dimensions, and an open holding's class, declared in `society.json`. The
-//! other keys of the document name sections not yet in the ruleset format, so they are not
-//! checked.
+//! gateways, declared in `markets.json`; a dwelling's share, a household's class, a person's
+//! statuses with their dimensions, and an open holding's class, declared in `society.json`; and
+//! an establishment's kind and a person's occupation, declared in `work.json`. The other keys of
+//! the document name sections not yet in the ruleset format, so they are not checked.
 
 use super::{
     Context, STATUS_NOT_IN_DIMENSION, UNKNOWN_RULESET_KEY, count, error, subject_capitalised,
@@ -170,16 +170,45 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
                 findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
             }
         }
+        FeatureHandle::Beneath(Named::Establishment(h)) => {
+            let Some((_, row)) = layers.establishments.get(h) else {
+                return;
+            };
+            let Some(ruleset) = context.ruleset() else {
+                return;
+            };
+            let kind = row.kind.as_str();
+            if ruleset.mechanisms.work.establishments.get(kind).is_none() {
+                let message = unknown_in("kind", kind, "kinds of establishment", "work.json");
+                findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+            }
+        }
         FeatureHandle::Beneath(Named::Person(h)) => {
             let Some((_, row)) = layers.actors.persons.get(h) else {
                 return;
             };
-            if row.statuses.is_empty() {
+            if row.statuses.is_empty() && row.occupation.is_none() {
                 return;
             }
             let Some(ruleset) = context.ruleset() else {
                 return;
             };
+            if let Some(occupation) = row.occupation
+                && ruleset
+                    .mechanisms
+                    .work
+                    .occupations
+                    .get(occupation.as_str())
+                    .is_none()
+            {
+                let message = unknown_in(
+                    "occupation",
+                    occupation.as_str(),
+                    "occupations",
+                    "work.json",
+                );
+                findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+            }
             let society = &ruleset.mechanisms.society;
             for (i, given) in row.statuses.iter().enumerate() {
                 let dimension = given.dimension.as_str();

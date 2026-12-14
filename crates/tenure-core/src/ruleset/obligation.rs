@@ -152,11 +152,17 @@ pub enum Conversion {
         /// The factor in thousandths, from 1 to 1,000,000.
         factor: Number<u32>,
     },
-    /// What a day of labour comes to: from days of labour into money or a good only.
+    /// What a day of labour comes to: from days of labour into money or a good only, by exactly
+    /// one of an amount a day and a share of the labour group's reference day wage (M32).
     DayRate {
         /// The amount a day comes to, at least 1: base units of money, thousandths of the good's
         /// SI unit, or items.
-        per_day: Number<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        per_day: Option<Number<u32>>,
+        /// The share of the reference day wage of the labour group whose days are converted, in
+        /// thousandths, from 1 to 1,000,000. It converts into money only.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        wage_factor: Option<Number<u32>>,
     },
 }
 
@@ -747,7 +753,10 @@ fn check_conversion(
             }
             check_factor(factor).map_err(|error| error.within("factor"))
         }
-        Conversion::DayRate { per_day } => {
+        Conversion::DayRate {
+            per_day,
+            wage_factor,
+        } => {
             if !from.is_labour() {
                 return Err(FieldError::new(
                     "",
@@ -760,8 +769,30 @@ fn check_conversion(
                     format!("a day rate converts days of labour into money or a good, not {to}"),
                 ));
             }
-            if per_day.get() == 0 {
-                return Err(FieldError::new("per_day", "a day rate is at least 1"));
+            match (per_day, wage_factor) {
+                (Some(per_day), None) => {
+                    if per_day.get() == 0 {
+                        return Err(FieldError::new("per_day", "a day rate is at least 1"));
+                    }
+                }
+                (None, Some(factor)) => {
+                    if *to != (Denomination::Money {}) {
+                        return Err(FieldError::new(
+                            "wage_factor",
+                            format!(
+                                "a share of the day wage is a sum of money, so it converts into \
+                                 money, not {to}"
+                            ),
+                        ));
+                    }
+                    check_factor(factor).map_err(|error| error.within("wage_factor"))?;
+                }
+                _ => {
+                    return Err(FieldError::new(
+                        "",
+                        "a day rate gives an amount a day or a share of the day wage, exactly one",
+                    ));
+                }
             }
             Ok(())
         }
