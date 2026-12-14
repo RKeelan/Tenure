@@ -26,6 +26,7 @@ use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+use super::actors::ActorsSection;
 use super::calendar::{Calendar, DateRef};
 use super::goods::GoodsSection;
 use super::markets::MarketsSection;
@@ -49,6 +50,7 @@ pub const FILES: &[&str] = &[
     MARKETS_FILE,
     SOCIETY_FILE,
     WORK_FILE,
+    ACTORS_FILE,
 ];
 
 /// The file of the time section.
@@ -71,6 +73,9 @@ pub const SOCIETY_FILE: &str = "society.json";
 
 /// The file of the section of work.
 pub const WORK_FILE: &str = "work.json";
+
+/// The file of the section of corporate actors.
+pub const ACTORS_FILE: &str = "actors.json";
 
 /// Every section of the mechanisms, in its files.
 #[derive(Clone, Debug, PartialEq, Eq, JsonSchema)]
@@ -99,6 +104,9 @@ pub struct Mechanisms {
     /// Work: labour groups, occupations, terms of hire and kinds of establishment.
     #[schemars(rename = "work.json")]
     pub work: WorkSection,
+    /// Corporate actors: kinds of actor.
+    #[schemars(rename = "actors.json")]
+    pub actors: ActorsSection,
 }
 
 impl Mechanisms {
@@ -112,6 +120,7 @@ impl Mechanisms {
             markets: files.required(MARKETS_FILE)?,
             society: files.required(SOCIETY_FILE)?,
             work: files.required(WORK_FILE)?,
+            actors: files.required(ACTORS_FILE)?,
         })
     }
 
@@ -145,6 +154,9 @@ impl Mechanisms {
         self.work
             .validate(&terms, &self.society, &self.production)
             .map_err(|error| error.in_file(WORK_FILE))?;
+        self.actors
+            .validate(&self.society, &self.work)
+            .map_err(|error| error.in_file(ACTORS_FILE))?;
         self.resolve()
     }
 
@@ -165,16 +177,20 @@ impl Mechanisms {
     /// the section of society names, and the labour groups of the persons a bond's price in day
     /// wages is for; and the kinds of store that the terms of terms of hire's pay and of labour
     /// obligations deliver to, the kinds of leg on which labour obligations carry, and the modes
-    /// whose official rate they pay. A crop whose harvest is dated by its own harvest, through the
-    /// calendar's marks, is refused after the crops that the marks name are resolved.
+    /// whose official rate they pay; and last, the kinds of actor that every earlier section
+    /// names, against the section of corporate actors. A crop whose harvest is dated by its own
+    /// harvest, through the calendar's marks, is refused after the crops that the marks name are
+    /// resolved.
     ///
     /// # Errors
     ///
     /// The first reference that does not resolve, in the file that holds it, or one that cannot
     /// be what names it: a flow good as the money good, in a rate table or in a trigger on price,
     /// a flow good that no cistern holds in a trigger on supply, or a mint's recipe that is not
-    /// worked in an establishment. A recipe that makes nothing and that no mint works, and a
-    /// crop whose harvest is dated by itself, are also refused.
+    /// worked in an establishment, or a kind of actor without members where a body is named. A
+    /// recipe that makes nothing and that no mint works, a crop whose harvest is dated by itself,
+    /// and dues paid at a rung of a ladder of wants to a body that households do not join by
+    /// choice, are also refused.
     pub(super) fn resolve(&self) -> Result<(), LoadError> {
         for mark in &self.time.calendar.marks {
             for (field, reference) in mark.date.references() {
@@ -374,6 +390,34 @@ impl Mechanisms {
             .map_err(|error| error.in_file(SOCIETY_FILE))?;
         self.work
             .resolve_against_markets(&self.markets)
+            .map_err(|error| error.in_file(WORK_FILE))?;
+        self.resolve_actors()
+    }
+
+    /// Resolves the kinds of actor that each earlier section names against the section of
+    /// corporate actors, in the order of [`FILES`].
+    fn resolve_actors(&self) -> Result<(), LoadError> {
+        let actors = &self.actors;
+        actors
+            .resolve_time(&self.time.switches)
+            .map_err(|error| error.in_file(TIME_FILE))?;
+        actors
+            .resolve_money(&self.money)
+            .map_err(|error| error.in_file(MONEY_FILE))?;
+        actors
+            .resolve_goods(&self.goods)
+            .map_err(|error| error.in_file(GOODS_FILE))?;
+        actors
+            .resolve_production(&self.production)
+            .map_err(|error| error.in_file(PRODUCTION_FILE))?;
+        actors
+            .resolve_markets(&self.markets)
+            .map_err(|error| error.in_file(MARKETS_FILE))?;
+        actors
+            .resolve_society(&self.society)
+            .map_err(|error| error.in_file(SOCIETY_FILE))?;
+        actors
+            .resolve_work(&self.work)
             .map_err(|error| error.in_file(WORK_FILE))?;
         Ok(())
     }

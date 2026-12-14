@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use tenure_core::document::Id;
 use tenure_core::fixed::{Money, Price, Quantity};
+use tenure_core::ruleset::actors::Members;
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Others, Unit};
 use tenure_core::ruleset::markets::{
@@ -689,6 +690,42 @@ fn the_fixture_has_labour_groups_occupations_and_kinds_of_establishment() {
         "workshop",
     ] {
         assert!(work.establishments.get(kind).is_some(), "{kind}");
+    }
+}
+
+#[test]
+fn the_fixture_has_kinds_of_actor() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let actors = &ruleset.mechanisms.actors;
+    let crown = actors.actors.get("crown").unwrap();
+    assert!(!crown.is_body());
+    let church = actors.actors.get("church").unwrap();
+    assert_eq!(
+        church.members,
+        Some(Members::Status {
+            status: Id::new("cleric").unwrap()
+        })
+    );
+    let guild = actors.actors.get("guild").unwrap();
+    let Some(Members::Occupations { occupations }) = &guild.members else {
+        panic!("a guild's members practise occupations");
+    };
+    assert_eq!(occupations.len(), 2);
+    let village = actors.actors.get("village").unwrap();
+    assert!(
+        matches!(&village.members, Some(Members::Holders { tenure }) if tenure.as_str() == "villeinage")
+    );
+    assert_eq!(
+        actors.actors.get("ward").unwrap().members,
+        Some(Members::Residents {})
+    );
+    assert_eq!(
+        actors.actors.get("confraternity").unwrap().members,
+        Some(Members::Choice {})
+    );
+    // The kinds of actor of the fixture city and of the reference town are declared too.
+    for kind in ["abbey", "commune", "crown", "guild", "lord", "ward"] {
+        assert!(actors.actors.get(kind).is_some(), "{kind}");
     }
 }
 

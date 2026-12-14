@@ -82,6 +82,45 @@
         }
       ]
     },
+    "ActorKind": {
+      "additionalProperties": false,
+      "description": "A kind of actor (M35): a ruler, a state, a lord, a religious house, a trust, or a body with members, such as a craft, a village, a ward or a fraternity.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind's identifier."
+        },
+        "members": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Members2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The members of each actor of the kind, which make it a body. Absent, it has none."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "ActorsSection": {
+      "additionalProperties": false,
+      "description": "The section's kinds of actor (M35).",
+      "properties": {
+        "actors": {
+          "description": "The kinds of actor (M35), such as a crown, a commune, a lord, a religious house or a guild.",
+          "items": {
+            "$ref": "#/$defs/ActorKind"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "Admission": {
       "description": "A way in which an institutional household admits members.",
       "oneOf": [
@@ -7620,6 +7659,99 @@
       },
       "type": "object"
     },
+    "Members2": {
+      "description": "The members of a body: households, by what makes them members of each body of the kind.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The households of the practitioners of occupations (M30) in its jurisdiction, as a craft's are.",
+          "properties": {
+            "kind": {
+              "const": "occupations",
+              "type": "string"
+            },
+            "occupations": {
+              "description": "The occupations, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "occupations"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The households of the holders of a status (M25) in its jurisdiction.",
+          "properties": {
+            "kind": {
+              "const": "status",
+              "type": "string"
+            },
+            "status": {
+              "$ref": "#/$defs/Id",
+              "description": "The status."
+            }
+          },
+          "required": [
+            "kind",
+            "status"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The households that hold under a tenure (M38) in its jurisdiction, as a village's are.",
+          "properties": {
+            "kind": {
+              "const": "holders",
+              "type": "string"
+            },
+            "tenure": {
+              "$ref": "#/$defs/Id",
+              "description": "The tenure."
+            }
+          },
+          "required": [
+            "kind",
+            "tenure"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Every household resident in its jurisdiction, as a ward's are.",
+          "properties": {
+            "kind": {
+              "const": "residents",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The households that join it by choice, at a rung of their ladder of wants (M28) that pays its dues, as a fraternity's do.",
+          "properties": {
+            "kind": {
+              "const": "choice",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Mint": {
       "additionalProperties": false,
       "description": "A mint: a recipe (M13) whose product is money, struck from the issue account at face value.",
@@ -14694,6 +14826,10 @@
   "additionalProperties": false,
   "description": "A Tenure ruleset directory, as an object with one property for each of its files, named for the file and holding the file's content. Other `.json` files are refused, and files that do not end in `.json` are ignored.",
   "properties": {
+    "actors.json": {
+      "$ref": "#/$defs/ActorsSection",
+      "description": "Corporate actors: kinds of actor."
+    },
     "goods.json": {
       "$ref": "#/$defs/GoodsSection",
       "description": "Goods, needs and restrictions."
@@ -14735,7 +14871,8 @@
     "production.json",
     "markets.json",
     "society.json",
-    "work.json"
+    "work.json",
+    "actors.json"
   ],
   "title": "Tenure ruleset, format 1",
   "type": "object"

@@ -77,6 +77,34 @@ fn work() -> Value {
     })
 }
 
+/// A section of corporate actors that declares the kinds of actor that the other sections of
+/// these tests name, but for bodies that households join by choice.
+fn actors() -> Value {
+    json!({
+        "actors": [
+            {"id": "crown"},
+            {"id": "commune"},
+            {"id": "temple"},
+            {"id": "town"},
+            {"id": "bakers-guild", "members": {"kind": "residents"}},
+            {"id": "boatmen", "members": {"kind": "occupations", "occupations": ["boatman"]}},
+            {"id": "carters", "members": {"kind": "occupations", "occupations": ["porter"]}},
+            {"id": "merchants", "members": {"kind": "residents"}},
+        ],
+    })
+}
+
+/// The section of [`actors`] with `parish`, a body that households join by choice, for sections of
+/// society whose ladders of wants pay its dues.
+fn with_parish() -> Value {
+    let mut actors = actors();
+    actors["actors"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id": "parish", "members": {"kind": "choice"}}));
+    actors
+}
+
 fn load(files: &[(&str, Value)]) -> Result<Ruleset, LoadError> {
     Ruleset::from_files(
         files
@@ -100,6 +128,7 @@ fn a_ruleset_loads_from_its_files() {
         ("markets.json", markets()),
         ("society.json", society()),
         ("work.json", work()),
+        ("actors.json", actors()),
     ])
     .unwrap();
     assert_eq!(ruleset.manifest.name.as_str(), "Test");
@@ -205,6 +234,7 @@ fn missing_unexpected_and_malformed_files_are_named() {
         ("markets.json", markets()),
         ("society.json", society()),
         ("work.json", work()),
+        ("actors.json", actors()),
     ]);
     assert!(
         error.starts_with("ruleset.json: unknown field `author`"),
@@ -242,6 +272,7 @@ fn a_field_that_breaks_a_rule_is_named_with_its_file() {
         ("markets.json", markets()),
         ("society.json", society()),
         ("work.json", work()),
+        ("actors.json", actors()),
     ])
     .unwrap_err();
     assert_eq!(
@@ -278,6 +309,7 @@ fn switches_are_checked_before_the_working_time_that_names_them() {
             ("markets.json", markets()),
             ("society.json", society()),
             ("work.json", work()),
+            ("actors.json", actors()),
         ]),
         "time.json: working_time.allowance.values.new: 1441 is too large for a number of minutes \
          in a day, which is at most 1440"
@@ -293,6 +325,7 @@ fn switches_are_checked_before_the_working_time_that_names_them() {
             ("markets.json", markets()),
             ("society.json", society()),
             ("work.json", work()),
+            ("actors.json", actors()),
         ]),
         "time.json: switches[reform].default: `newer` is not one of the switch's values"
     );
@@ -314,6 +347,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
         ("markets.json", markets()),
         ("society.json", society()),
         ("work.json", work()),
+        ("actors.json", actors()),
     ])
     .unwrap();
     let lady_day = ruleset
@@ -335,6 +369,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
             ("markets.json", markets()),
             ("society.json", society()),
             ("work.json", work()),
+            ("actors.json", actors()),
         ]),
         "time.json: calendar.marks[lady-day].when.values[0]: `abolished` is not a value of the \
          switch `reform`"
@@ -350,6 +385,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
             ("markets.json", markets()),
             ("society.json", society()),
             ("work.json", work()),
+            ("actors.json", actors()),
         ]),
         "time.json: calendar.marks[lady-day].when.switch: there is no switch `reformation`"
     );
@@ -382,6 +418,7 @@ fn the_section_of_money_is_read_after_time_and_checked_against_its_switches() {
         ("markets.json", markets()),
         ("society.json", society()),
         ("work.json", work()),
+        ("actors.json", actors()),
     ])
     .unwrap_err();
     assert_eq!(
@@ -398,6 +435,7 @@ fn the_section_of_money_is_read_after_time_and_checked_against_its_switches() {
         ("markets.json", markets()),
         ("society.json", society()),
         ("work.json", work()),
+        ("actors.json", actors()),
     ])
     .unwrap();
     assert_eq!(ruleset.mechanisms.money.mints.len(), 1);
@@ -429,6 +467,7 @@ fn the_section_of_production_is_read_after_goods_and_checked_against_them() {
             files.push(("markets.json", markets_for(&goods, &money())));
             files.push(("society.json", society()));
             files.push(("work.json", work()));
+            files.push(("actors.json", actors()));
         }
         load(&files).map(|_| ()).map_err(|error| error.to_string())
     };
@@ -478,6 +517,7 @@ fn the_recipes_of_mints_are_resolved_after_every_section_is_checked() {
             ("markets.json", markets()),
             ("society.json", society()),
             ("work.json", work()),
+            ("actors.json", actors()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -560,6 +600,7 @@ fn the_crops_that_the_calendar_and_triggers_name_are_resolved_against_production
             ("markets.json", markets_for(&goods, &money())),
             ("society.json", society()),
             ("work.json", work()),
+            ("actors.json", actors()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -626,6 +667,7 @@ fn the_section_of_goods_is_read_after_money_and_checked_against_marks_and_switch
             ("markets.json", markets_for(goods, &money())),
             ("society.json", society()),
             ("work.json", work()),
+            ("actors.json", actors()),
         ])
     };
     assert_eq!(
@@ -642,6 +684,7 @@ fn the_section_of_goods_is_read_after_money_and_checked_against_marks_and_switch
         ("markets.json", markets_for(&goods, &money())),
         ("society.json", society()),
         ("work.json", work()),
+        ("actors.json", actors()),
     ])
     .unwrap();
     assert!(ruleset.mechanisms.goods.needs.get("fish").is_some());
@@ -686,6 +729,7 @@ fn the_goods_that_earlier_sections_name_are_resolved_after_every_section_is_chec
             ("markets.json", markets_for(&goods, money)),
             ("society.json", society()),
             ("work.json", work()),
+            ("actors.json", actors()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -804,6 +848,7 @@ fn the_section_of_markets_is_checked_after_production_and_resolves_the_forms_goo
             ("markets.json", markets.clone()),
             ("society.json", society()),
             ("work.json", work()),
+            ("actors.json", actors()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -851,6 +896,7 @@ fn the_kinds_of_leg_that_goods_name_are_resolved_against_markets() {
             ("markets.json", markets.clone()),
             ("society.json", society()),
             ("work.json", work()),
+            ("actors.json", actors()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -900,6 +946,7 @@ fn the_classes_and_statuses_that_goods_name_are_resolved_against_society() {
             "ladder": {"rungs": [{"id": "dues", "want": {"kind": "dues", "actor": "parish", "amount": 12}}]},
         }],
     });
+    let parish = with_parish();
     let files = |society: &Value| {
         load(&[
             ("ruleset.json", manifest()),
@@ -910,6 +957,7 @@ fn the_classes_and_statuses_that_goods_name_are_resolved_against_society() {
             ("markets.json", markets_for(&goods, &money())),
             ("society.json", society.clone()),
             ("work.json", work()),
+            ("actors.json", parish.clone()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -978,6 +1026,7 @@ fn the_classes_and_kinds_of_store_that_markets_and_society_name_are_resolved() {
     time["switches"] = json!([
         {"id": "dearth", "values": ["normal", "declared"], "default": "normal", "set_by": ["command"]},
     ]);
+    let parish = with_parish();
     let files = |markets: &Value, society: &Value| {
         load(&[
             ("ruleset.json", manifest()),
@@ -988,6 +1037,7 @@ fn the_classes_and_kinds_of_store_that_markets_and_society_name_are_resolved() {
             ("markets.json", markets.clone()),
             ("society.json", society.clone()),
             ("work.json", work()),
+            ("actors.json", parish.clone()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -1076,6 +1126,7 @@ fn the_classes_and_kinds_of_store_that_markets_and_society_name_are_resolved() {
             ("markets.json", markets.clone()),
             ("society.json", society.clone()),
             ("work.json", work),
+            ("actors.json", parish.clone()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -1107,6 +1158,7 @@ fn the_occupations_groups_and_kinds_of_establishment_are_resolved_against_work()
         if let Some(work) = work {
             files.push(("work.json", work.clone()));
         }
+        files.push(("actors.json", actors()));
         load(&files).map(|_| ()).map_err(|error| error.to_string())
     };
     let production = json!({
@@ -1224,6 +1276,7 @@ fn the_labour_obligations_that_goods_name_and_the_legs_they_use_are_resolved() {
             ("markets.json", markets),
             ("society.json", society()),
             ("work.json", work),
+            ("actors.json", actors()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -1288,6 +1341,7 @@ fn the_kinds_of_gateway_that_goods_and_bonds_name_are_resolved_against_markets()
             ("markets.json", markets.clone()),
             ("society.json", society.clone()),
             ("work.json", work()),
+            ("actors.json", actors()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())

@@ -1,0 +1,465 @@
+//! Corporate actors (mechanisms M35 to M37): the kinds of actor (M35), each with the members of a
+//! body. `docs/specs/ruleset.md` specifies the encoding.
+//!
+//! The section is checked after the section of work, so the kinds of actor that earlier sections
+//! name are resolved against it in the final pass, by the `resolve_` methods of
+//! [`ActorsSection`].
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+use super::FieldError;
+use super::calendar::check_unique;
+use super::goods::{Favoured, GoodsSection, Others, Place};
+use super::markets::{MarketsSection, Owner};
+use super::mechanisms::{Declarations, Declared};
+use super::money::MoneySection;
+use super::production::{ProductionSection, RightHolders};
+use super::society::{Ladder, Payee, Prompt, SocietySection, Want};
+use super::switch::Switches;
+use super::work::{Attached, Creditor, LabourSource, Lodging, WorkSection};
+use crate::document::Id;
+
+/// The section's kinds of actor (M35).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ActorsSection {
+    /// The kinds of actor (M35), such as a crown, a commune, a lord, a religious house or a
+    /// guild.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub actors: Declarations<ActorKind>,
+}
+
+/// A kind of actor (M35): a ruler, a state, a lord, a religious house, a trust, or a body with
+/// members, such as a craft, a village, a ward or a fraternity.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ActorKind {
+    /// The kind's identifier.
+    pub id: Id,
+    /// The members of each actor of the kind, which make it a body. Absent, it has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub members: Option<Members>,
+}
+
+impl Declared for ActorKind {
+    fn id(&self) -> &Id {
+        &self.id
+    }
+}
+
+/// The members of a body: households, by what makes them members of each body of the kind.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
+pub enum Members {
+    /// The households of the practitioners of occupations (M30) in its jurisdiction, as a
+    /// craft's are.
+    Occupations {
+        /// The occupations, at least one, each given once.
+        occupations: Vec<Id>,
+    },
+    /// The households of the holders of a status (M25) in its jurisdiction.
+    Status {
+        /// The status.
+        status: Id,
+    },
+    /// The households that hold under a tenure (M38) in its jurisdiction, as a village's are.
+    Holders {
+        /// The tenure.
+        tenure: Id,
+    },
+    /// Every household resident in its jurisdiction, as a ward's are.
+    Residents {},
+    /// The households that join it by choice, at a rung of their ladder of wants (M28) that
+    /// pays its dues, as a fraternity's do.
+    Choice {},
+}
+
+impl ActorKind {
+    /// Whether the actors of the kind are bodies, with members.
+    #[must_use]
+    pub fn is_body(&self) -> bool {
+        self.members.is_some()
+    }
+}
+
+impl ActorsSection {
+    /// The declared kind of actor `id`, or an error in the field `field` if there is none.
+    ///
+    /// # Errors
+    ///
+    /// No kind of actor is declared with the identifier `id`.
+    pub fn actor_kind(&self, id: &Id, field: &str) -> Result<&ActorKind, FieldError> {
+        self.actors
+            .get(id.as_str())
+            .ok_or_else(|| FieldError::new(field, format!("there is no kind of actor `{id}`")))
+    }
+
+    /// The declared kind of actor `id`, which is a body, or an error in the field `field`.
+    ///
+    /// # Errors
+    ///
+    /// No kind of actor is declared with the identifier `id`, or it has no members.
+    pub fn body(&self, id: &Id, field: &str) -> Result<&ActorKind, FieldError> {
+        let kind = self.actor_kind(id, field)?;
+        if kind.is_body() {
+            Ok(kind)
+        } else {
+            Err(FieldError::new(
+                field,
+                format!("the kind of actor `{id}` has no members, so it is not a body"),
+            ))
+        }
+    }
+
+    /// Checks the section against the sections checked before it: the section of society,
+    /// whose statuses bodies' members hold and whose ladders of wants pay the dues of bodies
+    /// joined by choice, and the section of work, whose occupations they practise.
+    ///
+    /// # Errors
+    ///
+    /// The first field found that breaks a rule, with its path from the top of the file.
+    pub fn validate(&self, society: &SocietySection, work: &WorkSection) -> Result<(), FieldError> {
+        for kind in &self.actors {
+            check_members(kind, society, work)
+                .map_err(|error| error.within(&format!("actors[{}]", kind.id)))?;
+        }
+        Ok(())
+    }
+
+    /// Resolves the kinds of actor that act on the switches' triggers in `time.json`.
+    ///
+    /// # Errors
+    ///
+    /// The first that is not declared, with its path from the top of `time.json`.
+    pub fn resolve_time(&self, switches: &Switches) -> Result<(), FieldError> {
+        for switch in switches {
+            for trigger in &switch.triggers {
+                self.actor_kind(
+                    &trigger.actor_kind,
+                    &format!(
+                        "switches[{}].triggers[{}].actor_kind",
+                        switch.id, trigger.id
+                    ),
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the kinds of actor that `money.json` names: those in whose establishments alone
+    /// a mint's recipe is worked, and those that post rate tables.
+    ///
+    /// # Errors
+    ///
+    /// The first that is not declared, with its path from the top of `money.json`.
+    pub fn resolve_money(&self, money: &MoneySection) -> Result<(), FieldError> {
+        for mint in &money.mints {
+            self.actor_kind(&mint.actor_kind, &format!("mints[{}].actor_kind", mint.id))?;
+        }
+        for table in &money.rate_tables.tables {
+            if let Some(poster) = &table.posted_by {
+                self.actor_kind(
+                    poster,
+                    &format!("rate_tables.tables[{}].posted_by", table.id),
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the kinds of actor that restrictions name in `goods.json`: those in whose
+    /// jurisdiction they apply, the bodies whose members they favour, and those whose funds
+    /// receive their fees.
+    ///
+    /// # Errors
+    ///
+    /// The first that is not declared, or a body that has no members, with its path from the top
+    /// of `goods.json`.
+    pub fn resolve_goods(&self, goods: &GoodsSection) -> Result<(), FieldError> {
+        for restriction in &goods.restrictions {
+            let within =
+                |error: FieldError| error.within(&format!("restrictions[{}]", restriction.id));
+            if let Place::Jurisdiction { actor_kind } = &restriction.place {
+                self.actor_kind(actor_kind, "place.actor_kind")
+                    .map_err(within)?;
+            }
+            for (at, favoured) in restriction.favoured.iter().enumerate() {
+                if let Favoured::Members { actor_kind } = favoured {
+                    self.body(actor_kind, &format!("favoured[{at}].actor_kind"))
+                        .map_err(within)?;
+                }
+            }
+            if let Others::Fee { payee, .. } = &restriction.others {
+                self.actor_kind(&payee.actor_kind, "others.payee.actor_kind")
+                    .map_err(within)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the kinds of actor that common rights name in `production.json`: the bodies
+    /// whose members hold them, and those whose funds receive their dues.
+    ///
+    /// # Errors
+    ///
+    /// The first that is not declared, or a body that has no members, with its path from the top
+    /// of `production.json`.
+    pub fn resolve_production(&self, production: &ProductionSection) -> Result<(), FieldError> {
+        for right in &production.common_rights {
+            let within = |error: FieldError| error.within(&format!("common_rights[{}]", right.id));
+            if let RightHolders::Members { actor_kind } = &right.holders {
+                self.body(actor_kind, "holders.actor_kind")
+                    .map_err(within)?;
+            }
+            if let Some(due) = &right.due {
+                self.actor_kind(&due.payee.actor_kind, "due.payee.actor_kind")
+                    .map_err(within)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the kinds of actor that `markets.json` names: those in whose jurisdiction a
+    /// form of market's sale-only rule holds, those that set bounds on prices, the owners of
+    /// funds under stockholding rules, those in whose jurisdiction a mode of carriage is
+    /// forbidden, and those whose orders consignments are.
+    ///
+    /// # Errors
+    ///
+    /// The first that is not declared, with its path from the top of `markets.json`.
+    pub fn resolve_markets(&self, markets: &MarketsSection) -> Result<(), FieldError> {
+        for form in &markets.forms {
+            if let Some(sale_only) = &form.sale_only {
+                self.actor_kind(
+                    &sale_only.actor_kind,
+                    &format!("forms[{}].sale_only.actor_kind", form.id),
+                )?;
+            }
+        }
+        for (at, price) in markets.prices.iter().enumerate() {
+            for (index, bound) in price.bounds.iter().enumerate() {
+                self.actor_kind(
+                    &bound.actor_kind,
+                    &format!("prices[{at}].bounds[{index}].actor_kind"),
+                )?;
+            }
+        }
+        if let Some(stockholding) = &markets.stockholding {
+            for rule in &stockholding.rules {
+                if let Owner::Fund { actor_kind, .. } = &rule.owner {
+                    self.actor_kind(
+                        actor_kind,
+                        &format!("stockholding.rules[{}].owner.actor_kind", rule.id),
+                    )?;
+                }
+            }
+        }
+        if let Some(carriage) = &markets.carriage {
+            for mode in &carriage.modes {
+                for (at, ban) in mode.forbidden.iter().enumerate() {
+                    self.actor_kind(
+                        &ban.actor_kind,
+                        &format!("carriage.modes[{}].forbidden[{at}].actor_kind", mode.id),
+                    )?;
+                }
+            }
+        }
+        for consignment in &markets.consignments {
+            self.actor_kind(
+                &consignment.actor_kind,
+                &format!("consignments[{}].actor_kind", consignment.id),
+            )?;
+        }
+        Ok(())
+    }
+
+    /// Resolves the kinds of actor that `society.json` names: the bodies through which statuses'
+    /// levies and orders pass; those for which an establishment works, those that grant, those
+    /// that grant land and those whose funds receive payments, in transitions; and the bodies
+    /// whose dues rungs of ladders of wants pay, which households join by choice.
+    ///
+    /// # Errors
+    ///
+    /// The first that is not declared, a body that has no members, or dues paid to a body that
+    /// households do not join by choice, with its path from the top of `society.json`.
+    pub fn resolve_society(&self, society: &SocietySection) -> Result<(), FieldError> {
+        for status in &society.statuses {
+            if let Some(body) = &status.body {
+                self.body(body, &format!("statuses[{}].body", status.id))?;
+            }
+        }
+        for transition in &society.transitions {
+            let within =
+                |error: FieldError| error.within(&format!("transitions[{}]", transition.id));
+            match &transition.prompt {
+                Prompt::Establishment {
+                    actor: Some(actor), ..
+                }
+                | Prompt::Grant { actor, .. } => {
+                    self.actor_kind(actor, "prompt.actor").map_err(within)?;
+                }
+                _ => {}
+            }
+            if let Some(land) = &transition.land {
+                self.actor_kind(&land.actor, "land.actor").map_err(within)?;
+            }
+            if let Some(payment) = &transition.payment
+                && let Payee::Fund { actor, .. } = &payment.payee
+            {
+                self.actor_kind(actor, "payment.payee.actor")
+                    .map_err(within)?;
+            }
+        }
+        for class in &society.classes {
+            let within = |error: FieldError| error.within(&format!("classes[{}]", class.id));
+            if let Some(ladder) = &class.ladder {
+                self.resolve_ladder(ladder)
+                    .map_err(|error| within(error.within("ladder")))?;
+            }
+            for grade in &class.grades {
+                if let Some(ladder) = &grade.ladder {
+                    self.resolve_ladder(ladder).map_err(|error| {
+                        within(error.within(&format!("grades[{}].ladder", grade.id)))
+                    })?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the bodies whose dues the rungs of a ladder of wants pay, each of which
+    /// households join by choice.
+    fn resolve_ladder(&self, ladder: &Ladder) -> Result<(), FieldError> {
+        for rung in &ladder.rungs {
+            if let Want::Dues { actor, .. } = &rung.want {
+                let field = format!("rungs[{}].want.actor", rung.id);
+                let body = self.body(actor, &field)?;
+                if !matches!(body.members, Some(Members::Choice {})) {
+                    return Err(FieldError::new(
+                        field,
+                        format!(
+                            "a household pays dues at a rung to a body it joins by choice, and \
+                             households do not join `{actor}` by choice"
+                        ),
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the kinds of actor that `work.json` names: the bodies whose membership
+    /// occupations require; those whose funds give attached incomes to terms of hire; the
+    /// actors in whose jurisdiction, bodies of whose membership, and grantors of whose grants
+    /// labour obligations arise, and those to which they are owed; and the keepers of kinds of
+    /// institutional household and the actors that owe them lodging.
+    ///
+    /// # Errors
+    ///
+    /// The first that is not declared, or a body that has no members, with its path from the top
+    /// of `work.json`.
+    pub fn resolve_work(&self, work: &WorkSection) -> Result<(), FieldError> {
+        for occupation in &work.occupations {
+            if let Some(body) = &occupation.body {
+                self.body(body, &format!("occupations[{}].body", occupation.id))?;
+            }
+        }
+        for term in &work.terms_of_hire {
+            if let Some(Attached::Fund { actor, .. }) = &term.attached {
+                self.actor_kind(actor, &format!("terms_of_hire[{}].attached.actor", term.id))?;
+            }
+        }
+        for obligation in &work.labour_obligations {
+            let within =
+                |error: FieldError| error.within(&format!("labour_obligations[{}]", obligation.id));
+            match &obligation.source {
+                LabourSource::Residence { actor_kind } => {
+                    self.actor_kind(actor_kind, "source.actor_kind")
+                        .map_err(within)?;
+                }
+                LabourSource::Body { actor_kind } => {
+                    self.body(actor_kind, "source.actor_kind").map_err(within)?;
+                }
+                LabourSource::Grant { actor } => {
+                    self.actor_kind(actor, "source.actor").map_err(within)?;
+                }
+                _ => {}
+            }
+            if let Creditor::Actor { actor_kind } = &obligation.creditor {
+                self.actor_kind(actor_kind, "creditor.actor_kind")
+                    .map_err(within)?;
+            }
+        }
+        for kind in &work.institutional_households {
+            let within =
+                |error: FieldError| error.within(&format!("institutional_households[{}]", kind.id));
+            if let Some(keeper) = &kind.keeper {
+                self.actor_kind(keeper, "keeper").map_err(within)?;
+            }
+            if let Some(presence) = &kind.presence {
+                for (at, lodging) in presence.lodging.iter().enumerate() {
+                    if let Lodging::Hosts(hosts) = lodging
+                        && let Some(actor_kind) = &hosts.actor_kind
+                    {
+                        self.actor_kind(actor_kind, &format!("presence.lodging[{at}].actor_kind"))
+                            .map_err(within)?;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Checks the members of a kind of actor: the occupations they practise, at least one, each
+/// declared and given once; the status they hold, which is declared; and, for a body that
+/// households join by choice, a rung of a ladder of wants that pays its dues.
+fn check_members(
+    kind: &ActorKind,
+    society: &SocietySection,
+    work: &WorkSection,
+) -> Result<(), FieldError> {
+    match &kind.members {
+        Some(Members::Occupations { occupations }) => {
+            if occupations.is_empty() {
+                return Err(FieldError::new(
+                    "members.occupations",
+                    "the body has no occupation whose practitioners are its members",
+                ));
+            }
+            check_unique(occupations, "members.occupations")?;
+            for (at, occupation) in occupations.iter().enumerate() {
+                work.occupation(occupation, &format!("members.occupations[{at}]"))?;
+            }
+        }
+        Some(Members::Status { status }) => {
+            society.status(status, "members.status")?;
+        }
+        Some(Members::Choice {}) => {
+            let ladders = society.classes.iter().flat_map(|class| {
+                class.ladder.iter().chain(
+                    class
+                        .grades
+                        .iter()
+                        .filter_map(|grade| grade.ladder.as_ref()),
+                )
+            });
+            let joined = ladders
+                .flat_map(|ladder| ladder.rungs.iter())
+                .any(|rung| matches!(&rung.want, Want::Dues { actor, .. } if *actor == kind.id));
+            if !joined {
+                return Err(FieldError::new(
+                    "members",
+                    "households join the body by choice at a rung that pays its dues, and no \
+                     ladder of wants has one",
+                ));
+            }
+        }
+        Some(Members::Holders { .. } | Members::Residents {}) | None => {}
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;

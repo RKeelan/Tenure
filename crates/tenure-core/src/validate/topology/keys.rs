@@ -1,10 +1,10 @@
 //! The document's ruleset keys, resolved against the ruleset: a rural unit's kinds of land and a
 //! holding's land, declared in `production.json`; the kinds of street segments, route legs and
 //! gateways, declared in `markets.json`; a dwelling's share, a household's class, a person's
-//! statuses with their dimensions, and an open holding's class, declared in `society.json`; and
+//! statuses with their dimensions, and an open holding's class, declared in `society.json`;
 //! an establishment's kind, a person's occupation and an institutional household's kind,
-//! declared in `work.json`. The other keys of the document name sections not yet in the ruleset
-//! format, so they are not checked.
+//! declared in `work.json`; and an actor's kind, declared in `actors.json`. The other keys of the
+//! document name sections not yet in the ruleset format, so they are not checked.
 
 use super::{
     Context, STATUS_NOT_IN_DIMENSION, UNKNOWN_RULESET_KEY, count, error, subject_capitalised,
@@ -106,6 +106,19 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
             let society = &ruleset.mechanisms.society;
             if society.dwelling_shares.get(row.share.as_str()).is_none() {
                 let message = unknown("share", row.share.as_str(), "dwelling shares");
+                findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+            }
+        }
+        FeatureHandle::Beneath(Named::Actor(h)) => {
+            let Some((_, row)) = layers.actors.actors.get(h) else {
+                return;
+            };
+            let Some(ruleset) = context.ruleset() else {
+                return;
+            };
+            let kind = row.kind.as_str();
+            if ruleset.mechanisms.actors.actors.get(kind).is_none() {
+                let message = unknown_in("kind", kind, "kinds of actor", "actors.json");
                 findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
             }
         }

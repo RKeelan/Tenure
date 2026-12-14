@@ -1,0 +1,20 @@
+{
+  "actors": [
+    { "id": "crown" },
+    { "id": "lord" },
+    { "id": "lordship" },
+    { "id": "abbey" },
+    { "id": "church", "members": { "kind": "status", "status": "cleric" } },
+    { "id": "commune", "members": { "kind": "status", "status": "burgess" } },
+    { "id": "ward", "members": { "kind": "residents" } },
+    { "id": "village", "members": { "kind": "holders", "tenure": "villeinage" } },
+    { "id": "bakers-guild", "members": { "kind": "occupations", "occupations": ["baker"] } },
+    { "id": "brewers-guild", "members": { "kind": "occupations", "occupations": ["brewer"] } },
+    { "id": "butchers-guild", "members": { "kind": "occupations", "occupations": ["butcher"] } },
+    { "id": "drapers-guild", "members": { "kind": "occupations", "occupations": ["draper"] } },
+    { "id": "mercers-guild", "members": { "kind": "occupations", "occupations": ["mercer"] } },
+    { "id": "moneyers", "members": { "kind": "occupations", "occupations": ["moneyer"] } },
+    { "id": "guild", "members": { "kind": "occupations", "occupations": ["weaver", "smith"] } },
+    { "id": "confraternity", "members": { "kind": "choice" } }
+  ]
+}
