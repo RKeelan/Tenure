@@ -1,6 +1,6 @@
 //! Society (mechanisms M25 to M27): the dimensions of status and the statuses within them, the
-//! bonds by which a master holds a person's labour, the classes of households, and the shares of
-//! a structure that a dwelling may be.
+//! bonds by which a master holds a person's labour, the transitions between statuses, the classes
+//! of households, and the shares of a structure that a dwelling may be.
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! A status's identifier is unique across the ruleset, not only within its dimension, so that
@@ -20,16 +20,18 @@ use crate::document::Id;
 use crate::fixed::Money;
 
 mod bond;
+mod transition;
 
 pub use bond::{
     AgeBounds, Apart, Bond, Entry, Member, OutsideSale, Power, Price, PriceSum, Repayment, Term,
 };
+pub use transition::{Cap, CapBand, Move, Passing, Payee, Payer, Payment, Prompt, Transition};
 
 /// The most dimensions of status a ruleset declares.
 pub const MAX_DIMENSIONS: usize = 6;
 
-/// The section's dimensions of status and statuses (M25), bonds (M26), classes (M27), and the
-/// shares of a structure that a dwelling may be.
+/// The section's dimensions of status, statuses and transitions (M25), bonds (M26), classes
+/// (M27), and the shares of a structure that a dwelling may be.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SocietySection {
@@ -41,6 +43,9 @@ pub struct SocietySection {
     /// The bonds (M26), each attached to a bondable status.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub bonds: Declarations<Bond>,
+    /// The transitions between statuses (M25).
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub transitions: Declarations<Transition>,
     /// The classes (M27), in order of precedence, highest first.
     pub classes: Declarations<Class>,
     /// The shares of a structure that a dwelling may be, from the largest, such as a whole house,
@@ -495,12 +500,12 @@ impl SocietySection {
     }
 
     /// Checks the section, against the calendar, the switches and the sections of money and goods
-    /// for the terms of bonds' prices.
+    /// for the terms of bonds' prices and transitions' payments.
     ///
     /// # Errors
     ///
-    /// The first field found, in the order statuses, dimensions, bonds, classes, that breaks a
-    /// rule, with its path from the top of the file.
+    /// The first field found, in the order statuses, dimensions, bonds, classes, transitions, that
+    /// breaks a rule, with its path from the top of the file.
     pub fn validate(&self, context: &TermsContext<'_>) -> Result<(), FieldError> {
         for status in &self.statuses {
             self.check_status(status)
@@ -527,6 +532,10 @@ impl SocietySection {
         for class in &self.classes {
             self.check_class(class)
                 .map_err(|error| error.within(&format!("classes[{}]", class.id)))?;
+        }
+        for transition in &self.transitions {
+            self.check_transition(transition, context)
+                .map_err(|error| error.within(&format!("transitions[{}]", transition.id)))?;
         }
         Ok(())
     }

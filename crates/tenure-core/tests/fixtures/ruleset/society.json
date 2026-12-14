@@ -53,6 +53,74 @@
       "powers": ["sell", "bequeath", "hire-out"]
     }
   ],
+  "transitions": [
+    {
+      "id": "manumission",
+      "from": "slave",
+      "to": "free",
+      "prompt": { "kind": "rate", "rate": { "value": 10, "note": "illustrative: 1% a year" } },
+      "age": { "at_least": 15 },
+      "moves": { "kind": "household" }
+    },
+    {
+      "id": "freed-by-will",
+      "from": "slave",
+      "to": "free",
+      "prompt": { "kind": "master-death", "share": { "value": 100, "note": "illustrative" } }
+    },
+    {
+      "id": "enfranchisement",
+      "from": "serf",
+      "to": "free",
+      "prompt": { "kind": "purchase" },
+      "payment": {
+        "terms": { "denomination": { "kind": "money" } },
+        "amount": { "value": 120000, "note": "illustrative: five livres" },
+        "payer": "household",
+        "payee": { "kind": "fund", "actor": "lordship", "fund": "chamber" }
+      },
+      "household": true
+    },
+    {
+      "id": "ennoblement",
+      "from": "commoner",
+      "to": "noble",
+      "prompt": { "kind": "grant", "actor": "crown" },
+      "wealth": { "at_least": 240000 },
+      "household": true
+    },
+    {
+      "id": "derogation",
+      "from": "noble",
+      "to": "commoner",
+      "prompt": { "kind": "occupation-taken", "occupations": ["butcher", "baker"] },
+      "household": true
+    },
+    {
+      "id": "admission-to-the-freedom",
+      "from": "inhabitant",
+      "to": "burgess",
+      "prompt": { "kind": "purchase" },
+      "age": { "at_least": 21 },
+      "statuses": ["free"],
+      "payment": {
+        "terms": { "denomination": { "kind": "money" } },
+        "amount": { "value": 4800, "note": "illustrative: a fine of twenty sous" },
+        "payer": "person",
+        "payee": { "kind": "fund", "actor": "commune", "fund": "chamber" }
+      },
+      "household": true
+    },
+    {
+      "id": "ordination",
+      "from": "commoner",
+      "to": "cleric",
+      "prompt": { "kind": "grant", "actor": "church", "rate": 2 },
+      "age": { "at_least": 14 },
+      "statuses": ["free"],
+      "moves": { "kind": "institution", "institution": "chapter" }
+    }
+  ],
   "dwelling_shares": [{ "id": "house" }, { "id": "floor" }, { "id": "room" }, { "id": "bed" }],
   "classes": [
     {

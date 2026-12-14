@@ -16,8 +16,8 @@
 //! - [`production`] holds the section of production (M13): recipes and cuts.
 //! - [`markets`] holds the section of markets, stocks and carriage (M17 to M20): groups of
 //!   goods, forms of market, price rules, stockholding rules and kinds of store.
-//! - [`society`] holds the section of society (M25 to M27): statuses, bonds, classes and
-//!   dwelling shares.
+//! - [`society`] holds the section of society (M25 to M27): statuses, bonds, transitions,
+//!   classes and dwelling shares.
 //! - [`mechanisms`] holds the sections of the mechanisms, one file each, and the frame for the
 //!   instances a ruleset declares.
 //!

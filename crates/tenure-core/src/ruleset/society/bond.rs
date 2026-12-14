@@ -4,7 +4,8 @@
 //! A bond says how a person enters it, the price at which a person under it is sold or valued,
 //! what the master may do with the person, whether the outside world buys, how long it lasts, who
 //! stands for it, and whether the person may live apart. How a person leaves a bond, by
-//! redemption, at the end of its term or otherwise, is a status transition.
+//! redemption, at the end of its term or otherwise, is a status transition, and a bond is checked
+//! to have one for each way it ends.
 
 use std::mem::discriminant;
 
@@ -346,7 +347,7 @@ impl SocietySection {
                 (None, Some(_)) => {}
             }
         }
-        Ok(())
+        self.check_bond_exits(bond)
     }
 
     /// Checks the status of the bond `bond`: it is declared and bondable, it is not one a person
