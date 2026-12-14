@@ -74,6 +74,7 @@
     {
       "id": "commune",
       "members": { "kind": "status", "status": "burgess" },
+      "rules": { "head": "mayor" },
       "offices": [
         {
           "id": "mayor",
@@ -151,11 +152,12 @@
     {
       "id": "ward",
       "members": { "kind": "residents" },
+      "rules": { "head": "alderman" },
       "offices": [
         {
           "id": "alderman",
           "number": { "kind": "actor", "count": 1 },
-          "filling": { "kind": "appointment", "by": "head" },
+          "filling": { "kind": "appointment", "by": "overlord" },
           "term": { "kind": "life" },
           "collects": ["tallage"],
           "pay": { "share": { "value": 50, "note": "illustrative: a twentieth of what he collects" } },
@@ -163,10 +165,41 @@
         }
       ]
     },
-    { "id": "village", "members": { "kind": "holders", "tenure": "villeinage" } },
+    {
+      "id": "village",
+      "members": { "kind": "holders", "tenure": "villeinage" },
+      "rules": {
+        "groups": { "value": 10, "note": "a tithing of frankpledge" },
+        "entry": { "consent": { "refused": { "value": 100, "note": "illustrative" } } }
+      }
+    },
     {
       "id": "bakers-guild",
       "members": { "kind": "occupations", "occupations": ["baker"] },
+      "rules": {
+        "places": { "count": { "switch": "dearth", "values": { "declared": 20 }, "default": { "value": 24, "note": "illustrative" } } },
+        "entry": { "apprentices": { "hire": "apprenticeship", "most": 2 }, "descent": true, "purchase": true },
+        "ranks": ["yeomanry", "livery"],
+        "head": "bakers-master",
+        "wardens": ["bakers-warden"],
+        "work": { "no_night_work": true, "closed": ["sunday"], "search_reaches_others": true },
+        "status": "burgess"
+      },
+      "authorisation": { "dissolved": { "switch": "sworn-associations", "values": ["suppressed"] } },
+      "offices": [
+        {
+          "id": "bakers-master",
+          "number": { "kind": "actor", "count": 1 },
+          "filling": { "kind": "rotation" },
+          "term": { "kind": "years", "years": 1 }
+        },
+        {
+          "id": "bakers-warden",
+          "number": { "kind": "actor", "count": 2 },
+          "filling": { "kind": "draw" },
+          "term": { "kind": "years", "years": 1 }
+        }
+      ],
       "funds": [
         {
           "id": "box",
@@ -187,7 +220,11 @@
     { "id": "drapers-guild", "members": { "kind": "occupations", "occupations": ["draper"] } },
     { "id": "mercers-guild", "members": { "kind": "occupations", "occupations": ["mercer"] } },
     { "id": "moneyers", "members": { "kind": "occupations", "occupations": ["moneyer"] } },
-    { "id": "guild", "members": { "kind": "occupations", "occupations": ["weaver", "smith"] } },
+    {
+      "id": "guild",
+      "members": { "kind": "occupations", "occupations": ["weaver", "smith"] },
+      "authorisation": {}
+    },
     { "id": "confraternity", "members": { "kind": "choice" } }
   ]
 }

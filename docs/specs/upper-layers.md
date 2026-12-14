@@ -97,6 +97,7 @@ A corporate actor is a body that owns property, receives levies, fills offices, 
 - `kind`: a ruleset key, the kind of actor, declared in the ruleset's `actors.json` ([ruleset](ruleset.md#kinds-of-actor)).
 - `overlord`: optional, an actor, the one it answers to, which confirms its head, receives its remittances and may step in when it is in deficit.
 - `outside`: default false, whether it is seated outside the map. An actor seated outside has no funds on the map: its receipts go to the outside world's account, and what it pays for on the map is paid from that account.
+- `authorised`: default false, whether it holds its overlord's authorisation, for a kind that needs one ([ruleset](ruleset.md#kinds-of-actor)). An actor of such a kind without it is dissolved when the kind's switch says so. An authorised actor has an `overlord`.
 - `jurisdiction`: default empty, the places where its levies, rules and offices apply, each a district, a city block, a rural unit, a gateway or a route leg, and each given at most once. A place may lie in the jurisdictions of several actors.
 
 ### households
@@ -192,7 +193,7 @@ The upper layers are loaded after the physical layers, from the bottom, as the p
 - a channel that names itself in `fed_by`;
 - a rural unit that gives a kind of land twice;
 - a route with no legs;
-- an actor that names itself as its `overlord`, or gives a place of its jurisdiction twice;
+- an actor that names itself as its `overlord`, gives a place of its jurisdiction twice, or is `authorised` without an `overlord`;
 - a household with a `keeper` and no `kind`, or with a `kind` and a `class` or a `family_of`, or with a `size` of 0;
 - a person who gives a dimension of status twice, or a second head of a household;
 - a holding that does not give exactly one object or exactly one of a `holder` and an `owner_kind`, that gives `land`, `area` or `number` without a `rural_unit`, `land` without `area` or `area` without `land`, a `number` without `land`, a `number` of 0, or a `class` with a `holder`, or that names itself in `held_of`;

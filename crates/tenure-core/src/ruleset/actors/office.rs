@@ -149,7 +149,7 @@ pub enum Filling {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Appointer {
-    /// The actor's head.
+    /// The actor's head: for a body, the office its rules name as head, other than this one.
     Head,
     /// The actor's overlord.
     Overlord,
@@ -420,6 +420,23 @@ fn check_filling(
     context: &Context<'_>,
 ) -> Result<(), FieldError> {
     match &office.filling {
+        Filling::Appointment {
+            by: Appointer::Head,
+            ..
+        } if kind.is_body() => match kind.rules.as_ref().and_then(|rules| rules.head.as_ref()) {
+            None => Err(FieldError::new(
+                "by",
+                format!(
+                    "the body `{}` has no head in its rules, so no head appoints",
+                    kind.id
+                ),
+            )),
+            Some(head) if *head == office.id => Err(FieldError::new(
+                "by",
+                "the office heads the body, so it is not appointed by its head",
+            )),
+            Some(_) => Ok(()),
+        },
         Filling::Rotation {} if !kind.is_body() => Err(FieldError::new(
             "",
             format!(

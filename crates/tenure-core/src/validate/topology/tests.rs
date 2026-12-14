@@ -838,6 +838,9 @@ fn the_rules_of_the_region_and_of_actors_are_checked() {
         let first = row.jurisdiction[0];
         row.jurisdiction.push(first);
     });
+    edit(&mut layers.actors.actors, "lord", |_, row| {
+        row.authorised = true
+    });
     let found = findings(&layers);
     assert_eq!(
         summary(&found),
@@ -845,6 +848,7 @@ fn the_rules_of_the_region_and_of_actors_are_checked() {
             (LAND_KIND_TWICE, vec!["vale"]),
             (ROUTE_WITHOUT_LEGS, vec!["vale-road"]),
             (JURISDICTION_PLACE_TWICE, vec!["abbey"]),
+            (AUTHORISED_WITHOUT_OVERLORD, vec!["lord"]),
         ]
     );
     assert_eq!(
@@ -856,6 +860,32 @@ fn the_rules_of_the_region_and_of_actors_are_checked() {
         found[2].numbers,
         BTreeMap::from([("first", 0), ("second", 2)])
     );
+    assert_eq!(
+        found[3].message,
+        "The actor `lord` is `authorised`, and it has no `overlord` to authorise it. Give it an \
+         overlord, or remove `authorised`."
+    );
+}
+
+#[test]
+fn only_an_actor_of_a_kind_that_needs_authorisation_is_authorised() {
+    let mut layers = upper();
+    edit(&mut layers.actors.actors, "abbey", |_, row| {
+        row.authorised = true
+    });
+    assert_eq!(findings(&layers), Vec::new());
+    let found = validate(&layers, Some(&fixture_ruleset()));
+    assert_eq!(summary(&found), [(AUTHORISATION_NOT_NEEDED, vec!["abbey"])]);
+    assert_eq!(
+        found[0].message,
+        "The actor `abbey` is `authorised`, and its kind `abbey` needs no authorisation in \
+         actors.json. Remove `authorised`, or give the kind an `authorisation`."
+    );
+    // The fixture's guilds need their overlord's authorisation.
+    edit(&mut layers.actors.actors, "abbey", |_, row| {
+        row.kind = id("guild")
+    });
+    assert_eq!(validate(&layers, Some(&fixture_ruleset())), Vec::new());
 }
 
 #[test]

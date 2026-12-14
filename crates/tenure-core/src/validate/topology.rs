@@ -51,6 +51,10 @@ pub const LAND_KIND_TWICE: &str = "land-kind-twice";
 pub const ROUTE_WITHOUT_LEGS: &str = "route-without-legs";
 /// An actor that gives a place of its jurisdiction twice.
 pub const JURISDICTION_PLACE_TWICE: &str = "jurisdiction-place-twice";
+/// An actor authorised by an overlord it does not have.
+pub const AUTHORISED_WITHOUT_OVERLORD: &str = "authorised-without-overlord";
+/// An authorised actor of a kind that needs no authorisation.
+pub const AUTHORISATION_NOT_NEEDED: &str = "authorisation-not-needed";
 /// An institutional household with a class.
 pub const INSTITUTIONAL_HOUSEHOLD_WITH_CLASS: &str = "institutional-household-with-class";
 /// An institutional household that is an actor's family household.

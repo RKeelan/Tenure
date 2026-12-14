@@ -3,9 +3,10 @@
 //! gazetteer.
 
 use super::{
-    Context, EXTERNAL_EMPTY, FEATURE_NAMED_TWICE, GENERATED_OUTSIDE_SCOPE, GENERATION_NOT_REACHED,
-    HOUSEHOLD_KEEPER_WITHOUT_KIND, HOUSEHOLD_MORE_PERSONS_THAN_SIZE, HOUSEHOLD_SIZE_ZERO,
-    HOUSEHOLD_TWO_HEADS, IDENTIFIER_NOT_GENERATED_FORM, INSTITUTIONAL_HOUSEHOLD_WITH_CLASS,
+    AUTHORISED_WITHOUT_OVERLORD, Context, EXTERNAL_EMPTY, FEATURE_NAMED_TWICE,
+    GENERATED_OUTSIDE_SCOPE, GENERATION_NOT_REACHED, HOUSEHOLD_KEEPER_WITHOUT_KIND,
+    HOUSEHOLD_MORE_PERSONS_THAN_SIZE, HOUSEHOLD_SIZE_ZERO, HOUSEHOLD_TWO_HEADS,
+    IDENTIFIER_NOT_GENERATED_FORM, INSTITUTIONAL_HOUSEHOLD_WITH_CLASS,
     INSTITUTIONAL_HOUSEHOLD_WITH_FAMILY_OF, JURISDICTION_PLACE_TWICE, LAND_KIND_TWICE, NAME_EMPTY,
     NAME_NAMES_NOTHING, ROUTE_WITHOUT_LEGS, SCOPE_NOT_A_CITY_BLOCK, STATUS_DIMENSION_TWICE, count,
     error, subject_capitalised,
@@ -258,6 +259,17 @@ pub(super) fn rules(context: &mut Context<'_>, handle: FeatureHandle, findings: 
                     .with("first", count(first))
                     .with("second", count(second)),
                 );
+            }
+            if row.authorised && row.overlord.is_none() {
+                findings.push(error(
+                    context,
+                    AUTHORISED_WITHOUT_OVERLORD,
+                    [],
+                    format!(
+                        "{subject} is `authorised`, and it has no `overlord` to authorise it. Give \
+                         it an overlord, or remove `authorised`."
+                    ),
+                ));
             }
         }
         FeatureHandle::Beneath(Named::Household(h)) => household(context, h, findings),

@@ -1,5 +1,6 @@
-//! Corporate actors (mechanisms M35 to M37): the kinds of actor (M35), each with the members of a
-//! body, its offices (M36) and its funds (M37). `docs/specs/ruleset.md` specifies the encoding.
+//! Corporate actors (mechanisms M35 to M37): the kinds of actor (M35), each with the members and
+//! rules of a body, the authorisation it needs, its offices (M36) and its funds (M37).
+//! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of work, so the kinds of actor, offices and funds that
 //! earlier sections name are resolved against it in the final pass, by the `resolve_` methods of
@@ -17,13 +18,16 @@ use super::mechanisms::{Declarations, Declared};
 use super::money::MoneySection;
 use super::production::{ProductionSection, RightHolders};
 use super::society::{Ladder, Payee, Prompt, SocietySection, Want};
-use super::switch::Switches;
+use super::switch::{SwitchCondition, Switches};
 use super::work::{Attached, Creditor, Funding, LabourSource, Lodging, WorkSection};
 use crate::document::Id;
 
+mod body;
 mod fund;
 mod office;
 
+use body::check_rules;
+pub use body::{Apprentices, BodyRules, Consent, Entry, PlaceInput, Places, WorkRules};
 use fund::check_fund;
 pub use fund::{Charge, ChargeAmount, Fund, Purpose, Reserve, Restriction, Revenue, SurplusStep};
 use office::check_office;
@@ -32,9 +36,10 @@ pub use office::{
     Spending,
 };
 
-/// The sections that the offices and funds of a kind of actor are checked against.
+/// The sections that the rules, offices and funds of a kind of actor are checked against.
 pub(super) struct Context<'a> {
     pub actors: &'a ActorsSection,
+    pub switches: &'a Switches,
     pub calendar: &'a Calendar,
     pub goods: &'a GoodsSection,
     pub markets: &'a MarketsSection,
@@ -62,12 +67,30 @@ pub struct ActorKind {
     /// The members of each actor of the kind, which make it a body. Absent, it has none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub members: Option<Members>,
+    /// The rules of each body of the kind, for a kind with members. Absent, it has none beyond
+    /// its members.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rules: Option<BodyRules>,
+    /// Whether an actor of the kind needs its overlord's authorisation, and when those without it
+    /// are dissolved. Absent, it needs none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub authorisation: Option<Authorisation>,
     /// The offices (M36) of each actor of the kind. Absent, none.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub offices: Declarations<Office>,
     /// The funds (M37) of each actor of the kind. Absent, none.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub funds: Declarations<Fund>,
+}
+
+/// The authorisation that an actor of a kind needs from its overlord.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Authorisation {
+    /// The switch values under which the actors of the kind without authorisation are
+    /// dissolved. Absent, they are never dissolved, and authorisation is a record only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dissolved: Option<SwitchCondition>,
 }
 
 impl Declared for ActorKind {
@@ -141,41 +164,59 @@ impl ActorsSection {
     }
 
     /// Checks the section against the sections checked before it: the section of society,
-    /// whose statuses bodies' members hold and offices confer, whose classes may hold offices
-    /// and whose ladders of wants pay the dues of bodies joined by choice; the section of work,
-    /// whose occupations bodies' members practise, and whose terms of hire, labour obligations
-    /// and kinds of institutional household offices name; the section of goods, whose goods
-    /// offices and funds spend on; the section of markets, whose kinds of store offices keep and
-    /// whose stockholding rules give funds their stocks; and the calendar, on whose marks funds
-    /// spend. Funds also name the kinds of establishment of the section of work, whose takings
-    /// they receive.
+    /// whose statuses bodies' members hold and bodies and offices confer, whose classes may hold
+    /// offices and whose ladders of wants pay the dues of bodies joined by choice; the section of
+    /// work, whose occupations bodies' members practise, and whose terms of hire, labour
+    /// obligations and kinds of institutional household offices name; the section of goods,
+    /// whose goods offices and funds spend on; the section of markets, whose kinds of store
+    /// offices keep and whose stockholding rules give funds their stocks; the calendar, on whose
+    /// marks funds spend and bodies close; and the switches, which dissolve actors without
+    /// authorisation and scale the places of bodies. Funds also name the kinds of establishment
+    /// of the section of work, whose takings they receive, and bodies' places the goods of the
+    /// section of goods.
     ///
     /// # Errors
     ///
     /// The first field found that breaks a rule, with its path from the top of the file: each
-    /// kind's members, then that no two kinds declare an office with one identifier, then each
-    /// kind's offices, then each kind's funds, and then the revenues assigned to each kind's funds.
+    /// kind's members, rules and authorisation, then that no two kinds declare an office with one
+    /// identifier, then each kind's offices, then each kind's funds, and then the revenues
+    /// assigned to each kind's funds.
     pub fn validate(
         &self,
+        switches: &Switches,
         calendar: &Calendar,
         goods: &GoodsSection,
         markets: &MarketsSection,
         society: &SocietySection,
         work: &WorkSection,
     ) -> Result<(), FieldError> {
-        for kind in &self.actors {
-            check_members(kind, society, work)
-                .map_err(|error| error.within(&format!("actors[{}]", kind.id)))?;
-        }
-        self.check_office_ids()?;
         let context = Context {
             actors: self,
+            switches,
             calendar,
             goods,
             markets,
             society,
             work,
         };
+        for kind in &self.actors {
+            let within = |error: FieldError| error.within(&format!("actors[{}]", kind.id));
+            check_members(kind, society, work).map_err(within)?;
+            if let Some(rules) = &kind.rules {
+                check_rules(kind, rules, &context)
+                    .map_err(|error| within(error.within("rules")))?;
+            }
+            if let Some(dissolved) = kind
+                .authorisation
+                .as_ref()
+                .and_then(|authorisation| authorisation.dissolved.as_ref())
+            {
+                dissolved
+                    .check(switches)
+                    .map_err(|error| within(error.within("authorisation.dissolved")))?;
+            }
+        }
+        self.check_office_ids()?;
         for kind in &self.actors {
             for office in &kind.offices {
                 check_office(kind, office, &context).map_err(|error| {
@@ -457,24 +498,40 @@ impl ActorsSection {
     }
 
     /// Resolves the kinds of actor that `work.json` names: the bodies whose membership
-    /// occupations require; those whose funds give attached incomes to terms of hire, with the
-    /// funds; the
-    /// actors in whose jurisdiction, bodies of whose membership, and grantors of whose grants
-    /// labour obligations arise, and those to which they are owed; and the keepers of kinds of
-    /// institutional household, with the keeper's funds of their endowments and their funding,
-    /// and the actors that owe them lodging; and the funds at which claims under terms of hire's
-    /// pay are redeemed, each of which some kind of actor declares. Then it resolves the offices
-    /// that the section names, and the terms of hire for a term of office.
+    /// occupations require, each a body of the occupation's practitioners; those whose funds give
+    /// attached incomes to terms of hire, with the funds; the actors in whose jurisdiction, bodies
+    /// of whose membership, and grantors of whose grants labour obligations arise, and those to
+    /// which they are owed; and the keepers of kinds of institutional household, with the
+    /// keeper's funds of their endowments and their funding, and the actors that owe them
+    /// lodging; and the funds at which claims under terms of hire's pay are redeemed, each of
+    /// which some kind of actor declares. Then it resolves the offices that the section names,
+    /// and the terms of hire for a term of office.
     ///
     /// # Errors
     ///
-    /// The first kind of actor or fund that is not declared, a body that has no members, a term of
-    /// hire for a term of office that no office pays on, or one that an office held for no fixed
+    /// The first kind of actor or fund that is not declared, a body that has no members, a body
+    /// that an occupation requires and whose members are not its practitioners, a term of hire
+    /// for a term of office that no office pays on, or one that an office held for no fixed
     /// term pays on and that gives no days of payment, with its path from the top of `work.json`.
     pub fn resolve_work(&self, work: &WorkSection) -> Result<(), FieldError> {
         for occupation in &work.occupations {
             if let Some(body) = &occupation.body {
-                self.body(body, &format!("occupations[{}].body", occupation.id))?;
+                let field = format!("occupations[{}].body", occupation.id);
+                let kind = self.body(body, &field)?;
+                let practised = matches!(
+                    &kind.members,
+                    Some(Members::Occupations { occupations }) if occupations.contains(&occupation.id)
+                );
+                if !practised {
+                    return Err(FieldError::new(
+                        field,
+                        format!(
+                            "the members of `{body}` are not the practitioners of `{}`, so \
+                             practising it cannot require membership of `{body}`",
+                            occupation.id
+                        ),
+                    ));
+                }
             }
         }
         for term in &work.terms_of_hire {

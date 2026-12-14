@@ -133,8 +133,8 @@ pub struct Occupation {
     /// The labour groups that may follow it, each given once. Absent, every group may.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub groups: Vec<Id>,
-    /// The kind of actor (M35) of the body whose membership practising it requires. Absent, it
-    /// requires none.
+    /// The kind of actor (M35) of the body whose membership practising it requires, which is a
+    /// body of its practitioners. Absent, it requires none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<Id>,
     /// The grades of the occupation, lowest first, such as apprentice, journeyman and master.

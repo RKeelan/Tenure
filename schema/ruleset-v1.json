@@ -86,6 +86,17 @@
       "additionalProperties": false,
       "description": "A kind of actor (M35): a ruler, a state, a lord, a religious house, a trust, or a body with members, such as a craft, a village, a ward or a fraternity.",
       "properties": {
+        "authorisation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Authorisation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether an actor of the kind needs its overlord's authorisation, and when those without it are dissolved. Absent, it needs none."
+        },
         "funds": {
           "description": "The funds (M37) of each actor of the kind. Absent, none.",
           "items": {
@@ -114,6 +125,17 @@
             "$ref": "#/$defs/Office"
           },
           "type": "array"
+        },
+        "rules": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BodyRules"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The rules of each body of the kind, for a kind with members. Absent, it has none beyond its members."
         }
       },
       "required": [
@@ -634,7 +656,7 @@
       "oneOf": [
         {
           "const": "head",
-          "description": "The actor's head.",
+          "description": "The actor's head: for a body, the office its rules name as head, other than this one.",
           "type": "string"
         },
         {
@@ -643,6 +665,31 @@
           "type": "string"
         }
       ]
+    },
+    "Apprentices": {
+      "additionalProperties": false,
+      "description": "The apprentices that a member of a body may take.",
+      "properties": {
+        "hire": {
+          "$ref": "#/$defs/Id",
+          "description": "The term of hire (M31) on which they are bound, for a term worked, of an occupation whose practitioners are the members."
+        },
+        "most": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The most a member may have at once, at least 1. Absent, any number."
+        }
+      },
+      "required": [
+        "hire"
+      ],
+      "type": "object"
     },
     "Area": {
       "description": "Where a stoppage binds.",
@@ -838,6 +885,24 @@
           "type": "object"
         }
       ]
+    },
+    "Authorisation": {
+      "additionalProperties": false,
+      "description": "The authorisation that an actor of a kind needs from its overlord.",
+      "properties": {
+        "dissolved": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which the actors of the kind without authorisation are dissolved. Absent, they are never dissolved, and authorisation is a record only."
+        }
+      },
+      "type": "object"
     },
     "Ban": {
       "additionalProperties": false,
@@ -1102,6 +1167,108 @@
           "type": "object"
         }
       ]
+    },
+    "BodyRules": {
+      "additionalProperties": false,
+      "description": "The rules of a body: how many members it has, how they enter, its ranks and officers, the rules of work it sets and the status its membership confers. Its levies, such as an entry fee, dues and fines, are levies (M42), not rules of the body. The years of an apprenticeship and the fees and vacancies of rising in a craft are the grades of its occupations (M30).",
+      "properties": {
+        "entry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Entry2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How a household enters it, beyond the rule of its members. Absent, by that rule alone."
+        },
+        "groups": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The size of the smaller groups within it, such as fives or tens, that guarantee their members, at least 2. Absent, it has none."
+        },
+        "head": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The office (M36) of the kind that heads it. Absent, it has no head."
+        },
+        "places": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Places2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a body of the practitioners of occupations, a fixed number of places in each body. Absent, it is open."
+        },
+        "ranks": {
+          "description": "Its ranks, lowest first, each given once. Absent, it has none.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "register": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The office of the kind that keeps its register. Absent, it keeps none."
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The status (M25) that membership confers, for a body whose members are not the holders of a status. Absent, none."
+        },
+        "tenants_excluded": {
+          "description": "Whether its members' tenants are shut out of it; false if absent.",
+          "type": "boolean"
+        },
+        "wardens": {
+          "description": "The offices of the kind of its wardens, each given once. Absent, it has none.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "work": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkRules"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a body of the practitioners of occupations, the rules of work it sets its members (M2). Absent, none."
+        }
+      },
+      "type": "object"
     },
     "Bond": {
       "additionalProperties": false,
@@ -2191,6 +2358,20 @@
       "required": [
         "share",
         "denomination"
+      ],
+      "type": "object"
+    },
+    "Consent": {
+      "additionalProperties": false,
+      "description": "The consent a body gives to the transfer of a holding to a newcomer.",
+      "properties": {
+        "refused": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of transfers it refuses, in thousandths, from 1 to 1000."
+        }
+      },
+      "required": [
+        "refused"
       ],
       "type": "object"
     },
@@ -4284,6 +4465,43 @@
           "type": "object"
         }
       ]
+    },
+    "Entry2": {
+      "additionalProperties": false,
+      "description": "How a household enters a body, beyond the rule of its members.",
+      "properties": {
+        "apprentices": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Apprentices"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a body of the practitioners of occupations, the apprentices a member may take. Absent, any number on any term."
+        },
+        "consent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Consent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a body of holders, the consent it gives to the transfer of a holding to a newcomer. Absent, a transfer needs none."
+        },
+        "descent": {
+          "description": "For a body of the practitioners of occupations, whether a member's child enters by descent; false if absent.",
+          "type": "boolean"
+        },
+        "purchase": {
+          "description": "For a body of the practitioners of occupations, whether a household may enter by purchase; false if absent.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
     },
     "EstablishmentKind": {
       "additionalProperties": false,
@@ -8734,7 +8952,7 @@
               "type": "null"
             }
           ],
-          "description": "The kind of actor (M35) of the body whose membership practising it requires. Absent, it requires none."
+          "description": "The kind of actor (M35) of the body whose membership practising it requires, which is a body of its practitioners. Absent, it requires none."
         },
         "grades": {
           "description": "The grades of the occupation, lowest first, such as apprentice, journeyman and master.",
@@ -9910,6 +10128,25 @@
         }
       ]
     },
+    "PlaceInput": {
+      "additionalProperties": false,
+      "description": "The quantity of an input that a place gives its holder, such as a quota of grain to grind.",
+      "properties": {
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good (M9), which is not a flow good."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Switched_Quantity",
+          "description": "The quantity a year, at least 1, in thousandths of the good's unit or in items. A switch that an actor sets scales it."
+        }
+      },
+      "required": [
+        "good",
+        "quantity"
+      ],
+      "type": "object"
+    },
     "Places": {
       "description": "How many places an institutional household has.",
       "oneOf": [
@@ -9976,6 +10213,31 @@
           "type": "object"
         }
       ]
+    },
+    "Places2": {
+      "additionalProperties": false,
+      "description": "The fixed places of a body of the practitioners of occupations, each a share that passes with its holder's establishment by sale or inheritance. A grade of an occupation whose rise needs a vacancy waits for a vacant place.",
+      "properties": {
+        "count": {
+          "$ref": "#/$defs/Switched_Count",
+          "description": "The places in each body, at least 1. A switch that an actor sets scales them."
+        },
+        "input": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlaceInput"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The quantity of an input that each place gives its holder. Absent, none."
+        }
+      },
+      "required": [
+        "count"
+      ],
+      "type": "object"
     },
     "Plan": {
       "description": "The rule by which holders share each kind's area among its courses.",
@@ -15948,6 +16210,28 @@
         "season",
         "loss"
       ],
+      "type": "object"
+    },
+    "WorkRules": {
+      "additionalProperties": false,
+      "description": "The rules of work a body sets its members.",
+      "properties": {
+        "closed": {
+          "description": "The marks (M1) of the days on which members' establishments are closed, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "no_night_work": {
+          "description": "Whether night work is forbidden; false if absent.",
+          "type": "boolean"
+        },
+        "search_reaches_others": {
+          "description": "Whether its search for faults of work reaches non-members; false if absent.",
+          "type": "boolean"
+        }
+      },
       "type": "object"
     },
     "WorkSection": {
