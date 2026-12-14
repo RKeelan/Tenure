@@ -1,6 +1,6 @@
 //! Work (mechanisms M30 to M32): the labour groups (M32), the occupations and their grades (M30),
-//! the terms of hire (M31), and the kinds of establishment with their posts (M30).
-//! `docs/specs/ruleset.md` specifies the encoding.
+//! the terms of hire (M31), the kinds of establishment with their posts (M30), and the rest of
+//! the labour budget (M32). `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of society, so the occupations, labour groups and
 //! kinds of establishment that earlier sections name are resolved against it in the final pass,
@@ -26,15 +26,17 @@ use super::working_time::WorkingTime;
 use crate::document::Id;
 use crate::fixed::{Money, Price};
 
+mod budget;
 mod hire;
 
+pub use budget::{Claim, Compelled, HarvestWork, LabourBudget, LeavingHome, RuralClaim};
 pub use hire::{
     Advance, AdvanceRecipient, Attached, Deduction, Keep, Length, Maximum, Pay, Period, Premium,
     Rate, TermOfHire,
 };
 
-/// The section's labour groups (M32), occupations (M30), terms of hire (M31) and kinds of
-/// establishment (M30).
+/// The section's labour groups (M32), occupations (M30), terms of hire (M31), kinds of
+/// establishment (M30) and the rest of the labour budget (M32).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct WorkSection {
@@ -50,6 +52,11 @@ pub struct WorkSection {
     /// The kinds of establishment (M30), such as a bakery, a tavern or a smithy.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub establishments: Declarations<EstablishmentKind>,
+    /// The rest of the labour budget (M32): the order of claims, compelled service, harvest
+    /// work, leaving home and a rural unit's order. Absent, the mechanism's orders and none of
+    /// the others.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub labour_budget: Option<LabourBudget>,
 }
 
 /// A labour group (M32): a band of sex and age within which hours are interchangeable.
@@ -294,7 +301,7 @@ impl WorkSection {
     /// # Errors
     ///
     /// The first field found, in the order labour groups, occupations, terms of hire, kinds of
-    /// establishment, that breaks a rule, with its path from the top of the file.
+    /// establishment, labour budget, that breaks a rule, with its path from the top of the file.
     pub fn validate(
         &self,
         context: &TermsContext<'_>,
@@ -324,6 +331,10 @@ impl WorkSection {
         for kind in &self.establishments {
             self.check_establishment(kind, production)
                 .map_err(|error| error.within(&format!("establishments[{}]", kind.id)))?;
+        }
+        if let Some(budget) = &self.labour_budget {
+            self.check_labour_budget(budget, context.calendar, society)
+                .map_err(|error| error.within("labour_budget"))?;
         }
         Ok(())
     }

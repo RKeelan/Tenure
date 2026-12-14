@@ -20,7 +20,7 @@ use tenure_core::ruleset::society::{
 };
 use tenure_core::ruleset::switch::TriggerCondition;
 use tenure_core::ruleset::work::{
-    AdvanceRecipient, Keep, Length, Period, PostNumber, Source, Workplace,
+    AdvanceRecipient, Claim, Keep, Length, Period, PostNumber, RuralClaim, Source, Workplace,
 };
 use tenure_core::ruleset::{LoadError, Ruleset, schema_text};
 
@@ -621,6 +621,20 @@ fn the_fixture_has_labour_groups_occupations_and_kinds_of_establishment() {
         work.terms_of_hire.get("weaving").unwrap().period,
         Period::Piece {}
     );
+    let budget = work.labour_budget.as_ref().unwrap();
+    assert!(budget.claims.is_empty());
+    assert_eq!(Claim::ALL[2], Claim::Obligations);
+    assert_eq!(budget.rural[0], RuralClaim::Crops);
+    assert_eq!(
+        budget.compelled.as_ref().unwrap().hire[0].as_str(),
+        "servant-by-year"
+    );
+    assert_eq!(
+        budget.harvest.as_ref().unwrap().season.as_str(),
+        "harvest-time"
+    );
+    assert_eq!(budget.leaving_home[1].sex, Some(Sex::Female));
+    assert_eq!(budget.leaving_home[0].hire.as_str(), "apprenticeship");
     let brewhouse = work.establishments.get("brewhouse").unwrap();
     assert_eq!(brewhouse.working_capital.get(), 6);
     assert_eq!(brewhouse.posts[0].number, PostNumber::Output { most: None });
