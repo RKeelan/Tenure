@@ -37,8 +37,9 @@ pub use hire::{
     Rate, TermOfHire,
 };
 pub use labour::{
-    Allotment, Creditor, LabourAmount, LabourBase, LabourObligation, LabourSource, LabourUse,
-    Measure,
+    Allotment, Calls, CapitalGood, Creditor, Defaulting, DuringService, Exempted, Exemption,
+    KeepDuty, LabourAmount, LabourBase, LabourObligation, LabourSource, LabourUse, Measure,
+    RationGood,
 };
 
 /// The section's labour groups (M32), occupations (M30), terms of hire (M31), kinds of
@@ -502,17 +503,16 @@ impl WorkSection {
                     ),
                 ));
             }
-            if *source == Source::Owed
-                && !self.labour_obligations.iter().any(|obligation| {
-                    matches!(&obligation.use_, LabourUse::Establishment { establishment_kind }
+            if *source == Source::Owed && !self.labour_obligations.iter().any(|obligation| {
+                obligation.keep.is_none()
+                    && matches!(&obligation.use_, LabourUse::Establishment { establishment_kind }
                         if *establishment_kind == kind.id)
-                })
-            {
+            }) {
                 return Err(FieldError::new(
                     format!("sources[{index}]"),
                     format!(
-                        "the post is filled from owed labour, and no labour obligation is used at \
-                         `{}`",
+                        "the post is filled from owed labour, and no labour obligation that owes \
+                         days is used at `{}`",
                         kind.id
                     ),
                 ));
@@ -665,10 +665,11 @@ impl WorkSection {
         self.resolve_consignments(markets)
     }
 
-    /// Resolves the kinds of store (M20) and kinds of leg (M22) that the section names against
-    /// `markets.json`: the kinds of store that the terms of the pay of terms of hire and of
-    /// labour obligations deliver to, and the kinds of leg on which labour obligations are used
-    /// for carriage.
+    /// Resolves the kinds of store (M20), modes of carriage (M21) and kinds of leg (M22) that the
+    /// section names against `markets.json`: the kinds of store that the terms of the pay of
+    /// terms of hire and of labour obligations deliver to, the kinds of leg on which labour
+    /// obligations are used for carriage, and the modes whose official rate those who serve
+    /// them are paid.
     ///
     /// # Errors
     ///
@@ -686,11 +687,30 @@ impl WorkSection {
         }
         for obligation in &self.labour_obligations {
             let at = format!("labour_obligations[{}]", obligation.id);
-            for (field, store_kind) in obligation.terms.store_kinds() {
+            for (field, store_kind) in obligation
+                .terms
+                .iter()
+                .flat_map(|terms| terms.store_kinds())
+            {
                 markets.store_kind(store_kind, &format!("{at}.terms.{field}"))?;
             }
             if let LabourUse::Leg { leg_kind } = &obligation.use_ {
                 markets.leg_kind(leg_kind, &format!("{at}.use.leg_kind"))?;
+            }
+            if let Some(DuringService::OfficialRate { mode }) = &obligation.during {
+                let field = format!("{at}.during.mode");
+                let carriage = markets.carriage_mode(mode, &field)?;
+                if let LabourUse::Leg { leg_kind } = &obligation.use_
+                    && !carriage.legs.contains(leg_kind)
+                {
+                    return Err(FieldError::new(
+                        field,
+                        format!(
+                            "the obligation is used on legs of the kind `{leg_kind}`, and `{mode}` \
+                             does not travel on them"
+                        ),
+                    ));
+                }
             }
         }
         Ok(())

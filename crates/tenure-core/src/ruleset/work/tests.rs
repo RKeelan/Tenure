@@ -132,6 +132,17 @@ pub(super) fn full() -> Value {
                     "values": {"enacted": {"kind": "yearly", "days": 3000}},
                     "default": {"kind": "turn", "days": 2, "every": 14},
                 },
+                "with": [{"good": "ox", "number": 2}],
+                "calls": {"season": "harvest", "not_on": ["martinmas"]},
+                "exemptions": [
+                    {"by": {"kind": "status", "status": "free"}},
+                    {"by": {"kind": "class", "class": "yeoman"}, "rate": 500},
+                    {"by": {"kind": "age", "age": {"at_least": 60}}},
+                    {"by": {"kind": "sex", "sex": "female"}},
+                    {"by": {"kind": "household", "members": {"below": 1}}},
+                    {"by": {"kind": "office", "office": "reeve"}},
+                    {"by": {"kind": "owed-elsewhere"}},
+                ],
                 "terms": {
                     "denomination": {"kind": "labour", "group": "man"},
                     "settlement": {
@@ -141,6 +152,8 @@ pub(super) fn full() -> Value {
                 },
                 "substitute": true,
                 "proceeds_hire": true,
+                "during": {"kind": "fare", "per_day": 600},
+                "default": {"kind": "arrears"},
             },
             {
                 "id": "carrying",
@@ -150,7 +163,19 @@ pub(super) fn full() -> Value {
                 "creditor": {"kind": "actor", "actor_kind": "manor"},
                 "use": {"kind": "consignment"},
                 "amount": {"kind": "task"},
+                "calls": {"not_on": ["lady-day"], "task_dates": true},
                 "terms": {"denomination": {"kind": "labour", "group": "man"}},
+                "during": {"kind": "ration", "goods": [{"good": "bread", "quantity": 2}]},
+                "default": {"kind": "forfeit"},
+            },
+            {
+                "id": "stud",
+                "source": {"kind": "holding", "tenure": "villeinage"},
+                "base": {"kind": "household"},
+                "creditor": {"kind": "actor", "actor_kind": "manor"},
+                "use": {"kind": "holding"},
+                "keep": {"good": "ox", "heads": 1, "relief": ["heriot"]},
+                "default": {"kind": "fine", "levy": "boon-fine"},
             },
         ],
     })

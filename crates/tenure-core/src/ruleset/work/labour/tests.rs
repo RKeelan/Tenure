@@ -326,7 +326,61 @@ fn a_post_filled_from_owed_labour_has_an_obligation_used_at_its_kind() {
         check(&json),
         Err(error(
             "establishments[bakery].posts[0].sources[2]",
-            "the post is filled from owed labour, and no labour obligation is used at `bakery`"
+            "the post is filled from owed labour, and no labour obligation that owes days is used \
+             at `bakery`"
+        ))
+    );
+    json["labour_obligations"][2]["use"] =
+        json!({"kind": "establishment", "establishment_kind": "bakery"});
+    assert_eq!(
+        check(&json),
+        Err(error(
+            "establishments[bakery].posts[0].sources[2]",
+            "the post is filled from owed labour, and no labour obligation that owes days is used \
+             at `bakery`"
+        ))
+    );
+}
+
+#[test]
+fn a_duty_of_keep_is_not_named_where_days_are_needed() {
+    let work = section(&full());
+    let markets: MarketsSection = serde_json::from_value(json!({
+        "groups": [],
+        "market_rule": {"damping": 100, "step": 50, "carry_over": 60, "days": 30},
+        "consignments": [{
+            "id": "tithe-corn",
+            "actor_kind": "manor",
+            "fund": "barn",
+            "good": "wheat",
+            "origin": {"kind": "store", "store_kind": "barn"},
+            "destination": {"kind": "store", "store_kind": "granary"},
+            "quantity": {"kind": "share", "share": 1000},
+            "trips": 2,
+            "carrier": {"kind": "owed", "obligation": "stud"},
+        }],
+    }))
+    .unwrap();
+    assert_eq!(
+        work.resolve_markets(&markets),
+        Err(error(
+            "consignments[tithe-corn].carrier.obligation",
+            "the labour obligation `stud` is a duty of keep, which owes no days"
+        ))
+    );
+    let society: SocietySection = serde_json::from_value(json!({
+        "dimensions": [],
+        "statuses": [],
+        "classes": [],
+        "scale": [{"share": 1000}],
+        "bonds": [{"id": "b", "status": "s", "entry": [{"kind": "sentence"}], "apart": {"labour": "stud"}}],
+    }))
+    .unwrap();
+    assert_eq!(
+        work.resolve_society(&society),
+        Err(error(
+            "bonds[b].apart.labour",
+            "the labour obligation `stud` is a duty of keep, which owes no days"
         ))
     );
 }
@@ -489,4 +543,406 @@ fn the_kinds_of_store_and_leg_that_labour_obligations_name_resolve_against_marke
     with(&|obligation| obligation["use"] = json!({"kind": "leg", "leg_kind": "road"}))
         .resolve_against_markets(&markets)
         .unwrap();
+}
+
+/// `full()` with its labour obligation at `at` changed by `change`, checked.
+fn checked_at(at: usize, change: &dyn Fn(&mut Value)) -> Result<(), FieldError> {
+    let mut json = full();
+    change(&mut json["labour_obligations"][at]);
+    check(&json)
+}
+
+#[test]
+fn capital_serves_with_the_persons_in_counted_heads() {
+    refused(vec![
+        (
+            &|obligation| obligation["with"][0]["good"] = json!("wheat"),
+            ".with[0].good",
+            "a head of capital is counted, and `wheat` is not counted in items",
+        ),
+        (
+            &|obligation| obligation["with"][0]["good"] = json!("cart"),
+            ".with[0].good",
+            "there is no good `cart`",
+        ),
+        (
+            &|obligation| obligation["with"][0]["number"] = json!(0),
+            ".with[0].number",
+            "a number of heads is at least 1",
+        ),
+        (
+            &|obligation| {
+                obligation["with"] =
+                    json!([{"good": "ox", "number": 2}, {"good": "ox", "number": 1}]);
+            },
+            ".with[1].good",
+            "`ox` is given twice",
+        ),
+    ]);
+}
+
+#[test]
+fn an_obligation_of_hours_gives_an_amount_and_terms() {
+    refused(vec![
+        (
+            &|obligation| {
+                obligation.as_object_mut().unwrap().remove("amount");
+            },
+            ".amount",
+            "the obligation owes hours, so it gives how many",
+        ),
+        (
+            &|obligation| {
+                obligation.as_object_mut().unwrap().remove("terms");
+            },
+            ".terms",
+            "the obligation owes days of labour, so it gives the terms of its rows",
+        ),
+    ]);
+}
+
+#[test]
+fn a_duty_of_keep_is_owed_in_place_of_hours() {
+    let work = section(&full());
+    let stud = work.labour_obligation(&id("stud"), "o").unwrap();
+    assert_eq!(stud.keep.as_ref().unwrap().relief[0].as_str(), "heriot");
+    let cases: Vec<(&str, Value, &str)> = vec![
+        ("amount", json!({"kind": "task"}), "an amount of days"),
+        (
+            "with",
+            json!([{"good": "ox", "number": 1}]),
+            "capital that serves",
+        ),
+        ("calls", json!({"season": "harvest"}), "days to call"),
+        ("terms", days(), "rows of days"),
+        ("substitute", json!(true), "substitute"),
+        ("proceeds_hire", json!(true), "proceeds to spend on hire"),
+        (
+            "during",
+            json!({"kind": "fare", "per_day": 1}),
+            "ration or fare",
+        ),
+    ];
+    for (field, value, what) in cases {
+        assert_eq!(
+            checked_at(2, &|obligation| obligation[field] = value.clone()),
+            Err(error(
+                &format!("labour_obligations[stud].{field}"),
+                &format!("the obligation is a duty of keep in place of hours, so it has no {what}")
+            )),
+            "{field}"
+        );
+    }
+    let keep_cases: Vec<(Value, &str, &str)> = vec![
+        (
+            json!({"good": "bath", "heads": 1}),
+            "keep.good",
+            "`bath` is a flow good, which is never stocked, so no one has a head of it",
+        ),
+        (
+            json!({"good": "ox", "heads": 0}),
+            "keep.heads",
+            "a number of heads is at least 1",
+        ),
+        (
+            json!({"good": "ox", "heads": 1, "relief": ["heriot", "heriot"]}),
+            "keep.relief[1]",
+            "`heriot` is given twice",
+        ),
+    ];
+    for (keep, field, message) in keep_cases {
+        assert_eq!(
+            checked_at(2, &|obligation| obligation["keep"] = keep.clone()),
+            Err(error(&format!("labour_obligations[stud].{field}"), message)),
+            "{message}"
+        );
+    }
+}
+
+#[test]
+fn calls_give_a_condition_on_declared_marks() {
+    refused(vec![
+        (
+            &|obligation| obligation["calls"] = json!({}),
+            ".calls",
+            "it gives no condition on the days",
+        ),
+        (
+            &|obligation| obligation["calls"]["season"] = json!("lent"),
+            ".calls.season",
+            "there is no mark `lent`",
+        ),
+        (
+            &|obligation| obligation["calls"]["not_on"] = json!(["martinmas", "lent"]),
+            ".calls.not_on[1]",
+            "there is no mark `lent`",
+        ),
+        (
+            &|obligation| obligation["calls"]["not_on"] = json!(["martinmas", "martinmas"]),
+            ".calls.not_on[1]",
+            "`martinmas` is given twice",
+        ),
+        (
+            &|obligation| obligation["calls"]["task_dates"] = json!(true),
+            ".calls.task_dates",
+            "the days are called on the task's own dates in place of a season, and a season is \
+             given",
+        ),
+        (
+            &|obligation| obligation["calls"] = json!({"task_dates": true}),
+            ".calls.task_dates",
+            "only what a task needs is called on the task's own dates, and the amount is not what \
+             a task needs under every value of its switch",
+        ),
+    ]);
+    let mut json = full();
+    json["labour_obligations"][1]["amount"] = json!({"switch": "statute", "values": {"enacted": {"kind": "task"}}, "default": {"kind": "need", "cap": 5}});
+    assert_eq!(
+        check(&json),
+        Err(error(
+            "labour_obligations[carrying].calls.task_dates",
+            "only what a task needs is called on the task's own dates, and the amount is not what \
+             a task needs under every value of its switch"
+        ))
+    );
+    json["labour_obligations"][1]["amount"]["default"] = json!({"kind": "task"});
+    check(&json).unwrap();
+}
+
+#[test]
+fn exemptions_name_declared_statuses_and_classes_bounds_and_a_rate_below_the_whole() {
+    let exemption = |by: Value| json!([{"by": by}]);
+    refused(vec![
+        (
+            &|obligation| {
+                obligation["exemptions"] = exemption(json!({"kind": "status", "status": "baron"}))
+            },
+            ".exemptions[0].by.status",
+            "there is no status `baron`",
+        ),
+        (
+            &|obligation| {
+                obligation["exemptions"] = exemption(json!({"kind": "class", "class": "gentry"}))
+            },
+            ".exemptions[0].by.class",
+            "there is no class `gentry`",
+        ),
+        (
+            &|obligation| obligation["exemptions"] = exemption(json!({"kind": "age", "age": {}})),
+            ".exemptions[0].by.age",
+            "it gives no bound",
+        ),
+        (
+            &|obligation| {
+                obligation["exemptions"] =
+                    exemption(json!({"kind": "household", "members": {"at_least": 2, "below": 2}}));
+            },
+            ".exemptions[0].by.members.below",
+            "no value is both at least the lower bound and below the upper",
+        ),
+        (
+            &|obligation| {
+                obligation["exemptions"] = json!([
+                    {"by": {"kind": "owed-elsewhere"}},
+                    {"by": {"kind": "owed-elsewhere"}, "rate": 500},
+                ]);
+            },
+            ".exemptions[1].by",
+            "an earlier exemption applies to some of the same persons",
+        ),
+        (
+            &|obligation| obligation["exemptions"][1]["rate"] = json!(0),
+            ".exemptions[1].rate",
+            "a reduced rate is at least 1",
+        ),
+        (
+            &|obligation| obligation["exemptions"][1]["rate"] = json!(1000),
+            ".exemptions[1].rate",
+            "1000 is too large for a reduced rate, which is at most 999",
+        ),
+    ]);
+}
+
+#[test]
+fn those_who_serve_are_given_a_ration_a_fare_below_the_wage_or_an_official_rate() {
+    refused(vec![
+        (
+            &|obligation| obligation["during"]["per_day"] = json!(2400),
+            ".during.per_day",
+            "a fare is below the wage, and the reference day wage of `man` is 2400",
+        ),
+        (
+            &|obligation| obligation["during"]["per_day"] = json!(0),
+            ".during.per_day",
+            "a fare is at least 1, not 0",
+        ),
+        (
+            &|obligation| obligation["during"] = json!({"kind": "official-rate", "mode": "cart"}),
+            ".during",
+            "an official rate is paid for carriage, and the obligation is not used for carriage",
+        ),
+        (
+            &|obligation| obligation["during"] = json!({"kind": "ration", "goods": []}),
+            ".during.goods",
+            "the ration has no good",
+        ),
+        (
+            &|obligation| {
+                obligation["during"] =
+                    json!({"kind": "ration", "goods": [{"good": "bath", "quantity": 1}]});
+            },
+            ".during.goods[0].good",
+            "`bath` is a flow good, which is never stocked, so the creditor has none to give",
+        ),
+        (
+            &|obligation| {
+                obligation["during"] =
+                    json!({"kind": "ration", "goods": [{"good": "beer", "quantity": 1}]});
+            },
+            ".during.goods[0].good",
+            "there is no good `beer`",
+        ),
+        (
+            &|obligation| {
+                obligation["during"] = json!({"kind": "ration", "goods": [{"good": "bread", "quantity": 1}, {"good": "bread", "quantity": 2}]});
+            },
+            ".during.goods[1].good",
+            "`bread` is given twice",
+        ),
+        (
+            &|obligation| {
+                obligation["during"] =
+                    json!({"kind": "ration", "goods": [{"good": "bread", "quantity": 0}]});
+            },
+            ".during.goods[0].quantity",
+            "a quantity is at least 1",
+        ),
+    ]);
+    checked_at(1, &|obligation| {
+        obligation["during"] = json!({"kind": "official-rate", "mode": "cart"});
+    })
+    .unwrap();
+}
+
+#[test]
+fn only_a_holding_is_forfeit() {
+    refused(vec![(
+        &|obligation| obligation["default"] = json!({"kind": "forfeit"}),
+        ".default",
+        "only a holding can be forfeit, and the obligation does not arise from one",
+    )]);
+}
+
+#[test]
+fn the_mode_whose_official_rate_is_paid_resolves_against_markets() {
+    let markets: MarketsSection = serde_json::from_value(json!({
+        "groups": [],
+        "market_rule": {"damping": 100, "step": 50, "carry_over": 60, "days": 30},
+        "carriage": {
+            "walking_speed": 4000,
+            "modes": [{"id": "cart", "legs": ["road"], "load": {"kind": "goods", "kilograms": 500}, "crew": [], "speed": 3000, "tariff": {"money": 1, "per": 4}}],
+        },
+    }))
+    .unwrap();
+    let paid = |mode: &str| {
+        let mut json = full();
+        json["labour_obligations"][1]["during"] = json!({"kind": "official-rate", "mode": mode});
+        section(&json).resolve_against_markets(&markets)
+    };
+    paid("cart").unwrap();
+    assert_eq!(
+        paid("barge"),
+        Err(error(
+            "labour_obligations[carrying].during.mode",
+            "there is no mode of carriage `barge`"
+        ))
+    );
+}
+
+#[test]
+fn the_mode_whose_official_rate_is_paid_on_a_leg_travels_on_its_kind() {
+    let markets: MarketsSection = serde_json::from_value(json!({
+        "groups": [],
+        "market_rule": {"damping": 100, "step": 50, "carry_over": 60, "days": 30},
+        "legs": {"fielded": 250, "kinds": [{"id": "road"}, {"id": "river"}]},
+        "carriage": {
+            "walking_speed": 4000,
+            "modes": [{"id": "cart", "legs": ["road"], "load": {"kind": "goods", "kilograms": 500}, "crew": [], "speed": 3000, "tariff": {"money": 1, "per": 4}}],
+        },
+    }))
+    .unwrap();
+    let relay = |leg_kind: &str| {
+        let mut json = full();
+        json["labour_obligations"][1]["use"] = json!({"kind": "leg", "leg_kind": leg_kind});
+        json["labour_obligations"][1]["during"] = json!({"kind": "official-rate", "mode": "cart"});
+        section(&json).resolve_against_markets(&markets)
+    };
+    relay("road").unwrap();
+    assert_eq!(
+        relay("river"),
+        Err(error(
+            "labour_obligations[carrying].during.mode",
+            "the obligation is used on legs of the kind `river`, and `cart` does not travel on \
+             them"
+        ))
+    );
+}
+
+#[test]
+fn exemptions_whose_bounds_overlap_apply_to_some_of_the_same_persons() {
+    let exempting = |exemptions: Value| {
+        checked_at(0, &|obligation| {
+            obligation["exemptions"] = exemptions.clone()
+        })
+    };
+    let overlap = Err(error(
+        "labour_obligations[boon-work].exemptions[1].by",
+        "an earlier exemption applies to some of the same persons",
+    ));
+    assert_eq!(
+        exempting(json!([
+            {"by": {"kind": "age", "age": {"at_least": 60}}},
+            {"by": {"kind": "age", "age": {"at_least": 50, "below": 70}}, "rate": 500},
+        ])),
+        overlap
+    );
+    assert_eq!(
+        exempting(json!([
+            {"by": {"kind": "household", "members": {"below": 1}}},
+            {"by": {"kind": "household", "members": {"below": {"value": 1, "note": "a widow's household"}}}},
+        ])),
+        overlap
+    );
+    exempting(json!([
+        {"by": {"kind": "age", "age": {"below": 14}}},
+        {"by": {"kind": "age", "age": {"at_least": 14, "below": 16}}, "rate": 500},
+        {"by": {"kind": "household", "members": {"below": 1}}},
+        {"by": {"kind": "household", "members": {"at_least": 1, "below": 2}}, "rate": 500},
+    ]))
+    .unwrap();
+}
+
+#[test]
+fn a_duty_of_keep_has_no_household_exemption_or_reduced_rate() {
+    let exempting = |exemption: Value| {
+        checked_at(2, &|obligation| {
+            obligation["exemptions"] = json!([exemption.clone()])
+        })
+    };
+    assert_eq!(
+        exempting(json!({"by": {"kind": "household", "members": {"below": 1}}})),
+        Err(error(
+            "labour_obligations[stud].exemptions[0].by",
+            "a duty of keep owes no days of a labour group, so there are no members of one to \
+             count"
+        ))
+    );
+    assert_eq!(
+        exempting(json!({"by": {"kind": "owed-elsewhere"}, "rate": 500})),
+        Err(error(
+            "labour_obligations[stud].exemptions[0].rate",
+            "a duty of keep owes no amount of days, so there is no rate to reduce"
+        ))
+    );
+    exempting(json!({"by": {"kind": "age", "age": {"at_least": 60}}})).unwrap();
 }

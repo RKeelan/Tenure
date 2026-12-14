@@ -20,8 +20,8 @@ use tenure_core::ruleset::society::{
 };
 use tenure_core::ruleset::switch::TriggerCondition;
 use tenure_core::ruleset::work::{
-    AdvanceRecipient, Claim, Keep, LabourBase, LabourUse, Length, Period, PostNumber, RuralClaim,
-    Source, Workplace,
+    AdvanceRecipient, Claim, Defaulting, DuringService, Keep, LabourBase, LabourUse, Length,
+    Period, PostNumber, RuralClaim, Source, Workplace,
 };
 use tenure_core::ruleset::{LoadError, Ruleset, schema_text};
 
@@ -639,15 +639,22 @@ fn the_fixture_has_labour_groups_occupations_and_kinds_of_establishment() {
     let watch = work.labour_obligations.get("watch").unwrap();
     assert_eq!(watch.base, LabourBase::Person {});
     assert!(watch.substitute && watch.proceeds_hire);
-    assert!(watch.terms.settlement.is_some());
+    assert!(watch.terms.as_ref().unwrap().settlement.is_some());
     let porterage = work.labour_obligations.get("market-porterage").unwrap();
     assert!(matches!(
         &porterage.use_,
         LabourUse::Establishment { establishment_kind } if establishment_kind.as_str() == "market"
     ));
-    assert!(porterage.terms.pays_besides_labour());
+    assert!(porterage.terms.as_ref().unwrap().pays_besides_labour());
     let host = work.labour_obligations.get("host").unwrap();
     assert_eq!(host.use_, LabourUse::ArmedService {});
+    assert_eq!(host.with[0].number.get(), 2);
+    assert!(matches!(host.during, Some(DuringService::Ration { .. })));
+    assert_eq!(watch.exemptions.len(), 3);
+    let team = work.labour_obligations.get("plough-team").unwrap();
+    assert_eq!(team.keep.as_ref().unwrap().heads.get(), 1);
+    assert_eq!(team.default, Some(Defaulting::Forfeit {}));
+    assert!(team.amount.is_none() && team.terms.is_none());
     let brewhouse = work.establishments.get("brewhouse").unwrap();
     assert_eq!(brewhouse.working_capital.get(), 6);
     assert_eq!(brewhouse.posts[0].number, PostNumber::Output { most: None });
