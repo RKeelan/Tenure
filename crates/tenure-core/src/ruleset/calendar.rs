@@ -967,7 +967,7 @@ impl Calendar {
     /// Whether an expression gives one day a year: a date, an anchor, an offset, or a mark that
     /// is one of these. Marks that refer to one another in a loop are refused before this is
     /// asked.
-    fn is_single_day(&self, expr: &DateExpr) -> bool {
+    pub(crate) fn is_single_day(&self, expr: &DateExpr) -> bool {
         match expr {
             DateExpr::Date { .. } | DateExpr::Anchor { .. } | DateExpr::Offset { .. } => true,
             DateExpr::Mark { mark } => self

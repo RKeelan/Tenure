@@ -19,8 +19,8 @@
 //!   of route leg.
 //! - [`society`] holds the section of society (M25 to M27): statuses, bonds, transitions,
 //!   classes and dwelling shares.
-//! - [`work`] holds the section of work (M30 and M32): labour groups, occupations and kinds of
-//!   establishment.
+//! - [`work`] holds the section of work (M30 to M32): labour groups, occupations, terms of hire
+//!   and kinds of establishment.
 //! - [`mechanisms`] holds the sections of the mechanisms, one file each, and the frame for the
 //!   instances a ruleset declares.
 //!

@@ -68,6 +68,7 @@ fn work() -> Value {
             {"id": "woman", "sex": "female", "age": {"at_least": 14}, "share": 1000, "day_wage": 8},
         ],
         "occupations": [{"id": "boatman"}, {"id": "moneyer"}, {"id": "porter"}],
+        "terms_of_hire": [{"id": "moneyer-by-the-day", "occupation": "moneyer", "period": {"kind": "day"}, "pay": {"terms": {"denomination": {"kind": "money"}}, "rates": [{"amount": 12}]}}],
         "establishments": [{
             "id": "mint",
             "working_capital": 2,
@@ -1058,6 +1059,36 @@ fn the_classes_and_kinds_of_store_that_markets_and_society_name_are_resolved() {
     assert_eq!(files(&markets, &society), Ok(()));
     society["bonds"][0] = json!({"id": "slavery", "status": "slave", "entry": [{"kind": "default", "who": ["child"]}]});
     assert_eq!(files(&markets, &society), Ok(()));
+
+    // The pay of a term of hire may be delivered to a kind of store too.
+    let paid_into = |store_kind: &str| {
+        let mut work = work();
+        work["terms_of_hire"][0]["pay"]["terms"] = json!({
+            "denomination": {"kind": "good", "good": "wheat"},
+            "delivery": {"place": {"kind": "store", "store_kind": store_kind}},
+        });
+        load(&[
+            ("ruleset.json", manifest()),
+            ("time.json", time.clone()),
+            ("money.json", money()),
+            ("goods.json", goods.clone()),
+            ("production.json", production()),
+            ("markets.json", markets.clone()),
+            ("society.json", society.clone()),
+            ("work.json", work),
+        ])
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+    };
+    assert_eq!(
+        paid_into("granery"),
+        Err(
+            "work.json: terms_of_hire[moneyer-by-the-day].pay.terms.delivery.place.store_kind: \
+             there is no kind of store `granery`"
+                .to_owned()
+        )
+    );
+    assert_eq!(paid_into("granary"), Ok(()));
 }
 
 #[test]

@@ -174,9 +174,18 @@ pub struct PriceSum {
     pub occupation: Option<Id>,
     /// The sum in the unit of the terms' denomination, at least 1: base units of money,
     /// thousandths of a good's SI unit, items of a counted good, or thousandths of a reckoning
-    /// unit.
-    pub amount: Number<i64>,
+    /// unit. Given if and only if there are no day wages.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amount: Option<Number<i64>>,
+    /// The sum as a multiple of the reference day wage of the person's labour group (M32), in
+    /// thousandths of a day wage, from 1 to 10,000,000, for terms in money. Given if and only if
+    /// there is no amount.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub day_wages: Option<Number<u32>>,
 }
+
+/// The most day wages a sum of a bond's price is, in thousandths of a day wage.
+pub const MAX_DAY_WAGES: u32 = 10_000_000;
 
 impl PriceSum {
     /// Whether the sum gives no condition, so that every person meets it.
@@ -545,11 +554,41 @@ fn check_price(price: &Price, context: &TermsContext<'_>) -> Result<(), FieldErr
             )
             .map_err(|error| error.within(&format!("{field}.age")))?;
         }
-        if sum.amount.get() < 1 {
-            return Err(FieldError::new(
-                format!("{field}.amount"),
-                "a sum is at least 1",
-            ));
+        match (&sum.amount, &sum.day_wages) {
+            (Some(amount), None) => {
+                if amount.get() < 1 {
+                    return Err(FieldError::new(
+                        format!("{field}.amount"),
+                        "a sum is at least 1",
+                    ));
+                }
+            }
+            (None, Some(day_wages)) => {
+                let within = |error: FieldError| error.within(&format!("{field}.day_wages"));
+                if price.terms.denomination != (Denomination::Money {}) {
+                    return Err(within(FieldError::new(
+                        "",
+                        format!(
+                            "a day wage is a sum of money, so a price in day wages is in money, \
+                             not {}",
+                            price.terms.denomination
+                        ),
+                    )));
+                }
+                at_least_one(day_wages, "a number of day wages").map_err(within)?;
+                at_most(
+                    day_wages,
+                    MAX_DAY_WAGES,
+                    "a number of day wages in thousandths",
+                )
+                .map_err(within)?;
+            }
+            _ => {
+                return Err(FieldError::new(
+                    field,
+                    "a sum gives an amount or a number of day wages, exactly one",
+                ));
+            }
         }
     }
     Ok(())

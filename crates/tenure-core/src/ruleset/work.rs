@@ -1,6 +1,6 @@
-//! Work (mechanisms M30 and M32): the labour groups (M32), the occupations and their grades, and
-//! the kinds of establishment with their posts (M30). `docs/specs/ruleset.md` specifies the
-//! encoding.
+//! Work (mechanisms M30 to M32): the labour groups (M32), the occupations and their grades (M30),
+//! the terms of hire (M31), and the kinds of establishment with their posts (M30).
+//! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of society, so the occupations, labour groups and
 //! kinds of establishment that earlier sections name are resolved against it in the final pass,
@@ -16,14 +16,25 @@ use super::markets::{MarketsSection, Owner};
 use super::mechanisms::{Declarations, Declared};
 use super::money::{ClaimBuyer, MoneySection, positive_money};
 use super::number::Number;
+use super::obligation::TermsContext;
 use super::production::{GroupLabour, ProductionSection, Venue};
-use super::society::{Access, AgeBounds, GradeBy, Prompt, Sex, SocietySection, check_bounds};
+use super::society::{
+    Access, AgeBounds, GradeBy, Ladder, Prompt, Service, Sex, SocietySection, Want, check_bounds,
+};
 use super::switch::{Switches, at_most};
 use super::working_time::WorkingTime;
 use crate::document::Id;
 use crate::fixed::{Money, Price};
 
-/// The section's labour groups (M32), occupations and kinds of establishment (M30).
+mod hire;
+
+pub use hire::{
+    Advance, AdvanceRecipient, Attached, Deduction, Keep, Length, Maximum, Pay, Period, Premium,
+    Rate, TermOfHire,
+};
+
+/// The section's labour groups (M32), occupations (M30), terms of hire (M31) and kinds of
+/// establishment (M30).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct WorkSection {
@@ -33,6 +44,9 @@ pub struct WorkSection {
     /// The occupations (M30).
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub occupations: Declarations<Occupation>,
+    /// The terms of hire (M31), each attached to an occupation.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub terms_of_hire: Declarations<TermOfHire>,
     /// The kinds of establishment (M30), such as a bakery, a tavern or a smithy.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub establishments: Declarations<EstablishmentKind>,
@@ -272,14 +286,21 @@ impl WorkSection {
         })
     }
 
-    /// Checks the section against the section of production, whose recipes are worked at the
-    /// kinds of establishment.
+    /// Checks the section against the sections checked before it: the calendar, switches, money
+    /// and goods of `context`, which the terms of hire name; the section of society, whose
+    /// statuses they name; and the section of production, whose recipes are worked at the kinds
+    /// of establishment.
     ///
     /// # Errors
     ///
-    /// The first field found, in the order labour groups, occupations, kinds of establishment,
-    /// that breaks a rule, with its path from the top of the file.
-    pub fn validate(&self, production: &ProductionSection) -> Result<(), FieldError> {
+    /// The first field found, in the order labour groups, occupations, terms of hire, kinds of
+    /// establishment, that breaks a rule, with its path from the top of the file.
+    pub fn validate(
+        &self,
+        context: &TermsContext<'_>,
+        society: &SocietySection,
+        production: &ProductionSection,
+    ) -> Result<(), FieldError> {
         if self.labour_groups.is_empty() {
             return Err(FieldError::new(
                 "labour_groups",
@@ -295,6 +316,10 @@ impl WorkSection {
         for occupation in &self.occupations {
             self.check_occupation(occupation)
                 .map_err(|error| error.within(&format!("occupations[{}]", occupation.id)))?;
+        }
+        for term in &self.terms_of_hire {
+            self.check_term_of_hire(term, context, society, production)
+                .map_err(|error| error.within(&format!("terms_of_hire[{}]", term.id)))?;
         }
         for kind in &self.establishments {
             self.check_establishment(kind, production)
@@ -436,6 +461,20 @@ impl WorkSection {
                 return Err(FieldError::new(
                     format!("sources[{index}]"),
                     "the source is given twice",
+                ));
+            }
+            if *source == Source::Hire
+                && !self
+                    .terms_of_hire
+                    .iter()
+                    .any(|term| term.occupation == post.occupation)
+            {
+                return Err(FieldError::new(
+                    format!("sources[{index}]"),
+                    format!(
+                        "the post is filled by hire, and `{}` has no term of hire",
+                        post.occupation
+                    ),
                 ));
             }
         }
@@ -584,15 +623,20 @@ impl WorkSection {
         Ok(())
     }
 
-    /// Resolves the occupations and kinds of establishment that `society.json` names: the
-    /// occupations open or closed to statuses, the grades of occupations that place households in
-    /// a class's grades, the occupations of classes' tests and of bonds' prices, the occupations
-    /// whose taking up prompts a transition, and the kinds of establishment whose running does.
+    /// Resolves the occupations, kinds of establishment and terms of hire that `society.json`
+    /// names: the occupations open or closed to statuses, the grades of occupations that place
+    /// households in a class's grades, the occupations of classes' tests and of bonds' prices,
+    /// the terms of hire of classes' dependants and of their ladders' rungs, the occupations
+    /// whose taking up prompts a transition, the kinds of establishment whose running does, and
+    /// the terms of hire whose end does. It also checks that the persons a bond's price in day
+    /// wages is for fall in labour groups.
     ///
     /// # Errors
     ///
-    /// The first occupation, grade of one or kind of establishment that is not declared, with
-    /// its path from the top of `society.json`.
+    /// The first occupation, grade of one, kind of establishment or term of hire that is not
+    /// declared, a rung that pays the premium of a term without one, a transition at the end of
+    /// a term that does not end, or a person priced in day wages who falls in no labour group,
+    /// with its path from the top of `society.json`.
     pub fn resolve_society(&self, society: &SocietySection) -> Result<(), FieldError> {
         let occupations = |ids: &[Id], field: &str| {
             ids.iter()
@@ -632,15 +676,35 @@ impl WorkSection {
                 occupations(&test.occupations, &format!("tests[{at}].occupations"))
                     .map_err(within)?;
             }
+            for (at, dependant) in class.dependants.iter().enumerate() {
+                if let Some(term) = &dependant.hire {
+                    self.term_of_hire(term, &format!("dependants[{at}].hire"))
+                        .map_err(within)?;
+                }
+            }
+            let ladders = class
+                .ladder
+                .iter()
+                .map(|ladder| ("ladder".to_owned(), ladder));
+            let graded = class.grades.iter().filter_map(|grade| {
+                let field = format!("grades[{}].ladder", grade.id);
+                grade.ladder.as_ref().map(|ladder| (field, ladder))
+            });
+            for (field, ladder) in ladders.chain(graded) {
+                self.resolve_ladder(ladder)
+                    .map_err(|error| within(error.within(&field)))?;
+            }
         }
         for bond in &society.bonds {
             if let Some(price) = &bond.price {
                 for (at, sum) in price.sums.iter().enumerate() {
+                    let field = format!("bonds[{}].price.sums[{at}]", bond.id);
                     if let Some(occupation) = &sum.occupation {
-                        self.occupation(
-                            occupation,
-                            &format!("bonds[{}].price.sums[{at}].occupation", bond.id),
-                        )?;
+                        self.occupation(occupation, &format!("{field}.occupation"))?;
+                    }
+                    if sum.day_wages.is_some() {
+                        self.check_wage_earners(sum.sex, sum.age.as_ref())
+                            .map_err(|error| error.within(&format!("{field}.day_wages")))?;
                     }
                 }
             }
@@ -656,7 +720,94 @@ impl WorkSection {
                     self.establishment_kind(establishment, "establishment")
                         .map_err(within)?;
                 }
+                Prompt::Served {
+                    service: Service::Hire { hire },
+                    years,
+                } => {
+                    let term = self.term_of_hire(hire, "service.hire").map_err(within)?;
+                    if years.is_none() && !term.period.length().is_some_and(Length::ends) {
+                        return Err(within(FieldError::new(
+                            "service.hire",
+                            format!(
+                                "the transition comes at the end of the term that `{hire}` gives, and \
+                                 it gives none that ends, so the transition gives the years served"
+                            ),
+                        )));
+                    }
+                }
                 _ => {}
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the terms of hire that the rungs of a ladder of wants name: those of the
+    /// dependants it keeps, and those whose premium it pays, which have one.
+    fn resolve_ladder(&self, ladder: &Ladder) -> Result<(), FieldError> {
+        for rung in &ladder.rungs {
+            let field = format!("rungs[{}].want.hire", rung.id);
+            match &rung.want {
+                Want::Dependant {
+                    hire: Some(hire), ..
+                } => {
+                    self.term_of_hire(hire, &field)?;
+                }
+                Want::Premium { hire } => {
+                    let term = self.term_of_hire(hire, &field)?;
+                    if term.premium.is_none() {
+                        return Err(FieldError::new(
+                            field,
+                            format!("the term of hire `{hire}` has no premium to pay"),
+                        ));
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+
+    /// Checks that every person of the sex `sex`, or of either sex if it is absent, and of an age
+    /// within `age`, or of any age if it is absent, falls in a labour group, and so has a
+    /// reference day wage.
+    fn check_wage_earners(
+        &self,
+        sex: Option<Sex>,
+        age: Option<&AgeBounds>,
+    ) -> Result<(), FieldError> {
+        let (from, to) = age.map_or((None, None), AgeBounds::values);
+        let (from, to) = (from.unwrap_or(0), to.unwrap_or(u32::MAX));
+        let sexes = match sex {
+            Some(sex) => vec![sex],
+            None => vec![Sex::Female, Sex::Male],
+        };
+        for sex in sexes {
+            let mut spans: Vec<(u32, u32)> = self
+                .labour_groups
+                .iter()
+                .filter(|group| group.sex.is_none_or(|own| own == sex))
+                .map(LabourGroup::ages)
+                .collect();
+            spans.sort_unstable();
+            // The least age from which no group yet found covers the persons.
+            let mut uncovered = from;
+            for (start, end) in spans {
+                if uncovered >= to || start > uncovered {
+                    break;
+                }
+                uncovered = uncovered.max(end);
+            }
+            if uncovered < to {
+                return Err(FieldError::new(
+                    "",
+                    format!(
+                        "a {} person aged {uncovered} falls in no labour group, so has no day wage",
+                        match sex {
+                            Sex::Female => "female",
+                            Sex::Male => "male",
+                        }
+                    ),
+                ));
             }
         }
         Ok(())
