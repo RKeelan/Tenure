@@ -37,7 +37,11 @@ Money is `Money`, an integer count of the base unit of the money of account. Goo
 
 **Body**: an actor with members ([M35](#m35-corporate-actor)).
 
+**Building type**: the kind of a building, declared as a kind of work ([M55](#m55-work)): its storeys and materials, and what it may house and hold.
+
 **Claim**: a row of the ledger whose creditor's side can be transferred.
+
+**Establishment kind**: a kind of business or workplace, such as a bakery or a smithy, declared with its posts ([M30](#m30-occupation-and-posts)) and housed in a building of a type that lists it ([M55](#m55-work)).
 
 **Fund**: an account of an actor, with its own balance of money and stocks of goods ([M37](#m37-fund)).
 
@@ -275,7 +279,7 @@ A rule that reserves an act concerning a good to a status, a class or the member
 
 A rule that turns inputs into outputs in one step of work. The inputs are goods consumed, capital used without being consumed, and hours of labour. The outputs are one or more goods. Every good that is not imported comes from a recipe. A crop is the field form of a recipe: so much seed and labour for a hectare of a land kind, and so much product in a mean year, arriving at a harvest date. The year's harvest is the mean times the harvest factor ([M15](#m15-harvest-variation)) and times factors for the water, inputs and labour the crop received and for the land's condition ([M14](#m14-land-use)). A herd is the same thing on grazed land, with livestock as its capital.
 
-- Type: a recipe declared by the ruleset, attached to a venue: an establishment of a building type; a household, for work done at home; a rural unit, for rural crafts; a site of extraction (a mine, quarry, salt pan, fishery or forest), where output needs only labour up to the site's capacity; or, for a crop, a land kind, where it runs on a rural unit's or a field parcel's land for the occupier.
+- Type: a recipe declared by the ruleset, attached to a venue: an establishment of a kind ([M30](#m30-occupation-and-posts)); a household, for work done at home; a rural unit, for rural crafts; a site of extraction (a mine, quarry, salt pan, fishery or forest), where output needs only labour up to the site's capacity; or, for a crop, a land kind, where it runs on a rural unit's or a field parcel's land for the occupier.
 - Parameters:
     - inputs consumed for a batch; capital used, with its wear, and the rate at which an operator who lacks it hires it from a household with some to spare, such as an ox, a plough team or a pack animal;
     - labour: hours for a batch by occupation ([M30](#m30-occupation-and-posts)), or for a household venue by labour group. Limits by status are stated once, on the occupation;
@@ -292,7 +296,7 @@ A rule that turns inputs into outputs in one step of work. The inputs are goods 
         - inputs with a response (bought fertiliser, night soil, green manure): the quantity for a hectare and the yield factor at each level;
         - the dates of sowing and harvest; for a tree crop, the years to bearing; whether it can be a second crop; its variation group ([M15](#m15-harvest-variation));
         - for a herd: head to a hectare, the yearly output of a head (wool, young, milk), and fodder for a head each day when there is no grazing.
-- An establishment keeps its own balance and stock, as the design gives: it buys its inputs and pays its wages from them, and passes what remains to whoever runs it. At each weekly pass it keeps back working capital and passes the rest. Working capital is the cost, at the last completed week's prices and wages, of the inputs and wages for a stated number of weeks of its last completed week's output. The number of weeks is a parameter of the building type. One short of an input works the batches it can. One that cannot cover its wages sheds hired labour, and closes when no post can be filled.
+- An establishment keeps its own balance and stock, as the design gives: it buys its inputs and pays its wages from them, and passes what remains to whoever runs it. At each weekly pass it keeps back working capital and passes the rest. Working capital is the cost, at the last completed week's prices and wages, of the inputs and wages for a stated number of weeks of its last completed week's output. The number of weeks is a parameter of the kind of establishment. One short of an input works the batches it can. One that cannot cover its wages sheds hired labour, and closes when no post can be filled.
 - Transfers:
     - inputs from the venue's stock (an establishment's own, or a household's), or the customer's, to the production account; hours from the workers' households to the establishment, or for a household venue from the household's own day; wear of capital to the consumption account, and the hire of capital from the venue's balance to its owner; outputs from the production account to the venue's stock, or the customer's;
     - for a crop, at sowing, seed and inputs from the occupier's stock to the production account. An occupier short of seed sows less;
@@ -555,7 +559,7 @@ What a household consumes each day: the quantities its ladder gives, scaled by i
 
 An occupation is a kind of work. An establishment kind, an office or an institutional household declares posts, and for each post the sources from which it may be filled, in order. Hire is one source of four, and an establishment whose posts are all filled without hire pays no wages.
 
-- Type: an occupation declared by the ruleset. Posts are attached to the establishments of building types, to offices and to institutional households.
+- Type: an occupation, and a kind of establishment, declared by the ruleset. Posts are attached to kinds of establishment, to offices and to institutional households. A kind of establishment, such as a bakery, a tavern or a smithy, also gives the weeks of working capital it keeps ([M13](#m13-recipe)), and is housed in a building of any type that lists it ([M55](#m55-work)). So a bakery is an establishment in a house, unless the ruleset declares a type for the building itself, such as a lord's oven.
 - Parameters:
     - for an occupation: the labour groups and statuses that may follow it; any body whose membership it requires; grades, the years in each, and what the next grade needs (a term served, a fee, a vacant place or capital); the terms of hire it uses;
     - for a post: the occupation; the number, fixed or by scale of output; where the work is done (at the establishment, in the worker's home, away from the settlement); and the sources in order: the operator's own household, with its kin, resident dependants and bonded persons; members of an institutional household the operator keeps; labour owed to the operator ([M33](#m33-labour-obligation)); hire ([M31](#m31-term-of-hire)).
@@ -1049,7 +1053,11 @@ The rules of a jurisdiction on what may be built and how plots and buildings may
 A built thing with a cost to build, a cost to keep, a condition and an effect: a wall, gate, aqueduct, conduit, canal, weir, dyke, drain, pavement, road, bridge, quay, temple or public building. An ordinary building is a work whose keeper is whoever its tenure names. A work whose upkeep is not met loses condition, and its effect with it.
 
 - Type: a kind of work declared by the ruleset, as a building type or as a property of a street segment, a leg, a fortification or a water feature. Works are features of the document.
+    - A building type is the kind of a building that stands on a parcel, from a cottage to a temple. A kind of work that stands along a line or at a point, such as a wall, tower, gate, bridge, well or fountain, is declared here too.
+    - A ruleset declares separate types only where the simulation treats the buildings differently, in what they house, hold or cost. A difference of look alone, such as a region's manner of building, belongs to the tileset. A difference of material belongs to the building, within what its type allows.
+    - A building known by name, such as a city's palace or gaol, is a building of a general type with its name in the gazetteer. The ruleset declares no type for one building.
 - Parameters:
+    - for a building type: its storeys, as a least and a most; the roof and wall materials it may have, with the default for a building whose own the document does not give; the dwelling shares it may be divided into ([M27](#m27-class)); the kinds of establishment it may house ([M30](#m30-occupation-and-posts)); its stores ([M20](#m20-store)); and the capacity of any flow good it provides ([M10](#m10-flow-good)). The build cost, the fire and contamination fields ([M57](#m57-ground-field), [M58](#m58-hazard)) and the years to ruin read a building's own materials, and the building rule limits them ([M54](#m54-building-rule));
     - build cost for a unit (a metre, a square metre, a cubic metre of earth, a building): goods, and days of labour by occupation, with the most that can be built in a season. No sum of money is a cost of its own: money is spent as the price of goods bought, the wages and rations of labour hired, or the price of a job let to a contractor, which covers the goods and labour the contractor supplies;
     - upkeep for a unit in a year, in the same two, or as a share of the build cost;
     - condition, in thousandths: its fall in a year, in proportion to the upkeep unmet; the labour and goods that restore it; the level below which the effect is scaled down and the level at which the work has failed; for a building, the years to ruin by material. A ruin is a state of its plot, with a value of its own ([M40](#m40-transfer-of-a-holding)) and a lower cost to rebuild;
