@@ -4182,6 +4182,24 @@
       ],
       "type": "object"
     },
+    "Division": {
+      "additionalProperties": false,
+      "description": "The right to divide a holding.",
+      "properties": {
+        "floor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Floor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The size below which a part may not fall. Absent, none."
+        }
+      },
+      "type": "object"
+    },
     "Due": {
       "additionalProperties": false,
       "description": "The due paid for what a common right takes.",
@@ -5141,6 +5159,68 @@
         }
       ]
     },
+    "Floor": {
+      "description": "The size below which a part of a divided holding may not fall.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "An area, for a tenure of objects with an area.",
+          "properties": {
+            "at_least": {
+              "$ref": "#/$defs/Count",
+              "description": "The least area, in square metres, at least 1."
+            },
+            "kind": {
+              "const": "area",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "at_least"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An assessment (M39).",
+          "properties": {
+            "at_least": {
+              "$ref": "#/$defs/Count",
+              "description": "The least assessment, in units of the assessment, at least 1."
+            },
+            "kind": {
+              "const": "assessment",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "at_least"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A frontage, for a tenure of parcels.",
+          "properties": {
+            "at_least": {
+              "$ref": "#/$defs/Count",
+              "description": "The least frontage, in metres, at least 1."
+            },
+            "kind": {
+              "const": "frontage",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "at_least"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Flow": {
       "additionalProperties": false,
       "description": "The parameters of a flow good (M10). Its capacity is a parameter of the facility, building type or water network that provides it, or for a service the days of its practitioners.",
@@ -6010,6 +6090,86 @@
       ],
       "type": "object"
     },
+    "HolderKind": {
+      "description": "A kind of holder that may hold under a tenure.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A household, authored or assigned to an open holding.",
+          "properties": {
+            "kind": {
+              "const": "household",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An actor (M35).",
+          "properties": {
+            "actor_kinds": {
+              "description": "The kinds of actor, each given once. Absent, any kind.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "actor",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A household that is a member of a body.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor of the body, which has members."
+            },
+            "kind": {
+              "const": "member",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "HoldingsSection": {
+      "additionalProperties": false,
+      "description": "The section's tenures (M38) and kinds of owner.",
+      "properties": {
+        "owner_kinds": {
+          "description": "The kinds of owner of the holdings that the city document leaves open, such as owner-occupied or let by a private landlord.",
+          "items": {
+            "$ref": "#/$defs/OwnerKind"
+          },
+          "type": "array"
+        },
+        "tenures": {
+          "description": "The tenures (M38), such as freehold, a lease or a fief.",
+          "items": {
+            "$ref": "#/$defs/Tenure"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "Hours": {
       "description": "The hours of a day in which a ban holds.",
       "oneOf": [
@@ -6253,6 +6413,25 @@
       ],
       "type": "object"
     },
+    "JointSuperior": {
+      "additionalProperties": false,
+      "description": "One of the joint superiors of a tenure.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor, given once, which, if a body, has a head."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "Its share, in thousandths, from 1 to 999."
+        }
+      },
+      "required": [
+        "actor_kind",
+        "share"
+      ],
+      "type": "object"
+    },
     "Keep": {
       "additionalProperties": false,
       "description": "What an owner keeps back for its own use.",
@@ -6373,6 +6552,25 @@
           "type": "object"
         }
       ]
+    },
+    "KeptShare": {
+      "additionalProperties": false,
+      "description": "What the holder keeps at the end of a term, as the planter of a vineyard kept half of it.",
+      "properties": {
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the object, in thousandths, from 1 to 1000."
+        },
+        "tenure": {
+          "$ref": "#/$defs/Id",
+          "description": "The tenure under which the holder then holds it: another tenure, open to every kind of object this one is."
+        }
+      },
+      "required": [
+        "share",
+        "tenure"
+      ],
+      "type": "object"
     },
     "Key": {
       "additionalProperties": false,
@@ -8949,6 +9147,56 @@
       ],
       "type": "object"
     },
+    "ObjectKind": {
+      "description": "A kind of object held under a tenure.",
+      "oneOf": [
+        {
+          "const": "parcel",
+          "description": "A parcel.",
+          "type": "string"
+        },
+        {
+          "const": "dwelling",
+          "description": "A dwelling or a part of a building, down to a room, measured by floor area.",
+          "type": "string"
+        },
+        {
+          "const": "rural-unit",
+          "description": "A rural unit held whole.",
+          "type": "string"
+        },
+        {
+          "const": "land",
+          "description": "An area of one kind of land in a rural unit.",
+          "type": "string"
+        },
+        {
+          "const": "facility",
+          "description": "A facility or place of business on another's land.",
+          "type": "string"
+        },
+        {
+          "const": "office",
+          "description": "An office (M36) or a share of one, counted in days of the year.",
+          "type": "string"
+        },
+        {
+          "const": "place",
+          "description": "A place in a body.",
+          "type": "string"
+        },
+        {
+          "const": "levy",
+          "description": "The right to collect a levy (M42).",
+          "type": "string"
+        },
+        {
+          "const": "monopoly",
+          "description": "The right to make and sell a good in one place.",
+          "type": "string"
+        }
+      ]
+    },
     "ObligationTerms": {
       "additionalProperties": false,
       "description": "The terms on which an obligation is denominated and settled.",
@@ -9872,6 +10120,24 @@
         }
       ]
     },
+    "OwnerKind": {
+      "additionalProperties": false,
+      "description": "A kind of owner of a holding that the city document leaves open, held by an ordinary household.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind's identifier."
+        },
+        "lets": {
+          "description": "Whether the household that holds the object lets it to others rather than occupying it, as a private landlord does; false if absent.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
     "Party": {
       "description": "A party to an obligation.",
       "oneOf": [
@@ -10416,6 +10682,47 @@
           "type": "object"
         }
       ]
+    },
+    "Portion": {
+      "additionalProperties": false,
+      "description": "The goods an actor gives the holder of an office held under a tenure, for each day of the year that the holder's share covers.",
+      "properties": {
+        "fund": {
+          "$ref": "#/$defs/Id",
+          "description": "The fund (M37) from whose stock they are given, which each kind of actor with an office filled by holding under the tenure declares."
+        },
+        "goods": {
+          "description": "The goods, at least one.",
+          "items": {
+            "$ref": "#/$defs/PortionGood"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "fund",
+        "goods"
+      ],
+      "type": "object"
+    },
+    "PortionGood": {
+      "additionalProperties": false,
+      "description": "A good of a portion, for each day of the share.",
+      "properties": {
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good (M9), which is not a flow good, given once."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "The quantity, at least 1, in thousandths of the good's unit or in items."
+        }
+      },
+      "required": [
+        "good",
+        "quantity"
+      ],
+      "type": "object"
     },
     "Post": {
       "additionalProperties": false,
@@ -12687,6 +12994,90 @@
         }
       ]
     },
+    "Rights": {
+      "additionalProperties": false,
+      "description": "A holder's rights. Each flag is false if absent and may depend on a switch.",
+      "properties": {
+        "bequeath": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "To leave it by will, for a term that outlasts the holder."
+        },
+        "divide": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Division"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "To divide it. Absent, it may not be divided."
+        },
+        "pledge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "To pledge it as security for a loan (M49)."
+        },
+        "seizable": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether a creditor may seize it (M49)."
+        },
+        "sell": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "To sell the holding (M40)."
+        },
+        "sublet": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "To let it to another, who holds of the holder."
+        },
+        "surrender": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "To give it up to the superior, for a tenure with a superior."
+        }
+      },
+      "type": "object"
+    },
     "Rise": {
       "additionalProperties": false,
       "description": "What a person needs to rise to a grade from the grade below: every condition given, at least one.",
@@ -14015,6 +14406,80 @@
       ],
       "type": "object"
     },
+    "Superior": {
+      "description": "Whom a holding under a tenure is held of.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "No one, as full ownership is held.",
+          "properties": {
+            "kind": {
+              "const": "none",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The holder of the holding it is held of, whoever that is, as a lease is held of a landlord.",
+          "properties": {
+            "kind": {
+              "const": "any",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An actor of a kind, as a fief is held of a lord.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor, which, if a body, has a head."
+            },
+            "kind": {
+              "const": "actor",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Actors that hold it jointly.",
+          "properties": {
+            "kind": {
+              "const": "joint",
+              "type": "string"
+            },
+            "superiors": {
+              "description": "The joint superiors, at least two, with shares that come to 1000.",
+              "items": {
+                "$ref": "#/$defs/JointSuperior"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "superiors"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Supply": {
       "description": "Where the goods of an institutional household's rations come from.",
       "oneOf": [
@@ -14956,6 +15421,218 @@
         "labour"
       ],
       "type": "object"
+    },
+    "Tenure": {
+      "additionalProperties": false,
+      "description": "A tenure (M38): the terms on which a holder has an object, from whom, for how long and with what rights.",
+      "properties": {
+        "holders": {
+          "description": "The kinds of holder that may hold under it, each given once. Absent, any household or actor.",
+          "items": {
+            "$ref": "#/$defs/HolderKind"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The tenure's identifier."
+        },
+        "keeps": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/KeptShare"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the holder keeps at the end of the term, for a term that ends other than by the night. Absent, nothing."
+        },
+        "objects": {
+          "description": "The kinds of object held under it, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/ObjectKind"
+          },
+          "type": "array"
+        },
+        "portion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Portion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a tenure of offices, the goods an actor gives the holder of an office held under it for each day of the holder's share. Absent, none."
+        },
+        "rights": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rights"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The holder's rights. Absent, none."
+        },
+        "statuses": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Access"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The statuses (M25) whose holders' households may hold under it, or those whose holders' households may not. Absent, a household whose head holds a status that holds property may."
+        },
+        "superior": {
+          "$ref": "#/$defs/Superior",
+          "description": "Whom a holding under it is held of."
+        },
+        "term": {
+          "$ref": "#/$defs/TenureTerm",
+          "description": "How long a holding under it lasts."
+        }
+      },
+      "required": [
+        "id",
+        "objects",
+        "superior",
+        "term"
+      ],
+      "type": "object"
+    },
+    "TenureTerm": {
+      "description": "How long a holding under a tenure lasts.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "For ever, passing to the holder's heirs.",
+          "properties": {
+            "kind": {
+              "const": "heritable",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "For a number of lives.",
+          "properties": {
+            "kind": {
+              "const": "lives",
+              "type": "string"
+            },
+            "lives": {
+              "$ref": "#/$defs/Count",
+              "description": "The lives, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "lives"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "For a number of years.",
+          "properties": {
+            "kind": {
+              "const": "years",
+              "type": "string"
+            },
+            "start": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The mark (M1) from which they run. Absent, from the day it is granted."
+            },
+            "years": {
+              "$ref": "#/$defs/Count",
+              "description": "The years, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "years"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "At the superior's will.",
+          "properties": {
+            "kind": {
+              "const": "will",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "While the holder holds an office (M36).",
+          "properties": {
+            "kind": {
+              "const": "office",
+              "type": "string"
+            },
+            "office": {
+              "$ref": "#/$defs/Id",
+              "description": "The office."
+            }
+          },
+          "required": [
+            "kind",
+            "office"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "While the holder does the service the holding owes, a labour obligation (M33) that arises from holdings of the tenure.",
+          "properties": {
+            "kind": {
+              "const": "service",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "By the night, for a tenure of dwellings alone.",
+          "properties": {
+            "kind": {
+              "const": "night",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "TenureTest": {
       "additionalProperties": false,
@@ -16542,6 +17219,10 @@
       "$ref": "#/$defs/GoodsSection",
       "description": "Goods, needs and restrictions."
     },
+    "holdings.json": {
+      "$ref": "#/$defs/HoldingsSection",
+      "description": "Holdings: tenures and kinds of owner."
+    },
     "markets.json": {
       "$ref": "#/$defs/MarketsSection",
       "description": "Markets, stocks and carriage: groups of goods, forms of market, price rules, stockholding rules, kinds of store, carriage, kinds of route leg, kinds of gateway, outside markets and consignments."
@@ -16580,7 +17261,8 @@
     "markets.json",
     "society.json",
     "work.json",
-    "actors.json"
+    "actors.json",
+    "holdings.json"
   ],
   "title": "Tenure ruleset, format 1",
   "type": "object"

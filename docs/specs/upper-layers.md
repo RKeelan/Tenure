@@ -144,11 +144,11 @@ Ordinary households are never in the document, so a holding they hold is left op
 - `land`: optional, only with `rural_unit`, a ruleset key, the kind of land held, declared among the kinds of land of the ruleset's `production.json` ([ruleset](ruleset.md#kinds-of-land)).
 - `area`: given with `land` and only with it, the area of all the holdings the holding stands for, in square metres.
 - `number`: optional, only with `land`, the number of holdings it stands for, at least 1. Absent, it is 1.
-- `tenure`: a ruleset key, the tenure it is held on, which the ruleset's section of holdings declares ([M38](mechanisms.md#m38-tenure)).
+- `tenure`: a ruleset key, the tenure it is held on, declared in the ruleset's `holdings.json` ([ruleset](ruleset.md#tenures)).
 - `held_of`: optional, a holding, its superior. Absent, the holding is held of no one in the document.
 - The holder, exactly one of:
     - `holder`: an actor or an authored household;
-    - `owner_kind`: a ruleset key, the kind of owner of an open holding, which the ruleset's section of holdings declares ([M38](mechanisms.md#m38-tenure)).
+    - `owner_kind`: a ruleset key, the kind of owner of an open holding, declared in the ruleset's `holdings.json` ([ruleset](ruleset.md#kinds-of-owner)).
 - `class`: optional, only with `owner_kind`, a ruleset key, the class of the households an open holding is assigned to, declared in the ruleset's `society.json` ([ruleset](ruleset.md#classes)). Absent, populating a run chooses it.
 
 ## Establishments
@@ -166,8 +166,8 @@ The operator runs the establishment: its household is among the sources of the e
 - The operator, either:
     - `operator`: an actor or an authored household; or
     - for an open operator, both of:
-        - `tenure`: a ruleset key, the tenure on which the operator has the premises, which the ruleset's section of holdings declares ([M38](mechanisms.md#m38-tenure));
-        - `owner_kind`: a ruleset key, the kind of owner, which the ruleset's section of holdings declares.
+        - `tenure`: a ruleset key, the tenure on which the operator has the premises, declared in the ruleset's `holdings.json` ([ruleset](ruleset.md#tenures));
+        - `owner_kind`: a ruleset key, the kind of owner, declared in the ruleset's `holdings.json` ([ruleset](ruleset.md#kinds-of-owner)).
 
 ## The gazetteer
 

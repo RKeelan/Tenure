@@ -35,6 +35,7 @@
     {
       "id": "church",
       "members": { "kind": "status", "status": "cleric" },
+      "rules": { "head": "bishop" },
       "offices": [
         {
           "id": "bishop",
@@ -44,6 +45,12 @@
           "term": { "kind": "life" },
           "keeps": [{ "kind": "household", "institution": "chapter" }],
           "status": "cleric"
+        },
+        {
+          "id": "canon",
+          "number": { "kind": "actor", "count": { "value": 24, "note": "illustrative" } },
+          "filling": { "kind": "holding", "tenure": "prebend" },
+          "term": { "kind": "life" }
         }
       ],
       "funds": [

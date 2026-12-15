@@ -23,6 +23,7 @@
 //!   and kinds of establishment.
 //! - [`actors`] holds the section of corporate actors (M35 to M37): kinds of actor, with their
 //!   offices and funds.
+//! - [`holdings`] holds the section of holdings (M38): tenures and kinds of owner.
 //! - [`mechanisms`] holds the sections of the mechanisms, one file each, and the frame for the
 //!   instances a ruleset declares.
 //!
@@ -32,6 +33,7 @@
 pub mod actors;
 pub mod calendar;
 pub mod goods;
+pub mod holdings;
 pub mod manifest;
 pub mod markets;
 pub mod mechanisms;
