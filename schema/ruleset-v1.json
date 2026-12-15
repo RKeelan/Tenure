@@ -1,5 +1,23 @@
 {
   "$defs": {
+    "Absence": {
+      "additionalProperties": false,
+      "description": "The holder's absence, for which a holding is forfeit.",
+      "properties": {
+        "substitute": {
+          "description": "Whether a member of the household who stays holds the holding for the absent holder, so that it is forfeit for absence only when the whole household is gone; false if absent.",
+          "type": "boolean"
+        },
+        "years": {
+          "$ref": "#/$defs/Count",
+          "description": "The years of absence, at least 1."
+        }
+      },
+      "required": [
+        "years"
+      ],
+      "type": "object"
+    },
     "Access": {
       "description": "Which of a kind of thing are open to a status: only those named, or all but those named.",
       "oneOf": [
@@ -1077,6 +1095,26 @@
         }
       ]
     },
+    "Bearer": {
+      "description": "Who bears the upkeep of the buildings on a holding's object, or the levies charged on it.",
+      "oneOf": [
+        {
+          "const": "holder",
+          "description": "The holder.",
+          "type": "string"
+        },
+        {
+          "const": "superior",
+          "description": "The superior.",
+          "type": "string"
+        },
+        {
+          "const": "creditor",
+          "description": "A creditor in possession of the holding (M49) while there is one, and the holder otherwise.",
+          "type": "string"
+        }
+      ]
+    },
     "Birth": {
       "description": "How a child's status in a dimension is set at birth.",
       "oneOf": [
@@ -1636,6 +1674,34 @@
       ],
       "type": "object"
     },
+    "Capital3": {
+      "additionalProperties": false,
+      "description": "The capital a superior supplies at entry, such as seed, a plough team, a flock or a boat, which the holder returns in number at the end of the holding.",
+      "properties": {
+        "goods": {
+          "description": "The goods, at least one.",
+          "items": {
+            "$ref": "#/$defs/CapitalGood2"
+          },
+          "type": "array"
+        },
+        "shortfall": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shortfall"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who makes good what is lost beyond what is allowed. Absent, the holder."
+        }
+      },
+      "required": [
+        "goods"
+      ],
+      "type": "object"
+    },
     "CapitalGood": {
       "additionalProperties": false,
       "description": "A capital good that serves with each person who serves, such as a cart and its team.",
@@ -1652,6 +1718,36 @@
       "required": [
         "good",
         "number"
+      ],
+      "type": "object"
+    },
+    "CapitalGood2": {
+      "additionalProperties": false,
+      "description": "A good of the capital a superior supplies.",
+      "properties": {
+        "allowed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of it that the holder may lose in each year held without making it good, in thousandths from 1 to 999. Absent, none."
+        },
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good (M9), which is not a flow good, given once."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "The quantity, at least 1, in thousandths of the good's unit or in items."
+        }
+      },
+      "required": [
+        "good",
+        "quantity"
       ],
       "type": "object"
     },
@@ -5287,6 +5383,57 @@
       ],
       "type": "object"
     },
+    "Forfeiture": {
+      "additionalProperties": false,
+      "description": "When a holding under a tenure is forfeit, falling in hand to the superior.",
+      "properties": {
+        "absence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Absence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The holder's absence from the settlement."
+        },
+        "act": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch and its values under which the superior may take the holding back by its own act."
+        },
+        "arrears": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The terms of its dues (M42) left unpaid, at least 1."
+        },
+        "disuse": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The years for which the object is left unused, at least 1."
+        }
+      },
+      "type": "object"
+    },
     "Form": {
       "additionalProperties": false,
       "description": "A form of market (M17): a market place held on stated days, or standing retail frontage open every day.",
@@ -8205,6 +8352,25 @@
       "required": [
         "share",
         "days"
+      ],
+      "type": "object"
+    },
+    "Lowering": {
+      "additionalProperties": false,
+      "description": "How a vacant holding's dues are lowered while it stays vacant.",
+      "properties": {
+        "floor": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the dues below which they are not lowered, in thousandths from 0 to 999."
+        },
+        "step": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the dues by which they are lowered each year, in thousandths from 1 to 1000."
+        }
+      },
+      "required": [
+        "step",
+        "floor"
       ],
       "type": "object"
     },
@@ -12371,6 +12537,152 @@
       ],
       "type": "object"
     },
+    "Regrant": {
+      "description": "How the superior regrants a holding in hand.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "To the heir of the last holder (M41), for a tenure that is not heritable.",
+          "properties": {
+            "kind": {
+              "const": "heir",
+              "type": "string"
+            },
+            "levy": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The charge the heir pays to enter, a levy (M42). Absent, none."
+            },
+            "refused": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The share of heirs the superior refuses, in thousandths from 1 to 999. Absent, none."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "To the member of the body that is its superior with no land, or else with the least.",
+          "properties": {
+            "kind": {
+              "const": "least",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "To one who will do the service, a labour obligation (M33) that arises from holdings of the tenure.",
+          "properties": {
+            "kind": {
+              "const": "service",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Let under the tenure to whoever will pay its dues.",
+          "properties": {
+            "kind": {
+              "const": "let",
+              "type": "string"
+            },
+            "lowered": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Lowering"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "How its dues are lowered while it stays vacant. Absent, they are not."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "To the highest bidder, for a tenure for years or for lives.",
+          "properties": {
+            "kind": {
+              "const": "bid",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Open to any taker once it has stayed in hand for a number of years.",
+          "properties": {
+            "kind": {
+              "const": "taker",
+              "type": "string"
+            },
+            "years": {
+              "$ref": "#/$defs/Count",
+              "description": "The years, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "years"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Kept in hand and worked.",
+          "properties": {
+            "by": {
+              "$ref": "#/$defs/Working",
+              "description": "How it is worked."
+            },
+            "kind": {
+              "const": "kept",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "by"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Release": {
       "description": "How an owner lets stock go.",
       "oneOf": [
@@ -13667,6 +13979,21 @@
         {
           "const": "male",
           "description": "Male.",
+          "type": "string"
+        }
+      ]
+    },
+    "Shortfall": {
+      "description": "Who makes good the capital lost beyond what is allowed.",
+      "oneOf": [
+        {
+          "const": "holder",
+          "description": "The holder, who owes it to the superior as an obligation in each good that is short.",
+          "type": "string"
+        },
+        {
+          "const": "superior",
+          "description": "The superior, who bears the loss.",
           "type": "string"
         }
       ]
@@ -15237,6 +15564,40 @@
       ],
       "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
     },
+    "Switched_Regrant": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Regrant"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "$ref": "#/$defs/Regrant"
+            },
+            "switch": {
+              "$ref": "#/$defs/Id"
+            },
+            "values": {
+              "additionalProperties": {
+                "$ref": "#/$defs/Regrant"
+              },
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "switch",
+            "values"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
+    },
     "Switched_Settlement": {
       "anyOf": [
         {
@@ -15426,6 +15787,28 @@
       "additionalProperties": false,
       "description": "A tenure (M38): the terms on which a holder has an object, from whom, for how long and with what rights.",
       "properties": {
+        "capital": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Capital3"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The capital the superior supplies at entry, returned in number at the end. Absent, none."
+        },
+        "forfeiture": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Forfeiture"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When a holding under it is forfeit to the superior. Absent, it is not forfeit by a rule of the tenure."
+        },
         "holders": {
           "description": "The kinds of holder that may hold under it, each given once. Absent, any household or actor.",
           "items": {
@@ -15448,6 +15831,17 @@
           ],
           "description": "What the holder keeps at the end of the term, for a term that ends other than by the night. Absent, nothing."
         },
+        "levies": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bearer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who bears the levies (M42) charged on the object other than its dues. Absent, the holder."
+        },
         "objects": {
           "description": "The kinds of object held under it, at least one, each given once.",
           "items": {
@@ -15465,6 +15859,17 @@
             }
           ],
           "description": "For a tenure of offices, the goods an actor gives the holder of an office held under it for each day of the holder's share. Absent, none."
+        },
+        "regrant": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_Regrant"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the superior regrants a holding in hand, which may depend on a switch. Absent, it stays in hand, unworked."
         },
         "rights": {
           "anyOf": [
@@ -15495,6 +15900,17 @@
         "term": {
           "$ref": "#/$defs/TenureTerm",
           "description": "How long a holding under it lasts."
+        },
+        "upkeep": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bearer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who bears the upkeep of the buildings on the object. Absent, the holder."
         }
       },
       "required": [
@@ -17135,6 +17551,68 @@
         "labour_groups"
       ],
       "type": "object"
+    },
+    "Working": {
+      "description": "How a holding kept in hand is worked.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "By the days of a labour obligation (M33) used on its creditor's holdings worked in hand and owed to the superior.",
+          "properties": {
+            "kind": {
+              "const": "service",
+              "type": "string"
+            },
+            "obligation": {
+              "$ref": "#/$defs/Id",
+              "description": "The labour obligation."
+            }
+          },
+          "required": [
+            "kind",
+            "obligation"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "By workers on a term of hire (M31) that is not retained.",
+          "properties": {
+            "hire": {
+              "$ref": "#/$defs/Id",
+              "description": "The term of hire."
+            },
+            "kind": {
+              "const": "hire",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "hire"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "By a lessee holding under another tenure.",
+          "properties": {
+            "kind": {
+              "const": "lessee",
+              "type": "string"
+            },
+            "tenure": {
+              "$ref": "#/$defs/Id",
+              "description": "The tenure, open to every kind of object this one is, and held of any holder or of a kind of actor this one is held of."
+            }
+          },
+          "required": [
+            "kind",
+            "tenure"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "WorkingTime": {
       "additionalProperties": false,

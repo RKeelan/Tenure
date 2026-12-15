@@ -7,7 +7,7 @@
       "funds": [
         {
           "id": "chamber",
-          "revenues": [{ "kind": "levy", "levy": "champart" }, { "kind": "holdings", "tenure": "villeinage" }],
+          "revenues": [{ "kind": "levy", "levy": "champart" }, { "kind": "holdings", "tenure": "villeinage" }, { "kind": "holdings", "tenure": "lease-with-stock" }],
           "charges": [
             { "id": "household", "amount": { "kind": "remainder" }, "purpose": { "kind": "allowance" } }
           ]
