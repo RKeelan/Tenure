@@ -1,0 +1,123 @@
+{
+  "tenures": [
+    {
+      "id": "freehold",
+      "objects": ["parcel", "dwelling", "rural-unit", "land"],
+      "superior": { "kind": "none" },
+      "term": { "kind": "heritable" },
+      "rights": {
+        "sell": true,
+        "sublet": true,
+        "pledge": true,
+        "bequeath": true,
+        "seizable": true,
+        "divide": { "floor": { "kind": "area", "at_least": { "value": 100, "note": "illustrative" } } }
+      }
+    },
+    {
+      "id": "frankalmoign",
+      "holders": [{ "kind": "actor", "actor_kinds": ["abbey", "church"] }],
+      "objects": ["rural-unit", "land", "parcel"],
+      "superior": { "kind": "any" },
+      "term": { "kind": "heritable" }
+    },
+    {
+      "id": "fief",
+      "statuses": { "open": ["noble"] },
+      "holders": [{ "kind": "household" }, { "kind": "actor" }],
+      "objects": ["rural-unit", "land"],
+      "superior": { "kind": "actor", "actor_kind": "crown" },
+      "term": { "kind": "heritable" },
+      "rights": { "surrender": true }
+    },
+    {
+      "id": "villeinage",
+      "statuses": { "closed": ["slave"] },
+      "holders": [{ "kind": "household" }],
+      "objects": ["land", "dwelling", "parcel"],
+      "superior": { "kind": "any" },
+      "term": { "kind": "heritable" },
+      "rights": { "sell": { "switch": "charter", "values": { "granted": true }, "default": false }, "surrender": true }
+    },
+    {
+      "id": "censive",
+      "holders": [{ "kind": "household" }],
+      "objects": ["parcel", "land"],
+      "superior": { "kind": "actor", "actor_kind": "lord" },
+      "term": { "kind": "heritable" },
+      "rights": { "sell": true, "bequeath": true, "divide": {} }
+    },
+    {
+      "id": "burgage",
+      "objects": ["parcel", "dwelling"],
+      "superior": { "kind": "actor", "actor_kind": "commune" },
+      "term": { "kind": "heritable" },
+      "rights": {
+        "sell": true,
+        "sublet": true,
+        "pledge": true,
+        "bequeath": true,
+        "seizable": true,
+        "divide": { "floor": { "kind": "frontage", "at_least": { "value": 4, "note": "illustrative" } } }
+      }
+    },
+    {
+      "id": "lease",
+      "objects": ["parcel", "dwelling", "land", "facility"],
+      "superior": { "kind": "any" },
+      "term": { "kind": "years", "years": { "value": 9, "note": "illustrative" }, "start": "michaelmas" },
+      "rights": { "sublet": true, "bequeath": true }
+    },
+    {
+      "id": "lease-to-plant",
+      "holders": [{ "kind": "household" }],
+      "objects": ["land"],
+      "superior": { "kind": "any" },
+      "term": { "kind": "years", "years": { "value": 5, "note": "illustrative" } },
+      "keeps": { "share": { "value": 500, "note": "half the vineyard the planter set" }, "tenure": "freehold" }
+    },
+    {
+      "id": "at-will",
+      "objects": ["dwelling", "parcel", "land"],
+      "superior": { "kind": "any" },
+      "term": { "kind": "will" },
+      "rights": { "surrender": true }
+    },
+    {
+      "id": "lodging",
+      "holders": [{ "kind": "household" }],
+      "objects": ["dwelling"],
+      "superior": { "kind": "any" },
+      "term": { "kind": "night" }
+    },
+    {
+      "id": "reeve-land",
+      "holders": [{ "kind": "member", "actor_kind": "village" }],
+      "objects": ["land"],
+      "superior": { "kind": "actor", "actor_kind": "village" },
+      "term": { "kind": "office", "office": "reeve" }
+    },
+    {
+      "id": "prebend",
+      "statuses": { "open": ["cleric"] },
+      "holders": [{ "kind": "member", "actor_kind": "church" }],
+      "objects": ["office"],
+      "superior": { "kind": "actor", "actor_kind": "church" },
+      "term": { "kind": "lives", "lives": 1 },
+      "rights": { "divide": { "floor": { "kind": "assessment", "at_least": 1 } } },
+      "portion": {
+        "fund": "chapter-chest",
+        "goods": [
+          { "good": "wheat", "quantity": { "value": 2000, "note": "illustrative: two kilograms of grain a day" } },
+          { "good": "wine", "quantity": 1000 }
+        ]
+      }
+    }
+  ],
+  "owner_kinds": [
+    { "id": "owner-occupied" },
+    { "id": "private-landlord", "lets": true },
+    { "id": "customary-tenant" },
+    { "id": "tenant" }
+  ]
+}

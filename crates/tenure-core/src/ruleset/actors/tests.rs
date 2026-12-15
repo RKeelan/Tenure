@@ -7,7 +7,7 @@ use super::*;
 use crate::ruleset::Ruleset;
 
 /// The files of the fixture ruleset, by name.
-pub(super) fn fixture() -> BTreeMap<String, Value> {
+pub(crate) fn fixture() -> BTreeMap<String, Value> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/ruleset");
     std::fs::read_dir(root)
         .unwrap()
@@ -22,7 +22,7 @@ pub(super) fn fixture() -> BTreeMap<String, Value> {
         .collect()
 }
 
-pub(super) fn load(files: &BTreeMap<String, Value>) -> Result<(), String> {
+pub(crate) fn load(files: &BTreeMap<String, Value>) -> Result<(), String> {
     Ruleset::from_files(
         files
             .iter()
@@ -33,14 +33,14 @@ pub(super) fn load(files: &BTreeMap<String, Value>) -> Result<(), String> {
 }
 
 /// Loads the fixture ruleset with the value at `pointer` in the file `file` replaced.
-pub(super) fn with(file: &str, pointer: &str, value: Value) -> Result<(), String> {
+pub(crate) fn with(file: &str, pointer: &str, value: Value) -> Result<(), String> {
     let mut files = fixture();
     *files.get_mut(file).unwrap().pointer_mut(pointer).unwrap() = value;
     load(&files)
 }
 
 /// Loads the fixture ruleset with `value` pushed onto the list at `pointer` in the file `file`.
-pub(super) fn with_more(file: &str, pointer: &str, value: Value) -> Result<(), String> {
+pub(crate) fn with_more(file: &str, pointer: &str, value: Value) -> Result<(), String> {
     let mut files = fixture();
     files
         .get_mut(file)
@@ -159,10 +159,17 @@ fn the_members_of_a_body_are_checked() {
                 .to_owned()
         )
     );
-    // The tenure of a body of holders is held as an identifier.
+    // The tenure of a body of holders is resolved against holdings.json.
+    assert_eq!(
+        kind(json!({"kind": "holders", "tenure": "censive"})),
+        Ok(())
+    );
     assert_eq!(
         kind(json!({"kind": "holders", "tenure": "copyhold"})),
-        Ok(())
+        Err(
+            "actors.json: actors[fellowship].members.tenure: there is no tenure `copyhold`"
+                .to_owned()
+        )
     );
     // A ladder of a grade of a class may pay the dues of a body joined by choice.
     let mut files = fixture();

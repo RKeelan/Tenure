@@ -29,6 +29,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use super::actors::ActorsSection;
 use super::calendar::{Calendar, DateRef};
 use super::goods::GoodsSection;
+use super::holdings::HoldingsSection;
 use super::markets::MarketsSection;
 use super::money::MoneySection;
 use super::obligation::TermsContext;
@@ -51,6 +52,7 @@ pub const FILES: &[&str] = &[
     SOCIETY_FILE,
     WORK_FILE,
     ACTORS_FILE,
+    HOLDINGS_FILE,
 ];
 
 /// The file of the time section.
@@ -76,6 +78,9 @@ pub const WORK_FILE: &str = "work.json";
 
 /// The file of the section of corporate actors.
 pub const ACTORS_FILE: &str = "actors.json";
+
+/// The file of the section of holdings.
+pub const HOLDINGS_FILE: &str = "holdings.json";
 
 /// Every section of the mechanisms, in its files.
 #[derive(Clone, Debug, PartialEq, Eq, JsonSchema)]
@@ -107,6 +112,9 @@ pub struct Mechanisms {
     /// Corporate actors: kinds of actor, with their offices and funds.
     #[schemars(rename = "actors.json")]
     pub actors: ActorsSection,
+    /// Holdings: tenures and kinds of owner.
+    #[schemars(rename = "holdings.json")]
+    pub holdings: HoldingsSection,
 }
 
 impl Mechanisms {
@@ -121,6 +129,7 @@ impl Mechanisms {
             society: files.required(SOCIETY_FILE)?,
             work: files.required(WORK_FILE)?,
             actors: files.required(ACTORS_FILE)?,
+            holdings: files.required(HOLDINGS_FILE)?,
         })
     }
 
@@ -163,6 +172,9 @@ impl Mechanisms {
                 &self.work,
             )
             .map_err(|error| error.in_file(ACTORS_FILE))?;
+        self.holdings
+            .validate(&terms, &self.society, &self.work, &self.actors)
+            .map_err(|error| error.in_file(HOLDINGS_FILE))?;
         self.resolve()
     }
 
@@ -183,10 +195,12 @@ impl Mechanisms {
     /// the section of society names, and the labour groups of the persons a bond's price in day
     /// wages is for; and the kinds of store that the terms of terms of hire's pay and of labour
     /// obligations deliver to, the kinds of leg on which labour obligations carry, and the modes
-    /// whose official rate they pay; and last, the kinds of actor and funds that every earlier
-    /// section names, and the offices that the sections of society and work name, against the
-    /// section of corporate actors. A crop whose harvest is dated by its own harvest, through the
-    /// calendar's marks, is refused after the crops that the marks name are resolved.
+    /// whose official rate they pay; the kinds of actor and funds that every earlier section
+    /// names, and the offices that the sections of society and work name, against the section of
+    /// corporate actors; and last, the tenures that the sections of society, work and corporate
+    /// actors name, against the section of holdings. A crop whose harvest is dated by its own
+    /// harvest, through the calendar's marks, is refused after the crops that the marks name are
+    /// resolved.
     ///
     /// # Errors
     ///
@@ -196,7 +210,8 @@ impl Mechanisms {
     /// worked in an establishment, or a kind of actor without members where a body is named. A
     /// recipe that makes nothing and that no mint works, a crop whose harvest is dated by itself,
     /// and dues paid at a rung of a ladder of wants to a body that households do not join by
-    /// choice, are also refused.
+    /// choice, are also refused, as is a tenure that cannot be what names it, such as one that
+    /// households may not hold under where a household holds under it.
     pub(super) fn resolve(&self) -> Result<(), LoadError> {
         for mark in &self.time.calendar.marks {
             for (field, reference) in mark.date.references() {
@@ -426,7 +441,22 @@ impl Mechanisms {
         actors
             .resolve_work(&self.work)
             .map_err(|error| error.in_file(WORK_FILE))?;
-        Ok(())
+        self.resolve_holdings()
+    }
+
+    /// Resolves the tenures that the sections of society, work and corporate actors name against
+    /// the section of holdings, in the order of [`FILES`].
+    fn resolve_holdings(&self) -> Result<(), LoadError> {
+        let holdings = &self.holdings;
+        holdings
+            .resolve_society(&self.society)
+            .map_err(|error| error.in_file(SOCIETY_FILE))?;
+        holdings
+            .resolve_work(&self.work)
+            .map_err(|error| error.in_file(WORK_FILE))?;
+        holdings
+            .resolve_actors(&self.actors)
+            .map_err(|error| error.in_file(ACTORS_FILE))
     }
 }
 

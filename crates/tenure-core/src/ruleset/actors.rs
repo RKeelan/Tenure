@@ -662,4 +662,4 @@ fn check_members(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

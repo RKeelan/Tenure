@@ -3,15 +3,17 @@
 //! gateways, declared in `markets.json`; a dwelling's share, a household's class, a person's
 //! statuses with their dimensions, and an open holding's class, declared in `society.json`;
 //! an establishment's kind, a person's occupation and an institutional household's kind,
-//! declared in `work.json`; and an actor's kind, declared in `actors.json`, which needs
-//! authorisation if the actor is authorised. The other keys of the document name sections not
-//! yet in the ruleset format, so they are not checked.
+//! declared in `work.json`; an actor's kind, declared in `actors.json`, which needs
+//! authorisation if the actor is authorised; and the tenure of a holding or an open operator and
+//! the kind of owner of an open holding or operator, declared in `holdings.json`. The other keys
+//! of the document name sections not yet in the ruleset format, so they are not checked.
 
 use super::{
     AUTHORISATION_NOT_NEEDED, Context, STATUS_NOT_IN_DIMENSION, UNKNOWN_RULESET_KEY, count, error,
     subject_capitalised,
 };
 use crate::finding::Finding;
+use crate::layers::establishments::Operator;
 use crate::layers::gazetteer::Named;
 use crate::layers::holdings::{Holder, HoldingObject};
 use crate::validate::features::FeatureHandle;
@@ -180,16 +182,15 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
                 HoldingObject::RuralUnit(_, Some(land)) => Some(land.kind),
                 _ => None,
             };
-            let class = match row.holder {
-                Holder::Open(open) => open.class,
-                Holder::Party(_) => None,
+            let (owner_kind, class) = match row.holder {
+                Holder::Open(open) => (Some(open.owner_kind), open.class),
+                Holder::Party(_) => (None, None),
             };
-            if land.is_none() && class.is_none() {
-                return;
-            }
+            // Every holding has a tenure to resolve.
             let Some(ruleset) = context.ruleset() else {
                 return;
             };
+            let holdings = &ruleset.mechanisms.holdings;
             if let Some(land) = land {
                 let land_use = ruleset.mechanisms.production.land_use.as_ref();
                 if land_use
@@ -200,6 +201,21 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
                         unknown_in("land", land.as_str(), "kinds of land", "production.json");
                     findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
                 }
+            }
+            if holdings.tenures.get(row.tenure.as_str()).is_none() {
+                let message = unknown_in("tenure", row.tenure.as_str(), "tenures", "holdings.json");
+                findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+            }
+            if let Some(owner_kind) = owner_kind
+                && holdings.owner_kinds.get(owner_kind.as_str()).is_none()
+            {
+                let message = unknown_in(
+                    "owner_kind",
+                    owner_kind.as_str(),
+                    "kinds of owner",
+                    "holdings.json",
+                );
+                findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
             }
             if let Some(class) = class
                 && ruleset
@@ -224,6 +240,23 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
             if ruleset.mechanisms.work.establishments.get(kind).is_none() {
                 let message = unknown_in("kind", kind, "kinds of establishment", "work.json");
                 findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+            }
+            if let Operator::Open(open) = &row.operator {
+                let holdings = &ruleset.mechanisms.holdings;
+                if holdings.tenures.get(open.tenure.as_str()).is_none() {
+                    let message =
+                        unknown_in("tenure", open.tenure.as_str(), "tenures", "holdings.json");
+                    findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+                }
+                if holdings.owner_kinds.get(open.owner_kind.as_str()).is_none() {
+                    let message = unknown_in(
+                        "owner_kind",
+                        open.owner_kind.as_str(),
+                        "kinds of owner",
+                        "holdings.json",
+                    );
+                    findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+                }
             }
         }
         FeatureHandle::Beneath(Named::Person(h)) => {

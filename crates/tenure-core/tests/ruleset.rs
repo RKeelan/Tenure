@@ -13,6 +13,7 @@ use tenure_core::ruleset::actors::{
 };
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Others, Unit};
+use tenure_core::ruleset::holdings::{Floor, HolderKind, ObjectKind, Superior, TenureTerm};
 use tenure_core::ruleset::markets::{
     Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
     Passage, Purchase, Release, Rule, Serve,
@@ -836,6 +837,47 @@ fn the_fixture_has_rules_of_bodies() {
         land.lets.as_ref().map(|lets| lets.tenure.as_str()),
         Some("lease")
     );
+}
+
+#[test]
+fn the_fixture_has_tenures_and_kinds_of_owner() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let holdings = &ruleset.mechanisms.holdings;
+    let freehold = holdings.tenures.get("freehold").unwrap();
+    assert_eq!(freehold.superior, Superior::NoOne {});
+    assert_eq!(freehold.term, TenureTerm::Heritable {});
+    assert!(freehold.holds(ObjectKind::RuralUnit));
+    let villeinage = holdings.tenures.get("villeinage").unwrap();
+    let sell = villeinage.rights.as_ref().unwrap().sell.as_ref().unwrap();
+    assert_eq!(sell.get("granted"), Some(&true));
+    assert_eq!(sell.get("none"), Some(&false));
+    let fief = holdings.tenures.get("fief").unwrap();
+    assert!(fief.held_of(&Id::new("crown").unwrap()));
+    assert!(fief.admits_households());
+    let lease = holdings.tenures.get("lease").unwrap();
+    let TenureTerm::Years { years, start } = &lease.term else {
+        panic!("a lease is for years");
+    };
+    assert_eq!(years.get(), 9);
+    assert_eq!(start.as_ref().map(Id::as_str), Some("michaelmas"));
+    let planting = holdings.tenures.get("lease-to-plant").unwrap();
+    assert_eq!(planting.keeps.as_ref().unwrap().share.get(), 500);
+    let burgage = holdings.tenures.get("burgage").unwrap();
+    let divide = burgage.rights.as_ref().unwrap().divide.as_ref().unwrap();
+    let Some(Floor::Frontage { at_least }) = &divide.floor else {
+        panic!("a burgage is divided by frontage");
+    };
+    assert_eq!(at_least.get(), 4);
+    let prebend = holdings.tenures.get("prebend").unwrap();
+    assert_eq!(
+        prebend.holders,
+        [HolderKind::Member {
+            actor_kind: Id::new("church").unwrap()
+        }]
+    );
+    assert_eq!(prebend.portion.as_ref().unwrap().goods.len(), 2);
+    assert!(holdings.owner_kinds.get("private-landlord").unwrap().lets);
+    assert!(!holdings.owner_kinds.get("owner-occupied").unwrap().lets);
 }
 
 #[test]

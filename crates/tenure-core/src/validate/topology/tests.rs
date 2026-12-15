@@ -9,7 +9,7 @@ use crate::layers::Layers;
 use crate::layers::actors::{PersonRow, PersonStatus, Sex};
 use crate::layers::cadastre::{CityBlockRow, ParcelRow};
 use crate::layers::dwellings::DwellingRow;
-use crate::layers::establishments::{Operator, Premises};
+use crate::layers::establishments::{OpenOperator, Operator, Premises};
 use crate::layers::fortifications::FortificationShape;
 use crate::layers::gazetteer::Named;
 use crate::layers::holdings::{Holder, HoldingObject, Party};
@@ -117,7 +117,7 @@ const UPPER: [(&str, &str); 17] = [
             "{\"id\":\"floor-let\",\"status\":\"canon\",\"dwelling\":\"house-floor\",\"tenure\":\"at-will\",\"held_of\":\"plot-freehold\",\"holder\":\"smiths\"}\n",
             "{\"id\":\"plot-freehold\",\"status\":\"canon\",\"parcel\":\"plot\",\"tenure\":\"freehold\",\"holder\":\"lord\"}\n",
             "{\"id\":\"vale-demesne\",\"status\":\"canon\",\"rural_unit\":\"vale\",\"tenure\":\"frankalmoign\",\"holder\":\"abbey\"}\n",
-            "{\"id\":\"vale-fields\",\"status\":\"canon\",\"rural_unit\":\"vale\",\"land\":\"arable\",\"area\":800,\"number\":4,\"tenure\":\"villeinage\",\"held_of\":\"vale-demesne\",\"owner_kind\":\"customary\",\"class\":\"smallholder\"}\n",
+            "{\"id\":\"vale-fields\",\"status\":\"canon\",\"rural_unit\":\"vale\",\"land\":\"arable\",\"area\":800,\"number\":4,\"tenure\":\"villeinage\",\"held_of\":\"vale-demesne\",\"owner_kind\":\"customary-tenant\",\"class\":\"smallholder\"}\n",
         ),
     ),
     (
@@ -643,6 +643,48 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
         "The establishment `forge` gives `tannery` in `kind`, which the ruleset does not declare \
          among its kinds of establishment in work.json. Use a declared key, or declare it."
     );
+}
+
+#[test]
+fn tenures_and_kinds_of_owner_are_resolved_against_holdings() {
+    let mut layers = upper();
+    edit(&mut layers.holdings, "plot-freehold", |_, row| {
+        row.tenure = id("allod");
+    });
+    edit(&mut layers.holdings, "vale-fields", |_, row| {
+        let Holder::Open(open) = &mut row.holder else {
+            panic!("the fields are held open");
+        };
+        open.owner_kind = id("squatter");
+    });
+    edit(&mut layers.establishments, "forge", |_, row| {
+        row.operator = Operator::Open(OpenOperator {
+            tenure: id("copyhold"),
+            owner_kind: id("absentee"),
+        });
+    });
+    let found = validate(&layers, Some(&fixture_ruleset()));
+    assert_eq!(
+        summary(&found),
+        [
+            (UNKNOWN_RULESET_KEY, vec!["plot-freehold"]),
+            (UNKNOWN_RULESET_KEY, vec!["vale-fields"]),
+            (UNKNOWN_RULESET_KEY, vec!["forge"]),
+            (UNKNOWN_RULESET_KEY, vec!["forge"]),
+        ]
+    );
+    assert_eq!(
+        found[0].message,
+        "The holding `plot-freehold` gives `allod` in `tenure`, which the ruleset does not \
+         declare among its tenures in holdings.json. Use a declared key, or declare it."
+    );
+    assert_eq!(
+        found[1].message,
+        "The holding `vale-fields` gives `squatter` in `owner_kind`, which the ruleset does not \
+         declare among its kinds of owner in holdings.json. Use a declared key, or declare it."
+    );
+    assert!(found[2].message.contains("`copyhold` in `tenure`"));
+    assert!(found[3].message.contains("`absentee` in `owner_kind`"));
 }
 
 #[test]
