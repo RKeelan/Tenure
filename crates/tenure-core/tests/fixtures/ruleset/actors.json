@@ -74,7 +74,7 @@
     {
       "id": "commune",
       "members": { "kind": "status", "status": "burgess" },
-      "rules": { "head": "mayor" },
+      "rules": { "head": "mayor", "key": "assessment" },
       "offices": [
         {
           "id": "mayor",
@@ -152,7 +152,7 @@
     {
       "id": "ward",
       "members": { "kind": "residents" },
-      "rules": { "head": "alderman" },
+      "rules": { "head": "alderman", "key": "frontage", "joint": { "default": "arrears" } },
       "offices": [
         {
           "id": "alderman",
@@ -170,8 +170,24 @@
       "members": { "kind": "holders", "tenure": "villeinage" },
       "rules": {
         "groups": { "value": 10, "note": "a tithing of frankpledge" },
-        "entry": { "consent": { "refused": { "value": 100, "note": "illustrative" } } }
-      }
+        "entry": { "consent": { "refused": { "value": 100, "note": "illustrative" } } },
+        "head": "reeve",
+        "key": "assessment",
+        "joint": { "default": "forfeit" },
+        "land": {
+          "reallotment": { "years": { "value": 12, "note": "illustrative" }, "land_kinds": ["arable"] },
+          "lets": { "tenure": "lease" }
+        }
+      },
+      "offices": [
+        {
+          "id": "reeve",
+          "number": { "kind": "actor", "count": 1 },
+          "filling": { "kind": "rotation" },
+          "term": { "kind": "years", "years": 1 }
+        }
+      ],
+      "funds": [{ "id": "common-box", "revenues": [{ "kind": "holdings", "tenure": "lease" }] }]
     },
     {
       "id": "bakers-guild",

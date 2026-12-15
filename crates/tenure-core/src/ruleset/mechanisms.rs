@@ -156,9 +156,8 @@ impl Mechanisms {
             .map_err(|error| error.in_file(WORK_FILE))?;
         self.actors
             .validate(
-                &self.time.switches,
-                &self.time.calendar,
-                &self.goods,
+                &terms,
+                &self.production,
                 &self.markets,
                 &self.society,
                 &self.work,

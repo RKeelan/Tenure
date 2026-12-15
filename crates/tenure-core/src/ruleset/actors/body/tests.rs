@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 
-use crate::ruleset::actors::ActorsSection;
 use crate::ruleset::actors::tests::{fixture, load, with};
+use crate::ruleset::actors::{ActorsSection, Key};
 
 /// Loads the fixture ruleset with the rules of the bakers' guild, the fixture's ninth kind of
 /// actor, replaced by `rules`.
@@ -40,6 +40,12 @@ fn the_rules_of_a_body_read_and_write_every_field() {
                 "register": "clerk",
                 "work": {"no_night_work": true, "closed": ["sunday"], "search_reaches_others": true},
                 "status": "burgess",
+                "key": "assessment",
+                "joint": {"default": "arrears"},
+                "land": {
+                    "reallotment": {"years": 12, "land_kinds": ["arable"]},
+                    "lets": {"tenure": "lease"},
+                },
             },
             "authorisation": {"dissolved": {"switch": "sworn-associations", "values": ["suppressed"]}},
         }],
@@ -257,6 +263,136 @@ fn the_rules_of_work_and_status_of_a_body_are_checked() {
             "actors.json: actors[commune].rules.status: its members hold `burgess` already, so \
              membership confers no status"
                 .to_owned()
+        )
+    );
+}
+
+/// Loads the fixture ruleset with the rules of the village, the fixture's eighth kind of actor,
+/// replaced by `rules`, which keep its head.
+fn village(mut rules: Value) -> Result<(), String> {
+    rules["head"] = json!("reeve");
+    with("actors.json", "/actors/7/rules", rules)
+}
+
+fn village_failure(field: &str, message: &str) -> Result<(), String> {
+    Err(format!(
+        "actors.json: actors[village].rules.{field}: {message}"
+    ))
+}
+
+#[test]
+fn each_key_reads_and_writes() {
+    for key in [
+        Key::Heads,
+        Key::Households,
+        Key::Assessment,
+        Key::Frontage,
+        Key::Band,
+        Key::Wealth,
+    ] {
+        let json = serde_json::to_value(key).unwrap();
+        assert_eq!(serde_json::from_value::<Key>(json).unwrap(), key);
+    }
+    assert_eq!(serde_json::to_value(Key::Heads).unwrap(), json!("heads"));
+}
+
+#[test]
+fn joint_liability_is_checked() {
+    assert_eq!(
+        village(json!({"joint": {"default": "arrears"}})),
+        village_failure(
+            "joint",
+            "it has no key by which the other members make good a member's failure"
+        )
+    );
+    assert_eq!(
+        bakers(json!({"key": "wealth", "joint": {"default": "forfeit"}})),
+        failure(
+            "joint.default",
+            "its members do not hold under a tenure, so it has no holding to forfeit"
+        )
+    );
+    assert_eq!(
+        with("actors.json", "/actors/7/rules/head", Value::Null),
+        Err(
+            "actors.json: actors[village].rules.joint.default: it has no head to regrant a \
+             forfeited holding"
+                .to_owned()
+        )
+    );
+    assert_eq!(
+        bakers(json!({"key": "wealth", "joint": {"default": "arrears"}})),
+        Ok(())
+    );
+}
+
+#[test]
+fn the_land_of_a_body_is_checked() {
+    assert_eq!(
+        village(json!({"land": {}})),
+        village_failure("land", "it gives no rule of land")
+    );
+    let reallotment = |years: u32, land_kinds: Value| {
+        village(json!({"land": {"reallotment": {"years": years, "land_kinds": land_kinds}}}))
+    };
+    assert_eq!(
+        bakers(json!({"land": {"reallotment": {"years": 1, "land_kinds": ["arable"]}}})),
+        failure(
+            "land.reallotment",
+            "its members do not hold under a tenure, so it has no holdings to reallot"
+        )
+    );
+    assert_eq!(
+        reallotment(0, json!(["arable"])),
+        village_failure("land.reallotment.years", "a number of years is at least 1")
+    );
+    assert_eq!(
+        reallotment(1, json!([])),
+        village_failure("land.reallotment.land_kinds", "it reallots no kind of land")
+    );
+    assert_eq!(
+        reallotment(1, json!(["arable", "arable"])),
+        village_failure("land.reallotment.land_kinds[1]", "`arable` is given twice")
+    );
+    assert_eq!(
+        reallotment(1, json!(["nowhere"])),
+        village_failure(
+            "land.reallotment.land_kinds[0]",
+            "there is no kind of land `nowhere`"
+        )
+    );
+    let mut files = fixture();
+    files
+        .get_mut("production.json")
+        .unwrap()
+        .pointer_mut("/land_use/kinds")
+        .unwrap()
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id": "waste"}));
+    files.get_mut("actors.json").unwrap()["actors"][7]["rules"]["land"] =
+        json!({"reallotment": {"years": 1, "land_kinds": ["arable", "waste"]}});
+    assert_eq!(
+        load(&files),
+        village_failure(
+            "land.reallotment.land_kinds[1]",
+            "`waste` is closed to all use, so no one holds it to reallot"
+        )
+    );
+    assert_eq!(
+        village(json!({"land": {"lets": {"tenure": "copyhold"}}})),
+        village_failure(
+            "land.lets.tenure",
+            "no fund of `village` receives the dues and rents of its holdings under `copyhold`, \
+             so the rent has nowhere to go"
+        )
+    );
+    assert_eq!(
+        bakers(json!({"land": {"lets": {"tenure": "lease"}}})),
+        failure(
+            "land.lets.tenure",
+            "no fund of `bakers-guild` receives the dues and rents of its holdings under \
+             `lease`, so the rent has nowhere to go"
         )
     );
 }
