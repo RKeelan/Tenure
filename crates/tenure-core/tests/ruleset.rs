@@ -8,7 +8,8 @@ use std::path::{Path, PathBuf};
 use tenure_core::document::Id;
 use tenure_core::fixed::{Money, Price, Quantity};
 use tenure_core::ruleset::actors::{
-    Authorisation, ChargeAmount, Filling, Kept, Members, OfficeTerm, Purpose, SurplusStep,
+    Authorisation, ChargeAmount, Defaulted, Filling, Joint, Kept, Key, Members, OfficeTerm,
+    Purpose, SurplusStep,
 };
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Others, Unit};
@@ -820,6 +821,21 @@ fn the_fixture_has_rules_of_bodies() {
     );
     let village = actors.get("village").unwrap().rules.as_ref().unwrap();
     assert_eq!(village.groups.as_ref().map(|groups| groups.get()), Some(10));
+    assert_eq!(village.key, Some(Key::Assessment));
+    assert_eq!(
+        village.joint,
+        Some(Joint {
+            on_default: Defaulted::Forfeit
+        })
+    );
+    let land = village.land.as_ref().unwrap();
+    let reallotment = land.reallotment.as_ref().unwrap();
+    assert_eq!(reallotment.years.get(), 12);
+    assert_eq!(reallotment.land_kinds, [Id::new("arable").unwrap()]);
+    assert_eq!(
+        land.lets.as_ref().map(|lets| lets.tenure.as_str()),
+        Some("lease")
+    );
 }
 
 #[test]

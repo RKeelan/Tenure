@@ -1,12 +1,14 @@
-//! The rules of a body (mechanism M35): its places, entry, ranks and officers, rules of work and
-//! the status its membership confers. Each rule fits the members of some bodies only: a craft's
+//! The rules of a body (mechanism M35): its places, entry, ranks and officers, rules of work, the
+//! status its membership confers, the key and joint liability by which its members share what it
+//! owes, and what it does with land. Each rule fits the members of some bodies only: a craft's
 //! places, apprentices and rules of work are for a body of the practitioners of occupations, and
-//! the consent to a transfer of a holding for a body of holders.
+//! the consent to a transfer of a holding, the forfeit of one and a reallotment for a body of
+//! holders.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{ActorKind, Context, Members};
+use super::{ActorKind, Context, Members, Revenue};
 use crate::document::Id;
 use crate::fixed::Quantity;
 use crate::ruleset::FieldError;
@@ -57,6 +59,90 @@ pub struct BodyRules {
     /// of a status. Absent, none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<Id>,
+    /// The key by which it shares among its members what it owes as a whole and its own
+    /// expenses (M42). Absent, it shares nothing among them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<Key>,
+    /// For a body with a key, its joint liability, by which the other members make good a
+    /// member's failure to pay their share. Absent, a member's failure leaves the body in arrears
+    /// to its creditor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub joint: Option<Joint>,
+    /// What it does with land. Absent, nothing beyond what its members' tenure and common rights
+    /// say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub land: Option<LandRules>,
+}
+
+/// The key by which a body shares among its members what it owes as a whole and its expenses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Key {
+    /// By the persons of each member's household.
+    Heads,
+    /// Equally among its member households.
+    Households,
+    /// By each member's assessment (M39).
+    Assessment,
+    /// By the frontage of each member's holdings.
+    Frontage,
+    /// By each member's band of assessment (M39).
+    Band,
+    /// By each member's wealth as the body judges it.
+    Wealth,
+}
+
+/// The joint liability of a body's members for what it owes as a whole.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Joint {
+    /// What a member who fails to pay their share then owes.
+    #[serde(rename = "default")]
+    pub on_default: Defaulted,
+}
+
+/// What a member who fails to pay their share of what a body owes then owes the body.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Defaulted {
+    /// The same amount, carried as arrears to the body.
+    Arrears,
+    /// For a body of holders, the holding, which falls in hand to the body and which its head
+    /// regrants by the regrant rule of the holding's tenure (M38).
+    Forfeit,
+}
+
+/// What a body does with land.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LandRules {
+    /// For a body of holders, a general reallotment of its members' holdings by lot. Absent,
+    /// none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reallotment: Option<Reallotment>,
+    /// The land it holds and does not need, which it lets. Absent, it lets none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lets: Option<Letting>,
+}
+
+/// A general reallotment by lot of a body's members' holdings, which moves holdings and nothing
+/// else.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Reallotment {
+    /// The years between reallotments, at least 1.
+    pub years: Number<u32>,
+    /// The kinds of land (M14) it reallots, at least one, each given once, none closed to all
+    /// use.
+    pub land_kinds: Vec<Id>,
+}
+
+/// The tenure on which a body lets the land it holds and does not need.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Letting {
+    /// The tenure (M38), the dues and rents of whose holdings a fund of the kind receives.
+    pub tenure: Id,
 }
 
 /// The fixed places of a body of the practitioners of occupations, each a share that passes with
@@ -257,6 +343,80 @@ pub(super) fn check_rules(
             return Err(FieldError::new(
                 "status",
                 format!("`{status}` is bondable, and membership confers no bond"),
+            ));
+        }
+    }
+    if let Some(joint) = &rules.joint {
+        if rules.key.is_none() {
+            return Err(FieldError::new(
+                "joint",
+                "it has no key by which the other members make good a member's failure",
+            ));
+        }
+        if joint.on_default == Defaulted::Forfeit {
+            if !holders {
+                return Err(not_holders("joint.default", "holding to forfeit"));
+            }
+            if rules.head.is_none() {
+                return Err(FieldError::new(
+                    "joint.default",
+                    "it has no head to regrant a forfeited holding",
+                ));
+            }
+        }
+    }
+    if let Some(land) = &rules.land {
+        check_land(kind, land, holders, context).map_err(|error| error.within("land"))?;
+    }
+    Ok(())
+}
+
+fn check_land(
+    kind: &ActorKind,
+    land: &LandRules,
+    holders: bool,
+    context: &Context<'_>,
+) -> Result<(), FieldError> {
+    if *land == LandRules::default() {
+        return Err(FieldError::new("", "it gives no rule of land"));
+    }
+    if let Some(reallotment) = &land.reallotment {
+        if !holders {
+            return Err(not_holders("reallotment", "holdings to reallot"));
+        }
+        at_least_one(&reallotment.years, "a number of years")
+            .map_err(|error| error.within("reallotment.years"))?;
+        if reallotment.land_kinds.is_empty() {
+            return Err(FieldError::new(
+                "reallotment.land_kinds",
+                "it reallots no kind of land",
+            ));
+        }
+        check_unique(&reallotment.land_kinds, "reallotment.land_kinds")?;
+        for (at, id) in reallotment.land_kinds.iter().enumerate() {
+            let field = format!("reallotment.land_kinds[{at}]");
+            if context.production.land_kind(id, &field)?.is_closed() {
+                return Err(FieldError::new(
+                    field,
+                    format!("`{id}` is closed to all use, so no one holds it to reallot"),
+                ));
+            }
+        }
+    }
+    if let Some(lets) = &land.lets {
+        let received = kind.funds.iter().any(|fund| {
+            fund.revenues.iter().any(
+                |revenue| matches!(revenue, Revenue::Holdings { tenure } if *tenure == lets.tenure),
+            )
+        });
+        if !received {
+            return Err(FieldError::new(
+                "lets.tenure",
+                format!(
+                    "no fund of `{}` receives the dues and rents of its holdings under `{}`, so \
+                     the rent has nowhere to go",
+                    kind.id, lets.tenure
+                ),
             ));
         }
     }

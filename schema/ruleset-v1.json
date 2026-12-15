@@ -1205,6 +1205,39 @@
           ],
           "description": "The office (M36) of the kind that heads it. Absent, it has no head."
         },
+        "joint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Joint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a body with a key, its joint liability, by which the other members make good a member's failure to pay their share. Absent, a member's failure leaves the body in arrears to its creditor."
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Key2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The key by which it shares among its members what it owes as a whole and its own expenses (M42). Absent, it shares nothing among them."
+        },
+        "land": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LandRules"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it does with land. Absent, nothing beyond what its members' tenure and common rights say."
+        },
         "places": {
           "anyOf": [
             {
@@ -3574,6 +3607,21 @@
         "quantity"
       ],
       "type": "object"
+    },
+    "Defaulted": {
+      "description": "What a member who fails to pay their share of what a body owes then owes the body.",
+      "oneOf": [
+        {
+          "const": "arrears",
+          "description": "The same amount, carried as arrears to the body.",
+          "type": "string"
+        },
+        {
+          "const": "forfeit",
+          "description": "For a body of holders, the holding, which falls in hand to the body and which its head regrants by the regrant rule of the holding's tenure (M38).",
+          "type": "string"
+        }
+      ]
     },
     "Defaulting": {
       "description": "What follows when the days of a labour obligation are not served.",
@@ -6191,6 +6239,20 @@
       ],
       "type": "object"
     },
+    "Joint": {
+      "additionalProperties": false,
+      "description": "The joint liability of a body's members for what it owes as a whole.",
+      "properties": {
+        "default": {
+          "$ref": "#/$defs/Defaulted",
+          "description": "What a member who fails to pay their share then owes."
+        }
+      },
+      "required": [
+        "default"
+      ],
+      "type": "object"
+    },
     "Keep": {
       "additionalProperties": false,
       "description": "What an owner keeps back for its own use.",
@@ -6336,6 +6398,41 @@
         "id"
       ],
       "type": "object"
+    },
+    "Key2": {
+      "description": "The key by which a body shares among its members what it owes as a whole and its expenses.",
+      "oneOf": [
+        {
+          "const": "heads",
+          "description": "By the persons of each member's household.",
+          "type": "string"
+        },
+        {
+          "const": "households",
+          "description": "Equally among its member households.",
+          "type": "string"
+        },
+        {
+          "const": "assessment",
+          "description": "By each member's assessment (M39).",
+          "type": "string"
+        },
+        {
+          "const": "frontage",
+          "description": "By the frontage of each member's holdings.",
+          "type": "string"
+        },
+        {
+          "const": "band",
+          "description": "By each member's band of assessment (M39).",
+          "type": "string"
+        },
+        {
+          "const": "wealth",
+          "description": "By each member's wealth as the body judges it.",
+          "type": "string"
+        }
+      ]
     },
     "Labour": {
       "additionalProperties": false,
@@ -7271,6 +7368,35 @@
       ],
       "type": "object"
     },
+    "LandRules": {
+      "additionalProperties": false,
+      "description": "What a body does with land.",
+      "properties": {
+        "lets": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Letting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The land it holds and does not need, which it lets. Absent, it lets none."
+        },
+        "reallotment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Reallotment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a body of holders, a general reallotment of its members' holdings by lot. Absent, none."
+        }
+      },
+      "type": "object"
+    },
     "LandSite": {
       "additionalProperties": false,
       "description": "The site of extraction that land of a kind is.",
@@ -7631,6 +7757,20 @@
           "type": "object"
         }
       ]
+    },
+    "Letting": {
+      "additionalProperties": false,
+      "description": "The tenure on which a body lets the land it holds and does not need.",
+      "properties": {
+        "tenure": {
+          "$ref": "#/$defs/Id",
+          "description": "The tenure (M38), the dues and rents of whose holdings a fund of the kind receives."
+        }
+      },
+      "required": [
+        "tenure"
+      ],
+      "type": "object"
     },
     "Level": {
       "additionalProperties": false,
@@ -11731,6 +11871,28 @@
       "required": [
         "good",
         "quantity"
+      ],
+      "type": "object"
+    },
+    "Reallotment": {
+      "additionalProperties": false,
+      "description": "A general reallotment by lot of a body's members' holdings, which moves holdings and nothing else.",
+      "properties": {
+        "land_kinds": {
+          "description": "The kinds of land (M14) it reallots, at least one, each given once, none closed to all use.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "years": {
+          "$ref": "#/$defs/Count",
+          "description": "The years between reallotments, at least 1."
+        }
+      },
+      "required": [
+        "years",
+        "land_kinds"
       ],
       "type": "object"
     },

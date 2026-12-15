@@ -16,6 +16,7 @@ use super::goods::{Favoured, GoodsSection, Others, Place};
 use super::markets::{MarketsSection, Owner};
 use super::mechanisms::{Declarations, Declared};
 use super::money::MoneySection;
+use super::obligation::TermsContext;
 use super::production::{ProductionSection, RightHolders};
 use super::society::{Ladder, Payee, Prompt, SocietySection, Want};
 use super::switch::{SwitchCondition, Switches};
@@ -27,7 +28,10 @@ mod fund;
 mod office;
 
 use body::check_rules;
-pub use body::{Apprentices, BodyRules, Consent, Entry, PlaceInput, Places, WorkRules};
+pub use body::{
+    Apprentices, BodyRules, Consent, Defaulted, Entry, Joint, Key, LandRules, Letting, PlaceInput,
+    Places, Reallotment, WorkRules,
+};
 use fund::check_fund;
 pub use fund::{Charge, ChargeAmount, Fund, Purpose, Reserve, Restriction, Revenue, SurplusStep};
 use office::check_office;
@@ -43,6 +47,7 @@ pub(super) struct Context<'a> {
     pub calendar: &'a Calendar,
     pub goods: &'a GoodsSection,
     pub markets: &'a MarketsSection,
+    pub production: &'a ProductionSection,
     pub society: &'a SocietySection,
     pub work: &'a WorkSection,
 }
@@ -173,7 +178,7 @@ impl ActorsSection {
     /// marks funds spend and bodies close; and the switches, which dissolve actors without
     /// authorisation and scale the places of bodies. Funds also name the kinds of establishment
     /// of the section of work, whose takings they receive, and bodies' places the goods of the
-    /// section of goods.
+    /// section of goods, and bodies' reallotments the kinds of land of the section of production.
     ///
     /// # Errors
     ///
@@ -183,19 +188,20 @@ impl ActorsSection {
     /// assigned to each kind's funds.
     pub fn validate(
         &self,
-        switches: &Switches,
-        calendar: &Calendar,
-        goods: &GoodsSection,
+        terms: &TermsContext<'_>,
+        production: &ProductionSection,
         markets: &MarketsSection,
         society: &SocietySection,
         work: &WorkSection,
     ) -> Result<(), FieldError> {
+        let switches = terms.switches;
         let context = Context {
             actors: self,
             switches,
-            calendar,
-            goods,
+            calendar: terms.calendar,
+            goods: terms.goods,
             markets,
+            production,
             society,
             work,
         };
