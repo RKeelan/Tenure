@@ -1,7 +1,8 @@
 //! Holdings (mechanism M38): the tenures on which holders have their objects, with who may hold
-//! under each, whom it is held of, its term, the holder's rights and an office's portion, and the
-//! kinds of owner of the holdings the city document leaves open. `docs/specs/ruleset.md`
-//! specifies the encoding.
+//! under each, whom it is held of, its term, the holder's rights, an office's portion, the
+//! capital the superior supplies, who bears the upkeep and the levies, forfeiture and the regrant
+//! of a holding in hand, and the kinds of owner of the holdings the city document leaves open.
+//! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of corporate actors, so the tenures that earlier
 //! sections name are resolved against it in the final pass, by the `resolve_` methods of
@@ -11,15 +12,15 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::FieldError;
-use super::actors::{ActorsSection, Filling, Members, Revenue};
+use super::actors::{ActorsSection, Defaulted, Filling, Members, Revenue};
 use super::calendar::check_unique;
 use super::goods::{at_least_one, is_false, positive_quantity};
 use super::mechanisms::{Declarations, Declared};
 use super::number::Number;
 use super::obligation::TermsContext;
 use super::society::{Access, SocietySection};
-use super::switch::{Switched, at_most};
-use super::work::{Attached, LabourSource, WorkSection};
+use super::switch::{SwitchCondition, Switched, at_most};
+use super::work::{Attached, Creditor, Defaulting, LabourSource, LabourUse, Period, WorkSection};
 use crate::document::Id;
 use crate::fixed::Quantity;
 
@@ -68,6 +69,23 @@ pub struct Tenure {
     /// for each day of the holder's share. Absent, none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub portion: Option<Portion>,
+    /// The capital the superior supplies at entry, returned in number at the end. Absent, none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capital: Option<Capital>,
+    /// Who bears the upkeep of the buildings on the object. Absent, the holder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upkeep: Option<Bearer>,
+    /// Who bears the levies (M42) charged on the object other than its dues. Absent, the holder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub levies: Option<Bearer>,
+    /// When a holding under it is forfeit to the superior. Absent, it is not forfeit by a rule of
+    /// the tenure.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forfeiture: Option<Forfeiture>,
+    /// How the superior regrants a holding in hand, which may depend on a switch. Absent, it
+    /// stays in hand, unworked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub regrant: Option<Switched<Regrant>>,
 }
 
 impl Declared for Tenure {
@@ -140,6 +158,14 @@ impl ObjectKind {
         matches!(
             self,
             Self::Parcel | Self::Dwelling | Self::RuralUnit | Self::Land
+        )
+    }
+
+    /// Whether an object of the kind carries buildings, whose upkeep someone bears.
+    fn carries_buildings(self) -> bool {
+        matches!(
+            self,
+            Self::Parcel | Self::Dwelling | Self::RuralUnit | Self::Facility
         )
     }
 }
@@ -310,6 +336,157 @@ pub struct PortionGood {
     pub quantity: Number<Quantity>,
 }
 
+/// The capital a superior supplies at entry, such as seed, a plough team, a flock or a boat,
+/// which the holder returns in number at the end of the holding.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Capital {
+    /// The goods, at least one.
+    pub goods: Vec<CapitalGood>,
+    /// Who makes good what is lost beyond what is allowed. Absent, the holder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shortfall: Option<Shortfall>,
+}
+
+/// A good of the capital a superior supplies.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CapitalGood {
+    /// The good (M9), which is not a flow good, given once.
+    pub good: Id,
+    /// The quantity, at least 1, in thousandths of the good's unit or in items.
+    pub quantity: Number<Quantity>,
+    /// The share of it that the holder may lose in each year held without making it good, in
+    /// thousandths from 1 to 999. Absent, none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allowed: Option<Number<u32>>,
+}
+
+/// Who makes good the capital lost beyond what is allowed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Shortfall {
+    /// The holder, who owes it to the superior as an obligation in each good that is short.
+    Holder,
+    /// The superior, who bears the loss.
+    Superior,
+}
+
+/// Who bears the upkeep of the buildings on a holding's object, or the levies charged on it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Bearer {
+    /// The holder.
+    Holder,
+    /// The superior.
+    Superior,
+    /// A creditor in possession of the holding (M49) while there is one, and the holder
+    /// otherwise.
+    Creditor,
+}
+
+/// When a holding under a tenure is forfeit, falling in hand to the superior.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Forfeiture {
+    /// The terms of its dues (M42) left unpaid, at least 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arrears: Option<Number<u32>>,
+    /// The years for which the object is left unused, at least 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disuse: Option<Number<u32>>,
+    /// The holder's absence from the settlement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub absence: Option<Absence>,
+    /// The switch and its values under which the superior may take the holding back by its own
+    /// act.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub act: Option<SwitchCondition>,
+}
+
+/// The holder's absence, for which a holding is forfeit.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Absence {
+    /// The years of absence, at least 1.
+    pub years: Number<u32>,
+    /// Whether a member of the household who stays holds the holding for the absent holder, so
+    /// that it is forfeit for absence only when the whole household is gone; false if absent.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub substitute: bool,
+}
+
+/// How the superior regrants a holding in hand.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
+pub enum Regrant {
+    /// To the heir of the last holder (M41), for a tenure that is not heritable.
+    Heir {
+        /// The charge the heir pays to enter, a levy (M42). Absent, none.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        levy: Option<Id>,
+        /// The share of heirs the superior refuses, in thousandths from 1 to 999. Absent, none.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        refused: Option<Number<u32>>,
+    },
+    /// To the member of the body that is its superior with no land, or else with the least.
+    Least {},
+    /// To one who will do the service, a labour obligation (M33) that arises from holdings of
+    /// the tenure.
+    Service {},
+    /// Let under the tenure to whoever will pay its dues.
+    Let {
+        /// How its dues are lowered while it stays vacant. Absent, they are not.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        lowered: Option<Lowering>,
+    },
+    /// To the highest bidder, for a tenure for years or for lives.
+    Bid {},
+    /// Open to any taker once it has stayed in hand for a number of years.
+    Taker {
+        /// The years, at least 1.
+        years: Number<u32>,
+    },
+    /// Kept in hand and worked.
+    Kept {
+        /// How it is worked.
+        by: Working,
+    },
+}
+
+/// How a vacant holding's dues are lowered while it stays vacant.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Lowering {
+    /// The share of the dues by which they are lowered each year, in thousandths from 1 to 1000.
+    pub step: Number<u32>,
+    /// The share of the dues below which they are not lowered, in thousandths from 0 to 999.
+    pub floor: Number<u32>,
+}
+
+/// How a holding kept in hand is worked.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
+pub enum Working {
+    /// By the days of a labour obligation (M33) used on its creditor's holdings worked in hand
+    /// and owed to the superior.
+    Service {
+        /// The labour obligation.
+        obligation: Id,
+    },
+    /// By workers on a term of hire (M31) that is not retained.
+    Hire {
+        /// The term of hire.
+        hire: Id,
+    },
+    /// By a lessee holding under another tenure.
+    Lessee {
+        /// The tenure, open to every kind of object this one is, and held of any holder or of a
+        /// kind of actor this one is held of.
+        tenure: Id,
+    },
+}
+
 /// A kind of owner of a holding that the city document leaves open, held by an ordinary
 /// household.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -339,6 +516,17 @@ impl Tenure {
             })
     }
 
+    /// Whether the members of the body of the kind `body` may hold under it: any household or
+    /// actor, households, or the members of that body.
+    fn admits_members_of(&self, body: &Id) -> bool {
+        self.holders.is_empty()
+            || self.holders.iter().any(|holder| match holder {
+                HolderKind::Household {} => true,
+                HolderKind::Member { actor_kind } => actor_kind == body,
+                HolderKind::Actor { .. } => false,
+            })
+    }
+
     /// Whether objects of the kind `object` are held under it.
     #[must_use]
     pub fn holds(&self, object: ObjectKind) -> bool {
@@ -356,6 +544,12 @@ impl Tenure {
                 .any(|superior| superior.actor_kind == *actor_kind),
             Superior::NoOne {} | Superior::Any {} => false,
         }
+    }
+
+    /// Whether a holding under it is held of someone, so that it can fall in hand.
+    #[must_use]
+    pub fn has_superior(&self) -> bool {
+        !matches!(self.superior, Superior::NoOne {})
     }
 
     /// Whether a holding under it may be held of whatever actor holds the holding above it, or of
@@ -457,11 +651,12 @@ impl HoldingsSection {
 
     /// Checks the section against the sections checked before it: the section of society, whose
     /// statuses tenures are open or closed to; the section of work, whose labour obligations are
-    /// the service of a tenure held while it is done; the section of corporate actors, whose kinds
-    /// of actor hold and are superiors under tenures, whose offices are held under them or while
-    /// they are held, and whose funds give offices' portions; the section of goods, whose goods
-    /// make up portions; the calendar, from whose marks terms run; and the switches, on which
-    /// rights depend.
+    /// the service of a tenure held while it is done and work holdings kept in hand, as workers
+    /// on its terms of hire do; the section of corporate actors, whose kinds of actor hold and
+    /// are superiors under tenures, whose offices are held under them or while they are held, and
+    /// whose funds give offices' portions and supply capital; the section of goods, whose goods
+    /// make up portions and capital; the calendar, from whose marks terms run; and the switches,
+    /// on which rights, forfeiture and regrant depend.
     ///
     /// # Errors
     ///
@@ -590,10 +785,17 @@ impl HoldingsSection {
         }
         for obligation in &work.labour_obligations {
             if let LabourSource::Holding { tenure } = &obligation.source {
-                self.tenure(
-                    tenure,
-                    &format!("labour_obligations[{}].source.tenure", obligation.id),
-                )?;
+                let field = format!("labour_obligations[{}].source.tenure", obligation.id);
+                let held = self.tenure(tenure, &field)?;
+                if obligation.default == Some(Defaulting::Forfeit {}) && !held.has_superior() {
+                    return Err(FieldError::new(
+                        field,
+                        format!(
+                            "`{tenure}` is held of no one, so a holding forfeit for days not \
+                             served has no superior to fall to"
+                        ),
+                    ));
+                }
             }
         }
         Ok(())
@@ -624,6 +826,21 @@ impl HoldingsSection {
                             "only the members of bodies may hold under `{tenure}`, and each way \
                              into those bodies needs a holding under it first, so no household \
                              can become a member"
+                        ),
+                    )));
+                }
+                let forfeits = kind
+                    .rules
+                    .as_ref()
+                    .and_then(|rules| rules.joint.as_ref())
+                    .is_some_and(|joint| joint.on_default == Defaulted::Forfeit);
+                if forfeits && !held.held_of_any_or(&kind.id) {
+                    return Err(within(FieldError::new(
+                        "rules.joint.default",
+                        format!(
+                            "the members hold under `{tenure}`, which is not held of any holder \
+                             or of `{}`, so a forfeited holding cannot fall in hand to the body",
+                            kind.id
                         ),
                     )));
                 }
@@ -722,7 +939,356 @@ impl Context<'_> {
             self.check_portion(tenure, portion)
                 .map_err(|error| error.within("portion"))?;
         }
+        if let Some(capital) = &tenure.capital {
+            self.check_capital(tenure, capital)
+                .map_err(|error| error.within("capital"))?;
+        }
+        if let Some(upkeep) = tenure.upkeep {
+            if !tenure
+                .objects
+                .iter()
+                .any(|object| object.carries_buildings())
+            {
+                return Err(FieldError::new(
+                    "upkeep",
+                    "the tenure holds no object that carries buildings",
+                ));
+            }
+            check_bearer(tenure, upkeep).map_err(|error| error.within("upkeep"))?;
+        }
+        if let Some(levies) = tenure.levies {
+            check_bearer(tenure, levies).map_err(|error| error.within("levies"))?;
+        }
+        if let Some(forfeiture) = &tenure.forfeiture {
+            self.check_forfeiture(tenure, forfeiture)
+                .map_err(|error| error.within("forfeiture"))?;
+        }
+        if let Some(regrant) = &tenure.regrant {
+            if !tenure.has_superior() {
+                return Err(FieldError::new(
+                    "regrant",
+                    "the tenure is held of no one, so no holding under it falls in hand",
+                ));
+            }
+            regrant
+                .check(self.terms.switches, |rule| self.check_regrant(tenure, rule))
+                .map_err(|error| error.within("regrant"))?;
+        }
         Ok(())
+    }
+
+    /// Whether a labour obligation arises from the holdings of the tenure `tenure`.
+    fn owes_service(&self, tenure: &Id) -> bool {
+        self.work.labour_obligations.iter().any(|obligation| {
+            matches!(&obligation.source, LabourSource::Holding { tenure: held } if held == tenure)
+        })
+    }
+
+    fn check_capital(&self, tenure: &Tenure, capital: &Capital) -> Result<(), FieldError> {
+        match &tenure.superior {
+            Superior::NoOne {} => {
+                return Err(FieldError::new(
+                    "",
+                    "the tenure is held of no one, so no superior supplies capital",
+                ));
+            }
+            Superior::Joint { .. } => {
+                return Err(FieldError::new(
+                    "",
+                    "the tenure is held of joint superiors, and no one of them supplies capital",
+                ));
+            }
+            Superior::Actor { actor_kind } => {
+                let receives = self
+                    .actors
+                    .actor_kind(actor_kind, "")?
+                    .funds
+                    .iter()
+                    .any(|fund| {
+                        fund.revenues.iter().any(|revenue| {
+                            matches!(revenue, Revenue::Holdings { tenure: held } if *held == tenure.id)
+                        })
+                    });
+                if !receives {
+                    return Err(FieldError::new(
+                        "",
+                        format!(
+                            "no fund of `{actor_kind}` receives the dues and rents of holdings \
+                             under the tenure, so none supplies the capital"
+                        ),
+                    ));
+                }
+            }
+            Superior::Any {} => {}
+        }
+        if tenure.term == (TenureTerm::Night {}) {
+            return Err(FieldError::new(
+                "",
+                "a lodging by the night is supplied no capital",
+            ));
+        }
+        if capital.goods.is_empty() {
+            return Err(FieldError::new("goods", "it supplies no good"));
+        }
+        for (at, supplied) in capital.goods.iter().enumerate() {
+            let field = format!("goods[{at}]");
+            if capital.goods[..at]
+                .iter()
+                .any(|earlier| earlier.good == supplied.good)
+            {
+                return Err(FieldError::new(
+                    format!("{field}.good"),
+                    format!("`{}` is given twice", supplied.good),
+                ));
+            }
+            if self
+                .terms
+                .goods
+                .good(&supplied.good, &format!("{field}.good"))?
+                .is_flow()
+            {
+                return Err(FieldError::new(
+                    format!("{field}.good"),
+                    format!(
+                        "`{}` is a flow good, which is not supplied from a stock",
+                        supplied.good
+                    ),
+                ));
+            }
+            positive_quantity(&supplied.quantity, "a quantity")
+                .map_err(|error| error.within(&format!("{field}.quantity")))?;
+            if let Some(allowed) = &supplied.allowed {
+                let within = |error: FieldError| error.within(&format!("{field}.allowed"));
+                at_least_one(allowed, "an allowance").map_err(within)?;
+                at_most(allowed, 999, "an allowance in thousandths").map_err(within)?;
+                if capital.shortfall == Some(Shortfall::Superior) {
+                    return Err(FieldError::new(
+                        format!("{field}.allowed"),
+                        "the superior bears the shortfall, so an allowance changes nothing",
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn check_forfeiture(&self, tenure: &Tenure, forfeiture: &Forfeiture) -> Result<(), FieldError> {
+        if !tenure.has_superior() {
+            return Err(FieldError::new(
+                "",
+                "the tenure is held of no one, so a forfeit holding has no superior to fall to",
+            ));
+        }
+        if *forfeiture == Forfeiture::default() {
+            return Err(FieldError::new("", "it gives no condition"));
+        }
+        if let Some(arrears) = &forfeiture.arrears {
+            at_least_one(arrears, "a number of terms").map_err(|error| error.within("arrears"))?;
+        }
+        if let Some(disuse) = &forfeiture.disuse {
+            at_least_one(disuse, "a number of years").map_err(|error| error.within("disuse"))?;
+        }
+        if let Some(absence) = &forfeiture.absence {
+            at_least_one(&absence.years, "a number of years")
+                .map_err(|error| error.within("absence.years"))?;
+        }
+        if let Some(act) = &forfeiture.act {
+            act.check(self.terms.switches)
+                .map_err(|error| error.within("act"))?;
+            if tenure.term == (TenureTerm::Will {}) {
+                return Err(FieldError::new(
+                    "act",
+                    "the tenure is held at the superior's will, so it may take the holding back \
+                     at any time",
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn check_regrant(&self, tenure: &Tenure, rule: &Regrant) -> Result<(), FieldError> {
+        match rule {
+            Regrant::Heir { refused, .. } => {
+                if tenure.term == (TenureTerm::Heritable {}) {
+                    return Err(FieldError::new(
+                        "",
+                        "a heritable holding passes to the heir without a regrant",
+                    ));
+                }
+                if let Some(refused) = refused {
+                    let within = |error: FieldError| error.within("refused");
+                    at_least_one(refused, "a share refused").map_err(within)?;
+                    at_most(refused, 999, "a share refused").map_err(within)?;
+                }
+                Ok(())
+            }
+            Regrant::Least {} => self.check_least(tenure),
+            Regrant::Service {} => {
+                if self.owes_service(&tenure.id) {
+                    Ok(())
+                } else {
+                    Err(FieldError::new(
+                        "",
+                        "no labour obligation arises from holdings of the tenure, so there is no \
+                         service to do",
+                    ))
+                }
+            }
+            Regrant::Let { lowered } => {
+                if let Some(lowered) = lowered {
+                    let within = |error: FieldError| error.within("lowered.step");
+                    at_least_one(&lowered.step, "a step").map_err(within)?;
+                    at_most(&lowered.step, 1000, "a step in thousandths").map_err(within)?;
+                    at_most(&lowered.floor, 999, "a floor in thousandths")
+                        .map_err(|error| error.within("lowered.floor"))?;
+                }
+                Ok(())
+            }
+            Regrant::Bid {} => {
+                if matches!(
+                    tenure.term,
+                    TenureTerm::Years { .. } | TenureTerm::Lives { .. }
+                ) {
+                    Ok(())
+                } else {
+                    Err(FieldError::new(
+                        "",
+                        "only a holding for years or for lives is let to a bidder for a term",
+                    ))
+                }
+            }
+            Regrant::Taker { years } => {
+                at_least_one(years, "a number of years").map_err(|error| error.within("years"))
+            }
+            Regrant::Kept { by } => self
+                .check_working(tenure, by)
+                .map_err(|error| error.within("by")),
+        }
+    }
+
+    /// Checks a regrant to the member of a body with no land or the least: some body of holders
+    /// that the tenure is held of has members who hold land and may hold under the tenure.
+    fn check_least(&self, tenure: &Tenure) -> Result<(), FieldError> {
+        let mut first = None;
+        for body in superior_kinds(&tenure.superior) {
+            let Some(Some(Members::Holders { tenure: members })) = self
+                .actors
+                .actors
+                .get(body.as_str())
+                .map(|kind| &kind.members)
+            else {
+                continue;
+            };
+            let refused = if !self
+                .holdings
+                .tenures
+                .get(members.as_str())
+                .is_some_and(|held| held.holds(ObjectKind::Land))
+            {
+                Some(format!(
+                    "the members of `{body}` hold under `{members}`, which is not a tenure of \
+                     land, so no member has the least land"
+                ))
+            } else if !tenure.admits_members_of(body) {
+                Some(format!(
+                    "the members of `{body}` may not hold under the tenure, so it cannot be \
+                     regranted to one"
+                ))
+            } else {
+                None
+            };
+            match refused {
+                None => return Ok(()),
+                Some(message) => {
+                    first.get_or_insert(message);
+                }
+            }
+        }
+        Err(FieldError::new(
+            "",
+            first.unwrap_or_else(|| {
+                "the tenure is not held of a body of holders, so there is no member with the \
+                 least land"
+                    .to_owned()
+            }),
+        ))
+    }
+
+    fn check_working(&self, tenure: &Tenure, by: &Working) -> Result<(), FieldError> {
+        match by {
+            Working::Service { obligation } => {
+                let owed = self.work.labour_obligation(obligation, "obligation")?;
+                if owed.use_ != (LabourUse::Holding {}) {
+                    return Err(FieldError::new(
+                        "obligation",
+                        format!("`{obligation}` is not used on holdings worked in hand"),
+                    ));
+                }
+                let to_superior = match (&tenure.superior, &owed.creditor) {
+                    (Superior::Any {}, Creditor::Household {} | Creditor::Actor { .. }) => true,
+                    (_, Creditor::Actor { actor_kind }) => tenure.held_of(actor_kind),
+                    _ => false,
+                };
+                if !to_superior {
+                    return Err(FieldError::new(
+                        "obligation",
+                        format!(
+                            "`{obligation}` is not owed to the superior, which keeps the holding \
+                             in hand"
+                        ),
+                    ));
+                }
+                Ok(())
+            }
+            Working::Hire { hire } => {
+                if matches!(
+                    self.work.term_of_hire(hire, "hire")?.period,
+                    Period::Retained { .. }
+                ) {
+                    return Err(FieldError::new(
+                        "hire",
+                        format!("`{hire}` is retained, so its workers are called only on summons"),
+                    ));
+                }
+                Ok(())
+            }
+            Working::Lessee { tenure: lessee } => {
+                if *lessee == tenure.id {
+                    return Err(FieldError::new(
+                        "tenure",
+                        "the lessee holds under another tenure than the one kept in hand",
+                    ));
+                }
+                let leased = self.holdings.tenure(lessee, "tenure")?;
+                if let Some(object) = tenure.objects.iter().find(|object| !leased.holds(**object)) {
+                    return Err(FieldError::new(
+                        "tenure",
+                        format!(
+                            "`{lessee}` holds no `{}`, so a lessee cannot hold one under it",
+                            object.name()
+                        ),
+                    ));
+                }
+                // A holding held of any holder may be in the hand of an actor of any kind.
+                let of_superior = match tenure.superior {
+                    Superior::Any {} => leased.has_superior(),
+                    _ => {
+                        matches!(leased.superior, Superior::Any {})
+                            || superior_kinds(&tenure.superior).any(|kind| leased.held_of(kind))
+                    }
+                };
+                if !of_superior {
+                    return Err(FieldError::new(
+                        "tenure",
+                        format!(
+                            "`{lessee}` is not held of any holder or of the superior, which keeps \
+                             the holding in hand"
+                        ),
+                    ));
+                }
+                Ok(())
+            }
+        }
     }
 
     fn check_statuses(&self, tenure: &Tenure, statuses: &Access) -> Result<(), FieldError> {
@@ -922,10 +1488,7 @@ impl Context<'_> {
             }
             TenureTerm::Office { office } => self.actors.office(office, "office").map(|_| ()),
             TenureTerm::Service {} => {
-                let owed = self.work.labour_obligations.iter().any(|obligation| {
-                    matches!(&obligation.source, LabourSource::Holding { tenure: held } if *held == tenure.id)
-                });
-                if owed {
+                if self.owes_service(&tenure.id) {
                     Ok(())
                 } else {
                     Err(FieldError::new(
@@ -1092,6 +1655,56 @@ impl Context<'_> {
                 .map_err(|error| error.within(&format!("{field}.quantity")))?;
         }
         Ok(())
+    }
+}
+
+/// The kinds of actor a holding under a tenure with the superior `superior` is held of.
+fn superior_kinds(superior: &Superior) -> impl Iterator<Item = &Id> {
+    let (one, joint) = match superior {
+        Superior::Actor { actor_kind } => (Some(actor_kind), &[][..]),
+        Superior::Joint { superiors } => (None, superiors.as_slice()),
+        Superior::NoOne {} | Superior::Any {} => (None, &[][..]),
+    };
+    one.into_iter()
+        .chain(joint.iter().map(|superior| &superior.actor_kind))
+}
+
+/// Whether a right may be granted under some value of its switch.
+fn may_be_granted(right: Option<&Switched<bool>>) -> bool {
+    match right {
+        None => false,
+        Some(Switched::Fixed(granted)) => *granted,
+        Some(Switched::BySwitch(by)) => {
+            by.values.values().any(|granted| *granted) || by.default == Some(true)
+        }
+    }
+}
+
+/// Checks who bears the upkeep or the levies of a tenure's holdings: the superior only for a
+/// tenure with one, and a creditor in possession only for one whose holdings may be pledged or
+/// seized.
+fn check_bearer(tenure: &Tenure, bearer: Bearer) -> Result<(), FieldError> {
+    match bearer {
+        Bearer::Holder => Ok(()),
+        Bearer::Superior if !tenure.has_superior() => Err(FieldError::new(
+            "",
+            "the tenure is held of no one, so there is no superior to bear them",
+        )),
+        Bearer::Superior => Ok(()),
+        Bearer::Creditor => {
+            let rights = tenure.rights.as_ref();
+            if may_be_granted(rights.and_then(|rights| rights.pledge.as_ref()))
+                || may_be_granted(rights.and_then(|rights| rights.seizable.as_ref()))
+            {
+                Ok(())
+            } else {
+                Err(FieldError::new(
+                    "",
+                    "the holdings may never be pledged or seized, so no creditor comes into \
+                     possession",
+                ))
+            }
+        }
     }
 }
 

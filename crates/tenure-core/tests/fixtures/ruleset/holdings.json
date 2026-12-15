@@ -19,7 +19,8 @@
       "holders": [{ "kind": "actor", "actor_kinds": ["abbey", "church"] }],
       "objects": ["rural-unit", "land", "parcel"],
       "superior": { "kind": "any" },
-      "term": { "kind": "heritable" }
+      "term": { "kind": "heritable" },
+      "regrant": { "kind": "kept", "by": { "kind": "service", "obligation": "plough-team" } }
     },
     {
       "id": "fief",
@@ -28,7 +29,9 @@
       "objects": ["rural-unit", "land"],
       "superior": { "kind": "actor", "actor_kind": "crown" },
       "term": { "kind": "heritable" },
-      "rights": { "surrender": true }
+      "rights": { "surrender": true },
+      "forfeiture": { "absence": { "years": { "value": 1, "note": "illustrative: a year and a day" }, "substitute": true } },
+      "regrant": { "kind": "kept", "by": { "kind": "hire", "hire": "servant-by-year" } }
     },
     {
       "id": "villeinage",
@@ -45,7 +48,18 @@
       "objects": ["parcel", "land"],
       "superior": { "kind": "actor", "actor_kind": "lord" },
       "term": { "kind": "heritable" },
-      "rights": { "sell": true, "bequeath": true, "divide": {} }
+      "rights": { "sell": true, "bequeath": true, "divide": {} },
+      "levies": "superior",
+      "forfeiture": {
+        "arrears": { "value": 3, "note": "illustrative" },
+        "disuse": { "value": 3, "note": "illustrative" },
+        "act": { "switch": "charter", "values": ["none"] }
+      },
+      "regrant": {
+        "switch": "dearth",
+        "values": { "declared": { "kind": "taker", "years": { "value": 2, "note": "illustrative" } } },
+        "default": { "kind": "let", "lowered": { "step": 100, "floor": { "value": 500, "note": "illustrative" } } }
+      }
     },
     {
       "id": "burgage",
@@ -59,7 +73,8 @@
         "bequeath": true,
         "seizable": true,
         "divide": { "floor": { "kind": "frontage", "at_least": { "value": 4, "note": "illustrative" } } }
-      }
+      },
+      "upkeep": "creditor"
     },
     {
       "id": "lease",
@@ -74,14 +89,16 @@
       "objects": ["land"],
       "superior": { "kind": "any" },
       "term": { "kind": "years", "years": { "value": 5, "note": "illustrative" } },
-      "keeps": { "share": { "value": 500, "note": "half the vineyard the planter set" }, "tenure": "freehold" }
+      "keeps": { "share": { "value": 500, "note": "half the vineyard the planter set" }, "tenure": "freehold" },
+      "regrant": { "kind": "kept", "by": { "kind": "lessee", "tenure": "at-will" } }
     },
     {
       "id": "at-will",
       "objects": ["dwelling", "parcel", "land"],
       "superior": { "kind": "any" },
       "term": { "kind": "will" },
-      "rights": { "surrender": true }
+      "rights": { "surrender": true },
+      "upkeep": "superior"
     },
     {
       "id": "lodging",
@@ -95,7 +112,8 @@
       "holders": [{ "kind": "member", "actor_kind": "village" }],
       "objects": ["land"],
       "superior": { "kind": "actor", "actor_kind": "village" },
-      "term": { "kind": "office", "office": "reeve" }
+      "term": { "kind": "office", "office": "reeve" },
+      "regrant": { "kind": "least" }
     },
     {
       "id": "prebend",
@@ -111,7 +129,22 @@
           { "good": "wheat", "quantity": { "value": 2000, "note": "illustrative: two kilograms of grain a day" } },
           { "good": "wine", "quantity": 1000 }
         ]
-      }
+      },
+      "regrant": { "kind": "bid" }
+    },
+    {
+      "id": "lease-with-stock",
+      "holders": [{ "kind": "household" }],
+      "objects": ["land"],
+      "superior": { "kind": "actor", "actor_kind": "lordship" },
+      "term": { "kind": "years", "years": { "value": 6, "note": "illustrative" } },
+      "capital": {
+        "goods": [
+          { "good": "wheat", "quantity": { "value": 400000, "note": "illustrative: seed for the first sowing" } },
+          { "good": "sheep", "quantity": 40, "allowed": { "value": 50, "note": "illustrative: a twentieth of the flock a year" } }
+        ]
+      },
+      "regrant": { "kind": "heir", "levy": "heriot", "refused": { "value": 100, "note": "illustrative" } }
     }
   ],
   "owner_kinds": [

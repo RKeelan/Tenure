@@ -65,6 +65,58 @@ fn the_section_reads_and_writes_every_field() {
                     "divide": {"floor": {"kind": "frontage", "at_least": 4}},
                 },
                 "portion": {"fund": "chest", "goods": [{"good": "wheat", "quantity": 2000}]},
+                "capital": {
+                    "goods": [{"good": "ox", "quantity": 2, "allowed": 100}, {"good": "wheat", "quantity": 400_000}],
+                    "shortfall": "holder",
+                },
+                "upkeep": "creditor",
+                "levies": "superior",
+                "forfeiture": {
+                    "arrears": 3,
+                    "disuse": 2,
+                    "absence": {"years": 1, "substitute": true},
+                    "act": {"switch": "charter", "values": ["none"]},
+                },
+                "regrant": {
+                    "switch": "dearth",
+                    "values": {"declared": {"kind": "taker", "years": 2}},
+                    "default": {"kind": "let", "lowered": {"step": 100, "floor": 500}},
+                },
+            },
+            {
+                "id": "h",
+                "objects": ["land"],
+                "superior": {"kind": "any"},
+                "term": {"kind": "lives", "lives": 1},
+                "capital": {"goods": [{"good": "ox", "quantity": 2}], "shortfall": "superior"},
+                "upkeep": "holder",
+                "regrant": {"kind": "heir", "levy": "relief", "refused": 100},
+            },
+            {"id": "i", "objects": ["land"], "superior": {"kind": "any"}, "term": {"kind": "will"}, "regrant": {"kind": "heir"}},
+            {"id": "j", "objects": ["land"], "superior": {"kind": "any"}, "term": {"kind": "will"}, "regrant": {"kind": "least"}},
+            {"id": "k", "objects": ["land"], "superior": {"kind": "any"}, "term": {"kind": "will"}, "regrant": {"kind": "service"}},
+            {"id": "l", "objects": ["land"], "superior": {"kind": "any"}, "term": {"kind": "will"}, "regrant": {"kind": "let"}},
+            {"id": "m", "objects": ["land"], "superior": {"kind": "any"}, "term": {"kind": "will"}, "regrant": {"kind": "bid"}},
+            {
+                "id": "n",
+                "objects": ["land"],
+                "superior": {"kind": "any"},
+                "term": {"kind": "will"},
+                "regrant": {"kind": "kept", "by": {"kind": "service", "obligation": "week-work"}},
+            },
+            {
+                "id": "o",
+                "objects": ["land"],
+                "superior": {"kind": "any"},
+                "term": {"kind": "will"},
+                "regrant": {"kind": "kept", "by": {"kind": "hire", "hire": "day-labour"}},
+            },
+            {
+                "id": "p",
+                "objects": ["land"],
+                "superior": {"kind": "any"},
+                "term": {"kind": "will"},
+                "regrant": {"kind": "kept", "by": {"kind": "lessee", "tenure": "g"}},
             },
             {"id": "a", "objects": ["land"], "superior": {"kind": "none"}, "term": {"kind": "heritable"}},
             {"id": "b", "objects": ["land"], "superior": {"kind": "any"}, "term": {"kind": "lives", "lives": 3}},
@@ -106,9 +158,9 @@ fn the_section_reads_and_writes_every_field() {
     );
     assert_eq!(
         section
-            .tenure(&Id::new("h").unwrap(), "tenure")
+            .tenure(&Id::new("z").unwrap(), "tenure")
             .unwrap_err(),
-        FieldError::new("tenure", "there is no tenure `h`")
+        FieldError::new("tenure", "there is no tenure `z`")
     );
     // A section with no tenures and no kinds of owner is written as an empty object.
     assert_eq!(
@@ -679,18 +731,35 @@ fn the_tenures_of_work_are_resolved() {
                 .to_owned()
         )
     );
+    // A holding forfeit for days not served falls to a superior.
+    let mut files = fixture();
+    let villeinage = &mut files.get_mut("holdings.json").unwrap()["tenures"][3];
+    villeinage["superior"] = json!({"kind": "none"});
+    villeinage["rights"] = json!({"sell": true});
+    assert_eq!(
+        load(&files),
+        Err(
+            "work.json: labour_obligations[plough-team].source.tenure: `villeinage` is held of \
+             no one, so a holding forfeit for days not served has no superior to fall to"
+                .to_owned()
+        )
+    );
 }
 
 #[test]
 fn the_tenures_of_actors_are_resolved() {
+    // The reeve's land, regranted to the member with the least land, needs members who hold
+    // land, so it is regranted otherwise here.
     let members = |tenure: &str| {
-        set(
-            "actors.json",
-            "actors",
-            "village",
-            "members",
-            json!({"kind": "holders", "tenure": tenure}),
-        )
+        let mut files = fixture();
+        files.get_mut("holdings.json").unwrap()["tenures"][10]["regrant"] = json!({"kind": "let"});
+        files.get_mut("actors.json").unwrap()["actors"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|kind| kind["id"] == "village")
+            .unwrap()["members"] = json!({"kind": "holders", "tenure": tenure});
+        load(&files)
     };
     let failure = |field: &str, message: &str| {
         Err(format!("actors.json: actors[village].{field}: {message}"))
@@ -705,11 +774,23 @@ fn the_tenures_of_actors_are_resolved() {
     assert_eq!(
         members("burgage"),
         failure(
+            "rules.joint.default",
+            "the members hold under `burgage`, which is not held of any holder or of `village`, \
+             so a forfeited holding cannot fall in hand to the body"
+        )
+    );
+    assert_eq!(
+        members("lodging"),
+        failure(
             "rules.land.reallotment",
-            "the members hold under `burgage`, which is not a tenure of land, so there is no \
+            "the members hold under `lodging`, which is not a tenure of land, so there is no \
              land to reallot"
         )
     );
+    // A tenure held of the body, here jointly, takes a forfeited holding in hand.
+    let mut files = fixture();
+    files.get_mut("holdings.json").unwrap()["tenures"][3]["superior"] = json!({"kind": "joint", "superiors": [{"actor_kind": "lordship", "share": 500}, {"actor_kind": "village", "share": 500}]});
+    assert_eq!(load(&files), Ok(()));
     // Membership of the village needs a holding in villeinage, which needs membership of a body.
     let closed = failure(
         "members.tenure",
@@ -799,4 +880,504 @@ fn the_tenures_of_actors_are_resolved() {
                 .to_owned()
         )
     );
+}
+
+#[test]
+fn the_capital_a_superior_supplies_is_checked() {
+    let capital = |capital: Value| extra(json!({"capital": capital}));
+    let oxen = json!({"goods": [{"good": "ox", "quantity": 2, "allowed": 100}]});
+    assert_eq!(capital(oxen.clone()), Ok(()));
+    assert_eq!(
+        capital(json!({"goods": []})),
+        failure("capital.goods", "it supplies no good")
+    );
+    assert_eq!(
+        capital(json!({"goods": [{"good": "ox", "quantity": 2}, {"good": "ox", "quantity": 1}]})),
+        failure("capital.goods[1].good", "`ox` is given twice")
+    );
+    assert_eq!(
+        capital(json!({"goods": [{"good": "nowhere", "quantity": 2}]})),
+        failure("capital.goods[0].good", "there is no good `nowhere`")
+    );
+    assert_eq!(
+        capital(json!({"goods": [{"good": "well-water", "quantity": 2}]})),
+        failure(
+            "capital.goods[0].good",
+            "`well-water` is a flow good, which is not supplied from a stock"
+        )
+    );
+    assert_eq!(
+        capital(json!({"goods": [{"good": "ox", "quantity": 0}]})),
+        failure(
+            "capital.goods[0].quantity",
+            "a quantity is at least 1, not 0"
+        )
+    );
+    assert_eq!(
+        capital(json!({"goods": [{"good": "ox", "quantity": 2, "allowed": 0}]})),
+        failure("capital.goods[0].allowed", "an allowance is at least 1")
+    );
+    assert_eq!(
+        capital(json!({"goods": [{"good": "ox", "quantity": 2, "allowed": 1000}]})),
+        failure(
+            "capital.goods[0].allowed",
+            "1000 is too large for an allowance in thousandths, which is at most 999"
+        )
+    );
+    assert_eq!(
+        capital(
+            json!({"goods": [{"good": "ox", "quantity": 2, "allowed": 100}], "shortfall": "superior"})
+        ),
+        failure(
+            "capital.goods[0].allowed",
+            "the superior bears the shortfall, so an allowance changes nothing"
+        )
+    );
+    assert_eq!(
+        capital(json!({"goods": [{"good": "ox", "quantity": 2}], "shortfall": "superior"})),
+        Ok(())
+    );
+    assert_eq!(
+        extra(json!({"superior": {"kind": "none"}, "capital": oxen})),
+        failure(
+            "capital",
+            "the tenure is held of no one, so no superior supplies capital"
+        )
+    );
+    assert_eq!(
+        extra(json!({
+            "superior": {"kind": "joint", "superiors": [
+                {"actor_kind": "crown", "share": 500},
+                {"actor_kind": "lord", "share": 500},
+            ]},
+            "capital": oxen,
+        })),
+        failure(
+            "capital",
+            "the tenure is held of joint superiors, and no one of them supplies capital"
+        )
+    );
+    assert_eq!(
+        extra(json!({"objects": ["dwelling"], "term": {"kind": "night"}, "capital": oxen})),
+        failure("capital", "a lodging by the night is supplied no capital")
+    );
+    // An actor supplies it from the fund that receives the dues and rents of the holdings.
+    let held_of_lordship = json!({
+        "id": "extra",
+        "objects": ["land"],
+        "superior": {"kind": "actor", "actor_kind": "lordship"},
+        "term": {"kind": "years", "years": 6},
+        "capital": oxen,
+    });
+    let mut files = fixture();
+    files.get_mut("holdings.json").unwrap()["tenures"]
+        .as_array_mut()
+        .unwrap()
+        .push(held_of_lordship);
+    assert_eq!(
+        load(&files),
+        failure(
+            "capital",
+            "no fund of `lordship` receives the dues and rents of holdings under the tenure, so \
+             none supplies the capital"
+        )
+    );
+    files.get_mut("actors.json").unwrap()["actors"][2]["funds"][0]["revenues"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"kind": "holdings", "tenure": "extra"}));
+    assert_eq!(load(&files), Ok(()));
+}
+
+#[test]
+fn who_bears_the_upkeep_and_the_levies_is_checked() {
+    assert_eq!(extra(json!({"upkeep": "superior"})), Ok(()));
+    assert_eq!(
+        extra(json!({"objects": ["levy"], "upkeep": "holder"})),
+        failure(
+            "upkeep",
+            "the tenure holds no object that carries buildings"
+        )
+    );
+    assert_eq!(
+        extra(json!({"superior": {"kind": "none"}, "upkeep": "superior"})),
+        failure(
+            "upkeep",
+            "the tenure is held of no one, so there is no superior to bear them"
+        )
+    );
+    let never = "the holdings may never be pledged or seized, so no creditor comes into possession";
+    assert_eq!(
+        extra(json!({"levies": "creditor"})),
+        failure("levies", never)
+    );
+    assert_eq!(
+        extra(json!({"levies": "creditor", "rights": {"seizable": false, "sublet": true}})),
+        failure("levies", never)
+    );
+    assert_eq!(
+        extra(json!({
+            "levies": "creditor",
+            "rights": {"pledge": {"switch": "charter", "values": {"granted": true}, "default": false}},
+        })),
+        Ok(())
+    );
+    assert_eq!(
+        extra(json!({
+            "levies": "creditor",
+            "rights": {"pledge": {"switch": "charter", "values": {"granted": false}, "default": true}},
+        })),
+        Ok(())
+    );
+    assert_eq!(
+        extra(json!({"upkeep": "creditor", "rights": {"seizable": true}})),
+        Ok(())
+    );
+}
+
+#[test]
+fn the_forfeiture_of_a_holding_is_checked() {
+    let forfeiture = |forfeiture: Value| extra(json!({"forfeiture": forfeiture}));
+    assert_eq!(
+        forfeiture(json!({
+            "arrears": 3,
+            "disuse": 2,
+            "absence": {"years": 1, "substitute": true},
+            "act": {"switch": "charter", "values": ["none"]},
+        })),
+        Ok(())
+    );
+    assert_eq!(
+        forfeiture(json!({})),
+        failure("forfeiture", "it gives no condition")
+    );
+    assert_eq!(
+        forfeiture(json!({"arrears": 0})),
+        failure("forfeiture.arrears", "a number of terms is at least 1")
+    );
+    assert_eq!(
+        forfeiture(json!({"disuse": 0})),
+        failure("forfeiture.disuse", "a number of years is at least 1")
+    );
+    assert_eq!(
+        forfeiture(json!({"absence": {"years": 0}})),
+        failure(
+            "forfeiture.absence.years",
+            "a number of years is at least 1"
+        )
+    );
+    assert_eq!(
+        forfeiture(json!({"act": {"switch": "charter", "values": ["none", "granted"]}})),
+        failure(
+            "forfeiture.act.values",
+            "it names every value of the switch `charter`, so it always holds"
+        )
+    );
+    assert_eq!(
+        extra(json!({
+            "term": {"kind": "will"},
+            "forfeiture": {"act": {"switch": "charter", "values": ["none"]}},
+        })),
+        failure(
+            "forfeiture.act",
+            "the tenure is held at the superior's will, so it may take the holding back at any \
+             time"
+        )
+    );
+    assert_eq!(
+        extra(json!({"superior": {"kind": "none"}, "forfeiture": {"arrears": 3}})),
+        failure(
+            "forfeiture",
+            "the tenure is held of no one, so a forfeit holding has no superior to fall to"
+        )
+    );
+}
+
+#[test]
+fn the_regrant_rule_is_checked() {
+    let regrant = |rule: Value| extra(json!({"regrant": rule}));
+    let for_years =
+        |rule: Value| extra(json!({"term": {"kind": "years", "years": 9}, "regrant": rule}));
+    assert_eq!(
+        extra(json!({"superior": {"kind": "none"}, "regrant": {"kind": "bid"}})),
+        failure(
+            "regrant",
+            "the tenure is held of no one, so no holding under it falls in hand"
+        )
+    );
+    // To the heir.
+    assert_eq!(
+        for_years(json!({"kind": "heir", "levy": "relief", "refused": 100})),
+        Ok(())
+    );
+    assert_eq!(
+        regrant(json!({"kind": "heir"})),
+        failure(
+            "regrant",
+            "a heritable holding passes to the heir without a regrant"
+        )
+    );
+    assert_eq!(
+        for_years(json!({"kind": "heir", "refused": 0})),
+        failure("regrant.refused", "a share refused is at least 1")
+    );
+    assert_eq!(
+        for_years(json!({"kind": "heir", "refused": 1000})),
+        failure(
+            "regrant.refused",
+            "1000 is too large for a share refused, which is at most 999"
+        )
+    );
+    // A switched rule is checked under each value.
+    assert_eq!(
+        regrant(json!({
+            "switch": "dearth",
+            "values": {"declared": {"kind": "heir"}},
+            "default": {"kind": "let"},
+        })),
+        failure(
+            "regrant.values.declared",
+            "a heritable holding passes to the heir without a regrant"
+        )
+    );
+    assert_eq!(
+        regrant(json!({"switch": "dearth", "values": {"declared": {"kind": "taker", "years": 2}}})),
+        failure(
+            "regrant.values",
+            "there is no value for `normal` of the switch `dearth`, and no default"
+        )
+    );
+    // To the member with the least land.
+    assert_eq!(
+        regrant(json!({"kind": "least"})),
+        failure(
+            "regrant",
+            "the tenure is not held of a body of holders, so there is no member with the least \
+             land"
+        )
+    );
+    assert_eq!(
+        set(
+            "holdings.json",
+            "tenures",
+            "reeve-land",
+            "regrant",
+            json!({"kind": "least"})
+        ),
+        Ok(())
+    );
+    let of_village = |holders: Value| {
+        extra(json!({
+            "holders": holders,
+            "superior": {"kind": "actor", "actor_kind": "village"},
+            "regrant": {"kind": "least"},
+        }))
+    };
+    assert_eq!(
+        of_village(json!([{"kind": "member", "actor_kind": "village"}])),
+        Ok(())
+    );
+    assert_eq!(
+        of_village(json!([{"kind": "actor"}])),
+        failure(
+            "regrant",
+            "the members of `village` may not hold under the tenure, so it cannot be regranted \
+             to one"
+        )
+    );
+    assert_eq!(
+        of_village(json!([{"kind": "member", "actor_kind": "church"}])),
+        failure(
+            "regrant",
+            "the members of `village` may not hold under the tenure, so it cannot be regranted \
+             to one"
+        )
+    );
+    // The members' land is what is measured.
+    let mut files = fixture();
+    files.get_mut("actors.json").unwrap()["actors"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|kind| kind["id"] == "village")
+        .unwrap()["members"] = json!({"kind": "holders", "tenure": "burgage"});
+    assert_eq!(
+        load(&files),
+        Err(
+            "holdings.json: tenures[reeve-land].regrant: the members of `village` hold under \
+             `burgage`, which is not a tenure of land, so no member has the least land"
+                .to_owned()
+        )
+    );
+    // To one who will do the service.
+    assert_eq!(
+        regrant(json!({"kind": "service"})),
+        failure(
+            "regrant",
+            "no labour obligation arises from holdings of the tenure, so there is no service to \
+             do"
+        )
+    );
+    assert_eq!(
+        set(
+            "holdings.json",
+            "tenures",
+            "villeinage",
+            "regrant",
+            json!({"kind": "service"})
+        ),
+        Ok(())
+    );
+    // Let at its dues, lowered while it stays vacant.
+    assert_eq!(
+        regrant(json!({"kind": "let", "lowered": {"step": 1000, "floor": 0}})),
+        Ok(())
+    );
+    assert_eq!(
+        regrant(json!({"kind": "let", "lowered": {"step": 0, "floor": 500}})),
+        failure("regrant.lowered.step", "a step is at least 1")
+    );
+    assert_eq!(
+        regrant(json!({"kind": "let", "lowered": {"step": 1001, "floor": 500}})),
+        failure(
+            "regrant.lowered.step",
+            "1001 is too large for a step in thousandths, which is at most 1000"
+        )
+    );
+    assert_eq!(
+        regrant(json!({"kind": "let", "lowered": {"step": 100, "floor": 1000}})),
+        failure(
+            "regrant.lowered.floor",
+            "1000 is too large for a floor in thousandths, which is at most 999"
+        )
+    );
+    // To the highest bidder, or to any taker.
+    assert_eq!(for_years(json!({"kind": "bid"})), Ok(()));
+    assert_eq!(
+        regrant(json!({"kind": "bid"})),
+        failure(
+            "regrant",
+            "only a holding for years or for lives is let to a bidder for a term"
+        )
+    );
+    assert_eq!(
+        regrant(json!({"kind": "taker", "years": 0})),
+        failure("regrant.years", "a number of years is at least 1")
+    );
+}
+
+#[test]
+fn a_holding_kept_in_hand_is_worked() {
+    let kept = |by: Value| extra(json!({"regrant": {"kind": "kept", "by": by}}));
+    // By service owed to the superior on its holdings in hand.
+    assert_eq!(
+        kept(json!({"kind": "service", "obligation": "plough-team"})),
+        Ok(())
+    );
+    assert_eq!(
+        kept(json!({"kind": "service", "obligation": "nowhere"})),
+        failure(
+            "regrant.by.obligation",
+            "there is no labour obligation `nowhere`"
+        )
+    );
+    assert_eq!(
+        kept(json!({"kind": "service", "obligation": "host"})),
+        failure(
+            "regrant.by.obligation",
+            "`host` is not used on holdings worked in hand"
+        )
+    );
+    let held_of = |actor_kind: &str| {
+        extra(json!({
+            "superior": {"kind": "actor", "actor_kind": actor_kind},
+            "regrant": {"kind": "kept", "by": {"kind": "service", "obligation": "plough-team"}},
+        }))
+    };
+    assert_eq!(held_of("abbey"), Ok(()));
+    assert_eq!(
+        held_of("lord"),
+        failure(
+            "regrant.by.obligation",
+            "`plough-team` is not owed to the superior, which keeps the holding in hand"
+        )
+    );
+    // By hire.
+    assert_eq!(
+        kept(json!({"kind": "hire", "hire": "baker-by-the-day"})),
+        Ok(())
+    );
+    assert_eq!(
+        kept(json!({"kind": "hire", "hire": "nowhere"})),
+        failure("regrant.by.hire", "there is no term of hire `nowhere`")
+    );
+    let mut files = fixture();
+    files.get_mut("work.json").unwrap()["terms_of_hire"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({
+            "id": "retainer",
+            "occupation": "soldier",
+            "period": {"kind": "retained", "length": {"kind": "years", "years": 1}},
+        }));
+    files.get_mut("holdings.json").unwrap()["tenures"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({
+            "id": "extra",
+            "objects": ["parcel"],
+            "superior": {"kind": "any"},
+            "term": {"kind": "heritable"},
+            "regrant": {"kind": "kept", "by": {"kind": "hire", "hire": "retainer"}},
+        }));
+    assert_eq!(
+        load(&files),
+        failure(
+            "regrant.by.hire",
+            "`retainer` is retained, so its workers are called only on summons"
+        )
+    );
+    // By a lessee.
+    assert_eq!(kept(json!({"kind": "lessee", "tenure": "lease"})), Ok(()));
+    assert_eq!(
+        kept(json!({"kind": "lessee", "tenure": "extra"})),
+        failure(
+            "regrant.by.tenure",
+            "the lessee holds under another tenure than the one kept in hand"
+        )
+    );
+    assert_eq!(
+        kept(json!({"kind": "lessee", "tenure": "nowhere"})),
+        failure("regrant.by.tenure", "there is no tenure `nowhere`")
+    );
+    assert_eq!(
+        kept(json!({"kind": "lessee", "tenure": "lodging"})),
+        failure(
+            "regrant.by.tenure",
+            "`lodging` holds no `parcel`, so a lessee cannot hold one under it"
+        )
+    );
+    // A holding held of any holder may be in the hand of the commune.
+    assert_eq!(kept(json!({"kind": "lessee", "tenure": "burgage"})), Ok(()));
+    let not_of_superior = |lessee: &str| {
+        failure(
+            "regrant.by.tenure",
+            &format!(
+                "`{lessee}` is not held of any holder or of the superior, which keeps the holding \
+                 in hand"
+            ),
+        )
+    };
+    assert_eq!(
+        kept(json!({"kind": "lessee", "tenure": "freehold"})),
+        not_of_superior("freehold")
+    );
+    let held_of = |actor_kind: &str| {
+        extra(json!({
+            "superior": {"kind": "actor", "actor_kind": actor_kind},
+            "regrant": {"kind": "kept", "by": {"kind": "lessee", "tenure": "burgage"}},
+        }))
+    };
+    assert_eq!(held_of("commune"), Ok(()));
+    assert_eq!(held_of("lord"), not_of_superior("burgage"));
 }

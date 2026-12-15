@@ -13,7 +13,9 @@ use tenure_core::ruleset::actors::{
 };
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Others, Unit};
-use tenure_core::ruleset::holdings::{Floor, HolderKind, ObjectKind, Superior, TenureTerm};
+use tenure_core::ruleset::holdings::{
+    Bearer, Floor, HolderKind, ObjectKind, Regrant, Superior, TenureTerm,
+};
 use tenure_core::ruleset::markets::{
     Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
     Passage, Purchase, Release, Rule, Serve,
@@ -876,6 +878,35 @@ fn the_fixture_has_tenures_and_kinds_of_owner() {
         }]
     );
     assert_eq!(prebend.portion.as_ref().unwrap().goods.len(), 2);
+    assert_eq!(prebend.regrant, Some(Regrant::Bid {}.into()));
+    let stock = holdings.tenures.get("lease-with-stock").unwrap();
+    let capital = stock.capital.as_ref().unwrap();
+    assert_eq!(capital.goods[1].allowed.as_ref().unwrap().get(), 50);
+    assert_eq!(capital.shortfall, None);
+    assert_eq!(burgage.upkeep, Some(Bearer::Creditor));
+    let censive = holdings.tenures.get("censive").unwrap();
+    assert_eq!(censive.levies, Some(Bearer::Superior));
+    let forfeiture = censive.forfeiture.as_ref().unwrap();
+    assert_eq!(forfeiture.arrears.as_ref().unwrap().get(), 3);
+    assert_eq!(forfeiture.act.as_ref().unwrap().switch.as_str(), "charter");
+    let regrant = censive.regrant.as_ref().unwrap();
+    let Some(Regrant::Taker { years }) = regrant.get("declared") else {
+        panic!("a dearth opens vacant censives to any taker");
+    };
+    assert_eq!(years.get(), 2);
+    assert!(matches!(
+        regrant.get("normal"),
+        Some(Regrant::Let { lowered: Some(_) })
+    ));
+    assert!(
+        fief.forfeiture
+            .as_ref()
+            .unwrap()
+            .absence
+            .as_ref()
+            .unwrap()
+            .substitute
+    );
     assert!(holdings.owner_kinds.get("private-landlord").unwrap().lets);
     assert!(!holdings.owner_kinds.get("owner-occupied").unwrap().lets);
 }
