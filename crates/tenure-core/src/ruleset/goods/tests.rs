@@ -430,6 +430,32 @@ fn the_fee_of_a_flow_good_is_checked_under_every_value() {
             "the row applies to every user, so the rows after it never apply"
         ))
     );
+    for (earlier, later) in [
+        (
+            json!({"classes": ["poor", "citizen"], "price": 1}),
+            json!({"classes": ["citizen"], "needs": ["washing"]}),
+        ),
+        (
+            json!({"needs": ["washing"]}),
+            json!({"classes": ["citizen", "poor"], "needs": ["washing"], "price": 1}),
+        ),
+    ] {
+        assert_eq!(
+            fee(json!([earlier, later, {"price": 2}])),
+            Err(error(
+                "goods[bath].flow.fee.values.normal[1]",
+                "`fee[0]` applies wherever this row does, so this one never applies"
+            ))
+        );
+    }
+    assert_eq!(
+        fee(json!([
+            {"classes": ["citizen"], "needs": ["washing"]},
+            {"classes": ["poor", "citizen"], "price": 1},
+            {"needs": ["washing"], "price": 3},
+        ])),
+        Ok(())
+    );
     let mut json = full();
     json["goods"][6]["flow"]["fee"]["switch"] = json!("charter");
     assert_eq!(

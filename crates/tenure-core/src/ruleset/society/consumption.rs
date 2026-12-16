@@ -15,6 +15,7 @@ use crate::document::Id;
 use crate::ruleset::FieldError;
 use crate::ruleset::number::Number;
 use crate::ruleset::obligation::TermsContext;
+use crate::ruleset::ordered::{check_uncovered, covers_one};
 use crate::ruleset::production::{ProductionSection, Venue};
 
 /// A band of the scale: the fraction of an adult man's consumption that a person of a sex and
@@ -88,16 +89,6 @@ impl SocietySection {
                     },
                 ));
             }
-            if self.scale[..at].iter().any(|earlier| {
-                earlier.sex == band.sex
-                    && earlier.age.as_ref().map(AgeBounds::values)
-                        == band.age.as_ref().map(AgeBounds::values)
-            }) {
-                return Err(FieldError::new(
-                    field,
-                    "an earlier band has the same conditions, so no person reaches this one",
-                ));
-            }
             if let Some(age) = &band.age {
                 check_bounds(
                     age.at_least.as_ref().map(|age| i64::from(age.get())),
@@ -105,6 +96,11 @@ impl SocietySection {
                 )
                 .map_err(|error| error.within(&format!("{field}.age")))?;
             }
+            check_uncovered(&self.scale, at, "scale", "band", |earlier, later| {
+                covers_one(earlier.sex.as_ref(), later.sex.as_ref())
+                    && AgeBounds::covers(earlier.age.as_ref(), later.age.as_ref())
+            })
+            .map_err(|error| error.within(&field))?;
             at_least_one(&band.share, "a share")
                 .map_err(|error| error.within(&format!("{field}.share")))?;
         }

@@ -8,7 +8,6 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::assessment::covers;
 use super::{HolderKind, HoldingsSection, ObjectKind, Superior, Tenure, may_be_granted};
 use crate::document::Id;
 use crate::ruleset::FieldError;
@@ -17,6 +16,7 @@ use crate::ruleset::calendar::check_unique;
 use crate::ruleset::goods::at_least_one;
 use crate::ruleset::mechanisms::Declared;
 use crate::ruleset::number::Number;
+use crate::ruleset::ordered::covers;
 use crate::ruleset::production::ProductionSection;
 use crate::ruleset::society::{Access, SocietySection};
 use crate::ruleset::switch::{Switched, Switches, at_most};

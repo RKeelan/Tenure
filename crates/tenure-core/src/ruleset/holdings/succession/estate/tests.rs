@@ -208,6 +208,37 @@ fn portions_and_the_payment_at_a_marriage_are_checked() {
         failure("succession[1].payment", never)
     );
     assert_eq!(after(json!({"statuses": ["free"]})), Ok(()));
+    // Earlier rules together catch every household that none catches alone.
+    let rule = |fields: Value| {
+        let mut rule = fields;
+        rule["children"] = json!({"kind": "all"});
+        rule["no_heir"] = json!({"kind": "actor", "actor_kind": "crown"});
+        rule
+    };
+    assert_eq!(
+        with(
+            "holdings.json",
+            "/succession",
+            json!([
+                rule(json!({"classes": ["notable"], "statuses": ["free"]})),
+                rule(json!({"statuses": ["serf"]})),
+                last(),
+            ])
+        ),
+        failure("succession[2].payment", never)
+    );
+    assert_eq!(
+        with(
+            "holdings.json",
+            "/succession",
+            json!([
+                rule(json!({"classes": ["artisan"], "statuses": ["free"]})),
+                rule(json!({"statuses": ["serf"]})),
+                last(),
+            ])
+        ),
+        Ok(())
+    );
     assert_eq!(
         after(json!({"classes": ["notable"], "statuses": ["noble"]})),
         Ok(())

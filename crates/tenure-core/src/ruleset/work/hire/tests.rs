@@ -135,7 +135,17 @@ fn pay_is_not_in_days_of_labour_and_has_rates_tried_in_order() {
         (
             json!({"period": day(), "pay": pay(json!([{"season": "harvest", "amount": 3}, {"season": "harvest", "amount": 4}, {"amount": 2}]))}),
             ".pay.rates[1]",
-            "an earlier rate has the same conditions, so no day reaches this one",
+            "`rates[0]` applies wherever this rate does, so this one never applies",
+        ),
+        (
+            json!({"period": day(), "pay": pay(json!([{"settlement_kinds": ["town", "city"], "amount": 3}, {"settlement_kinds": ["city", "town"], "amount": 4}, {"amount": 2}]))}),
+            ".pay.rates[1]",
+            "`rates[0]` applies wherever this rate does, so this one never applies",
+        ),
+        (
+            json!({"period": day(), "pay": pay(json!([{"season": "harvest", "amount": 3}, {"settlement_kinds": ["town"], "amount": 5}, {"season": "harvest", "settlement_kinds": ["town"], "amount": 4}, {"amount": 2}]))}),
+            ".pay.rates[2]",
+            "`rates[0]` applies wherever this rate does, so this one never applies",
         ),
         (
             json!({"period": day(), "pay": pay(json!([{"season": "lent", "amount": 3}, {"amount": 2}]))}),
@@ -153,6 +163,13 @@ fn pay_is_not_in_days_of_labour_and_has_rates_tried_in_order() {
             "a rate is at least 1",
         ),
     ]);
+    check(&with(json!({"period": day(), "pay": pay(json!([
+        {"season": "harvest", "settlement_kinds": ["town"], "amount": 4},
+        {"season": "harvest", "amount": 3},
+        {"settlement_kinds": ["town", "city"], "amount": 5},
+        {"amount": 2},
+    ]))})))
+    .unwrap();
 }
 
 #[test]

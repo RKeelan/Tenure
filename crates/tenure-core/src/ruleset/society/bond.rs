@@ -19,6 +19,7 @@ use crate::ruleset::calendar::check_unique;
 use crate::ruleset::mechanisms::Declared;
 use crate::ruleset::number::Number;
 use crate::ruleset::obligation::{Denomination, ObligationTerms, TermsContext};
+use crate::ruleset::ordered::{check_uncovered, covers_one};
 use crate::ruleset::switch::at_most;
 
 /// A kind of bond, by which a master (a household, an actor or an institutional household) holds
@@ -214,6 +215,19 @@ impl AgeBounds {
             self.at_least.as_ref().map(Number::get),
             self.below.as_ref().map(Number::get),
         )
+    }
+
+    /// Whether every age that `later` admits, or any age where it is absent, is one that
+    /// `earlier` admits, or any age where it is absent.
+    pub(crate) fn covers(earlier: Option<&Self>, later: Option<&Self>) -> bool {
+        let (earlier_least, earlier_below) = earlier.map_or((None, None), Self::values);
+        let (later_least, later_below) = later.map_or((None, None), Self::values);
+        earlier_least.unwrap_or(0) <= later_least.unwrap_or(0)
+            && match (earlier_below, later_below) {
+                (None, _) => true,
+                (Some(_), None) => false,
+                (Some(earlier), Some(later)) => later <= earlier,
+            }
     }
 
     /// Checks that the bounds give at least one bound and admit some age, for persons who, as
@@ -550,17 +564,6 @@ fn check_price(price: &Price, context: &TermsContext<'_>) -> Result<(), FieldErr
                 },
             ));
         }
-        if price.sums[..at].iter().any(|earlier| {
-            earlier.sex == sum.sex
-                && earlier.age.as_ref().map(AgeBounds::values)
-                    == sum.age.as_ref().map(AgeBounds::values)
-                && earlier.occupation == sum.occupation
-        }) {
-            return Err(FieldError::new(
-                field,
-                "an earlier sum has the same conditions, so no person reaches this one",
-            ));
-        }
         if let Some(age) = &sum.age {
             check_bounds(
                 age.at_least.as_ref().map(|age| i64::from(age.get())),
@@ -568,6 +571,12 @@ fn check_price(price: &Price, context: &TermsContext<'_>) -> Result<(), FieldErr
             )
             .map_err(|error| error.within(&format!("{field}.age")))?;
         }
+        check_uncovered(&price.sums, at, "sums", "sum", |earlier, later| {
+            covers_one(earlier.sex.as_ref(), later.sex.as_ref())
+                && AgeBounds::covers(earlier.age.as_ref(), later.age.as_ref())
+                && covers_one(earlier.occupation.as_ref(), later.occupation.as_ref())
+        })
+        .map_err(|error| error.within(&field))?;
         match (&sum.amount, &sum.day_wages) {
             (Some(amount), None) => {
                 if amount.get() < 1 {

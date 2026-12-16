@@ -243,7 +243,7 @@ fn surveys_are_made_at_intervals_on_command_or_under_a_switch_by_an_office_that_
         ])),
         failure(
             "surveys.intervals[1]",
-            "an earlier interval applies wherever this one does, so this one never applies"
+            "`intervals[0]` applies wherever this interval does, so this one never applies"
         )
     );
     for later in [json!(["city", "town"]), json!(["city"])] {
@@ -255,7 +255,7 @@ fn surveys_are_made_at_intervals_on_command_or_under_a_switch_by_an_office_that_
             ])),
             failure(
                 "surveys.intervals[1]",
-                "an earlier interval applies wherever this one does, so this one never applies"
+                "`intervals[0]` applies wherever this interval does, so this one never applies"
             )
         );
     }
@@ -382,7 +382,7 @@ fn bands_rise_from_zero_in_scales_tried_in_order() {
         ),
         failure(
             "bands[1]",
-            "an earlier scale applies wherever this one does, so this one never applies"
+            "`bands[0]` applies wherever this scale does, so this one never applies"
         )
     );
 }
@@ -409,7 +409,7 @@ fn the_price_rule_is_checked() {
         rates(json!([{"state": "bare", "money": 1}, {"state": "bare", "money": 2}, {"money": 1}])),
         failure(
             "rates[1]",
-            "an earlier rate applies wherever this one does, so this one never applies"
+            "`rates[0]` applies wherever this rate does, so this one never applies"
         )
     );
     for (earlier, later) in [
@@ -426,7 +426,7 @@ fn the_price_rule_is_checked() {
             rates(json!([earlier, later, {"money": 1}])),
             failure(
                 "rates[1]",
-                "an earlier rate applies wherever this one does, so this one never applies"
+                "`rates[0]` applies wherever this rate does, so this one never applies"
             )
         );
     }

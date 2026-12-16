@@ -64,9 +64,32 @@ fn the_scale_ends_with_one_band_for_every_person() {
         }),
         error(
             "scale[1]",
-            "an earlier band has the same conditions, so no person reaches this one"
+            "`scale[0]` applies wherever this band does, so this one never applies"
         )
     );
+    // A band is covered by an earlier one with fewer conditions or wider bounds on age.
+    assert_eq!(
+        scale_error(
+            &|scale| scale[1] = json!({"sex": "female", "age": {"at_least": 20}, "share": 700})
+        ),
+        error(
+            "scale[1]",
+            "`scale[0]` applies wherever this band does, so this one never applies"
+        )
+    );
+    assert_eq!(
+        scale_error(&|scale| {
+            scale[0] = json!({"age": {"below": 15}, "share": 500});
+            scale[1] = json!({"sex": "male", "age": {"at_least": 2, "below": 12}, "share": 400});
+        }),
+        error(
+            "scale[1]",
+            "`scale[0]` applies wherever this band does, so this one never applies"
+        )
+    );
+    let mut json = full();
+    json["scale"][1] = json!({"sex": "female", "age": {"at_least": 12}, "share": 700});
+    check(&section(&json)).unwrap();
     assert_eq!(
         scale_error(&|scale| scale[1]["age"] = json!({})),
         error("scale[1].age", "it gives no bound")

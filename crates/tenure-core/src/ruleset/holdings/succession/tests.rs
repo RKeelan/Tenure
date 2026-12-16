@@ -226,7 +226,7 @@ fn the_rules_of_succession_are_tried_in_order() {
             "the last rule has no condition, so that one applies to every household"
         )
     );
-    let shadowed = "an earlier rule applies wherever this one does, so this one never applies";
+    let shadowed = "`succession[0]` applies wherever this rule does, so this one never applies";
     let all = json!({"kind": "all"});
     assert_eq!(
         estates(json!([

@@ -381,7 +381,7 @@ fn every_person_has_one_price() {
         }),
         error(
             &format!("{field}[1]"),
-            "an earlier sum has the same conditions, so no person reaches this one"
+            "`sums[0]` applies wherever this sum does, so this one never applies"
         )
     );
     // Conditions are compared by value, whatever notes they carry.
@@ -396,9 +396,40 @@ fn every_person_has_one_price() {
         }),
         error(
             &format!("{field}[1]"),
-            "an earlier sum has the same conditions, so no person reaches this one"
+            "`sums[0]` applies wherever this sum does, so this one never applies"
         )
     );
+    // A sum is covered by an earlier one with fewer conditions or wider bounds on age.
+    let first = |sum: Value| {
+        bond_changed(&|bond| {
+            bond["price"]["sums"]
+                .as_array_mut()
+                .unwrap()
+                .insert(0, sum.clone());
+        })
+    };
+    for earlier in [
+        json!({"sex": "male", "amount": 50}),
+        json!({"age": {"below": 40}, "amount": 50}),
+        json!({"age": {"at_least": 15}, "amount": 50}),
+        json!({"sex": "male", "age": {"at_least": 10, "below": 50}, "amount": 50}),
+    ] {
+        assert_eq!(
+            error_of(&first(earlier.clone())),
+            error(
+                &format!("{field}[1]"),
+                "`sums[0]` applies wherever this sum does, so this one never applies"
+            ),
+            "{earlier}"
+        );
+    }
+    for earlier in [
+        json!({"sex": "female", "amount": 50}),
+        json!({"age": {"below": 39}, "amount": 50}),
+        json!({"age": {"at_least": 16}, "amount": 50}),
+    ] {
+        check(&section(&first(earlier))).unwrap();
+    }
     assert_eq!(
         bond_error(&|bond| bond["price"]["sums"][0]["age"] = json!({"at_least": 40, "below": 15})),
         error(

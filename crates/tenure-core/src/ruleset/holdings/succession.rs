@@ -10,13 +10,13 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::assessment::covers;
 use super::{Context, Tenure};
 use crate::document::Id;
 use crate::ruleset::FieldError;
 use crate::ruleset::calendar::check_unique;
 use crate::ruleset::goods::{at_least_one, is_false};
 use crate::ruleset::number::Number;
+use crate::ruleset::ordered::{check_uncovered, covers};
 use crate::ruleset::society::{SocietySection, Status};
 use crate::ruleset::switch::at_most;
 use estate::check_minority;
@@ -286,14 +286,9 @@ fn check_estate(
             },
         ));
     }
-    if rules[..at].iter().any(|earlier| {
-        covers(&earlier.statuses, &rule.statuses) && covers(&earlier.classes, &rule.classes)
-    }) {
-        return Err(FieldError::new(
-            "",
-            "an earlier rule applies wherever this one does, so this one never applies",
-        ));
-    }
+    check_uncovered(rules, at, "succession", "rule", |earlier, later| {
+        covers(&earlier.statuses, &later.statuses) && covers(&earlier.classes, &later.classes)
+    })?;
     check_unique(&rule.statuses, "statuses")?;
     for (index, id) in rule.statuses.iter().enumerate() {
         let field = format!("statuses[{index}]");

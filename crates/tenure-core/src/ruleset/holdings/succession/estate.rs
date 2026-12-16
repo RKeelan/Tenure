@@ -8,7 +8,6 @@ use serde::{Deserialize, Serialize};
 
 use super::super::Context;
 use super::super::assessment::Need;
-use super::super::assessment::covers;
 use super::{EstateRule, Tenure, class_admits, heads_household, share};
 use crate::document::Id;
 use crate::fixed::Money;
@@ -16,7 +15,8 @@ use crate::ruleset::FieldError;
 use crate::ruleset::goods::is_false;
 use crate::ruleset::money::positive_money;
 use crate::ruleset::number::Number;
-use crate::ruleset::society::{Class, SocietySection, Want};
+use crate::ruleset::ordered::covers;
+use crate::ruleset::society::{Class, SocietySection, Status, Want};
 
 /// What a child takes from the household at marriage.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -131,56 +131,55 @@ fn ladder_rungs(class: &Class) -> impl Iterator<Item = &Want> {
         .flat_map(|ladder| ladder.rungs.iter().map(|rung| &rung.want))
 }
 
-impl EstateRule {
-    /// Whether the rule may apply to a household of the class `class`.
-    fn may_apply_to(&self, class: &Id, society: &SocietySection) -> bool {
-        covers(&self.classes, std::slice::from_ref(class))
-            && (self.statuses.is_empty()
-                || self
-                    .statuses
-                    .iter()
-                    .any(|status| class_admits(society, class, status)))
-    }
-
-    /// Whether the rule applies to every household of the class `class`: it names the class or
-    /// none, and names no status or, in some dimension, every status that the head of a household
-    /// of the class may hold.
-    fn applies_to_all_of(&self, class: &Id, society: &SocietySection) -> bool {
-        if !covers(&self.classes, std::slice::from_ref(class)) {
-            return false;
-        }
-        if self.statuses.is_empty() {
-            return true;
-        }
-        society.dimensions.iter().any(|dimension| {
-            let mut held = society.statuses.iter().filter(|status| {
-                status.dimension == dimension.id
-                    && heads_household(society, status)
-                    && class_admits(society, class, &status.id)
-            });
-            let mut any = false;
-            let all = held.all(|status| {
-                any = true;
-                self.statuses.contains(&status.id)
-            });
-            any && all
-        })
-    }
-}
-
 /// Whether a household of the class `class` can reach the rule at `at` among `rules`, which are
-/// tried in order: the rule may apply to it, and no earlier rule applies to every household of the
-/// class.
+/// tried in order: the rule applies to some household of the class to which no earlier rule
+/// applies.
+///
+/// The earlier rules that name the class or none catch every household of the class if one of
+/// them names no status, and otherwise each household whose head holds a status one of them names.
+/// A head holds one status in each dimension, and the class admits each independently of the
+/// others, so a household escapes them all if and only if, in each dimension in which its head
+/// may hold some status, it may hold one that none of them names. It then comes to the rule if
+/// the rule names the class or none, and names no status or such a status.
 pub(in crate::ruleset::holdings) fn reaches(
     rules: &[EstateRule],
     at: usize,
     class: &Id,
     society: &SocietySection,
 ) -> bool {
-    rules[at].may_apply_to(class, society)
-        && !rules[..at]
+    let names_class = |rule: &EstateRule| covers(&rule.classes, std::slice::from_ref(class));
+    let earlier: Vec<&EstateRule> = rules[..at]
+        .iter()
+        .filter(|rule| names_class(rule))
+        .collect();
+    if !names_class(&rules[at]) || earlier.iter().any(|rule| rule.statuses.is_empty()) {
+        return false;
+    }
+    let held = |status: &&Status| {
+        heads_household(society, status) && class_admits(society, class, &status.id)
+    };
+    let escapes = |status: &&Status| {
+        held(status)
+            && !earlier
+                .iter()
+                .any(|rule| rule.statuses.contains(&status.id))
+    };
+    let escaped = society.dimensions.iter().all(|dimension| {
+        let mut of_dimension = society
+            .statuses
             .iter()
-            .any(|earlier| earlier.applies_to_all_of(class, society))
+            .filter(|status| status.dimension == dimension.id);
+        !of_dimension.clone().any(|status| held(&status))
+            || of_dimension.any(|status| escapes(&status))
+    });
+    escaped
+        && (rules[at].statuses.is_empty()
+            || rules[at].statuses.iter().any(|id| {
+                society
+                    .statuses
+                    .get(id.as_str())
+                    .is_some_and(|status| escapes(&status))
+            }))
 }
 
 impl Context<'_> {
