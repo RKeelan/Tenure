@@ -1,7 +1,8 @@
 //! Levies and transfers (mechanisms M42 to M47): the levies (M42), each with the kind of actor
-//! that lays it, its base, which for a due gives the due's own fields, its payee, the terms on
-//! which it is owed and paid, when it is laid, its surcharges, who is liable and who is exempt,
-//! the bounds within which its payee sets its rate, the share that pays and how it is remitted.
+//! that lays it, its base, which gives the fields of a due, a direct levy or an apportioned levy,
+//! its payee, the terms on which it is owed and paid, when it is laid, its surcharges, who is
+//! liable and who is exempt, the bounds within which its payee sets its rate, how it is collected,
+//! the share that pays, how it is remitted, and who answers for its arrears.
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of holdings, so the levies that earlier sections name
@@ -11,24 +12,30 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::FieldError;
-use super::actors::{ActorsSection, Revenue};
+use super::actors::{ActorsSection, Key, Revenue};
 use super::calendar::{DateExpr, check_unique};
 use super::exemption::{Exempted, Exemption, check_exemption};
 use super::goods::at_least_one;
-use super::holdings::{Bearer, HoldingsSection, Regrant, Superior, Tenure};
+use super::holdings::{AssessmentDenomination, Bearer, HoldingsSection, Regrant, Superior, Tenure};
 use super::markets::{MarketsSection, Origin};
 use super::mechanisms::{Declarations, Declared};
 use super::money::RateBounds;
 use super::number::Number;
-use super::obligation::{ObligationTerms, TermsContext};
+use super::obligation::{Denomination, ObligationTerms, TermsContext};
 use super::production::ProductionSection;
 use super::society::{SocietySection, check_dates};
-use super::switch::{SwitchCondition, at_most, check_when};
+use super::switch::{SwitchCondition, Switched, at_most, check_when};
 use super::work::{Creditor, Defaulting, WorkSection};
 use crate::document::Id;
 
+mod apportioned;
+mod collection;
+mod direct;
 mod due;
 
+pub use apportioned::{ApportionedLevy, Assessors, Community, Total};
+pub use collection::{Answers, Collecting, Collection};
+pub use direct::{BandSum, DirectLevy, DirectRate, Gives, IncomeStep, LevyPayer};
 pub use due::{
     AreaDue, DueAmount, DueArrears, DwellingDue, HarvestShare, LandTerms, LevyDue, SaleCharge,
     StandingOf, StockDue,
@@ -86,12 +93,20 @@ pub struct Levy {
     /// not.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bounds: Option<RateBounds>,
+    /// How it is collected: ways tried in order, each for kinds of settlement, only the last for
+    /// any, which may depend on a switch. Absent, the payer delivers it by its terms.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collection: Option<Switched<Vec<Collecting>>>,
     /// The share of the liable base that pays, in thousandths, from 1 to 1000. Absent, all of it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub compliance: Option<Number<u32>>,
     /// The ways it is remitted, each of a different kind. Absent, it is never remitted.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub remission: Vec<Remission>,
+    /// Who answers for its arrears, which are carried in the ledger with the remedies of security
+    /// and default (M49). Absent, the payer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answers: Option<Answers>,
 }
 
 impl Declared for Levy {
@@ -108,9 +123,9 @@ pub enum LevyBase {
     Due(Box<LevyDue>),
     /// A direct levy: a sum owed by each liable person, household, establishment or
     /// office-holder, on a base that the payer carries.
-    Direct {},
+    Direct(Box<DirectLevy>),
     /// An apportioned levy: a total owed by a community and divided among its members by a key.
-    Apportioned {},
+    Apportioned(Box<ApportionedLevy>),
     /// A levy on an event of another mechanism.
     Event {},
 }
@@ -264,6 +279,7 @@ pub(super) struct Sections<'a> {
     pub society: &'a SocietySection,
     pub actors: &'a ActorsSection,
     pub holdings: &'a HoldingsSection,
+    pub work: &'a WorkSection,
     pub levies: &'a Declarations<Levy>,
 }
 
@@ -283,6 +299,34 @@ impl Levy {
                 payees.iter().any(|payee| payee.actor_kind == *actor_kind)
             }
             (Some(_), Some(LevyPayee::Office { .. } | LevyPayee::Household {})) => false,
+        }
+    }
+
+    /// Whether the levy is a direct or apportioned levy charged on holdings: a direct levy at a
+    /// rate on an assessment of holdings, or an apportioned levy whose households' shares are by
+    /// frontage or by an assessment of holdings, in `holdings`, their key being their body's in
+    /// `actors` for a levy apportioned to a body.
+    #[must_use]
+    pub fn charged_on_holdings(&self, holdings: &HoldingsSection, actors: &ActorsSection) -> bool {
+        let by_assessment = holdings.assesses_holdings();
+        if let Some(direct) = self.direct() {
+            return matches!(direct.rate, DirectRate::Assessment { .. }) && by_assessment;
+        }
+        let Some(apportioned) = self.apportioned() else {
+            return false;
+        };
+        let key = match &apportioned.community {
+            Community::Households { key } => Some(*key),
+            Community::Body { actor_kind } | Community::Bodies { actor_kind, .. } => actors
+                .actors
+                .get(actor_kind.as_str())
+                .and_then(|kind| kind.rules.as_ref())
+                .and_then(|rules| rules.key),
+        };
+        match key {
+            Some(Key::Frontage) => true,
+            Some(Key::Assessment) => by_assessment,
+            _ => false,
         }
     }
 
@@ -321,11 +365,12 @@ impl LeviesSection {
             .ok_or_else(|| FieldError::new(field, format!("there is no levy `{id}`")))
     }
 
-    /// Checks the section against the sections checked before it: the kinds of actor, offices and
-    /// funds of the section of corporate actors that lay, receive and are exempt from levies; the
+    /// Checks the section against the sections checked before it: the kinds of actor, offices,
+    /// funds and charges of the section of corporate actors that lay, receive, collect, owe and
+    /// are exempt from levies; the kinds of establishment of the section of work that pay them; the
     /// statuses, keys, classes and dwelling shares of the section of society that liability,
     /// exemptions and rents read; the tenures and the assessment of the section of holdings that
-    /// dues are charged on and read; the kinds of store of the section of markets that terms
+    /// levies are charged on, read and farmed under; the kinds of store of the section of markets that terms
     /// deliver to; the crops, herds, kinds of land and grades of the section of production that
     /// dates and dues name; and the calendar, switches, money and goods that terms and dates name.
     /// Then no due may lead back to itself through the dues it reads.
@@ -505,7 +550,7 @@ impl LeviesSection {
     /// the charge an heir pays to enter under a regrant rule, which is a levy on an event; a
     /// tenure whose holdings are forfeit for arrears or let to whoever pays their dues, whose
     /// holdings owe dues; and a tenure whose levies another than the holder bears, on whose
-    /// objects a levy other than a due is charged.
+    /// objects a direct or apportioned levy is charged, by the keys of bodies in `actors`.
     ///
     /// # Errors
     ///
@@ -514,6 +559,7 @@ impl LeviesSection {
     pub fn resolve_holdings(
         &self,
         holdings: &HoldingsSection,
+        actors: &ActorsSection,
         terms: &TermsContext<'_>,
     ) -> Result<(), FieldError> {
         for tenure in &holdings.tenures {
@@ -538,12 +584,13 @@ impl LeviesSection {
                 && !self
                     .levies
                     .iter()
-                    .any(|levy| matches!(levy.base, LevyBase::Direct {} | LevyBase::Apportioned {}))
+                    .any(|levy| levy.charged_on_holdings(holdings, actors))
             {
                 return Err(within(FieldError::new(
                     "levies",
-                    "no direct or apportioned levy is declared, so no levy other than a due is \
-                     charged on the object for another than the holder to bear",
+                    "no direct or apportioned levy is charged on holdings, by their assessment or \
+                     frontage, so no levy other than a due is charged on the object for another \
+                     than the holder to bear",
                 )));
             }
             let Some(regrant) = &tenure.regrant else {
@@ -639,9 +686,15 @@ fn check_levy(levy: &Levy, sections: &Sections<'_>) -> Result<(), FieldError> {
             ));
         }
     };
-    if let LevyBase::Due(due) = &levy.base {
-        due::check_due(levy, due, sections).map_err(|error| error.within("base"))?;
+    match &levy.base {
+        LevyBase::Due(due) => due::check_due(levy, due, sections),
+        LevyBase::Direct(direct) => direct::check_direct(levy, direct, sections),
+        LevyBase::Apportioned(apportioned) => {
+            apportioned::check_apportioned(levy, apportioned, sections)
+        }
+        LevyBase::Event {} => Ok(()),
     }
+    .map_err(|error| error.within("base"))?;
     if let Some(payee) = &levy.payee {
         if kind.is_none() {
             return Err(FieldError::new(
@@ -695,12 +748,22 @@ fn check_levy(levy: &Levy, sections: &Sections<'_>) -> Result<(), FieldError> {
     if let Some(bounds) = &levy.bounds {
         check_bounds(bounds).map_err(|error| error.within("bounds"))?;
     }
+    if let Some(collection) = &levy.collection {
+        collection
+            .check(sections.terms.switches, |ways| {
+                collection::check_collection(levy, ways, sections)
+            })
+            .map_err(|error| error.within("collection"))?;
+    }
     if let Some(compliance) = &levy.compliance {
         share(compliance, 1000, "a share that pays", "compliance")?;
     }
     for (at, remission) in levy.remission.iter().enumerate() {
         check_remission(levy, remission, &levy.remission[..at], sections)
             .map_err(|error| error.within(&format!("remission[{at}]")))?;
+    }
+    if let Some(answers) = levy.answers {
+        collection::check_answers(levy, answers)?;
     }
     Ok(())
 }
@@ -888,11 +951,14 @@ fn check_remission(
             }
         }
         Remission::Decay { below } => {
-            if levy.base != (LevyBase::Apportioned {}) {
+            if !levy
+                .apportioned()
+                .is_some_and(|apportioned| apportioned.total == (Total::Fixed {}))
+            {
                 return Err(FieldError::new(
                     "kind",
-                    "only an apportioned levy has a total fixed for a community whose households \
-                     can fall in number",
+                    "only the fixed total of an apportioned levy stays as it was set while a \
+                     community's households fall in number",
                 ));
             }
             share(below, 999, "a share of households", "below")?;
@@ -904,6 +970,23 @@ fn check_remission(
         Remission::Act {} => {}
     }
     Ok(())
+}
+
+/// Whether the terms `terms` are in the unit of the assessment of `holdings`, as a rate on it is.
+fn assessment_unit(holdings: &HoldingsSection, terms: &ObligationTerms) -> bool {
+    match (
+        holdings
+            .assessment
+            .as_ref()
+            .map(|assessment| &assessment.denomination),
+        &terms.denomination,
+    ) {
+        (Some(AssessmentDenomination::Money {}), Denomination::Money {}) => true,
+        (Some(AssessmentDenomination::Good { good }), Denomination::Good { good: owed }) => {
+            good == owed
+        }
+        _ => false,
+    }
 }
 
 /// Checks that a share is from 1 to `max`, in the field `field`.

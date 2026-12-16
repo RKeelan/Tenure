@@ -199,6 +199,7 @@ impl Mechanisms {
                 society: &self.society,
                 actors: &self.actors,
                 holdings: &self.holdings,
+                work: &self.work,
                 levies: &self.levies.levies,
             })
             .map_err(|error| error.in_file(LEVIES_FILE))?;
@@ -512,7 +513,7 @@ impl Mechanisms {
             goods: &self.goods,
         };
         levies
-            .resolve_holdings(&self.holdings, &terms)
+            .resolve_holdings(&self.holdings, &self.actors, &terms)
             .map_err(|error| error.in_file(HOLDINGS_FILE))
     }
 }

@@ -361,6 +361,18 @@ pub struct BySwitch<T> {
 }
 
 impl<T> Switched<T> {
+    /// Every value it may take: the fixed value, or each switch value's and the default.
+    pub fn branches(&self) -> impl Iterator<Item = &T> {
+        let (fixed, by) = match self {
+            Self::Fixed(fixed) => (Some(fixed), None),
+            Self::BySwitch(by) => (None, Some(by)),
+        };
+        fixed.into_iter().chain(
+            by.into_iter()
+                .flat_map(|by| by.values.values().chain(by.default.as_ref())),
+        )
+    }
+
     /// The switch the value depends on, if it depends on one.
     #[must_use]
     pub fn switch(&self) -> Option<&Id> {

@@ -125,7 +125,11 @@
     {
       "id": "tallage",
       "actor_kind": "commune",
-      "base": { "kind": "apportioned" },
+      "base": {
+        "kind": "apportioned",
+        "community": { "kind": "bodies", "actor_kind": "ward", "key": "households" },
+        "total": { "kind": "fixed" }
+      },
       "terms": { "denomination": { "kind": "money" } },
       "dates": [{ "kind": "mark", "mark": "michaelmas" }],
       "surcharges": [
@@ -138,16 +142,66 @@
         { "by": { "kind": "household", "members": { "below": 2 } }, "rate": 500 }
       ],
       "bounds": { "below": 200, "above": 500 },
+      "collection": [
+        { "settlement_kinds": ["town"], "way": { "kind": "officers" } },
+        { "way": { "kind": "community", "actor_kind": "ward" } }
+      ],
       "compliance": { "value": 900, "note": "illustrative" },
       "remission": [
         { "kind": "decay", "below": { "value": 600, "note": "illustrative" } },
         { "kind": "switch", "on": { "switch": "dearth", "values": ["declared"] } }
-      ]
+      ],
+      "answers": "body"
+    },
+    {
+      "id": "poll-tax",
+      "actor_kind": "crown",
+      "base": {
+        "kind": "direct",
+        "payer": { "kind": "person", "age": { "at_least": { "value": 14, "note": "illustrative" } }, "sex": "male" },
+        "rate": { "kind": "sum", "amount": { "value": 4, "note": "illustrative" } }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "scenario", "event": "poll-granted" },
+      "collection": {
+        "switch": "charter",
+        "values": { "granted": [{ "way": { "kind": "payer" } }] },
+        "default": [{ "way": { "kind": "farm", "tenure": "tax-farm", "share": { "value": 800, "note": "illustrative" }, "owes": true } }]
+      },
+      "answers": "collector"
+    },
+    {
+      "id": "income-tax",
+      "actor_kind": "commune",
+      "base": {
+        "kind": "direct",
+        "payer": { "kind": "member", "actor_kind": "commune" },
+        "rate": { "kind": "income", "steps": [{ "above": 0, "rate": 20 }, { "above": { "value": 12000, "note": "illustrative" }, "rate": 50 }] },
+        "gives": { "kind": "relief", "levies": ["landgable"] }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "michaelmas" }]
+    },
+    {
+      "id": "brewing-licence",
+      "actor_kind": "commune",
+      "base": {
+        "kind": "direct",
+        "payer": { "kind": "establishment", "establishment_kind": "brewhouse" },
+        "rate": { "kind": "establishment", "amount": { "value": 12, "note": "illustrative" }, "licensed": true },
+        "gives": { "kind": "licence" }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "michaelmas" }]
     },
     {
       "id": "aid",
       "actor_kind": "crown",
-      "base": { "kind": "direct" },
+      "base": {
+        "kind": "direct",
+        "payer": { "kind": "household" },
+        "rate": { "kind": "sum", "amount": { "value": 240, "note": "illustrative" } }
+      },
       "terms": { "denomination": { "kind": "money" }, "due": { "kind": "from-start", "days": 60 } },
       "occasion": { "kind": "scenario", "event": "knighting-of-the-heir" },
       "liable": { "classes": ["great", "notable"] },
@@ -157,7 +211,12 @@
     {
       "id": "court-fines",
       "actor_kind": "lordship",
-      "base": { "kind": "direct" },
+      "base": {
+        "kind": "direct",
+        "payer": { "kind": "household" },
+        "rate": { "kind": "sum", "amount": { "value": 120, "note": "illustrative: the mean fine" } },
+        "chance": { "value": 80, "note": "illustrative" }
+      },
       "payee": { "kind": "office", "office": "reeve" },
       "terms": { "denomination": { "kind": "money" } },
       "occasion": { "kind": "chance", "chance": { "value": 50, "note": "illustrative" } }
@@ -165,7 +224,12 @@
     {
       "id": "subsidy",
       "actor_kind": "crown",
-      "base": { "kind": "apportioned" },
+      "base": {
+        "kind": "apportioned",
+        "community": { "kind": "households", "key": "wealth" },
+        "total": { "kind": "fixed" },
+        "assessors": "officers"
+      },
       "terms": { "denomination": { "kind": "money" } },
       "occasion": { "kind": "deficit" }
     },

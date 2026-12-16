@@ -14,7 +14,7 @@ fn extra(fields: Value) -> Result<(), String> {
     let mut levy = json!({
         "id": "extra",
         "actor_kind": "crown",
-        "base": {"kind": "direct"},
+        "base": {"kind": "direct", "payer": {"kind": "household"}, "rate": {"kind": "sum", "amount": 1}},
         "terms": {"denomination": {"kind": "money"}},
         "dates": [{"kind": "mark", "mark": "michaelmas"}],
     });
@@ -40,7 +40,7 @@ fn the_section_reads_and_writes_every_field() {
                 "id": "tallage",
                 "when": {"switch": "charter", "values": ["granted"]},
                 "actor_kind": "commune",
-                "base": {"kind": "apportioned"},
+                "base": {"kind": "apportioned", "community": {"kind": "households", "key": "heads"}, "total": {"kind": "fixed"}},
                 "payee": {"kind": "joint", "payees": [
                     {"actor_kind": "commune", "share": 600},
                     {"actor_kind": "crown", "share": 400},
@@ -66,7 +66,7 @@ fn the_section_reads_and_writes_every_field() {
             {
                 "id": "aid",
                 "actor_kind": "crown",
-                "base": {"kind": "direct"},
+                "base": {"kind": "direct", "payer": {"kind": "household"}, "rate": {"kind": "sum", "amount": 1}},
                 "payee": {"kind": "office", "office": "reeve"},
                 "terms": {"denomination": {"kind": "money"}},
                 "occasion": {"kind": "scenario", "event": "knighting"},
@@ -83,7 +83,7 @@ fn the_section_reads_and_writes_every_field() {
             {
                 "id": "subsidy",
                 "actor_kind": "crown",
-                "base": {"kind": "direct"},
+                "base": {"kind": "direct", "payer": {"kind": "household"}, "rate": {"kind": "sum", "amount": 1}},
                 "terms": {"denomination": {"kind": "money"}},
                 "occasion": {"kind": "deficit"},
             },
@@ -447,13 +447,25 @@ fn the_bounds_compliance_and_remission_are_checked() {
         remission(json!([{"kind": "decay", "below": 500}])),
         failure(
             "remission[0].kind",
-            "only an apportioned levy has a total fixed for a community whose households can \
-             fall in number"
+            "only the fixed total of an apportioned levy stays as it was set while a community's \
+             households fall in number"
+        )
+    );
+    assert_eq!(
+        extra(json!({
+            "actor_kind": "commune",
+            "base": {"kind": "apportioned", "community": {"kind": "households", "key": "heads"}, "total": {"kind": "rate", "rate": 50}},
+            "remission": [{"kind": "decay", "below": 500}],
+        })),
+        failure(
+            "remission[0].kind",
+            "only the fixed total of an apportioned levy stays as it was set while a community's \
+             households fall in number"
         )
     );
     assert_eq!(
         extra(
-            json!({"base": {"kind": "apportioned"}, "remission": [{"kind": "decay", "below": 0}]})
+            json!({"base": {"kind": "apportioned", "community": {"kind": "households", "key": "heads"}, "total": {"kind": "fixed"}}, "remission": [{"kind": "decay", "below": 0}]})
         ),
         failure("remission[0].below", "a share of households is at least 1")
     );
@@ -680,11 +692,11 @@ fn the_levies_that_actors_name_are_resolved() {
         .iter_mut()
         .find(|kind| kind["id"] == "ward")
         .unwrap();
-    ward["offices"][0]["collects"] = json!(["nowhere"]);
+    ward["offices"][0]["collects"] = json!(["tallage", "nowhere"]);
     assert_eq!(
         load(&files),
         Err(
-            "actors.json: actors[ward].offices[alderman].collects[0]: there is no levy `nowhere`"
+            "actors.json: actors[ward].offices[alderman].collects[1]: there is no levy `nowhere`"
                 .to_owned()
         )
     );
@@ -722,5 +734,87 @@ fn the_levies_that_holdings_name_are_resolved() {
              heir pays to enter is a levy on an event, and `champart` is not one"
                 .to_owned()
         )
+    );
+}
+
+#[test]
+fn the_levies_another_bears_are_charged_on_holdings() {
+    let ward_key = |key: &str, levy: Option<Value>| {
+        let mut files = fixture();
+        let ward = files.get_mut("actors.json").unwrap()["actors"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|kind| kind["id"] == "ward")
+            .unwrap();
+        ward["rules"]["key"] = json!(key);
+        if let Some(levy) = levy {
+            files.get_mut("levies.json").unwrap()["levies"]
+                .as_array_mut()
+                .unwrap()
+                .push(levy);
+        }
+        load(&files)
+    };
+    let bearer = Err(
+        "holdings.json: tenures[censive].levies: no direct or apportioned levy is charged on \
+         holdings, by their assessment or frontage, so no levy other than a due is charged on the \
+         object for another than the holder to bear"
+            .to_owned(),
+    );
+    assert_eq!(ward_key("heads", None), bearer);
+    assert_eq!(ward_key("assessment", None), Ok(()));
+    let levy = |base: Value| {
+        json!({
+            "id": "extra",
+            "actor_kind": "crown",
+            "base": base,
+            "terms": {"denomination": {"kind": "money"}},
+            "dates": [{"kind": "mark", "mark": "michaelmas"}],
+        })
+    };
+    assert_eq!(
+        ward_key(
+            "heads",
+            Some(levy(json!({
+                "kind": "direct",
+                "payer": {"kind": "household"},
+                "rate": {"kind": "assessment", "rate": 50},
+            })))
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        ward_key(
+            "heads",
+            Some(levy(json!({
+                "kind": "apportioned",
+                "community": {"kind": "households", "key": "frontage"},
+                "total": {"kind": "fixed"},
+            })))
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        ward_key(
+            "heads",
+            Some(levy(json!({
+                "kind": "apportioned",
+                "community": {"kind": "body", "actor_kind": "village"},
+                "total": {"kind": "fixed"},
+            })))
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        ward_key(
+            "heads",
+            Some(levy(json!({
+                "kind": "direct",
+                "payer": {"kind": "household"},
+                "rate": {"kind": "movables", "rate": 50},
+            })))
+        ),
+        bearer
     );
 }

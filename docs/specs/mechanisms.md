@@ -827,7 +827,7 @@ A sum of money or goods owed by rule to a payee, at a rate on a base, on a date 
     - for an apportioned levy:
         - the total, which is a sum or quantity fixed for each community in the document or scenario, a sum fixed at a past assessment and unchanged since, a rate set each year on the community's assessed total ([M39](#m39-assessment)), which grows as new land is added, or the amount a stated charge of a fund needs this term;
         - recurrence, which is each year, or only when granted by a switch or an occasion, and in how many instalments;
-        - the key, which is heads, households, assessment, frontage, band or means, in one level or two (quotas by ward, then by household);
+        - the key, which is heads, households, assessment, frontage, band or wealth, in one level or two (quotas by ward, then by household);
         - who assesses, the members at no cost or the payee's officers;
         - for a community with a body, its key and whether the rest make good a member's shortfall or the community falls into arrears are the body's ([M35](#m35-corporate-actor)). Of the levy terms, remission for decay matters most;
     - for a levy on an event:
