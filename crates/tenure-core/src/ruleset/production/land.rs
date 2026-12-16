@@ -413,7 +413,7 @@ impl ProductionSection {
     }
 
     /// Checks that a grade of land is declared, in the field `field`.
-    pub(super) fn check_grade(&self, id: &Id, field: &str) -> Result<(), FieldError> {
+    pub(crate) fn check_grade(&self, id: &Id, field: &str) -> Result<(), FieldError> {
         if self
             .land_use
             .as_ref()

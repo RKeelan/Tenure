@@ -14,7 +14,8 @@ use tenure_core::ruleset::actors::{
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Others, Unit};
 use tenure_core::ruleset::holdings::{
-    Bearer, Floor, HolderKind, ObjectKind, Regrant, Superior, TenureTerm,
+    AssessmentDenomination, Bearer, Floor, HolderKind, ObjectKind, PriceRule, Regrant, State,
+    Superior, Survey, Surveys, TenureTerm,
 };
 use tenure_core::ruleset::markets::{
     Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
@@ -842,7 +843,7 @@ fn the_fixture_has_rules_of_bodies() {
 }
 
 #[test]
-fn the_fixture_has_tenures_and_kinds_of_owner() {
+fn the_fixture_has_tenures_kinds_of_owner_an_assessment_and_a_price_rule() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let holdings = &ruleset.mechanisms.holdings;
     let freehold = holdings.tenures.get("freehold").unwrap();
@@ -909,6 +910,26 @@ fn the_fixture_has_tenures_and_kinds_of_owner() {
     );
     assert!(holdings.owner_kinds.get("private-landlord").unwrap().lets);
     assert!(!holdings.owner_kinds.get("owner-occupied").unwrap().lets);
+    let assessment = holdings.assessment.as_ref().unwrap();
+    assert_eq!(assessment.denomination, AssessmentDenomination::Money {});
+    let Survey::Yield { rates } = &assessment.survey else {
+        panic!("the fixture rates land by its yield");
+    };
+    assert_eq!(rates[0].grade.as_ref().map(Id::as_str), Some("good"));
+    assert_eq!(rates[1].rate.get(), 6000);
+    assert!(assessment.survey.assesses_holdings());
+    let Some(Surveys::Every { intervals }) = &assessment.surveys else {
+        panic!("the fixture surveys at intervals");
+    };
+    assert_eq!(intervals[1].years.get(), 30);
+    assert_eq!(assessment.cost.as_ref().unwrap().get(), 3);
+    assert_eq!(assessment.official, [Id::new("lordship").unwrap()]);
+    assert_eq!(assessment.bands[0].bands[3].at_least.get(), 120_000);
+    let Some(PriceRule::Area { rates }) = &holdings.price else {
+        panic!("the fixture prices holdings by area");
+    };
+    assert_eq!(rates[0].state, Some(State::Built));
+    assert_eq!(rates[2].money.get().0, 480_000);
 }
 
 #[test]
