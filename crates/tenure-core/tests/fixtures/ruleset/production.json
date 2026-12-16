@@ -36,6 +36,12 @@
       "outputs": [{ "good": "hay", "quantity": 400000 }]
     },
     {
+      "id": "forge-plough",
+      "venue": { "kind": "establishment", "establishment_kind": "smithy" },
+      "labour": [{ "occupation": "smith", "minutes": { "value": 1200, "note": "illustrative: two days a plough" } }],
+      "outputs": [{ "good": "plough", "quantity": 1 }]
+    },
+    {
       "id": "herring-fishery",
       "venue": { "kind": "site", "site_kind": "fishery", "capacity": 20 },
       "labour": [{ "occupation": "fisher", "minutes": 600 }],

@@ -101,6 +101,26 @@
       "place": { "kind": "jurisdiction", "actor_kind": "commune" },
       "favoured": [{ "kind": "members", "actor_kind": "brewers-guild" }],
       "others": { "kind": "shut-out" }
+    },
+    {
+      "id": "herring-retail",
+      "goods": ["herring"],
+      "act": "sell-retail",
+      "place": { "kind": "jurisdiction", "actor_kind": "crown" },
+      "favoured": [{ "kind": "status", "status": "burgess" }],
+      "others": { "kind": "shut-out" },
+      "compliance": { "value": 850, "note": "illustrative" },
+      "leak_factor": { "value": 1500, "note": "illustrative: smuggled herring at half again the price" }
+    },
+    {
+      "id": "plough-retail",
+      "goods": ["plough"],
+      "act": "sell-retail",
+      "place": { "kind": "jurisdiction", "actor_kind": "lordship" },
+      "favoured": [{ "kind": "members", "actor_kind": "village" }],
+      "others": { "kind": "shut-out" },
+      "compliance": 950,
+      "leak_factor": 1200
     }
   ]
 }

@@ -152,15 +152,29 @@ fn the_actor_and_the_good_are_checked() {
 #[test]
 fn the_parties_are_checked() {
     let parties = |party: Value| extra(json!({"parties": party}));
-    let producers = |good: &str| extra(json!({"good": good, "parties": {"kind": "producers"}}));
-    assert_eq!(producers("wheat"), Ok(()));
-    assert_eq!(producers("wool"), Ok(()));
-    assert_eq!(producers("ale"), Ok(()));
+    let producers = |good: &str| {
+        extra(json!({"good": good, "parties": {"kind": "producers"}, "price": {"kind": "posted"}}))
+    };
+    assert_eq!(producers("herring"), Ok(()));
+    assert_eq!(
+        producers("bacon"),
+        refused(
+            "parties.kind",
+            "no recipe, crop or herd yields `bacon`, so it has no producers"
+        )
+    );
+    assert_eq!(
+        producers("wheat"),
+        refused(
+            "parties.kind",
+            "`crown` has no monopoly of `wheat`, so no producer is bound to deliver it"
+        )
+    );
     assert_eq!(
         producers("plough"),
         refused(
             "parties.kind",
-            "no recipe, crop or herd yields `plough`, so it has no producers"
+            "`crown` has no monopoly of `plough`, so no producer is bound to deliver it"
         )
     );
     assert_eq!(
@@ -269,8 +283,14 @@ fn the_quantity_is_checked() {
         quantity(json!({"kind": "quota", "amount": 0})),
         refused("quantity.amount", "a quota is at least 1")
     );
-    let producers =
-        |quantity: Value| extra(json!({"parties": {"kind": "producers"}, "quantity": quantity}));
+    let producers = |quantity: Value| {
+        extra(json!({
+            "good": "herring",
+            "parties": {"kind": "producers"},
+            "quantity": quantity,
+            "price": {"kind": "posted"},
+        }))
+    };
     assert_eq!(
         producers(json!({"kind": "need"})),
         refused(
@@ -323,6 +343,13 @@ fn the_price_is_checked() {
     assert_eq!(
         price(json!({"kind": "posted"})),
         refused("price.kind", "`wheat` has no posted price")
+    );
+    assert_eq!(
+        extra(json!({"good": "plough"})),
+        refused(
+            "price.kind",
+            "`plough` has a posted price, which a monopoly sets, so it has no market price"
+        )
     );
     assert_eq!(
         extra(json!({"good": "plough", "price": {"kind": "posted", "share": 1001}})),

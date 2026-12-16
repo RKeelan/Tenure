@@ -163,6 +163,14 @@
       "superior": { "kind": "actor", "actor_kind": "crown" },
       "term": { "kind": "years", "years": { "value": 3, "note": "illustrative" } },
       "regrant": { "kind": "bid" }
+    },
+    {
+      "id": "plough-franchise",
+      "holders": [{ "kind": "household" }],
+      "objects": ["monopoly"],
+      "superior": { "kind": "actor", "actor_kind": "lordship" },
+      "term": { "kind": "years", "years": { "value": 7, "note": "illustrative" } },
+      "regrant": { "kind": "bid" }
     }
   ],
   "owner_kinds": [
