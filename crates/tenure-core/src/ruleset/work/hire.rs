@@ -17,6 +17,7 @@ use crate::ruleset::goods::{at_least_one, is_false};
 use crate::ruleset::mechanisms::Declared;
 use crate::ruleset::number::Number;
 use crate::ruleset::obligation::{Denomination, ObligationTerms, TermsContext};
+use crate::ruleset::ordered::{check_uncovered, covers, covers_one};
 use crate::ruleset::production::ProductionSection;
 use crate::ruleset::society::{SocietySection, check_dates};
 use crate::ruleset::switch::{SwitchCondition, at_most, check_when};
@@ -496,14 +497,10 @@ fn check_rate(
             },
         ));
     }
-    if rates[..at].iter().any(|earlier| {
-        earlier.season == rate.season && earlier.settlement_kinds == rate.settlement_kinds
-    }) {
-        return Err(FieldError::new(
-            "",
-            "an earlier rate has the same conditions, so no day reaches this one",
-        ));
-    }
+    check_uncovered(rates, at, "rates", "rate", |earlier, later| {
+        covers_one(earlier.season.as_ref(), later.season.as_ref())
+            && covers(&earlier.settlement_kinds, &later.settlement_kinds)
+    })?;
     if let Some(season) = &rate.season
         && context.calendar.marks.get(season.as_str()).is_none()
     {

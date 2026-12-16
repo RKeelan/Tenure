@@ -14,6 +14,7 @@ use crate::ruleset::goods::at_least_one;
 use crate::ruleset::money::positive_money;
 use crate::ruleset::number::Number;
 use crate::ruleset::obligation::TermsContext;
+use crate::ruleset::ordered::{check_uncovered, covers, covers_one};
 use crate::ruleset::production::ProductionSection;
 use crate::ruleset::switch::SwitchCondition;
 
@@ -247,26 +248,21 @@ pub(super) fn check_reader(
     }
 }
 
-/// Whether a condition that holds for any of `earlier`, or for anything where it is empty, holds
-/// wherever one that holds for any of `later` does, whatever the order of either list.
-pub(super) fn covers<T: PartialEq>(earlier: &[T], later: &[T]) -> bool {
-    earlier.is_empty() || (!later.is_empty() && later.iter().all(|item| earlier.contains(item)))
-}
-
-/// Checks the place of the entry at `at` among `len` entries tried in order: only the last is
-/// unconditional, and no earlier one applies wherever it does.
-fn check_in_order(
+/// Checks the place of the entry at `at` among `entries`, the list `list`, which are tried in
+/// order: only the last is unconditional, and no earlier one covers it, as `covers` says.
+fn check_in_order<T>(
+    entries: &[T],
     at: usize,
-    len: usize,
-    unconditional: bool,
-    shadowed: bool,
+    list: &str,
+    unconditional: impl Fn(&T) -> bool,
+    covers: impl Fn(&T, &T) -> bool,
     article: &str,
     what: &str,
 ) -> Result<(), FieldError> {
-    if unconditional != (at + 1 == len) {
+    if unconditional(&entries[at]) != (at + 1 == entries.len()) {
         return Err(FieldError::new(
             "",
-            if unconditional {
+            if unconditional(&entries[at]) {
                 format!(
                     "{article} {what} without a condition always applies, so it can only be the last"
                 )
@@ -275,13 +271,7 @@ fn check_in_order(
             },
         ));
     }
-    if shadowed {
-        return Err(FieldError::new(
-            "",
-            format!("an earlier {what} applies wherever this one does, so this one never applies"),
-        ));
-    }
-    Ok(())
+    check_uncovered(entries, at, list, what, covers)
 }
 
 /// The sections that the assessment is checked against.
@@ -414,12 +404,11 @@ fn check_surveys(surveys: &Surveys, sections: &Sections<'_>) -> Result<(), Field
             for (at, interval) in intervals.iter().enumerate() {
                 let within = |error: FieldError| error.within(&format!("intervals[{at}]"));
                 check_in_order(
+                    intervals,
                     at,
-                    intervals.len(),
-                    interval.settlement_kinds.is_empty(),
-                    intervals[..at].iter().any(|earlier| {
-                        covers(&earlier.settlement_kinds, &interval.settlement_kinds)
-                    }),
+                    "intervals",
+                    |interval| interval.settlement_kinds.is_empty(),
+                    |earlier, later| covers(&earlier.settlement_kinds, &later.settlement_kinds),
                     "an",
                     "interval",
                 )
@@ -451,12 +440,11 @@ fn check_surveys(surveys: &Surveys, sections: &Sections<'_>) -> Result<(), Field
 
 fn check_scale(scale: &Scale, at: usize, scales: &[Scale]) -> Result<(), FieldError> {
     check_in_order(
+        scales,
         at,
-        scales.len(),
-        scale.settlement_kinds.is_empty(),
-        scales[..at]
-            .iter()
-            .any(|earlier| covers(&earlier.settlement_kinds, &scale.settlement_kinds)),
+        "bands",
+        |scale| scale.settlement_kinds.is_empty(),
+        |earlier, later| covers(&earlier.settlement_kinds, &later.settlement_kinds),
         "a",
         "scale",
     )?;
@@ -521,14 +509,15 @@ impl PriceRule {
 
 fn check_area_rate(rate: &AreaRate, at: usize, rates: &[AreaRate]) -> Result<(), FieldError> {
     check_in_order(
+        rates,
         at,
-        rates.len(),
-        rate.is_unconditional(),
-        rates[..at].iter().any(|earlier| {
-            covers(&earlier.objects, &rate.objects)
-                && (earlier.state.is_none() || earlier.state == rate.state)
-                && covers(&earlier.settlement_kinds, &rate.settlement_kinds)
-        }),
+        "rates",
+        AreaRate::is_unconditional,
+        |earlier, later| {
+            covers(&earlier.objects, &later.objects)
+                && covers_one(earlier.state.as_ref(), later.state.as_ref())
+                && covers(&earlier.settlement_kinds, &later.settlement_kinds)
+        },
         "a",
         "rate",
     )?;

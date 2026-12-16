@@ -14,6 +14,7 @@ use super::calendar::{Calendar, Date, DatedDay, check_unique};
 use super::mechanisms::{Declarations, Declared};
 use super::money::UnitPrice;
 use super::number::Number;
+use super::ordered::{check_uncovered, covers};
 use super::switch::{SwitchCondition, Switched, Switches, at_most, check_when};
 use crate::document::Id;
 use crate::fixed::{Money, Quantity};
@@ -619,6 +620,10 @@ impl GoodsSection {
                     "the row applies to every user, so the rows after it never apply",
                 ));
             }
+            check_uncovered(rows, at, "fee", "row", |earlier, later| {
+                covers(&earlier.classes, &later.classes) && covers(&earlier.needs, &later.needs)
+            })
+            .map_err(|error| error.within(&field))?;
         }
         Ok(())
     }

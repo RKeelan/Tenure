@@ -40,6 +40,7 @@ pub mod mechanisms;
 pub mod money;
 pub mod number;
 pub mod obligation;
+mod ordered;
 pub mod production;
 pub mod society;
 pub mod switch;
