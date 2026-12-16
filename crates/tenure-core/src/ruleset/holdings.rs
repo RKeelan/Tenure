@@ -793,6 +793,33 @@ impl HoldingsSection {
         check_reader(self.assessment.as_ref(), need, field, consequence)
     }
 
+    /// Checks that the ruleset declares an assessment, read in the field `field`, where without
+    /// one `consequence` follows.
+    pub(crate) fn check_assessment(
+        &self,
+        field: &str,
+        consequence: &str,
+    ) -> Result<(), FieldError> {
+        self.read_assessment(Need::Any, field, consequence)
+    }
+
+    /// Checks that the assessment has bands, read in the field `field`, where without them
+    /// `consequence` follows.
+    pub(crate) fn check_band_scales(
+        &self,
+        field: &str,
+        consequence: &str,
+    ) -> Result<(), FieldError> {
+        self.read_assessment(Need::Bands, field, consequence)
+    }
+
+    /// Whether the ruleset's assessment assesses holdings.
+    pub(crate) fn assesses_holdings(&self) -> bool {
+        self.assessment
+            .as_ref()
+            .is_some_and(|assessment| assessment.survey.assesses_holdings())
+    }
+
     /// Checks that the assessment assesses holdings, read in the field `field`, where without
     /// such an assessment `consequence` follows.
     pub(crate) fn check_assesses_holdings(

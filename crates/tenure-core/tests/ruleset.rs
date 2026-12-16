@@ -19,7 +19,8 @@ use tenure_core::ruleset::holdings::{
     State, Superior, Survey, Surveys, TenureTerm,
 };
 use tenure_core::ruleset::levies::{
-    DueAmount, LevyBase, LevyOccasion, LevyPayee, LiableResidence, Remission, StandingOf,
+    Answers, Assessors, Collection, Community, DueAmount, Gives, LevyBase, LevyOccasion, LevyPayee,
+    LevyPayer, LiableResidence, Remission, StandingOf,
 };
 use tenure_core::ruleset::markets::{
     Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
@@ -1014,7 +1015,7 @@ fn the_fixture_has_tenures_kinds_of_owner_an_assessment_a_price_rule_grants_and_
 fn the_fixture_has_levies() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let levies = &ruleset.mechanisms.levies.levies;
-    assert_eq!(levies.len(), 16);
+    assert_eq!(levies.len(), 19);
     let holdings = &ruleset.mechanisms.holdings;
     let tithe = levies.get("tithe").unwrap();
     assert!(tithe.due().is_some_and(|due| due.tenure.is_none()));
@@ -1049,7 +1050,43 @@ fn the_fixture_has_levies() {
     );
     assert!(matches!(tithe.remission[0], Remission::Loss { .. }));
     let tallage = levies.get("tallage").unwrap();
-    assert_eq!(tallage.base, LevyBase::Apportioned {});
+    let apportioned = tallage.apportioned().unwrap();
+    assert_eq!(
+        apportioned.community,
+        Community::Bodies {
+            actor_kind: Id::new("ward").unwrap(),
+            key: Key::Households
+        }
+    );
+    assert!(tallage.charged_on_holdings(holdings, &ruleset.mechanisms.actors));
+    assert_eq!(tallage.answers, Some(Answers::Body));
+    let ways = tallage.collection.as_ref().unwrap().get("").unwrap();
+    assert_eq!(ways[0].way, Collection::Officers {});
+    let poll = levies.get("poll-tax").unwrap();
+    assert!(matches!(
+        poll.direct().unwrap().payer,
+        LevyPayer::Person { sex: Some(_), .. }
+    ));
+    assert_eq!(poll.answers, Some(Answers::Collector));
+    assert!(!poll.charged_on_holdings(holdings, &ruleset.mechanisms.actors));
+    assert_eq!(
+        levies
+            .get("subsidy")
+            .unwrap()
+            .apportioned()
+            .unwrap()
+            .assessors,
+        Some(Assessors::Officers)
+    );
+    assert!(matches!(
+        levies
+            .get("brewing-licence")
+            .unwrap()
+            .direct()
+            .unwrap()
+            .gives,
+        Some(Gives::Licence {})
+    ));
     assert_eq!(tallage.surcharges.len(), 2);
     let liable = tallage.liable.as_ref().unwrap();
     assert_eq!(liable.key.as_ref().map(Id::as_str), Some("town-taille"));

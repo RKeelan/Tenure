@@ -677,6 +677,26 @@
       ],
       "type": "object"
     },
+    "Answers": {
+      "description": "Who answers for the arrears of a levy.",
+      "oneOf": [
+        {
+          "const": "payer",
+          "description": "The payer.",
+          "type": "string"
+        },
+        {
+          "const": "body",
+          "description": "The body of the community that owes it or collects it.",
+          "type": "string"
+        },
+        {
+          "const": "collector",
+          "description": "The farmer that collects it.",
+          "type": "string"
+        }
+      ]
+    },
     "Apart": {
       "additionalProperties": false,
       "description": "What a person under a bond who heads a household apart gives the master: at least one.",
@@ -977,6 +997,21 @@
         }
       ]
     },
+    "Assessors": {
+      "description": "Who assesses the members' shares of an apportioned levy.",
+      "oneOf": [
+        {
+          "const": "members",
+          "description": "The members, at no cost.",
+          "type": "string"
+        },
+        {
+          "const": "officers",
+          "description": "The payee's officers.",
+          "type": "string"
+        }
+      ]
+    },
     "Asset": {
       "description": "A kind of asset whose acquisition prompts a transition, as a rung of a ladder of wants (M28) names one.",
       "oneOf": [
@@ -1198,6 +1233,25 @@
       "required": [
         "id",
         "at_least"
+      ],
+      "type": "object"
+    },
+    "BandSum": {
+      "additionalProperties": false,
+      "description": "A sum owed by the households of a band.",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/LargeInteger",
+          "description": "The sum, at least 1."
+        },
+        "band": {
+          "$ref": "#/$defs/Id",
+          "description": "The band."
+        }
+      },
+      "required": [
+        "band",
+        "amount"
       ],
       "type": "object"
     },
@@ -2740,6 +2794,107 @@
       ],
       "type": "object"
     },
+    "Collecting": {
+      "additionalProperties": false,
+      "description": "A way a levy is collected, in the kinds of settlement it is for.",
+      "properties": {
+        "settlement_kinds": {
+          "description": "The kinds of settlement it is for, each given once. Absent, any.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "way": {
+          "$ref": "#/$defs/Collection",
+          "description": "How the levy is collected there."
+        }
+      },
+      "required": [
+        "way"
+      ],
+      "type": "object"
+    },
+    "Collection": {
+      "description": "How a levy is collected.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "By the payee's officers, the holders of the offices (M36) that collect it, at a cost in their pay.",
+          "properties": {
+            "kind": {
+              "const": "officers",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "By a farmer, who holds the revenue for a term as a holding let to a bidder for a fixed sum, and keeps what it collects.",
+          "properties": {
+            "kind": {
+              "const": "farm",
+              "type": "string"
+            },
+            "owes": {
+              "description": "Whether the farmer owes a shortfall it cannot meet, secured on sureties (M49), rather than meeting it from its own money; false if absent.",
+              "type": "boolean"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The fixed sum, as a share of the expected receipts, in thousandths from 1 to 1000."
+            },
+            "tenure": {
+              "$ref": "#/$defs/Id",
+              "description": "The tenure (M38) of the right to collect a levy under which the farm is held, held of any holder or of whoever is paid the levy."
+            }
+          },
+          "required": [
+            "kind",
+            "tenure",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "By the liable community through its head, with the joint liability of its body (M35), for a levy owed by bodies or by their members.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor of the body, which has members and a head."
+            },
+            "kind": {
+              "const": "community",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "By the payer, who delivers by the levy's terms.",
+          "properties": {
+            "kind": {
+              "const": "payer",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "CommonRight": {
       "additionalProperties": false,
       "description": "A right of a set of households to take something from land of a kind that they do not hold (M16).",
@@ -2809,6 +2964,73 @@
         "takes"
       ],
       "type": "object"
+    },
+    "Community": {
+      "description": "The community that owes an apportioned levy, and the levels at which its total is divided.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Each body of a kind, such as a town, which divides its total among its members by its key (M35).",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor of the body, which has members and a key."
+            },
+            "kind": {
+              "const": "body",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The jurisdiction, whose total is divided among the bodies of a kind within it by a key, each of which divides its quota among its members by its own key, as quotas by ward and then by household are.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor of the bodies, which has members and a key."
+            },
+            "key": {
+              "$ref": "#/$defs/Key2",
+              "description": "The key by which the total is divided among the bodies."
+            },
+            "kind": {
+              "const": "bodies",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind",
+            "key"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The liable households of the jurisdiction, which have no body, among which the payee's officers divide the total, each household owing its own share.",
+          "properties": {
+            "key": {
+              "$ref": "#/$defs/Key2",
+              "description": "The key by which the total is divided among the households."
+            },
+            "kind": {
+              "const": "households",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "key"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Compelled": {
       "additionalProperties": false,
@@ -4594,6 +4816,154 @@
         "default"
       ],
       "type": "object"
+    },
+    "DirectRate": {
+      "description": "The base and rate of a direct levy, in the unit of its terms' denomination.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A sum for each payer, such as a sum a head.",
+          "properties": {
+            "amount": {
+              "$ref": "#/$defs/LargeInteger",
+              "description": "The sum, at least 1."
+            },
+            "kind": {
+              "const": "sum",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A sum by the household's band of assessment (M39).",
+          "properties": {
+            "kind": {
+              "const": "band",
+              "type": "string"
+            },
+            "sums": {
+              "description": "The sums, at least one, each for a band given once. A household in a band not given owes nothing.",
+              "items": {
+                "$ref": "#/$defs/BandSum"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "sums"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A rate on the household's assessment (M39), in the assessment's unit.",
+          "properties": {
+            "kind": {
+              "const": "assessment",
+              "type": "string"
+            },
+            "rate": {
+              "$ref": "#/$defs/Count",
+              "description": "The rate, in thousandths, from 1 to 1,000,000."
+            }
+          },
+          "required": [
+            "kind",
+            "rate"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A rate on the value of the household's movables, in money.",
+          "properties": {
+            "kind": {
+              "const": "movables",
+              "type": "string"
+            },
+            "rate": {
+              "$ref": "#/$defs/Count",
+              "description": "The rate, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "rate"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A rate on the payer's year's income, in money, flat or graduated.",
+          "properties": {
+            "kind": {
+              "const": "income",
+              "type": "string"
+            },
+            "steps": {
+              "description": "The steps, at least one, by ascending income, the first from 0: each income above a step's threshold owes the step's rate on the part of it above.",
+              "items": {
+                "$ref": "#/$defs/IncomeStep"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "steps"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A rate on the assessed value of an office's income, in money.",
+          "properties": {
+            "kind": {
+              "const": "office",
+              "type": "string"
+            },
+            "rate": {
+              "$ref": "#/$defs/Count",
+              "description": "The rate, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "rate"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A sum for an establishment.",
+          "properties": {
+            "amount": {
+              "$ref": "#/$defs/LargeInteger",
+              "description": "The sum, at least 1."
+            },
+            "kind": {
+              "const": "establishment",
+              "type": "string"
+            },
+            "licensed": {
+              "description": "Whether the sum is for each unit of the quantity the establishment is licensed for, which the city document gives; false if absent.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "amount"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Direction": {
       "description": "Which day of a cycle an anchored day moves to.",
@@ -6512,6 +6882,47 @@
       ],
       "type": "object"
     },
+    "Gives": {
+      "description": "What payment of a direct levy gives.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Relief from dues.",
+          "properties": {
+            "kind": {
+              "const": "relief",
+              "type": "string"
+            },
+            "levies": {
+              "description": "The dues, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "levies"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The licence without which an establishment may not work.",
+          "properties": {
+            "kind": {
+              "const": "licence",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Good": {
       "additionalProperties": false,
       "description": "A kind of thing held in stocks, or for a flow good a daily capacity that is never stocked.",
@@ -7354,6 +7765,25 @@
       "maxLength": 128,
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
       "type": "string"
+    },
+    "IncomeStep": {
+      "additionalProperties": false,
+      "description": "A step of a rate on income.",
+      "properties": {
+        "above": {
+          "$ref": "#/$defs/LargeInteger",
+          "description": "The income, in base units of money, above which the step's rate applies."
+        },
+        "rate": {
+          "$ref": "#/$defs/Count",
+          "description": "The rate, in thousandths, from 1 to 1000."
+        }
+      },
+      "required": [
+        "above",
+        "rate"
+      ],
+      "type": "object"
     },
     "InstitutionKind": {
       "additionalProperties": false,
@@ -9212,6 +9642,17 @@
           ],
           "description": "The kind of actor (M35) that lays it, in the jurisdiction of each actor of the kind. Absent, for a due charged on every holding of a tenure only, it is paid to the superior of each holding."
         },
+        "answers": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Answers"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who answers for its arrears, which are carried in the ledger with the remedies of security and default (M49). Absent, the payer."
+        },
         "base": {
           "$ref": "#/$defs/LevyBase",
           "description": "What it is laid on."
@@ -9226,6 +9667,17 @@
             }
           ],
           "description": "How far the payee may set the rate each year from the rate the levy gives. Absent, it may not."
+        },
+        "collection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_Array_of_Collecting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How it is collected: ways tried in order, each for kinds of settlement, only the last for any, which may depend on a switch. Absent, the payer delivers it by its terms."
         },
         "compliance": {
           "anyOf": [
@@ -9429,13 +9881,45 @@
           "additionalProperties": false,
           "description": "A direct levy: a sum owed by each liable person, household, establishment or office-holder, on a base that the payer carries.",
           "properties": {
+            "chance": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "For a levy that falls on payers by chance, such as the fines of a court, the yearly chance for each payer, in thousandths from 1 to 999, the rate being the mean sum. Absent, every payer owes it each term."
+            },
+            "gives": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Gives"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What payment gives. Absent, nothing."
+            },
             "kind": {
               "const": "direct",
               "type": "string"
+            },
+            "payer": {
+              "$ref": "#/$defs/LevyPayer",
+              "description": "Who owes it."
+            },
+            "rate": {
+              "$ref": "#/$defs/DirectRate",
+              "description": "Its base and rate."
             }
           },
           "required": [
-            "kind"
+            "kind",
+            "payer",
+            "rate"
           ],
           "type": "object"
         },
@@ -9443,13 +9927,34 @@
           "additionalProperties": false,
           "description": "An apportioned levy: a total owed by a community and divided among its members by a key.",
           "properties": {
+            "assessors": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Assessors"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Who assesses the members' shares. Absent, the members, for a community with a body, and the payee's officers otherwise."
+            },
+            "community": {
+              "$ref": "#/$defs/Community",
+              "description": "The community that owes the total, and how it is divided."
+            },
             "kind": {
               "const": "apportioned",
               "type": "string"
+            },
+            "total": {
+              "$ref": "#/$defs/Total",
+              "description": "How the total is set."
             }
           },
           "required": [
-            "kind"
+            "kind",
+            "community",
+            "total"
           ],
           "type": "object"
         },
@@ -9577,6 +10082,120 @@
             "kind": {
               "const": "household",
               "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "LevyPayer": {
+      "description": "Who owes a direct levy.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Each person, within bounds of age and of a sex.",
+          "properties": {
+            "age": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/AgeBounds"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The bounds on the payer's age, in years. Absent, any age."
+            },
+            "kind": {
+              "const": "person",
+              "type": "string"
+            },
+            "sex": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Sex"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The payer's sex. Absent, either."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each household.",
+          "properties": {
+            "kind": {
+              "const": "household",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each establishment (M30) of a kind.",
+          "properties": {
+            "establishment_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of establishment."
+            },
+            "kind": {
+              "const": "establishment",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "establishment_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each member household of a body.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor of the body, which has members."
+            },
+            "kind": {
+              "const": "member",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The holder of an office (M36) or benefice.",
+          "properties": {
+            "kind": {
+              "const": "office",
+              "type": "string"
+            },
+            "offices": {
+              "description": "The offices, each given once. Absent, any.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
             }
           },
           "required": [
@@ -17443,6 +18062,49 @@
       ],
       "type": "object"
     },
+    "Switched_Array_of_Collecting": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/Collecting"
+          },
+          "type": "array"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "items": {
+                "$ref": "#/$defs/Collecting"
+              },
+              "type": "array"
+            },
+            "switch": {
+              "$ref": "#/$defs/Id"
+            },
+            "values": {
+              "additionalProperties": {
+                "items": {
+                  "$ref": "#/$defs/Collecting"
+                },
+                "type": "array"
+              },
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "switch",
+            "values"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "The value, or a value for each of a switch's values: `switch` names the switch, `values` gives the value for each value of the switch that has its own, and `default` gives it for the rest. `default` is given if and only if some value of the switch is not in `values`."
+    },
     "Switched_Array_of_Component": {
       "anyOf": [
         {
@@ -18664,6 +19326,68 @@
         "working_time"
       ],
       "type": "object"
+    },
+    "Total": {
+      "description": "How the total of an apportioned levy is set.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A sum or quantity fixed for each community, set in the city document or the scenario, or at a past assessment and unchanged since.",
+          "properties": {
+            "kind": {
+              "const": "fixed",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A rate set each year on the community's assessed total (M39), which grows as new land is added, in the assessment's unit.",
+          "properties": {
+            "kind": {
+              "const": "rate",
+              "type": "string"
+            },
+            "rate": {
+              "$ref": "#/$defs/Count",
+              "description": "The rate, in thousandths, from 1 to 1,000,000."
+            }
+          },
+          "required": [
+            "kind",
+            "rate"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "What a charge of a fund (M37) of the kind of actor that lays the levy needs this term.",
+          "properties": {
+            "charge": {
+              "$ref": "#/$defs/Id",
+              "description": "The charge, of the fund."
+            },
+            "fund": {
+              "$ref": "#/$defs/Id",
+              "description": "The fund."
+            },
+            "kind": {
+              "const": "charge",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "fund",
+            "charge"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "TradeCap": {
       "additionalProperties": false,

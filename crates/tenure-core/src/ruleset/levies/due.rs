@@ -7,12 +7,12 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{Levy, LevyBase, Sections, check_terms, share};
+use super::{Levy, LevyBase, Sections, assessment_unit, check_terms, share};
 use crate::document::Id;
 use crate::ruleset::FieldError;
 use crate::ruleset::calendar::check_unique;
 use crate::ruleset::goods::{at_least_one, is_false};
-use crate::ruleset::holdings::{AssessmentDenomination, ObjectKind, Tenure};
+use crate::ruleset::holdings::{ObjectKind, Tenure};
 use crate::ruleset::mechanisms::Declarations;
 use crate::ruleset::number::Number;
 use crate::ruleset::obligation::{Denomination, ObligationTerms};
@@ -464,18 +464,7 @@ fn check_amount(
                 .holdings
                 .check_assesses_holdings("", "a holding has no assessment to charge a rate on")?;
             rate(assessed, "rate")?;
-            let assessment = sections.holdings.assessment.as_ref();
-            let unit = |terms: &ObligationTerms| match (
-                assessment.map(|assessment| &assessment.denomination),
-                &terms.denomination,
-            ) {
-                (Some(AssessmentDenomination::Money {}), Denomination::Money {}) => true,
-                (
-                    Some(AssessmentDenomination::Good { good }),
-                    Denomination::Good { good: owed },
-                ) => good == owed,
-                _ => false,
-            };
+            let unit = |terms: &ObligationTerms| assessment_unit(sections.holdings, terms);
             if unit(&levy.terms) && due.land_terms.iter().all(|land| unit(&land.terms)) {
                 Ok(())
             } else {

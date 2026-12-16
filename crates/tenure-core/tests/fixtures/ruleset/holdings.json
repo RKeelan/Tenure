@@ -155,6 +155,14 @@
         ]
       },
       "regrant": { "kind": "heir", "levy": "heriot", "refused": { "value": 100, "note": "illustrative" } }
+    },
+    {
+      "id": "tax-farm",
+      "holders": [{ "kind": "household" }],
+      "objects": ["levy"],
+      "superior": { "kind": "actor", "actor_kind": "crown" },
+      "term": { "kind": "years", "years": { "value": 3, "note": "illustrative" } },
+      "regrant": { "kind": "bid" }
     }
   ],
   "owner_kinds": [

@@ -809,15 +809,15 @@ fn a_tenure_that_needs_levies_has_them() {
             if ["direct", "apportioned"].contains(&levy["base"]["kind"].as_str().unwrap()) {
                 levy["base"] = json!({"kind": "event"});
                 let levy = levy.as_object_mut().unwrap();
-                for field in ["dates", "occasion", "remission"] {
+                for field in ["dates", "occasion", "remission", "collection", "answers"] {
                     levy.remove(field);
                 }
             }
         }),
         Err(
-            "holdings.json: tenures[censive].levies: no direct or apportioned levy is declared, \
-             so no levy other than a due is charged on the object for another than the holder to \
-             bear"
+            "holdings.json: tenures[censive].levies: no direct or apportioned levy is charged on \
+             holdings, by their assessment or frontage, so no levy other than a due is charged on \
+             the object for another than the holder to bear"
                 .to_owned()
         )
     );
