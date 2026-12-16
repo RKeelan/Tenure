@@ -173,7 +173,13 @@ impl Mechanisms {
             )
             .map_err(|error| error.in_file(ACTORS_FILE))?;
         self.holdings
-            .validate(&terms, &self.society, &self.work, &self.actors)
+            .validate(
+                &terms,
+                &self.production,
+                &self.society,
+                &self.work,
+                &self.actors,
+            )
             .map_err(|error| error.in_file(HOLDINGS_FILE))?;
         self.resolve()
     }

@@ -753,6 +753,149 @@
       },
       "type": "object"
     },
+    "AreaRate": {
+      "additionalProperties": false,
+      "description": "A sum for each hectare of a holding's area, under some conditions.",
+      "properties": {
+        "money": {
+          "$ref": "#/$defs/Money",
+          "description": "The sum for a hectare, at least 1, in base units of the money of account."
+        },
+        "objects": {
+          "description": "The kinds of object, each with an area and given once. Absent, any.",
+          "items": {
+            "$ref": "#/$defs/ObjectKind"
+          },
+          "type": "array"
+        },
+        "settlement_kinds": {
+          "description": "The kinds of settlement (M52), each given once. Absent, any.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/State"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The state of the object. Absent, any."
+        }
+      },
+      "required": [
+        "money"
+      ],
+      "type": "object"
+    },
+    "Assessment": {
+      "additionalProperties": false,
+      "description": "The assessment (M39): a number attached to a holding or a household, set by a survey and unchanged until the next.",
+      "properties": {
+        "bands": {
+          "description": "The scales of bands into which a holder's total falls, tried in order. Absent, none.",
+          "items": {
+            "$ref": "#/$defs/Scale"
+          },
+          "type": "array"
+        },
+        "cost": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The officers' days a survey takes for each hundred holdings or households it assesses, at least 1, for an assessment with surveys. Absent, none."
+        },
+        "denomination": {
+          "$ref": "#/$defs/AssessmentDenomination",
+          "description": "What it is stated in, the assessment's unit."
+        },
+        "new_land": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The years, at least 1, for which new land is spared before it is assessed, under a survey of yield or of value. Absent, it is assessed at the next survey."
+        },
+        "official": {
+          "description": "The kinds of actor, each given once, each of whose actors has an official figure fixed by its overlord that sets what it owes upward.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "survey": {
+          "$ref": "#/$defs/Survey",
+          "description": "How a survey sets the numbers."
+        },
+        "surveys": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Surveys"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When a survey is made during a run. Absent, none is."
+        }
+      },
+      "required": [
+        "denomination",
+        "survey"
+      ],
+      "type": "object"
+    },
+    "AssessmentDenomination": {
+      "description": "What an assessment is stated in.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The money of account, in base units.",
+          "properties": {
+            "kind": {
+              "const": "money",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A good (M9) that is not a flow good, in thousandths of its unit or in items.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id",
+              "description": "The good."
+            },
+            "kind": {
+              "const": "good",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "good"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Asset": {
       "description": "A kind of asset whose acquisition prompts a transition, as a rung of a ladder of wants (M28) names one.",
       "oneOf": [
@@ -955,6 +1098,25 @@
       },
       "required": [
         "actor_kind"
+      ],
+      "type": "object"
+    },
+    "Band": {
+      "additionalProperties": false,
+      "description": "A band of a holder's total.",
+      "properties": {
+        "at_least": {
+          "$ref": "#/$defs/Count",
+          "description": "The least total in the band, in the assessment's unit."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The band's identifier, given once in its scale."
+        }
+      },
+      "required": [
+        "id",
+        "at_least"
       ],
       "type": "object"
     },
@@ -5279,11 +5441,11 @@
         },
         {
           "additionalProperties": false,
-          "description": "An assessment (M39).",
+          "description": "An assessment (M39), where the assessment assesses holdings.",
           "properties": {
             "at_least": {
               "$ref": "#/$defs/Count",
-              "description": "The least assessment, in units of the assessment, at least 1."
+              "description": "The least assessment, in the assessment's unit, at least 1."
             },
             "kind": {
               "const": "assessment",
@@ -6298,14 +6460,36 @@
     },
     "HoldingsSection": {
       "additionalProperties": false,
-      "description": "The section's tenures (M38) and kinds of owner.",
+      "description": "The section's tenures (M38), kinds of owner, assessment (M39) and price rule (M40).",
       "properties": {
+        "assessment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Assessment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The assessment (M39) of holdings or households. Absent, nothing is assessed."
+        },
         "owner_kinds": {
           "description": "The kinds of owner of the holdings that the city document leaves open, such as owner-occupied or let by a private landlord.",
           "items": {
             "$ref": "#/$defs/OwnerKind"
           },
           "type": "array"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PriceRule2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The price rule (M40) that gives a holding's value. Absent, holdings have none."
         },
         "tenures": {
           "description": "The tenures (M38), such as freehold, a lease or a fief.",
@@ -6526,6 +6710,27 @@
           "type": "string"
         }
       ]
+    },
+    "Interval": {
+      "additionalProperties": false,
+      "description": "The interval between surveys in some kinds of settlement.",
+      "properties": {
+        "settlement_kinds": {
+          "description": "The kinds of settlement (M52) it applies to, each given once. Absent, any.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "years": {
+          "$ref": "#/$defs/Count",
+          "description": "The years between surveys, at least 1."
+        }
+      },
+      "required": [
+        "years"
+      ],
+      "type": "object"
     },
     "IssueStep": {
       "additionalProperties": false,
@@ -11168,6 +11373,52 @@
       ],
       "type": "object"
     },
+    "PriceRule2": {
+      "description": "The price rule (M40), which gives a holding's value.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A sum for each hectare of the area of a holding of an object with an area.",
+          "properties": {
+            "kind": {
+              "const": "area",
+              "type": "string"
+            },
+            "rates": {
+              "description": "The rates, at least one, tried in order; only the last has no condition.",
+              "items": {
+                "$ref": "#/$defs/AreaRate"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "rates"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "So many years' purchase of the holding's net return in the last completed year.",
+          "properties": {
+            "kind": {
+              "const": "purchase",
+              "type": "string"
+            },
+            "years": {
+              "$ref": "#/$defs/Count",
+              "description": "The years, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "years"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "PriceSum": {
       "additionalProperties": false,
       "description": "A sum of a bond's price, for the persons who meet its conditions.",
@@ -13628,6 +13879,30 @@
       ],
       "type": "object"
     },
+    "Scale": {
+      "additionalProperties": false,
+      "description": "A scale of bands of a holder's total, for some kinds of settlement.",
+      "properties": {
+        "bands": {
+          "description": "The bands, at least one, lowest first, the first at 0.",
+          "items": {
+            "$ref": "#/$defs/Band"
+          },
+          "type": "array"
+        },
+        "settlement_kinds": {
+          "description": "The kinds of settlement (M52) it applies to, each given once. Absent, any.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "bands"
+      ],
+      "type": "object"
+    },
     "ScaleBand": {
       "additionalProperties": false,
       "description": "A band of the scale: the fraction of an adult man's consumption that a person of a sex and age consumes.",
@@ -14191,6 +14466,26 @@
         "fallback"
       ],
       "type": "object"
+    },
+    "State": {
+      "description": "The state of a holding's object.",
+      "oneOf": [
+        {
+          "const": "built",
+          "description": "Built.",
+          "type": "string"
+        },
+        {
+          "const": "ruined",
+          "description": "Ruined.",
+          "type": "string"
+        },
+        {
+          "const": "bare",
+          "description": "Bare.",
+          "type": "string"
+        }
+      ]
     },
     "Status": {
       "additionalProperties": false,
@@ -15048,6 +15343,121 @@
           "required": [
             "kind",
             "fund"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Survey": {
+      "description": "How a survey sets an assessment.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A holding's area of each kind and grade of land times the rated yield of a hectare.",
+          "properties": {
+            "kind": {
+              "const": "yield",
+              "type": "string"
+            },
+            "rates": {
+              "description": "The rated yields, at least one.",
+              "items": {
+                "$ref": "#/$defs/YieldRate"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "rates"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A holding's value by the price rule (M40).",
+          "properties": {
+            "kind": {
+              "const": "value",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A household's wealth, movables included.",
+          "properties": {
+            "kind": {
+              "const": "wealth",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Surveys": {
+      "description": "When a survey is made during a run.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "At intervals of years.",
+          "properties": {
+            "intervals": {
+              "description": "The intervals, at least one, tried in order; only the last has no kinds of settlement.",
+              "items": {
+                "$ref": "#/$defs/Interval"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "every",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "intervals"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "When an actor or the player commands one.",
+          "properties": {
+            "kind": {
+              "const": "command",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "When a switch takes one of some values.",
+          "properties": {
+            "kind": {
+              "const": "switch",
+              "type": "string"
+            },
+            "on": {
+              "$ref": "#/$defs/SwitchCondition",
+              "description": "The switch and its values."
+            }
+          },
+          "required": [
+            "kind",
+            "on"
           ],
           "type": "object"
         }
@@ -17683,6 +18093,36 @@
           "type": "string"
         }
       ]
+    },
+    "YieldRate": {
+      "additionalProperties": false,
+      "description": "The rated yield of a hectare of a kind and grade of land.",
+      "properties": {
+        "grade": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The grade of land. Absent, land of the kind whose grade has no rate of its own."
+        },
+        "land": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of land (M14)."
+        },
+        "rate": {
+          "$ref": "#/$defs/Count",
+          "description": "The assessment of a hectare, at least 1, in the assessment's unit."
+        }
+      },
+      "required": [
+        "land",
+        "rate"
+      ],
+      "type": "object"
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",

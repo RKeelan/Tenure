@@ -746,7 +746,7 @@ The terms on which a holder has an object: from whom, for how long, with what ri
 A number attached to a holding or a household, stated in a good or in money, set by a survey and unchanged until the next. Sums of it are kept for each holder, each body or rural unit, and each actor. Dues, levies, labour obligations, offices and rank read it in place of the real yield or wealth. A census is a survey.
 
 - Type: one rule per ruleset. The numbers are facts of holdings and households in the document, and run state after a survey.
-- Parameters: the denomination; the survey rule, which is area times a rated yield by land kind and grade, the holding's value ([M40](#m40-transfer-of-a-holding)), or a household's wealth, movables included, each read as it stood at the end of the last completed year; when a survey is made (never again, every so many years by kind of settlement, or by command or switch) and its cost in officers' days; the years after which new land is added; a second, official figure for an actor, fixed by its overlord, that sets what the actor owes upward; bands of a holder's total, by kind of settlement, with a band for no assessed property; a community's total frozen as its quota ([M42](#m42-levy)).
+- Parameters: the denomination; the survey rule, which is area times a rated yield by land kind and grade, the holding's value ([M40](#m40-transfer-of-a-holding)), or a household's wealth, movables included, each read as it stood at the end of the last completed year; when a survey is made (never again, every so many years by kind of settlement, or by command or switch) and its cost in officers' days; the years after which new land is added; a second, official figure for an actor, fixed by its overlord, that sets what the actor owes upward; bands of a holder's total, by kind of settlement, with a band for no assessed property. Under a survey of wealth, a household's assessment is its assessed wealth. A community's total fixed at a past assessment and unchanged since is the total of an apportioned levy ([M42](#m42-levy)), not a parameter here.
 - Transfers: none.
 - Kept because: it fixes who bears how much of every levy laid on land or wealth, the gap between it and the real crop is income no levy reaches, and a survey is an actor's or player's decision.
 - Sketches: Rome (a provincial census; an order's property qualification), France (a village's sum shared by assessed wealth), England (quotas that have lost their survey), Song (household grades), Tokugawa (fields rated in rice).
@@ -821,13 +821,13 @@ A sum of money or goods owed by rule to a payee, at a rate on a base, on a date 
         - arrears: a penalty, and the number of terms after which [M49](#m49-security-and-default)'s remedies apply;
     - for a direct levy:
         - the payer, which is a person by age and sex, a household, an establishment of a kind, a member of a body, or the holder of an office or benefice;
-        - the base and rate, which is a sum a head, a sum by the household's band, a rate on its assessed wealth or movables, a rate on its year's income, flat or graduated, a rate on the assessed value of an office's income, or a sum for an establishment or for each unit of its licensed quantity;
+        - the base and rate, which is a sum a head, a sum by the household's band, a rate on its assessment ([M39](#m39-assessment)) or on its movables, a rate on its year's income, flat or graduated, a rate on the assessed value of an office's income, or a sum for an establishment or for each unit of its licensed quantity;
         - incidence, which is every payer each term, or a yearly chance for each payer with a mean sum, which expresses the fines of a court or a body;
         - what payment gives, which is nothing, relief from other named dues, or the licence without which the establishment may not work;
     - for an apportioned levy:
         - the total, which is a sum or quantity fixed for each community in the document or scenario, a sum fixed at a past assessment and unchanged since, a rate set each year on the community's assessed total ([M39](#m39-assessment)), which grows as new land is added, or the amount a stated charge of a fund needs this term;
         - recurrence, which is each year, or only when granted by a switch or an occasion, and in how many instalments;
-        - the key, which is heads, households, assessed wealth, assessment, frontage, band or means, in one level or two (quotas by ward, then by household);
+        - the key, which is heads, households, assessment, frontage, band or means, in one level or two (quotas by ward, then by household);
         - who assesses, the members at no cost or the payee's officers;
         - for a community with a body, its key and whether the rest make good a member's shortfall or the community falls into arrears are the body's ([M35](#m35-corporate-actor)). Of the levy terms, remission for decay matters most;
     - for a levy on an event:

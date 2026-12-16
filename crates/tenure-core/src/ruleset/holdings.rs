@@ -1,30 +1,43 @@
-//! Holdings (mechanism M38): the tenures on which holders have their objects, with who may hold
-//! under each, whom it is held of, its term, the holder's rights, an office's portion, the
-//! capital the superior supplies, who bears the upkeep and the levies, forfeiture and the regrant
-//! of a holding in hand, and the kinds of owner of the holdings the city document leaves open.
+//! Holdings (mechanisms M38 to M40): the tenures on which holders have their objects, with who
+//! may hold under each, whom it is held of, its term, the holder's rights, an office's portion,
+//! the capital the superior supplies, who bears the upkeep and the levies, forfeiture and the
+//! regrant of a holding in hand; the kinds of owner of the holdings the city document leaves
+//! open; the assessment (M39); and the price rule that gives a holding's value (M40).
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
-//! The section is checked after the section of corporate actors, so the tenures that earlier
-//! sections name are resolved against it in the final pass, by the `resolve_` methods of
-//! [`HoldingsSection`].
+//! The section is checked after the section of corporate actors, so the tenures and the
+//! assessment that earlier sections name are resolved against it in the final pass, by the
+//! `resolve_` methods of [`HoldingsSection`].
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::FieldError;
-use super::actors::{ActorsSection, Defaulted, Filling, Members, Revenue};
+use super::actors::{ActorsSection, Defaulted, Filling, Key, Members, Revenue};
 use super::calendar::check_unique;
 use super::goods::{at_least_one, is_false, positive_quantity};
 use super::mechanisms::{Declarations, Declared};
 use super::number::Number;
 use super::obligation::TermsContext;
+use super::production::ProductionSection;
 use super::society::{Access, SocietySection};
 use super::switch::{SwitchCondition, Switched, at_most};
-use super::work::{Attached, Creditor, Defaulting, LabourSource, LabourUse, Period, WorkSection};
+use super::work::{
+    Allotment, Attached, Creditor, Defaulting, LabourBase, LabourSource, LabourUse, Measure,
+    Period, WorkSection,
+};
 use crate::document::Id;
 use crate::fixed::Quantity;
+use assessment::{Need, Sections, check_reader};
 
-/// The section's tenures (M38) and kinds of owner.
+mod assessment;
+
+pub use assessment::{
+    AreaRate, Assessment, AssessmentDenomination, Band, Interval, PriceRule, Scale, State, Survey,
+    Surveys, YieldRate,
+};
+
+/// The section's tenures (M38), kinds of owner, assessment (M39) and price rule (M40).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct HoldingsSection {
@@ -35,6 +48,12 @@ pub struct HoldingsSection {
     /// owner-occupied or let by a private landlord.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub owner_kinds: Declarations<OwnerKind>,
+    /// The assessment (M39) of holdings or households. Absent, nothing is assessed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub assessment: Option<Assessment>,
+    /// The price rule (M40) that gives a holding's value. Absent, holdings have none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price: Option<PriceRule>,
 }
 
 /// A tenure (M38): the terms on which a holder has an object, from whom, for how long and with
@@ -302,9 +321,9 @@ pub enum Floor {
         /// The least area, in square metres, at least 1.
         at_least: Number<u32>,
     },
-    /// An assessment (M39).
+    /// An assessment (M39), where the assessment assesses holdings.
     Assessment {
-        /// The least assessment, in units of the assessment, at least 1.
+        /// The least assessment, in the assessment's unit, at least 1.
         at_least: Number<u32>,
     },
     /// A frontage, for a tenure of parcels.
@@ -655,16 +674,19 @@ impl HoldingsSection {
     /// on its terms of hire do; the section of corporate actors, whose kinds of actor hold and
     /// are superiors under tenures, whose offices are held under them or while they are held, and
     /// whose funds give offices' portions and supply capital; the section of goods, whose goods
-    /// make up portions and capital; the calendar, from whose marks terms run; and the switches,
-    /// on which rights, forfeiture and regrant depend.
+    /// make up portions and capital and may be the assessment's denomination; the section of
+    /// production, whose kinds and grades of land are rated; the calendar, from whose marks terms
+    /// run; and the switches, on which rights, forfeiture, regrant and surveys depend.
     ///
     /// # Errors
     ///
     /// The first field found that breaks a rule, with its path from the top of the file: each
-    /// tenure, in the order of its fields, and then each kind of owner.
+    /// tenure, in the order of its fields, then each kind of owner, then the assessment and the
+    /// price rule.
     pub fn validate(
         &self,
         terms: &TermsContext<'_>,
+        production: &ProductionSection,
         society: &SocietySection,
         work: &WorkSection,
         actors: &ActorsSection,
@@ -695,7 +717,32 @@ impl HoldingsSection {
                 ));
             }
         }
+        if let Some(assessment) = &self.assessment {
+            let sections = Sections {
+                terms,
+                production,
+                actors,
+                price: self.price.as_ref(),
+            };
+            assessment
+                .check(&sections)
+                .map_err(|error| error.within("assessment"))?;
+        }
+        if let Some(price) = &self.price {
+            price.check().map_err(|error| error.within("price"))?;
+        }
         Ok(())
+    }
+
+    /// Checks that the assessment gives what a reader in the field `field` needs, where without
+    /// it `consequence` follows.
+    fn read_assessment(
+        &self,
+        need: Need,
+        field: &str,
+        consequence: &str,
+    ) -> Result<(), FieldError> {
+        check_reader(self.assessment.as_ref(), need, field, consequence)
     }
 
     /// Resolves the tenures that `society.json` names: those of the holdings that classes' tests
@@ -766,13 +813,15 @@ impl HoldingsSection {
         Ok(())
     }
 
-    /// Resolves the tenures that `work.json` names: those of attached incomes, each open to
-    /// households, and those of the holdings from which labour obligations arise.
+    /// Resolves the tenures and the assessment that `work.json` names: the tenures of attached
+    /// incomes, each open to households, and of the holdings from which labour obligations arise;
+    /// and the assessment that labour obligations' bases read, an assessment of holdings for a
+    /// holding's and one with bands for an allotment by band.
     ///
     /// # Errors
     ///
-    /// The first tenure that is not declared or cannot be what names it, with its path from the
-    /// top of `work.json`.
+    /// The first tenure that is not declared or cannot be what names it, or the first base that
+    /// reads what the assessment does not give, with its path from the top of `work.json`.
     pub fn resolve_work(&self, work: &WorkSection) -> Result<(), FieldError> {
         for term in &work.terms_of_hire {
             if let Some(Attached::Holding { tenure }) = &term.attached {
@@ -797,23 +846,78 @@ impl HoldingsSection {
                     ));
                 }
             }
+            let field = format!("labour_obligations[{}].base", obligation.id);
+            match &obligation.base {
+                LabourBase::Holding {
+                    by: Some(Measure::Assessment),
+                    ..
+                } => self.read_assessment(
+                    Need::Holdings,
+                    &format!("{field}.by"),
+                    "a holding has no assessment to measure it by",
+                )?,
+                LabourBase::Community {
+                    allot: Allotment::Assessment,
+                } => self.read_assessment(
+                    Need::Any,
+                    &format!("{field}.allot"),
+                    "a household has no assessment to allot by",
+                )?,
+                LabourBase::Community {
+                    allot: Allotment::Band,
+                } => self.read_assessment(
+                    Need::Bands,
+                    &format!("{field}.allot"),
+                    "a household has no band to allot by",
+                )?,
+                _ => {}
+            }
         }
         Ok(())
     }
 
-    /// Resolves the tenures that `actors.json` names: those of the holders who are the members
-    /// of a body, each open to households and, for a body that reallots land, a tenure of land;
-    /// those of the land a body lets and of the holdings whose dues and rents a fund receives,
-    /// each held of any holder or of the kind of actor; and those of offices filled by holding,
-    /// each a tenure of offices.
+    /// Resolves the tenures and the assessment that `actors.json` names: the tenures of the
+    /// holders who are the members of a body, each open to households and, for a body that
+    /// reallots land, a tenure of land; those of the land a body lets and of the holdings whose
+    /// dues and rents a fund receives, each held of any holder or of the kind of actor; those of
+    /// offices filled by holding, each a tenure of offices; and the assessment that bodies' keys
+    /// read, with bands for a key by band, and that offices make, with surveys.
     ///
     /// # Errors
     ///
-    /// The first tenure that is not declared or cannot be what names it, with its path from the
-    /// top of `actors.json`.
+    /// The first tenure that is not declared or cannot be what names it, or the first key or
+    /// office that reads what the assessment does not give, with its path from the top of
+    /// `actors.json`.
     pub fn resolve_actors(&self, actors: &ActorsSection) -> Result<(), FieldError> {
         for kind in &actors.actors {
             let within = |error: FieldError| error.within(&format!("actors[{}]", kind.id));
+            match kind.rules.as_ref().and_then(|rules| rules.key) {
+                Some(Key::Assessment) => self
+                    .read_assessment(
+                        Need::Any,
+                        "rules.key",
+                        "the members have no assessment to share by",
+                    )
+                    .map_err(within)?,
+                Some(Key::Band) => self
+                    .read_assessment(
+                        Need::Bands,
+                        "rules.key",
+                        "the members have no band to share by",
+                    )
+                    .map_err(within)?,
+                _ => {}
+            }
+            for office in &kind.offices {
+                if office.assesses {
+                    self.read_assessment(
+                        Need::Surveys,
+                        &format!("offices[{}].assesses", office.id),
+                        "the office has no survey to make",
+                    )
+                    .map_err(within)?;
+                }
+            }
             let land = kind.rules.as_ref().and_then(|rules| rules.land.as_ref());
             if let Some(Members::Holders { tenure }) = &kind.members {
                 let held = self
@@ -1597,7 +1701,14 @@ impl Context<'_> {
                     (!tenure.objects.iter().any(|object| object.has_area()))
                         .then_some("the tenure holds no object with an area"),
                 ),
-                Floor::Assessment { at_least } => (at_least, None),
+                Floor::Assessment { at_least } => {
+                    self.holdings.read_assessment(
+                        Need::Holdings,
+                        "divide.floor",
+                        "a part has no assessment to fall below",
+                    )?;
+                    (at_least, None)
+                }
                 Floor::Frontage { at_least } => (
                     at_least,
                     (!tenure.holds(ObjectKind::Parcel))

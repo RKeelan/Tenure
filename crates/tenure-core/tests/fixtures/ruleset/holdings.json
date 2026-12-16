@@ -152,5 +152,51 @@
     { "id": "private-landlord", "lets": true },
     { "id": "customary-tenant" },
     { "id": "tenant" }
-  ]
+  ],
+  "assessment": {
+    "denomination": { "kind": "money" },
+    "survey": {
+      "kind": "yield",
+      "rates": [
+        { "land": "arable", "grade": "good", "rate": { "value": 12000, "note": "illustrative: ten sous a hectare" } },
+        { "land": "arable", "rate": { "value": 6000, "note": "illustrative" } },
+        { "land": "vineyard", "rate": { "value": 24000, "note": "illustrative" } }
+      ]
+    },
+    "surveys": {
+      "kind": "every",
+      "intervals": [
+        { "settlement_kinds": ["town"], "years": { "value": 10, "note": "illustrative" } },
+        { "years": { "value": 30, "note": "illustrative" } }
+      ]
+    },
+    "cost": { "value": 3, "note": "illustrative" },
+    "new_land": { "value": 5, "note": "illustrative" },
+    "official": ["lordship"],
+    "bands": [
+      {
+        "settlement_kinds": ["town"],
+        "bands": [
+          { "id": "unassessed", "at_least": 0 },
+          { "id": "lesser", "at_least": 1 },
+          { "id": "middling", "at_least": { "value": 12000, "note": "illustrative" } },
+          { "id": "greater", "at_least": { "value": 120000, "note": "illustrative" } }
+        ]
+      },
+      { "bands": [{ "id": "unassessed", "at_least": 0 }, { "id": "landed", "at_least": 1 }] }
+    ]
+  },
+  "price": {
+    "kind": "area",
+    "rates": [
+      {
+        "objects": ["parcel", "dwelling"],
+        "state": "built",
+        "settlement_kinds": ["town"],
+        "money": { "value": 2400000, "note": "illustrative: a hundred livres a hectare" }
+      },
+      { "state": "ruined", "money": { "value": 600000, "note": "illustrative" } },
+      { "money": { "value": 480000, "note": "illustrative" } }
+    ]
+  }
 }
