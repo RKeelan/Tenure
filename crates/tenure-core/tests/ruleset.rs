@@ -18,7 +18,9 @@ use tenure_core::ruleset::holdings::{
     ObjectKind, Occasion, OneHeir, Passing, Portioned, PriceRule, Provided, Refusal, Regrant,
     State, Superior, Survey, Surveys, TenureTerm,
 };
-use tenure_core::ruleset::levies::{LevyBase, LevyOccasion, LevyPayee, LiableResidence, Remission};
+use tenure_core::ruleset::levies::{
+    DueAmount, LevyBase, LevyOccasion, LevyPayee, LiableResidence, Remission, StandingOf,
+};
 use tenure_core::ruleset::markets::{
     Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
     Passage, Purchase, Release, Rule, Serve,
@@ -1012,11 +1014,39 @@ fn the_fixture_has_tenures_kinds_of_owner_an_assessment_a_price_rule_grants_and_
 fn the_fixture_has_levies() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let levies = &ruleset.mechanisms.levies.levies;
-    assert_eq!(levies.len(), 9);
+    assert_eq!(levies.len(), 16);
+    let holdings = &ruleset.mechanisms.holdings;
     let tithe = levies.get("tithe").unwrap();
-    assert_eq!(tithe.base, LevyBase::Due {});
-    assert!(tithe.received_by(&Id::new("abbey").unwrap()));
-    assert!(tithe.received_by(&Id::new("church").unwrap()));
+    assert!(tithe.due().is_some_and(|due| due.tenure.is_none()));
+    assert!(tithe.received_by(&Id::new("abbey").unwrap(), holdings));
+    assert!(tithe.received_by(&Id::new("church").unwrap(), holdings));
+    let champart = levies.get("champart").unwrap().due().unwrap();
+    assert_eq!(champart.standing_of, Some(StandingOf::Occupier));
+    assert_eq!(champart.land_terms[0].land.as_str(), "vineyard");
+    let DueAmount::Harvest { shares, after } = &champart.amount else {
+        panic!("champart is a share of the harvest");
+    };
+    assert_eq!(shares.len(), 2);
+    assert_eq!(after[0].as_str(), "tithe");
+    let cens = levies.get("cens").unwrap();
+    assert!(cens.actor_kind.is_none());
+    assert!(cens.received_by(&Id::new("lord").unwrap(), holdings));
+    assert!(!cens.received_by(&Id::new("lordship").unwrap(), holdings));
+    let arrears = cens.due().unwrap().arrears.as_ref().unwrap();
+    assert_eq!(arrears.remedies.as_ref().map(Number::get), Some(2));
+    assert!(
+        levies
+            .get("house-rent")
+            .unwrap()
+            .received_by(&Id::new("commune").unwrap(), holdings)
+    );
+    let rent_charge = levies.get("rent-charge").unwrap().due().unwrap();
+    assert!(
+        rent_charge
+            .charge
+            .as_ref()
+            .is_some_and(|charge| charge.redeemable)
+    );
     assert!(matches!(tithe.remission[0], Remission::Loss { .. }));
     let tallage = levies.get("tallage").unwrap();
     assert_eq!(tallage.base, LevyBase::Apportioned {});

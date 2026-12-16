@@ -804,6 +804,36 @@
       },
       "type": "object"
     },
+    "AreaDue": {
+      "additionalProperties": false,
+      "description": "A due's amount for a hectare of land of a kind and grade.",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/LargeInteger",
+          "description": "The amount for a hectare, at least 1."
+        },
+        "grade": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The grade of land. Absent, land of the kind whose grade has no rate of its own."
+        },
+        "land": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of land (M14)."
+        }
+      },
+      "required": [
+        "land",
+        "amount"
+      ],
+      "type": "object"
+    },
     "AreaRate": {
       "additionalProperties": false,
       "description": "A sum for each hectare of a holding's area, under some conditions.",
@@ -4723,6 +4753,235 @@
       ],
       "description": "When a row falls due: a date expression, `{\"kind\": \"on-presentation\"}` for a claim payable when it is presented, or `{\"kind\": \"never\"}`."
     },
+    "DueAmount": {
+      "description": "The amount of a due for each term.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A fixed sum or quantity for the holding.",
+          "properties": {
+            "amount": {
+              "$ref": "#/$defs/LargeInteger",
+              "description": "The amount, at least 1."
+            },
+            "kind": {
+              "const": "fixed",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "So much for each hectare of land, by kind and grade.",
+          "properties": {
+            "kind": {
+              "const": "area",
+              "type": "string"
+            },
+            "rates": {
+              "description": "The rates, at least one, no two for the same kind and grade.",
+              "items": {
+                "$ref": "#/$defs/AreaDue"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "rates"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "So much for each metre of frontage, for a holding of a parcel.",
+          "properties": {
+            "amount": {
+              "$ref": "#/$defs/LargeInteger",
+              "description": "The amount for a metre, at least 1."
+            },
+            "kind": {
+              "const": "frontage",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "So much for each unit of the capital the superior supplies, by good.",
+          "properties": {
+            "kind": {
+              "const": "stock",
+              "type": "string"
+            },
+            "rates": {
+              "description": "The rates, at least one, each for a good of the tenure's capital, given once.",
+              "items": {
+                "$ref": "#/$defs/StockDue"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "rates"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "So much for a dwelling, by its building type, its share and the kind of settlement, which is the design's rent.",
+          "properties": {
+            "kind": {
+              "const": "dwelling",
+              "type": "string"
+            },
+            "rates": {
+              "description": "The rates, at least one, tried in order; only the last has no condition.",
+              "items": {
+                "$ref": "#/$defs/DwellingDue"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "rates"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A rate on the holding's assessment (M39).",
+          "properties": {
+            "kind": {
+              "const": "assessment",
+              "type": "string"
+            },
+            "rate": {
+              "$ref": "#/$defs/Count",
+              "description": "The rate, in thousandths of the assessment, from 1 to 1,000,000."
+            }
+          },
+          "required": [
+            "kind",
+            "rate"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of each harvest, taken at the field.",
+          "properties": {
+            "after": {
+              "description": "The dues taken at the field before it, each a share of the harvest given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "harvest",
+              "type": "string"
+            },
+            "shares": {
+              "description": "The shares, at least one, each of a crop or a herd given once.",
+              "items": {
+                "$ref": "#/$defs/HarvestShare"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "shares"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of the holder's net receipts from the holding, such as the rents of those who hold of the holder or the tolls of a mill, for a due that passes up a chain.",
+          "properties": {
+            "kind": {
+              "const": "receipts",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A rate on another due of the holding, in that due's denomination.",
+          "properties": {
+            "due": {
+              "$ref": "#/$defs/Id",
+              "description": "The other due, on the same tenure."
+            },
+            "kind": {
+              "const": "due",
+              "type": "string"
+            },
+            "rate": {
+              "$ref": "#/$defs/Count",
+              "description": "The rate, in thousandths of the other due, from 1 to 1,000,000."
+            }
+          },
+          "required": [
+            "kind",
+            "due",
+            "rate"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "DueArrears": {
+      "additionalProperties": false,
+      "description": "What follows arrears of a due, giving at least one.",
+      "properties": {
+        "penalty": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The penalty added to arrears, in thousandths of them, from 1 to 1000."
+        },
+        "remedies": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The terms left unpaid, at least 1, after which the remedies of security and default (M49) apply."
+        }
+      },
+      "type": "object"
+    },
     "DuringService": {
       "description": "What the creditor gives those who serve.",
       "oneOf": [
@@ -4804,6 +5063,49 @@
       "required": [
         "building_type",
         "share"
+      ],
+      "type": "object"
+    },
+    "DwellingDue": {
+      "additionalProperties": false,
+      "description": "A due's amount for a dwelling, where its conditions hold.",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/LargeInteger",
+          "description": "The amount, at least 1."
+        },
+        "building_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The building type (M55) of the dwelling. Absent, any."
+        },
+        "settlement_kinds": {
+          "description": "The kinds of settlement, each given once. Absent, any.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "share": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The dwelling share (M29) the dwelling is. Absent, any."
+        }
+      },
+      "required": [
+        "amount"
       ],
       "type": "object"
     },
@@ -6611,6 +6913,42 @@
       },
       "required": [
         "minutes"
+      ],
+      "type": "object"
+    },
+    "HarvestShare": {
+      "additionalProperties": false,
+      "description": "A share of the harvest of a crop or a herd.",
+      "properties": {
+        "crop": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The crop (M13). Given exactly when `herd` is not."
+        },
+        "herd": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The herd (M13), whose yearly output, such as wool and young, is its harvest."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share, in thousandths, from 1 to 1000."
+        }
+      },
+      "required": [
+        "share"
       ],
       "type": "object"
     },
@@ -8451,6 +8789,25 @@
       ],
       "type": "object"
     },
+    "LandTerms": {
+      "additionalProperties": false,
+      "description": "Terms of a due for holdings of a kind of land.",
+      "properties": {
+        "land": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of land (M14)."
+        },
+        "terms": {
+          "$ref": "#/$defs/ObligationTerms",
+          "description": "The terms (M7), in place of the levy's."
+        }
+      },
+      "required": [
+        "land",
+        "terms"
+      ],
+      "type": "object"
+    },
     "LandUse": {
       "additionalProperties": false,
       "description": "Land use (M14): the kinds of land, the grades of land, the conversions between kinds, and the rule by which holders plan their courses.",
@@ -8845,8 +9202,15 @@
       "description": "A levy (M42): a sum of money or goods owed by rule to a payee, at a rate on a base, on a date or at an event.",
       "properties": {
         "actor_kind": {
-          "$ref": "#/$defs/Id",
-          "description": "The kind of actor (M35) that lays it, in the jurisdiction of each actor of the kind."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kind of actor (M35) that lays it, in the jurisdiction of each actor of the kind. Absent, for a due charged on every holding of a tenure only, it is paid to the superior of each holding."
         },
         "base": {
           "$ref": "#/$defs/LevyBase",
@@ -8923,7 +9287,7 @@
               "type": "null"
             }
           ],
-          "description": "To whom it is paid. Absent, to the actor that lays it, into its funds by their revenues."
+          "description": "To whom it is paid. Absent, to the actor that lays it, into its funds by their revenues, or, for a due with no kind of actor, to the superior of each holding."
         },
         "remission": {
           "description": "The ways it is remitted, each of a different kind. Absent, it is never remitted.",
@@ -8957,7 +9321,6 @@
       },
       "required": [
         "id",
-        "actor_kind",
         "base",
         "terms"
       ],
@@ -8968,15 +9331,97 @@
       "oneOf": [
         {
           "additionalProperties": false,
-          "description": "A due: a levy on a holding, owed by whoever holds it.",
+          "description": "A due: a levy on a holding, owed by whoever holds it, with its own fields.",
           "properties": {
+            "advance": {
+              "description": "Whether it is paid at the start of each term rather than at its end; false if absent.",
+              "type": "boolean"
+            },
+            "amount": {
+              "$ref": "#/$defs/DueAmount",
+              "description": "The amount for each term, in the unit of the terms' denomination."
+            },
+            "arrears": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/DueArrears"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What follows arrears of it. Absent, they are carried without penalty."
+            },
+            "charge": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/SaleCharge"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "For a charge created by sale (M48), its terms. Absent, it is not one."
+            },
+            "entry": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The share of a term's amount paid on entry to a holding, in thousandths from 1 to 1000. Absent, none."
+            },
             "kind": {
               "const": "due",
               "type": "string"
+            },
+            "land_terms": {
+              "description": "Terms in place of the levy's for holdings of particular kinds of land, each kind once.",
+              "items": {
+                "$ref": "#/$defs/LandTerms"
+              },
+              "type": "array"
+            },
+            "new_holdings": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The years, at least 1, for which a new holding, such as reclaimed land, is spared it. Absent, none."
+            },
+            "standing_of": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/StandingOf"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Whose status, class, household and other standing the levy's liability and exemptions read. Absent, the holder's."
+            },
+            "tenure": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The tenure (M38) on every holding of which it is charged. Absent, it is charged on the single holdings that the city document names."
             }
           },
           "required": [
-            "kind"
+            "kind",
+            "amount"
           ],
           "type": "object"
         },
@@ -15178,6 +15623,35 @@
       },
       "type": "object"
     },
+    "SaleCharge": {
+      "additionalProperties": false,
+      "description": "The terms of a due that is a charge created by sale (M48), such as a rent charge.",
+      "properties": {
+        "lapses": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The years, at least 1, of vacancy or ruin after which it lapses. Absent, it never does."
+        },
+        "redeemable": {
+          "description": "Whether the holder may redeem it for the same sum; false if absent.",
+          "type": "boolean"
+        },
+        "years": {
+          "$ref": "#/$defs/Count",
+          "description": "The years' purchase at which it is sold, at least 1."
+        }
+      },
+      "required": [
+        "years"
+      ],
+      "type": "object"
+    },
     "SaleConsent": {
       "additionalProperties": false,
       "description": "The superior's consent to a sale of a holding.",
@@ -15772,6 +16246,21 @@
       ],
       "type": "object"
     },
+    "StandingOf": {
+      "description": "Whose standing a due's liability and exemptions read.",
+      "oneOf": [
+        {
+          "const": "holder",
+          "description": "The holder's.",
+          "type": "string"
+        },
+        {
+          "const": "occupier",
+          "description": "The occupier's, at the bottom of the chain of holdings.",
+          "type": "string"
+        }
+      ]
+    },
     "Staple": {
       "additionalProperties": false,
       "description": "The form in which a class takes its staple: a member of a need that it works at home, with a bought member as the fallback when the household lacks the hours for the home recipe.",
@@ -15987,6 +16476,25 @@
           "type": "object"
         }
       ]
+    },
+    "StockDue": {
+      "additionalProperties": false,
+      "description": "A due's amount for each unit of a good of the capital the superior supplies.",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/LargeInteger",
+          "description": "The amount for a thousandth of its unit, or an item, at least 1."
+        },
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good."
+        }
+      },
+      "required": [
+        "good",
+        "amount"
+      ],
+      "type": "object"
     },
     "StockPrice": {
       "description": "A price at which a public stock buys or sells.",

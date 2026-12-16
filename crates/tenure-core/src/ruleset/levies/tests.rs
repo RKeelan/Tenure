@@ -75,7 +75,7 @@ fn the_section_reads_and_writes_every_field() {
             {
                 "id": "fines",
                 "actor_kind": "crown",
-                "base": {"kind": "due"},
+                "base": {"kind": "due", "amount": {"kind": "fixed", "amount": 5}},
                 "payee": {"kind": "household"},
                 "terms": {"denomination": {"kind": "money"}},
                 "occasion": {"kind": "chance", "chance": 50},
@@ -92,24 +92,25 @@ fn the_section_reads_and_writes_every_field() {
     });
     let section: LeviesSection = serde_json::from_value(json.clone()).unwrap();
     assert_eq!(serde_json::to_value(&section).unwrap(), json);
+    let holdings = HoldingsSection::default();
     let tallage = section.levy(&Id::new("tallage").unwrap(), "levy").unwrap();
-    assert!(tallage.received_by(&Id::new("crown").unwrap()));
-    assert!(!tallage.received_by(&Id::new("abbey").unwrap()));
+    assert!(tallage.received_by(&Id::new("crown").unwrap(), &holdings));
+    assert!(!tallage.received_by(&Id::new("abbey").unwrap(), &holdings));
     let toll = section.levies.get("toll").unwrap();
-    assert!(toll.received_by(&Id::new("crown").unwrap()));
+    assert!(toll.received_by(&Id::new("crown").unwrap(), &holdings));
     assert!(
         !section
             .levies
             .get("aid")
             .unwrap()
-            .received_by(&Id::new("crown").unwrap())
+            .received_by(&Id::new("crown").unwrap(), &holdings)
     );
     assert!(
         !section
             .levies
             .get("fines")
             .unwrap()
-            .received_by(&Id::new("crown").unwrap())
+            .received_by(&Id::new("crown").unwrap(), &holdings)
     );
     assert_eq!(
         section.levy(&Id::new("z").unwrap(), "levy").unwrap_err(),
@@ -490,8 +491,9 @@ fn the_levies_that_markets_name_are_resolved() {
         )
     );
     let mut files = fixture();
-    files.get_mut("levies.json").unwrap()["levies"][1]["terms"] =
-        json!({"denomination": {"kind": "money"}});
+    let tithe = &mut files.get_mut("levies.json").unwrap()["levies"][1];
+    tithe["terms"]["denomination"]["good"] = json!("oats");
+    tithe["base"]["amount"]["shares"][0]["crop"] = json!("oats");
     assert_eq!(
         load(&files),
         Err(
@@ -500,6 +502,11 @@ fn the_levies_that_markets_name_are_resolved() {
                 .to_owned()
         )
     );
+    let tithe = &mut files.get_mut("levies.json").unwrap()["levies"][1];
+    tithe["base"]["amount"]["shares"][0]["crop"] = json!("wheat");
+    tithe["base"]["land_terms"] =
+        json!([{"land": "arable", "terms": {"denomination": {"kind": "good", "good": "wheat"}}}]);
+    assert_eq!(load(&files), Ok(()));
 }
 
 #[test]
@@ -595,6 +602,33 @@ fn the_levies_that_work_names_are_resolved() {
         .find(|obligation| obligation["id"] == "market-porterage")
         .unwrap();
     porterage["default"] = json!({"kind": "fine", "levy": "bridge-toll"});
+    let household = |files: &mut std::collections::BTreeMap<String, Value>, relief: &str| {
+        let team = files.get_mut("work.json").unwrap()["labour_obligations"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|obligation| obligation["id"] == "plough-team")
+            .unwrap();
+        team["creditor"] = json!({"kind": "household"});
+        team["keep"]["relief"] = json!([relief]);
+        load(files)
+    };
+    let mut relieved = fixture();
+    let rent = household(&mut relieved, "house-rent");
+    assert!(
+        !rent
+            .as_ref()
+            .is_err_and(|error| error.contains("keep.relief")),
+        "{rent:?}"
+    );
+    assert_eq!(
+        household(&mut relieved, "cens"),
+        Err(
+            "work.json: labour_obligations[plough-team].keep.relief[0]: the obligation's creditor \
+             relieves the household, and `cens` is not paid to a household"
+                .to_owned()
+        )
+    );
     porterage["creditor"] = json!({"kind": "household"});
     let household = load(&files);
     assert!(
@@ -625,6 +659,17 @@ fn the_levies_that_actors_name_are_resolved() {
         Err(
             "actors.json: actors[lordship].funds[chamber].revenues[0].levy: `tallage` is not \
              paid to actors of the kind `lordship`, so none of their funds receives it"
+                .to_owned()
+        )
+    );
+    files.get_mut("actors.json").unwrap()["actors"][2]["funds"][0]["revenues"][0]["levy"] =
+        json!("cens");
+    assert_eq!(
+        load(&files),
+        Err(
+            "actors.json: actors[lordship].funds[chamber].revenues[0].levy: `cens` is paid to the \
+             superior of each holding, whose funds receive it by their `holdings` revenues for \
+             `censive`"
                 .to_owned()
         )
     );
