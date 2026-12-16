@@ -3,17 +3,34 @@
     {
       "id": "champart",
       "actor_kind": "lordship",
-      "base": { "kind": "due" },
+      "base": {
+        "kind": "due",
+        "tenure": "villeinage",
+        "amount": {
+          "kind": "harvest",
+          "shares": [
+            { "crop": "wheat", "share": { "value": 83, "note": "illustrative: a twelfth" } },
+            { "crop": "vines", "share": { "value": 250, "note": "illustrative: a quarter" } }
+          ],
+          "after": ["tithe"]
+        },
+        "standing_of": "occupier",
+        "land_terms": [{ "land": "vineyard", "terms": { "denomination": { "kind": "good", "good": "wine" } } }]
+      },
       "terms": {
         "denomination": { "kind": "good", "good": "wheat" },
         "delivery": { "place": { "kind": "payer" }, "carriage": "payee" }
       },
-      "dates": [{ "kind": "mark", "mark": "harvest-time" }]
+      "dates": [{ "kind": "mark", "mark": "harvest-time" }],
+      "exemptions": [{ "by": { "kind": "status", "status": "cleric" } }]
     },
     {
       "id": "tithe",
       "actor_kind": "church",
-      "base": { "kind": "due" },
+      "base": {
+        "kind": "due",
+        "amount": { "kind": "harvest", "shares": [{ "crop": "wheat", "share": { "value": 100, "note": "illustrative: a tenth" } }] }
+      },
       "payee": {
         "kind": "joint",
         "payees": [
@@ -27,6 +44,83 @@
       },
       "dates": [{ "kind": "mark", "mark": "harvest-time" }],
       "remission": [{ "kind": "loss", "above": { "value": 500, "note": "illustrative: half the crop lost" } }]
+    },
+    {
+      "id": "cens",
+      "base": {
+        "kind": "due",
+        "tenure": "censive",
+        "amount": {
+          "kind": "area",
+          "rates": [
+            { "land": "arable", "grade": "good", "amount": { "value": 30, "note": "illustrative" } },
+            { "land": "arable", "amount": 20 },
+            { "land": "vineyard", "amount": 60 }
+          ]
+        },
+        "new_holdings": { "value": 5, "note": "illustrative: newly cleared land" },
+        "arrears": { "penalty": { "value": 100, "note": "illustrative" }, "remedies": 2 }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "michaelmas" }]
+    },
+    {
+      "id": "lods",
+      "base": { "kind": "due", "tenure": "censive", "amount": { "kind": "due", "due": "cens", "rate": { "value": 500, "note": "illustrative" } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "michaelmas" }]
+    },
+    {
+      "id": "landgable",
+      "base": { "kind": "due", "tenure": "burgage", "amount": { "kind": "frontage", "amount": { "value": 2, "note": "illustrative" } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "michaelmas" }]
+    },
+    {
+      "id": "house-rent",
+      "base": {
+        "kind": "due",
+        "tenure": "lodging",
+        "amount": {
+          "kind": "dwelling",
+          "rates": [
+            { "share": "room", "amount": { "value": 60, "note": "illustrative" } },
+            { "share": "house", "settlement_kinds": ["town"], "amount": 360 },
+            { "amount": 240 }
+          ]
+        },
+        "advance": true,
+        "entry": { "value": 1000, "note": "illustrative: a term's rent paid on entry" }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "michaelmas" }, { "kind": "mark", "mark": "ash-wednesday" }]
+    },
+    {
+      "id": "stock-rent",
+      "base": {
+        "kind": "due",
+        "tenure": "lease-with-stock",
+        "amount": { "kind": "stock", "rates": [{ "good": "sheep", "amount": { "value": 3, "note": "illustrative" } }] }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "michaelmas" }]
+    },
+    {
+      "id": "under-rent",
+      "base": { "kind": "due", "tenure": "burgage", "amount": { "kind": "receipts", "share": { "value": 100, "note": "illustrative" } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "michaelmas" }]
+    },
+    {
+      "id": "rent-charge",
+      "actor_kind": "church",
+      "base": {
+        "kind": "due",
+        "amount": { "kind": "fixed", "amount": { "value": 240, "note": "illustrative" } },
+        "charge": { "years": { "value": 10, "note": "illustrative" }, "redeemable": true, "lapses": 3 }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "michaelmas" }]
     },
     {
       "id": "tallage",

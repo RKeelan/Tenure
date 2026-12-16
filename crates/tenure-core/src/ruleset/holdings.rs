@@ -203,7 +203,7 @@ impl ObjectKind {
     }
 
     /// Whether an object of the kind has an area.
-    fn has_area(self) -> bool {
+    pub(crate) fn has_area(self) -> bool {
         matches!(
             self,
             Self::Parcel | Self::Dwelling | Self::RuralUnit | Self::Land
@@ -791,6 +791,16 @@ impl HoldingsSection {
         consequence: &str,
     ) -> Result<(), FieldError> {
         check_reader(self.assessment.as_ref(), need, field, consequence)
+    }
+
+    /// Checks that the assessment assesses holdings, read in the field `field`, where without
+    /// such an assessment `consequence` follows.
+    pub(crate) fn check_assesses_holdings(
+        &self,
+        field: &str,
+        consequence: &str,
+    ) -> Result<(), FieldError> {
+        self.read_assessment(Need::Holdings, field, consequence)
     }
 
     /// Checks that `band` is a band of some scale of the assessment, read in the field `field`,

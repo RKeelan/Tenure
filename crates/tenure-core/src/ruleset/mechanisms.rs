@@ -199,6 +199,7 @@ impl Mechanisms {
                 society: &self.society,
                 actors: &self.actors,
                 holdings: &self.holdings,
+                levies: &self.levies.levies,
             })
             .map_err(|error| error.in_file(LEVIES_FILE))?;
         self.resolve()
@@ -496,13 +497,13 @@ impl Mechanisms {
     fn resolve_levies(&self) -> Result<(), LoadError> {
         let levies = &self.levies;
         levies
-            .resolve_markets(&self.markets)
+            .resolve_markets(&self.markets, &self.holdings)
             .map_err(|error| error.in_file(MARKETS_FILE))?;
         levies
-            .resolve_work(&self.work)
+            .resolve_work(&self.work, &self.holdings)
             .map_err(|error| error.in_file(WORK_FILE))?;
         levies
-            .resolve_actors(&self.actors)
+            .resolve_actors(&self.actors, &self.holdings)
             .map_err(|error| error.in_file(ACTORS_FILE))?;
         let terms = TermsContext {
             calendar: &self.time.calendar,

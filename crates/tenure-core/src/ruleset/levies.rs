@@ -1,8 +1,8 @@
 //! Levies and transfers (mechanisms M42 to M47): the levies (M42), each with the kind of actor
-//! that lays it, its base, its payee, the terms on which it is owed and paid, when it is laid,
-//! its surcharges, who is liable and who is exempt, the bounds within which its payee sets its
-//! rate, the share that pays and how it is remitted. `docs/specs/ruleset.md` specifies the
-//! encoding.
+//! that lays it, its base, which for a due gives the due's own fields, its payee, the terms on
+//! which it is owed and paid, when it is laid, its surcharges, who is liable and who is exempt,
+//! the bounds within which its payee sets its rate, the share that pays and how it is remitted.
+//! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of holdings, so the levies that earlier sections name
 //! are resolved against it in the final pass, by the `resolve_` methods of [`LeviesSection`].
@@ -15,7 +15,7 @@ use super::actors::{ActorsSection, Revenue};
 use super::calendar::{DateExpr, check_unique};
 use super::exemption::{Exempted, Exemption, check_exemption};
 use super::goods::at_least_one;
-use super::holdings::{HoldingsSection, Regrant};
+use super::holdings::{Bearer, HoldingsSection, Regrant, Superior, Tenure};
 use super::markets::{MarketsSection, Origin};
 use super::mechanisms::{Declarations, Declared};
 use super::money::RateBounds;
@@ -26,6 +26,13 @@ use super::society::{SocietySection, check_dates};
 use super::switch::{SwitchCondition, at_most, check_when};
 use super::work::{Creditor, Defaulting, WorkSection};
 use crate::document::Id;
+
+mod due;
+
+pub use due::{
+    AreaDue, DueAmount, DueArrears, DwellingDue, HarvestShare, LandTerms, LevyDue, SaleCharge,
+    StandingOf, StockDue,
+};
 
 /// The section's levies (M42).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -47,10 +54,14 @@ pub struct Levy {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<SwitchCondition>,
     /// The kind of actor (M35) that lays it, in the jurisdiction of each actor of the kind.
-    pub actor_kind: Id,
+    /// Absent, for a due charged on every holding of a tenure only, it is paid to the superior of
+    /// each holding.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actor_kind: Option<Id>,
     /// What it is laid on.
     pub base: LevyBase,
-    /// To whom it is paid. Absent, to the actor that lays it, into its funds by their revenues.
+    /// To whom it is paid. Absent, to the actor that lays it, into its funds by their revenues,
+    /// or, for a due with no kind of actor, to the superior of each holding.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub payee: Option<LevyPayee>,
     /// The terms (M7) on which its rows are stated and settled, in money or goods.
@@ -90,11 +101,11 @@ impl Declared for Levy {
 }
 
 /// What a levy is laid on.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum LevyBase {
-    /// A due: a levy on a holding, owed by whoever holds it.
-    Due {},
+    /// A due: a levy on a holding, owed by whoever holds it, with its own fields.
+    Due(Box<LevyDue>),
     /// A direct levy: a sum owed by each liable person, household, establishment or
     /// office-holder, on a base that the payer carries.
     Direct {},
@@ -253,20 +264,48 @@ pub(super) struct Sections<'a> {
     pub society: &'a SocietySection,
     pub actors: &'a ActorsSection,
     pub holdings: &'a HoldingsSection,
+    pub levies: &'a Declarations<Levy>,
 }
 
 impl Levy {
     /// Whether actors of the kind `actor_kind` receive the levy into their funds: it is paid to
-    /// the actor that lays it and that is of the kind, or the kind is one of its joint payees.
+    /// the actor that lays it and that is of the kind, the kind is one of its joint payees, or it
+    /// is paid to the superior of each holding of a tenure that may be held of an actor of the
+    /// kind, in `holdings`.
     #[must_use]
-    pub fn received_by(&self, actor_kind: &Id) -> bool {
-        match &self.payee {
-            None => self.actor_kind == *actor_kind,
-            Some(LevyPayee::Joint { payees }) => {
+    pub fn received_by(&self, actor_kind: &Id, holdings: &HoldingsSection) -> bool {
+        match (&self.actor_kind, &self.payee) {
+            (Some(kind), None) => kind == actor_kind,
+            (None, _) => self.superiors_tenure(holdings).is_some_and(|tenure| {
+                tenure.superior == (Superior::Any {}) || tenure.held_of(actor_kind)
+            }),
+            (Some(_), Some(LevyPayee::Joint { payees })) => {
                 payees.iter().any(|payee| payee.actor_kind == *actor_kind)
             }
-            Some(LevyPayee::Office { .. } | LevyPayee::Household {}) => false,
+            (Some(_), Some(LevyPayee::Office { .. } | LevyPayee::Household {})) => false,
         }
+    }
+
+    /// For a due with no kind of actor, paid to the superior of each holding, its tenure in
+    /// `holdings`.
+    fn superiors_tenure<'a>(&self, holdings: &'a HoldingsSection) -> Option<&'a Tenure> {
+        if self.actor_kind.is_some() {
+            return None;
+        }
+        self.due()
+            .and_then(|due| due.tenure.as_ref())
+            .and_then(|tenure| holdings.tenures.get(tenure.as_str()))
+    }
+
+    /// Whether the levy is owed or paid in the good `good` under its terms, or under a due's terms
+    /// for a kind of land.
+    fn involves_good(&self, good: &Id) -> bool {
+        self.terms.involves_good(good)
+            || self.due().is_some_and(|due| {
+                due.land_terms
+                    .iter()
+                    .any(|land| land.terms.involves_good(good))
+            })
     }
 }
 
@@ -284,39 +323,45 @@ impl LeviesSection {
 
     /// Checks the section against the sections checked before it: the kinds of actor, offices and
     /// funds of the section of corporate actors that lay, receive and are exempt from levies; the
-    /// statuses, keys and classes of the section of society that liability and exemptions read;
-    /// the bands of the assessment of the section of holdings; the kinds of store of the section
-    /// of markets that terms deliver to; the crops of the section of production that dates name;
-    /// and the calendar, switches, money and goods that terms and dates name.
+    /// statuses, keys, classes and dwelling shares of the section of society that liability,
+    /// exemptions and rents read; the tenures and the assessment of the section of holdings that
+    /// dues are charged on and read; the kinds of store of the section of markets that terms
+    /// deliver to; the crops, herds, kinds of land and grades of the section of production that
+    /// dates and dues name; and the calendar, switches, money and goods that terms and dates name.
+    /// Then no due may lead back to itself through the dues it reads.
     ///
     /// # Errors
     ///
-    /// The first field of a levy, in the order of its fields, that breaks a rule, with its path
-    /// from the top of the file.
+    /// The first field of a levy, in the order of its fields, that breaks a rule, or the first
+    /// due that leads back to itself, with its path from the top of the file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for levy in &self.levies {
             check_levy(levy, sections)
                 .map_err(|error| error.within(&format!("levies[{}]", levy.id)))?;
         }
-        Ok(())
+        due::check_loops(&self.levies)
     }
 
     /// Resolves the levies that `markets.json` names: those from whose collection points
     /// consignments take goods, each paid to the consignment's kind of actor and owed or paid in
-    /// its good.
+    /// its good, under its terms or a due's terms for a kind of land.
     ///
     /// # Errors
     ///
     /// The first levy that is not declared or cannot be what names it, with its path from the top
     /// of `markets.json`.
-    pub fn resolve_markets(&self, markets: &MarketsSection) -> Result<(), FieldError> {
+    pub fn resolve_markets(
+        &self,
+        markets: &MarketsSection,
+        holdings: &HoldingsSection,
+    ) -> Result<(), FieldError> {
         for consignment in &markets.consignments {
             let Origin::Collection { levy } = &consignment.origin else {
                 continue;
             };
             let field = format!("consignments[{}].origin.levy", consignment.id);
             let found = self.levy(levy, &field)?;
-            if !found.received_by(&consignment.actor_kind) {
+            if !found.received_by(&consignment.actor_kind, holdings) {
                 return Err(FieldError::new(
                     field,
                     format!(
@@ -326,7 +371,7 @@ impl LeviesSection {
                     ),
                 ));
             }
-            if !found.terms.involves_good(&consignment.good) {
+            if !found.involves_good(&consignment.good) {
                 return Err(FieldError::new(
                     field,
                     format!(
@@ -350,7 +395,11 @@ impl LeviesSection {
     /// The first levy that is not declared, a fine that is not a levy on an event, a relief from
     /// a levy that is not a due, or either not paid to the obligation's creditor, with its path
     /// from the top of `work.json`.
-    pub fn resolve_work(&self, work: &WorkSection) -> Result<(), FieldError> {
+    pub fn resolve_work(
+        &self,
+        work: &WorkSection,
+        holdings: &HoldingsSection,
+    ) -> Result<(), FieldError> {
         for obligation in &work.labour_obligations {
             let within =
                 |error: FieldError| error.within(&format!("labour_obligations[{}]", obligation.id));
@@ -368,6 +417,7 @@ impl LeviesSection {
                 check_creditor(
                     found,
                     &obligation.creditor,
+                    holdings,
                     "default.levy",
                     "is owed the fine",
                 )
@@ -377,7 +427,7 @@ impl LeviesSection {
                 for (at, levy) in keep.relief.iter().enumerate() {
                     let field = format!("keep.relief[{at}]");
                     let found = self.levy(levy, &field).map_err(within)?;
-                    if found.base != (LevyBase::Due {}) {
+                    if found.due().is_none() {
                         return Err(within(FieldError::new(
                             field,
                             format!("`{levy}` is not a due, a levy on a holding"),
@@ -386,6 +436,7 @@ impl LeviesSection {
                     check_creditor(
                         found,
                         &obligation.creditor,
+                        holdings,
                         &field,
                         "relieves the household",
                     )
@@ -397,13 +448,18 @@ impl LeviesSection {
     }
 
     /// Resolves the levies that `actors.json` names: those that offices collect, and those
-    /// assigned to funds, each received by the fund's kind of actor.
+    /// assigned to funds, each received by the fund's kind of actor and laid by a kind of actor.
     ///
     /// # Errors
     ///
-    /// The first levy that is not declared, or one assigned to a fund of a kind of actor that
-    /// does not receive it, with its path from the top of `actors.json`.
-    pub fn resolve_actors(&self, actors: &ActorsSection) -> Result<(), FieldError> {
+    /// The first levy that is not declared, one assigned to a fund of a kind of actor that does
+    /// not receive it, or a due paid to the superior of each holding, which a fund receives by
+    /// its `holdings` revenue instead, with its path from the top of `actors.json`.
+    pub fn resolve_actors(
+        &self,
+        actors: &ActorsSection,
+        holdings: &HoldingsSection,
+    ) -> Result<(), FieldError> {
         for kind in &actors.actors {
             let within = |error: FieldError| error.within(&format!("actors[{}]", kind.id));
             for office in &kind.offices {
@@ -418,11 +474,18 @@ impl LeviesSection {
                         continue;
                     };
                     let field = format!("funds[{}].revenues[{at}].levy", fund.id);
-                    if !self
-                        .levy(levy, &field)
-                        .map_err(within)?
-                        .received_by(&kind.id)
-                    {
+                    let found = self.levy(levy, &field).map_err(within)?;
+                    if let Some(tenure) = found.superiors_tenure(holdings) {
+                        return Err(within(FieldError::new(
+                            field,
+                            format!(
+                                "`{levy}` is paid to the superior of each holding, whose funds \
+                                 receive it by their `holdings` revenues for `{}`",
+                                tenure.id
+                            ),
+                        )));
+                    }
+                    if !found.received_by(&kind.id, holdings) {
                         return Err(within(FieldError::new(
                             field,
                             format!(
@@ -438,19 +501,51 @@ impl LeviesSection {
         Ok(())
     }
 
-    /// Resolves the levies that `holdings.json` names: the charge an heir pays to enter under a
-    /// regrant rule, which is a levy on an event.
+    /// Resolves the levies that `holdings.json` names and the rules of tenures that need levies:
+    /// the charge an heir pays to enter under a regrant rule, which is a levy on an event; a
+    /// tenure whose holdings are forfeit for arrears or let to whoever pays their dues, whose
+    /// holdings owe dues; and a tenure whose levies another than the holder bears, on whose
+    /// objects a levy other than a due is charged.
     ///
     /// # Errors
     ///
-    /// The first levy that is not declared or is not a levy on an event, with its path from the
-    /// top of `holdings.json`.
+    /// The first levy that is not declared or is not a levy on an event, or the first rule of a
+    /// tenure whose levies are not declared, with its path from the top of `holdings.json`.
     pub fn resolve_holdings(
         &self,
         holdings: &HoldingsSection,
         terms: &TermsContext<'_>,
     ) -> Result<(), FieldError> {
         for tenure in &holdings.tenures {
+            let within = |error: FieldError| error.within(&format!("tenures[{}]", tenure.id));
+            let owes_dues = self.levies.iter().any(|levy| {
+                levy.due()
+                    .is_some_and(|due| due.tenure.as_ref().is_none_or(|id| *id == tenure.id))
+            });
+            let no_dues = "no due is charged on every holding of the tenure or on single holdings";
+            if !owes_dues
+                && tenure
+                    .forfeiture
+                    .as_ref()
+                    .is_some_and(|forfeiture| forfeiture.arrears.is_some())
+            {
+                return Err(within(FieldError::new(
+                    "forfeiture.arrears",
+                    format!("{no_dues}, so a holding under it has no dues to fall into arrears"),
+                )));
+            }
+            if matches!(tenure.levies, Some(Bearer::Superior | Bearer::Creditor))
+                && !self
+                    .levies
+                    .iter()
+                    .any(|levy| matches!(levy.base, LevyBase::Direct {} | LevyBase::Apportioned {}))
+            {
+                return Err(within(FieldError::new(
+                    "levies",
+                    "no direct or apportioned levy is declared, so no levy other than a due is \
+                     charged on the object for another than the holder to bear",
+                )));
+            }
             let Some(regrant) = &tenure.regrant else {
                 continue;
             };
@@ -471,9 +566,13 @@ impl LeviesSection {
                             ))
                         }
                     }
+                    Regrant::Let { .. } if !owes_dues => Err(FieldError::new(
+                        "kind",
+                        format!("{no_dues}, so there are no dues for a taker to pay"),
+                    )),
                     _ => Ok(()),
                 })
-                .map_err(|error| error.within(&format!("tenures[{}].regrant", tenure.id)))?;
+                .map_err(|error| within(error.within("regrant")))?;
         }
         Ok(())
     }
@@ -485,23 +584,30 @@ impl LeviesSection {
 fn check_creditor(
     levy: &Levy,
     creditor: &Creditor,
+    holdings: &HoldingsSection,
     field: &str,
     does: &str,
 ) -> Result<(), FieldError> {
     let (paid, whom) = match creditor {
         Creditor::Actor { actor_kind } => (
-            levy.received_by(actor_kind),
+            levy.received_by(actor_kind, holdings),
             format!("actors of the kind `{actor_kind}`"),
         ),
         Creditor::Office { office } => (
-            levy.payee
-                == Some(LevyPayee::Office {
-                    office: office.clone(),
-                }),
+            levy.actor_kind.is_some()
+                && levy.payee
+                    == Some(LevyPayee::Office {
+                        office: office.clone(),
+                    }),
             format!("the holder of `{office}`"),
         ),
         Creditor::Household {} => (
-            levy.payee == Some(LevyPayee::Household {}),
+            match &levy.actor_kind {
+                Some(_) => levy.payee == Some(LevyPayee::Household {}),
+                None => levy
+                    .superiors_tenure(holdings)
+                    .is_some_and(|tenure| tenure.superior == (Superior::Any {})),
+            },
             "a household".to_owned(),
         ),
     };
@@ -522,8 +628,27 @@ fn check_creditor(
 fn check_levy(levy: &Levy, sections: &Sections<'_>) -> Result<(), FieldError> {
     let actors = sections.actors;
     check_when(levy.when.as_ref(), sections.terms.switches)?;
-    let kind = actors.actor_kind(&levy.actor_kind, "actor_kind")?;
+    let kind = match &levy.actor_kind {
+        Some(kind) => Some(actors.actor_kind(kind, "actor_kind")?),
+        None if levy.due().is_some_and(|due| due.tenure.is_some()) => None,
+        None => {
+            return Err(FieldError::new(
+                "actor_kind",
+                "only a due charged on every holding of a tenure has no kind of actor that lays \
+                 it, being paid to the superior of each holding",
+            ));
+        }
+    };
+    if let LevyBase::Due(due) = &levy.base {
+        due::check_due(levy, due, sections).map_err(|error| error.within("base"))?;
+    }
     if let Some(payee) = &levy.payee {
+        if kind.is_none() {
+            return Err(FieldError::new(
+                "payee",
+                "the due is paid to the superior of each holding, so it has no other payee",
+            ));
+        }
         check_payee(payee, actors).map_err(|error| error.within("payee"))?;
     }
     check_terms(&levy.terms, sections).map_err(|error| error.within("terms"))?;
@@ -541,11 +666,23 @@ fn check_levy(levy: &Levy, sections: &Sections<'_>) -> Result<(), FieldError> {
             )));
         }
         if let SurchargePurpose::Fund { fund } = &surcharge.purpose {
+            let Some(kind) = kind else {
+                return Err(within(FieldError::new(
+                    "purpose.fund",
+                    "no kind of actor lays the levy, so it has no funds to receive a surcharge",
+                )));
+            };
             kind.fund(fund, "purpose.fund").map_err(within)?;
         }
         share(&surcharge.share, 1000, "a surcharge", "share").map_err(within)?;
     }
     if let Some(liable) = &levy.liable {
+        if kind.is_none() && liable.residence.is_some() {
+            return Err(FieldError::new(
+                "liable.residence",
+                "no kind of actor lays the levy, so it has no jurisdiction to reside in",
+            ));
+        }
         check_liability(liable, sections).map_err(|error| error.within("liable"))?;
     }
     for (at, exemption) in levy.exemptions.iter().enumerate() {
