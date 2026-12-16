@@ -22,8 +22,8 @@ use tenure_core::ruleset::holdings::{
 use tenure_core::ruleset::levies::{
     Answers, Assessors, BoundUser, CarriageBearer, Collection, Community, CompulsionDirection,
     CompulsionPeriod, CompulsoryParty, CompulsoryPrice, CompulsoryQuantity, DueAmount, EventPayer,
-    EventRate, Gives, HeirKin, LevyEvent, LevyOccasion, LevyPayee, LevyPayer, LiableResidence,
-    Remission, SaleKind, StandingOf, TollPoint,
+    EventRate, Gives, HeirKin, LeakSource, LevyEvent, LevyOccasion, LevyPayee, LevyPayer,
+    LiableResidence, MonopolyChannel, MonopolySupply, Remission, SaleKind, StandingOf, TollPoint,
 };
 use tenure_core::ruleset::markets::{
     Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
@@ -1215,6 +1215,34 @@ fn the_fixture_has_compulsory_purchases_and_sales() {
         levies.compulsions.get("hospital-rye").unwrap().price,
         CompulsoryPrice::Nothing { .. }
     ));
+}
+
+#[test]
+fn the_fixture_has_monopolies() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
+    let monopolies = &ruleset.mechanisms.levies.monopolies;
+    assert_eq!(monopolies.len(), 2);
+    let herring = monopolies.get("herring-staple").unwrap();
+    assert_eq!(
+        herring.supply[0],
+        MonopolySupply::Producers {
+            compulsion: id("herring-delivery")
+        }
+    );
+    assert!(matches!(
+        herring.channels[1],
+        MonopolyChannel::Merchants { claim: true, .. }
+    ));
+    assert_eq!(herring.leak.as_ref().unwrap().source, LeakSource::HeldBack);
+    let plough = monopolies.get("plough-forge").unwrap();
+    assert_eq!(plough.set_purchase, Some(id("plough-issue")));
+    assert_eq!(
+        plough.channels[1],
+        MonopolyChannel::Franchise {
+            tenure: id("plough-franchise")
+        }
+    );
 }
 
 #[test]

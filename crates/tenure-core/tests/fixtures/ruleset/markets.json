@@ -54,7 +54,7 @@
       "rule": { "kind": "derived", "recipe": "brew-ale", "allowances": [{ "good": "oats", "price": { "money": 1, "per": 2 } }] }
     },
     { "good": "bacon", "reference": 200 },
-    { "good": "herring", "reference": 30, "rule": { "kind": "market", "days": 14 } },
+    { "good": "herring", "reference": 30, "rule": { "kind": "posted" } },
     { "good": "ox", "reference": 120000 },
     { "good": "plough", "reference": 30000, "rule": { "kind": "posted" } },
     { "good": "straw", "reference": { "money": 1, "per": 4 } },

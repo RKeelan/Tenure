@@ -3463,7 +3463,7 @@
         },
         {
           "additionalProperties": false,
-          "description": "The producers of the good, bound to deliver their output, for a purchase.",
+          "description": "The producers of the good, bound to deliver their output by the actor's monopoly of it (M44), for a purchase.",
           "properties": {
             "kind": {
               "const": "producers",
@@ -3633,7 +3633,7 @@
       "oneOf": [
         {
           "additionalProperties": false,
-          "description": "A share of the market price.",
+          "description": "A share of the market price, for a good that has one rather than a posted price.",
           "properties": {
             "kind": {
               "const": "market",
@@ -10323,6 +10323,21 @@
       ],
       "description": "A whole number, which may be negative, in 64 bits. It is the integer, or an object with the integer as `value` and an optional `note` and `source` that reports can cite."
     },
+    "LeakSource": {
+      "description": "Where the goods that leak around a monopoly come from.",
+      "oneOf": [
+        {
+          "const": "held-back",
+          "description": "Output that bound producers hold back before procurement.",
+          "type": "string"
+        },
+        {
+          "const": "outside",
+          "description": "The outside world.",
+          "type": "string"
+        }
+      ]
+    },
     "LeapRule": {
       "additionalProperties": false,
       "description": "The leap rule of a declared or world year: the days added to or taken from one month in the years each rule picks. A year's change is the sum over the rules that pick it.",
@@ -10628,7 +10643,7 @@
     },
     "LeviesSection": {
       "additionalProperties": false,
-      "description": "The section's levies (M42) and compulsory purchases and sales (M43).",
+      "description": "The section's levies (M42), compulsory purchases and sales (M43) and monopolies (M44).",
       "properties": {
         "compulsions": {
           "description": "The compulsory purchases and sales (M43): exchanges that one party cannot refuse, at a price the actor sets.",
@@ -10641,6 +10656,13 @@
           "description": "The levies (M42): the rents, dues and levies owed by rule to a payee.",
           "items": {
             "$ref": "#/$defs/Levy"
+          },
+          "type": "array"
+        },
+        "monopolies": {
+          "description": "The monopolies of goods (M44): actors' sole rights to sell goods at the prices they post.",
+          "items": {
+            "$ref": "#/$defs/Monopoly"
           },
           "type": "array"
         }
@@ -12941,6 +12963,234 @@
         "base_units"
       ],
       "type": "object"
+    },
+    "Monopoly": {
+      "additionalProperties": false,
+      "description": "A monopoly of a good (M44): the sole right of an actor to sell it in its jurisdiction, where it posts the good's price, so that the good has no market price there.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor (M35) that holds it, in the jurisdiction of each actor of the kind."
+        },
+        "channels": {
+          "description": "How the good reaches buyers, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/MonopolyChannel"
+          },
+          "type": "array"
+        },
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good (M9), whose price rule is posted (M18)."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Its identifier."
+        },
+        "leak": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MonopolyLeak"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The leak around it. Absent, everyone complies."
+        },
+        "set_purchase": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The compulsory sale (M43) at the posted price of the quantity that each party must buy. Absent, none."
+        },
+        "supply": {
+          "description": "Where the actor's stock of the good comes from, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/MonopolySupply"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "actor_kind",
+        "good",
+        "supply",
+        "channels"
+      ],
+      "type": "object"
+    },
+    "MonopolyChannel": {
+      "description": "How a monopolised good reaches buyers.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Shops that the actor runs, each an establishment of a kind (M30).",
+          "properties": {
+            "establishment_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of establishment."
+            },
+            "kind": {
+              "const": "shops",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "establishment_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Licensed merchants, who pay the actor for a quantity, collect it at the works and sell it within the jurisdiction.",
+          "properties": {
+            "claim": {
+              "description": "Whether they pay with a claim on the actor (M7) rather than in money; false if absent.",
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "merchants",
+              "type": "string"
+            },
+            "quantity": {
+              "$ref": "#/$defs/Count",
+              "description": "The quantity each licence is for, each year, in thousandths of the good's SI unit or in items, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "quantity"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Licensed makers, who must buy the good from the actor as an input of their recipe.",
+          "properties": {
+            "kind": {
+              "const": "makers",
+              "type": "string"
+            },
+            "recipe": {
+              "$ref": "#/$defs/Id",
+              "description": "The recipe (M13), which takes the good as an input."
+            }
+          },
+          "required": [
+            "kind",
+            "recipe"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A franchise, the right to make and sell the good in one place, let for a term to a bidder as a holding.",
+          "properties": {
+            "kind": {
+              "const": "franchise",
+              "type": "string"
+            },
+            "tenure": {
+              "$ref": "#/$defs/Id",
+              "description": "The tenure (M38) of the holding, which holds the right to make and sell a good in one place, is held of any holder or of the kind of actor, is for years or lives, and is let to the highest bidder."
+            }
+          },
+          "required": [
+            "kind",
+            "tenure"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "MonopolyLeak": {
+      "additionalProperties": false,
+      "description": "The leak around a monopoly.",
+      "properties": {
+        "restriction": {
+          "$ref": "#/$defs/Id",
+          "description": "The restriction (M12) on selling the good at retail in the jurisdiction of the kind of actor, which states the share that complies and the factor on the price for the rest."
+        },
+        "source": {
+          "$ref": "#/$defs/LeakSource",
+          "description": "Where the goods that leak come from."
+        }
+      },
+      "required": [
+        "restriction",
+        "source"
+      ],
+      "type": "object"
+    },
+    "MonopolySupply": {
+      "description": "Where the stock of a monopolised good comes from.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Producers bound to deliver their output, by a compulsory purchase (M43) by quota.",
+          "properties": {
+            "compulsion": {
+              "$ref": "#/$defs/Id",
+              "description": "The compulsory purchase from the producers of the good, which the actor makes."
+            },
+            "kind": {
+              "const": "producers",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "compulsion"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The actor's own establishments of a kind (M30), whose recipes yield the good.",
+          "properties": {
+            "establishment_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of establishment."
+            },
+            "kind": {
+              "const": "establishments",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "establishment_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of the imports of the good.",
+          "properties": {
+            "kind": {
+              "const": "imports",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Month": {
       "additionalProperties": false,
@@ -22614,7 +22864,7 @@
     },
     "levies.json": {
       "$ref": "#/$defs/LeviesSection",
-      "description": "Levies and transfers: levies and compulsory purchases and sales."
+      "description": "Levies and transfers: levies, compulsory purchases and sales, and monopolies."
     },
     "markets.json": {
       "$ref": "#/$defs/MarketsSection",

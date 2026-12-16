@@ -95,7 +95,8 @@ pub enum CompulsoryParty {
         /// The kind of actor of the body, which has members and a head.
         actor_kind: Id,
     },
-    /// The producers of the good, bound to deliver their output, for a purchase.
+    /// The producers of the good, bound to deliver their output by the actor's monopoly of it
+    /// (M44), for a purchase.
     Producers {},
     /// The importers at a gateway (M23), for a share of each cargo, for a purchase.
     Importers {
@@ -172,7 +173,7 @@ pub enum CompulsoryQuantity {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum CompulsoryPrice {
-    /// A share of the market price.
+    /// A share of the market price, for a good that has one rather than a posted price.
     Market {
         /// The share, in thousandths, from 1 to 1000 for a purchase and from 1 to 1,000,000 for
         /// a sale.
@@ -393,9 +394,22 @@ pub(super) fn check_compulsion(
     Ok(())
 }
 
-/// Checks a good bought or sold by compulsion: it is declared, and is neither a flow good nor the
-/// money good.
-fn check_good(good: &Id, sections: &Sections<'_>, field: &str) -> Result<(), FieldError> {
+/// Whether the good `good` is priced by a posted rule (M18).
+pub(super) fn posted(sections: &Sections<'_>, good: &Id) -> bool {
+    sections
+        .markets
+        .prices
+        .iter()
+        .any(|price| price.good == *good && price.rule == Some(Rule::Posted {}))
+}
+
+/// Checks a good bought or sold by compulsion or held in a monopoly: it is declared, and is
+/// neither a flow good nor the money good.
+pub(super) fn check_good(
+    good: &Id,
+    sections: &Sections<'_>,
+    field: &str,
+) -> Result<(), FieldError> {
     if sections.terms.goods.good(good, field)?.is_flow() {
         return Err(FieldError::new(
             field,
@@ -507,6 +521,17 @@ fn check_party(compulsion: &Compulsion, sections: &Sections<'_>) -> Result<(), F
                     format!("no recipe, crop or herd yields `{good}`, so it has no producers"),
                 ));
             }
+            if !sections.monopolies.iter().any(|monopoly| {
+                monopoly.good == *good && monopoly.actor_kind == compulsion.actor_kind
+            }) {
+                return Err(FieldError::new(
+                    "kind",
+                    format!(
+                        "`{}` has no monopoly of `{good}`, so no producer is bound to deliver it",
+                        compulsion.actor_kind
+                    ),
+                ));
+            }
         }
         CompulsoryParty::RuralUnits {} | CompulsoryParty::EveryHousehold {} => {}
     }
@@ -597,6 +622,15 @@ fn check_price(compulsion: &Compulsion, sections: &Sections<'_>) -> Result<(), F
     let sale = compulsion.direction == CompulsionDirection::Sale;
     match &compulsion.price {
         CompulsoryPrice::Market { share: part } => {
+            if posted(sections, good) {
+                return Err(FieldError::new(
+                    "kind",
+                    format!(
+                        "`{good}` has a posted price, which a monopoly sets, so it has no market \
+                         price"
+                    ),
+                ));
+            }
             let max = if sale { 1_000_000 } else { 1000 };
             share(part, max, "a share of the market price", "share")?;
         }
@@ -619,12 +653,7 @@ fn check_price(compulsion: &Compulsion, sections: &Sections<'_>) -> Result<(), F
             }
         }
         CompulsoryPrice::Posted { share: part } => {
-            if !sections
-                .markets
-                .prices
-                .iter()
-                .any(|price| price.good == *good && price.rule == Some(Rule::Posted {}))
-            {
+            if !posted(sections, good) {
                 return Err(FieldError::new(
                     "kind",
                     format!("`{good}` has no posted price"),

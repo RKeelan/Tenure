@@ -486,7 +486,7 @@
       "good": "plough",
       "parties": { "kind": "households", "bands": ["lesser"] },
       "quantity": { "kind": "quota", "amount": 1 },
-      "price": { "kind": "posted", "share": { "value": 900, "note": "illustrative" } },
+      "price": { "kind": "posted" },
       "payment": { "timing": { "kind": "delay", "days": { "value": 180, "note": "illustrative: paid after harvest" } } },
       "delivery": { "place": { "kind": "market", "form": "shop" }, "carriage": "party" }
     },
@@ -515,9 +515,28 @@
       "direction": "purchase",
       "good": "herring",
       "parties": { "kind": "producers" },
-      "quantity": { "kind": "stock", "store_kind": "warehouse" },
-      "price": { "kind": "market", "share": 800 },
+      "quantity": { "kind": "quota", "amount": { "value": 2000, "note": "illustrative: two thousand herring a fisher" } },
+      "price": { "kind": "posted", "share": { "value": 800, "note": "illustrative" } },
       "payment": { "medium": { "kind": "claim", "at": { "kind": "store", "store_kind": "granary" }, "good": "wheat" } }
+    }
+  ],
+  "monopolies": [
+    {
+      "id": "herring-staple",
+      "actor_kind": "crown",
+      "good": "herring",
+      "supply": [{ "kind": "producers", "compulsion": "herring-delivery" }, { "kind": "imports", "share": { "value": 500, "note": "illustrative: half of what lands" } }],
+      "channels": [{ "kind": "shops", "establishment_kind": "market" }, { "kind": "merchants", "quantity": { "value": 1000, "note": "illustrative: a thousand herring a licence" }, "claim": true }],
+      "leak": { "restriction": "herring-retail", "source": "held-back" }
+    },
+    {
+      "id": "plough-forge",
+      "actor_kind": "lordship",
+      "good": "plough",
+      "supply": [{ "kind": "establishments", "establishment_kind": "smithy" }],
+      "channels": [{ "kind": "shops", "establishment_kind": "smithy" }, { "kind": "franchise", "tenure": "plough-franchise" }],
+      "set_purchase": "plough-issue",
+      "leak": { "restriction": "plough-retail", "source": "outside" }
     }
   ]
 }

@@ -3,11 +3,12 @@
 //! a levy on an event, its payee, the terms on which it is owed and paid, when it is laid, its
 //! surcharges, who is liable and who is exempt, the bounds within which its payee sets its rate,
 //! how it is collected, the share that pays, how it is remitted, and who answers for its arrears;
-//! and the compulsory purchases and sales (M43). `docs/specs/ruleset.md` specifies the encoding.
+//! the compulsory purchases and sales (M43); and the monopolies of goods (M44).
+//! `docs/specs/ruleset.md` specifies the encoding.
 //!
-//! The section is checked after the section of holdings, so the levies and compulsory purchases
-//! that earlier sections name are resolved against it in the final pass, by the `resolve_`
-//! methods of [`LeviesSection`].
+//! The section is checked after the section of holdings, so the levies, compulsory purchases and
+//! monopolies that earlier sections name or need are resolved against it in the final pass, by
+//! the `resolve_` methods of [`LeviesSection`].
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -18,7 +19,7 @@ use super::calendar::{DateExpr, check_unique};
 use super::exemption::{Exempted, Exemption, check_exemption};
 use super::goods::at_least_one;
 use super::holdings::{AssessmentDenomination, Bearer, HoldingsSection, Regrant, Superior, Tenure};
-use super::markets::{MarketsSection, Origin};
+use super::markets::{MarketsSection, Origin, Rule};
 use super::mechanisms::{Declarations, Declared};
 use super::money::RateBounds;
 use super::number::Number;
@@ -35,6 +36,7 @@ mod compulsion;
 mod direct;
 mod due;
 mod event;
+mod monopoly;
 
 pub use apportioned::{ApportionedLevy, Assessors, Community, Total};
 pub use collection::{Answers, Collecting, Collection};
@@ -52,8 +54,9 @@ pub use event::{
     BoundUser, EventLevy, EventPayer, EventRate, FacilityBinding, HeirKin, LevyEvent, LevyGrant,
     LoadRate, QuantityRate, SaleKind, ScheduleEntry, TollPoint,
 };
+pub use monopoly::{LeakSource, Monopoly, MonopolyChannel, MonopolyLeak, MonopolySupply};
 
-/// The section's levies (M42) and compulsory purchases and sales (M43).
+/// The section's levies (M42), compulsory purchases and sales (M43) and monopolies (M44).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LeviesSection {
@@ -64,6 +67,9 @@ pub struct LeviesSection {
     /// price the actor sets.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub compulsions: Declarations<Compulsion>,
+    /// The monopolies of goods (M44): actors' sole rights to sell goods at the prices they post.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub monopolies: Declarations<Monopoly>,
 }
 
 /// A levy (M42): a sum of money or goods owed by rule to a payee, at a rate on a base, on a date
@@ -299,6 +305,7 @@ pub(super) struct Sections<'a> {
     pub work: &'a WorkSection,
     pub levies: &'a Declarations<Levy>,
     pub compulsions: &'a Declarations<Compulsion>,
+    pub monopolies: &'a Declarations<Monopoly>,
 }
 
 impl Levy {
@@ -397,14 +404,17 @@ impl LeviesSection {
     /// and events name.
     /// Then no due may lead back to itself through the dues it reads. Then the compulsory
     /// purchases and sales are checked against the same sections, the institutional households of
-    /// the section of work whose need they meet and during whose presence they apply, and the
-    /// levies that commute them.
+    /// the section of work whose need they meet and during whose presence they apply, the levies
+    /// that commute them, and the monopolies that bind producers to deliver. Then the monopolies
+    /// are checked against the same sections, the restrictions of the section of goods that state
+    /// their leaks, and the compulsory purchases and sales that supply them and set what each
+    /// household must buy.
     ///
     /// # Errors
     ///
     /// The first field of a levy, in the order of its fields, that breaks a rule, the first due
-    /// that leads back to itself, or the first field of a compulsory purchase or sale that breaks
-    /// a rule, with its path from the top of the file.
+    /// that leads back to itself, or the first field of a compulsory purchase or sale or of a
+    /// monopoly that breaks a rule, with its path from the top of the file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for levy in &self.levies {
             check_levy(levy, sections)
@@ -414,6 +424,12 @@ impl LeviesSection {
         for compulsion in &self.compulsions {
             compulsion::check_compulsion(compulsion, sections)
                 .map_err(|error| error.within(&format!("compulsions[{}]", compulsion.id)))?;
+        }
+        let mut earlier = Vec::new();
+        for monopoly in &self.monopolies {
+            monopoly::check_monopoly(monopoly, &earlier, sections)
+                .map_err(|error| error.within(&format!("monopolies[{}]", monopoly.id)))?;
+            earlier.push(monopoly);
         }
         Ok(())
     }
@@ -443,14 +459,15 @@ impl LeviesSection {
         Ok(())
     }
 
-    /// Resolves the levies that `markets.json` names: those from whose collection points
-    /// consignments take goods, each paid to the consignment's kind of actor and owed or paid in
-    /// its good, under its terms or a due's terms for a kind of land.
+    /// Resolves the levies and monopolies that `markets.json` names or needs: the levies from whose
+    /// collection points consignments take goods, each paid to the consignment's kind of actor and
+    /// owed or paid in its good, under its terms or a due's terms for a kind of land; and the
+    /// monopoly of each good whose price rule is posted.
     ///
     /// # Errors
     ///
-    /// The first levy that is not declared or cannot be what names it, with its path from the top
-    /// of `markets.json`.
+    /// The first levy that is not declared or cannot be what names it, or the first posted price
+    /// of a good that no monopoly holds, with its path from the top of `markets.json`.
     pub fn resolve_markets(
         &self,
         markets: &MarketsSection,
@@ -479,6 +496,23 @@ impl LeviesSection {
                         "`{levy}` is neither owed nor paid in `{}`, so its collection point has \
                          none to take",
                         consignment.good
+                    ),
+                ));
+            }
+        }
+        for (at, price) in markets.prices.iter().enumerate() {
+            if price.rule == Some(Rule::Posted {})
+                && !self
+                    .monopolies
+                    .iter()
+                    .any(|monopoly| monopoly.good == price.good)
+            {
+                return Err(FieldError::new(
+                    format!("prices[{at}].rule.kind"),
+                    format!(
+                        "a posted price is set by the actor with a monopoly of `{}`, and no \
+                         monopoly of it is declared",
+                        price.good
                     ),
                 ));
             }
