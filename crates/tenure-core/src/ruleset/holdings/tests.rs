@@ -35,6 +35,7 @@ fn failure(field: &str, message: &str) -> Result<(), String> {
 #[test]
 fn the_section_reads_and_writes_every_field() {
     let json = json!({
+        "succession": [{"children": {"kind": "all"}, "no_heir": {"kind": "body"}}],
         "tenures": [
             {
                 "id": "fief",
@@ -162,10 +163,11 @@ fn the_section_reads_and_writes_every_field() {
             .unwrap_err(),
         FieldError::new("tenure", "there is no tenure `z`")
     );
-    // A section with no tenures and no kinds of owner is written as an empty object.
+    // A section with no tenures and no kinds of owner is written with only its rules of
+    // succession.
     assert_eq!(
         serde_json::to_value(HoldingsSection::default()).unwrap(),
-        json!({})
+        json!({"succession": []})
     );
     // Every kind of object is named as the ruleset writes it.
     for object in &fief.objects {

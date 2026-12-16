@@ -44,6 +44,7 @@ fn failure(field: &str, message: &str) -> Result<(), String> {
 #[test]
 fn sale_first_refusal_and_grants_read_and_write_every_field() {
     let json = json!({
+        "succession": [{"children": {"kind": "all"}, "no_heir": {"kind": "body"}}],
         "tenures": [{
             "id": "fee",
             "objects": ["land"],

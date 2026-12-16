@@ -191,7 +191,8 @@
           { "id": "town-house", "want": { "kind": "dwelling", "building_type": "town-house", "share": "house" } },
           { "id": "servant", "want": { "kind": "dependant", "hire": "servant-by-year" } },
           { "id": "plough", "want": { "kind": "good", "good": "plough", "quantity": 1 } },
-          { "id": "confraternity", "want": { "kind": "dues", "actor": "confraternity", "amount": 1200 } }
+          { "id": "confraternity", "want": { "kind": "dues", "actor": "confraternity", "amount": 1200 } },
+          { "id": "bride-gift", "want": { "kind": "marriage" } }
         ],
         "withhold": "relish",
         "renewal": { "mark": "michaelmas", "rungs": ["plough"] }

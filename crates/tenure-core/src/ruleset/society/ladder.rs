@@ -144,6 +144,9 @@ pub enum Want {
         /// The money a year, in base units of the money of account, at least 1.
         amount: Number<Money>,
     },
+    /// The payment the household makes to a bride's household at a son's marriage, which the
+    /// rule of succession (M41) for its estate gives.
+    Marriage {},
 }
 
 /// Those who must meet a rung before any other.
@@ -432,7 +435,7 @@ impl SocietySection {
                     })?;
             }
             Want::Gift { amount, .. } | Want::Dues { amount, .. } => positive_amount(amount)?,
-            Want::Premium { .. } => {}
+            Want::Premium { .. } | Want::Marriage {} => {}
         }
         Ok(())
     }
@@ -475,7 +478,8 @@ impl SocietySection {
 }
 
 /// Whether two rungs spend on the same thing: the same dwelling, dependant, transition or term
-/// of hire. A need, a good, an asset, a gift or dues may be given at more than one rung.
+/// of hire, or the payment at a marriage. A need, a good, an asset, a gift or dues may be given at
+/// more than one rung.
 fn repeats(lower: &Want, want: &Want) -> bool {
     matches!(
         (lower, want),
@@ -483,6 +487,7 @@ fn repeats(lower: &Want, want: &Want) -> bool {
             | (Want::Dependant { .. }, Want::Dependant { .. })
             | (Want::Purchase { .. }, Want::Purchase { .. })
             | (Want::Premium { .. }, Want::Premium { .. })
+            | (Want::Marriage {}, Want::Marriage {})
     ) && lower == want
 }
 
