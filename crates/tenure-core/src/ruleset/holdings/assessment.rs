@@ -249,7 +249,7 @@ pub(super) fn check_reader(
 
 /// Whether a condition that holds for any of `earlier`, or for anything where it is empty, holds
 /// wherever one that holds for any of `later` does, whatever the order of either list.
-fn covers<T: PartialEq>(earlier: &[T], later: &[T]) -> bool {
+pub(super) fn covers<T: PartialEq>(earlier: &[T], later: &[T]) -> bool {
     earlier.is_empty() || (!later.is_empty() && later.iter().all(|item| earlier.contains(item)))
 }
 

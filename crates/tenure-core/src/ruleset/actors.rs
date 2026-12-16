@@ -418,9 +418,9 @@ impl ActorsSection {
     }
 
     /// Resolves the kinds of actor that `society.json` names: the bodies through which statuses'
-    /// levies and orders pass; those for which an establishment works, those that grant, those
-    /// that grant land and those whose funds receive payments, with the funds, in transitions;
-    /// the bodies whose dues rungs of ladders of wants pay, which households join by choice; and
+    /// levies and orders pass; those for which an establishment works, those that grant and those
+    /// whose funds receive payments, with the funds, in transitions; the bodies whose dues rungs
+    /// of ladders of wants pay, which households join by choice; and
     /// the funds at which claims under bonds' prices and transitions' payments are redeemed, each
     /// of which some kind of actor declares. Then it resolves the offices that the section names.
     ///
@@ -452,9 +452,6 @@ impl ActorsSection {
                     self.actor_kind(actor, "prompt.actor").map_err(within)?;
                 }
                 _ => {}
-            }
-            if let Some(land) = &transition.land {
-                self.actor_kind(&land.actor, "land.actor").map_err(within)?;
             }
             if let Some(payment) = &transition.payment {
                 if let Payee::Fund { actor, fund } = &payment.payee {

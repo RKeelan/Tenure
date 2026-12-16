@@ -127,7 +127,7 @@ pub(super) fn full() -> Value {
                 "from": "commoner",
                 "to": "noble",
                 "prompt": {"kind": "grant", "actor": "crown", "rate": 1},
-                "land": {"actor": "crown", "land": "arable", "area": 400_000, "tenure": "fief"},
+                "grant": "knights-fee",
             },
             {"id": "valour", "from": "commoner", "to": "noble", "prompt": {"kind": "campaign", "share": 50, "captives": 2}},
             {"id": "derogation", "from": "noble", "to": "commoner", "prompt": {"kind": "occupation-taken", "occupations": ["butcher"]}},

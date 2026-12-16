@@ -34,8 +34,7 @@ pub use consumption::{ScaleBand, Staple};
 pub use ladder::{Ladder, Obliged, Renewal, Rung, Surplus, Want};
 pub(crate) use transition::check_dates;
 pub use transition::{
-    Asset, Cap, CapBand, LandGrant, Move, Passing, Payee, Payer, Payment, Prompt, Service,
-    Transition,
+    Asset, Cap, CapBand, Move, Passing, Payee, Payer, Payment, Prompt, Service, Transition,
 };
 
 /// The most dimensions of status a ruleset declares.

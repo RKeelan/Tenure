@@ -77,9 +77,10 @@ pub struct Transition {
     /// The labour obligation (M33) created by the transition.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub labour: Option<Id>,
-    /// The land granted to the person with the transition (M40). Absent, none is.
+    /// The grant of land (M40) made to the person with the transition, declared in the section of
+    /// holdings without an occasion of its own. Absent, none is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub land: Option<LandGrant>,
+    pub grant: Option<Id>,
     /// Whether the person owes the former master keep for the master's life; false if absent.
     #[serde(default, skip_serializing_if = "is_false")]
     pub keep: bool,
@@ -339,20 +340,6 @@ pub enum Service {
     },
 }
 
-/// Land granted to a person with a transition, from an actor's land in hand (M40).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct LandGrant {
-    /// The kind of actor (M35) that grants it.
-    pub actor: Id,
-    /// The kind of land (M14).
-    pub land: Id,
-    /// The area, in square metres, at least 1.
-    pub area: Number<u32>,
-    /// The tenure (M38) under which the person holds it.
-    pub tenure: Id,
-}
-
 /// The most persons one master may free at death: at least one of bands and a most.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -561,7 +548,7 @@ impl SocietySection {
     }
 
     /// Checks the transition `transition`, after the statuses, dimensions and bonds, against the
-    /// section of production for the crops its dates name and the kinds of land it grants.
+    /// section of production for the crops its dates name.
     pub(super) fn check_transition(
         &self,
         transition: &Transition,
@@ -593,10 +580,10 @@ impl SocietySection {
         };
         let all_pass = given().all(|status| status.passes_to_children);
         check_consequences(transition, from, all_pass)?;
-        if let Some(land) = &transition.land {
+        if transition.grant.is_some() {
             if let Some(status) = given().find(|status| !status.holds_property) {
                 return Err(FieldError::new(
-                    "land",
+                    "grant",
                     format!(
                         "a holder of `{}` holds no property, so cannot be granted land",
                         status.id
@@ -605,7 +592,7 @@ impl SocietySection {
             }
             if transition.lapses.is_some() && !from.holds_property {
                 return Err(FieldError::new(
-                    "land",
+                    "grant",
                     format!(
                         "the statuses the transition gives lapse, and a holder of `{}` holds no \
                          property, so cannot keep the land",
@@ -613,8 +600,6 @@ impl SocietySection {
                     ),
                 ));
             }
-            production.land_kind(&land.land, "land.land").map(|_| ())?;
-            at_least_one(&land.area, "an area").map_err(|error| error.within("land.area"))?;
         }
         Ok(())
     }

@@ -344,14 +344,6 @@ fn the_kinds_of_actor_of_society_are_resolved() {
     assert_eq!(
         with(
             "society.json",
-            "/transitions/3/land/actor",
-            json!("nowhere")
-        ),
-        no_kind("society.json", "transitions[ennoblement].land.actor")
-    );
-    assert_eq!(
-        with(
-            "society.json",
             "/transitions/2/payment/payee/actor",
             json!("nowhere")
         ),

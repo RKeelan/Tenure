@@ -204,9 +204,9 @@ impl Mechanisms {
     /// whose official rate they pay; the kinds of actor and funds that every earlier section
     /// names, and the offices that the sections of society and work name, against the section of
     /// corporate actors; and last, the tenures that the sections of society, work and corporate
-    /// actors name, against the section of holdings. A crop whose harvest is dated by its own
-    /// harvest, through the calendar's marks, is refused after the crops that the marks name are
-    /// resolved.
+    /// actors name, and the grants that society and work name, against the section of holdings.
+    /// A crop whose harvest is dated by its own harvest, through the calendar's marks, is refused
+    /// after the crops that the marks name are resolved.
     ///
     /// # Errors
     ///
@@ -450,15 +450,16 @@ impl Mechanisms {
         self.resolve_holdings()
     }
 
-    /// Resolves the tenures that the sections of society, work and corporate actors name against
-    /// the section of holdings, in the order of [`FILES`].
+    /// Resolves the tenures that the sections of society, work and corporate actors name, and the
+    /// grants that the sections of society and work name, against the section of holdings, in the
+    /// order of [`FILES`].
     fn resolve_holdings(&self) -> Result<(), LoadError> {
         let holdings = &self.holdings;
         holdings
             .resolve_society(&self.society)
             .map_err(|error| error.in_file(SOCIETY_FILE))?;
         holdings
-            .resolve_work(&self.work)
+            .resolve_work(&self.work, &self.society)
             .map_err(|error| error.in_file(WORK_FILE))?;
         holdings
             .resolve_actors(&self.actors)

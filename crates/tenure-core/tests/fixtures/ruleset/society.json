@@ -89,12 +89,7 @@
       "prompt": { "kind": "grant", "actor": "crown" },
       "wealth": { "at_least": 240000 },
       "household": true,
-      "land": {
-        "actor": "crown",
-        "land": "arable",
-        "area": { "value": 400000, "note": "illustrative: a fief of forty hectares" },
-        "tenure": "fief"
-      }
+      "grant": "knights-fee"
     },
     {
       "id": "derogation",
