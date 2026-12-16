@@ -349,6 +349,89 @@
       "actor_kind": "crown",
       "base": { "kind": "event", "event": { "kind": "legacy" }, "rate": { "kind": "estate", "rate": 100 } },
       "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "river-toll",
+      "actor_kind": "crown",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "passage", "point": { "kind": "leg", "leg_kind": "river" } },
+        "rate": { "kind": "load", "rates": [{ "mode": "barge", "amount": { "value": 24, "note": "illustrative: two deniers a boat" } }] },
+        "payer": "carrier",
+        "schedule": [{ "goods": ["wine"], "factor": { "value": 2000, "note": "illustrative: wine pays double" } }],
+        "stations": true
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "pontage",
+      "actor_kind": "commune",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "passage", "point": { "kind": "work", "building_type": "bridge" } },
+        "rate": { "kind": "sum", "amount": { "value": 2, "note": "illustrative" } },
+        "grant": { "fund": "box" }
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "stallage",
+      "actor_kind": "commune",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "market-entry", "forms": ["market-place"] },
+        "rate": { "kind": "quantity", "rates": [{ "good": "wheat", "amount": { "value": 1, "note": "illustrative" } }] }
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "market-dues",
+      "actor_kind": "commune",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "market-sale", "forms": ["market-place", "shop"] },
+        "rate": { "kind": "price", "rate": { "value": 20, "note": "illustrative: a fiftieth" } },
+        "payer": "buyer"
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "sales-tax",
+      "actor_kind": "crown",
+      "base": { "kind": "event", "event": { "kind": "goods-sale", "sales": ["retail", "wholesale"] }, "rate": { "kind": "value", "rate": { "value": 10, "note": "illustrative" } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "customs",
+      "actor_kind": "crown",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "crossing", "gateway_kinds": ["river-port"] },
+        "rate": { "kind": "value", "rate": { "value": 50, "note": "illustrative: a twentieth" } },
+        "schedule": [{ "direction": "inward", "statuses": ["burgess"], "factor": { "value": 500, "note": "illustrative: burgesses pay half" } }]
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "assay-mark",
+      "actor_kind": "crown",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "first-sale", "goods": ["silver"] },
+        "rate": { "kind": "quantity", "rates": [{ "good": "silver", "amount": { "value": 2, "note": "illustrative" } }] }
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "brewing-fee",
+      "actor_kind": "lordship",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "facility", "recipe": "brew-for-customers" },
+        "rate": { "kind": "share", "rate": { "value": 62, "note": "illustrative: a sixteenth" } },
+        "binding": { "users": [{ "kind": "household" }], "compliance": { "value": 800, "note": "illustrative" } }
+      },
+      "terms": { "denomination": { "kind": "money" } }
     }
   ]
 }

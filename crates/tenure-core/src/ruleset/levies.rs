@@ -41,7 +41,10 @@ pub use due::{
     AreaDue, DueAmount, DueArrears, DwellingDue, HarvestShare, LandTerms, LevyDue, SaleCharge,
     StandingOf, StockDue,
 };
-pub use event::{EventLevy, EventPayer, EventRate, HeirKin, LevyEvent};
+pub use event::{
+    BoundUser, EventLevy, EventPayer, EventRate, FacilityBinding, HeirKin, LevyEvent, LevyGrant,
+    LoadRate, QuantityRate, SaleKind, ScheduleEntry, TollPoint,
+};
 
 /// The section's levies (M42).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -375,9 +378,11 @@ impl LeviesSection {
     /// the statuses, keys, classes, dwelling shares, bonds and transitions of the section of society
     /// that liability, exemptions, rents and events read; the tenures, the assessment and the price
     /// rule of the section of holdings that levies are charged on, read and farmed under; the kinds
-    /// of store of the section of markets that terms deliver to; the crops, herds, kinds of land
-    /// and grades of the section of production that dates and dues name; and the calendar,
-    /// switches, money and goods that terms, dates and rates name.
+    /// of store of the section of markets that terms deliver to, and its forms of market, kinds of
+    /// leg, kinds of gateway and modes of carriage that events of goods and their rates name; the
+    /// crops, herds, kinds of land, grades and recipes of the section of production that dates,
+    /// dues and events name; and the calendar, switches, money and goods that terms, dates, rates
+    /// and events name.
     /// Then no due may lead back to itself through the dues it reads.
     ///
     /// # Errors
@@ -390,6 +395,31 @@ impl LeviesSection {
                 .map_err(|error| error.within(&format!("levies[{}]", levy.id)))?;
         }
         due::check_loops(&self.levies)
+    }
+
+    /// Resolves the recipes of `production.json` that need levies: each recipe of the custom
+    /// form, whose fee is a levy on the use of a facility that works it.
+    ///
+    /// # Errors
+    ///
+    /// The first recipe of the custom form that no levy on the use of a facility gives a fee,
+    /// with its path from the top of `production.json`.
+    pub fn resolve_production(&self, production: &ProductionSection) -> Result<(), FieldError> {
+        for recipe in &production.recipes {
+            if recipe.custom
+                && !self.levies.iter().any(|levy| {
+                    levy.event()
+                        .is_some_and(|event| event.event.uses_facility(&recipe.id))
+                })
+            {
+                return Err(FieldError::new(
+                    format!("recipes[{}].custom", recipe.id),
+                    "the recipe is worked on a customer's goods for a fee, and no levy on the use \
+                     of a facility that works it is the fee",
+                ));
+            }
+        }
+        Ok(())
     }
 
     /// Resolves the levies that `markets.json` names: those from whose collection points
@@ -504,8 +534,9 @@ impl LeviesSection {
     /// # Errors
     ///
     /// The first levy that is not declared, one assigned to a fund of a kind of actor that does
-    /// not receive it, or a due paid to the superior of each holding, which a fund receives by
-    /// its `holdings` revenue instead, with its path from the top of `actors.json`.
+    /// not receive it, a due paid to the superior of each holding, which a fund receives by its
+    /// `holdings` revenue instead, a levy granted to another fund, or a share of less than all of
+    /// a levy granted to the fund, with its path from the top of `actors.json`.
     pub fn resolve_actors(
         &self,
         actors: &ActorsSection,
@@ -521,7 +552,7 @@ impl LeviesSection {
             }
             for fund in &kind.funds {
                 for (at, revenue) in fund.revenues.iter().enumerate() {
-                    let Revenue::Levy { levy, .. } = revenue else {
+                    let Revenue::Levy { levy, share } = revenue else {
                         continue;
                     };
                     let field = format!("funds[{}].revenues[{at}].levy", fund.id);
@@ -545,6 +576,27 @@ impl LeviesSection {
                                 kind.id
                             ),
                         )));
+                    }
+                    if let Some(granted) = found.event().and_then(EventLevy::granted_to) {
+                        if *granted != fund.id {
+                            return Err(within(FieldError::new(
+                                field,
+                                format!(
+                                    "`{levy}` is granted to the fund `{granted}`, which receives \
+                                     it whole"
+                                ),
+                            )));
+                        }
+                        if let Some(share) = share
+                            && share.get() < 1000
+                        {
+                            return Err(within(FieldError::new(
+                                format!("funds[{}].revenues[{at}].share", fund.id),
+                                format!(
+                                    "`{levy}` is granted to this fund, which receives it whole"
+                                ),
+                            )));
+                        }
                     }
                 }
             }
