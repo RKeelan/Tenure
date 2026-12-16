@@ -9,11 +9,22 @@ fn commune(at: usize, rest: &str) -> String {
     format!("/actors/5/funds/{at}{rest}")
 }
 
-/// Loads the fixture ruleset with the fund `fund` given to the crown, which has none.
-fn with_fund(fund: Value) -> Result<(), String> {
+/// Loads the fixture ruleset with the funds `funds` given to the crown before its treasury, which
+/// receives its remittances and has no charges.
+fn with_funds(funds: &[Value]) -> Result<(), String> {
     let mut files = fixture();
-    files.get_mut("actors.json").unwrap()["actors"][0]["funds"] = json!([fund]);
+    let crown = files.get_mut("actors.json").unwrap()["actors"][0]["funds"]
+        .as_array_mut()
+        .unwrap();
+    for (at, fund) in funds.iter().enumerate() {
+        crown.insert(at, fund.clone());
+    }
     load(&files)
+}
+
+/// Loads the fixture ruleset with the fund `fund` given to the crown.
+fn with_fund(fund: Value) -> Result<(), String> {
+    with_funds(&[fund])
 }
 
 /// A fund of the crown with the fields of `fields`.
@@ -34,14 +45,12 @@ fn charge(amount: Value, purpose: Value) -> Result<(), String> {
 
 /// A fund of the crown with the surplus rule `surplus`.
 fn surplus(surplus: Value) -> Result<(), String> {
-    let mut files = fixture();
-    files.get_mut("actors.json").unwrap()["actors"][0]["funds"] = json!([
+    with_funds(&[
         fund(json!({"surplus": surplus, "charges": [
             {"id": "pay", "amount": {"kind": "fixed", "money": 10}, "purpose": {"kind": "gifts"}},
         ]})),
-        {"id": "wardrobe"},
-    ]);
-    load(&files)
+        json!({"id": "wardrobe"}),
+    ])
 }
 
 fn failure(field: &str, message: &str) -> Result<(), String> {

@@ -10643,7 +10643,7 @@
     },
     "LeviesSection": {
       "additionalProperties": false,
-      "description": "The section's levies (M42), compulsory purchases and sales (M43) and monopolies (M44).",
+      "description": "The section's levies (M42), compulsory purchases and sales (M43), monopolies (M44) and remittances (M45).",
       "properties": {
         "compulsions": {
           "description": "The compulsory purchases and sales (M43): exchanges that one party cannot refuse, at a price the actor sets.",
@@ -10663,6 +10663,13 @@
           "description": "The monopolies of goods (M44): actors' sole rights to sell goods at the prices they post.",
           "items": {
             "$ref": "#/$defs/Monopoly"
+          },
+          "type": "array"
+        },
+        "remittances": {
+          "description": "The remittances (M45): standing transfers between actors, or between an actor and the outside world, for which nothing is given in return.",
+          "items": {
+            "$ref": "#/$defs/Remittance"
           },
           "type": "array"
         }
@@ -11740,6 +11747,25 @@
           "type": "object"
         }
       ]
+    },
+    "LevyQuota": {
+      "additionalProperties": false,
+      "description": "A quota owed for one of the payer's levies.",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/LargeInteger",
+          "description": "The quota, at least 1."
+        },
+        "levy": {
+          "$ref": "#/$defs/Id",
+          "description": "The levy."
+        }
+      },
+      "required": [
+        "levy",
+        "amount"
+      ],
+      "type": "object"
     },
     "Liability": {
       "additionalProperties": false,
@@ -17257,6 +17283,393 @@
         }
       ]
     },
+    "Remittance": {
+      "additionalProperties": false,
+      "description": "A remittance (M45): a standing transfer from a payer to a payee, either of which may be the outside world, for which nothing is given in return.",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/RemittanceAmount",
+          "description": "How much is owed, in the unit of its terms' denomination."
+        },
+        "arrears": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RemittanceArrears"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who answers for its arrears, which are carried, and the remedy for them. Absent, the payer answers, and there is no remedy."
+        },
+        "dates": {
+          "description": "The days on which it creates rows, each given once. A table from the scenario and a call have none.",
+          "items": {
+            "$ref": "#/$defs/DateExpr"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Its identifier."
+        },
+        "payee": {
+          "$ref": "#/$defs/RemittanceParty",
+          "description": "Who receives it."
+        },
+        "payer": {
+          "$ref": "#/$defs/RemittanceParty",
+          "description": "Who pays it."
+        },
+        "stands_for": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StandsFor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it stands for, and so what ends if it stops. Absent, nothing."
+        },
+        "terms": {
+          "$ref": "#/$defs/ObligationTerms",
+          "description": "The terms (M7) on which its rows are stated, settled and delivered."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which it is owed; absent, it always is."
+        }
+      },
+      "required": [
+        "id",
+        "payer",
+        "payee",
+        "amount",
+        "terms"
+      ],
+      "type": "object"
+    },
+    "RemittanceAmount": {
+      "description": "How much a remittance owes, in the unit of its terms' denomination.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A sum fixed for ever, on each of its dates.",
+          "properties": {
+            "amount": {
+              "$ref": "#/$defs/LargeInteger",
+              "description": "The sum, at least 1."
+            },
+            "kind": {
+              "const": "fixed",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A quota for each of the payer's levies (M42).",
+          "properties": {
+            "kind": {
+              "const": "quota",
+              "type": "string"
+            },
+            "quotas": {
+              "description": "The quotas, at least one, each for a levy given once.",
+              "items": {
+                "$ref": "#/$defs/LevyQuota"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "quotas"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The assessed total of the payer's levies, the payer bearing any shortfall in collection.",
+          "properties": {
+            "kind": {
+              "const": "assessed",
+              "type": "string"
+            },
+            "levies": {
+              "description": "The levies, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "levies"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "What the payer collected of its levies, less a share it keeps.",
+          "properties": {
+            "kept": {
+              "$ref": "#/$defs/Count",
+              "description": "The share it keeps, in thousandths, from 1 to 999."
+            },
+            "kind": {
+              "const": "collected",
+              "type": "string"
+            },
+            "levies": {
+              "description": "The levies, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "levies",
+            "kept"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of what the payer's levies yield.",
+          "properties": {
+            "kind": {
+              "const": "receipts",
+              "type": "string"
+            },
+            "levies": {
+              "description": "The levies, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "levies",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A sum for each unit of the payer's official assessment (M39).",
+          "properties": {
+            "amount": {
+              "$ref": "#/$defs/LargeInteger",
+              "description": "The sum, at least 1."
+            },
+            "kind": {
+              "const": "official",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A table of dated quantities that the scenario gives.",
+          "properties": {
+            "harvest": {
+              "description": "Whether quantities of a good are scaled by the harvest factor (M15) at the payer's place; false if absent.",
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "scenario",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An occasional call for money, goods or labour.",
+          "properties": {
+            "amount": {
+              "$ref": "#/$defs/LargeInteger",
+              "description": "The size of a call, at least 1."
+            },
+            "chance": {
+              "$ref": "#/$defs/Count",
+              "description": "The yearly chance of a call, in thousandths, from 1 to 999."
+            },
+            "institution": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "For a call for labour from the outside world, the kind of institutional household (M34) as which the gang arrives for the term, fed as its support says. Only such a call has it."
+            },
+            "kind": {
+              "const": "call",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "chance",
+            "amount"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "RemittanceArrears": {
+      "additionalProperties": false,
+      "description": "Who answers for a remittance's arrears, and the remedy for them.",
+      "properties": {
+        "office": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The office (M36) of the payer's kind whose holder answers for them. Absent, the payer."
+        },
+        "remedy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RemittanceRemedy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The remedy. Absent, the arrears are carried and nothing else is done."
+        }
+      },
+      "type": "object"
+    },
+    "RemittanceParty": {
+      "description": "The payer or the payee of a remittance.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Each actor of a kind (M35), from or into the fund whose charges or revenues name the remittance.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor."
+            },
+            "kind": {
+              "const": "actor",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The outside world, to whose account a remittance goes and from which one comes.",
+          "properties": {
+            "kind": {
+              "const": "outside",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "RemittanceRemedy": {
+      "description": "The remedy for a remittance's arrears.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The payee replaces the payer's officers.",
+          "properties": {
+            "kind": {
+              "const": "replace",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The payee reduces the sum on petition.",
+          "properties": {
+            "kind": {
+              "const": "reduce",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share by which it reduces it, in thousandths, from 1 to 999."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The payee withdraws the levies or the standing that the remittance stands for.",
+          "properties": {
+            "kind": {
+              "const": "withdraw",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Renewal": {
       "additionalProperties": false,
       "description": "The mark on which stated durables are written off and bought again.",
@@ -18839,6 +19252,75 @@
           "const": "occupier",
           "description": "The occupier's, at the bottom of the chain of holdings.",
           "type": "string"
+        }
+      ]
+    },
+    "StandsFor": {
+      "description": "What a remittance stands for, and so what ends if it stops.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Levies (M42) that the payer collects for itself.",
+          "properties": {
+            "kind": {
+              "const": "levies",
+              "type": "string"
+            },
+            "levies": {
+              "description": "The levies, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "levies"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A duty of service.",
+          "properties": {
+            "kind": {
+              "const": "service",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A grant of standing (M52).",
+          "properties": {
+            "kind": {
+              "const": "standing",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Tribute.",
+          "properties": {
+            "kind": {
+              "const": "tribute",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -22864,7 +23346,7 @@
     },
     "levies.json": {
       "$ref": "#/$defs/LeviesSection",
-      "description": "Levies and transfers: levies, compulsory purchases and sales, and monopolies."
+      "description": "Levies and transfers: levies, compulsory purchases and sales, monopolies and remittances."
     },
     "markets.json": {
       "$ref": "#/$defs/MarketsSection",

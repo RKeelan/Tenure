@@ -538,5 +538,42 @@
       "set_purchase": "plough-issue",
       "leak": { "restriction": "plough-retail", "source": "outside" }
     }
+  ],
+  "remittances": [
+    {
+      "id": "fee-farm",
+      "payer": { "kind": "actor", "actor_kind": "commune" },
+      "payee": { "kind": "actor", "actor_kind": "crown" },
+      "amount": { "kind": "fixed", "amount": { "value": 72000, "note": "illustrative: three livres a year" } },
+      "stands_for": { "kind": "levies", "levies": ["tallage"] },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "michaelmas" }],
+      "arrears": { "office": "mayor", "remedy": { "kind": "withdraw" } }
+    },
+    {
+      "id": "lordship-aid",
+      "payer": { "kind": "actor", "actor_kind": "lordship" },
+      "payee": { "kind": "actor", "actor_kind": "crown" },
+      "amount": { "kind": "official", "amount": { "value": 50, "note": "illustrative: a twentieth of the official yield" } },
+      "stands_for": { "kind": "service" },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "michaelmas" }],
+      "arrears": { "remedy": { "kind": "reduce", "share": { "value": 250, "note": "illustrative" } } }
+    },
+    {
+      "id": "exchequer-transfer",
+      "payer": { "kind": "outside" },
+      "payee": { "kind": "actor", "actor_kind": "crown" },
+      "amount": { "kind": "scenario" },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "host-service",
+      "payer": { "kind": "actor", "actor_kind": "lordship" },
+      "payee": { "kind": "outside" },
+      "amount": { "kind": "call", "chance": { "value": 100, "note": "illustrative: a summons one year in ten" }, "amount": { "value": 40000, "note": "illustrative: forty days" } },
+      "stands_for": { "kind": "service" },
+      "terms": { "denomination": { "kind": "labour", "group": "man" } }
+    }
   ]
 }

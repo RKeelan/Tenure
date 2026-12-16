@@ -569,6 +569,8 @@ fn a_body_keyed_by_assessment_needs_one() {
     let holdings = files.get_mut("holdings.json").unwrap();
     holdings["tenures"][11]["rights"] = json!({"divide": {}});
     holdings.as_object_mut().unwrap().remove("assessment");
+    files.get_mut("levies.json").unwrap()["remittances"][1]["amount"] =
+        json!({"kind": "fixed", "amount": 1});
     without_bands_read(&mut files);
     files.get_mut("actors.json").unwrap()["actors"][5]["offices"][1]["assesses"] = json!(false);
     assert_eq!(

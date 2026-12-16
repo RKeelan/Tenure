@@ -121,7 +121,7 @@ pub struct Mechanisms {
     /// and the rules of succession.
     #[schemars(rename = "holdings.json")]
     pub holdings: HoldingsSection,
-    /// Levies and transfers: levies, compulsory purchases and sales, and monopolies.
+    /// Levies and transfers: levies, compulsory purchases and sales, monopolies and remittances.
     #[schemars(rename = "levies.json")]
     pub levies: LeviesSection,
 }
@@ -230,8 +230,9 @@ impl Mechanisms {
     /// corporate actors; the tenures that the sections of society, work and corporate actors name,
     /// and the grants that society and work name, against the section of holdings; and last, the
     /// levies that the sections of production, markets, work, corporate actors and holdings name or
-    /// need, the compulsory purchases that the section of work names, and the monopolies that the
-    /// section of markets needs, against the section of levies and transfers.
+    /// need, the compulsory purchases that the section of work names, the monopolies that the
+    /// section of markets needs, and the remittances that the sections of work and corporate actors
+    /// name, against the section of levies and transfers.
     /// A crop whose harvest is dated by its own harvest, through the calendar's marks, is refused
     /// after the crops that the marks name are resolved.
     ///
@@ -497,8 +498,9 @@ impl Mechanisms {
     }
 
     /// Resolves the levies that the sections of production, markets, work, corporate actors and
-    /// holdings name or need, the compulsory purchases that the section of work names, and the
-    /// monopolies that the section of markets needs, against the section of levies and transfers,
+    /// holdings name or need, the compulsory purchases that the section of work names, the
+    /// monopolies that the section of markets needs, and the remittances that the sections of work
+    /// and corporate actors name, against the section of levies and transfers,
     /// in the order of [`FILES`].
     fn resolve_levies(&self) -> Result<(), LoadError> {
         let levies = &self.levies;

@@ -249,7 +249,7 @@ fn in_money(levy: &Levy, what: &str) -> Result<(), FieldError> {
 }
 
 /// Checks that a positive amount is at least 1.
-fn positive(amount: &Number<i64>, field: &str) -> Result<(), FieldError> {
+pub(super) fn positive(amount: &Number<i64>, field: &str) -> Result<(), FieldError> {
     if amount.get() < 1 {
         return Err(FieldError::new(field, "an amount is at least 1"));
     }
