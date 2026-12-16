@@ -34,8 +34,21 @@ fn holding(tenure: &str, value: Value) -> Result<(), String> {
     changed(|files| item(files, "holdings.json", "tenures", tenure)["succession"] = value)
 }
 
-/// Loads the fixture with the rules of succession of estates set to `rules`.
-fn estates(rules: Value) -> Result<(), String> {
+/// Loads the fixture with the rules of succession of estates set to `rules`, each of which sends
+/// an estate without an heir to the crown unless it says otherwise, and the last of which, if it
+/// has no condition, gives the payment that the fixture's `marriage` rung makes.
+fn estates(mut rules: Value) -> Result<(), String> {
+    for rule in rules.as_array_mut().unwrap() {
+        if rule.get("no_heir").is_none() {
+            rule["no_heir"] = json!({"kind": "actor", "actor_kind": "crown"});
+        }
+    }
+    if let Some(last) = rules.as_array_mut().and_then(|rules| rules.last_mut())
+        && last.get("statuses").is_none()
+        && last.get("classes").is_none()
+    {
+        last["payment"] = json!({"money": 100});
+    }
     with("holdings.json", "/succession", rules)
 }
 
@@ -89,8 +102,9 @@ fn succession_reads_and_writes_every_field() {
                 "free": 100,
                 "adoption": {"rate": 50, "of": ["son-in-law"]},
                 "undivided": {"kind": "years", "years": 3},
+                "no_heir": {"kind": "body"},
             },
-            {"children": {"kind": "eldest"}},
+            {"children": {"kind": "eldest"}, "no_heir": {"kind": "actor", "actor_kind": "crown"}},
         ],
     });
     let section: HoldingsSection = serde_json::from_value(json.clone()).unwrap();
@@ -108,7 +122,7 @@ fn succession_reads_and_writes_every_field() {
             heir: OneHeir::Eldest
         })
     );
-    let rules = section.succession.unwrap();
+    let rules = section.succession;
     assert!(matches!(
         rules[0].children,
         Children::Sons { eldest: Some(_) }
@@ -264,8 +278,12 @@ fn the_conditions_of_a_rule_of_succession_are_checked() {
         changed(|files| {
             item(files, "society.json", "bonds", "slavery")["apart"] = json!({"takings": 500});
             files.get_mut("holdings.json").unwrap()["succession"] = json!([
-                {"statuses": ["slave"], "children": {"kind": "all"}},
-                {"children": {"kind": "all"}},
+                {"statuses": ["slave"], "children": {"kind": "all"}, "no_heir": {"kind": "actor", "actor_kind": "crown"}},
+                {
+                    "children": {"kind": "all"},
+                    "payment": {"money": 100},
+                    "no_heir": {"kind": "actor", "actor_kind": "crown"},
+                },
             ]);
         }),
         Ok(())

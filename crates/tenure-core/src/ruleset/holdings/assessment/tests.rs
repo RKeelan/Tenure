@@ -22,7 +22,19 @@ fn without(field: &str) -> BTreeMap<String, Value> {
         .as_object_mut()
         .unwrap()
         .remove(field);
+    undivided_in_life(&mut files);
     files
+}
+
+/// Removes the division in life by band from the fixture's rules of succession, which reads the
+/// assessment's bands.
+fn undivided_in_life(files: &mut BTreeMap<String, Value>) {
+    for rule in files.get_mut("holdings.json").unwrap()["succession"]
+        .as_array_mut()
+        .unwrap()
+    {
+        rule.as_object_mut().unwrap().remove("division");
+    }
 }
 
 /// The fixture with no floor of division by assessment, the prebend's, and the survey `survey`.
@@ -41,6 +53,7 @@ fn failure(field: &str, message: &str) -> Result<(), String> {
 #[test]
 fn the_assessment_and_the_price_rule_read_and_write_every_field() {
     let json = json!({
+        "succession": [{"children": {"kind": "all"}, "no_heir": {"kind": "body"}}],
         "assessment": {
             "denomination": {"kind": "good", "good": "wheat"},
             "survey": {"kind": "yield", "rates": [
@@ -78,6 +91,8 @@ fn the_assessment_and_the_price_rule_read_and_write_every_field() {
             "surveys": {"kind": "command"},
         }}),
     ] {
+        let mut other = other;
+        other["succession"] = json["succession"].clone();
         let section: HoldingsSection = serde_json::from_value(other.clone()).unwrap();
         assert_eq!(serde_json::to_value(&section).unwrap(), other);
     }
@@ -496,6 +511,7 @@ fn what_reads_the_assessment_needs_what_it_reads() {
                 .as_object_mut()
                 .unwrap()
                 .remove("bands");
+            undivided_in_life(&mut files);
         }
         files.get_mut("work.json").unwrap()["labour_obligations"][1]["base"] =
             json!({"kind": "community", "allot": allot});
@@ -544,6 +560,7 @@ fn a_body_keyed_by_assessment_needs_one() {
     let holdings = files.get_mut("holdings.json").unwrap();
     holdings["tenures"][11]["rights"] = json!({"divide": {}});
     holdings.as_object_mut().unwrap().remove("assessment");
+    undivided_in_life(&mut files);
     files.get_mut("actors.json").unwrap()["actors"][5]["offices"][1]["assesses"] = json!(false);
     assert_eq!(
         load(&files),

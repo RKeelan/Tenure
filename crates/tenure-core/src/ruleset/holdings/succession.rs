@@ -17,8 +17,16 @@ use crate::ruleset::FieldError;
 use crate::ruleset::calendar::check_unique;
 use crate::ruleset::goods::{at_least_one, is_false};
 use crate::ruleset::number::Number;
-use crate::ruleset::society::SocietySection;
+use crate::ruleset::society::{SocietySection, Status};
 use crate::ruleset::switch::at_most;
+use estate::check_minority;
+pub(super) use estate::reaches;
+
+mod estate;
+
+pub use estate::{
+    Claim, Debts, DivisionInLife, MarriagePayment, MarriagePortion, Minority, NoHeir, Portioned,
+};
 
 /// A rule of succession for the estates of the households it applies to.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -46,6 +54,30 @@ pub struct EstateRule {
     /// divided at once.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub undivided: Option<Undivided>,
+    /// The former master's share of a freed person's estate, in thousandths from 1 to 1000, taken
+    /// before the free part. Absent, none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub master: Option<Number<u32>>,
+    /// What a child takes from the household at marriage. Absent, none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portion: Option<MarriagePortion>,
+    /// The payment the household makes to a bride's household at a son's marriage, at a
+    /// `marriage` rung of its ladder of wants. Absent, none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payment: Option<MarriagePayment>,
+    /// The division of households above an assessment band among their sons in the head's life.
+    /// Absent, none divides.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub division: Option<DivisionInLife>,
+    /// How far the debts pass to the heirs. Absent, only as far as the estate goes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub debts: Option<Debts>,
+    /// Where an estate without an heir goes, other than its holdings with a superior.
+    pub no_heir: NoHeir,
+    /// A superior's claim on the goods of a head who leaves no heir living in the household.
+    /// Absent, none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub claim: Option<Claim>,
 }
 
 impl EstateRule {
@@ -171,6 +203,10 @@ pub struct HoldingSuccession {
     /// The least age in years, at least 1, of an heir who may hold it. Absent, any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub age: Option<Number<u32>>,
+    /// How the holding is held while the heir is under the age, for a rule with an age. Absent,
+    /// an heir under age is passed over.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub minority: Option<Minority>,
     /// Whether the heir must be able to do the service the holding owes; false if absent.
     #[serde(default, skip_serializing_if = "is_false")]
     pub serves: bool,
@@ -218,17 +254,17 @@ fn share(number: &Number<u32>, max: u32, what: &str, field: &str) -> Result<(), 
     at_most(number, max, what).map_err(within)
 }
 
-/// Checks the rules of succession of estates against the statuses, classes and bonds of
-/// `society`.
-pub(super) fn check_estates(
-    rules: &[EstateRule],
-    society: &SocietySection,
-) -> Result<(), FieldError> {
+/// Checks the rules of succession of estates against the statuses, classes, bonds, transitions
+/// and ladders of wants of the section of society, the kinds of actor of the section of corporate
+/// actors, and the section's own tenures and assessment.
+pub(super) fn check_estates(rules: &[EstateRule], context: &Context<'_>) -> Result<(), FieldError> {
     if rules.is_empty() {
         return Err(FieldError::new("", "it gives no rule"));
     }
     for (at, rule) in rules.iter().enumerate() {
-        check_estate(rule, at, rules, society).map_err(|error| error.within(&format!("[{at}]")))?;
+        check_estate(rule, at, rules, context.society)
+            .and_then(|()| context.check_estate_ends(rules, at))
+            .map_err(|error| error.within(&format!("[{at}]")))?;
     }
     Ok(())
 }
@@ -262,12 +298,7 @@ fn check_estate(
     for (index, id) in rule.statuses.iter().enumerate() {
         let field = format!("statuses[{index}]");
         let status = society.status(id, &field)?;
-        let heads = !status.bondable
-            || society
-                .bonds
-                .iter()
-                .any(|bond| bond.status == *id && bond.apart.is_some());
-        if !heads {
+        if !heads_household(society, status) {
             return Err(FieldError::new(
                 field,
                 format!(
@@ -403,6 +434,16 @@ fn check_provisions(provisions: &[Provision], society: &SocietySection) -> Resul
     Ok(())
 }
 
+/// Whether a holder of the status `status` may head a household: it is not bondable, or its bond
+/// lets the person live apart from the master.
+fn heads_household(society: &SocietySection, status: &Status) -> bool {
+    !status.bondable
+        || society
+            .bonds
+            .iter()
+            .any(|bond| bond.status == status.id && bond.apart.is_some())
+}
+
 /// Whether the class `class` is open to a household whose head holds the status `status`: it
 /// names no status, names it, or names none of its dimension.
 fn class_admits(society: &SocietySection, class: &Id, status: &Id) -> bool {
@@ -454,6 +495,10 @@ impl Context<'_> {
         }
         if let Some(age) = &succession.age {
             at_least_one(age, "an age").map_err(|error| error.within("age"))?;
+        }
+        if let Some(minority) = &succession.minority {
+            check_minority(tenure, succession.age.is_some(), minority)
+                .map_err(|error| error.within("minority"))?;
         }
         if succession.serves && !self.owes_service(&tenure.id) {
             return Err(FieldError::new(

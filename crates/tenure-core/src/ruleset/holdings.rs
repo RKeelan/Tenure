@@ -21,7 +21,7 @@ use super::mechanisms::{Declarations, Declared};
 use super::number::Number;
 use super::obligation::TermsContext;
 use super::production::ProductionSection;
-use super::society::{Access, SocietySection};
+use super::society::{Access, SocietySection, Want};
 use super::switch::{SwitchCondition, Switched, at_most};
 use super::work::{
     Allotment, Attached, Creditor, Defaulting, ExitTo, LabourBase, LabourSource, LabourUse,
@@ -30,7 +30,7 @@ use super::work::{
 use crate::document::Id;
 use crate::fixed::Quantity;
 use assessment::{Need, Sections, check_reader};
-use succession::check_estates;
+use succession::{check_estates, reaches};
 use transfer::{GrantSections, check_refusal, check_sale};
 
 mod assessment;
@@ -42,8 +42,9 @@ pub use assessment::{
     Surveys, YieldRate,
 };
 pub use succession::{
-    Adoptee, Adoption, Approval, Beneficiary, Children, EstateRule, HoldingSuccession, OneHeir,
-    Passing, Provided, Provision, Undivided,
+    Adoptee, Adoption, Approval, Beneficiary, Children, Claim, Debts, DivisionInLife, EstateRule,
+    HoldingSuccession, MarriagePayment, MarriagePortion, Minority, NoHeir, OneHeir, Passing,
+    Portioned, Provided, Provision, Undivided,
 };
 pub use transfer::{Grant, Occasion, Refusal, Sale, SaleConsent};
 
@@ -73,9 +74,8 @@ pub struct HoldingsSection {
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub grants: Declarations<Grant>,
     /// The rules of succession (M41) for estates, tried in order, at least one, the last without
-    /// a condition. Absent, every estate passes to all the children equally.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub succession: Option<Vec<EstateRule>>,
+    /// a condition.
+    pub succession: Vec<EstateRule>,
 }
 
 /// A tenure (M38): the terms on which a holder has an object, from whom, for how long and with
@@ -699,15 +699,16 @@ impl HoldingsSection {
     }
 
     /// Checks the section against the sections checked before it: the section of society, whose
-    /// statuses tenures are open or closed to and whose statuses, classes and bonds rules of
-    /// succession are checked against; the section of work, whose labour obligations are
-    /// the service of a tenure held while it is done and work holdings kept in hand, as workers
-    /// on its terms of hire do; the section of corporate actors, whose kinds of actor hold and
-    /// are superiors under tenures, whose offices are held under them or while they are held, and
-    /// whose funds give offices' portions and supply capital; the section of goods, whose goods
-    /// make up portions and capital and may be the assessment's denomination; the section of
-    /// production, whose kinds and grades of land are rated; the calendar, from whose marks terms
-    /// run; and the switches, on which rights, forfeiture, regrant and surveys depend.
+    /// statuses tenures are open or closed to and whose statuses, classes, bonds, transitions and
+    /// ladders of wants rules of succession are checked against; the section of work, whose
+    /// labour obligations are the service of a tenure held while it is done and work holdings
+    /// kept in hand, as workers on its terms of hire do; the section of corporate actors, whose
+    /// kinds of actor hold and are superiors under tenures and take estates without heirs, whose
+    /// offices are held under them or while they are held, and whose funds give offices' portions
+    /// and supply capital; the section of goods, whose goods make up portions and capital and may
+    /// be the assessment's denomination; the section of production, whose kinds and grades of
+    /// land are rated; the calendar, from whose marks terms run; and the switches, on which
+    /// rights, forfeiture, regrant and surveys depend.
     ///
     /// # Errors
     ///
@@ -777,9 +778,7 @@ impl HoldingsSection {
                 .check(at, &sections)
                 .map_err(|error| error.within(&format!("grants[{}]", grant.id)))?;
         }
-        if let Some(rules) = &self.succession {
-            check_estates(rules, society).map_err(|error| error.within("succession"))?;
-        }
+        check_estates(&self.succession, &context).map_err(|error| error.within("succession"))?;
         Ok(())
     }
 
@@ -794,17 +793,48 @@ impl HoldingsSection {
         check_reader(self.assessment.as_ref(), need, field, consequence)
     }
 
-    /// Resolves the tenures and grants that `society.json` names: the tenures of the holdings
-    /// that classes' tests require, each open to households; and the grants that transitions
-    /// give, each without an occasion of its own and under a tenure open to the statuses the
-    /// transition gives.
+    /// Resolves the rules of succession, tenures and grants that `society.json` names: the rules
+    /// that give the payment that the `marriage` rungs of classes' ladders of wants make, each
+    /// applying to the class; the tenures of the holdings that classes' tests require, each open
+    /// to households; and the grants that transitions give, each without an occasion of its own
+    /// and under a tenure open to the statuses the transition gives.
     ///
     /// # Errors
     ///
-    /// The first tenure or grant that is not declared or cannot be what names it, with its path
+    /// The first `marriage` rung whose payment no rule gives, or the first tenure or grant that is
+    /// not declared or cannot be what names it, with its path
     /// from the top of `society.json`.
     pub fn resolve_society(&self, society: &SocietySection) -> Result<(), FieldError> {
         for class in &society.classes {
+            let ladders = class
+                .ladder
+                .iter()
+                .map(|ladder| ("ladder".to_owned(), ladder))
+                .chain(class.grades.iter().filter_map(|grade| {
+                    grade
+                        .ladder
+                        .as_ref()
+                        .map(|ladder| (format!("grades[{}].ladder", grade.id), ladder))
+                }));
+            for (field, ladder) in ladders {
+                let Some(rung) = ladder
+                    .rungs
+                    .iter()
+                    .find(|rung| rung.want == Want::Marriage {})
+                else {
+                    continue;
+                };
+                let paid = self.succession.iter().enumerate().any(|(at, rule)| {
+                    rule.payment.is_some() && reaches(&self.succession, at, &class.id, society)
+                });
+                if !paid {
+                    return Err(FieldError::new(
+                        format!("classes[{}].{field}.rungs[{}].want", class.id, rung.id),
+                        "no rule of succession that the class's households can come to gives a \
+                         payment at a marriage",
+                    ));
+                }
+            }
             for (at, test) in class.tests.iter().enumerate() {
                 if let Some(test) = &test.tenure {
                     self.household_tenure(

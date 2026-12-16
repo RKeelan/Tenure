@@ -36,6 +36,7 @@
       "succession": {
         "passes": { "kind": "whole", "heir": "eldest-son" },
         "age": { "value": 21, "note": "illustrative: the age of a knight's heir" },
+        "minority": { "kind": "wardship", "sale": { "value": 50000, "note": "illustrative" } },
         "approval": { "refused": { "value": 50, "note": "illustrative" } }
       }
     },
@@ -229,14 +230,26 @@
       "statuses": ["noble"],
       "children": { "kind": "eldest-son" },
       "provisions": [{ "heir": { "kind": "spouse" }, "takes": { "kind": "life", "share": { "value": 333, "note": "illustrative: a widow's third" } } }],
-      "free": { "value": 200, "note": "illustrative" }
+      "free": { "value": 200, "note": "illustrative" },
+      "portion": { "to": "daughters", "share": { "value": 100, "note": "illustrative" }, "counted": true },
+      "no_heir": { "kind": "actor", "actor_kind": "crown" }
     },
     {
       "statuses": ["burgess"],
       "classes": ["artisan"],
       "children": { "kind": "all", "eldest": { "value": 1000, "note": "illustrative: a double share" } },
-      "undivided": { "kind": "years", "years": { "value": 3, "note": "illustrative" } }
+      "undivided": { "kind": "years", "years": { "value": 3, "note": "illustrative" } },
+      "no_heir": { "kind": "actor", "actor_kind": "commune" }
     },
+    {
+      "statuses": ["free"],
+      "classes": ["labourer"],
+      "children": { "kind": "all" },
+      "master": { "value": 333, "note": "illustrative: a patron's third" },
+      "no_heir": { "kind": "master" }
+    },
+    { "statuses": ["serf"], "children": { "kind": "sons" }, "debts": "estate", "no_heir": { "kind": "actor", "actor_kind": "lord" }, "claim": { "actor_kind": "lord" } },
+    { "statuses": ["cleric"], "children": { "kind": "all" }, "no_heir": { "kind": "body" } },
     {
       "children": { "kind": "sons" },
       "provisions": [
@@ -244,7 +257,12 @@
         { "heir": { "kind": "child", "statuses": ["cleric"] }, "takes": { "kind": "support" } }
       ],
       "adoption": { "rate": { "value": 100, "note": "illustrative" }, "of": ["younger-son", "son-in-law"] },
-      "undivided": { "kind": "chance", "rate": { "value": 200, "note": "illustrative" } }
+      "undivided": { "kind": "chance", "rate": { "value": 200, "note": "illustrative" } },
+      "portion": { "to": "all", "share": { "value": 50, "note": "illustrative" }, "kept": true },
+      "payment": { "money": { "value": 2400, "note": "illustrative" } },
+      "division": { "band": "greater", "rate": { "value": 20, "note": "illustrative" } },
+      "debts": "full",
+      "no_heir": { "kind": "actor", "actor_kind": "crown" }
     }
   ]
 }

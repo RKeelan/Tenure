@@ -14,9 +14,9 @@ use tenure_core::ruleset::actors::{
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Others, Unit};
 use tenure_core::ruleset::holdings::{
-    Adoptee, AssessmentDenomination, Bearer, Children, Floor, HolderKind, ObjectKind, Occasion,
-    OneHeir, Passing, PriceRule, Provided, Refusal, Regrant, State, Superior, Survey, Surveys,
-    TenureTerm,
+    Adoptee, AssessmentDenomination, Bearer, Children, Debts, Floor, HolderKind, Minority, NoHeir,
+    ObjectKind, Occasion, OneHeir, Passing, Portioned, PriceRule, Provided, Refusal, Regrant,
+    State, Superior, Survey, Surveys, TenureTerm,
 };
 use tenure_core::ruleset::markets::{
     Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
@@ -964,8 +964,8 @@ fn the_fixture_has_tenures_kinds_of_owner_an_assessment_a_price_rule_grants_and_
         censive.succession.as_ref().unwrap().passes,
         Some(Passing::Divided {})
     );
-    let estates = holdings.succession.as_deref().unwrap();
-    assert_eq!(estates.len(), 3);
+    let estates = &holdings.succession;
+    assert_eq!(estates.len(), 6);
     assert_eq!(estates[0].children, Children::EldestSon {});
     assert!(matches!(
         &estates[0].provisions[0].takes,
@@ -974,10 +974,37 @@ fn the_fixture_has_tenures_kinds_of_owner_an_assessment_a_price_rule_grants_and_
     assert_eq!(estates[0].free.as_ref().unwrap().get(), 200);
     assert_eq!(estates[1].classes, [Id::new("artisan").unwrap()]);
     assert_eq!(
-        estates[2].adoption.as_ref().unwrap().of,
+        estates[5].adoption.as_ref().unwrap().of,
         [Adoptee::YoungerSon, Adoptee::SonInLaw]
     );
-    assert!(estates[2].undivided.is_some());
+    assert!(estates[5].undivided.is_some());
+    assert!(matches!(
+        fief_succession.minority,
+        Some(Minority::Wardship { sale: Some(_) })
+    ));
+    assert_eq!(
+        estates[0].portion.as_ref().unwrap().to,
+        Portioned::Daughters
+    );
+    assert!(matches!(
+        &estates[0].no_heir,
+        NoHeir::Actor { actor_kind } if actor_kind.as_str() == "crown"
+    ));
+    assert_eq!(estates[2].master.as_ref().unwrap().get(), 333);
+    assert_eq!(estates[2].no_heir, NoHeir::Master {});
+    assert_eq!(estates[3].debts, Some(Debts::Estate));
+    assert_eq!(
+        estates[3].claim.as_ref().unwrap().actor_kind.as_str(),
+        "lord"
+    );
+    assert_eq!(estates[4].no_heir, NoHeir::Body {});
+    assert!(estates[5].portion.as_ref().unwrap().kept);
+    assert_eq!(estates[5].payment.as_ref().unwrap().money.get().0, 2400);
+    assert_eq!(
+        estates[5].division.as_ref().unwrap().band.as_str(),
+        "greater"
+    );
+    assert_eq!(estates[5].debts, Some(Debts::Full));
 }
 
 #[test]

@@ -2431,6 +2431,20 @@
         }
       ]
     },
+    "Claim2": {
+      "additionalProperties": false,
+      "description": "A superior's claim on the goods of a head who leaves no heir living in the household.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor (M35) of which the head holds, whose actor makes the claim."
+        }
+      },
+      "required": [
+        "actor_kind"
+      ],
+      "type": "object"
+    },
     "ClaimBuyer": {
       "description": "Who buys claims.",
       "oneOf": [
@@ -4022,6 +4036,21 @@
         }
       ]
     },
+    "Debts": {
+      "description": "How far the debts of an estate pass to the heirs.",
+      "oneOf": [
+        {
+          "const": "full",
+          "description": "In full.",
+          "type": "string"
+        },
+        {
+          "const": "estate",
+          "description": "Only as far as the estate goes.",
+          "type": "string"
+        }
+      ]
+    },
     "Deduction": {
       "additionalProperties": false,
       "description": "A good the employer supplies, whose value at its market price is deducted from the pay.",
@@ -4633,6 +4662,25 @@
       },
       "type": "object"
     },
+    "DivisionInLife": {
+      "additionalProperties": false,
+      "description": "The division of a household among its sons in the head's life.",
+      "properties": {
+        "band": {
+          "$ref": "#/$defs/Id",
+          "description": "The assessment band (M39), in the band or a higher one of which a household divides, declared in at least one scale."
+        },
+        "rate": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of such households that divide each year, in thousandths from 1 to 1000."
+        }
+      },
+      "required": [
+        "band",
+        "rate"
+      ],
+      "type": "object"
+    },
     "Due": {
       "additionalProperties": false,
       "description": "The due paid for what a common right takes.",
@@ -5048,12 +5096,45 @@
           "$ref": "#/$defs/Children",
           "description": "How the children share the estate."
         },
+        "claim": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Claim2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A superior's claim on the goods of a head who leaves no heir living in the household. Absent, none."
+        },
         "classes": {
           "description": "The classes (M27), each given once, of which the household is in one. Absent, any.",
           "items": {
             "$ref": "#/$defs/Id"
           },
           "type": "array"
+        },
+        "debts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Debts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How far the debts pass to the heirs. Absent, only as far as the estate goes."
+        },
+        "division": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DivisionInLife"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The division of households above an assessment band among their sons in the head's life. Absent, none divides."
         },
         "free": {
           "anyOf": [
@@ -5065,6 +5146,43 @@
             }
           ],
           "description": "The free part, the share of the estate the head may leave to actors and purposes, in thousandths from 1 to 1000. Absent, none."
+        },
+        "master": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The former master's share of a freed person's estate, in thousandths from 1 to 1000, taken before the free part. Absent, none."
+        },
+        "no_heir": {
+          "$ref": "#/$defs/NoHeir",
+          "description": "Where an estate without an heir goes, other than its holdings with a superior."
+        },
+        "payment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MarriagePayment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The payment the household makes to a bride's household at a son's marriage, at a `marriage` rung of its ladder of wants. Absent, none."
+        },
+        "portion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MarriagePortion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a child takes from the household at marriage. Absent, none."
         },
         "provisions": {
           "description": "What the spouse, or a child of some statuses, takes in place of a share by `children`.",
@@ -5093,7 +5211,8 @@
         }
       },
       "required": [
-        "children"
+        "children",
+        "no_heir"
       ],
       "type": "object"
     },
@@ -6778,6 +6897,17 @@
           ],
           "description": "The superior's approval of the heir. Absent, none is needed."
         },
+        "minority": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Minority"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the holding is held while the heir is under the age, for a rule with an age. Absent, an heir under age is passed over."
+        },
         "passes": {
           "anyOf": [
             {
@@ -6847,14 +6977,11 @@
           "description": "The price rule (M40) that gives a holding's value. Absent, holdings have none."
         },
         "succession": {
-          "description": "The rules of succession (M41) for estates, tried in order, at least one, the last without a condition. Absent, every estate passes to all the children equally.",
+          "description": "The rules of succession (M41) for estates, tried in order, at least one, the last without a condition.",
           "items": {
             "$ref": "#/$defs/EstateRule"
           },
-          "type": [
-            "array",
-            "null"
-          ]
+          "type": "array"
         },
         "tenures": {
           "description": "The tenures (M38), such as freehold, a lease or a fief.",
@@ -6864,6 +6991,9 @@
           "type": "array"
         }
       },
+      "required": [
+        "succession"
+      ],
       "type": "object"
     },
     "Hours": {
@@ -9179,6 +9309,47 @@
       ],
       "type": "object"
     },
+    "MarriagePayment": {
+      "additionalProperties": false,
+      "description": "The payment a groom's household makes to the bride's at a marriage.",
+      "properties": {
+        "money": {
+          "$ref": "#/$defs/Money",
+          "description": "The sum, at least 1, in base units of the money of account."
+        }
+      },
+      "required": [
+        "money"
+      ],
+      "type": "object"
+    },
+    "MarriagePortion": {
+      "additionalProperties": false,
+      "description": "What a child takes from the household at marriage.",
+      "properties": {
+        "counted": {
+          "description": "Whether it is counted against the child's share of the estate; false if absent.",
+          "type": "boolean"
+        },
+        "kept": {
+          "description": "Whether a daughter's portion stays her own and passes to her children; false if absent, when it passes to her husband's household.",
+          "type": "boolean"
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the household's wealth at the marriage, in thousandths from 1 to 999."
+        },
+        "to": {
+          "$ref": "#/$defs/Portioned",
+          "description": "The children who take one."
+        }
+      },
+      "required": [
+        "to",
+        "share"
+      ],
+      "type": "object"
+    },
     "Maximum": {
       "additionalProperties": false,
       "description": "A legal maximum for the pay of a term of hire.",
@@ -9428,6 +9599,55 @@
           },
           "required": [
             "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Minority": {
+      "description": "How a holding is held while its heir is under age.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The superior takes the holding's net revenue until the heir is of age.",
+          "properties": {
+            "kind": {
+              "const": "wardship",
+              "type": "string"
+            },
+            "sale": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Money"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The sum, at least 1, in base units of the money of account, for which the superior may sell the right. Absent, it may not sell it."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share is left to the widow and the rest is held by a substitute.",
+          "properties": {
+            "kind": {
+              "const": "substitute",
+              "type": "string"
+            },
+            "widow": {
+              "$ref": "#/$defs/Count",
+              "description": "The widow's share, in thousandths from 1 to 999."
+            }
+          },
+          "required": [
+            "kind",
+            "widow"
           ],
           "type": "object"
         }
@@ -9853,6 +10073,58 @@
         "members"
       ],
       "type": "object"
+    },
+    "NoHeir": {
+      "description": "Where an estate without an heir goes, other than its holdings with a superior.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The body (M35) of the head's status.",
+          "properties": {
+            "kind": {
+              "const": "body",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An actor of a kind, as the ruler.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor."
+            },
+            "kind": {
+              "const": "actor",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The head's former master.",
+          "properties": {
+            "kind": {
+              "const": "master",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "ObjectKind": {
       "description": "A kind of object held under a tenure.",
@@ -11542,6 +11814,26 @@
         "quantity"
       ],
       "type": "object"
+    },
+    "Portioned": {
+      "description": "The children who take a portion at marriage.",
+      "oneOf": [
+        {
+          "const": "daughters",
+          "description": "Daughters.",
+          "type": "string"
+        },
+        {
+          "const": "sons",
+          "description": "Sons.",
+          "type": "string"
+        },
+        {
+          "const": "all",
+          "description": "All children.",
+          "type": "string"
+        }
+      ]
     },
     "Post": {
       "additionalProperties": false,
@@ -18361,6 +18653,20 @@
             "kind",
             "actor",
             "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The payment the household makes to a bride's household at a son's marriage, which the rule of succession (M41) for its estate gives.",
+          "properties": {
+            "kind": {
+              "const": "marriage",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
           ],
           "type": "object"
         }
