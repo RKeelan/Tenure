@@ -6100,6 +6100,57 @@
       ],
       "type": "object"
     },
+    "Grant": {
+      "additionalProperties": false,
+      "description": "A grant (M40): a holding of land that passes without price from an actor's land in hand, or from land an act has made, to a household.",
+      "properties": {
+        "actor": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor (M35) that grants it."
+        },
+        "area": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The area granted, in square metres, at least 1, for a grant other than of land made, which is of the area made."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The grant's identifier."
+        },
+        "land": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of land (M14) granted."
+        },
+        "occasion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Occasion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When the grant is made. Absent, on the occasion of the transition or the exit from a kind of institutional household that names it."
+        },
+        "tenure": {
+          "$ref": "#/$defs/Id",
+          "description": "The tenure (M38) under which the grantee holds it: a tenure of land open to households, held of no one, of any holder or of the kind of actor that grants it."
+        }
+      },
+      "required": [
+        "id",
+        "actor",
+        "land",
+        "tenure"
+      ],
+      "type": "object"
+    },
     "Group": {
       "additionalProperties": false,
       "description": "A group of goods.",
@@ -6460,7 +6511,7 @@
     },
     "HoldingsSection": {
       "additionalProperties": false,
-      "description": "The section's tenures (M38), kinds of owner, assessment (M39) and price rule (M40).",
+      "description": "The section's tenures (M38), kinds of owner, assessment (M39), and price rule, first refusal and grants (M40).",
       "properties": {
         "assessment": {
           "anyOf": [
@@ -6472,6 +6523,23 @@
             }
           ],
           "description": "The assessment (M39) of holdings or households. Absent, nothing is assessed."
+        },
+        "first_refusal": {
+          "description": "Those who have first refusal of a holding for sale, in order, at least one, each given once. Absent, no one has.",
+          "items": {
+            "$ref": "#/$defs/Refusal"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "grants": {
+          "description": "The grants of holdings (M40), other than those a regrant rule makes.",
+          "items": {
+            "$ref": "#/$defs/Grant"
+          },
+          "type": "array"
         },
         "owner_kinds": {
           "description": "The kinds of owner of the holdings that the city document leaves open, such as owner-occupied or let by a private landlord.",
@@ -7828,35 +7896,6 @@
         "fall",
         "fallow",
         "floor"
-      ],
-      "type": "object"
-    },
-    "LandGrant": {
-      "additionalProperties": false,
-      "description": "Land granted to a person with a transition, from an actor's land in hand (M40).",
-      "properties": {
-        "actor": {
-          "$ref": "#/$defs/Id",
-          "description": "The kind of actor (M35) that grants it."
-        },
-        "area": {
-          "$ref": "#/$defs/Count",
-          "description": "The area, in square metres, at least 1."
-        },
-        "land": {
-          "$ref": "#/$defs/Id",
-          "description": "The kind of land (M14)."
-        },
-        "tenure": {
-          "$ref": "#/$defs/Id",
-          "description": "The tenure (M38) under which the person holds it."
-        }
-      },
-      "required": [
-        "actor",
-        "land",
-        "area",
-        "tenure"
       ],
       "type": "object"
     },
@@ -9693,6 +9732,65 @@
           "required": [
             "kind",
             "grade"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Occasion": {
+      "description": "When a grant is made, other than with whatever names it.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "At the foundation of a settlement (M53) by an actor of the kind.",
+          "properties": {
+            "kind": {
+              "const": "foundation",
+              "type": "string"
+            },
+            "statuses": {
+              "description": "The statuses (M25) of which the head of a settler household holds one, each given once. Absent, every settler household.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "To the holder of an office (M36) of the kind of actor.",
+          "properties": {
+            "kind": {
+              "const": "office",
+              "type": "string"
+            },
+            "office": {
+              "$ref": "#/$defs/Id",
+              "description": "The office."
+            }
+          },
+          "required": [
+            "kind",
+            "office"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "To whoever made the land.",
+          "properties": {
+            "kind": {
+              "const": "made",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
           ],
           "type": "object"
         }
@@ -12750,6 +12848,21 @@
       ],
       "type": "object"
     },
+    "Refusal": {
+      "description": "Those who have first refusal of a holding for sale.",
+      "oneOf": [
+        {
+          "const": "kin",
+          "description": "The seller's kin.",
+          "type": "string"
+        },
+        {
+          "const": "neighbours",
+          "description": "The holders of the holdings that adjoin it.",
+          "type": "string"
+        }
+      ]
+    },
     "Region": {
       "additionalProperties": false,
       "description": "A weather region: an area whose harvests vary together.",
@@ -13857,6 +13970,49 @@
           "type": "string"
         }
       ]
+    },
+    "Sale": {
+      "additionalProperties": false,
+      "description": "The conditions on a sale of a holding under a tenure, at least one.",
+      "properties": {
+        "consent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SaleConsent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The superior's consent to a sale. Absent, a sale needs none."
+        },
+        "licence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Switched_boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether an actor that buys needs a licence from its overlord, which may depend on a switch. Absent, it needs none."
+        }
+      },
+      "type": "object"
+    },
+    "SaleConsent": {
+      "additionalProperties": false,
+      "description": "The superior's consent to a sale of a holding.",
+      "properties": {
+        "refused": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of sales it refuses, in thousandths, from 1 to 999."
+        }
+      },
+      "required": [
+        "refused"
+      ],
+      "type": "object"
     },
     "SaleOnly": {
       "additionalProperties": false,
@@ -16292,6 +16448,17 @@
           ],
           "description": "The holder's rights. Absent, none."
         },
+        "sale": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sale"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The conditions on a sale of a holding under it (M40), for a tenure whose holders may sell. Absent, none beyond the right to sell."
+        },
         "statuses": {
           "anyOf": [
             {
@@ -16829,6 +16996,17 @@
           "$ref": "#/$defs/Id",
           "description": "The status the person leaves."
         },
+        "grant": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The grant of land (M40) made to the person with the transition, declared in the section of holdings without an occasion of its own. Absent, none is."
+        },
         "household": {
           "description": "Whether the members of the person's household who hold `from` follow the person; false if absent.",
           "type": "boolean"
@@ -16851,17 +17029,6 @@
             }
           ],
           "description": "The labour obligation (M33) created by the transition."
-        },
-        "land": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/LandGrant"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The land granted to the person with the transition (M40). Absent, none is."
         },
         "lapses": {
           "anyOf": [

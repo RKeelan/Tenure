@@ -23,21 +23,25 @@ use super::production::ProductionSection;
 use super::society::{Access, SocietySection};
 use super::switch::{SwitchCondition, Switched, at_most};
 use super::work::{
-    Allotment, Attached, Creditor, Defaulting, LabourBase, LabourSource, LabourUse, Measure,
-    Period, WorkSection,
+    Allotment, Attached, Creditor, Defaulting, ExitTo, LabourBase, LabourSource, LabourUse,
+    Measure, Period, WorkSection,
 };
 use crate::document::Id;
 use crate::fixed::Quantity;
 use assessment::{Need, Sections, check_reader};
+use transfer::{GrantSections, check_refusal, check_sale};
 
 mod assessment;
+mod transfer;
 
 pub use assessment::{
     AreaRate, Assessment, AssessmentDenomination, Band, Interval, PriceRule, Scale, State, Survey,
     Surveys, YieldRate,
 };
+pub use transfer::{Grant, Occasion, Refusal, Sale, SaleConsent};
 
-/// The section's tenures (M38), kinds of owner, assessment (M39) and price rule (M40).
+/// The section's tenures (M38), kinds of owner, assessment (M39), and price rule, first refusal
+/// and grants (M40).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct HoldingsSection {
@@ -54,6 +58,13 @@ pub struct HoldingsSection {
     /// The price rule (M40) that gives a holding's value. Absent, holdings have none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub price: Option<PriceRule>,
+    /// Those who have first refusal of a holding for sale, in order, at least one, each given
+    /// once. Absent, no one has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_refusal: Option<Vec<Refusal>>,
+    /// The grants of holdings (M40), other than those a regrant rule makes.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub grants: Declarations<Grant>,
 }
 
 /// A tenure (M38): the terms on which a holder has an object, from whom, for how long and with
@@ -84,6 +95,10 @@ pub struct Tenure {
     /// The holder's rights. Absent, none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rights: Option<Rights>,
+    /// The conditions on a sale of a holding under it (M40), for a tenure whose holders may sell.
+    /// Absent, none beyond the right to sell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sale: Option<Sale>,
     /// For a tenure of offices, the goods an actor gives the holder of an office held under it
     /// for each day of the holder's share. Absent, none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -731,6 +746,21 @@ impl HoldingsSection {
         if let Some(price) = &self.price {
             price.check().map_err(|error| error.within("price"))?;
         }
+        if let Some(refusal) = &self.first_refusal {
+            check_refusal(refusal, self).map_err(|error| error.within("first_refusal"))?;
+        }
+        let sections = GrantSections {
+            holdings: self,
+            production,
+            society,
+            work,
+            actors,
+        };
+        for (at, grant) in self.grants.iter().enumerate() {
+            grant
+                .check(at, &sections)
+                .map_err(|error| error.within(&format!("grants[{}]", grant.id)))?;
+        }
         Ok(())
     }
 
@@ -745,15 +775,15 @@ impl HoldingsSection {
         check_reader(self.assessment.as_ref(), need, field, consequence)
     }
 
-    /// Resolves the tenures that `society.json` names: those of the holdings that classes' tests
-    /// require, each open to households; and those of the land that transitions grant, each a
-    /// tenure of land open to households and to the statuses the transition gives, and held of
-    /// no one, of any holder or of the kind of actor that grants it.
+    /// Resolves the tenures and grants that `society.json` names: the tenures of the holdings
+    /// that classes' tests require, each open to households; and the grants that transitions
+    /// give, each without an occasion of its own and under a tenure open to the statuses the
+    /// transition gives.
     ///
     /// # Errors
     ///
-    /// The first tenure that is not declared or cannot be what names it, with its path from the
-    /// top of `society.json`.
+    /// The first tenure or grant that is not declared or cannot be what names it, with its path
+    /// from the top of `society.json`.
     pub fn resolve_society(&self, society: &SocietySection) -> Result<(), FieldError> {
         for class in &society.classes {
             for (at, test) in class.tests.iter().enumerate() {
@@ -767,34 +797,11 @@ impl HoldingsSection {
             }
         }
         for transition in &society.transitions {
-            let Some(land) = &transition.land else {
+            let Some(id) = &transition.grant else {
                 continue;
             };
-            let field = format!("transitions[{}].land.tenure", transition.id);
-            let tenure = self.household_tenure(
-                &land.tenure,
-                &field,
-                "no one granted land with the transition holds it",
-            )?;
-            if !tenure.holds(ObjectKind::Land) {
-                return Err(FieldError::new(
-                    field,
-                    format!(
-                        "`{}` is not a tenure of land, so no land is granted under it",
-                        land.tenure
-                    ),
-                ));
-            }
-            if !matches!(tenure.superior, Superior::NoOne {}) && !tenure.held_of_any_or(&land.actor)
-            {
-                return Err(FieldError::new(
-                    field,
-                    format!(
-                        "`{}` is held of another than `{}`, which grants the land from its own",
-                        land.tenure, land.actor
-                    ),
-                ));
-            }
+            let field = format!("transitions[{}].grant", transition.id);
+            let (grant, tenure) = self.named_grant(id, &field)?;
             let given = std::iter::once(&transition.to).chain(&transition.also);
             if let Some(status) = given
                 .into_iter()
@@ -804,8 +811,8 @@ impl HoldingsSection {
                     field,
                     format!(
                         "`{}` is not open to `{status}`, which the transition gives, so the \
-                         person granted the land cannot hold it",
-                        land.tenure
+                         person granted `{id}` cannot hold it",
+                        grant.tenure
                     ),
                 ));
             }
@@ -813,16 +820,95 @@ impl HoldingsSection {
         Ok(())
     }
 
-    /// Resolves the tenures and the assessment that `work.json` names: the tenures of attached
-    /// incomes, each open to households, and of the holdings from which labour obligations arise;
-    /// and the assessment that labour obligations' bases read, an assessment of holdings for a
-    /// holding's and one with bands for an allotment by band.
+    /// Resolves the grants made to members who leave kinds of institutional household: each
+    /// without an occasion of its own, to a leaver who stays in the settlement, under a tenure
+    /// open to the status of the bond a leaver enters, which holds property, and, for a leaver
+    /// who enters no bond, where the kind names its members' statuses, to one of them that holds
+    /// property.
+    fn resolve_exits(
+        &self,
+        work: &WorkSection,
+        society: &SocietySection,
+    ) -> Result<(), FieldError> {
+        for kind in &work.institutional_households {
+            let Some(exit) = &kind.exit else {
+                continue;
+            };
+            let Some(id) = &exit.grant else {
+                continue;
+            };
+            let field = format!("institutional_households[{}].exit.grant", kind.id);
+            let (grant, tenure) = self.named_grant(id, &field)?;
+            let refused = match &exit.to {
+                ExitTo::Away {} => Some(
+                    "the leaver goes to another settlement, so holds no land granted here"
+                        .to_owned(),
+                ),
+                ExitTo::Bond { bond } => society
+                    .bonds
+                    .get(bond.as_str())
+                    .and_then(|bond| society.statuses.get(bond.status.as_str()))
+                    .and_then(|status| {
+                        if !status.holds_property {
+                            Some(format!(
+                                "the leaver holds `{}` under the bond `{bond}`, and a holder of \
+                                 it holds no property, so cannot be granted land",
+                                status.id
+                            ))
+                        } else if !tenure.admits_status(&status.id, society) {
+                            Some(format!(
+                                "`{}` is not open to `{}`, which the leaver holds under the bond \
+                                 `{bond}`, so the leaver cannot hold `{id}`",
+                                grant.tenure, status.id
+                            ))
+                        } else {
+                            None
+                        }
+                    }),
+                ExitTo::Home {} | ExitTo::Household {} => {
+                    let statuses = kind
+                        .members
+                        .as_ref()
+                        .map_or(&[][..], |members| members.statuses.as_slice());
+                    let held = statuses.iter().any(|status| {
+                        society
+                            .statuses
+                            .get(status.as_str())
+                            .is_some_and(|status| status.holds_property)
+                            && tenure.admits_status(status, society)
+                    });
+                    (!statuses.is_empty() && !held).then(|| {
+                        format!(
+                            "no status the members hold both holds property and is open under \
+                             `{}`, so no leaver can hold `{id}`",
+                            grant.tenure
+                        )
+                    })
+                }
+            };
+            if let Some(message) = refused {
+                return Err(FieldError::new(field, message));
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the tenures, the assessment and the grants that `work.json` names: the tenures of
+    /// attached incomes, each open to households, and of the holdings from which labour
+    /// obligations arise; the assessment that labour obligations' bases read, an assessment of
+    /// holdings for a holding's and one with bands for an allotment by band; and the grants made
+    /// to those who leave kinds of institutional household, against the statuses of `society`.
     ///
     /// # Errors
     ///
-    /// The first tenure that is not declared or cannot be what names it, or the first base that
-    /// reads what the assessment does not give, with its path from the top of `work.json`.
-    pub fn resolve_work(&self, work: &WorkSection) -> Result<(), FieldError> {
+    /// The first tenure or grant that is not declared or cannot be what names it, or the first
+    /// base that reads what the assessment does not give, with its path from the top of
+    /// `work.json`.
+    pub fn resolve_work(
+        &self,
+        work: &WorkSection,
+        society: &SocietySection,
+    ) -> Result<(), FieldError> {
         for term in &work.terms_of_hire {
             if let Some(Attached::Holding { tenure }) = &term.attached {
                 self.household_tenure(
@@ -873,7 +959,7 @@ impl HoldingsSection {
                 _ => {}
             }
         }
-        Ok(())
+        self.resolve_exits(work, society)
     }
 
     /// Resolves the tenures and the assessment that `actors.json` names: the tenures of the
@@ -1038,6 +1124,10 @@ impl Context<'_> {
         if let Some(rights) = &tenure.rights {
             self.check_rights(tenure, rights)
                 .map_err(|error| error.within("rights"))?;
+        }
+        if let Some(sale) = &tenure.sale {
+            check_sale(tenure, sale, self.terms.switches, self.actors)
+                .map_err(|error| error.within("sale"))?;
         }
         if let Some(portion) = &tenure.portion {
             self.check_portion(tenure, portion)

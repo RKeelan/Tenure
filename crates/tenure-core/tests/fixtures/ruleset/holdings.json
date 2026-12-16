@@ -12,7 +12,8 @@
         "bequeath": true,
         "seizable": true,
         "divide": { "floor": { "kind": "area", "at_least": { "value": 100, "note": "illustrative" } } }
-      }
+      },
+      "sale": { "licence": true }
     },
     {
       "id": "frankalmoign",
@@ -49,6 +50,7 @@
       "superior": { "kind": "actor", "actor_kind": "lord" },
       "term": { "kind": "heritable" },
       "rights": { "sell": true, "bequeath": true, "divide": {} },
+      "sale": { "consent": { "refused": { "value": 100, "note": "illustrative" } } },
       "levies": "superior",
       "forfeiture": {
         "arrears": { "value": 3, "note": "illustrative" },
@@ -198,5 +200,21 @@
       { "state": "ruined", "money": { "value": 600000, "note": "illustrative" } },
       { "money": { "value": 480000, "note": "illustrative" } }
     ]
-  }
+  },
+  "first_refusal": ["kin", "neighbours"],
+  "grants": [
+    { "id": "knights-fee", "actor": "crown", "land": "arable", "area": { "value": 400000, "note": "illustrative: a fief of forty hectares" }, "tenure": "fief" },
+    { "id": "veterans-lots", "actor": "crown", "land": "arable", "area": { "value": 50000, "note": "illustrative" }, "tenure": "freehold" },
+    {
+      "id": "burgesses-lots",
+      "actor": "lord",
+      "land": "arable",
+      "area": { "value": 20000, "note": "illustrative" },
+      "tenure": "censive",
+      "occasion": { "kind": "foundation", "statuses": ["burgess"] }
+    },
+    { "id": "settlers-lots", "actor": "lord", "land": "arable", "area": { "value": 10000, "note": "illustrative" }, "tenure": "censive", "occasion": { "kind": "foundation" } },
+    { "id": "reeves-acre", "actor": "village", "land": "arable", "area": 4000, "tenure": "reeve-land", "occasion": { "kind": "office", "office": "reeve" } },
+    { "id": "new-vineyard", "actor": "lord", "land": "vineyard", "tenure": "censive", "occasion": { "kind": "made" } }
+  ]
 }

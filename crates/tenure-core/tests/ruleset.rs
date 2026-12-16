@@ -14,8 +14,8 @@ use tenure_core::ruleset::actors::{
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Others, Unit};
 use tenure_core::ruleset::holdings::{
-    AssessmentDenomination, Bearer, Floor, HolderKind, ObjectKind, PriceRule, Regrant, State,
-    Superior, Survey, Surveys, TenureTerm,
+    AssessmentDenomination, Bearer, Floor, HolderKind, ObjectKind, Occasion, PriceRule, Refusal,
+    Regrant, State, Superior, Survey, Surveys, TenureTerm,
 };
 use tenure_core::ruleset::markets::{
     Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
@@ -504,7 +504,7 @@ fn the_fixture_has_statuses_bonds_transitions_classes_ladders_and_dwelling_share
     ));
     assert_eq!(society.transitions.len(), 9);
     let ennoblement = society.transitions.get("ennoblement").unwrap();
-    assert_eq!(ennoblement.land.as_ref().unwrap().land.as_str(), "arable");
+    assert_eq!(ennoblement.grant.as_ref().unwrap().as_str(), "knights-fee");
     assert!(matches!(
         &society.transitions.get("freedom-by-apprenticeship").unwrap().prompt,
         Prompt::Served { service: Service::Hire { hire }, years: None }
@@ -843,7 +843,7 @@ fn the_fixture_has_rules_of_bodies() {
 }
 
 #[test]
-fn the_fixture_has_tenures_kinds_of_owner_an_assessment_and_a_price_rule() {
+fn the_fixture_has_tenures_kinds_of_owner_an_assessment_a_price_rule_and_grants() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let holdings = &ruleset.mechanisms.holdings;
     let freehold = holdings.tenures.get("freehold").unwrap();
@@ -930,6 +930,25 @@ fn the_fixture_has_tenures_kinds_of_owner_an_assessment_and_a_price_rule() {
     };
     assert_eq!(rates[0].state, Some(State::Built));
     assert_eq!(rates[2].money.get().0, 480_000);
+    assert_eq!(
+        holdings.first_refusal.as_deref(),
+        Some(&[Refusal::Kin, Refusal::Neighbours][..])
+    );
+    let censive_sale = holdings
+        .tenures
+        .get("censive")
+        .unwrap()
+        .sale
+        .as_ref()
+        .unwrap();
+    assert_eq!(censive_sale.consent.as_ref().unwrap().refused.get(), 100);
+    assert!(freehold.sale.as_ref().unwrap().licence.is_some());
+    let knights_fee = holdings.grants.get("knights-fee").unwrap();
+    assert_eq!(knights_fee.area.as_ref().unwrap().get(), 400_000);
+    assert_eq!(knights_fee.occasion, None);
+    let vineyard = holdings.grants.get("new-vineyard").unwrap();
+    assert_eq!(vineyard.occasion, Some(Occasion::Made {}));
+    assert!(vineyard.area.is_none());
 }
 
 #[test]

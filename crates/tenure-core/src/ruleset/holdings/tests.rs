@@ -639,49 +639,56 @@ fn the_tenures_of_society_are_resolved() {
                 .to_owned()
         )
     );
-    let grant = |tenure: &str| {
+    // Derogation is given each grant in turn, so that ennoblement still names the knight's fee.
+    let grant = |grant: &str| {
         set(
             "society.json",
             "transitions",
-            "ennoblement",
-            "land",
-            json!({"actor": "crown", "land": "arable", "area": 400000, "tenure": tenure}),
+            "derogation",
+            "grant",
+            json!(grant),
         )
     };
     let failure = |message: &str| {
         Err(format!(
-            "society.json: transitions[ennoblement].land.tenure: {message}"
+            "society.json: transitions[derogation].grant: {message}"
         ))
     };
-    assert_eq!(grant("allod"), failure("there is no tenure `allod`"));
+    assert_eq!(grant("allod"), failure("there is no grant `allod`"));
     assert_eq!(
-        grant("frankalmoign"),
+        grant("settlers-lots"),
+        failure("`settlers-lots` is made at a foundation, so it is not made on this occasion")
+    );
+    assert_eq!(
+        grant("reeves-acre"),
+        failure("`reeves-acre` is made with an office, so it is not made on this occasion")
+    );
+    assert_eq!(
+        grant("new-vineyard"),
         failure(
-            "households may not hold under `frankalmoign`, so no one granted land with the \
-             transition holds it"
+            "`new-vineyard` is made to whoever made the land, so it is not made on this occasion"
         )
     );
+    assert_eq!(grant("veterans-lots"), Ok(()));
     assert_eq!(
-        grant("burgage"),
-        failure("`burgage` is not a tenure of land, so no land is granted under it")
+        grant("knights-fee"),
+        failure(
+            "`fief` is not open to `commoner`, which the transition gives, so the person \
+             granted `knights-fee` cannot hold it"
+        )
     );
-    assert_eq!(
-        grant("censive"),
-        failure("`censive` is held of another than `crown`, which grants the land from its own")
+    let not_open = Err(
+        "society.json: transitions[ennoblement].grant: `fief` is not open to `noble`, which the \
+         transition gives, so the person granted `knights-fee` cannot hold it"
+            .to_owned(),
     );
-    assert_eq!(grant("freehold"), Ok(()));
-    assert_eq!(grant("lease"), Ok(()));
     assert_eq!(
         tenure(2, "statuses", json!({"open": ["commoner"]})),
-        failure(
-            "`fief` is not open to `noble`, which the transition gives, so the person granted the land cannot hold it"
-        )
+        not_open
     );
     assert_eq!(
         tenure(2, "statuses", json!({"closed": ["noble"]})),
-        failure(
-            "`fief` is not open to `noble`, which the transition gives, so the person granted the land cannot hold it"
-        )
+        not_open
     );
     // A list that names no status of the dimension of one the transition gives says nothing of
     // it.

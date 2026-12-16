@@ -755,14 +755,14 @@ A number attached to a holding or a household, stated in a good or in money, set
 
 The events by which a holding passes from one holder to another: sale, grant, reversion to the superior and regrant, forfeiture to a creditor ([M49](#m49-security-and-default)), and succession ([M41](#m41-succession)). A holding has no market and no moving price: a sale is an event at a value the ruleset's price rule gives.
 
-- Type: one price rule per ruleset, and rules on kinds of tenure.
+- Type: one price rule and one order of first refusal per ruleset, conditions of sale on kinds of tenure, and grants declared by the ruleset.
 - Parameters:
     - the price rule: a sum for a unit of area, by kind of object, its state (built, ruined, bare) and kind of settlement; or so many years' purchase of the holding's net return in the last completed year. The result is the holding's value wherever another mechanism needs one;
-    - who may buy: statuses, members of the body only, or anyone; whether in parts;
+    - who may buy: whoever may hold under the tenure, by its statuses and kinds of holder ([M38](#m38-tenure)), where it gives the right to sell; whether in parts, by its right to divide;
     - sellers: a household at the selling step of its recourse ([M50](#m50-recourse)), an estate with no heir who can hold, an actor by its deficit rule. Buyers: a household at an asset rung of its ladder, an actor by its surplus rule;
-    - matching: offers and bids are gathered monthly within a settlement or rural unit and resolved as the design resolves competing claims, after those with first refusal (kin, then neighbours);
-    - conditions: the consent of the superior or the body, with the share refused; a licence where the buyer is a corporate actor;
-    - grant: a holding passes without price from an actor's land in hand, or from land an act has made (a foundation, a reclamation), to a household or body: by rank at a foundation, on discharge, for deeds, with an office, or to whoever made the land;
+    - matching: offers and bids are gathered monthly within a settlement or rural unit and resolved as the design resolves competing claims, after those with first refusal (kin, neighbours, or both in order);
+    - conditions: the consent of the superior, with the share refused, by tenure, or of the body, by its rule of entry ([M35](#m35-corporate-actor)); a licence from its overlord where the buyer is a corporate actor, by tenure and under a switch;
+    - grant: a holding of land passes without price from an actor's land in hand, or from land an act has made (a foundation, a reclamation), to a household, under a stated tenure: by rank at a foundation, on discharge, for deeds, with an office, or to whoever made the land. A discharge or deeds is the occasion of the institutional household or transition that names the grant. A holding in hand let, sold to a bidder or opened to a taker is regranted ([M38](#m38-tenure)), not granted;
     - what goes with it: its dues and charges, its service, its membership, and the holdings under it.
 - Transfers: the holding, from one holder to the other; the price, from buyer to seller; any levy on the event ([M42](#m42-levy)). In a rural unit a sale moves area between rows.
 - Kept because: the passing of land from those who lose it to those who gather it is a result the sketches ask a run to show, and a builder or player grants.

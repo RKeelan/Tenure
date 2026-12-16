@@ -94,11 +94,7 @@ fn transitions_are_read_and_found_by_identifier() {
         ]
     );
     let knighted = society.transition(&id("knighted"), "transition").unwrap();
-    let land = knighted.land.as_ref().unwrap();
-    assert_eq!(
-        (land.land.as_str(), land.area.get(), land.tenure.as_str()),
-        ("arable", 400_000, "fief")
-    );
+    assert_eq!(knighted.grant.as_ref().unwrap().as_str(), "knights-fee");
     let watchman = society.transition(&id("watchman"), "transition").unwrap();
     assert!(matches!(
         &watchman.prompt,
@@ -861,39 +857,25 @@ fn a_competition_is_held_on_dates_with_a_weight_above_even_for_the_prepared() {
 }
 
 #[test]
-fn land_is_granted_of_a_declared_kind_to_a_person_who_may_hold_it() {
-    assert_eq!(
-        error_in("knighted", &|transition| transition["land"]["land"] =
-            json!("vineyard")),
-        error(
-            "transitions[knighted].land.land",
-            "there is no kind of land `vineyard`"
-        )
-    );
-    assert_eq!(
-        error_in("knighted", &|transition| transition["land"]["area"] =
-            json!(0)),
-        error("transitions[knighted].land.area", "an area is at least 1")
-    );
+fn land_is_granted_to_a_person_who_may_hold_it() {
     let mut json = full();
     json["statuses"][3]["holds_property"] = json!(false);
     assert_eq!(
         error_of(&json),
         error(
-            "transitions[knighted].land",
+            "transitions[knighted].grant",
             "a holder of `noble` holds no property, so cannot be granted land"
         )
     );
     let mut json = changed("magistracy", &|transition| {
         transition["also"] = json!(["page"]);
-        transition["land"] =
-            json!({"actor": "crown", "land": "arable", "area": 1, "tenure": "fief"});
+        transition["grant"] = json!("knights-fee");
     });
     json["statuses"][7]["holds_property"] = json!(false);
     assert_eq!(
         error_of(&json),
         error(
-            "transitions[magistracy].land",
+            "transitions[magistracy].grant",
             "a holder of `page` holds no property, so cannot be granted land"
         )
     );
@@ -908,7 +890,7 @@ fn land_granted_with_a_lapse_is_kept_only_by_a_from_that_holds_property() {
     assert_eq!(
         error_of(&json),
         error(
-            "transitions[knighted].land",
+            "transitions[knighted].grant",
             "the statuses the transition gives lapse, and a holder of `commoner` holds no \
              property, so cannot keep the land"
         )
