@@ -30,6 +30,7 @@ use super::actors::ActorsSection;
 use super::calendar::{Calendar, DateRef};
 use super::goods::GoodsSection;
 use super::holdings::HoldingsSection;
+use super::levies::{self, LeviesSection};
 use super::markets::MarketsSection;
 use super::money::MoneySection;
 use super::obligation::TermsContext;
@@ -53,6 +54,7 @@ pub const FILES: &[&str] = &[
     WORK_FILE,
     ACTORS_FILE,
     HOLDINGS_FILE,
+    LEVIES_FILE,
 ];
 
 /// The file of the time section.
@@ -81,6 +83,9 @@ pub const ACTORS_FILE: &str = "actors.json";
 
 /// The file of the section of holdings.
 pub const HOLDINGS_FILE: &str = "holdings.json";
+
+/// The file of the section of levies and transfers.
+pub const LEVIES_FILE: &str = "levies.json";
 
 /// Every section of the mechanisms, in its files.
 #[derive(Clone, Debug, PartialEq, Eq, JsonSchema)]
@@ -112,9 +117,13 @@ pub struct Mechanisms {
     /// Corporate actors: kinds of actor, with their offices and funds.
     #[schemars(rename = "actors.json")]
     pub actors: ActorsSection,
-    /// Holdings: tenures and kinds of owner.
+    /// Holdings: tenures, kinds of owner, the assessment, the price rule, first refusal, grants
+    /// and the rules of succession.
     #[schemars(rename = "holdings.json")]
     pub holdings: HoldingsSection,
+    /// Levies and transfers: levies.
+    #[schemars(rename = "levies.json")]
+    pub levies: LeviesSection,
 }
 
 impl Mechanisms {
@@ -130,6 +139,7 @@ impl Mechanisms {
             work: files.required(WORK_FILE)?,
             actors: files.required(ACTORS_FILE)?,
             holdings: files.required(HOLDINGS_FILE)?,
+            levies: files.required(LEVIES_FILE)?,
         })
     }
 
@@ -181,6 +191,16 @@ impl Mechanisms {
                 &self.actors,
             )
             .map_err(|error| error.in_file(HOLDINGS_FILE))?;
+        self.levies
+            .validate(&levies::Sections {
+                terms: &terms,
+                production: &self.production,
+                markets: &self.markets,
+                society: &self.society,
+                actors: &self.actors,
+                holdings: &self.holdings,
+            })
+            .map_err(|error| error.in_file(LEVIES_FILE))?;
         self.resolve()
     }
 
@@ -203,8 +223,10 @@ impl Mechanisms {
     /// obligations deliver to, the kinds of leg on which labour obligations carry, and the modes
     /// whose official rate they pay; the kinds of actor and funds that every earlier section
     /// names, and the offices that the sections of society and work name, against the section of
-    /// corporate actors; and last, the tenures that the sections of society, work and corporate
-    /// actors name, and the grants that society and work name, against the section of holdings.
+    /// corporate actors; the tenures that the sections of society, work and corporate actors name,
+    /// and the grants that society and work name, against the section of holdings; and last, the
+    /// levies that the sections of markets, work, corporate actors and holdings name, against the
+    /// section of levies and transfers.
     /// A crop whose harvest is dated by its own harvest, through the calendar's marks, is refused
     /// after the crops that the marks name are resolved.
     ///
@@ -217,7 +239,8 @@ impl Mechanisms {
     /// recipe that makes nothing and that no mint works, a crop whose harvest is dated by itself,
     /// and dues paid at a rung of a ladder of wants to a body that households do not join by
     /// choice, are also refused, as is a tenure that cannot be what names it, such as one that
-    /// households may not hold under where a household holds under it.
+    /// households may not hold under where a household holds under it, and a levy that cannot be
+    /// what names it, such as one assigned to a fund of a kind of actor that it is not paid to.
     pub(super) fn resolve(&self) -> Result<(), LoadError> {
         for mark in &self.time.calendar.marks {
             for (field, reference) in mark.date.references() {
@@ -452,7 +475,8 @@ impl Mechanisms {
 
     /// Resolves the tenures that the sections of society, work and corporate actors name, and the
     /// grants that the sections of society and work name, against the section of holdings, in the
-    /// order of [`FILES`].
+    /// order of [`FILES`], and then the levies that the sections name against
+    /// the section of levies and transfers.
     fn resolve_holdings(&self) -> Result<(), LoadError> {
         let holdings = &self.holdings;
         holdings
@@ -463,7 +487,32 @@ impl Mechanisms {
             .map_err(|error| error.in_file(WORK_FILE))?;
         holdings
             .resolve_actors(&self.actors)
-            .map_err(|error| error.in_file(ACTORS_FILE))
+            .map_err(|error| error.in_file(ACTORS_FILE))?;
+        self.resolve_levies()
+    }
+
+    /// Resolves the levies that the sections of markets, work, corporate actors and holdings name
+    /// against the section of levies and transfers, in the order of [`FILES`].
+    fn resolve_levies(&self) -> Result<(), LoadError> {
+        let levies = &self.levies;
+        levies
+            .resolve_markets(&self.markets)
+            .map_err(|error| error.in_file(MARKETS_FILE))?;
+        levies
+            .resolve_work(&self.work)
+            .map_err(|error| error.in_file(WORK_FILE))?;
+        levies
+            .resolve_actors(&self.actors)
+            .map_err(|error| error.in_file(ACTORS_FILE))?;
+        let terms = TermsContext {
+            calendar: &self.time.calendar,
+            switches: &self.time.switches,
+            money: &self.money,
+            goods: &self.goods,
+        };
+        levies
+            .resolve_holdings(&self.holdings, &terms)
+            .map_err(|error| error.in_file(HOLDINGS_FILE))
     }
 }
 

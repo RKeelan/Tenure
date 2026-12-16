@@ -322,7 +322,7 @@ impl ActorsSection {
 
     /// Resolves the fund at which a claim under the terms `terms`, at the field `field`, is
     /// redeemed, which some kind of actor declares.
-    pub(super) fn resolve_redemption(
+    pub(crate) fn resolve_redemption(
         &self,
         terms: &ObligationTerms,
         field: &str,

@@ -616,6 +616,19 @@ impl ObligationTerms {
         parts
     }
 
+    /// Whether the good `good` is owed or paid under some value of a switch, as the denomination
+    /// of a part or a medium of settlement.
+    #[must_use]
+    pub fn involves_good(&self, good: &Id) -> bool {
+        let is_it = |denomination: &Denomination| matches!(denomination, Denomination::Good { good: named } if named == good);
+        self.part_denominations().into_iter().any(is_it)
+            || self.settlement.as_ref().is_some_and(|settlement| {
+                branches(settlement)
+                    .flat_map(|settlement| &settlement.media)
+                    .any(|medium| is_it(&medium.denomination))
+            })
+    }
+
     /// Whether a good is owed or paid under some value of a switch.
     fn involves_goods(&self) -> bool {
         let is_good =

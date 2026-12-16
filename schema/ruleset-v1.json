@@ -5297,7 +5297,7 @@
         },
         {
           "additionalProperties": false,
-          "description": "Households whose members of the obligation's labour group number within bounds, such as a widow's household with no man in it.",
+          "description": "Households whose members number within bounds, such as a widow's household with no man in it: for a labour obligation, its members of the obligation's labour group; for a levy, all its members.",
           "properties": {
             "kind": {
               "const": "household",
@@ -5335,7 +5335,7 @@
         },
         {
           "additionalProperties": false,
-          "description": "Those who owe the same service to another creditor.",
+          "description": "Those who owe the same service or levy to another creditor.",
           "properties": {
             "kind": {
               "const": "owed-elsewhere",
@@ -5351,7 +5351,7 @@
     },
     "Exemption": {
       "additionalProperties": false,
-      "description": "An exemption from a labour obligation, or a reduced rate of it.",
+      "description": "An exemption from a labour obligation or a levy, or a reduced rate of it.",
       "properties": {
         "by": {
           "$ref": "#/$defs/Exempted",
@@ -7260,6 +7260,25 @@
       ],
       "type": "object"
     },
+    "JointPayee": {
+      "additionalProperties": false,
+      "description": "One of the actors that share a levy.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "Its share, in thousandths, from 1 to 999."
+        }
+      },
+      "required": [
+        "actor_kind",
+        "share"
+      ],
+      "type": "object"
+    },
     "JointSuperior": {
       "additionalProperties": false,
       "description": "One of the joint superiors of a tenure.",
@@ -8806,6 +8825,379 @@
         "factor"
       ],
       "type": "object"
+    },
+    "LeviesSection": {
+      "additionalProperties": false,
+      "description": "The section's levies (M42).",
+      "properties": {
+        "levies": {
+          "description": "The levies (M42): the rents, dues and levies owed by rule to a payee.",
+          "items": {
+            "$ref": "#/$defs/Levy"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Levy": {
+      "additionalProperties": false,
+      "description": "A levy (M42): a sum of money or goods owed by rule to a payee, at a rate on a base, on a date or at an event.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor (M35) that lays it, in the jurisdiction of each actor of the kind."
+        },
+        "base": {
+          "$ref": "#/$defs/LevyBase",
+          "description": "What it is laid on."
+        },
+        "bounds": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RateBounds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How far the payee may set the rate each year from the rate the levy gives. Absent, it may not."
+        },
+        "compliance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of the liable base that pays, in thousandths, from 1 to 1000. Absent, all of it."
+        },
+        "dates": {
+          "description": "The days on which it creates rows, each given once. Absent, it is laid on an occasion or at an event.",
+          "items": {
+            "$ref": "#/$defs/DateExpr"
+          },
+          "type": "array"
+        },
+        "exemptions": {
+          "description": "The exemptions and reduced rates, no two of whom they apply to the same.",
+          "items": {
+            "$ref": "#/$defs/Exemption"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The levy's identifier."
+        },
+        "liable": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Liability"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who is liable. Absent, all whom its base reaches in the jurisdiction."
+        },
+        "occasion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LevyOccasion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The occasion on which it is laid, in place of dates."
+        },
+        "payee": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LevyPayee"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "To whom it is paid. Absent, to the actor that lays it, into its funds by their revenues."
+        },
+        "remission": {
+          "description": "The ways it is remitted, each of a different kind. Absent, it is never remitted.",
+          "items": {
+            "$ref": "#/$defs/Remission"
+          },
+          "type": "array"
+        },
+        "surcharges": {
+          "description": "The shares added to it, each for a different purpose.",
+          "items": {
+            "$ref": "#/$defs/Surcharge"
+          },
+          "type": "array"
+        },
+        "terms": {
+          "$ref": "#/$defs/ObligationTerms",
+          "description": "The terms (M7) on which its rows are stated and settled, in money or goods."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which it creates rows; absent, it always does."
+        }
+      },
+      "required": [
+        "id",
+        "actor_kind",
+        "base",
+        "terms"
+      ],
+      "type": "object"
+    },
+    "LevyBase": {
+      "description": "What a levy is laid on.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A due: a levy on a holding, owed by whoever holds it.",
+          "properties": {
+            "kind": {
+              "const": "due",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A direct levy: a sum owed by each liable person, household, establishment or office-holder, on a base that the payer carries.",
+          "properties": {
+            "kind": {
+              "const": "direct",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An apportioned levy: a total owed by a community and divided among its members by a key.",
+          "properties": {
+            "kind": {
+              "const": "apportioned",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A levy on an event of another mechanism.",
+          "properties": {
+            "kind": {
+              "const": "event",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "LevyOccasion": {
+      "description": "The occasion on which a levy is laid.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "An event that the scenario raises, such as a date or a life event of the ruler's family.",
+          "properties": {
+            "event": {
+              "$ref": "#/$defs/Id",
+              "description": "The event's identifier, which the scenario names."
+            },
+            "kind": {
+              "const": "scenario",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "event"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A yearly chance, drawn on the first day of each year.",
+          "properties": {
+            "chance": {
+              "$ref": "#/$defs/Count",
+              "description": "The chance, in thousandths, from 1 to 999."
+            },
+            "kind": {
+              "const": "chance",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "chance"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A step of a fund's deficit rule (M50) that names it.",
+          "properties": {
+            "kind": {
+              "const": "deficit",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "LevyPayee": {
+      "description": "To whom a levy is paid, other than the actor that lays it.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Actors that share it, each into its funds by their revenues.",
+          "properties": {
+            "kind": {
+              "const": "joint",
+              "type": "string"
+            },
+            "payees": {
+              "description": "The payees, at least two, each a different kind of actor, with shares that come to 1000.",
+              "items": {
+                "$ref": "#/$defs/JointPayee"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "payees"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The holder of an office (M36), to whom the receipts are assigned.",
+          "properties": {
+            "kind": {
+              "const": "office",
+              "type": "string"
+            },
+            "office": {
+              "$ref": "#/$defs/Id",
+              "description": "The office."
+            }
+          },
+          "required": [
+            "kind",
+            "office"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A household to which the receipts are assigned, which the city document or the scenario gives.",
+          "properties": {
+            "kind": {
+              "const": "household",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Liability": {
+      "additionalProperties": false,
+      "description": "Who is liable to a levy, every condition given holding.",
+      "properties": {
+        "bands": {
+          "description": "The assessment bands (M39) of liable holders, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "classes": {
+          "description": "The classes (M27) of liable households, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The key (M25) that liable persons' statuses give, at the rate each gives it."
+        },
+        "residence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LiableResidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether those resident in the jurisdiction are liable, or those who are not."
+        }
+      },
+      "type": "object"
+    },
+    "LiableResidence": {
+      "description": "Residence in the jurisdiction of the actor that lays a levy.",
+      "oneOf": [
+        {
+          "const": "residents",
+          "description": "Those resident in it.",
+          "type": "string"
+        },
+        {
+          "const": "outsiders",
+          "description": "Those who are not, such as merchants from elsewhere.",
+          "type": "string"
+        }
+      ]
     },
     "Limit": {
       "description": "The price at which a bound holds.",
@@ -13811,6 +14203,93 @@
         }
       ]
     },
+    "Remission": {
+      "description": "A way a levy is remitted, its rows struck out without settlement.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "By the year's assessed loss (M15) above a threshold.",
+          "properties": {
+            "above": {
+              "$ref": "#/$defs/Count",
+              "description": "The threshold, in thousandths of the harvest, from 1 to 999."
+            },
+            "kind": {
+              "const": "loss",
+              "type": "string"
+            },
+            "years": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The years, at least 1, for which a remission stands once granted, without inspection. Absent, the loss is judged by inspection each year."
+            }
+          },
+          "required": [
+            "kind",
+            "above"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "By decay, when a community's households fall below a share of their number when the total was fixed, for an apportioned levy.",
+          "properties": {
+            "below": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 999."
+            },
+            "kind": {
+              "const": "decay",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "below"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "While a switch has some values.",
+          "properties": {
+            "kind": {
+              "const": "switch",
+              "type": "string"
+            },
+            "on": {
+              "$ref": "#/$defs/SwitchCondition",
+              "description": "The switch and its values."
+            }
+          },
+          "required": [
+            "kind",
+            "on"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "By an act of remission (M51).",
+          "properties": {
+            "kind": {
+              "const": "act",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Renewal": {
       "additionalProperties": false,
       "description": "The mark on which stated durables are written off and bought again.",
@@ -16061,6 +16540,77 @@
         }
       },
       "type": "object"
+    },
+    "Surcharge": {
+      "additionalProperties": false,
+      "description": "A share added to a levy.",
+      "properties": {
+        "purpose": {
+          "$ref": "#/$defs/SurchargePurpose",
+          "description": "What it is added for."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share, in thousandths of the levy, from 1 to 1000."
+        }
+      },
+      "required": [
+        "purpose",
+        "share"
+      ],
+      "type": "object"
+    },
+    "SurchargePurpose": {
+      "description": "What a surcharge is added for.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Loss, in carriage or in store.",
+          "properties": {
+            "kind": {
+              "const": "loss",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The cost of collection.",
+          "properties": {
+            "kind": {
+              "const": "collection",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A fund (M37) of the kind of actor that lays the levy, which receives it.",
+          "properties": {
+            "fund": {
+              "$ref": "#/$defs/Id",
+              "description": "The fund."
+            },
+            "kind": {
+              "const": "fund",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "fund"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Surplus": {
       "description": "What a household does with money beyond the top rung of its ladder.",
@@ -19073,7 +19623,11 @@
     },
     "holdings.json": {
       "$ref": "#/$defs/HoldingsSection",
-      "description": "Holdings: tenures and kinds of owner."
+      "description": "Holdings: tenures, kinds of owner, the assessment, the price rule, first refusal, grants and the rules of succession."
+    },
+    "levies.json": {
+      "$ref": "#/$defs/LeviesSection",
+      "description": "Levies and transfers: levies."
     },
     "markets.json": {
       "$ref": "#/$defs/MarketsSection",
@@ -19114,7 +19668,8 @@
     "society.json",
     "work.json",
     "actors.json",
-    "holdings.json"
+    "holdings.json",
+    "levies.json"
   ],
   "title": "Tenure ruleset, format 1",
   "type": "object"

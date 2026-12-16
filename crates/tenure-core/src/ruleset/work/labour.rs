@@ -16,13 +16,15 @@ use crate::document::Id;
 use crate::fixed::Money;
 use crate::ruleset::FieldError;
 use crate::ruleset::calendar::check_unique;
+use crate::ruleset::exemption::check_exemption;
+pub use crate::ruleset::exemption::{Exempted, Exemption};
 use crate::ruleset::goods::{GoodsSection, at_least_one, is_false};
 use crate::ruleset::markets::{Carrier, MarketsSection};
 use crate::ruleset::mechanisms::Declared;
 use crate::ruleset::money::positive_money;
 use crate::ruleset::number::Number;
 use crate::ruleset::obligation::{Denomination, ObligationTerms, TermsContext};
-use crate::ruleset::society::{AgeBounds, Sex, SocietySection, check_bounds};
+use crate::ruleset::society::SocietySection;
 use crate::ruleset::switch::{SwitchCondition, Switched, at_most, check_when};
 
 /// A labour obligation (M33).
@@ -118,57 +120,6 @@ pub struct Calls {
     /// demesne, in place of a season; false if absent.
     #[serde(default, skip_serializing_if = "is_false")]
     pub task_dates: bool,
-}
-
-/// An exemption from a labour obligation, or a reduced rate of it.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Exemption {
-    /// Whom it applies to.
-    pub by: Exempted,
-    /// The share of the amount they still owe, in thousandths, from 1 to 999. Absent, they owe
-    /// none.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub rate: Option<Number<u32>>,
-}
-
-/// Whom an exemption applies to.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
-pub enum Exempted {
-    /// The holders of a status (M25).
-    Status {
-        /// The status.
-        status: Id,
-    },
-    /// The households of a class (M27).
-    Class {
-        /// The class.
-        class: Id,
-    },
-    /// Persons whose age is within bounds.
-    Age {
-        /// The bounds, in years.
-        age: AgeBounds,
-    },
-    /// Persons of a sex.
-    Sex {
-        /// The sex.
-        sex: Sex,
-    },
-    /// Households whose members of the obligation's labour group number within bounds, such as
-    /// a widow's household with no man in it.
-    Household {
-        /// The bounds on the number of members.
-        members: AgeBounds,
-    },
-    /// The holders of an office (M36).
-    Office {
-        /// The office.
-        office: Id,
-    },
-    /// Those who owe the same service to another creditor.
-    OwedElsewhere {},
 }
 
 /// What the creditor gives those who serve.
@@ -462,7 +413,8 @@ impl WorkSection {
         }
         for (at, exemption) in obligation.exemptions.iter().enumerate() {
             let keep = obligation.keep.is_some();
-            check_exemption(exemption, &obligation.exemptions[..at], keep, society)
+            check_keep_exemption(exemption, keep)
+                .and_then(|()| check_exemption(exemption, &obligation.exemptions[..at], society))
                 .map_err(|error| error.within(&format!("exemptions[{at}]")))?;
         }
         if obligation.default == Some(Defaulting::Forfeit {})
@@ -740,33 +692,9 @@ fn check_calls(
     Ok(())
 }
 
-/// Whether two exemptions apply to some of the same persons: those of the same kind that name
-/// the same status, class, sex or office, or whose bounds overlap.
-fn overlaps(one: &Exempted, other: &Exempted) -> bool {
-    let range = |bounds: &AgeBounds| {
-        let (at_least, below) = bounds.values();
-        (at_least.unwrap_or(0), below.unwrap_or(u32::MAX))
-    };
-    let ranges_meet = |one: &AgeBounds, other: &AgeBounds| {
-        let ((low, high), (other_low, other_high)) = (range(one), range(other));
-        low.max(other_low) < high.min(other_high)
-    };
-    match (one, other) {
-        (Exempted::Age { age }, Exempted::Age { age: other }) => ranges_meet(age, other),
-        (Exempted::Household { members }, Exempted::Household { members: other }) => {
-            ranges_meet(members, other)
-        }
-        _ => one == other,
-    }
-}
-
-/// Checks an exemption against those before it, on a duty of keep where `keep` is true.
-fn check_exemption(
-    exemption: &Exemption,
-    earlier: &[Exemption],
-    keep: bool,
-    society: &SocietySection,
-) -> Result<(), FieldError> {
+/// Checks that an exemption from a duty of keep, where `keep` is true, neither counts the
+/// members of a labour group nor reduces an amount of days, neither of which it has.
+fn check_keep_exemption(exemption: &Exemption, keep: bool) -> Result<(), FieldError> {
     if keep && matches!(exemption.by, Exempted::Household { .. }) {
         return Err(FieldError::new(
             "by",
@@ -779,36 +707,6 @@ fn check_exemption(
             "rate",
             "a duty of keep owes no amount of days, so there is no rate to reduce",
         ));
-    }
-    let bounds = |bounds: &AgeBounds, field: &str| {
-        let (at_least, below) = bounds.values();
-        check_bounds(at_least.map(i64::from), below.map(i64::from))
-            .map_err(|error| error.within(field))
-    };
-    match &exemption.by {
-        Exempted::Status { status } => {
-            society.status(status, "by.status")?;
-        }
-        Exempted::Class { class } => {
-            society.class(class, "by.class")?;
-        }
-        Exempted::Age { age } => bounds(age, "by.age")?,
-        Exempted::Household { members } => bounds(members, "by.members")?,
-        Exempted::Sex { .. } | Exempted::Office { .. } | Exempted::OwedElsewhere {} => {}
-    }
-    if earlier
-        .iter()
-        .any(|other| overlaps(&other.by, &exemption.by))
-    {
-        return Err(FieldError::new(
-            "by",
-            "an earlier exemption applies to some of the same persons",
-        ));
-    }
-    if let Some(rate) = &exemption.rate {
-        let within = |error: FieldError| error.within("rate");
-        at_least_one(rate, "a reduced rate").map_err(within)?;
-        at_most(rate, 999, "a reduced rate").map_err(within)?;
     }
     Ok(())
 }

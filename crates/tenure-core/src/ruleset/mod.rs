@@ -23,7 +23,11 @@
 //!   and kinds of establishment.
 //! - [`actors`] holds the section of corporate actors (M35 to M37): kinds of actor, with their
 //!   offices and funds.
-//! - [`holdings`] holds the section of holdings (M38): tenures and kinds of owner.
+//! - [`holdings`] holds the section of holdings (M38 to M41): tenures, kinds of owner, the
+//!   assessment, the price rule, first refusal, grants and the rules of succession.
+//! - [`levies`] holds the section of levies and transfers (M42 to M47): levies.
+//! - [`exemption`] holds the exemptions and reduced rates that labour obligations and levies
+//!   share.
 //! - [`mechanisms`] holds the sections of the mechanisms, one file each, and the frame for the
 //!   instances a ruleset declares.
 //!
@@ -32,8 +36,10 @@
 
 pub mod actors;
 pub mod calendar;
+pub mod exemption;
 pub mod goods;
 pub mod holdings;
+pub mod levies;
 pub mod manifest;
 pub mod markets;
 pub mod mechanisms;

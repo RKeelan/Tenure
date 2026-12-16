@@ -1,0 +1,99 @@
+{
+  "levies": [
+    {
+      "id": "champart",
+      "actor_kind": "lordship",
+      "base": { "kind": "due" },
+      "terms": {
+        "denomination": { "kind": "good", "good": "wheat" },
+        "delivery": { "place": { "kind": "payer" }, "carriage": "payee" }
+      },
+      "dates": [{ "kind": "mark", "mark": "harvest-time" }]
+    },
+    {
+      "id": "tithe",
+      "actor_kind": "church",
+      "base": { "kind": "due" },
+      "payee": {
+        "kind": "joint",
+        "payees": [
+          { "actor_kind": "church", "share": { "value": 500, "note": "illustrative" } },
+          { "actor_kind": "abbey", "share": 500 }
+        ]
+      },
+      "terms": {
+        "denomination": { "kind": "good", "good": "wheat" },
+        "delivery": { "place": { "kind": "store", "store_kind": "granary" }, "distance": 5000 }
+      },
+      "dates": [{ "kind": "mark", "mark": "harvest-time" }],
+      "remission": [{ "kind": "loss", "above": { "value": 500, "note": "illustrative: half the crop lost" } }]
+    },
+    {
+      "id": "tallage",
+      "actor_kind": "commune",
+      "base": { "kind": "apportioned" },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "michaelmas" }],
+      "surcharges": [
+        { "purpose": { "kind": "collection" }, "share": { "value": 50, "note": "illustrative" } },
+        { "purpose": { "kind": "fund", "fund": "box" }, "share": 20 }
+      ],
+      "liable": { "key": "town-taille", "residence": "residents" },
+      "exemptions": [
+        { "by": { "kind": "office", "office": "echevin" } },
+        { "by": { "kind": "household", "members": { "below": 2 } }, "rate": 500 }
+      ],
+      "bounds": { "below": 200, "above": 500 },
+      "compliance": { "value": 900, "note": "illustrative" },
+      "remission": [
+        { "kind": "decay", "below": { "value": 600, "note": "illustrative" } },
+        { "kind": "switch", "on": { "switch": "dearth", "values": ["declared"] } }
+      ]
+    },
+    {
+      "id": "aid",
+      "actor_kind": "crown",
+      "base": { "kind": "direct" },
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "from-start", "days": 60 } },
+      "occasion": { "kind": "scenario", "event": "knighting-of-the-heir" },
+      "liable": { "classes": ["great", "notable"] },
+      "exemptions": [{ "by": { "kind": "status", "status": "cleric" } }],
+      "remission": [{ "kind": "act" }]
+    },
+    {
+      "id": "court-fines",
+      "actor_kind": "lordship",
+      "base": { "kind": "direct" },
+      "payee": { "kind": "office", "office": "reeve" },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "chance", "chance": { "value": 50, "note": "illustrative" } }
+    },
+    {
+      "id": "subsidy",
+      "actor_kind": "crown",
+      "base": { "kind": "apportioned" },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "deficit" }
+    },
+    {
+      "id": "heriot",
+      "actor_kind": "lordship",
+      "base": { "kind": "event" },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "corvee-fine",
+      "when": { "switch": "charter", "values": ["granted"] },
+      "actor_kind": "commune",
+      "base": { "kind": "event" },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "bridge-toll",
+      "actor_kind": "crown",
+      "base": { "kind": "event" },
+      "payee": { "kind": "household" },
+      "terms": { "denomination": { "kind": "money" } }
+    }
+  ]
+}

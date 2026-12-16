@@ -246,7 +246,7 @@
       "base": { "kind": "household" },
       "creditor": { "kind": "actor", "actor_kind": "abbey" },
       "use": { "kind": "holding" },
-      "keep": { "good": "ox", "heads": 1, "relief": ["heriot"] },
+      "keep": { "good": "ox", "heads": 1, "relief": ["tithe"] },
       "default": { "kind": "forfeit" }
     }
   ],
