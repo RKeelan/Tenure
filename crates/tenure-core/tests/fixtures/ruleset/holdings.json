@@ -32,7 +32,12 @@
       "term": { "kind": "heritable" },
       "rights": { "surrender": true },
       "forfeiture": { "absence": { "years": { "value": 1, "note": "illustrative: a year and a day" }, "substitute": true } },
-      "regrant": { "kind": "kept", "by": { "kind": "hire", "hire": "servant-by-year" } }
+      "regrant": { "kind": "kept", "by": { "kind": "hire", "hire": "servant-by-year" } },
+      "succession": {
+        "passes": { "kind": "whole", "heir": "eldest-son" },
+        "age": { "value": 21, "note": "illustrative: the age of a knight's heir" },
+        "approval": { "refused": { "value": 50, "note": "illustrative" } }
+      }
     },
     {
       "id": "villeinage",
@@ -41,7 +46,8 @@
       "objects": ["land", "dwelling", "parcel"],
       "superior": { "kind": "any" },
       "term": { "kind": "heritable" },
-      "rights": { "sell": { "switch": "charter", "values": { "granted": true }, "default": false }, "surrender": true }
+      "rights": { "sell": { "switch": "charter", "values": { "granted": true }, "default": false }, "surrender": true },
+      "succession": { "passes": { "kind": "whole", "heir": "eldest" }, "serves": true }
     },
     {
       "id": "censive",
@@ -61,7 +67,8 @@
         "switch": "dearth",
         "values": { "declared": { "kind": "taker", "years": { "value": 2, "note": "illustrative" } } },
         "default": { "kind": "let", "lowered": { "step": 100, "floor": { "value": 500, "note": "illustrative" } } }
-      }
+      },
+      "succession": { "passes": { "kind": "divided" } }
     },
     {
       "id": "burgage",
@@ -216,5 +223,28 @@
     { "id": "settlers-lots", "actor": "lord", "land": "arable", "area": { "value": 10000, "note": "illustrative" }, "tenure": "censive", "occasion": { "kind": "foundation" } },
     { "id": "reeves-acre", "actor": "village", "land": "arable", "area": 4000, "tenure": "reeve-land", "occasion": { "kind": "office", "office": "reeve" } },
     { "id": "new-vineyard", "actor": "lord", "land": "vineyard", "tenure": "censive", "occasion": { "kind": "made" } }
+  ],
+  "succession": [
+    {
+      "statuses": ["noble"],
+      "children": { "kind": "eldest-son" },
+      "provisions": [{ "heir": { "kind": "spouse" }, "takes": { "kind": "life", "share": { "value": 333, "note": "illustrative: a widow's third" } } }],
+      "free": { "value": 200, "note": "illustrative" }
+    },
+    {
+      "statuses": ["burgess"],
+      "classes": ["artisan"],
+      "children": { "kind": "all", "eldest": { "value": 1000, "note": "illustrative: a double share" } },
+      "undivided": { "kind": "years", "years": { "value": 3, "note": "illustrative" } }
+    },
+    {
+      "children": { "kind": "sons" },
+      "provisions": [
+        { "heir": { "kind": "spouse" }, "takes": { "kind": "support" } },
+        { "heir": { "kind": "child", "statuses": ["cleric"] }, "takes": { "kind": "support" } }
+      ],
+      "adoption": { "rate": { "value": 100, "note": "illustrative" }, "of": ["younger-son", "son-in-law"] },
+      "undivided": { "kind": "chance", "rate": { "value": 200, "note": "illustrative" } }
+    }
   ]
 }

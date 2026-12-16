@@ -14,8 +14,9 @@ use tenure_core::ruleset::actors::{
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::goods::{Act, Others, Unit};
 use tenure_core::ruleset::holdings::{
-    AssessmentDenomination, Bearer, Floor, HolderKind, ObjectKind, Occasion, PriceRule, Refusal,
-    Regrant, State, Superior, Survey, Surveys, TenureTerm,
+    Adoptee, AssessmentDenomination, Bearer, Children, Floor, HolderKind, ObjectKind, Occasion,
+    OneHeir, Passing, PriceRule, Provided, Refusal, Regrant, State, Superior, Survey, Surveys,
+    TenureTerm,
 };
 use tenure_core::ruleset::markets::{
     Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
@@ -843,7 +844,7 @@ fn the_fixture_has_rules_of_bodies() {
 }
 
 #[test]
-fn the_fixture_has_tenures_kinds_of_owner_an_assessment_a_price_rule_and_grants() {
+fn the_fixture_has_tenures_kinds_of_owner_an_assessment_a_price_rule_grants_and_succession() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let holdings = &ruleset.mechanisms.holdings;
     let freehold = holdings.tenures.get("freehold").unwrap();
@@ -949,6 +950,34 @@ fn the_fixture_has_tenures_kinds_of_owner_an_assessment_a_price_rule_and_grants(
     let vineyard = holdings.grants.get("new-vineyard").unwrap();
     assert_eq!(vineyard.occasion, Some(Occasion::Made {}));
     assert!(vineyard.area.is_none());
+    let fief_succession = fief.succession.as_ref().unwrap();
+    assert_eq!(
+        fief_succession.passes,
+        Some(Passing::Whole {
+            heir: OneHeir::EldestSon
+        })
+    );
+    assert_eq!(fief_succession.age.as_ref().unwrap().get(), 21);
+    assert_eq!(fief_succession.approval.as_ref().unwrap().refused.get(), 50);
+    assert!(villeinage.succession.as_ref().unwrap().serves);
+    assert_eq!(
+        censive.succession.as_ref().unwrap().passes,
+        Some(Passing::Divided {})
+    );
+    let estates = holdings.succession.as_deref().unwrap();
+    assert_eq!(estates.len(), 3);
+    assert_eq!(estates[0].children, Children::EldestSon {});
+    assert!(matches!(
+        &estates[0].provisions[0].takes,
+        Provided::Life { share } if share.get() == 333
+    ));
+    assert_eq!(estates[0].free.as_ref().unwrap().get(), 200);
+    assert_eq!(estates[1].classes, [Id::new("artisan").unwrap()]);
+    assert_eq!(
+        estates[2].adoption.as_ref().unwrap().of,
+        [Adoptee::YoungerSon, Adoptee::SonInLaw]
+    );
+    assert!(estates[2].undivided.is_some());
 }
 
 #[test]
