@@ -7,7 +7,6 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::super::Context;
-use super::super::assessment::Need;
 use super::{EstateRule, Tenure, class_admits, heads_household, share};
 use crate::document::Id;
 use crate::fixed::Money;
@@ -259,23 +258,11 @@ impl Context<'_> {
                     "one child takes the estate whole, so the sons do not divide it in life",
                 ));
             }
-            self.holdings.read_assessment(
-                Need::Bands,
+            self.holdings.check_band(
+                &division.band,
                 "division.band",
                 "a household has no band to divide by",
             )?;
-            let declared = self.holdings.assessment.iter().any(|assessment| {
-                assessment
-                    .bands
-                    .iter()
-                    .any(|scale| scale.bands.iter().any(|band| band.id == division.band))
-            });
-            if !declared {
-                return Err(FieldError::new(
-                    "division.band",
-                    format!("no scale of the assessment has a band `{}`", division.band),
-                ));
-            }
             share(&division.rate, 1000, "a rate", "division.rate")?;
         }
         match &rule.no_heir {

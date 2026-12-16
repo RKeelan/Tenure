@@ -793,6 +793,31 @@ impl HoldingsSection {
         check_reader(self.assessment.as_ref(), need, field, consequence)
     }
 
+    /// Checks that `band` is a band of some scale of the assessment, read in the field `field`,
+    /// where without bands `consequence` follows.
+    pub(crate) fn check_band(
+        &self,
+        band: &Id,
+        field: &str,
+        consequence: &str,
+    ) -> Result<(), FieldError> {
+        self.read_assessment(Need::Bands, field, consequence)?;
+        let declared = self.assessment.iter().any(|assessment| {
+            assessment
+                .bands
+                .iter()
+                .any(|scale| scale.bands.iter().any(|declared| declared.id == *band))
+        });
+        if declared {
+            Ok(())
+        } else {
+            Err(FieldError::new(
+                field,
+                format!("no scale of the assessment has a band `{band}`"),
+            ))
+        }
+    }
+
     /// Resolves the rules of succession, tenures and grants that `society.json` names: the rules
     /// that give the payment that the `marriage` rungs of classes' ladders of wants make, each
     /// applying to the class; the tenures of the holdings that classes' tests require, each open

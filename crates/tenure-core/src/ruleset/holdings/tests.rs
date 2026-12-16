@@ -1128,7 +1128,7 @@ fn the_regrant_rule_is_checked() {
     );
     // To the heir.
     assert_eq!(
-        for_years(json!({"kind": "heir", "levy": "relief", "refused": 100})),
+        for_years(json!({"kind": "heir", "levy": "heriot", "refused": 100})),
         Ok(())
     );
     assert_eq!(

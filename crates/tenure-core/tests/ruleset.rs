@@ -18,6 +18,7 @@ use tenure_core::ruleset::holdings::{
     ObjectKind, Occasion, OneHeir, Passing, Portioned, PriceRule, Provided, Refusal, Regrant,
     State, Superior, Survey, Surveys, TenureTerm,
 };
+use tenure_core::ruleset::levies::{LevyBase, LevyOccasion, LevyPayee, LiableResidence, Remission};
 use tenure_core::ruleset::markets::{
     Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
     Passage, Purchase, Release, Rule, Serve,
@@ -1005,6 +1006,45 @@ fn the_fixture_has_tenures_kinds_of_owner_an_assessment_a_price_rule_grants_and_
         "greater"
     );
     assert_eq!(estates[5].debts, Some(Debts::Full));
+}
+
+#[test]
+fn the_fixture_has_levies() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let levies = &ruleset.mechanisms.levies.levies;
+    assert_eq!(levies.len(), 9);
+    let tithe = levies.get("tithe").unwrap();
+    assert_eq!(tithe.base, LevyBase::Due {});
+    assert!(tithe.received_by(&Id::new("abbey").unwrap()));
+    assert!(tithe.received_by(&Id::new("church").unwrap()));
+    assert!(matches!(tithe.remission[0], Remission::Loss { .. }));
+    let tallage = levies.get("tallage").unwrap();
+    assert_eq!(tallage.base, LevyBase::Apportioned {});
+    assert_eq!(tallage.surcharges.len(), 2);
+    let liable = tallage.liable.as_ref().unwrap();
+    assert_eq!(liable.key.as_ref().map(Id::as_str), Some("town-taille"));
+    assert_eq!(liable.residence, Some(LiableResidence::Residents));
+    assert_eq!(tallage.compliance.as_ref().map(Number::get), Some(900));
+    assert_eq!(tallage.bounds.as_ref().unwrap().above.get(), 500);
+    let aid = levies.get("aid").unwrap();
+    assert_eq!(
+        aid.occasion,
+        Some(LevyOccasion::Scenario {
+            event: Id::new("knighting-of-the-heir").unwrap()
+        })
+    );
+    let fines = levies.get("court-fines").unwrap();
+    assert_eq!(
+        fines.payee,
+        Some(LevyPayee::Office {
+            office: Id::new("reeve").unwrap()
+        })
+    );
+    assert_eq!(
+        levies.get("subsidy").unwrap().occasion,
+        Some(LevyOccasion::Deficit {})
+    );
+    assert_eq!(levies.get("heriot").unwrap().base, LevyBase::Event {});
 }
 
 #[test]
