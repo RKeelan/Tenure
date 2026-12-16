@@ -2148,6 +2148,21 @@
       ],
       "type": "object"
     },
+    "CarriageBearer": {
+      "description": "Who bears the carriage of the goods of a compulsory purchase or sale.",
+      "oneOf": [
+        {
+          "const": "actor",
+          "description": "The actor.",
+          "type": "string"
+        },
+        {
+          "const": "party",
+          "description": "The party that supplies or takes the goods.",
+          "type": "string"
+        }
+      ]
+    },
     "Carrier": {
       "description": "Who carries a consignment.",
       "oneOf": [
@@ -2634,6 +2649,49 @@
       },
       "type": "object"
     },
+    "ClaimPlace": {
+      "description": "Where a claim on the actor is payable.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A fund (M37) of the kind of actor.",
+          "properties": {
+            "fund": {
+              "$ref": "#/$defs/Id",
+              "description": "The fund."
+            },
+            "kind": {
+              "const": "fund",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "fund"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The actor's stores of a kind (M20).",
+          "properties": {
+            "kind": {
+              "const": "store",
+              "type": "string"
+            },
+            "store_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of store."
+            }
+          },
+          "required": [
+            "kind",
+            "store_kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "ClaimSale": {
       "additionalProperties": false,
       "description": "The sale of claims: rows of the ledger whose creditor's side can be transferred.",
@@ -3070,6 +3128,20 @@
         }
       ]
     },
+    "Commutation": {
+      "additionalProperties": false,
+      "description": "The commutation of a compulsory purchase or sale.",
+      "properties": {
+        "levy": {
+          "$ref": "#/$defs/Id",
+          "description": "The levy (M42) paid in its place, a direct or an apportioned levy that the same kind of actor lays, whose dates give the yearly or monthly sum."
+        }
+      },
+      "required": [
+        "levy"
+      ],
+      "type": "object"
+    },
     "Compelled": {
       "additionalProperties": false,
       "description": "Compelled service: who must take hire by the year when it is offered.",
@@ -3130,6 +3202,599 @@
         "denomination"
       ],
       "type": "object"
+    },
+    "Compulsion": {
+      "additionalProperties": false,
+      "description": "A compulsory purchase or sale (M43): goods that the actor takes from those who must supply them, or hands to those who must take them, at a price it sets.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor (M35) that buys or sells, in the jurisdiction of each actor of the kind."
+        },
+        "commutation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Commutation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The levy paid in place of it. Absent, it is not commuted."
+        },
+        "delivery": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompulsoryDelivery"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the goods are delivered and who carries them. Absent, they are taken where they lie, and the actor carries them."
+        },
+        "direction": {
+          "$ref": "#/$defs/CompulsionDirection",
+          "description": "Whether the actor buys or sells."
+        },
+        "during": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompulsionPeriod"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The time during which it applies. Absent, it stands."
+        },
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good (M9), which is neither a flow good nor the money good."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Its identifier."
+        },
+        "parties": {
+          "$ref": "#/$defs/CompulsoryParty",
+          "description": "Who must supply or take the good."
+        },
+        "payment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompulsoryPayment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How and when the price is paid. Absent, on delivery, in full, in money."
+        },
+        "price": {
+          "$ref": "#/$defs/CompulsoryPrice",
+          "description": "The price the actor pays or is owed."
+        },
+        "quantity": {
+          "$ref": "#/$defs/CompulsoryQuantity",
+          "description": "How much each party supplies or takes."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which it applies; absent, it always does."
+        }
+      },
+      "required": [
+        "id",
+        "actor_kind",
+        "direction",
+        "good",
+        "parties",
+        "quantity",
+        "price"
+      ],
+      "type": "object"
+    },
+    "CompulsionDirection": {
+      "description": "Whether the actor buys or sells.",
+      "oneOf": [
+        {
+          "const": "purchase",
+          "description": "The actor buys: the parties must supply the good.",
+          "type": "string"
+        },
+        {
+          "const": "sale",
+          "description": "The actor sells: the parties must take the good.",
+          "type": "string"
+        }
+      ]
+    },
+    "CompulsionPeriod": {
+      "description": "The time during which a compulsory purchase or sale applies.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "While an institutional household (M34) of a kind is present.",
+          "properties": {
+            "institution_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of institutional household."
+            },
+            "kind": {
+              "const": "institution",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "institution_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "During a campaign (M59), which a section not yet part of the format declares.",
+          "properties": {
+            "campaign": {
+              "$ref": "#/$defs/Id",
+              "description": "The campaign."
+            },
+            "kind": {
+              "const": "campaign",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "campaign"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "CompulsoryDelivery": {
+      "additionalProperties": false,
+      "description": "Where the goods of a compulsory purchase or sale are delivered, and who carries them there.",
+      "properties": {
+        "carriage": {
+          "$ref": "#/$defs/CarriageBearer",
+          "description": "Who bears the carriage."
+        },
+        "place": {
+          "$ref": "#/$defs/CompulsoryPlace",
+          "description": "The kind of place."
+        }
+      },
+      "required": [
+        "place",
+        "carriage"
+      ],
+      "type": "object"
+    },
+    "CompulsoryParty": {
+      "description": "Who must supply or take the good of a compulsory purchase or sale.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The owners of a stock of the good within a distance of a kind of place, which the city document places, for a purchase.",
+          "properties": {
+            "kilometres": {
+              "$ref": "#/$defs/Count",
+              "description": "The distance, in kilometres, at least 1."
+            },
+            "kind": {
+              "const": "stock",
+              "type": "string"
+            },
+            "place": {
+              "$ref": "#/$defs/CompulsoryPlace",
+              "description": "The kind of place, which is not an institutional household."
+            }
+          },
+          "required": [
+            "kind",
+            "place",
+            "kilometres"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The rural units of the jurisdiction, each by a quota.",
+          "properties": {
+            "kind": {
+              "const": "rural-units",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The households whose holders are of the assessment bands (M39) `bands`.",
+          "properties": {
+            "bands": {
+              "description": "The bands, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "households",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "bands"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The members of a body, through its head.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor of the body, which has members and a head."
+            },
+            "kind": {
+              "const": "body",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The producers of the good, bound to deliver their output, for a purchase.",
+          "properties": {
+            "kind": {
+              "const": "producers",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The importers at a gateway (M23), for a share of each cargo, for a purchase.",
+          "properties": {
+            "gateway_kinds": {
+              "description": "The kinds of gateway, each given once. Absent, any.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "importers",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Every household, for a set quantity it must buy, for a sale.",
+          "properties": {
+            "kind": {
+              "const": "every-household",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "CompulsoryPayment": {
+      "additionalProperties": false,
+      "description": "How and when the price of a compulsory purchase or sale is paid.",
+      "properties": {
+        "medium": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PaymentMedium"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it is paid in. Absent, money."
+        },
+        "timing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PaymentTiming"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it is paid. Absent, on delivery."
+        },
+        "unpaid": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share never paid, in thousandths, from 1 to 1000, for a purchase. Absent, none."
+        }
+      },
+      "type": "object"
+    },
+    "CompulsoryPlace": {
+      "description": "A kind of place at which goods lie or are delivered, which the city document places.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A store (M20) of a kind.",
+          "properties": {
+            "kind": {
+              "const": "store",
+              "type": "string"
+            },
+            "store_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of store."
+            }
+          },
+          "required": [
+            "kind",
+            "store_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A market (M17) of a form.",
+          "properties": {
+            "form": {
+              "$ref": "#/$defs/Id",
+              "description": "The form of market."
+            },
+            "kind": {
+              "const": "market",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "form"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A gateway (M23) of a kind.",
+          "properties": {
+            "gateway_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of gateway."
+            },
+            "kind": {
+              "const": "gateway",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "gateway_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The institutional household (M34) whose need the purchase meets.",
+          "properties": {
+            "kind": {
+              "const": "institution",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "CompulsoryPrice": {
+      "description": "The price of a compulsory purchase or sale, read on the day of delivery.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A share of the market price.",
+          "properties": {
+            "kind": {
+              "const": "market",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 1000 for a purchase and from 1 to 1,000,000 for a sale."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The good's rate in a rate table (M6).",
+          "properties": {
+            "kind": {
+              "const": "table",
+              "type": "string"
+            },
+            "table": {
+              "$ref": "#/$defs/Id",
+              "description": "The rate table, which has a rate for the good."
+            }
+          },
+          "required": [
+            "kind",
+            "table"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The good's posted price (M18), or a share of it.",
+          "properties": {
+            "kind": {
+              "const": "posted",
+              "type": "string"
+            },
+            "share": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The share, in thousandths, from 1 to 1000. Absent, all of it."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Nothing, for hospitality owed in kind for a number of persons and days a year, for a purchase that meets an institutional household's need.",
+          "properties": {
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "The days a year, at least 1."
+            },
+            "kind": {
+              "const": "nothing",
+              "type": "string"
+            },
+            "persons": {
+              "$ref": "#/$defs/Count",
+              "description": "The persons each party feeds, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "persons",
+            "days"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "CompulsoryQuantity": {
+      "description": "How much each party supplies or takes.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A yearly quota for each party.",
+          "properties": {
+            "amount": {
+              "$ref": "#/$defs/Count",
+              "description": "The quantity, in the good's unit, at least 1."
+            },
+            "kind": {
+              "const": "quota",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "What the institutional households (M34) supplied by the purchase need.",
+          "properties": {
+            "kind": {
+              "const": "need",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "What the actor's stock in stores of a kind needs to be full.",
+          "properties": {
+            "kind": {
+              "const": "stock",
+              "type": "string"
+            },
+            "store_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of store (M20)."
+            }
+          },
+          "required": [
+            "kind",
+            "store_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of the party's stock, output or cargo.",
+          "properties": {
+            "kind": {
+              "const": "share",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Consent": {
       "additionalProperties": false,
@@ -9963,8 +10628,15 @@
     },
     "LeviesSection": {
       "additionalProperties": false,
-      "description": "The section's levies (M42).",
+      "description": "The section's levies (M42) and compulsory purchases and sales (M43).",
       "properties": {
+        "compulsions": {
+          "description": "The compulsory purchases and sales (M43): exchanges that one party cannot refuse, at a price the actor sets.",
+          "items": {
+            "$ref": "#/$defs/Compulsion"
+          },
+          "type": "array"
+        },
         "levies": {
           "description": "The levies (M42): the rents, dues and levies owed by rule to a payee.",
           "items": {
@@ -10320,6 +10992,17 @@
                 }
               ],
               "description": "For the use of a facility, who must use it. Absent, its use is free."
+            },
+            "compulsion": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "For a crossing of a gateway, the compulsory purchase (M43) of a further share of the cargo from the importers. Absent, none."
             },
             "event": {
               "$ref": "#/$defs/LevyEvent",
@@ -13760,6 +14443,55 @@
       ],
       "type": "object"
     },
+    "PaymentMedium": {
+      "description": "What the price of a compulsory purchase is paid in.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Money.",
+          "properties": {
+            "kind": {
+              "const": "money",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A claim on the actor, created in the ledger and payable at a place.",
+          "properties": {
+            "at": {
+              "$ref": "#/$defs/ClaimPlace",
+              "description": "Where it is payable."
+            },
+            "good": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The good (M9) in which it is payable, which is not a flow good. Absent, money."
+            },
+            "kind": {
+              "const": "claim",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "at"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "PaymentTerms": {
       "additionalProperties": false,
       "description": "The terms on which an outside market is paid and pays.",
@@ -13778,6 +14510,58 @@
         "due"
       ],
       "type": "object"
+    },
+    "PaymentTiming": {
+      "description": "When the price of a compulsory purchase or sale is paid.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Before delivery, for a purchase.",
+          "properties": {
+            "kind": {
+              "const": "advance",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "On delivery.",
+          "properties": {
+            "kind": {
+              "const": "delivery",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "After a delay, as a sale on credit is paid by a later date.",
+          "properties": {
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "The days after delivery, at least 1."
+            },
+            "kind": {
+              "const": "delay",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "days"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Period": {
       "description": "How long a worker is hired for, and how the work is reckoned.",
@@ -21830,7 +22614,7 @@
     },
     "levies.json": {
       "$ref": "#/$defs/LeviesSection",
-      "description": "Levies and transfers: levies."
+      "description": "Levies and transfers: levies and compulsory purchases and sales."
     },
     "markets.json": {
       "$ref": "#/$defs/MarketsSection",

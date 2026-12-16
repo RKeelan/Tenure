@@ -20,9 +20,10 @@ use tenure_core::ruleset::holdings::{
     State, Superior, Survey, Surveys, TenureTerm,
 };
 use tenure_core::ruleset::levies::{
-    Answers, Assessors, BoundUser, Collection, Community, DueAmount, EventPayer, EventRate, Gives,
-    HeirKin, LevyEvent, LevyOccasion, LevyPayee, LevyPayer, LiableResidence, Remission, SaleKind,
-    StandingOf, TollPoint,
+    Answers, Assessors, BoundUser, CarriageBearer, Collection, Community, CompulsionDirection,
+    CompulsionPeriod, CompulsoryParty, CompulsoryPrice, CompulsoryQuantity, DueAmount, EventPayer,
+    EventRate, Gives, HeirKin, LevyEvent, LevyOccasion, LevyPayee, LevyPayer, LiableResidence,
+    Remission, SaleKind, StandingOf, TollPoint,
 };
 use tenure_core::ruleset::markets::{
     Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
@@ -1017,7 +1018,7 @@ fn the_fixture_has_tenures_kinds_of_owner_an_assessment_a_price_rule_grants_and_
 fn the_fixture_has_levies() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let levies = &ruleset.mechanisms.levies.levies;
-    assert_eq!(levies.len(), 39);
+    assert_eq!(levies.len(), 40);
     let holdings = &ruleset.mechanisms.holdings;
     let tithe = levies.get("tithe").unwrap();
     assert!(tithe.due().is_some_and(|due| due.tenure.is_none()));
@@ -1171,6 +1172,49 @@ fn the_fixture_has_levies() {
         fee.binding.as_ref().unwrap().users,
         vec![BoundUser::Household {}]
     );
+}
+
+#[test]
+fn the_fixture_has_compulsory_purchases_and_sales() {
+    let id = |text: &str| Id::new(text).unwrap();
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let levies = &ruleset.mechanisms.levies;
+    assert_eq!(levies.compulsions.len(), 7);
+    let purveyance = levies.compulsions.get("purveyance").unwrap();
+    assert_eq!(purveyance.direction, CompulsionDirection::Purchase);
+    assert_eq!(purveyance.quantity, CompulsoryQuantity::Need {});
+    assert_eq!(
+        purveyance.delivery.as_ref().unwrap().carriage,
+        CarriageBearer::Party
+    );
+    assert_eq!(
+        purveyance.commutation.as_ref().unwrap().levy,
+        id("purveyance-composition")
+    );
+    let prise = levies.compulsions.get("prise").unwrap();
+    assert!(prise.buys_from_importers_at(&[id("river-port")]));
+    assert_eq!(
+        levies
+            .levies
+            .get("customs")
+            .unwrap()
+            .event()
+            .unwrap()
+            .compulsion,
+        Some(id("prise"))
+    );
+    let ale = levies.compulsions.get("ale-quota").unwrap();
+    assert_eq!(ale.parties, CompulsoryParty::EveryHousehold {});
+    assert_eq!(
+        ale.during,
+        Some(CompulsionPeriod::Campaign {
+            campaign: id("siege")
+        })
+    );
+    assert!(matches!(
+        levies.compulsions.get("hospital-rye").unwrap().price,
+        CompulsoryPrice::Nothing { .. }
+    ));
 }
 
 #[test]

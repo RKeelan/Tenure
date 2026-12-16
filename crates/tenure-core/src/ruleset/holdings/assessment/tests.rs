@@ -22,18 +22,27 @@ fn without(field: &str) -> BTreeMap<String, Value> {
         .as_object_mut()
         .unwrap()
         .remove(field);
-    undivided_in_life(&mut files);
+    without_bands_read(&mut files);
     files
 }
 
-/// Removes the division in life by band from the fixture's rules of succession, which reads the
-/// assessment's bands.
-fn undivided_in_life(files: &mut BTreeMap<String, Value>) {
+/// Removes what reads the assessment's bands from the fixture, other than what a test sets: the
+/// division in life by band of its rules of succession, and the compulsory sale to households by
+/// band, which is made to every household instead.
+fn without_bands_read(files: &mut BTreeMap<String, Value>) {
     for rule in files.get_mut("holdings.json").unwrap()["succession"]
         .as_array_mut()
         .unwrap()
     {
         rule.as_object_mut().unwrap().remove("division");
+    }
+    for compulsion in files.get_mut("levies.json").unwrap()["compulsions"]
+        .as_array_mut()
+        .unwrap()
+    {
+        if compulsion["parties"]["kind"] == "households" {
+            compulsion["parties"] = json!({"kind": "every-household"});
+        }
     }
 }
 
@@ -511,7 +520,7 @@ fn what_reads_the_assessment_needs_what_it_reads() {
                 .as_object_mut()
                 .unwrap()
                 .remove("bands");
-            undivided_in_life(&mut files);
+            without_bands_read(&mut files);
         }
         files.get_mut("work.json").unwrap()["labour_obligations"][1]["base"] =
             json!({"kind": "community", "allot": allot});
@@ -560,7 +569,7 @@ fn a_body_keyed_by_assessment_needs_one() {
     let holdings = files.get_mut("holdings.json").unwrap();
     holdings["tenures"][11]["rights"] = json!({"divide": {}});
     holdings.as_object_mut().unwrap().remove("assessment");
-    undivided_in_life(&mut files);
+    without_bands_read(&mut files);
     files.get_mut("actors.json").unwrap()["actors"][5]["offices"][1]["assesses"] = json!(false);
     assert_eq!(
         load(&files),

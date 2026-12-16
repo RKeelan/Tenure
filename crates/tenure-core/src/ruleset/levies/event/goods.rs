@@ -411,6 +411,10 @@ pub(super) fn check_rest(
         }
         check_binding(binding, sections).map_err(|error| error.within("binding"))?;
     }
+    if let Some(compulsion) = &event.compulsion {
+        check_compulsion(levy, occurrence, compulsion, sections)
+            .map_err(|error| error.within("compulsion"))?;
+    }
     if let Some(grant) = &event.grant {
         check_grant(levy, grant, sections).map_err(|error| error.within("grant"))?;
     }
@@ -482,6 +486,58 @@ fn check_binding(binding: &FacilityBinding, sections: &Sections<'_>) -> Result<(
     }
     if let Some(compliance) = &binding.compliance {
         share(compliance, 1000, "a share that complies", "compliance")?;
+    }
+    Ok(())
+}
+
+/// Checks the compulsory purchase of a further share of the cargo at a crossing that goods enter
+/// by: it is declared, made by the kind of actor that lays the levy, and a purchase from
+/// importers at every kind of gateway the levy is charged at.
+fn check_compulsion(
+    levy: &Levy,
+    occurrence: &LevyEvent,
+    compulsion: &Id,
+    sections: &Sections<'_>,
+) -> Result<(), FieldError> {
+    let LevyEvent::Crossing {
+        gateway_kinds,
+        direction,
+    } = occurrence
+    else {
+        return Err(FieldError::new(
+            "",
+            "only goods crossing a gateway give a further share of the cargo",
+        ));
+    };
+    if *direction == Some(Passage::Outward) {
+        return Err(FieldError::new(
+            "",
+            "the levy is charged on goods going out, and a further share is bought from importers",
+        ));
+    }
+    let Some(found) = sections.compulsions.get(compulsion.as_str()) else {
+        return Err(FieldError::new(
+            "",
+            format!("there is no compulsory purchase `{compulsion}`"),
+        ));
+    };
+    if levy.actor_kind.as_ref() != Some(&found.actor_kind) {
+        return Err(FieldError::new(
+            "",
+            format!(
+                "`{compulsion}` is made by `{}`, not by the kind of actor that lays the levy",
+                found.actor_kind
+            ),
+        ));
+    }
+    if !found.buys_from_importers_at(gateway_kinds) {
+        return Err(FieldError::new(
+            "",
+            format!(
+                "`{compulsion}` is not a purchase from importers at every kind of gateway the \
+                 levy is charged at"
+            ),
+        ));
     }
     Ok(())
 }

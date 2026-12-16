@@ -327,7 +327,10 @@
       "admission": [{ "kind": "need", "sick": true, "old": 60, "destitute": true }],
       "stay": { "kind": "recovery", "recovery": { "value": 300, "note": "illustrative" }, "death": 100 },
       "exit": { "to": { "kind": "home" } },
-      "support": { "rations": [{ "group": "woman", "goods": [{ "good": "rye", "quantity": 500 }] }], "supply": [{ "kind": "stores" }] }
+      "support": {
+        "rations": [{ "group": "woman", "goods": [{ "good": "rye", "quantity": 500 }] }],
+        "supply": [{ "kind": "stores" }, { "kind": "compulsory", "purchase": "hospital-rye" }]
+      }
     },
     {
       "id": "religious-house",
