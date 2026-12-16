@@ -154,6 +154,13 @@
       "answers": "body"
     },
     {
+      "id": "purveyance-composition",
+      "actor_kind": "crown",
+      "base": { "kind": "direct", "payer": { "kind": "household" }, "rate": { "kind": "sum", "amount": { "value": 6, "note": "illustrative" } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "michaelmas" }]
+    },
+    {
       "id": "poll-tax",
       "actor_kind": "crown",
       "base": {
@@ -408,7 +415,8 @@
         "kind": "event",
         "event": { "kind": "crossing", "gateway_kinds": ["river-port"] },
         "rate": { "kind": "value", "rate": { "value": 50, "note": "illustrative: a twentieth" } },
-        "schedule": [{ "direction": "inward", "statuses": ["burgess"], "factor": { "value": 500, "note": "illustrative: burgesses pay half" } }]
+        "schedule": [{ "direction": "inward", "statuses": ["burgess"], "factor": { "value": 500, "note": "illustrative: burgesses pay half" } }],
+        "compulsion": "prise"
       },
       "terms": { "denomination": { "kind": "money" } }
     },
@@ -432,6 +440,84 @@
         "binding": { "users": [{ "kind": "household" }], "compliance": { "value": 800, "note": "illustrative" } }
       },
       "terms": { "denomination": { "kind": "money" } }
+    }
+  ],
+  "compulsions": [
+    {
+      "id": "purveyance",
+      "actor_kind": "crown",
+      "direction": "purchase",
+      "good": "wheat",
+      "parties": { "kind": "stock", "place": { "kind": "market", "form": "market-place" }, "kilometres": { "value": 20, "note": "illustrative: a day's journey" } },
+      "quantity": { "kind": "need" },
+      "price": { "kind": "market", "share": { "value": 750, "note": "illustrative" } },
+      "payment": { "timing": { "kind": "delay", "days": 90 }, "unpaid": { "value": 200, "note": "illustrative: a fifth is never paid" } },
+      "delivery": { "place": { "kind": "institution" }, "carriage": "party" },
+      "during": { "kind": "institution", "institution_kind": "garrison" },
+      "commutation": { "levy": "purveyance-composition" }
+    },
+    {
+      "id": "prise",
+      "actor_kind": "crown",
+      "direction": "purchase",
+      "good": "wine",
+      "parties": { "kind": "importers", "gateway_kinds": ["river-port"] },
+      "quantity": { "kind": "share", "share": { "value": 100, "note": "illustrative: a tenth of each cargo" } },
+      "price": { "kind": "market", "share": { "value": 900, "note": "illustrative" } },
+      "payment": { "timing": { "kind": "delivery" } },
+      "delivery": { "place": { "kind": "gateway", "gateway_kind": "river-port" }, "carriage": "actor" }
+    },
+    {
+      "id": "seigneurial-oats",
+      "when": { "switch": "dearth", "values": ["declared"] },
+      "actor_kind": "lordship",
+      "direction": "purchase",
+      "good": "oats",
+      "parties": { "kind": "rural-units" },
+      "quantity": { "kind": "quota", "amount": { "value": 500000, "note": "illustrative: half a tonne a village" } },
+      "price": { "kind": "table", "table": "lords-rates" },
+      "payment": { "timing": { "kind": "advance" }, "medium": { "kind": "claim", "at": { "kind": "fund", "fund": "chamber" } } },
+      "delivery": { "place": { "kind": "store", "store_kind": "granary" }, "carriage": "party" }
+    },
+    {
+      "id": "plough-issue",
+      "actor_kind": "lordship",
+      "direction": "sale",
+      "good": "plough",
+      "parties": { "kind": "households", "bands": ["lesser"] },
+      "quantity": { "kind": "quota", "amount": 1 },
+      "price": { "kind": "posted", "share": { "value": 900, "note": "illustrative" } },
+      "payment": { "timing": { "kind": "delay", "days": { "value": 180, "note": "illustrative: paid after harvest" } } },
+      "delivery": { "place": { "kind": "market", "form": "shop" }, "carriage": "party" }
+    },
+    {
+      "id": "hospital-rye",
+      "actor_kind": "commune",
+      "direction": "purchase",
+      "good": "rye",
+      "parties": { "kind": "body", "actor_kind": "ward" },
+      "quantity": { "kind": "need" },
+      "price": { "kind": "nothing", "persons": 2, "days": { "value": 10, "note": "illustrative" } }
+    },
+    {
+      "id": "ale-quota",
+      "actor_kind": "commune",
+      "direction": "sale",
+      "good": "ale",
+      "parties": { "kind": "every-household" },
+      "quantity": { "kind": "quota", "amount": { "value": 50000, "note": "illustrative: fifty litres a year" } },
+      "price": { "kind": "market", "share": { "value": 1200, "note": "illustrative: a fifth above the market" } },
+      "during": { "kind": "campaign", "campaign": "siege" }
+    },
+    {
+      "id": "herring-delivery",
+      "actor_kind": "crown",
+      "direction": "purchase",
+      "good": "herring",
+      "parties": { "kind": "producers" },
+      "quantity": { "kind": "stock", "store_kind": "warehouse" },
+      "price": { "kind": "market", "share": 800 },
+      "payment": { "medium": { "kind": "claim", "at": { "kind": "store", "store_kind": "granary" }, "good": "wheat" } }
     }
   ]
 }

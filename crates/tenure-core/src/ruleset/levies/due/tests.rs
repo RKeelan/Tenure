@@ -39,14 +39,16 @@ fn failure(field: &str, message: &str) -> Result<(), String> {
     Err(format!("levies.json: levies[extra].{field}: {message}"))
 }
 
-/// The fixture's files with the levies changed by `change`.
+/// The fixture's files with the levies changed by `change`, and no compulsory purchase commuted,
+/// since a commutation names a direct or apportioned levy that `change` may change.
 fn levies_changed(change: impl Fn(&mut Value)) -> Result<(), String> {
     let mut files = fixture();
-    for levy in files.get_mut("levies.json").unwrap()["levies"]
-        .as_array_mut()
-        .unwrap()
-    {
+    let levies = files.get_mut("levies.json").unwrap();
+    for levy in levies["levies"].as_array_mut().unwrap() {
         change(levy);
+    }
+    for compulsion in levies["compulsions"].as_array_mut().unwrap() {
+        compulsion.as_object_mut().unwrap().remove("commutation");
     }
     load(&files)
 }

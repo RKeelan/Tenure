@@ -47,6 +47,10 @@ pub struct EventLevy {
     /// For the use of a facility, who must use it. Absent, its use is free.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub binding: Option<FacilityBinding>,
+    /// For a crossing of a gateway, the compulsory purchase (M43) of a further share of the cargo
+    /// from the importers. Absent, none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub compulsion: Option<Id>,
     /// A grant for a term and a work, paid into a restricted fund (M37). Absent, it is not one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grant: Option<LevyGrant>,

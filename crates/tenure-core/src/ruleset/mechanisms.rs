@@ -121,7 +121,7 @@ pub struct Mechanisms {
     /// and the rules of succession.
     #[schemars(rename = "holdings.json")]
     pub holdings: HoldingsSection,
-    /// Levies and transfers: levies.
+    /// Levies and transfers: levies and compulsory purchases and sales.
     #[schemars(rename = "levies.json")]
     pub levies: LeviesSection,
 }
@@ -201,6 +201,7 @@ impl Mechanisms {
                 holdings: &self.holdings,
                 work: &self.work,
                 levies: &self.levies.levies,
+                compulsions: &self.levies.compulsions,
             })
             .map_err(|error| error.in_file(LEVIES_FILE))?;
         self.resolve()
@@ -227,8 +228,9 @@ impl Mechanisms {
     /// names, and the offices that the sections of society and work name, against the section of
     /// corporate actors; the tenures that the sections of society, work and corporate actors name,
     /// and the grants that society and work name, against the section of holdings; and last, the
-    /// levies that the sections of markets, work, corporate actors and holdings name, against the
-    /// section of levies and transfers.
+    /// levies that the sections of production, markets, work, corporate actors and holdings name or
+    /// need, and the compulsory purchases that the section of work names, against the section of
+    /// levies and transfers.
     /// A crop whose harvest is dated by its own harvest, through the calendar's marks, is refused
     /// after the crops that the marks name are resolved.
     ///
@@ -494,8 +496,8 @@ impl Mechanisms {
     }
 
     /// Resolves the levies that the sections of production, markets, work, corporate actors and
-    /// holdings name or need against the section of levies and transfers, in the order of
-    /// [`FILES`].
+    /// holdings name or need, and the compulsory purchases that the section of work names, against
+    /// the section of levies and transfers, in the order of [`FILES`].
     fn resolve_levies(&self) -> Result<(), LoadError> {
         let levies = &self.levies;
         levies

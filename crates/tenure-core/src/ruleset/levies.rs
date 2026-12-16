@@ -2,11 +2,12 @@
 //! that lays it, its base, which gives the fields of a due, a direct levy, an apportioned levy or
 //! a levy on an event, its payee, the terms on which it is owed and paid, when it is laid, its
 //! surcharges, who is liable and who is exempt, the bounds within which its payee sets its rate,
-//! how it is collected, the share that pays, how it is remitted, and who answers for its arrears.
-//! `docs/specs/ruleset.md` specifies the encoding.
+//! how it is collected, the share that pays, how it is remitted, and who answers for its arrears;
+//! and the compulsory purchases and sales (M43). `docs/specs/ruleset.md` specifies the encoding.
 //!
-//! The section is checked after the section of holdings, so the levies that earlier sections name
-//! are resolved against it in the final pass, by the `resolve_` methods of [`LeviesSection`].
+//! The section is checked after the section of holdings, so the levies and compulsory purchases
+//! that earlier sections name are resolved against it in the final pass, by the `resolve_`
+//! methods of [`LeviesSection`].
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -25,17 +26,23 @@ use super::obligation::{Denomination, ObligationTerms, TermsContext};
 use super::production::ProductionSection;
 use super::society::{SocietySection, check_dates};
 use super::switch::{SwitchCondition, Switched, at_most, check_when};
-use super::work::{Creditor, Defaulting, WorkSection};
+use super::work::{Creditor, Defaulting, InstitutionKind, Supply, WorkSection};
 use crate::document::Id;
 
 mod apportioned;
 mod collection;
+mod compulsion;
 mod direct;
 mod due;
 mod event;
 
 pub use apportioned::{ApportionedLevy, Assessors, Community, Total};
 pub use collection::{Answers, Collecting, Collection};
+pub use compulsion::{
+    CarriageBearer, ClaimPlace, Commutation, Compulsion, CompulsionDirection, CompulsionPeriod,
+    CompulsoryDelivery, CompulsoryParty, CompulsoryPayment, CompulsoryPlace, CompulsoryPrice,
+    CompulsoryQuantity, PaymentMedium, PaymentTiming,
+};
 pub use direct::{BandSum, DirectLevy, DirectRate, Gives, IncomeStep, LevyPayer};
 pub use due::{
     AreaDue, DueAmount, DueArrears, DwellingDue, HarvestShare, LandTerms, LevyDue, SaleCharge,
@@ -46,13 +53,17 @@ pub use event::{
     LoadRate, QuantityRate, SaleKind, ScheduleEntry, TollPoint,
 };
 
-/// The section's levies (M42).
+/// The section's levies (M42) and compulsory purchases and sales (M43).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LeviesSection {
     /// The levies (M42): the rents, dues and levies owed by rule to a payee.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub levies: Declarations<Levy>,
+    /// The compulsory purchases and sales (M43): exchanges that one party cannot refuse, at a
+    /// price the actor sets.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub compulsions: Declarations<Compulsion>,
 }
 
 /// A levy (M42): a sum of money or goods owed by rule to a payee, at a rate on a base, on a date
@@ -287,6 +298,7 @@ pub(super) struct Sections<'a> {
     pub holdings: &'a HoldingsSection,
     pub work: &'a WorkSection,
     pub levies: &'a Declarations<Levy>,
+    pub compulsions: &'a Declarations<Compulsion>,
 }
 
 impl Levy {
@@ -383,18 +395,27 @@ impl LeviesSection {
     /// crops, herds, kinds of land, grades and recipes of the section of production that dates,
     /// dues and events name; and the calendar, switches, money and goods that terms, dates, rates
     /// and events name.
-    /// Then no due may lead back to itself through the dues it reads.
+    /// Then no due may lead back to itself through the dues it reads. Then the compulsory
+    /// purchases and sales are checked against the same sections, the institutional households of
+    /// the section of work whose need they meet and during whose presence they apply, and the
+    /// levies that commute them.
     ///
     /// # Errors
     ///
-    /// The first field of a levy, in the order of its fields, that breaks a rule, or the first
-    /// due that leads back to itself, with its path from the top of the file.
+    /// The first field of a levy, in the order of its fields, that breaks a rule, the first due
+    /// that leads back to itself, or the first field of a compulsory purchase or sale that breaks
+    /// a rule, with its path from the top of the file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for levy in &self.levies {
             check_levy(levy, sections)
                 .map_err(|error| error.within(&format!("levies[{}]", levy.id)))?;
         }
-        due::check_loops(&self.levies)
+        due::check_loops(&self.levies)?;
+        for compulsion in &self.compulsions {
+            compulsion::check_compulsion(compulsion, sections)
+                .map_err(|error| error.within(&format!("compulsions[{}]", compulsion.id)))?;
+        }
+        Ok(())
     }
 
     /// Resolves the recipes of `production.json` that need levies: each recipe of the custom
@@ -465,16 +486,19 @@ impl LeviesSection {
         Ok(())
     }
 
-    /// Resolves the levies that `work.json` names: those by which labour obligations fine days
-    /// not served, each a levy on the default of a labour obligation, and the dues from which a
-    /// duty of keep relieves the household, each a levy on a holding. The obligation's creditor
-    /// gives the relief and is owed the fine, so each is paid to it.
+    /// Resolves the levies and compulsory purchases that `work.json` names: those by which labour
+    /// obligations fine days not served, each a levy on the default of a labour obligation, and the
+    /// dues from which a duty of keep relieves the household, each a levy on a holding, both paid
+    /// to the obligation's creditor, who gives the relief and is owed the fine; and the compulsory
+    /// purchases that supply institutional households' rations, each made by the keeper and of a
+    /// good of the rations.
     ///
     /// # Errors
     ///
     /// The first levy that is not declared, a fine that is not a levy on a default, a relief from
-    /// a levy that is not a due, or either not paid to the obligation's creditor, with its path
-    /// from the top of `work.json`.
+    /// a levy that is not a due, or either not paid to the obligation's creditor, or the first
+    /// compulsory purchase that is not declared or cannot supply the rations, with its path from
+    /// the top of `work.json`.
     pub fn resolve_work(
         &self,
         work: &WorkSection,
@@ -524,6 +548,65 @@ impl LeviesSection {
                     .map_err(within)?;
                 }
             }
+        }
+        for kind in &work.institutional_households {
+            let Some(support) = &kind.support else {
+                continue;
+            };
+            for (at, supply) in support.supply.iter().enumerate() {
+                let Supply::Compulsory { purchase } = supply else {
+                    continue;
+                };
+                self.resolve_supply(kind, purchase).map_err(|error| {
+                    error.within(&format!(
+                        "institutional_households[{}].support.supply[{at}].purchase",
+                        kind.id
+                    ))
+                })?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the compulsory purchase `purchase` that supplies the rations of the institutional
+    /// household `kind`: a purchase, by its keeper, of a good of its rations.
+    fn resolve_supply(&self, kind: &InstitutionKind, purchase: &Id) -> Result<(), FieldError> {
+        let Some(found) = self.compulsions.get(purchase.as_str()) else {
+            return Err(FieldError::new(
+                "",
+                format!("there is no compulsory purchase `{purchase}`"),
+            ));
+        };
+        if found.direction != CompulsionDirection::Purchase {
+            return Err(FieldError::new(
+                "",
+                format!("`{purchase}` is a sale, and the rations are bought"),
+            ));
+        }
+        if let Some(keeper) = &kind.keeper
+            && *keeper != found.actor_kind
+        {
+            return Err(FieldError::new(
+                "",
+                format!(
+                    "`{purchase}` is not made by the keeper, `{keeper}`, which supplies the rations"
+                ),
+            ));
+        }
+        let rationed = kind.support.iter().any(|support| {
+            support
+                .rations
+                .iter()
+                .any(|ration| ration.goods.iter().any(|good| good.good == found.good))
+        });
+        if !rationed {
+            return Err(FieldError::new(
+                "",
+                format!(
+                    "`{purchase}` buys `{}`, which is not in the rations",
+                    found.good
+                ),
+            ));
         }
         Ok(())
     }
