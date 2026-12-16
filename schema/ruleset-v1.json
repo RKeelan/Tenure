@@ -1826,6 +1826,44 @@
         }
       ]
     },
+    "BoundUser": {
+      "description": "Those of the jurisdiction bound to use a facility.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Every household.",
+          "properties": {
+            "kind": {
+              "const": "household",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Every establishment (M30) of a kind.",
+          "properties": {
+            "establishment_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of establishment."
+            },
+            "kind": {
+              "const": "establishment",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "establishment_kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Calendar": {
       "additionalProperties": false,
       "description": "The calendar: one per ruleset.",
@@ -5889,7 +5927,7 @@
       "type": "object"
     },
     "EventPayer": {
-      "description": "Which party to a sale pays a levy on it.",
+      "description": "Which party to a sale, or to goods carried, pays a levy on it.",
       "oneOf": [
         {
           "const": "seller",
@@ -5899,6 +5937,11 @@
         {
           "const": "buyer",
           "description": "The buyer, on top of the price.",
+          "type": "string"
+        },
+        {
+          "const": "carrier",
+          "description": "The carrier of goods, rather than their owner.",
           "type": "string"
         }
       ]
@@ -5922,6 +5965,88 @@
           "required": [
             "kind",
             "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A sum for each load of a mode of carriage, such as a cart or a boat.",
+          "properties": {
+            "kind": {
+              "const": "load",
+              "type": "string"
+            },
+            "rates": {
+              "description": "The sums, at least one, each for a mode given once.",
+              "items": {
+                "$ref": "#/$defs/LoadRate"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "rates"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A sum for each unit of a good, by weight, piece or volume.",
+          "properties": {
+            "kind": {
+              "const": "quantity",
+              "type": "string"
+            },
+            "rates": {
+              "description": "The sums, at least one, each for a good given once.",
+              "items": {
+                "$ref": "#/$defs/QuantityRate"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "rates"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of the goods' value at the city's price, in money.",
+          "properties": {
+            "kind": {
+              "const": "value",
+              "type": "string"
+            },
+            "rate": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "rate"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of the goods themselves, stated at their value at the city's price, so in money, and settled with the goods.",
+          "properties": {
+            "kind": {
+              "const": "share",
+              "type": "string"
+            },
+            "rate": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "rate"
           ],
           "type": "object"
         },
@@ -6344,6 +6469,34 @@
       "required": [
         "id",
         "days"
+      ],
+      "type": "object"
+    },
+    "FacilityBinding": {
+      "additionalProperties": false,
+      "description": "Who must use a facility, rather than work the recipe themselves or elsewhere.",
+      "properties": {
+        "compliance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of them that comply, in thousandths, from 1 to 1000. Absent, all."
+        },
+        "users": {
+          "description": "Those bound, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/BoundUser"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "users"
       ],
       "type": "object"
     },
@@ -10157,9 +10310,31 @@
           "additionalProperties": false,
           "description": "A levy on an event of another mechanism, such as a sale or a holding passing, with its own fields.",
           "properties": {
+            "binding": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/FacilityBinding"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "For the use of a facility, who must use it. Absent, its use is free."
+            },
             "event": {
               "$ref": "#/$defs/LevyEvent",
               "description": "The event at which it is charged."
+            },
+            "grant": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/LevyGrant"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A grant for a term and a work, paid into a restricted fund (M37). Absent, it is not one."
             },
             "kind": {
               "const": "event",
@@ -10174,11 +10349,22 @@
                   "type": "null"
                 }
               ],
-              "description": "For a sale, which party pays it. Absent, the seller; at any other event, the party the event gives."
+              "description": "Which party pays it, for a sale or goods carried. Absent, the seller of a sale, the owner of goods carried, and at any other event the party the event gives."
             },
             "rate": {
               "$ref": "#/$defs/EventRate",
               "description": "Its base and rate."
+            },
+            "schedule": {
+              "description": "The rates by good, by direction and by the payer's status, tried in order. Absent, the levy's rate everywhere.",
+              "items": {
+                "$ref": "#/$defs/ScheduleEntry"
+              },
+              "type": "array"
+            },
+            "stations": {
+              "description": "For goods passing a point, whether it is taken again at each such point along a route; false if absent, once a route.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -10193,6 +10379,161 @@
     "LevyEvent": {
       "description": "The event of another mechanism at which a levy is charged.",
       "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Goods passing a point, as a toll.",
+          "properties": {
+            "kind": {
+              "const": "passage",
+              "type": "string"
+            },
+            "point": {
+              "$ref": "#/$defs/TollPoint",
+              "description": "The point."
+            }
+          },
+          "required": [
+            "kind",
+            "point"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Goods entering a market (M17).",
+          "properties": {
+            "forms": {
+              "description": "The forms of the market, each given once. Absent, any.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "market-entry",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A sale of goods at a market.",
+          "properties": {
+            "forms": {
+              "description": "The forms of the market, each given once. Absent, any.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "market-sale",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A sale of goods anywhere in the jurisdiction.",
+          "properties": {
+            "kind": {
+              "const": "goods-sale",
+              "type": "string"
+            },
+            "sales": {
+              "description": "The kinds of sale, each given once. Absent, any.",
+              "items": {
+                "$ref": "#/$defs/SaleKind"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Goods crossing a gateway (M23), as a customs duty.",
+          "properties": {
+            "direction": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Passage"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The way they cross. Absent, either."
+            },
+            "gateway_kinds": {
+              "description": "The kinds of gateway, each given once. Absent, any.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "crossing",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The first sale of a product, as a cloth sealed or a block of metal stamped.",
+          "properties": {
+            "goods": {
+              "description": "The goods, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "first-sale",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "goods"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The use of a facility that works a recipe (M13) on the user's own goods, paid by the user, as a fee for milling.",
+          "properties": {
+            "kind": {
+              "const": "facility",
+              "type": "string"
+            },
+            "recipe": {
+              "$ref": "#/$defs/Id",
+              "description": "The recipe, of the custom form."
+            }
+          },
+          "required": [
+            "kind",
+            "recipe"
+          ],
+          "type": "object"
+        },
         {
           "additionalProperties": false,
           "description": "The sale of a person under a bond (M26), from one master to another.",
@@ -10449,6 +10790,20 @@
           "type": "object"
         }
       ]
+    },
+    "LevyGrant": {
+      "additionalProperties": false,
+      "description": "A grant of a levy for a term and a work, paid into a restricted fund (M37).",
+      "properties": {
+        "fund": {
+          "$ref": "#/$defs/Id",
+          "description": "The fund of the kind of actor that lays the levy, restricted to a term and a work, whose term and work are the grant's."
+        }
+      },
+      "required": [
+        "fund"
+      ],
+      "type": "object"
     },
     "LevyOccasion": {
       "description": "The occasion on which a levy is laid.",
@@ -10843,6 +11198,25 @@
           "type": "object"
         }
       ]
+    },
+    "LoadRate": {
+      "additionalProperties": false,
+      "description": "A sum for each load of a mode of carriage (M21).",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/LargeInteger",
+          "description": "The sum for one unit of it, such as a cart or a boat, at least 1."
+        },
+        "mode": {
+          "$ref": "#/$defs/Id",
+          "description": "The mode."
+        }
+      },
+      "required": [
+        "mode",
+        "amount"
+      ],
+      "type": "object"
     },
     "Lodging": {
       "description": "How an institutional household lodges while here.",
@@ -15061,6 +15435,25 @@
       ],
       "description": "An amount of a good: thousandths of its SI unit, or whole items for a good that is counted. It is the integer, or an object with the integer as `value` and an optional `note` and `source` that reports can cite."
     },
+    "QuantityRate": {
+      "additionalProperties": false,
+      "description": "A sum for each unit of a good.",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/LargeInteger",
+          "description": "The sum for each unit of it, each kilogram, litre or item, at least 1."
+        },
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good."
+        }
+      },
+      "required": [
+        "good",
+        "amount"
+      ],
+      "type": "object"
+    },
     "Rate": {
       "description": "The rate of an entry in a rate table.",
       "oneOf": [
@@ -16761,6 +17154,26 @@
       ],
       "type": "object"
     },
+    "SaleKind": {
+      "description": "A kind of sale of goods outside a market.",
+      "oneOf": [
+        {
+          "const": "retail",
+          "description": "By retail, to households.",
+          "type": "string"
+        },
+        {
+          "const": "auction",
+          "description": "At auction.",
+          "type": "string"
+        },
+        {
+          "const": "wholesale",
+          "description": "By wholesale, between traders.",
+          "type": "string"
+        }
+      ]
+    },
     "SaleOnly": {
       "additionalProperties": false,
       "description": "The sale-only rule of a form of market.",
@@ -16958,6 +17371,45 @@
           "type": "object"
         }
       ]
+    },
+    "ScheduleEntry": {
+      "additionalProperties": false,
+      "description": "An entry of a levy's schedule, which sets its rate where each condition it gives holds.",
+      "properties": {
+        "direction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Passage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The way goods cross a gateway that it is for. Absent, either."
+        },
+        "factor": {
+          "$ref": "#/$defs/Count",
+          "description": "The rate, in thousandths of the levy's rate, at most 1,000,000."
+        },
+        "goods": {
+          "description": "The goods it is for, each given once. Absent, any.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "statuses": {
+          "description": "The statuses (M25) of the payers it is for, each given once. Absent, any.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "factor"
+      ],
+      "type": "object"
     },
     "Scope": {
       "description": "Where a switch holds one value.",
@@ -19802,6 +20254,49 @@
         "working_time"
       ],
       "type": "object"
+    },
+    "TollPoint": {
+      "description": "The point that goods pass, at which a toll is charged.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Any leg of a kind (M22), as a river is tolled along its length.",
+          "properties": {
+            "kind": {
+              "const": "leg",
+              "type": "string"
+            },
+            "leg_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of leg."
+            }
+          },
+          "required": [
+            "kind",
+            "leg_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A work of a building type (M55) on a street segment, such as a gate or a bridge.",
+          "properties": {
+            "building_type": {
+              "$ref": "#/$defs/Id",
+              "description": "The building type."
+            },
+            "kind": {
+              "const": "work",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "building_type"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Total": {
       "description": "How the total of an apportioned levy is set.",

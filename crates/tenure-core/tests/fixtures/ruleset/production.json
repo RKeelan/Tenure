@@ -14,6 +14,14 @@
       "outputs": [{ "good": "ale", "quantity": 100000 }]
     },
     {
+      "id": "brew-for-customers",
+      "venue": { "kind": "establishment", "establishment_kind": "brewhouse" },
+      "custom": true,
+      "inputs": [{ "good": "oats", "quantity": 55000 }],
+      "labour": [{ "occupation": "brewer", "minutes": 300 }],
+      "outputs": [{ "good": "ale", "quantity": 100000 }]
+    },
+    {
       "id": "heat-bath",
       "venue": { "kind": "establishment", "establishment_kind": "bathhouse" },
       "inputs": [{ "good": "well-water", "quantity": 400000 }],

@@ -289,8 +289,7 @@ fn an_event_of_any_holding_needs_a_tenure_it_can_occur_under() {
         ),
         failure(
             "payer",
-            "only a sale has a seller and a buyer to choose between, and any other event gives \
-             its payer"
+            "only a sale has a seller and a buyer to choose between"
         )
     );
     assert_eq!(
@@ -324,8 +323,7 @@ fn the_rate_is_checked() {
         rated(json!({"kind": "default"}), price.clone(), false),
         failure(
             "rate.kind",
-            "only the sale of a person or a holding, or a holding passing is charged at this \
-             rate, and the event is `default`"
+            "only a sale, or a holding passing is charged at this rate, and the event is `default`"
         )
     );
     assert_eq!(

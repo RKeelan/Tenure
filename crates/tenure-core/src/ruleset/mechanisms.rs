@@ -493,10 +493,14 @@ impl Mechanisms {
         self.resolve_levies()
     }
 
-    /// Resolves the levies that the sections of markets, work, corporate actors and holdings name
-    /// against the section of levies and transfers, in the order of [`FILES`].
+    /// Resolves the levies that the sections of production, markets, work, corporate actors and
+    /// holdings name or need against the section of levies and transfers, in the order of
+    /// [`FILES`].
     fn resolve_levies(&self) -> Result<(), LoadError> {
         let levies = &self.levies;
+        levies
+            .resolve_production(&self.production)
+            .map_err(|error| error.in_file(PRODUCTION_FILE))?;
         levies
             .resolve_markets(&self.markets, &self.holdings)
             .map_err(|error| error.in_file(MARKETS_FILE))?;

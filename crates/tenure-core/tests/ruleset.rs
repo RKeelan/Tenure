@@ -20,8 +20,9 @@ use tenure_core::ruleset::holdings::{
     State, Superior, Survey, Surveys, TenureTerm,
 };
 use tenure_core::ruleset::levies::{
-    Answers, Assessors, Collection, Community, DueAmount, EventPayer, EventRate, Gives, HeirKin,
-    LevyEvent, LevyOccasion, LevyPayee, LevyPayer, LiableResidence, Remission, StandingOf,
+    Answers, Assessors, BoundUser, Collection, Community, DueAmount, EventPayer, EventRate, Gives,
+    HeirKin, LevyEvent, LevyOccasion, LevyPayee, LevyPayer, LiableResidence, Remission, SaleKind,
+    StandingOf, TollPoint,
 };
 use tenure_core::ruleset::markets::{
     Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
@@ -1016,7 +1017,7 @@ fn the_fixture_has_tenures_kinds_of_owner_an_assessment_a_price_rule_grants_and_
 fn the_fixture_has_levies() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let levies = &ruleset.mechanisms.levies.levies;
-    assert_eq!(levies.len(), 31);
+    assert_eq!(levies.len(), 39);
     let holdings = &ruleset.mechanisms.holdings;
     let tithe = levies.get("tithe").unwrap();
     assert!(tithe.due().is_some_and(|due| due.tenure.is_none()));
@@ -1141,6 +1142,34 @@ fn the_fixture_has_levies() {
         Exempted::Kin {
             heir: HeirKin::Direct
         }
+    );
+    let toll = levies.get("river-toll").unwrap().event().unwrap();
+    assert_eq!(toll.payer, Some(EventPayer::Carrier));
+    assert!(toll.stations);
+    assert_eq!(
+        toll.event,
+        LevyEvent::Passage {
+            point: TollPoint::Leg {
+                leg_kind: id("river")
+            }
+        }
+    );
+    assert_eq!(toll.schedule[0].factor.get(), 2000);
+    let pontage = levies.get("pontage").unwrap().event().unwrap();
+    assert_eq!(pontage.granted_to(), Some(&id("box")));
+    assert_eq!(
+        levies.get("sales-tax").unwrap().event().unwrap().event,
+        LevyEvent::GoodsSale {
+            sales: vec![SaleKind::Retail, SaleKind::Wholesale]
+        }
+    );
+    let customs = levies.get("customs").unwrap().event().unwrap();
+    assert_eq!(customs.schedule[0].direction, Some(Passage::Inward));
+    let fee = levies.get("brewing-fee").unwrap().event().unwrap();
+    assert!(fee.event.uses_facility(&id("brew-for-customers")));
+    assert_eq!(
+        fee.binding.as_ref().unwrap().users,
+        vec![BoundUser::Household {}]
     );
 }
 

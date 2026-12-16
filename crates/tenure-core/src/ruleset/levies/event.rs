@@ -1,5 +1,6 @@
-//! Levies on events (M42) of persons and holdings: the event a levy is charged at, its base and
-//! rate, and, at a sale, which party pays it.
+//! Levies on events (M42) of goods, persons and holdings: the event a levy is charged at, its
+//! base and rate, which party pays it, its schedule, and the fields of tolls, facilities and
+//! grants.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -11,9 +12,17 @@ use crate::ruleset::actors::Filling;
 use crate::ruleset::calendar::check_unique;
 use crate::ruleset::goods::is_false;
 use crate::ruleset::holdings::{HolderKind, Tenure, may_be_granted};
+use crate::ruleset::markets::Passage;
 use crate::ruleset::number::Number;
 use crate::ruleset::obligation::Denomination;
 use crate::ruleset::society::{Entry, Power};
+
+mod goods;
+
+pub use goods::{
+    BoundUser, FacilityBinding, LevyGrant, LoadRate, QuantityRate, SaleKind, ScheduleEntry,
+    TollPoint,
+};
 
 /// What a levy on an event gives besides the fields every levy has.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -23,16 +32,73 @@ pub struct EventLevy {
     pub event: LevyEvent,
     /// Its base and rate.
     pub rate: EventRate,
-    /// For a sale, which party pays it. Absent, the seller; at any other event, the party the
-    /// event gives.
+    /// Which party pays it, for a sale or goods carried. Absent, the seller of a sale, the owner
+    /// of goods carried, and at any other event the party the event gives.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub payer: Option<EventPayer>,
+    /// The rates by good, by direction and by the payer's status, tried in order. Absent, the
+    /// levy's rate everywhere.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub schedule: Vec<ScheduleEntry>,
+    /// For goods passing a point, whether it is taken again at each such point along a route;
+    /// false if absent, once a route.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub stations: bool,
+    /// For the use of a facility, who must use it. Absent, its use is free.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub binding: Option<FacilityBinding>,
+    /// A grant for a term and a work, paid into a restricted fund (M37). Absent, it is not one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grant: Option<LevyGrant>,
 }
 
 /// The event of another mechanism at which a levy is charged.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum LevyEvent {
+    /// Goods passing a point, as a toll.
+    Passage {
+        /// The point.
+        point: TollPoint,
+    },
+    /// Goods entering a market (M17).
+    MarketEntry {
+        /// The forms of the market, each given once. Absent, any.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        forms: Vec<Id>,
+    },
+    /// A sale of goods at a market.
+    MarketSale {
+        /// The forms of the market, each given once. Absent, any.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        forms: Vec<Id>,
+    },
+    /// A sale of goods anywhere in the jurisdiction.
+    GoodsSale {
+        /// The kinds of sale, each given once. Absent, any.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        sales: Vec<SaleKind>,
+    },
+    /// Goods crossing a gateway (M23), as a customs duty.
+    Crossing {
+        /// The kinds of gateway, each given once. Absent, any.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        gateway_kinds: Vec<Id>,
+        /// The way they cross. Absent, either.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        direction: Option<Passage>,
+    },
+    /// The first sale of a product, as a cloth sealed or a block of metal stamped.
+    FirstSale {
+        /// The goods, at least one, each given once.
+        goods: Vec<Id>,
+    },
+    /// The use of a facility that works a recipe (M13) on the user's own goods, paid by the
+    /// user, as a fee for milling.
+    Facility {
+        /// The recipe, of the custom form.
+        recipe: Id,
+    },
     /// The sale of a person under a bond (M26), from one master to another.
     PersonSale {
         /// The bond, under which a person may be sold.
@@ -127,6 +193,27 @@ pub enum EventRate {
         /// The sum, at least 1.
         amount: Number<i64>,
     },
+    /// A sum for each load of a mode of carriage, such as a cart or a boat.
+    Load {
+        /// The sums, at least one, each for a mode given once.
+        rates: Vec<LoadRate>,
+    },
+    /// A sum for each unit of a good, by weight, piece or volume.
+    Quantity {
+        /// The sums, at least one, each for a good given once.
+        rates: Vec<QuantityRate>,
+    },
+    /// A share of the goods' value at the city's price, in money.
+    Value {
+        /// The share, in thousandths, from 1 to 1000.
+        rate: Number<u32>,
+    },
+    /// A share of the goods themselves, stated at their value at the city's price, so in money,
+    /// and settled with the goods.
+    Share {
+        /// The share, in thousandths, from 1 to 1000.
+        rate: Number<u32>,
+    },
     /// A share of the price of a sale, or of a holding's value by the price rule (M40) where it
     /// passes otherwise.
     Price {
@@ -158,7 +245,7 @@ pub enum EventRate {
     },
 }
 
-/// Which party to a sale pays a levy on it.
+/// Which party to a sale, or to goods carried, pays a levy on it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum EventPayer {
@@ -166,12 +253,21 @@ pub enum EventPayer {
     Seller,
     /// The buyer, on top of the price.
     Buyer,
+    /// The carrier of goods, rather than their owner.
+    Carrier,
 }
 
 impl LevyEvent {
     /// The kind's name, as written.
     fn kind(&self) -> &'static str {
         match self {
+            Self::Passage { .. } => "passage",
+            Self::MarketEntry { .. } => "market-entry",
+            Self::MarketSale { .. } => "market-sale",
+            Self::GoodsSale { .. } => "goods-sale",
+            Self::Crossing { .. } => "crossing",
+            Self::FirstSale { .. } => "first-sale",
+            Self::Facility { .. } => "facility",
             Self::PersonSale { .. } => "person-sale",
             Self::Transition { .. } => "transition",
             Self::Marriage { .. } => "marriage",
@@ -235,19 +331,7 @@ pub(super) fn check_event(
 ) -> Result<(), FieldError> {
     check_occurrence(&event.event, sections).map_err(|error| error.within("event"))?;
     check_rate(levy, event, sections).map_err(|error| error.within("rate"))?;
-    if event.payer.is_some()
-        && !matches!(
-            event.event,
-            LevyEvent::Sale { .. } | LevyEvent::PersonSale { .. }
-        )
-    {
-        return Err(FieldError::new(
-            "payer",
-            "only a sale has a seller and a buyer to choose between, and any other event gives \
-             its payer",
-        ));
-    }
-    Ok(())
+    goods::check_rest(levy, event, sections)
 }
 
 /// Checks the event of a levy on an event.
@@ -356,6 +440,7 @@ fn check_occurrence(event: &LevyEvent, sections: &Sections<'_>) -> Result<(), Fi
             })?;
         }
         LevyEvent::Default {} | LevyEvent::Estate {} | LevyEvent::Legacy {} => {}
+        _ => goods::check_occurrence(event, sections)?,
     }
     Ok(())
 }
@@ -451,10 +536,11 @@ fn check_rate(levy: &Levy, event: &EventLevy, sections: &Sections<'_>) -> Result
                 }
                 return Ok(());
             }
-            needs(
-                holding,
-                "the sale of a person or a holding, or a holding passing",
-            )?;
+            if event.event.sells_goods() {
+                share(rate, 1000, "a share", "rate")?;
+                return in_money(levy, "a share of the price of goods");
+            }
+            needs(holding, "a sale, or a holding passing")?;
             share(rate, 1000, "a share", "rate")?;
             if sections.holdings.price.is_none() {
                 return Err(FieldError::new(
@@ -536,6 +622,7 @@ fn check_rate(levy: &Levy, event: &EventLevy, sections: &Sections<'_>) -> Result
             }
             in_money(levy, "the value of a head")
         }
+        rate => goods::check_rate(levy, event, rate, sections),
     }
 }
 
