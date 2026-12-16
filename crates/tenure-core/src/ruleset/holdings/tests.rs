@@ -394,8 +394,13 @@ fn the_term_of_a_tenure_is_checked() {
             "no labour obligation arises from holdings of the tenure, so they owe no service"
         )
     );
-    // Villeinage owes the service of a plough team.
-    assert_eq!(tenure(3, "term", json!({"kind": "service"})), Ok(()));
+    // Villeinage owes the service of a plough team. Held while it is done, it does not outlast
+    // the holder, so it has no succession.
+    let mut files = fixture();
+    let villeinage = &mut files.get_mut("holdings.json").unwrap()["tenures"][3];
+    villeinage["term"] = json!({"kind": "service"});
+    villeinage.as_object_mut().unwrap().remove("succession");
+    assert_eq!(load(&files), Ok(()));
     assert_eq!(
         term(json!({"kind": "night"})),
         failure(
@@ -725,14 +730,21 @@ fn the_tenures_of_work_are_resolved() {
                 .to_owned()
         )
     );
+    // Villeinage's heir does its service, which then arises from no holding of it.
+    let mut files = fixture();
+    files.get_mut("holdings.json").unwrap()["tenures"][3]
+        .as_object_mut()
+        .unwrap()
+        .remove("succession");
+    let plough_team = files.get_mut("work.json").unwrap()["labour_obligations"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|item| item["id"] == "plough-team")
+        .unwrap();
+    plough_team["source"] = json!({"kind": "holding", "tenure": "allod"});
     assert_eq!(
-        set(
-            "work.json",
-            "labour_obligations",
-            "plough-team",
-            "source",
-            json!({"kind": "holding", "tenure": "allod"}),
-        ),
+        load(&files),
         Err(
             "work.json: labour_obligations[plough-team].source.tenure: there is no tenure `allod`"
                 .to_owned()

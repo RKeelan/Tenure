@@ -392,6 +392,43 @@
         }
       ]
     },
+    "Adoptee": {
+      "description": "Whom a head with no child adopts, who moves to the adopting household.",
+      "oneOf": [
+        {
+          "const": "younger-son",
+          "description": "A younger son of another household whose head holds the same statuses.",
+          "type": "string"
+        },
+        {
+          "const": "son-in-law",
+          "description": "A daughter's husband.",
+          "type": "string"
+        }
+      ]
+    },
+    "Adoption": {
+      "additionalProperties": false,
+      "description": "The adoption of an heir by a head with no child.",
+      "properties": {
+        "of": {
+          "description": "Whom they adopt, at least one, each given once, in order of preference.",
+          "items": {
+            "$ref": "#/$defs/Adoptee"
+          },
+          "type": "array"
+        },
+        "rate": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of heads with no child who adopt each year, in thousandths from 1 to 1000."
+        }
+      },
+      "required": [
+        "rate",
+        "of"
+      ],
+      "type": "object"
+    },
     "Advance": {
       "additionalProperties": false,
       "description": "The share of the pay paid at the start of a term, set against later pay.",
@@ -706,6 +743,20 @@
       },
       "required": [
         "hire"
+      ],
+      "type": "object"
+    },
+    "Approval": {
+      "additionalProperties": false,
+      "description": "The superior's approval of the heir to a holding.",
+      "properties": {
+        "refused": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of heirs it refuses, in thousandths from 1 to 999."
+        }
+      },
+      "required": [
+        "refused"
       ],
       "type": "object"
     },
@@ -1274,6 +1325,47 @@
           "const": "creditor",
           "description": "A creditor in possession of the holding (M49) while there is one, and the holder otherwise.",
           "type": "string"
+        }
+      ]
+    },
+    "Beneficiary": {
+      "description": "Whom a provision is for.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The spouse of the head.",
+          "properties": {
+            "kind": {
+              "const": "spouse",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A child who holds one of some statuses.",
+          "properties": {
+            "kind": {
+              "const": "child",
+              "type": "string"
+            },
+            "statuses": {
+              "description": "The statuses, at least one, each given once, none in another provision.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "statuses"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -2211,6 +2303,89 @@
           "properties": {
             "kind": {
               "const": "remainder",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Children": {
+      "description": "How the children share an estate.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The eldest child takes it whole.",
+          "properties": {
+            "kind": {
+              "const": "eldest",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The eldest son takes it whole.",
+          "properties": {
+            "kind": {
+              "const": "eldest-son",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The sons share it equally.",
+          "properties": {
+            "eldest": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The extra share of the eldest, in thousandths of a son's share, at least 1. Absent, none."
+            },
+            "kind": {
+              "const": "sons",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "All the children share it equally.",
+          "properties": {
+            "eldest": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The extra share of the eldest, in thousandths of a child's share, at least 1. Absent, none."
+            },
+            "kind": {
+              "const": "all",
               "type": "string"
             }
           },
@@ -4854,6 +5029,74 @@
       ],
       "type": "object"
     },
+    "EstateRule": {
+      "additionalProperties": false,
+      "description": "A rule of succession for the estates of the households it applies to.",
+      "properties": {
+        "adoption": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Adoption"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The adoption of an heir by a head with no child. Absent, none adopts."
+        },
+        "children": {
+          "$ref": "#/$defs/Children",
+          "description": "How the children share the estate."
+        },
+        "classes": {
+          "description": "The classes (M27), each given once, of which the household is in one. Absent, any.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "free": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The free part, the share of the estate the head may leave to actors and purposes, in thousandths from 1 to 1000. Absent, none."
+        },
+        "provisions": {
+          "description": "What the spouse, or a child of some statuses, takes in place of a share by `children`.",
+          "items": {
+            "$ref": "#/$defs/Provision"
+          },
+          "type": "array"
+        },
+        "statuses": {
+          "description": "The statuses (M25), each given once, of which the head holds one. Absent, any.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "undivided": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Undivided"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How long the heirs first hold the estate undivided, as one household. Absent, it is divided at once."
+        }
+      },
+      "required": [
+        "children"
+      ],
+      "type": "object"
+    },
     "Exempted": {
       "description": "Whom an exemption applies to.",
       "oneOf": [
@@ -6509,9 +6752,53 @@
         }
       ]
     },
+    "HoldingSuccession": {
+      "additionalProperties": false,
+      "description": "The rule of succession for a holding under a tenure, which comes before the estate's.",
+      "properties": {
+        "age": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The least age in years, at least 1, of an heir who may hold it. Absent, any."
+        },
+        "approval": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Approval"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The superior's approval of the heir. Absent, none is needed."
+        },
+        "passes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Passing2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether the holding passes whole to one heir or is divided among the heirs. Absent, as the estate's rule divides the estate."
+        },
+        "serves": {
+          "description": "Whether the heir must be able to do the service the holding owes; false if absent.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "HoldingsSection": {
       "additionalProperties": false,
-      "description": "The section's tenures (M38), kinds of owner, assessment (M39), and price rule, first refusal and grants (M40).",
+      "description": "The section's tenures (M38), kinds of owner, assessment (M39), price rule, first refusal and grants (M40), and rules of succession (M41).",
       "properties": {
         "assessment": {
           "anyOf": [
@@ -6558,6 +6845,16 @@
             }
           ],
           "description": "The price rule (M40) that gives a holding's value. Absent, holdings have none."
+        },
+        "succession": {
+          "description": "The rules of succession (M41) for estates, tried in order, at least one, the last without a condition. Absent, every estate passes to all the children equally.",
+          "items": {
+            "$ref": "#/$defs/EstateRule"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "tenures": {
           "description": "The tenures (M38), such as freehold, a lease or a fief.",
@@ -10142,6 +10439,21 @@
         }
       ]
     },
+    "OneHeir": {
+      "description": "The one heir who takes a holding whole.",
+      "oneOf": [
+        {
+          "const": "eldest",
+          "description": "The eldest child.",
+          "type": "string"
+        },
+        {
+          "const": "eldest-son",
+          "description": "The eldest son.",
+          "type": "string"
+        }
+      ]
+    },
     "Ordinal": {
       "anyOf": [
         {
@@ -10649,6 +10961,44 @@
           "const": "always",
           "description": "To every descendant.",
           "type": "string"
+        }
+      ]
+    },
+    "Passing2": {
+      "description": "How a holding passes to the heirs.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Whole to one heir.",
+          "properties": {
+            "heir": {
+              "$ref": "#/$defs/OneHeir",
+              "description": "The heir."
+            },
+            "kind": {
+              "const": "whole",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "heir"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Divided among the heirs by their shares, down to the floor of the tenure's right to divide.",
+          "properties": {
+            "kind": {
+              "const": "divided",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -12130,6 +12480,63 @@
           "type": "object"
         }
       ]
+    },
+    "Provided": {
+      "description": "What a provision gives.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A share of the estate left after the free part, held for life and then reverting to the heirs by `children`. A child's share is held together by all the children it is for.",
+          "properties": {
+            "kind": {
+              "const": "life",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths from 1 to 1000, the shares for life of a rule coming to at most 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Support for life, which the other heirs owe.",
+          "properties": {
+            "kind": {
+              "const": "support",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Provision": {
+      "additionalProperties": false,
+      "description": "What an heir other than by `children` takes.",
+      "properties": {
+        "heir": {
+          "$ref": "#/$defs/Beneficiary",
+          "description": "Whom it is for."
+        },
+        "takes": {
+          "$ref": "#/$defs/Provided",
+          "description": "What it gives."
+        }
+      },
+      "required": [
+        "heir",
+        "takes"
+      ],
+      "type": "object"
     },
     "Purchase": {
       "description": "A way an owner buys stock.",
@@ -16470,6 +16877,17 @@
           ],
           "description": "The statuses (M25) whose holders' households may hold under it, or those whose holders' households may not. Absent, a household whose head holds a status that holds property may."
         },
+        "succession": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HoldingSuccession"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The rule of succession (M41) for a holding under it, which comes before the estate's, for a term that outlasts the holder. Absent, the holding passes by the estate's rule."
+        },
         "superior": {
           "$ref": "#/$defs/Superior",
           "description": "Whom a holding under it is held of."
@@ -17517,6 +17935,49 @@
           "required": [
             "kind",
             "days"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Undivided": {
+      "description": "How long the heirs first hold an estate undivided, as one household.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "For a number of years.",
+          "properties": {
+            "kind": {
+              "const": "years",
+              "type": "string"
+            },
+            "years": {
+              "$ref": "#/$defs/Count",
+              "description": "The years, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "years"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Until a yearly chance of division falls.",
+          "properties": {
+            "kind": {
+              "const": "chance",
+              "type": "string"
+            },
+            "rate": {
+              "$ref": "#/$defs/Count",
+              "description": "The share of undivided estates divided each year, in thousandths from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "rate"
           ],
           "type": "object"
         }

@@ -1,8 +1,9 @@
-//! Holdings (mechanisms M38 to M40): the tenures on which holders have their objects, with who
+//! Holdings (mechanisms M38 to M41): the tenures on which holders have their objects, with who
 //! may hold under each, whom it is held of, its term, the holder's rights, an office's portion,
-//! the capital the superior supplies, who bears the upkeep and the levies, forfeiture and the
-//! regrant of a holding in hand; the kinds of owner of the holdings the city document leaves
-//! open; the assessment (M39); and the price rule that gives a holding's value (M40).
+//! the capital the superior supplies, who bears the upkeep and the levies, forfeiture, the
+//! regrant of a holding in hand and the succession of a holding; the kinds of owner of the
+//! holdings the city document leaves open; the assessment (M39); the price rule that gives a
+//! holding's value, first refusal and grants (M40); and the succession of estates (M41).
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of corporate actors, so the tenures and the
@@ -29,19 +30,25 @@ use super::work::{
 use crate::document::Id;
 use crate::fixed::Quantity;
 use assessment::{Need, Sections, check_reader};
+use succession::check_estates;
 use transfer::{GrantSections, check_refusal, check_sale};
 
 mod assessment;
+mod succession;
 mod transfer;
 
 pub use assessment::{
     AreaRate, Assessment, AssessmentDenomination, Band, Interval, PriceRule, Scale, State, Survey,
     Surveys, YieldRate,
 };
+pub use succession::{
+    Adoptee, Adoption, Approval, Beneficiary, Children, EstateRule, HoldingSuccession, OneHeir,
+    Passing, Provided, Provision, Undivided,
+};
 pub use transfer::{Grant, Occasion, Refusal, Sale, SaleConsent};
 
-/// The section's tenures (M38), kinds of owner, assessment (M39), and price rule, first refusal
-/// and grants (M40).
+/// The section's tenures (M38), kinds of owner, assessment (M39), price rule, first refusal and
+/// grants (M40), and rules of succession (M41).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct HoldingsSection {
@@ -65,6 +72,10 @@ pub struct HoldingsSection {
     /// The grants of holdings (M40), other than those a regrant rule makes.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub grants: Declarations<Grant>,
+    /// The rules of succession (M41) for estates, tried in order, at least one, the last without
+    /// a condition. Absent, every estate passes to all the children equally.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub succession: Option<Vec<EstateRule>>,
 }
 
 /// A tenure (M38): the terms on which a holder has an object, from whom, for how long and with
@@ -120,6 +131,10 @@ pub struct Tenure {
     /// stays in hand, unworked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub regrant: Option<Switched<Regrant>>,
+    /// The rule of succession (M41) for a holding under it, which comes before the estate's, for
+    /// a term that outlasts the holder. Absent, the holding passes by the estate's rule.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub succession: Option<HoldingSuccession>,
 }
 
 impl Declared for Tenure {
@@ -684,7 +699,8 @@ impl HoldingsSection {
     }
 
     /// Checks the section against the sections checked before it: the section of society, whose
-    /// statuses tenures are open or closed to; the section of work, whose labour obligations are
+    /// statuses tenures are open or closed to and whose statuses, classes and bonds rules of
+    /// succession are checked against; the section of work, whose labour obligations are
     /// the service of a tenure held while it is done and work holdings kept in hand, as workers
     /// on its terms of hire do; the section of corporate actors, whose kinds of actor hold and
     /// are superiors under tenures, whose offices are held under them or while they are held, and
@@ -696,8 +712,8 @@ impl HoldingsSection {
     /// # Errors
     ///
     /// The first field found that breaks a rule, with its path from the top of the file: each
-    /// tenure, in the order of its fields, then each kind of owner, then the assessment and the
-    /// price rule.
+    /// tenure, in the order of its fields, then each kind of owner, then the assessment, the
+    /// price rule, first refusal, each grant and each rule of succession.
     pub fn validate(
         &self,
         terms: &TermsContext<'_>,
@@ -760,6 +776,9 @@ impl HoldingsSection {
             grant
                 .check(at, &sections)
                 .map_err(|error| error.within(&format!("grants[{}]", grant.id)))?;
+        }
+        if let Some(rules) = &self.succession {
+            check_estates(rules, society).map_err(|error| error.within("succession"))?;
         }
         Ok(())
     }
@@ -1167,6 +1186,10 @@ impl Context<'_> {
             regrant
                 .check(self.terms.switches, |rule| self.check_regrant(tenure, rule))
                 .map_err(|error| error.within("regrant"))?;
+        }
+        if let Some(succession) = &tenure.succession {
+            self.check_succession(tenure, succession)
+                .map_err(|error| error.within("succession"))?;
         }
         Ok(())
     }
