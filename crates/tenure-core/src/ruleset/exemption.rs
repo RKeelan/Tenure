@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use super::FieldError;
 use super::goods::at_least_one;
+use super::levies::HeirKin;
 use super::number::Number;
 use super::society::{AgeBounds, Sex, SocietySection, check_bounds};
 use super::switch::at_most;
@@ -62,10 +63,21 @@ pub enum Exempted {
     },
     /// Those who owe the same service or levy to another creditor.
     OwedElsewhere {},
+    /// Heirs of a kinship to the one who died, for a levy on a succession or an estate passing.
+    Kin {
+        /// The heirs.
+        heir: HeirKin,
+    },
+    /// Estates whose value is below a sum, for a levy on a succession or an estate passing.
+    Estate {
+        /// The sum, in base units of money, at least 1.
+        below: Number<i64>,
+    },
 }
 
 /// Whether two exemptions apply to some of the same persons: those of the same kind that name
-/// the same status, class, sex or office, or whose bounds overlap.
+/// the same status, class, sex, office or heirs, whose bounds overlap, or that are both by the
+/// size of an estate, which every small estate is below.
 fn overlaps(one: &Exempted, other: &Exempted) -> bool {
     let range = |bounds: &AgeBounds| {
         let (at_least, below) = bounds.values();
@@ -80,17 +92,21 @@ fn overlaps(one: &Exempted, other: &Exempted) -> bool {
         (Exempted::Household { members }, Exempted::Household { members: other }) => {
             ranges_meet(members, other)
         }
+        (Exempted::Estate { .. }, Exempted::Estate { .. }) => true,
         _ => one == other,
     }
 }
 
 /// Checks an exemption against those before it: its status and class are declared, its bounds
-/// admit someone, no earlier exemption applies to some of the same persons, and its rate is from
-/// 1 to 999. The offices it names are resolved by the section that holds it.
+/// admit someone, it is by kinship or the size of an estate only where `passing`, the exemption
+/// being from a levy charged as an estate passes to heirs, an estate's sum is at least 1, no
+/// earlier exemption applies to some of the same persons, and its rate is from 1 to 999. The
+/// offices it names are resolved by the section that holds it.
 pub(super) fn check_exemption(
     exemption: &Exemption,
     earlier: &[Exemption],
     society: &SocietySection,
+    passing: bool,
 ) -> Result<(), FieldError> {
     let bounds = |bounds: &AgeBounds, field: &str| {
         let (at_least, below) = bounds.values();
@@ -106,7 +122,21 @@ pub(super) fn check_exemption(
         }
         Exempted::Age { age } => bounds(age, "by.age")?,
         Exempted::Household { members } => bounds(members, "by.members")?,
-        Exempted::Sex { .. } | Exempted::Office { .. } | Exempted::OwedElsewhere {} => {}
+        Exempted::Kin { .. } | Exempted::Estate { .. } if !passing => {
+            return Err(FieldError::new(
+                "by.kind",
+                "only a levy on a succession or an estate passing is charged on heirs and estates",
+            ));
+        }
+        Exempted::Estate { below } => {
+            if below.get() < 1 {
+                return Err(FieldError::new("by.below", "an amount is at least 1"));
+            }
+        }
+        Exempted::Sex { .. }
+        | Exempted::Office { .. }
+        | Exempted::OwedElsewhere {}
+        | Exempted::Kin { .. } => {}
     }
     if earlier
         .iter()

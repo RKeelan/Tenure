@@ -5888,6 +5888,148 @@
       ],
       "type": "object"
     },
+    "EventPayer": {
+      "description": "Which party to a sale pays a levy on it.",
+      "oneOf": [
+        {
+          "const": "seller",
+          "description": "The seller, out of the price.",
+          "type": "string"
+        },
+        {
+          "const": "buyer",
+          "description": "The buyer, on top of the price.",
+          "type": "string"
+        }
+      ]
+    },
+    "EventRate": {
+      "description": "The base and rate of a levy on an event, in the unit of its terms' denomination.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A customary sum.",
+          "properties": {
+            "amount": {
+              "$ref": "#/$defs/LargeInteger",
+              "description": "The sum, at least 1."
+            },
+            "kind": {
+              "const": "sum",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of the price of a sale, or of a holding's value by the price rule (M40) where it passes otherwise.",
+          "properties": {
+            "kind": {
+              "const": "price",
+              "type": "string"
+            },
+            "rate": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "rate"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of the value of the estate or the legacy, in money.",
+          "properties": {
+            "kind": {
+              "const": "estate",
+              "type": "string"
+            },
+            "rate": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "rate"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A rate on a year of a due of the holding, in the due's unit.",
+          "properties": {
+            "due": {
+              "$ref": "#/$defs/Id",
+              "description": "The due."
+            },
+            "kind": {
+              "const": "due",
+              "type": "string"
+            },
+            "rate": {
+              "$ref": "#/$defs/Count",
+              "description": "The rate, in thousandths, from 1 to 1,000,000."
+            }
+          },
+          "required": [
+            "kind",
+            "due",
+            "rate"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A rate on the holding's net revenue in the last completed year, in money.",
+          "properties": {
+            "kind": {
+              "const": "revenue",
+              "type": "string"
+            },
+            "rate": {
+              "$ref": "#/$defs/Count",
+              "description": "The rate, in thousandths, from 1 to 1,000,000."
+            }
+          },
+          "required": [
+            "kind",
+            "rate"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "One head of the best of the livestock that the one who died held, valued at the city's price, so the terms are in money.",
+          "properties": {
+            "goods": {
+              "description": "The livestock from which the best head is taken, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "best-beast",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "goods"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Exempted": {
       "description": "Whom an exemption applies to.",
       "oneOf": [
@@ -6016,6 +6158,44 @@
           },
           "required": [
             "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Heirs of a kinship to the one who died, for a levy on a succession or an estate passing.",
+          "properties": {
+            "heir": {
+              "$ref": "#/$defs/HeirKin",
+              "description": "The heirs."
+            },
+            "kind": {
+              "const": "kin",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "heir"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Estates whose value is below a sum, for a levy on a succession or an estate passing.",
+          "properties": {
+            "below": {
+              "$ref": "#/$defs/LargeInteger",
+              "description": "The sum, in base units of money, at least 1."
+            },
+            "kind": {
+              "const": "estate",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "below"
           ],
           "type": "object"
         }
@@ -7480,6 +7660,21 @@
         {
           "const": "land",
           "description": "The land.",
+          "type": "string"
+        }
+      ]
+    },
+    "HeirKin": {
+      "description": "The heirs a levy on a succession is charged on, or an exemption applies to.",
+      "oneOf": [
+        {
+          "const": "direct",
+          "description": "A child of the body or the spouse of the one who died.",
+          "type": "string"
+        },
+        {
+          "const": "collateral",
+          "description": "Any other heir, such as an adopted heir.",
           "type": "string"
         }
       ]
@@ -9960,10 +10155,291 @@
         },
         {
           "additionalProperties": false,
-          "description": "A levy on an event of another mechanism.",
+          "description": "A levy on an event of another mechanism, such as a sale or a holding passing, with its own fields.",
           "properties": {
+            "event": {
+              "$ref": "#/$defs/LevyEvent",
+              "description": "The event at which it is charged."
+            },
             "kind": {
               "const": "event",
+              "type": "string"
+            },
+            "payer": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EventPayer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "For a sale, which party pays it. Absent, the seller; at any other event, the party the event gives."
+            },
+            "rate": {
+              "$ref": "#/$defs/EventRate",
+              "description": "Its base and rate."
+            }
+          },
+          "required": [
+            "kind",
+            "event",
+            "rate"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "LevyEvent": {
+      "description": "The event of another mechanism at which a levy is charged.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The sale of a person under a bond (M26), from one master to another.",
+          "properties": {
+            "bond": {
+              "$ref": "#/$defs/Id",
+              "description": "The bond, under which a person may be sold."
+            },
+            "kind": {
+              "const": "person-sale",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "bond"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A status transition (M25), paid by the person who makes it.",
+          "properties": {
+            "kind": {
+              "const": "transition",
+              "type": "string"
+            },
+            "transition": {
+              "$ref": "#/$defs/Id",
+              "description": "The transition."
+            }
+          },
+          "required": [
+            "kind",
+            "transition"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A marriage of a holder of a status that owes a fine on it, paid by the household of the holder who marries.",
+          "properties": {
+            "kind": {
+              "const": "marriage",
+              "type": "string"
+            },
+            "status": {
+              "$ref": "#/$defs/Id",
+              "description": "The status."
+            }
+          },
+          "required": [
+            "kind",
+            "status"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Admission to a body (M35), paid by the household admitted.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor of the body, which has members."
+            },
+            "kind": {
+              "const": "admission",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The enrolment of an apprentice under a term of hire (M31) that gives a premium, paid by the apprentice's household.",
+          "properties": {
+            "hire": {
+              "$ref": "#/$defs/Id",
+              "description": "The term of hire."
+            },
+            "kind": {
+              "const": "enrolment",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "hire"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Entry to an office (M36), paid by the holder.",
+          "properties": {
+            "confirmation": {
+              "description": "Whether it is charged at the overlord's confirmation of an heir in an office filled by inheritance, rather than at entry; false if absent.",
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "office",
+              "type": "string"
+            },
+            "office": {
+              "$ref": "#/$defs/Id",
+              "description": "The office."
+            }
+          },
+          "required": [
+            "kind",
+            "office"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Days of a labour obligation (M33) not served, paid by the household that owes them, for a levy that obligations name as their fine.",
+          "properties": {
+            "kind": {
+              "const": "default",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The sale of a holding (M40), paid by the seller or the buyer.",
+          "properties": {
+            "kind": {
+              "const": "sale",
+              "type": "string"
+            },
+            "tenures": {
+              "description": "The tenures of the holdings, each given once, whose holders may sell. Absent, any.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The succession of an heir to a holding (M41), paid by the heir.",
+          "properties": {
+            "heir": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/HeirKin"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The heirs it is charged on. Absent, any heir."
+            },
+            "kind": {
+              "const": "succession",
+              "type": "string"
+            },
+            "tenures": {
+              "description": "The tenures of the holdings, each given once. Absent, any.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The entry of a new holder to a holding other than by succession, as a tenant to whom it is let or regranted, paid by the entrant.",
+          "properties": {
+            "kind": {
+              "const": "tenant",
+              "type": "string"
+            },
+            "tenures": {
+              "description": "The tenures of the holdings, each given once. Absent, any.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The acquisition of a holding by a corporate actor (M35), which never dies, paid by the actor.",
+          "properties": {
+            "kind": {
+              "const": "acquisition",
+              "type": "string"
+            },
+            "tenures": {
+              "description": "The tenures of the holdings, each given once, under which actors may hold. Absent, any.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An estate passing at the death of a household head (M41), paid from it by the heirs.",
+          "properties": {
+            "kind": {
+              "const": "estate",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A legacy from an estate's free part to an actor or purpose (M47), paid from it.",
+          "properties": {
+            "kind": {
+              "const": "legacy",
               "type": "string"
             }
           },

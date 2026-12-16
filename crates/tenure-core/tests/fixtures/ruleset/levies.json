@@ -236,21 +236,118 @@
     {
       "id": "heriot",
       "actor_kind": "lordship",
-      "base": { "kind": "event" },
+      "base": {
+        "kind": "event",
+        "event": { "kind": "succession" },
+        "rate": { "kind": "best-beast", "goods": ["ox", "sheep"] }
+      },
       "terms": { "denomination": { "kind": "money" } }
     },
     {
       "id": "corvee-fine",
       "when": { "switch": "charter", "values": ["granted"] },
       "actor_kind": "commune",
-      "base": { "kind": "event" },
+      "base": { "kind": "event", "event": { "kind": "default" }, "rate": { "kind": "sum", "amount": { "value": 1200, "note": "illustrative: half a day's wage" } } },
       "terms": { "denomination": { "kind": "money" } }
     },
     {
-      "id": "bridge-toll",
+      "id": "porterage-fine",
       "actor_kind": "crown",
-      "base": { "kind": "event" },
+      "base": { "kind": "event", "event": { "kind": "default" }, "rate": { "kind": "sum", "amount": 1200 } },
       "payee": { "kind": "household" },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "slave-sale-tax",
+      "actor_kind": "crown",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "person-sale", "bond": "slavery" },
+        "rate": { "kind": "price", "rate": { "value": 40, "note": "illustrative: a twenty-fifth" } },
+        "payer": "buyer"
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "enfranchisement-fee",
+      "actor_kind": "lordship",
+      "base": { "kind": "event", "event": { "kind": "transition", "transition": "enfranchisement" }, "rate": { "kind": "sum", "amount": { "value": 2400, "note": "illustrative" } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "merchet",
+      "actor_kind": "lordship",
+      "base": { "kind": "event", "event": { "kind": "marriage", "status": "serf" }, "rate": { "kind": "sum", "amount": { "value": 160, "note": "illustrative" } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "guild-entry",
+      "actor_kind": "bakers-guild",
+      "base": { "kind": "event", "event": { "kind": "admission", "actor_kind": "bakers-guild" }, "rate": { "kind": "sum", "amount": { "value": 1200, "note": "illustrative" } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "enrolment-fee",
+      "actor_kind": "bakers-guild",
+      "base": { "kind": "event", "event": { "kind": "enrolment", "hire": "apprenticeship" }, "rate": { "kind": "sum", "amount": { "value": 240, "note": "illustrative" } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "annates",
+      "actor_kind": "church",
+      "base": { "kind": "event", "event": { "kind": "office", "office": "bishop" }, "rate": { "kind": "sum", "amount": { "value": 24000, "note": "illustrative" } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "sale-fine",
+      "actor_kind": "lordship",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "sale", "tenures": ["censive"] },
+        "rate": { "kind": "price", "rate": { "value": 83, "note": "illustrative: a twelfth" } }
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "relief",
+      "actor_kind": "crown",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "succession", "heir": "collateral", "tenures": ["fief"] },
+        "rate": { "kind": "revenue", "rate": { "value": 1000, "note": "illustrative: a year's revenue" } }
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "entry-fine",
+      "actor_kind": "lordship",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "tenant", "tenures": ["censive"] },
+        "rate": { "kind": "due", "due": "cens", "rate": { "value": 2000, "note": "illustrative: two years' cens" } }
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "amortisation",
+      "actor_kind": "crown",
+      "base": { "kind": "event", "event": { "kind": "acquisition" }, "rate": { "kind": "price", "rate": { "value": 333, "note": "illustrative: a third" } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "death-duty",
+      "actor_kind": "crown",
+      "base": { "kind": "event", "event": { "kind": "estate" }, "rate": { "kind": "estate", "rate": { "value": 50, "note": "illustrative: a twentieth" } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "exemptions": [
+        { "by": { "kind": "kin", "heir": "direct" } },
+        { "by": { "kind": "estate", "below": { "value": 24000, "note": "illustrative" } } }
+      ]
+    },
+    {
+      "id": "legacy-duty",
+      "actor_kind": "crown",
+      "base": { "kind": "event", "event": { "kind": "legacy" }, "rate": { "kind": "estate", "rate": 100 } },
       "terms": { "denomination": { "kind": "money" } }
     }
   ]

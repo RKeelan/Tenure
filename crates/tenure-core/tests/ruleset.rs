@@ -12,6 +12,7 @@ use tenure_core::ruleset::actors::{
     Purpose, SurplusStep,
 };
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
+use tenure_core::ruleset::exemption::Exempted;
 use tenure_core::ruleset::goods::{Act, Others, Unit};
 use tenure_core::ruleset::holdings::{
     Adoptee, AssessmentDenomination, Bearer, Children, Debts, Floor, HolderKind, Minority, NoHeir,
@@ -19,8 +20,8 @@ use tenure_core::ruleset::holdings::{
     State, Superior, Survey, Surveys, TenureTerm,
 };
 use tenure_core::ruleset::levies::{
-    Answers, Assessors, Collection, Community, DueAmount, Gives, LevyBase, LevyOccasion, LevyPayee,
-    LevyPayer, LiableResidence, Remission, StandingOf,
+    Answers, Assessors, Collection, Community, DueAmount, EventPayer, EventRate, Gives, HeirKin,
+    LevyEvent, LevyOccasion, LevyPayee, LevyPayer, LiableResidence, Remission, StandingOf,
 };
 use tenure_core::ruleset::markets::{
     Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
@@ -1015,7 +1016,7 @@ fn the_fixture_has_tenures_kinds_of_owner_an_assessment_a_price_rule_grants_and_
 fn the_fixture_has_levies() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let levies = &ruleset.mechanisms.levies.levies;
-    assert_eq!(levies.len(), 19);
+    assert_eq!(levies.len(), 31);
     let holdings = &ruleset.mechanisms.holdings;
     let tithe = levies.get("tithe").unwrap();
     assert!(tithe.due().is_some_and(|due| due.tenure.is_none()));
@@ -1111,7 +1112,36 @@ fn the_fixture_has_levies() {
         levies.get("subsidy").unwrap().occasion,
         Some(LevyOccasion::Deficit {})
     );
-    assert_eq!(levies.get("heriot").unwrap().base, LevyBase::Event {});
+    let id = |text: &str| Id::new(text).unwrap();
+    let heriot = levies.get("heriot").unwrap().event().unwrap();
+    assert_eq!(
+        heriot.rate,
+        EventRate::BestBeast {
+            goods: vec![id("ox"), id("sheep")]
+        }
+    );
+    assert!(heriot.event.succession_to(&id("lease-with-stock")));
+    let slave_sale = levies.get("slave-sale-tax").unwrap().event().unwrap();
+    assert_eq!(slave_sale.payer, Some(EventPayer::Buyer));
+    assert_eq!(
+        levies.get("relief").unwrap().event().unwrap().event,
+        LevyEvent::Succession {
+            heir: Some(HeirKin::Collateral),
+            tenures: vec![id("fief")]
+        }
+    );
+    assert_eq!(
+        levies.get("corvee-fine").unwrap().event().unwrap().event,
+        LevyEvent::Default {}
+    );
+    let death_duty = levies.get("death-duty").unwrap();
+    assert!(death_duty.event().unwrap().event.passes_estate());
+    assert_eq!(
+        death_duty.exemptions[0].by,
+        Exempted::Kin {
+            heir: HeirKin::Direct
+        }
+    );
 }
 
 #[test]
