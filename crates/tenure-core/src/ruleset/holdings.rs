@@ -1986,7 +1986,7 @@ fn superior_kinds(superior: &Superior) -> impl Iterator<Item = &Id> {
 }
 
 /// Whether a right may be granted under some value of its switch.
-fn may_be_granted(right: Option<&Switched<bool>>) -> bool {
+pub(crate) fn may_be_granted(right: Option<&Switched<bool>>) -> bool {
     match right {
         None => false,
         Some(Switched::Fixed(granted)) => *granted,

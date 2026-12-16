@@ -414,7 +414,9 @@ impl WorkSection {
         for (at, exemption) in obligation.exemptions.iter().enumerate() {
             let keep = obligation.keep.is_some();
             check_keep_exemption(exemption, keep)
-                .and_then(|()| check_exemption(exemption, &obligation.exemptions[..at], society))
+                .and_then(|()| {
+                    check_exemption(exemption, &obligation.exemptions[..at], society, false)
+                })
                 .map_err(|error| error.within(&format!("exemptions[{at}]")))?;
         }
         if obligation.default == Some(Defaulting::Forfeit {})

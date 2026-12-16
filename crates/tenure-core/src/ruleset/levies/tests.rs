@@ -87,7 +87,7 @@ fn the_section_reads_and_writes_every_field() {
                 "terms": {"denomination": {"kind": "money"}},
                 "occasion": {"kind": "deficit"},
             },
-            {"id": "toll", "actor_kind": "crown", "base": {"kind": "event"}, "terms": {"denomination": {"kind": "money"}}},
+            {"id": "toll", "actor_kind": "crown", "base": {"kind": "event", "event": {"kind": "estate"}, "rate": {"kind": "estate", "rate": 50}}, "terms": {"denomination": {"kind": "money"}}},
         ],
     });
     let section: LeviesSection = serde_json::from_value(json.clone()).unwrap();
@@ -244,7 +244,7 @@ fn when_a_levy_is_laid_is_checked() {
     );
     let event = |fields: Value| {
         let mut fields = fields;
-        fields["base"] = json!({"kind": "event"});
+        fields["base"] = json!({"kind": "event", "event": {"kind": "default"}, "rate": {"kind": "sum", "amount": 1}});
         extra(fields)
     };
     assert_eq!(
@@ -581,16 +581,25 @@ fn the_levies_that_work_names_are_resolved() {
         fine("aid"),
         Err(
             "work.json: labour_obligations[market-porterage].default.levy: a fine for days not \
-             served is charged when they are not served, so it is a levy on an event, and `aid` \
-             is not one"
+             served is charged when they are not served, so it is a levy on the default of a \
+             labour obligation, and `aid` is not one"
                 .to_owned()
         )
     );
     assert_eq!(
-        fine("heriot"),
+        fine("merchet"),
+        Err(
+            "work.json: labour_obligations[market-porterage].default.levy: a fine for days not \
+             served is charged when they are not served, so it is a levy on the default of a \
+             labour obligation, and `merchet` is not one"
+                .to_owned()
+        )
+    );
+    assert_eq!(
+        fine("porterage-fine"),
         Err(
             "work.json: labour_obligations[market-porterage].default.levy: the obligation's \
-             creditor is owed the fine, and `heriot` is not paid to actors of the kind `commune`"
+             creditor is owed the fine, and `porterage-fine` is not paid to actors of the kind `commune`"
                 .to_owned()
         )
     );
@@ -613,7 +622,7 @@ fn the_levies_that_work_names_are_resolved() {
         .iter_mut()
         .find(|obligation| obligation["id"] == "market-porterage")
         .unwrap();
-    porterage["default"] = json!({"kind": "fine", "levy": "bridge-toll"});
+    porterage["default"] = json!({"kind": "fine", "levy": "porterage-fine"});
     let household = |files: &mut std::collections::BTreeMap<String, Value>, relief: &str| {
         let team = files.get_mut("work.json").unwrap()["labour_obligations"]
             .as_array_mut()
@@ -731,7 +740,17 @@ fn the_levies_that_holdings_name_are_resolved() {
         })),
         Err(
             "holdings.json: tenures[lease-with-stock].regrant.values.declared.levy: the charge an \
-             heir pays to enter is a levy on an event, and `champart` is not one"
+             heir pays to enter is a levy on a succession to holdings of `lease-with-stock`, and \
+             `champart` is not one"
+                .to_owned()
+        )
+    );
+    assert_eq!(
+        regrant(json!({"kind": "heir", "levy": "relief"})),
+        Err(
+            "holdings.json: tenures[lease-with-stock].regrant.levy: the charge an heir pays to \
+             enter is a levy on a succession to holdings of `lease-with-stock`, and `relief` is \
+             not one"
                 .to_owned()
         )
     );

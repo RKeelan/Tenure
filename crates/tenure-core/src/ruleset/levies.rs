@@ -1,8 +1,8 @@
 //! Levies and transfers (mechanisms M42 to M47): the levies (M42), each with the kind of actor
-//! that lays it, its base, which gives the fields of a due, a direct levy or an apportioned levy,
-//! its payee, the terms on which it is owed and paid, when it is laid, its surcharges, who is
-//! liable and who is exempt, the bounds within which its payee sets its rate, how it is collected,
-//! the share that pays, how it is remitted, and who answers for its arrears.
+//! that lays it, its base, which gives the fields of a due, a direct levy, an apportioned levy or
+//! a levy on an event, its payee, the terms on which it is owed and paid, when it is laid, its
+//! surcharges, who is liable and who is exempt, the bounds within which its payee sets its rate,
+//! how it is collected, the share that pays, how it is remitted, and who answers for its arrears.
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of holdings, so the levies that earlier sections name
@@ -32,6 +32,7 @@ mod apportioned;
 mod collection;
 mod direct;
 mod due;
+mod event;
 
 pub use apportioned::{ApportionedLevy, Assessors, Community, Total};
 pub use collection::{Answers, Collecting, Collection};
@@ -40,6 +41,7 @@ pub use due::{
     AreaDue, DueAmount, DueArrears, DwellingDue, HarvestShare, LandTerms, LevyDue, SaleCharge,
     StandingOf, StockDue,
 };
+pub use event::{EventLevy, EventPayer, EventRate, HeirKin, LevyEvent};
 
 /// The section's levies (M42).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -126,8 +128,9 @@ pub enum LevyBase {
     Direct(Box<DirectLevy>),
     /// An apportioned levy: a total owed by a community and divided among its members by a key.
     Apportioned(Box<ApportionedLevy>),
-    /// A levy on an event of another mechanism.
-    Event {},
+    /// A levy on an event of another mechanism, such as a sale or a holding passing, with its
+    /// own fields.
+    Event(Box<EventLevy>),
 }
 
 /// To whom a levy is paid, other than the actor that lays it.
@@ -367,12 +370,14 @@ impl LeviesSection {
 
     /// Checks the section against the sections checked before it: the kinds of actor, offices,
     /// funds and charges of the section of corporate actors that lay, receive, collect, owe and
-    /// are exempt from levies; the kinds of establishment of the section of work that pay them; the
-    /// statuses, keys, classes and dwelling shares of the section of society that liability,
-    /// exemptions and rents read; the tenures and the assessment of the section of holdings that
-    /// levies are charged on, read and farmed under; the kinds of store of the section of markets that terms
-    /// deliver to; the crops, herds, kinds of land and grades of the section of production that
-    /// dates and dues name; and the calendar, switches, money and goods that terms and dates name.
+    /// are exempt from levies, and the bodies and offices entered at events; the kinds of
+    /// establishment of the section of work that pay them, and its terms of hire entered at events;
+    /// the statuses, keys, classes, dwelling shares, bonds and transitions of the section of society
+    /// that liability, exemptions, rents and events read; the tenures, the assessment and the price
+    /// rule of the section of holdings that levies are charged on, read and farmed under; the kinds
+    /// of store of the section of markets that terms deliver to; the crops, herds, kinds of land
+    /// and grades of the section of production that dates and dues name; and the calendar,
+    /// switches, money and goods that terms, dates and rates name.
     /// Then no due may lead back to itself through the dues it reads.
     ///
     /// # Errors
@@ -431,13 +436,13 @@ impl LeviesSection {
     }
 
     /// Resolves the levies that `work.json` names: those by which labour obligations fine days
-    /// not served, each a levy on an event, and the dues from which a duty of keep relieves the
-    /// household, each a levy on a holding. The obligation's creditor gives the relief and is
-    /// owed the fine, so each is paid to it.
+    /// not served, each a levy on the default of a labour obligation, and the dues from which a
+    /// duty of keep relieves the household, each a levy on a holding. The obligation's creditor
+    /// gives the relief and is owed the fine, so each is paid to it.
     ///
     /// # Errors
     ///
-    /// The first levy that is not declared, a fine that is not a levy on an event, a relief from
+    /// The first levy that is not declared, a fine that is not a levy on a default, a relief from
     /// a levy that is not a due, or either not paid to the obligation's creditor, with its path
     /// from the top of `work.json`.
     pub fn resolve_work(
@@ -450,12 +455,13 @@ impl LeviesSection {
                 |error: FieldError| error.within(&format!("labour_obligations[{}]", obligation.id));
             if let Some(Defaulting::Fine { levy }) = &obligation.default {
                 let found = self.levy(levy, "default.levy").map_err(within)?;
-                if found.base != (LevyBase::Event {}) {
+                if found.event().map(|event| &event.event) != Some(&LevyEvent::Default {}) {
                     return Err(within(FieldError::new(
                         "default.levy",
                         format!(
                             "a fine for days not served is charged when they are not served, \
-                             so it is a levy on an event, and `{levy}` is not one"
+                             so it is a levy on the default of a labour obligation, and `{levy}` \
+                             is not one"
                         ),
                     )));
                 }
@@ -547,15 +553,17 @@ impl LeviesSection {
     }
 
     /// Resolves the levies that `holdings.json` names and the rules of tenures that need levies:
-    /// the charge an heir pays to enter under a regrant rule, which is a levy on an event; a
-    /// tenure whose holdings are forfeit for arrears or let to whoever pays their dues, whose
-    /// holdings owe dues; and a tenure whose levies another than the holder bears, on whose
-    /// objects a direct or apportioned levy is charged, by the keys of bodies in `actors`.
+    /// the charge an heir pays to enter under a regrant rule, which is a levy on a succession to
+    /// holdings of the tenure; a tenure whose holdings are forfeit for arrears or let to whoever
+    /// pays their dues, whose holdings owe dues; and a tenure whose levies another than the holder
+    /// bears, on whose objects a direct or apportioned levy is charged, by the keys of bodies in
+    /// `actors`.
     ///
     /// # Errors
     ///
-    /// The first levy that is not declared or is not a levy on an event, or the first rule of a
-    /// tenure whose levies are not declared, with its path from the top of `holdings.json`.
+    /// The first levy that is not declared or is not a levy on such a succession, or the first
+    /// rule of a tenure whose levies are not declared, with its path from the top of
+    /// `holdings.json`.
     pub fn resolve_holdings(
         &self,
         holdings: &HoldingsSection,
@@ -601,14 +609,19 @@ impl LeviesSection {
                     Regrant::Heir {
                         levy: Some(levy), ..
                     } => {
-                        if self.levy(levy, "levy")?.base == (LevyBase::Event {}) {
+                        let found = self.levy(levy, "levy")?;
+                        if found
+                            .event()
+                            .is_some_and(|event| event.event.succession_to(&tenure.id))
+                        {
                             Ok(())
                         } else {
                             Err(FieldError::new(
                                 "levy",
                                 format!(
-                                    "the charge an heir pays to enter is a levy on an event, and \
-                                     `{levy}` is not one"
+                                    "the charge an heir pays to enter is a levy on a succession \
+                                     to holdings of `{}`, and `{levy}` is not one",
+                                    tenure.id
                                 ),
                             ))
                         }
@@ -692,7 +705,7 @@ fn check_levy(levy: &Levy, sections: &Sections<'_>) -> Result<(), FieldError> {
         LevyBase::Apportioned(apportioned) => {
             apportioned::check_apportioned(levy, apportioned, sections)
         }
-        LevyBase::Event {} => Ok(()),
+        LevyBase::Event(event) => event::check_event(levy, event, sections),
     }
     .map_err(|error| error.within("base"))?;
     if let Some(payee) = &levy.payee {
@@ -740,7 +753,28 @@ fn check_levy(levy: &Levy, sections: &Sections<'_>) -> Result<(), FieldError> {
     }
     for (at, exemption) in levy.exemptions.iter().enumerate() {
         let within = |error: FieldError| error.within(&format!("exemptions[{at}]"));
-        check_exemption(exemption, &levy.exemptions[..at], sections.society).map_err(within)?;
+        let passing = levy.event().map(|event| &event.event);
+        check_exemption(
+            exemption,
+            &levy.exemptions[..at],
+            sections.society,
+            passing.is_some_and(LevyEvent::passes_estate),
+        )
+        .map_err(within)?;
+        if let (
+            Exempted::Kin { heir },
+            Some(LevyEvent::Succession {
+                heir: Some(charged),
+                ..
+            }),
+        ) = (&exemption.by, passing)
+            && heir != charged
+        {
+            return Err(within(FieldError::new(
+                "by.heir",
+                "the levy is charged on other heirs only, so the exemption applies to none",
+            )));
+        }
         if let Exempted::Office { office } = &exemption.by {
             actors.office(office, "by.office").map_err(within)?;
         }
@@ -827,7 +861,7 @@ fn check_terms(terms: &ObligationTerms, sections: &Sections<'_>) -> Result<(), F
 /// Checks when a levy is laid: a levy on an event at its event, and any other on dates, each a
 /// date expression that checks and given once, or on an occasion.
 fn check_laying(levy: &Levy, sections: &Sections<'_>) -> Result<(), FieldError> {
-    let event = levy.base == (LevyBase::Event {});
+    let event = levy.event().is_some();
     match (&levy.dates[..], &levy.occasion) {
         ([], None) if !event => {
             return Err(FieldError::new(
