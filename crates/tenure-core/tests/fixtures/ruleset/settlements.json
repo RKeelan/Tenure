@@ -246,7 +246,8 @@
       "condition": { "fall": 50, "restore": { "kind": "share", "share": 300 }, "scaled": 700, "failed": 300 },
       "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "chamber" },
       "labour_sources": [{ "kind": "hire" }, { "kind": "hungry", "when": { "switch": "dearth", "values": ["declared"] } }],
-      "started_by": ["command", "planned"]
+      "started_by": ["command", "planned"],
+      "effects": [{ "kind": "enclosure" }]
     },
     {
       "id": "gate",
@@ -266,7 +267,8 @@
       "condition": { "fall": 100, "restore": { "kind": "share", "share": 400 }, "scaled": 600, "failed": 250 },
       "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "chamber" },
       "labour_sources": [{ "kind": "hire" }],
-      "started_by": ["command", "planned"]
+      "started_by": ["command", "planned"],
+      "effects": [{ "kind": "route", "leg_kind": "road", "closes": true }]
     },
     {
       "id": "paving",
@@ -276,7 +278,8 @@
       "condition": { "fall": 100, "restore": { "kind": "share", "share": 500 }, "scaled": 500, "failed": 100 },
       "keeper": { "kind": "levy", "levy": "subsidy" },
       "labour_sources": [{ "kind": "hire" }],
-      "started_by": ["command"]
+      "started_by": ["command"],
+      "effects": [{ "kind": "route", "time": 800 }, { "kind": "mitigation", "field": "contamination", "share": 400 }]
     },
     {
       "id": "causeway",
@@ -286,7 +289,8 @@
       "condition": { "fall": 80, "restore": { "kind": "share", "share": 300 }, "scaled": 600, "failed": 200 },
       "keeper": { "kind": "frontage" },
       "labour_sources": [{ "kind": "hire" }],
-      "started_by": ["command"]
+      "started_by": ["command"],
+      "effects": [{ "kind": "route", "leg_kind": "road", "capacity": 60 }, { "kind": "protection", "hazard": "flood", "share": 700 }]
     },
     {
       "id": "well",
@@ -296,7 +300,8 @@
       "condition": { "fall": 100, "restore": { "kind": "fixed", "labour": [{ "occupation": "labourer", "days": 10000 }] }, "scaled": 500, "failed": 100 },
       "keeper": { "kind": "none" },
       "labour_sources": [{ "kind": "hire" }],
-      "started_by": ["command", "planned"]
+      "started_by": ["command", "planned"],
+      "effects": [{ "kind": "source", "source": "well" }]
     },
     {
       "id": "house",

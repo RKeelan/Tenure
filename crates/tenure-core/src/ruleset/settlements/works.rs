@@ -2,7 +2,8 @@
 //! how many storeys it has, the dwelling shares it is divided into, the kinds of establishment it
 //! houses, its stores, the flow goods it provides and how it falls to ruin, and the forms of the
 //! other kinds of work, which stand on street segments, legs, fortifications and water. Every kind
-//! has a cost, an upkeep, a condition and a keeper, in the modules `cost` and `keeping`.
+//! has a cost, an upkeep, a condition and a keeper, in the modules `cost` and `keeping`, and may
+//! have effects, in the module `effect`.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -18,11 +19,13 @@ use crate::ruleset::mechanisms::Declared;
 use crate::ruleset::number::Number;
 
 mod cost;
+mod effect;
 mod keeping;
 
 pub use cost::{
     BuildCost, GoodsInput, LabourInput, Outlay, Ruin, RuinYears, WorkCondition, WorkUnit,
 };
+pub use effect::Effect;
 pub use keeping::{GoodsSupply, Keeper, LabourSupply, Starter};
 
 /// A material of which a roof or a wall may be built, such as thatch, tile, timber or stone.
@@ -91,6 +94,10 @@ pub struct WorkKind {
     /// each given once. Absent, no one else.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub started_by: Vec<Starter>,
+    /// What the works do, besides housing what a building type or open ground houses, each given
+    /// once. Absent, nothing.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub effects: Vec<Effect>,
 }
 
 impl Declared for WorkKind {
@@ -252,7 +259,7 @@ pub(super) fn check_material(material: &Material) -> Result<(), FieldError> {
 }
 
 /// Checks a kind of work: its form, of which only a building type and open ground have fields to
-/// check; its cost, upkeep and condition; and who keeps, supplies and starts it.
+/// check; its cost, upkeep and condition; who keeps, supplies and starts it; and its effects.
 pub(super) fn check_work(
     work: &WorkKind,
     section: &SettlementsSection,
@@ -267,7 +274,8 @@ pub(super) fn check_work(
         _ => Ok(()),
     }?;
     cost::check_costs(work, sections)?;
-    keeping::check_keeping(work, sections)
+    keeping::check_keeping(work, sections)?;
+    effect::check_effects(work, sections)
 }
 
 /// Checks the kinds of establishment that a kind of work may house: each given once and

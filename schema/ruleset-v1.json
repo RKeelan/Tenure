@@ -7240,6 +7240,224 @@
       ],
       "type": "object"
     },
+    "Effect": {
+      "description": "An effect of the works of a kind.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "What a work does to the street segment or route leg (M22) it is a property of: the kind of leg it makes it, its capacity and travel time, and whether it closes when the work fails.",
+          "properties": {
+            "capacity": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The tonnes of chargeable mass it carries in a day, at least 1. Absent, the work sets none."
+            },
+            "closes": {
+              "description": "Whether the segment or leg is closed once the work has failed, as a fallen bridge closes its crossing; false if absent.",
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "route",
+              "type": "string"
+            },
+            "leg_kind": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The kind of leg the segment or leg is while the work has not failed, which sets the modes that can use it, its tariff and its season. Absent, its own."
+            },
+            "time": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The multiple of a mode's travel time along it, in thousandths, from 1 to 1,000,000. Absent, the work changes none."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The capacity a work adds to the gateway (M23) it stands at.",
+          "properties": {
+            "kind": {
+              "const": "gateway",
+              "type": "string"
+            },
+            "tonnes": {
+              "$ref": "#/$defs/Count",
+              "description": "The tonnes of chargeable mass a day, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "tonnes"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A source of the water network (M56), whose capacity follows the work's condition.",
+          "properties": {
+            "kind": {
+              "const": "source",
+              "type": "string"
+            },
+            "source": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of source."
+            }
+          },
+          "required": [
+            "kind",
+            "source"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A channel of the water network (M56), whose capacity follows the work's condition.",
+          "properties": {
+            "channel": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of channel."
+            },
+            "kind": {
+              "const": "channel",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "channel"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Mitigation of a ground field (M57) where the work stands.",
+          "properties": {
+            "field": {
+              "$ref": "#/$defs/Id",
+              "description": "The field."
+            },
+            "kind": {
+              "const": "mitigation",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share of the field's strength it takes away, in thousandths from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "field",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Protection of the tract behind the work from a hazard (M58).",
+          "properties": {
+            "hazard": {
+              "$ref": "#/$defs/Id",
+              "description": "The hazard."
+            },
+            "kind": {
+              "const": "protection",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share of the tract's yearly chance of the hazard it takes away, in thousandths from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "hazard",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Enclosure: the work sets what is inside and outside it, for priors (M63) and for the gates at which tolls are taken.",
+          "properties": {
+            "kind": {
+              "const": "enclosure",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A harm to the outlets below the work: a share of the capacity of the source or channel it stands on that they lose (M56).",
+          "properties": {
+            "kind": {
+              "const": "diversion",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A harm to the tract the work floods: a rise in its yearly chance of a hazard (M58).",
+          "properties": {
+            "hazard": {
+              "$ref": "#/$defs/Id",
+              "description": "The hazard."
+            },
+            "kind": {
+              "const": "flooding",
+              "type": "string"
+            },
+            "rise": {
+              "$ref": "#/$defs/Count",
+              "description": "The rise in the yearly chance, in thousandths from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "hazard",
+            "rise"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Eligibility": {
       "additionalProperties": false,
       "description": "Who may hold an office: every condition given, at least one.",
@@ -27513,6 +27731,13 @@
         "cost": {
           "$ref": "#/$defs/BuildCost",
           "description": "The cost of building a unit."
+        },
+        "effects": {
+          "description": "What the works do, besides housing what a building type or open ground houses, each given once. Absent, nothing.",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          },
+          "type": "array"
         },
         "form": {
           "$ref": "#/$defs/WorkForm",
