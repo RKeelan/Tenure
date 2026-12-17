@@ -140,6 +140,13 @@
       "set_by": ["scenario-start", "scenario-schedule"]
     },
     {
+      "id": "franchise",
+      "values": ["none", "granted"],
+      "default": "none",
+      "scope": "place",
+      "set_by": ["scenario-start", "scenario-schedule"]
+    },
+    {
       "id": "market-right",
       "values": ["none", "granted"],
       "default": "none",

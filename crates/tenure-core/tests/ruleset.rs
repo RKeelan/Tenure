@@ -40,8 +40,9 @@ use tenure_core::ruleset::markets::{
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::{Course, Take, Venue};
 use tenure_core::ruleset::settlements::{
-    AfterHazard, Change, Effect, Gain, Grantee, Keeper, KeptBy, LabourSupply, Loss, Outlay, Part,
-    PlayerRole, RuleScope, Separation, StandingScope, Starter, WorkForm, WorkUnit,
+    AfterHazard, Agent, Allotment, Change, Effect, FoundingLand, Gain, Grantee, Keeper, KeptBy,
+    LabourSupply, Loss, LotUnit, Outlay, Part, PlayerRole, RuleScope, Separation, Settlers,
+    StandingScope, Starter, WorkForm, WorkUnit,
 };
 use tenure_core::ruleset::society::{
     Access, Birth, Entry, GradeBy, Payee, Power, Prompt, Service, Sex, Surplus, Want,
@@ -1841,7 +1842,7 @@ fn the_fixture_has_standings_and_kinds_of_settlement() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let id = |text: &str| Id::new(text).unwrap();
     let settlements = &ruleset.mechanisms.settlements;
-    assert_eq!(settlements.standings.len(), 2);
+    assert_eq!(settlements.standings.len(), 3);
     let charter = settlements.standing(&id("charter"), "").unwrap();
     assert_eq!(charter.held, [id("granted")]);
     assert_eq!(charter.scope, StandingScope::Settlement);
@@ -1853,7 +1854,9 @@ fn the_fixture_has_standings_and_kinds_of_settlement() {
             actor_kind: id("commune")
         })
     );
-    assert_eq!(charter.gained[1], Gain::Foundation {});
+    assert_eq!(charter.gained.len(), 1);
+    let franchise = settlements.standing(&id("franchise"), "").unwrap();
+    assert_eq!(franchise.gained, [Gain::Foundation {}]);
     assert_eq!(charter.player, [PlayerRole::Seek]);
     let market = settlements.standing(&id("market-right"), "").unwrap();
     assert_eq!(
@@ -1933,4 +1936,45 @@ fn the_fixture_has_building_rules() {
         })
     ));
     assert_eq!(town.compliance.as_ref().map(|c| c.get()), Some(700));
+}
+
+#[test]
+fn the_fixture_has_foundations() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
+    let foundations = &ruleset.mechanisms.settlements.foundations;
+    assert_eq!(foundations.len(), 2);
+    let town = foundations.get("new-town").unwrap();
+    assert_eq!(town.founder, id("lord"));
+    assert_eq!(town.founds, StandingScope::Settlement);
+    assert_eq!(town.partners[0].share.get(), 500);
+    assert!(matches!(&town.agent, Some(Agent::Headship { office, .. }) if *office == id("mayor")));
+    assert_eq!(town.land[1], FoundingLand::Taken { admitted: true });
+    let layout = town.layout.as_ref().unwrap();
+    assert_eq!(layout.grid.as_ref().map(|grid| grid.get()), Some(200));
+    let lots = layout.lots.as_ref().unwrap();
+    assert_eq!(lots.unit, LotUnit::House);
+    assert_eq!(lots.quarters[0].status, id("burgess"));
+    assert_eq!(layout.reserved, [id("market-place"), id("house")]);
+    let package = town.package.as_ref().unwrap();
+    assert_eq!(package.standings, [id("franchise")]);
+    assert_eq!(
+        package.exemption.as_ref().map(|years| years.get()),
+        Some(10)
+    );
+    let outlay = town.outlay.as_ref().unwrap();
+    assert_eq!(outlay.works[1].count.get(), 2);
+    assert_eq!(outlay.clear[0].conversion, id("enclose"));
+    assert_eq!(
+        town.settlers[1],
+        Settlers::Trades {
+            occupations: vec![id("smith"), id("weaver")]
+        }
+    );
+    assert_eq!(town.allotment, Some(Allotment::Arrival));
+    let colony = foundations.get("veterans-colony").unwrap();
+    assert!(colony.when.is_some());
+    assert_eq!(colony.founds, StandingScope::RuralUnit);
+    assert_eq!(colony.settlers[2], Settlers::Movement {});
+    assert_eq!(colony.allotment, Some(Allotment::Rank));
 }

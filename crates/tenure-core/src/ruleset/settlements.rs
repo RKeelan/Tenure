@@ -2,8 +2,8 @@
 //! kinds of work (M55), building types among them, with what each building type is, and what
 //! each kind costs to build and keep, who keeps it, where its labour and goods come from, who
 //! starts it, and what it does; the street ranks (M54); the standings (M52) that places hold and
-//! the kinds of settlement made of them; and the building rules (M54) of jurisdictions and
-//! standings.
+//! the kinds of settlement made of them; the building rules (M54) of jurisdictions and
+//! standings; and the foundation templates (M53) by which actors found places.
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of credit and deficit, so the kinds of work and
@@ -32,6 +32,7 @@ use super::work::{LabourUse, WorkSection};
 use crate::document::Id;
 
 mod building_rules;
+mod foundations;
 mod standings;
 mod works;
 
@@ -39,6 +40,11 @@ pub use building_rules::{
     AfterHazard, BuildingRule, Change, Distance, Encroachment, Equipment, Front,
     GroundEncroachment, Height, KeptBy, Limits, PlotChange, RuleScope, Separation, StatusForms,
     StreetEncroachment, Widening,
+};
+
+pub use foundations::{
+    Agent, Allotment, Clearance, Foundation, FoundingLand, FoundingOutlay, FoundingWork, Layout,
+    LotUnit, Lots, Package, Partner, Quarter, Settlers,
 };
 
 pub use standings::{
@@ -53,7 +59,7 @@ pub use works::{
 };
 
 /// The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of
-/// settlement (M52), and building rules (M54).
+/// settlement (M52), building rules (M54) and foundation templates (M53).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SettlementsSection {
@@ -75,6 +81,9 @@ pub struct SettlementsSection {
     /// The building rules (M54).
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub building_rules: Declarations<BuildingRule>,
+    /// The foundation templates (M53).
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub foundations: Declarations<Foundation>,
 }
 
 /// A street rank (M54), such as a high street or a lane, which priors and building rules read.
@@ -99,6 +108,8 @@ pub(super) struct Sections<'a> {
     pub work: &'a WorkSection,
     pub actors: &'a ActorsSection,
     pub levies: &'a LeviesSection,
+    pub production: &'a ProductionSection,
+    pub holdings: &'a HoldingsSection,
 }
 
 impl SettlementsSection {
@@ -170,12 +181,16 @@ impl SettlementsSection {
     /// then the standings, which name the switches, kinds of actor, funds, levies, remittances and
     /// kinds of work; then the kinds of settlement, which name the standings; then the building
     /// rules, which name the switches, kinds of actor, standings, street ranks, materials,
-    /// statuses, kinds of work, goods and levies.
+    /// statuses, kinds of work, goods and levies; then the foundation templates, which name the
+    /// switches, kinds of actor, offices, funds, grants, kinds of work, standings, statuses,
+    /// occupations, kinds of institutional household and conversions of land; and last that
+    /// each standing gained by foundation is one a foundation template's package begins with.
     ///
     /// # Errors
     ///
     /// The first field, in the order materials, kinds of work, standings, kinds of settlement,
-    /// building rules, that breaks a rule, with its path from the top of the file.
+    /// building rules, foundation templates, the standings they begin with, that breaks a rule,
+    /// with its path from the top of the file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for material in &self.materials {
             works::check_material(material)
@@ -198,7 +213,11 @@ impl SettlementsSection {
             building_rules::check_rule(rule, self, sections)
                 .map_err(|error| error.within(&format!("building_rules[{}]", rule.id)))?;
         }
-        Ok(())
+        for foundation in &self.foundations {
+            foundations::check_foundation(foundation, self, sections)
+                .map_err(|error| error.within(&format!("foundations[{}]", foundation.id)))?;
+        }
+        foundations::check_founded_standings(self)
     }
 
     /// Resolves the kinds of settlement that the marks of `time.json` apply to, and the kinds of
@@ -503,11 +522,14 @@ impl SettlementsSection {
     }
 
     /// Resolves the kinds of settlement to which the intervals of survey and the scales of bands of
-    /// the assessment of `holdings.json` apply, and those of the rates of its price rule.
+    /// the assessment of `holdings.json` apply, and those of the rates of its price rule; and
+    /// checks that each kind of actor that grants holdings at a foundation founds with some
+    /// foundation template.
     ///
     /// # Errors
     ///
-    /// The first kind of settlement that is not declared, with its path from the top of
+    /// The first kind of settlement that is not declared, or the first grant at a foundation by
+    /// a kind of actor that founds with no template, with its path from the top of
     /// `holdings.json`.
     pub fn resolve_holdings(&self, holdings: &HoldingsSection) -> Result<(), FieldError> {
         if let Some(assessment) = &holdings.assessment {
@@ -534,7 +556,7 @@ impl SettlementsSection {
                 )?;
             }
         }
-        Ok(())
+        foundations::check_foundation_grants(self.foundations.iter().as_slice(), holdings)
     }
 
     /// Resolves the kinds of settlement whose places the acts of remission of `credit.json`

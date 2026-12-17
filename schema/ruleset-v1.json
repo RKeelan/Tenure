@@ -630,6 +630,73 @@
       },
       "type": "object"
     },
+    "Agent": {
+      "description": "A founder's agent, such as a locator, and what the agent receives.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "An office of the founder, paid by a holding free of dues that the founder grants with it.",
+          "properties": {
+            "kind": {
+              "const": "office",
+              "type": "string"
+            },
+            "office": {
+              "$ref": "#/$defs/Id",
+              "description": "The office (M36), one of the founder's."
+            }
+          },
+          "required": [
+            "kind",
+            "office"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The headship of the place, with a share of its fines.",
+          "properties": {
+            "kind": {
+              "const": "headship",
+              "type": "string"
+            },
+            "office": {
+              "$ref": "#/$defs/Id",
+              "description": "The office that heads the place."
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share of the place's fines, in thousandths from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "office",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The right to a facility, such as a mill or an oven.",
+          "properties": {
+            "kind": {
+              "const": "facility",
+              "type": "string"
+            },
+            "work": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of work (M55), which stands on a parcel."
+            }
+          },
+          "required": [
+            "kind",
+            "work"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Allotment": {
       "description": "How a community allots what it owes among its households.",
       "oneOf": [
@@ -656,6 +723,26 @@
         {
           "const": "band",
           "description": "By its band of assessment (M39).",
+          "type": "string"
+        }
+      ]
+    },
+    "Allotment2": {
+      "description": "The order in which a foundation's lots are allotted, as grants (M40).",
+      "oneOf": [
+        {
+          "const": "lot",
+          "description": "By lot.",
+          "type": "string"
+        },
+        {
+          "const": "rank",
+          "description": "By rank.",
+          "type": "string"
+        },
+        {
+          "const": "arrival",
+          "description": "In order of arrival.",
           "type": "string"
         }
       ]
@@ -3329,6 +3416,25 @@
           "description": "The household's wealth, in base units of the money of account."
         }
       },
+      "type": "object"
+    },
+    "Clearance": {
+      "additionalProperties": false,
+      "description": "Land that a founder must clear.",
+      "properties": {
+        "conversion": {
+          "$ref": "#/$defs/Id",
+          "description": "The conversion of land."
+        },
+        "hectares": {
+          "$ref": "#/$defs/Count",
+          "description": "The hectares, at least 1."
+        }
+      },
+      "required": [
+        "conversion",
+        "hectares"
+      ],
       "type": "object"
     },
     "Closure": {
@@ -9463,6 +9569,210 @@
       ],
       "type": "object"
     },
+    "Foundation": {
+      "additionalProperties": false,
+      "description": "A foundation template (M53), by which an actor of a kind founds a place.",
+      "properties": {
+        "agent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Agent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The founder's agent and what the agent receives. Absent, none."
+        },
+        "allotment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Allotment2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The order in which lots are allotted. Absent, in order of arrival."
+        },
+        "founder": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor (M35) that founds with it."
+        },
+        "founds": {
+          "$ref": "#/$defs/StandingScope",
+          "description": "The places it founds."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The template's identifier."
+        },
+        "land": {
+          "description": "The ways the founder may come by the land, at least one, each kind given once.",
+          "items": {
+            "$ref": "#/$defs/FoundingLand"
+          },
+          "type": "array"
+        },
+        "layout": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Layout"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The layout asked of the generator, as priors (M63). Absent, the generator's own."
+        },
+        "outlay": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FoundingOutlay"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The founder's outlay. Absent, none."
+        },
+        "package": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Package"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The package of terms offered. Absent, none beyond the lots' grants."
+        },
+        "partners": {
+          "description": "The founder's partners, each kind of actor given once, with their shares.",
+          "items": {
+            "$ref": "#/$defs/Partner"
+          },
+          "type": "array"
+        },
+        "settlers": {
+          "description": "The ways the place is peopled, at least one, each kind given once.",
+          "items": {
+            "$ref": "#/$defs/Settlers"
+          },
+          "type": "array"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which it may be used; absent, it always may."
+        }
+      },
+      "required": [
+        "id",
+        "founder",
+        "founds",
+        "land",
+        "settlers"
+      ],
+      "type": "object"
+    },
+    "FoundingLand": {
+      "description": "A way a founder comes by the land of a foundation.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The founder's own land in hand.",
+          "properties": {
+            "kind": {
+              "const": "in-hand",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Land bought at its value (M40), the price paid to those who held it.",
+          "properties": {
+            "kind": {
+              "const": "bought",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Land taken, its holders losing their holdings.",
+          "properties": {
+            "admitted": {
+              "description": "Whether those who held it are admitted as settlers; false if absent.",
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "taken",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "FoundingOutlay": {
+      "additionalProperties": false,
+      "description": "A founder's outlay.",
+      "properties": {
+        "clear": {
+          "description": "The land it must clear (M14), each conversion given once.",
+          "items": {
+            "$ref": "#/$defs/Clearance"
+          },
+          "type": "array"
+        },
+        "works": {
+          "description": "The works it must build (M55), each kind given once.",
+          "items": {
+            "$ref": "#/$defs/FoundingWork"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "FoundingWork": {
+      "additionalProperties": false,
+      "description": "Works of a kind that a founder must build.",
+      "properties": {
+        "count": {
+          "$ref": "#/$defs/Count",
+          "description": "How many, at least 1."
+        },
+        "work": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of work."
+        }
+      },
+      "required": [
+        "work",
+        "count"
+      ],
+      "type": "object"
+    },
     "Front": {
       "additionalProperties": false,
       "description": "A work required on the street front of a building on streets of a rank, such as a portico.",
@@ -13257,6 +13567,42 @@
       ],
       "description": "A whole number, which may be negative, in 64 bits. It is the integer, or an object with the integer as `value` and an optional `note` and `source` that reports can cite."
     },
+    "Layout": {
+      "additionalProperties": false,
+      "description": "The layout a foundation asks of the generator.",
+      "properties": {
+        "grid": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The module of a grid, in decimetres, at least 1. Absent, no grid."
+        },
+        "lots": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Lots"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The lots. Absent, streets and reserved sites alone."
+        },
+        "reserved": {
+          "description": "The kinds of work whose sites are reserved, such as a market place, a church or the founder's house, each standing on a parcel and given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "LeakSource": {
       "description": "Where the goods that leak around a monopoly come from.",
       "oneOf": [
@@ -15725,6 +16071,52 @@
           "type": "object"
         }
       ]
+    },
+    "LotUnit": {
+      "description": "What a lot of a foundation is.",
+      "oneOf": [
+        {
+          "const": "house",
+          "description": "A house plot.",
+          "type": "string"
+        },
+        {
+          "const": "garden",
+          "description": "A garden.",
+          "type": "string"
+        },
+        {
+          "const": "arable",
+          "description": "A measure of arable.",
+          "type": "string"
+        }
+      ]
+    },
+    "Lots": {
+      "additionalProperties": false,
+      "description": "The lots of a foundation's layout.",
+      "properties": {
+        "area": {
+          "$ref": "#/$defs/Count",
+          "description": "The area of a lot, in square metres, at least 1."
+        },
+        "quarters": {
+          "description": "The quarters of settlers of a status, each status given once, with the area of their lots.",
+          "items": {
+            "$ref": "#/$defs/Quarter"
+          },
+          "type": "array"
+        },
+        "unit": {
+          "$ref": "#/$defs/LotUnit",
+          "description": "What a lot is."
+        }
+      },
+      "required": [
+        "unit",
+        "area"
+      ],
+      "type": "object"
     },
     "Lowering": {
       "additionalProperties": false,
@@ -18707,6 +19099,42 @@
       ],
       "type": "object"
     },
+    "Package": {
+      "additionalProperties": false,
+      "description": "The package of terms a foundation offers.",
+      "properties": {
+        "build_within": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The years within which a lot must be built on or revert, at least 1. Absent, a lot never reverts."
+        },
+        "exemption": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The years for which the lots' dues are remitted, at least 1. Absent, none."
+        },
+        "standings": {
+          "description": "The standings (M52) the place begins with, each given once, of the places it founds and gained by foundation.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "Part": {
       "description": "A part of a building whose material the mechanisms read.",
       "oneOf": [
@@ -18721,6 +19149,25 @@
           "type": "string"
         }
       ]
+    },
+    "Partner": {
+      "additionalProperties": false,
+      "description": "A partner in a foundation.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "Its share of the outlay and of what the place returns, in thousandths, at least 1. The founder's share is what the partners' leave, at least 1."
+        }
+      },
+      "required": [
+        "actor_kind",
+        "share"
+      ],
+      "type": "object"
     },
     "Party": {
       "description": "A party to an obligation.",
@@ -20954,6 +21401,25 @@
       "required": [
         "good",
         "amount"
+      ],
+      "type": "object"
+    },
+    "Quarter": {
+      "additionalProperties": false,
+      "description": "A quarter of settlers of a status.",
+      "properties": {
+        "area": {
+          "$ref": "#/$defs/Count",
+          "description": "The area of a lot in the quarter, in square metres, at least 1."
+        },
+        "status": {
+          "$ref": "#/$defs/Id",
+          "description": "The status (M25) of the head of a settler household."
+        }
+      },
+      "required": [
+        "status",
+        "area"
       ],
       "type": "object"
     },
@@ -24334,12 +24800,19 @@
     },
     "SettlementsSection": {
       "additionalProperties": false,
-      "description": "The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of settlement (M52), and building rules (M54).",
+      "description": "The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of settlement (M52), building rules (M54) and foundation templates (M53).",
       "properties": {
         "building_rules": {
           "description": "The building rules (M54).",
           "items": {
             "$ref": "#/$defs/BuildingRule"
+          },
+          "type": "array"
+        },
+        "foundations": {
+          "description": "The foundation templates (M53).",
+          "items": {
+            "$ref": "#/$defs/Foundation"
           },
           "type": "array"
         },
@@ -24380,6 +24853,137 @@
         }
       },
       "type": "object"
+    },
+    "Settlers": {
+      "description": "A way a foundation is peopled.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "An open offer, which adds the package's terms to the pull on migrants (M62).",
+          "properties": {
+            "kind": {
+              "const": "offer",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Discharge from the founder's institutional households of a kind.",
+          "properties": {
+            "fund": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The founder's fund from which the exit's bounty is paid, for an exit with one."
+            },
+            "institution": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of institutional household, kept by the founder, whose members leave to a new household here with a bounty or a grant."
+            },
+            "kind": {
+              "const": "discharge",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "institution"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A quota of households laid on each existing body of a kind, filled by volunteers and settled as a body of its own.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor, a body."
+            },
+            "households": {
+              "$ref": "#/$defs/Count",
+              "description": "The households laid on each body, at least 1."
+            },
+            "kind": {
+              "const": "quota",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind",
+            "households"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Holdings assigned for service to households whose heads hold a status.",
+          "properties": {
+            "kind": {
+              "const": "service",
+              "type": "string"
+            },
+            "statuses": {
+              "description": "The statuses (M25), at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "statuses"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Free lots given to invited trades.",
+          "properties": {
+            "kind": {
+              "const": "trades",
+              "type": "string"
+            },
+            "occupations": {
+              "description": "The occupations (M30), at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "occupations"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A dated movement the scenario gives (M62).",
+          "properties": {
+            "kind": {
+              "const": "movement",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Sex": {
       "description": "A sex.",

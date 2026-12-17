@@ -436,8 +436,7 @@
       "grantor": "crown",
       "grantee": { "kind": "actor", "actor_kind": "commune" },
       "gained": [
-        { "kind": "petition", "price": { "kind": "lump", "money": { "value": 240000, "note": "illustrative" }, "from": { "kind": "fund", "fund": "chamber" }, "fund": "treasury" } },
-        { "kind": "foundation" }
+        { "kind": "petition", "price": { "kind": "lump", "money": { "value": 240000, "note": "illustrative" }, "from": { "kind": "fund", "fund": "chamber" }, "fund": "treasury" } }
       ],
       "requires": { "households": { "value": 200, "note": "illustrative" }, "offices": true },
       "lost": [{ "kind": "revoked" }, { "kind": "removal" }],
@@ -456,6 +455,12 @@
       ],
       "lost": [{ "kind": "market", "years": 3 }, { "kind": "work" }],
       "player": ["seek", "give"]
+    },
+    {
+      "id": "franchise",
+      "held": ["granted"],
+      "scope": "settlement",
+      "gained": [{ "kind": "foundation" }]
     }
   ],
   "settlement_kinds": [
@@ -507,6 +512,46 @@
         "compensation": true
       },
       "compliance": { "value": 700, "note": "illustrative" }
+    }
+  ],
+  "foundations": [
+    {
+      "id": "new-town",
+      "founder": "lord",
+      "founds": "settlement",
+      "partners": [{ "actor_kind": "abbey", "share": 500 }],
+      "agent": { "kind": "headship", "office": "mayor", "share": { "value": 333, "note": "illustrative: a third of the fines" } },
+      "land": [{ "kind": "in-hand" }, { "kind": "taken", "admitted": true }],
+      "layout": {
+        "grid": 200,
+        "lots": {
+          "unit": "house",
+          "area": { "value": 400, "note": "illustrative" },
+          "quarters": [{ "status": "burgess", "area": 600 }]
+        },
+        "reserved": ["market-place", "house"]
+      },
+      "package": { "standings": ["franchise"], "exemption": 10, "build_within": 1 },
+      "outlay": {
+        "works": [{ "work": "town-wall", "count": 1 }, { "work": "gate", "count": 2 }],
+        "clear": [{ "conversion": "enclose", "hectares": 20 }]
+      },
+      "settlers": [{ "kind": "offer" }, { "kind": "trades", "occupations": ["smith", "weaver"] }],
+      "allotment": "arrival"
+    },
+    {
+      "id": "veterans-colony",
+      "when": { "switch": "coinage", "values": ["sound"] },
+      "founder": "crown",
+      "founds": "rural-unit",
+      "agent": { "kind": "facility", "work": "bathhouse" },
+      "land": [{ "kind": "bought" }],
+      "settlers": [
+        { "kind": "quota", "actor_kind": "village", "households": 2 },
+        { "kind": "service", "statuses": ["free"] },
+        { "kind": "movement" }
+      ],
+      "allotment": "rank"
     }
   ]
 }
