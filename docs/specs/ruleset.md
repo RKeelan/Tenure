@@ -2866,7 +2866,7 @@ A grant passes a holding without price from an actor's land in hand, or from lan
 - `area`: the area granted, in square metres, at least 1, for a grant other than of land made, which is of the area made.
 - `tenure`: the [tenure](#tenures) under which the grantee holds it: a tenure of land open to households, and held of no one, of any holder or of the kind of actor that grants it.
 - `occasion`: optional. When the grant is made, an object whose `kind` is one of:
-    - `foundation`: at the foundation of a settlement by an actor of the kind ([M53](mechanisms.md#m53-foundation)), to each settler household whose head holds one of the `statuses`, optional, each declared and given once, each holding property and admitted by the tenure, as a colony gave a horseman more land than a foot soldier. Absent, to every settler household, so the tenure is open to every status that holds property. A settler takes the first such grant of the kind of actor that applies, so no grant at a foundation applies only where an earlier one by the same kind also does, the statuses each lists being compared as sets;
+    - `foundation`: at the foundation of a settlement by an actor of the kind ([M53](mechanisms.md#m53-foundation)), which founds with some [foundation template](#foundations), to each settler household whose head holds one of the `statuses`, optional, each declared and given once, each holding property and admitted by the tenure, as a colony gave a horseman more land than a foot soldier. Absent, to every settler household, so the tenure is open to every status that holds property. A settler takes the first such grant of the kind of actor that applies, so no grant at a foundation applies only where an earlier one by the same kind also does, the statuses each lists being compared as sets;
     - `office`: to the holder of the [office](#offices) `office`, an office of the kind of actor, as a house lot went with a post. Some status that holds property is open both to the office, by its `offices`, and under the tenure;
     - `made`: to whoever made the land, from the actor's land in hand, as new fields became their reclaimer's. Some [conversion of land](#conversions-of-land) makes land of the kind.
 
@@ -3909,8 +3909,9 @@ The kinds of loan, rules of security, default and deficit, acts of remission and
 - `standings`: optional. The [standings](#standings) that places hold ([M52](mechanisms.md#m52-standing)).
 - `settlement_kinds`: optional. The [kinds of settlement](#kinds-of-settlement), each a set of standings.
 - `building_rules`: optional. The [building rules](#building-rules) of jurisdictions and standings ([M54](mechanisms.md#m54-building-rule)).
+- `foundations`: optional. The [foundation templates](#foundations) by which actors found places ([M53](mechanisms.md#m53-foundation)).
 
-Loading checks the section after the section of credit and deficit: materials, then kinds of work, which name the materials, the marks and switches of `time.json`, the money good of `money.json`, the goods of `goods.json`, the kinds of store and kinds of leg of `markets.json`, the dwelling shares of `society.json`, the occupations, terms of hire, kinds of establishment, labour obligations and kinds of institutional household of `work.json`, the kinds of actor and funds of `actors.json`, and the levies, compulsory purchases, remittances and gifts of `levies.json`; then standings, which name the switches of `time.json`, the kinds of actor and funds of `actors.json`, the levies and remittances of `levies.json` and the kinds of work; then kinds of settlement, which name the standings; and then building rules, which name the switches of `time.json`, the goods of `goods.json`, the statuses of `society.json`, the kinds of actor of `actors.json`, the levies of `levies.json`, and the standings, street ranks, materials and kinds of work. No field of the section depends on a switch, and only a building rule has a condition. The code is in `crates/tenure-core/src/ruleset/settlements.rs`.
+Loading checks the section after the section of credit and deficit: materials, then kinds of work, which name the materials, the marks and switches of `time.json`, the money good of `money.json`, the goods of `goods.json`, the kinds of store and kinds of leg of `markets.json`, the dwelling shares of `society.json`, the occupations, terms of hire, kinds of establishment, labour obligations and kinds of institutional household of `work.json`, the kinds of actor and funds of `actors.json`, and the levies, compulsory purchases, remittances and gifts of `levies.json`; then standings, which name the switches of `time.json`, the kinds of actor and funds of `actors.json`, the levies and remittances of `levies.json` and the kinds of work; then kinds of settlement, which name the standings; and then building rules, which name the switches of `time.json`, the goods of `goods.json`, the statuses of `society.json`, the kinds of actor of `actors.json`, the levies of `levies.json`, and the standings, street ranks, materials and kinds of work; and then foundation templates, which name the switches of `time.json`, the conversions of land of `production.json`, the statuses of `society.json`, the occupations and kinds of institutional household of `work.json`, the kinds of actor, offices and funds of `actors.json`, the grants of `holdings.json`, and the standings and kinds of work. No field of the section depends on a switch, and only a building rule and a foundation template have a condition. The code is in `crates/tenure-core/src/ruleset/settlements.rs`.
 
 ```json
 {
@@ -4061,6 +4062,23 @@ Loading checks the section after the section of credit and deficit: materials, t
       "after_hazard": { "kind": "replan", "firebreaks": 60, "compensation": true },
       "compliance": 700
     }
+  ],
+  "foundations": [
+    {
+      "id": "new-town",
+      "founder": "lord",
+      "founds": "settlement",
+      "agent": { "kind": "headship", "office": "mayor", "share": 333 },
+      "land": [{ "kind": "in-hand" }, { "kind": "bought" }],
+      "layout": {
+        "grid": 200,
+        "lots": { "unit": "house", "area": 400 },
+        "reserved": ["market-place", "church"]
+      },
+      "package": { "standings": ["borough"], "exemption": 10, "build_within": 1 },
+      "outlay": { "works": [{ "work": "town-wall", "count": 1 }] },
+      "settlers": [{ "kind": "offer" }, { "kind": "trades", "occupations": ["smith", "weaver"] }]
+    }
   ]
 }
 ```
@@ -4180,7 +4198,7 @@ A standing is a named bundle of rules that a place holds ([M52](mechanisms.md#m5
 - `grantee`: optional. Who it is granted to, an object whose `kind` is `actor`, an actor of the kind `actor_kind`, such as a body of residents, a ruler or a lord; or `ward`, the ward that holds it, for a standing of districts. Absent, no one.
 - `gained`: optional. The ways it is gained besides the switch's setters and triggers, each given once, each an object whose `kind` is one of:
     - `petition`: by petition, for a standing with a grantor and a grantee that is an actor, at a `price`, an object whose `kind` is `lump`, a lump sum of `money`, in base units, at least 1, which the grantee finds `from` a `fund` of its own or from its members by the [apportioned levy](#apportioned-levies) `levy`, paid to the grantee's kind, and pays into the grantor's [fund](#funds) `fund`; or `yearly`, a yearly sum for ever, the [remittance](#remittances) `remittance`, which stands for the standing and is paid by the grantee's kind to the grantor's;
-    - `foundation`: by foundation ([M53](mechanisms.md#m53-foundation));
+    - `foundation`: by foundation ([M53](mechanisms.md#m53-foundation)), as the package of some [foundation template](#foundations) begins with it;
     - `work`: by the presence of a work of the [kind](#kinds-of-work) `work` in condition, such as a wall, a quay or an endowed temple.
 - `requires`: optional. What a place must have to gain and keep it, at least one of: `standings`, other standings, each given once, none of which requires this one, directly or through others; `households`, the least number of households, at least 1; and `offices`, true if it must have enough households of a class to fill the offices the standing switches.
 - `lost`: optional. The ways it is lost besides the switch's setters and triggers, each kind given once, each an object whose `kind` is one of:
@@ -4238,6 +4256,34 @@ A building rule says what may be built in a jurisdiction or in the places that h
 - `after_hazard`: optional. What follows a hazard ([M58](mechanisms.md#m58-hazard)), an object whose `kind` is `rebuild`, rebuilding as before; or `replan`, with, each optional: `widen`, the width in `decimetres`, at least 1, to which streets of a rank are widened, each rank given once; `firebreaks`, the width of the strips cleared as firebreaks, at least 1; `moved`, the statuses of the holders moved elsewhere, each given once; and `compensation`, false if absent, true if those who lose land are compensated. Absent, rebuilding as before.
 - `compliance`: optional. The share of builders who comply, from 1 to 1000. Absent, 1000.
 
+### Foundations
+
+A foundation template is the way an actor of a kind founds a new settlement, district or village: a layout, a package of terms and a way of peopling it ([M53](mechanisms.md#m53-foundation)). A foundation is a command in Scenario mode, a dated event of a scenario, or in Builder mode a request to the generator, each naming a template. Who moves to the place is decided by the movement of households ([M62](mechanisms.md#m62-movement-of-persons-and-households)). A template has:
+
+- `id`;
+- `when`: optional. A [condition](#conditions) on a switch, under which the template may be used. Absent, it always may.
+- `founder`: the [kind of actor](#kinds-of-actor) that founds with it. The lots of its places are granted by the kind's [grants](#grants) at a foundation.
+- `founds`: the places it founds: `settlement`, `district` or `rural-unit`.
+- `partners`: optional. The founder's partners, each an object with an `actor_kind`, a kind of actor other than the founder, given once, and its `share` of the outlay and of what the place returns, in thousandths, at least 1. The founder's share is what the partners' leave, at least 1. Absent, none.
+- `agent`: optional. The founder's agent, such as a locator, and what the agent receives, an object whose `kind` is one of:
+    - `office`: the founder's [office](#offices) `office`, paid by a holding free of dues that one of the founder's grants makes with the office;
+    - `headship`: the headship of the place, the office `office`, with a `share` of the place's fines, in thousandths from 1 to 1000;
+    - `facility`: the right to a facility of the [kind of work](#kinds-of-work) `work`, such as a mill or an oven, which stands on a parcel.
+
+  Absent, none.
+- `land`: the ways the founder may come by the land, at least one, each kind given once, each an object whose `kind` is `in-hand`, the founder's own land in hand; `bought`, bought at its value ([M40](mechanisms.md#m40-transfer-of-a-holding)), the price paid to those who held it; or `taken`, with `admitted`, optional, false if absent, true if those who held it, who lose their holdings, are admitted as settlers.
+- `layout`: optional. The layout asked of the generator, as priors ([M63](mechanisms.md#m63-prior)), each field optional: `grid`, the module of a grid, in decimetres, at least 1, absent for no grid; `lots`, with `unit`, what a lot is, `house`, a house plot, `garden` or `arable`, a measure of arable, its `area`, in square metres, at least 1, and `quarters`, optional, the quarters of settlers whose heads hold a [status](#statuses), each an object with the `status`, given once, and the `area` of a lot there, at least 1, absent for streets and reserved sites alone; and `reserved`, the kinds of work whose sites are reserved, such as a market place, a church or the founder's house, each standing on a parcel and given once. A layout with lots needs a grant by the founder at a foundation. Absent, the generator's own.
+- `package`: optional. The terms offered, each field optional: `standings`, the [standings](#standings) the place begins with, each given once, of the places it founds and gained by foundation; `exemption`, the years for which the lots' dues are remitted, at least 1; and `build_within`, the years within which a lot must be built on or revert, at least 1, absent if a lot never reverts.
+- `outlay`: optional. The founder's outlay, each field optional: `works`, the works it must build ([M55](mechanisms.md#m55-work)), each with a `work`, a kind of work given once, and a `count`, at least 1; and `clear`, the land it must clear ([M14](mechanisms.md#m14-land-use)), each with a `conversion`, a [conversion of land](#conversions-of-land) given once, and `hectares`, at least 1. The works are built and the land cleared as any work or conversion is.
+- `settlers`: the ways the place is peopled, at least one, each kind given once, each an object whose `kind` is one of:
+    - `offer`: an open offer, which adds the package's terms to the pull on migrants;
+    - `discharge`: discharge from the founder's [institutional households](#kinds-of-institutional-household) of the kind `institution`, whose members leave to a new household here with a bounty or a grant, as its exit gives, with `fund`, the founder's [fund](#funds) that pays the bounty, given exactly where the exit pays one;
+    - `quota`: a quota of `households`, at least 1, laid on each existing body of the kind of actor `actor_kind`, which has members, filled by volunteers and settled as a body of its own;
+    - `service`: holdings assigned for service to households whose heads hold one of the `statuses`, at least one, each declared and given once;
+    - `trades`: free lots given to invited trades, the `occupations`, at least one, each declared and given once;
+    - `movement`: a dated movement the scenario gives.
+- `allotment`: optional. The order in which lots are allotted, as grants: `lot`, by lot; `rank`, by rank; or `arrival`, in order of arrival. Absent, in order of arrival.
+
 ### Checks
 
 Loading checks each material, in the order of its fields, and reports the first failure, naming the field: its parts are at least one, each given once.
@@ -4286,5 +4332,20 @@ Loading checks each building rule after the kinds of settlement, in the order of
 - Its encroachment: something tolerated; each street rank declared and given once; each width, fee and cost of clearance at least 1; and a share from 1 to 1000.
 - What follows a hazard: each street rank declared and given once, each width at least 1, and each status moved declared and given once.
 - Its compliance from 1 to 1000.
+
+Loading checks each foundation template after the building rules, in the order of its fields, and reports the first failure, naming the field:
+
+- Its condition, checked as any condition is, and its founder a declared kind of actor.
+- Its partners: each a declared kind of actor other than the founder, given once, with a share of at least 1, the shares coming to less than 1000.
+- Its agent: an office is one of the founder's, and one of the founder's grants is made with it; a headship is a declared office, with a share from 1 to 1000; and a facility is a declared kind of work on a parcel.
+- Its land: at least one way, each kind given once.
+- Its layout: a grid of at least 1; lots need a grant by the founder at a foundation, and have an area of at least 1 and quarters of declared statuses, each given once, with areas of at least 1; and reserved sites are declared kinds of work on a parcel, each given once.
+- Its package: its standings each given once, declared, of the places it founds and gained by foundation; and its years each at least 1.
+- Its outlay: its kinds of work and conversions of land declared and each given once, with counts and hectares of at least 1.
+- Its settlers: at least one way, each kind given once. A discharge is from a declared kind of institutional household kept by the founder, whose exit sends a member to a new household here with a bounty or a grant, and names a fund of the founder exactly where the exit pays a bounty. A quota is laid on a body, with households of at least 1. Statuses and occupations are at least one, each declared and given once.
+
+Then each standing gained by foundation is one that some template's package begins with.
+
+The kinds of actor that make grants at a foundation in `holdings.json` are resolved against this section by the final pass described under [References between sections](#references-between-sections): each founds with some foundation template.
 
 The kinds of work and building types that the other sections name are resolved against this section by the final pass described under [References between sections](#references-between-sections): the kinds of work whose condition triggers read in `time.json`; the kinds of work on which kinds of land depend and that conversions of land need in `production.json`; the kinds of store that lie in buildings in `markets.json`, each of which some building type lists among its stores; the dwellings that classes seek in `society.json`, each of a building type divided into dwellings of the class's share; the kinds of work on which labour obligations are used, and the building types that house kinds of institutional household, in `work.json`; the kinds of work whose upkeep or building funds' charges pay for, to which a fund is restricted for a term, and which a fund's surplus rule builds, in `actors.json`; and the works at which levies take tolls, each a kind of work that stands neither on a parcel, since goods enter a building or open ground rather than pass it, nor at a point, which stands on no route, the building types by which dues charge rent, each divided into dwellings of the rate's share where the rate gives one, and the kinds of work that endowments and benefactions pay for or are restricted to, in `levies.json`. Where a building type is named, a kind of work of another form is refused. The standings that remittances stand for in `levies.json` are resolved against this section by the same pass, as are the kinds of settlement that the other sections name: those of marks in `time.json`, of the rates of terms of hire in `work.json`, of the intervals of survey, the scales of bands and the rates of the price rule in `holdings.json`, of the rates of dues by dwelling and the ways levies are collected in `levies.json`, and of acts of remission in `credit.json`.
