@@ -113,6 +113,12 @@
       "occupation": "weaver",
       "period": { "kind": "piece" },
       "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 12000, "note": "illustrative: for a cloth" } }] }
+    },
+    {
+      "id": "labourer-by-the-day",
+      "occupation": "labourer",
+      "period": { "kind": "day" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": 1800 }] }
     }
   ],
   "establishments": [

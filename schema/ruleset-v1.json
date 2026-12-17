@@ -2097,6 +2097,50 @@
         }
       ]
     },
+    "BuildCost": {
+      "additionalProperties": false,
+      "description": "The cost of building a unit of a kind of work. No sum of money is a cost of its own: money is spent as the price of the goods bought, the pay of the labour hired, or the price of a job let to a contractor.",
+      "properties": {
+        "goods": {
+          "description": "The goods a unit takes. Absent, none.",
+          "items": {
+            "$ref": "#/$defs/GoodsInput"
+          },
+          "type": "array"
+        },
+        "labour": {
+          "description": "The days of labour a unit takes, by occupation. Absent, none.",
+          "items": {
+            "$ref": "#/$defs/LabourInput"
+          },
+          "type": "array"
+        },
+        "per_season": {
+          "$ref": "#/$defs/Count",
+          "description": "The most units built in a season, at least 1."
+        },
+        "season": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mark (M1) whose days are the season in which building goes on. Absent, the year."
+        },
+        "unit": {
+          "$ref": "#/$defs/WorkUnit",
+          "description": "The unit that is built."
+        }
+      },
+      "required": [
+        "unit",
+        "per_season"
+      ],
+      "type": "object"
+    },
     "Calendar": {
       "additionalProperties": false,
       "description": "The calendar: one per ruleset.",
@@ -9839,6 +9883,36 @@
       ],
       "type": "object"
     },
+    "GoodsInput": {
+      "additionalProperties": false,
+      "description": "A good that a unit of a kind of work takes.",
+      "properties": {
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good, which is neither a flow good nor the money good."
+        },
+        "material": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a building type, the material of its roof or walls for which alone the good is taken. Absent, it is taken for every building."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "The quantity, in thousandths of its SI unit or in items, at least 1."
+        }
+      },
+      "required": [
+        "good",
+        "quantity"
+      ],
+      "type": "object"
+    },
     "GoodsSection": {
       "additionalProperties": false,
       "description": "The section's goods (M9 and M10), needs (M11) and restrictions (M12).",
@@ -9869,6 +9943,96 @@
         "goods"
       ],
       "type": "object"
+    },
+    "GoodsSupply": {
+      "description": "A source of the goods that build and keep the works of a kind.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The keeper's own stock, for a keeper that is a fund or the holder.",
+          "properties": {
+            "kind": {
+              "const": "stock",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Purchase at a market (M17).",
+          "properties": {
+            "kind": {
+              "const": "purchase",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A compulsory purchase (M43).",
+          "properties": {
+            "compulsion": {
+              "$ref": "#/$defs/Id",
+              "description": "The compulsory purchase, of a good the works take."
+            },
+            "kind": {
+              "const": "compulsion",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "compulsion"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A levy (M42) in kind, not stated in money.",
+          "properties": {
+            "kind": {
+              "const": "levy",
+              "type": "string"
+            },
+            "levy": {
+              "$ref": "#/$defs/Id",
+              "description": "The levy."
+            }
+          },
+          "required": [
+            "kind",
+            "levy"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A call in kind, as a remittance (M45) neither stated in money nor owed wholly in labour.",
+          "properties": {
+            "kind": {
+              "const": "remittance",
+              "type": "string"
+            },
+            "remittance": {
+              "$ref": "#/$defs/Id",
+              "description": "The remittance."
+            }
+          },
+          "required": [
+            "kind",
+            "remittance"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Grade": {
       "additionalProperties": false,
@@ -10990,6 +11154,153 @@
       ],
       "type": "object"
     },
+    "Keeper": {
+      "description": "Who keeps the works of a kind, paying their upkeep.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A fund (M37) of an actor.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor."
+            },
+            "fund": {
+              "$ref": "#/$defs/Id",
+              "description": "The fund, which the kind of actor declares."
+            },
+            "kind": {
+              "const": "fund",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind",
+            "fund"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A restricted fund of an actor, which an endowment (M47) restricted to works of the kind founds during a run.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor."
+            },
+            "kind": {
+              "const": "restricted",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A toll granted for the purpose: a levy (M42) on goods passing works of the kind.",
+          "properties": {
+            "kind": {
+              "const": "toll",
+              "type": "string"
+            },
+            "levy": {
+              "$ref": "#/$defs/Id",
+              "description": "The levy."
+            }
+          },
+          "required": [
+            "kind",
+            "levy"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Those the work serves or fronts, by an apportioned levy (M42).",
+          "properties": {
+            "kind": {
+              "const": "levy",
+              "type": "string"
+            },
+            "levy": {
+              "$ref": "#/$defs/Id",
+              "description": "The levy, which is apportioned."
+            }
+          },
+          "required": [
+            "kind",
+            "levy"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Those the work serves or fronts, by labour owed on the same key (M33).",
+          "properties": {
+            "kind": {
+              "const": "labour",
+              "type": "string"
+            },
+            "obligation": {
+              "$ref": "#/$defs/Id",
+              "description": "The labour obligation, which is used on the upkeep of works of the kind."
+            }
+          },
+          "required": [
+            "kind",
+            "obligation"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each holder, for the stretch of the work along the holder's own land.",
+          "properties": {
+            "kind": {
+              "const": "frontage",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The holder or tenant of the work, as its tenure names.",
+          "properties": {
+            "kind": {
+              "const": "holder",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "No one.",
+          "properties": {
+            "kind": {
+              "const": "none",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Kept": {
       "description": "What an office keeps.",
       "oneOf": [
@@ -11470,6 +11781,36 @@
       ],
       "type": "object"
     },
+    "LabourInput": {
+      "additionalProperties": false,
+      "description": "Days of labour of an occupation that a unit of a kind of work takes.",
+      "properties": {
+        "days": {
+          "$ref": "#/$defs/Count",
+          "description": "The days, in thousandths of a day, at least 1."
+        },
+        "material": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a building type, the material of its roof or walls for which alone the labour is needed. Absent, it is needed for every building."
+        },
+        "occupation": {
+          "$ref": "#/$defs/Id",
+          "description": "The occupation (M30)."
+        }
+      },
+      "required": [
+        "occupation",
+        "days"
+      ],
+      "type": "object"
+    },
     "LabourObligation": {
       "additionalProperties": false,
       "description": "A labour obligation (M33).",
@@ -11731,6 +12072,91 @@
           "required": [
             "kind",
             "actor"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "LabourSupply": {
+      "description": "A source of the labour that builds and keeps the works of a kind.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Members of the keeper's institutional household (M34).",
+          "properties": {
+            "kind": {
+              "const": "institution",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Labour owed (M33) and used on works of the kind, fed or not as the obligation gives.",
+          "properties": {
+            "kind": {
+              "const": "owed",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Hire by the day or by the job (M31).",
+          "properties": {
+            "kind": {
+              "const": "hire",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A job let to a contractor, a builder's establishment, which supplies the goods and labour for a price.",
+          "properties": {
+            "establishment_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of establishment (M30)."
+            },
+            "kind": {
+              "const": "contract",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "establishment_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Hire of the hungry, as relief, while a switch (M3) has some values.",
+          "properties": {
+            "kind": {
+              "const": "hungry",
+              "type": "string"
+            },
+            "when": {
+              "$ref": "#/$defs/SwitchCondition",
+              "description": "The switch and its values."
+            }
+          },
+          "required": [
+            "kind",
+            "when"
           ],
           "type": "object"
         }
@@ -17023,6 +17449,58 @@
         }
       ]
     },
+    "Outlay": {
+      "description": "Goods and labour given outright, or as a share of the build cost: the upkeep of a unit in a year, or what restores a unit's condition.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The goods and the days of labour, at least one of either.",
+          "properties": {
+            "goods": {
+              "description": "The goods. Absent, none.",
+              "items": {
+                "$ref": "#/$defs/GoodsInput"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "fixed",
+              "type": "string"
+            },
+            "labour": {
+              "description": "The days of labour, by occupation. Absent, none.",
+              "items": {
+                "$ref": "#/$defs/LabourInput"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of the build cost, each of its goods and days of labour, in thousandths from 1 to 1000.",
+          "properties": {
+            "kind": {
+              "const": "share",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "OutsideGood": {
       "additionalProperties": false,
       "description": "What an outside market sells and buys of a good.",
@@ -21928,6 +22406,47 @@
         }
       ]
     },
+    "Ruin": {
+      "additionalProperties": false,
+      "description": "How a failed building falls to ruin, and the cost of rebuilding a ruin. A ruin is a state of the building's plot.",
+      "properties": {
+        "rebuild": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the build cost that rebuilding a ruin takes, in thousandths from 1 to 999."
+        },
+        "years": {
+          "description": "The years after it has failed in which a building becomes a ruin, by the material of its walls: one for each material that the type allows for its walls.",
+          "items": {
+            "$ref": "#/$defs/RuinYears"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "years",
+        "rebuild"
+      ],
+      "type": "object"
+    },
+    "RuinYears": {
+      "additionalProperties": false,
+      "description": "The years in which a failed building with walls of a material becomes a ruin.",
+      "properties": {
+        "material": {
+          "$ref": "#/$defs/Id",
+          "description": "The material of the walls."
+        },
+        "years": {
+          "$ref": "#/$defs/Count",
+          "description": "The years, at least 1."
+        }
+      },
+      "required": [
+        "material",
+        "years"
+      ],
+      "type": "object"
+    },
     "Rule": {
       "description": "How a good's price is set.",
       "oneOf": [
@@ -22982,6 +23501,26 @@
         "fallback"
       ],
       "type": "object"
+    },
+    "Starter": {
+      "description": "Who starts a work of a kind, besides the building step of a fund's surplus rule (M37) and a benefaction (M47), which name the kinds they build.",
+      "oneOf": [
+        {
+          "const": "command",
+          "description": "A command.",
+          "type": "string"
+        },
+        {
+          "const": "planned",
+          "description": "A feature the scenario marks as planned, with its builder.",
+          "type": "string"
+        },
+        {
+          "const": "private",
+          "description": "The private building rule (M65), for a building type.",
+          "type": "string"
+        }
+      ]
     },
     "State": {
       "description": "The state of a holding's object.",
@@ -26790,6 +27329,35 @@
       ],
       "type": "object"
     },
+    "WorkCondition": {
+      "additionalProperties": false,
+      "description": "The condition of the works of a kind, in thousandths: how it falls with upkeep unmet, what restores it, and the levels at which the work's effect is scaled down and at which it fails.",
+      "properties": {
+        "failed": {
+          "$ref": "#/$defs/Count",
+          "description": "The level at or below which the work has failed, below the level of scaling."
+        },
+        "fall": {
+          "$ref": "#/$defs/Count",
+          "description": "The fall in a year in which none of the upkeep is met, from 1 to 1000. The fall is in proportion to the share of the upkeep unmet."
+        },
+        "restore": {
+          "$ref": "#/$defs/Outlay",
+          "description": "The goods and labour that restore a unit from nothing to 1000, in proportion for less."
+        },
+        "scaled": {
+          "$ref": "#/$defs/Count",
+          "description": "The level below which the work's effect is scaled down, from 1 to 1000."
+        }
+      },
+      "required": [
+        "fall",
+        "restore",
+        "scaled",
+        "failed"
+      ],
+      "type": "object"
+    },
     "WorkForm": {
       "description": "Where the works of a kind stand.",
       "oneOf": [
@@ -26819,6 +27387,10 @@
               "$ref": "#/$defs/Materials",
               "description": "The materials its roof may be of, with the default."
             },
+            "ruin": {
+              "$ref": "#/$defs/Ruin",
+              "description": "How a failed building falls to ruin, and the cost of rebuilding a ruin."
+            },
             "shares": {
               "description": "The dwelling shares (M27) it may be divided into, each given once. Absent, it holds no dwellings.",
               "items": {
@@ -26846,7 +27418,8 @@
             "kind",
             "storeys",
             "roof",
-            "wall"
+            "wall",
+            "ruin"
           ],
           "type": "object"
         },
@@ -26933,18 +27506,59 @@
       "additionalProperties": false,
       "description": "A kind of work (M55): a built thing with a cost, an upkeep, a condition and an effect, which is a building type or stands on a street segment, a leg, a fortification or water.",
       "properties": {
+        "condition": {
+          "$ref": "#/$defs/WorkCondition",
+          "description": "How the condition of a work falls and is restored, and the levels at which its effect is scaled down and at which it fails."
+        },
+        "cost": {
+          "$ref": "#/$defs/BuildCost",
+          "description": "The cost of building a unit."
+        },
         "form": {
           "$ref": "#/$defs/WorkForm",
           "description": "Where works of the kind stand, and for a building type what it is."
         },
+        "goods_sources": {
+          "description": "The sources of the goods that build and keep them, in order, each given once. Absent, for works that take no goods.",
+          "items": {
+            "$ref": "#/$defs/GoodsSupply"
+          },
+          "type": "array"
+        },
         "id": {
           "$ref": "#/$defs/Id",
           "description": "The kind's identifier."
+        },
+        "keeper": {
+          "$ref": "#/$defs/Keeper",
+          "description": "Who keeps the works, paying their upkeep."
+        },
+        "labour_sources": {
+          "description": "The sources of the labour that builds and keeps them, in order, each given once. Absent, for works that need no labour.",
+          "items": {
+            "$ref": "#/$defs/LabourSupply"
+          },
+          "type": "array"
+        },
+        "started_by": {
+          "description": "Who starts a work, besides a fund's surplus rule and a benefaction that name the kind, each given once. Absent, no one else.",
+          "items": {
+            "$ref": "#/$defs/Starter"
+          },
+          "type": "array"
+        },
+        "upkeep": {
+          "$ref": "#/$defs/Outlay",
+          "description": "The upkeep of a unit in a year."
         }
       },
       "required": [
         "id",
-        "form"
+        "form",
+        "cost",
+        "upkeep",
+        "condition",
+        "keeper"
       ],
       "type": "object"
     },
@@ -27032,6 +27646,31 @@
         "labour_groups"
       ],
       "type": "object"
+    },
+    "WorkUnit": {
+      "description": "The unit in which a kind of work is built and kept.",
+      "oneOf": [
+        {
+          "const": "each",
+          "description": "One work, such as a building, a gate or a well.",
+          "type": "string"
+        },
+        {
+          "const": "metre",
+          "description": "A metre of its length, as of a wall or a road.",
+          "type": "string"
+        },
+        {
+          "const": "square-metre",
+          "description": "A square metre of its area, as of paving.",
+          "type": "string"
+        },
+        {
+          "const": "cubic-metre",
+          "description": "A cubic metre of earth moved, as for a dyke or a canal.",
+          "type": "string"
+        }
+      ]
     },
     "Working": {
       "description": "How a holding kept in hand is worked.",

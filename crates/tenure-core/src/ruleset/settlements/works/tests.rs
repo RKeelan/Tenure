@@ -1,12 +1,56 @@
+use std::collections::BTreeMap;
+
 use serde_json::{Value, json};
 
 use super::*;
 use crate::ruleset::actors::tests::{fixture, load, with};
 
-/// The fixture with a building type `extra` whose form has the fields `fields` added to a bare
-/// one-storey building of thatch and wattle.
-fn building(fields: Value) -> Result<(), String> {
+/// The fields of a kind of work besides its form: a day of a labourer's work to build, kept by
+/// its holder, and hired for.
+pub(super) fn keeping() -> Value {
+    json!({
+        "cost": {"unit": "each", "labour": [{"occupation": "labourer", "days": 1000}], "per_season": 1},
+        "upkeep": {"kind": "share", "share": 10},
+        "condition": {"fall": 100, "restore": {"kind": "share", "share": 300}, "scaled": 500, "failed": 100},
+        "keeper": {"kind": "holder"},
+        "labour_sources": [{"kind": "hire"}],
+    })
+}
+
+/// The fixture with a kind of work `extra` of the form `form`, whose fields are those of
+/// [`keeping`] with `fields` in their place, a field whose value is null being removed.
+pub(super) fn extra(form: Value, fields: Value) -> Result<(), String> {
+    extra_changed(form, fields, |_| {})
+}
+
+/// As [`extra`], with the fixture's files changed by `change`.
+pub(super) fn extra_changed(
+    form: Value,
+    fields: Value,
+    change: impl FnOnce(&mut BTreeMap<String, Value>),
+) -> Result<(), String> {
     let mut files = fixture();
+    change(&mut files);
+    let mut work = keeping();
+    work["id"] = json!("extra");
+    work["form"] = form;
+    for (field, value) in fields.as_object().unwrap() {
+        if value.is_null() {
+            work.as_object_mut().unwrap().remove(field);
+        } else {
+            work[field] = value.clone();
+        }
+    }
+    files.get_mut("settlements.json").unwrap()["works"]
+        .as_array_mut()
+        .unwrap()
+        .push(work);
+    load(&files)
+}
+
+/// A bare one-storey building type of thatch and wattle with the fields `fields` added, and a
+/// ruin with years for each material its walls allow unless the fields give one.
+pub(super) fn building_form(fields: Value) -> Value {
     let mut form = json!({
         "kind": "building",
         "storeys": {"least": 1, "most": 1},
@@ -16,11 +60,22 @@ fn building(fields: Value) -> Result<(), String> {
     for (field, value) in fields.as_object().unwrap() {
         form[field] = value.clone();
     }
-    files.get_mut("settlements.json").unwrap()["works"]
-        .as_array_mut()
-        .unwrap()
-        .push(json!({"id": "extra", "form": form}));
-    load(&files)
+    if form.get("ruin").is_none() {
+        let years: Vec<Value> = form["wall"]["allowed"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|material| json!({"material": material, "years": 10}))
+            .collect();
+        form["ruin"] = json!({"years": years, "rebuild": 500});
+    }
+    form
+}
+
+/// The fixture with a building type `extra` whose form has the fields `fields` added to a bare
+/// one-storey building of thatch and wattle.
+fn building(fields: Value) -> Result<(), String> {
+    extra(building_form(fields), json!({}))
 }
 
 fn failure(field: &str, message: &str) -> Result<(), String> {
@@ -42,7 +97,38 @@ fn a_kind_of_work_reads_and_writes_every_field() {
             "establishments": ["tavern"],
             "stores": [{"store": "cellar", "count": 2}, {"store": "loft"}],
             "flows": [{"good": "bath", "capacity": 4000}],
+            "ruin": {"years": [{"material": "timber", "years": 15}], "rebuild": 600},
         },
+        "cost": {
+            "unit": "each",
+            "goods": [{"good": "straw", "quantity": 1000, "material": "thatch"}],
+            "labour": [{"occupation": "carpenter", "days": 5000}],
+            "per_season": 2,
+            "season": "spring",
+        },
+        "upkeep": {"kind": "fixed", "goods": [{"good": "straw", "quantity": 10}]},
+        "condition": {
+            "fall": 100,
+            "restore": {"kind": "share", "share": 300},
+            "scaled": 600,
+            "failed": 200,
+        },
+        "keeper": {"kind": "fund", "actor_kind": "town", "fund": "chamber"},
+        "labour_sources": [
+            {"kind": "institution"},
+            {"kind": "owed"},
+            {"kind": "hire"},
+            {"kind": "contract", "establishment_kind": "builder"},
+            {"kind": "hungry", "when": {"switch": "dearth", "values": ["declared"]}},
+        ],
+        "goods_sources": [
+            {"kind": "stock"},
+            {"kind": "purchase"},
+            {"kind": "compulsion", "compulsion": "purveyance"},
+            {"kind": "levy", "levy": "straw-due"},
+            {"kind": "remittance", "remittance": "aid"},
+        ],
+        "started_by": ["command", "planned", "private"],
     });
     let work: WorkKind = serde_json::from_value(json.clone()).unwrap();
     assert_eq!(serde_json::to_value(&work).unwrap(), json);
@@ -52,17 +138,39 @@ fn a_kind_of_work_reads_and_writes_every_field() {
     assert!(found.has_store(&id("loft")) && !found.has_store(&id("granary")));
     assert!(work.stands_on_parcel());
     assert_eq!(work.establishments(), [id("tavern")]);
-    let json = json!({"id": "forum", "form": {"kind": "ground", "establishments": ["market"]}});
+    assert_eq!(work.goods().count(), 2);
+    assert_eq!(work.labour().count(), 1);
+    let mut json = json!({"id": "forum", "form": {"kind": "ground", "establishments": ["market"]}});
+    for (field, value) in keeping().as_object().unwrap() {
+        json[field] = value.clone();
+    }
     let ground: WorkKind = serde_json::from_value(json.clone()).unwrap();
     assert_eq!(serde_json::to_value(&ground).unwrap(), json);
     assert!(ground.stands_on_parcel() && ground.building().is_none());
     assert_eq!(ground.establishments(), [id("market")]);
     for kind in ["segment", "leg", "fortification", "water"] {
-        let json = json!({"id": "work", "form": {"kind": kind}});
-        let work: WorkKind = serde_json::from_value(json.clone()).unwrap();
-        assert_eq!(serde_json::to_value(&work).unwrap(), json);
-        assert!(work.building().is_none());
-        assert!(!work.stands_on_parcel() && work.establishments().is_empty());
+        let mut json = json!({"id": "work", "form": {"kind": kind}});
+        for (field, value) in keeping().as_object().unwrap() {
+            json[field] = value.clone();
+        }
+        for keeper in [
+            json!({"kind": "restricted", "actor_kind": "town"}),
+            json!({"kind": "toll", "levy": "pontage"}),
+            json!({"kind": "levy", "levy": "tallage"}),
+            json!({"kind": "labour", "obligation": "dyke-work"}),
+            json!({"kind": "frontage"}),
+            json!({"kind": "none"}),
+        ] {
+            json["keeper"] = keeper;
+            let work: WorkKind = serde_json::from_value(json.clone()).unwrap();
+            assert_eq!(serde_json::to_value(&work).unwrap(), json);
+            assert!(work.building().is_none());
+            assert!(!work.stands_on_parcel() && work.establishments().is_empty());
+        }
+    }
+    for unit in ["metre", "square-metre", "cubic-metre"] {
+        let unit: WorkUnit = serde_json::from_value(json!(unit)).unwrap();
+        assert_ne!(unit, WorkUnit::Each);
     }
     let json = json!({"id": "timber", "parts": ["roof", "wall"]});
     let material: Material = serde_json::from_value(json.clone()).unwrap();
