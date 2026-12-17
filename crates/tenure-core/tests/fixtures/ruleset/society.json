@@ -42,7 +42,7 @@
     {
       "id": "slavery",
       "status": "slave",
-      "entry": [{ "kind": "purchase", "gateways": ["river-port"] }],
+      "entry": [{ "kind": "purchase", "gateways": ["river-port"] }, { "kind": "pledge", "who": ["child"] }],
       "price": {
         "terms": { "denomination": { "kind": "money" } },
         "sums": [
@@ -51,7 +51,7 @@
           { "amount": { "value": 240000, "note": "illustrative: ten livres" } }
         ]
       },
-      "powers": ["sell", "bequeath", "hire-out"]
+      "powers": ["sell", "bequeath", "hire-out", "pledge"]
     }
   ],
   "transitions": [

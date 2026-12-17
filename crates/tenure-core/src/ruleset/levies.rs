@@ -43,7 +43,7 @@ mod monopoly;
 mod remittance;
 
 pub use apportioned::{ApportionedLevy, Assessors, Community, Total};
-pub use collection::{Answers, Collecting, Collection};
+pub use collection::{Answers, Collecting, Collection, FarmDebt};
 pub use compulsion::{
     CarriageBearer, ClaimPlace, Commutation, Compulsion, CompulsionDirection, CompulsionPeriod,
     CompulsoryDelivery, CompulsoryParty, CompulsoryPayment, CompulsoryPlace, CompulsoryPrice,

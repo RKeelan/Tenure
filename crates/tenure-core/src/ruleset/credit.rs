@@ -1,41 +1,48 @@
-//! Credit and deficit (mechanisms M48 to M51): the kinds of loan (M48), each with its lender and
-//! borrower, by choice or by force, how near they must be, what is lent and in which
-//! denomination, the cap on a loan and the limit on an actor's forced loans and notes, its term,
-//! its charge, which may be a due sold on a holding, how it is repaid, its relief, its class for
+//! Credit and deficit (mechanisms M48 to M51): the rules of security (M49), each the securities a
+//! debtor offers in order; and the kinds of loan (M48), each with its lender and borrower, by
+//! choice or by force, how near they must be, what is lent and in which denomination, the cap on
+//! a loan, its security and the limit on an actor's forced loans and notes, its term, its
+//! charge, which may be a due sold on a holding, how it is repaid, its relief, its class for
 //! remission and the years for which a lender refuses a defaulter.
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
-//! The section is checked after the section of levies and transfers, so the kinds of loan that
-//! earlier sections name or need are resolved against it in the final pass, by the `resolve_`
-//! methods of [`CreditSection`].
+//! The section is checked after the section of levies and transfers, so the kinds of loan and
+//! rules of security that earlier sections name or need are resolved against it in the final
+//! pass, by the `resolve_` methods of [`CreditSection`].
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::FieldError;
 use super::actors::{ActorKind, ActorsSection, Purpose, Revenue, SurplusStep};
-use super::holdings::HoldingsSection;
-use super::levies::{LeviesSection, LevyBase, channels};
+use super::holdings::{Bearer, HoldingsSection};
+use super::levies::{Collection, FarmDebt, LeviesSection, LevyBase, channels};
 use super::markets::{Channel, MarketsSection, Owner, StockRule};
 use super::mechanisms::Declarations;
 use super::money::{ClaimBuyer, MoneySection};
 use super::obligation::{Denomination, TermsContext};
 use super::production::ProductionSection;
-use super::society::{SocietySection, Surplus, Want};
+use super::society::{Entry, Power, SocietySection, Surplus, Want};
+use super::switch::Switched;
 use super::work::{Creditor, LabourSource, WorkSection};
 use crate::document::Id;
 
 mod loan;
+mod security;
 
 pub use loan::{
     Borrower, ForcedTake, Lender, Loan, LoanCap, LoanCharge, LoanLimit, LoanReach, LoanTerm,
     OverdueCharge, Relief, RemissionClass, Repayment, ShipmentLoss,
 };
+pub use security::{Offer, Security};
 
-/// The section's kinds of loan (M48).
+/// The section's rules of security (M49) and kinds of loan (M48).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CreditSection {
+    /// The rules of security (M49): what a debtor offers to stand behind an obligation.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub securities: Declarations<Security>,
     /// The kinds of loan (M48): money or goods handed over now against a return later.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub loans: Declarations<Loan>,
@@ -66,24 +73,30 @@ impl CreditSection {
     }
 
     /// Checks the section against the sections checked before it: the kinds of actor and funds
-    /// of the section of corporate actors that lend, borrow, buy dues, redeem notes and receive
-    /// the levies that repay loans; the classes and ladders of wants of the section of society
-    /// whose households lend and borrow; the occupations, labour groups and labour obligations
-    /// of the section of work whose dealers lend and in whose days loans are repaid; the
-    /// stockholding rules, kinds of store and consignments of the section of markets that stocks
-    /// lend through, terms deliver to and terms fall due on; the bands of the assessment of the
-    /// section of holdings that caps and forced loans read; the levies of the section of levies
-    /// and transfers on whose dates terms fall due, that are sold as dues and that repay loans;
-    /// the crops of the section of production that dates and relief name; and the calendar,
-    /// switches, money and goods that terms, dates, day rates and buyers' goods name.
+    /// of the section of corporate actors that lend, borrow, buy dues, redeem notes, receive the
+    /// levies that repay and secure loans, and guarantee their members; the classes, ladders of
+    /// wants, statuses and bonds of the section of society whose households lend and borrow and
+    /// whose persons are pledged; the occupations, labour groups and labour obligations of the
+    /// section of work whose dealers lend and in whose days loans are repaid; the stockholding
+    /// rules, kinds of store and consignments of the section of markets that stocks lend
+    /// through, terms deliver to and terms fall due on; the tenures and the bands of the
+    /// assessment of the section of holdings whose holdings are pledged and that caps and forced
+    /// loans read; the levies of the section of levies and transfers on whose dates terms fall
+    /// due, that are sold as dues and that repay and secure loans; the crops of the section of
+    /// production that dates, relief and securities name; and the calendar, switches, money and
+    /// goods that terms, dates, day rates, buyers' goods and pawns name.
     ///
     /// # Errors
     ///
-    /// The first field of a kind of loan, in the order of its fields, that breaks a rule, with
-    /// its path from the top of the file.
+    /// The first field of a rule of security, and then of a kind of loan, in the order of its
+    /// fields, that breaks a rule, with its path from the top of the file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
+        for security in &self.securities {
+            security::check_security(security, sections)
+                .map_err(|error| error.within(&format!("securities[{}]", security.id)))?;
+        }
         for loan in &self.loans {
-            loan::check_loan(loan, sections)
+            loan::check_loan(loan, &self.securities, sections)
                 .map_err(|error| error.within(&format!("loans[{}]", loan.id)))?;
         }
         Ok(())
@@ -178,13 +191,53 @@ impl CreditSection {
     }
 
     /// Resolves the classes of `society.json` whose ladders of wants lend, by their surplus or a
-    /// rung for a loan made: some kind of loan is lent by the class's households.
+    /// rung for a loan made: some kind of loan is lent by the class's households; and the bonds
+    /// by which persons are pledged: a bond entered by pledge is offered by some rule of security
+    /// as a member's labour, and one whose master may pledge a person is offered as a person
+    /// held under it.
     ///
     /// # Errors
     ///
-    /// The first ladder that lends for a class whose households lend under no kind of loan, with
-    /// its path from the top of `society.json`.
+    /// The first ladder that lends for a class whose households lend under no kind of loan, or
+    /// the first entry by pledge or power to pledge that no rule of security offers, with its
+    /// path from the top of `society.json`.
     pub fn resolve_society(&self, society: &SocietySection) -> Result<(), FieldError> {
+        self.resolve_classes(society)?;
+        for bond in &society.bonds {
+            let within = |error: FieldError| error.within(&format!("bonds[{}]", bond.id));
+            if let Some(at) = bond
+                .entry
+                .iter()
+                .position(|entry| matches!(entry, Entry::Pledge { .. }))
+                && !self
+                    .securities
+                    .iter()
+                    .any(|security| security.pledges_into(&bond.id))
+            {
+                return Err(within(FieldError::new(
+                    format!("entry[{at}]"),
+                    "no rule of security offers a member's labour under the bond, so no one is \
+                     pledged into it",
+                )));
+            }
+            if let Some(at) = bond.powers.iter().position(|power| *power == Power::Pledge)
+                && !self
+                    .securities
+                    .iter()
+                    .any(|security| security.pledges_under(&bond.id))
+            {
+                return Err(within(FieldError::new(
+                    format!("powers[{at}]"),
+                    "no rule of security offers a person held under the bond, so no master \
+                     pledges one",
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the classes of `society.json` whose ladders of wants lend.
+    fn resolve_classes(&self, society: &SocietySection) -> Result<(), FieldError> {
         for class in &society.classes {
             if self.loans.iter().any(|loan| loan.lent_by_class(&class.id)) {
                 continue;
@@ -299,15 +352,61 @@ impl CreditSection {
         Ok(())
     }
 
-    /// Resolves the dues of `levies.json` that are charges created by sale: each is sold under
-    /// some kind of loan.
+    /// Resolves the tenures of `holdings.json` whose upkeep or levies a creditor in possession
+    /// bears: some rule of security offers a holding handed to the creditor.
     ///
     /// # Errors
     ///
-    /// The first due created by sale that no kind of loan sells, with its path from the top of
-    /// `levies.json`.
+    /// The first such bearer where no rule of security hands a holding over, with its path from
+    /// the top of `holdings.json`.
+    pub fn resolve_holdings(&self, holdings: &HoldingsSection) -> Result<(), FieldError> {
+        if self.securities.iter().any(Security::hands_over_holdings) {
+            return Ok(());
+        }
+        for tenure in &holdings.tenures {
+            let field = [("upkeep", tenure.upkeep), ("levies", tenure.levies)]
+                .into_iter()
+                .find(|(_, bearer)| *bearer == Some(Bearer::Creditor));
+            if let Some((field, _)) = field {
+                return Err(FieldError::new(
+                    format!("tenures[{}].{field}", tenure.id),
+                    "no rule of security hands a holding to the creditor, so no creditor comes \
+                     into possession",
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the dues of `levies.json` that are charges created by sale: each is sold under
+    /// some kind of loan; and the rules of security on which farmers owe their shortfalls: each
+    /// is declared, offers sureties, and offers no member's labour, levy's receipts or body's
+    /// guarantee, which are checked against a kind of loan's borrower.
+    ///
+    /// # Errors
+    ///
+    /// The first due created by sale that no kind of loan sells, or the first farmer's debt whose
+    /// rule of security breaks a rule, with its path from the top of `levies.json`.
     pub fn resolve_levies(&self, levies: &LeviesSection) -> Result<(), FieldError> {
         for levy in &levies.levies {
+            if let Some(collection) = &levy.collection {
+                for (suffix, ways) in branches(collection) {
+                    for (at, collecting) in ways.iter().enumerate() {
+                        let Collection::Farm {
+                            owes: Some(debt), ..
+                        } = &collecting.way
+                        else {
+                            continue;
+                        };
+                        self.resolve_farm_debt(debt).map_err(|error| {
+                            error.within(&format!(
+                                "levies[{}].collection{suffix}[{at}].way.owes",
+                                levy.id
+                            ))
+                        })?;
+                    }
+                }
+            }
             let LevyBase::Due(due) = &levy.base else {
                 continue;
             };
@@ -322,6 +421,30 @@ impl CreditSection {
                     format!("no kind of loan sells `{}`, so nothing creates it", levy.id),
                 ));
             }
+        }
+        Ok(())
+    }
+
+    /// Resolves the rule of security on which a farmer owes its shortfall.
+    fn resolve_farm_debt(&self, debt: &FarmDebt) -> Result<(), FieldError> {
+        let id = &debt.security;
+        let security = self.securities.get(id.as_str()).ok_or_else(|| {
+            FieldError::new("security", format!("there is no rule of security `{id}`"))
+        })?;
+        if security.offer_of(&["sureties"]).is_none() {
+            return Err(FieldError::new(
+                "security",
+                format!("`{id}` offers no sureties, on which a farmer's debt is secured"),
+            ));
+        }
+        if let Some((at, _)) = security.offer_of(&["labour", "income", "guarantee"]) {
+            return Err(FieldError::new(
+                "security",
+                format!(
+                    "`{id}` offers a member's labour, a levy's receipts or a body's guarantee at `offers[{at}]`, \
+                     which only a kind of loan's borrower gives"
+                ),
+            ));
         }
         Ok(())
     }
@@ -416,6 +539,23 @@ impl CreditSection {
             }
         }
         Ok(())
+    }
+}
+
+/// Each value that a switched value takes, with the field it is given in, relative to the value.
+fn branches<T>(value: &Switched<T>) -> Vec<(String, &T)> {
+    match value {
+        Switched::Fixed(fixed) => vec![(String::new(), fixed)],
+        Switched::BySwitch(by) => by
+            .values
+            .iter()
+            .map(|(value, branch)| (format!(".values.{value}"), branch))
+            .chain(
+                by.default
+                    .iter()
+                    .map(|branch| (".default".to_owned(), branch)),
+            )
+            .collect(),
     }
 }
 

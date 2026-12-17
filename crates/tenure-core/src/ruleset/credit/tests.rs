@@ -6,6 +6,7 @@ use crate::ruleset::actors::tests::{fixture, load, with, with_more};
 #[test]
 fn the_section_reads_and_writes_every_field() {
     let json = json!({
+        "securities": [{"id": "pawn", "offers": [{"kind": "pawn", "days": 30}]}],
         "loans": [
             {
                 "id": "seed-corn",
@@ -25,6 +26,7 @@ fn the_section_reads_and_writes_every_field() {
                 "borrower": {"kind": "buyer", "down": 500, "goods": ["wine"]},
                 "terms": {"denomination": {"kind": "money"}},
                 "cap": {"kind": "income", "share": 100},
+                "security": "pawn",
                 "charge": {"kind": "term", "share": 100},
             },
             {
@@ -467,4 +469,124 @@ fn a_due_created_by_sale_is_sold_under_a_kind_of_loan() {
                 .to_owned()
         )
     );
+}
+
+#[test]
+fn the_bonds_by_which_persons_are_pledged_are_offered() {
+    // Without the merchant's rule, no rule offers a person held under slavery.
+    let mut files = fixture();
+    let credit = files.get_mut("credit.json").unwrap();
+    credit["securities"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|security| security["id"] != "merchant-pledge");
+    credit["loans"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .for_each(|loan| {
+            loan.as_object_mut().unwrap().remove("security");
+        });
+    assert_eq!(
+        load(&files),
+        Err(
+            "society.json: bonds[slavery].powers[3]: no rule of security offers a person held \
+             under the bond, so no master pledges one"
+                .to_owned()
+        )
+    );
+    // Without the peasant's rule, no rule offers a child's labour under slavery either.
+    files.get_mut("credit.json").unwrap()["securities"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|security| security["id"] != "peasant-pledge");
+    assert_eq!(
+        load(&files),
+        Err(
+            "society.json: bonds[slavery].entry[1]: no rule of security offers a member's labour \
+             under the bond, so no one is pledged into it"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
+fn a_creditor_in_possession_needs_a_holding_handed_over() {
+    let mut files = fixture();
+    let peasant = &mut files.get_mut("credit.json").unwrap()["securities"][0]["offers"];
+    peasant.as_array_mut().unwrap().remove(1);
+    assert_eq!(
+        load(&files),
+        Err(
+            "holdings.json: tenures[burgage].upkeep: no rule of security hands a holding to the \
+             creditor, so no creditor comes into possession"
+                .to_owned()
+        )
+    );
+    let burgage = files.get_mut("holdings.json").unwrap()["tenures"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|tenure| tenure["id"] == "burgage")
+        .unwrap()
+        .as_object_mut()
+        .unwrap();
+    burgage.remove("upkeep");
+    burgage.insert("levies".to_owned(), json!("creditor"));
+    assert_eq!(
+        load(&files),
+        Err(
+            "holdings.json: tenures[burgage].levies: no rule of security hands a holding to the \
+             creditor, so no creditor comes into possession"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
+fn a_farmers_debt_is_secured_on_sureties() {
+    let field = "levies.json: levies[poll-tax].collection.default[0].way.owes.security";
+    let owed = |security: &str| {
+        let mut files = fixture();
+        let levies = files.get_mut("levies.json").unwrap()["levies"]
+            .as_array_mut()
+            .unwrap();
+        let farmed = levies
+            .iter_mut()
+            .find(|levy| levy.pointer("/collection/default/0/way/owes").is_some())
+            .unwrap();
+        farmed["collection"]["default"][0]["way"]["owes"]["security"] = json!(security);
+        load(&files)
+    };
+    assert_eq!(owed("farmer-sureties"), Ok(()));
+    assert_eq!(
+        owed("nowhere"),
+        Err(format!("{field}: there is no rule of security `nowhere`"))
+    );
+    assert_eq!(
+        owed("merchant-pledge"),
+        Err(format!(
+            "{field}: `merchant-pledge` offers no sureties, on which a farmer's debt is secured"
+        ))
+    );
+    // A farmer may be an actor, so it offers nothing that only a household or a borrowing actor
+    // gives.
+    for offer in [
+        json!({"kind": "labour", "bond": "slavery"}),
+        json!({"kind": "income", "levy": "tallage"}),
+        json!({"kind": "guarantee", "actor_kind": "village"}),
+    ] {
+        let mut files = fixture();
+        files.get_mut("credit.json").unwrap()["securities"][4]["offers"]
+            .as_array_mut()
+            .unwrap()
+            .push(offer);
+        assert_eq!(
+            load(&files),
+            Err(format!(
+                "{field}: `farmer-sureties` offers a member's labour, a levy's receipts or a \
+                 body's guarantee at `offers[2]`, which only a kind of loan's borrower gives"
+            ))
+        );
+    }
 }

@@ -1027,7 +1027,7 @@ fn who_bears_the_upkeep_and_the_levies_is_checked() {
             "the tenure is held of no one, so there is no superior to bear them"
         )
     );
-    let never = "the holdings may never be pledged or seized, so no creditor comes into possession";
+    let never = "the holdings may never be pledged, so no creditor comes into possession";
     assert_eq!(
         extra(json!({"levies": "creditor"})),
         failure("levies", never)
@@ -1050,9 +1050,10 @@ fn who_bears_the_upkeep_and_the_levies_is_checked() {
         })),
         Ok(())
     );
+    // A creditor that seizes a holding holds it, and is not in possession of the debtor's.
     assert_eq!(
         extra(json!({"upkeep": "creditor", "rights": {"seizable": true}})),
-        Ok(())
+        failure("upkeep", never)
     );
 }
 

@@ -1079,3 +1079,101 @@ fn the_class_and_the_refusal_are_checked() {
         failure("refusal", "a number of years is at least 1")
     );
 }
+
+#[test]
+fn a_loan_names_a_rule_of_security_its_borrower_can_give() {
+    assert_eq!(
+        extra(json!({"security": "nowhere"})),
+        failure("security", "there is no rule of security `nowhere`")
+    );
+    assert_eq!(extra(json!({"security": "peasant-pledge"})), Ok(()));
+    assert_eq!(
+        extra(json!({
+            "security": "peasant-pledge",
+            "lender": {"kind": "compelled", "take": {"kind": "balance", "share": 100}},
+            "borrower": {"kind": "deficit", "actor_kind": "commune"},
+            "limit": {"yearly": 100, "outstanding": 100},
+        })),
+        failure(
+            "security",
+            "an actor that borrows by force or by notes gives no security"
+        )
+    );
+    assert_eq!(
+        extra(json!({
+            "security": "peasant-pledge",
+            "lender": {"kind": "fund", "actor_kind": "abbey", "fund": "cellarer"},
+            "borrower": {"kind": "compelled", "sums": [{"band": "landed", "amount": 10}]},
+            "limit": {"outstanding": 1000},
+        })),
+        failure(
+            "security",
+            "households compelled to borrow are assigned their sums, whatever they could offer, so \
+             the kind takes no security"
+        )
+    );
+    let actor = json!({"kind": "deficit", "actor_kind": "commune"});
+    assert_eq!(
+        extra(json!({
+            "security": "peasant-pledge",
+            "borrower": actor,
+            "terms": {"denomination": {"kind": "money"}, "due": {"kind": "never"}},
+            "charge": {"kind": "due", "due": "rent-charge"},
+        })),
+        failure(
+            "security",
+            "a due sold is charged on the holding, which secures it"
+        )
+    );
+    assert_eq!(
+        extra(json!({"security": "peasant-pledge", "borrower": actor})),
+        failure(
+            "security",
+            "`peasant-pledge` offers a member's labour at `offers[3]`, which only households \
+             give, and the borrower is not households"
+        )
+    );
+    assert_eq!(
+        extra(json!({"security": "tithing", "borrower": actor})),
+        failure(
+            "security",
+            "`tithing` offers a body's guarantee at `offers[0]`, which only households give, and \
+             the borrower is not households"
+        )
+    );
+    assert_eq!(
+        extra(json!({"security": "town-revenue"})),
+        failure(
+            "security",
+            "`town-revenue` offers a levy's receipts at `offers[0]`, and the borrower is not an \
+             actor that receives levies"
+        )
+    );
+    assert_eq!(
+        extra(json!({"security": "town-revenue", "borrower": actor})),
+        Ok(())
+    );
+    assert_eq!(
+        extra(json!({
+            "security": "town-revenue",
+            "borrower": {"kind": "deficit", "actor_kind": "bakers-guild"},
+        })),
+        failure(
+            "security",
+            "`town-revenue` offers the receipts of `tallage` at `offers[0]`, which no fund of \
+             `bakers-guild` receives"
+        )
+    );
+    assert_eq!(
+        extra(json!({
+            "security": "town-revenue",
+            "borrower": actor,
+            "repayment": {"kind": "income", "levy": "tallage"},
+        })),
+        failure(
+            "security",
+            "`town-revenue` offers the receipts of `tallage` at `offers[0]`, which already repay \
+             the loan"
+        )
+    );
+}

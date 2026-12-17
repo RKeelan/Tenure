@@ -173,7 +173,7 @@
       "collection": {
         "switch": "charter",
         "values": { "granted": [{ "way": { "kind": "payer" } }] },
-        "default": [{ "way": { "kind": "farm", "tenure": "tax-farm", "share": { "value": 800, "note": "illustrative" }, "owes": true } }]
+        "default": [{ "way": { "kind": "farm", "tenure": "tax-farm", "share": { "value": 800, "note": "illustrative" }, "owes": { "security": "farmer-sureties" } } }]
       },
       "answers": "collector"
     },
