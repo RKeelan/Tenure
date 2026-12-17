@@ -207,6 +207,10 @@ fn its_scope_radius_grantor_and_grantee_are_checked() {
             standing.insert("lost".to_owned(), json!([{"kind": "revoked"}]));
             settlements["settlement_kinds"] =
                 json!([{"id": "town", "standings": ["charter"]}, {"id": "village"}]);
+            settlements
+                .as_object_mut()
+                .unwrap()
+                .remove("building_rules");
         }),
         Ok(())
     );

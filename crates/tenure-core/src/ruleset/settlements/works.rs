@@ -57,7 +57,7 @@ pub enum Part {
 
 impl Part {
     /// The part's name, as the ruleset writes it.
-    fn name(self) -> &'static str {
+    pub(super) fn name(self) -> &'static str {
         match self {
             Self::Roof => "roof",
             Self::Wall => "wall",

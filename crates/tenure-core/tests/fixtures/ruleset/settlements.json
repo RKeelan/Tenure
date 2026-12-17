@@ -463,5 +463,50 @@
     { "id": "town", "standings": ["charter"] },
     { "id": "market-town", "standings": ["market-right"] },
     { "id": "village" }
+  ],
+  "building_rules": [
+    {
+      "id": "lords-rule",
+      "over": { "kind": "jurisdiction", "actor_kind": "lordship" },
+      "limits": { "barred": ["cesspit"] },
+      "changes": [{ "change": "divide", "allowed": true, "consent": "lordship", "levy": "lods", "frontage": 40 }]
+    },
+    {
+      "id": "town-ordinance",
+      "when": { "switch": "sworn-associations", "values": ["tolerated"] },
+      "over": { "kind": "standing", "standing": "charter" },
+      "limits": {
+        "heights": [{ "rank": "main", "storeys": 4 }, { "rank": "lane", "centimetres": 900, "storeys": 2 }],
+        "roof": ["tile", "slate"],
+        "wall": ["stone", "timber"],
+        "statuses": [{ "status": "burgess", "storeys": 4, "roof": ["tile"], "bays": 3 }],
+        "coverage": { "value": 750, "note": "illustrative" },
+        "fronts": [{ "rank": "main", "work": "paving" }],
+        "separation": { "kind": "gap", "decimetres": 5 },
+        "distances": [{ "work": "cesspit", "decimetres": 20 }],
+        "equipment": [
+          { "by": "household", "good": "bucket", "quantity": 1 },
+          { "by": "ward", "good": "bucket", "quantity": 12 }
+        ]
+      },
+      "changes": [
+        { "change": "join", "allowed": true },
+        { "change": "over-street", "levy": "court-fines" },
+        { "change": "outside", "allowed": true, "jurisdiction": "lordship" },
+        { "change": "demolition", "allowed": true, "security": true }
+      ],
+      "encroachment": {
+        "streets": [{ "rank": "street", "decade": 2, "floor": 30, "fee": 12, "clearance": 2400 }],
+        "ground": { "share": 100, "fee": 24 }
+      },
+      "after_hazard": {
+        "kind": "replan",
+        "widen": [{ "rank": "main", "decimetres": 80 }],
+        "firebreaks": 60,
+        "moved": ["slave"],
+        "compensation": true
+      },
+      "compliance": { "value": 700, "note": "illustrative" }
+    }
   ]
 }

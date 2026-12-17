@@ -539,6 +539,68 @@
         }
       ]
     },
+    "AfterHazard": {
+      "description": "What follows a hazard (M58).",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Rebuilding as before.",
+          "properties": {
+            "kind": {
+              "const": "rebuild",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A replanning.",
+          "properties": {
+            "compensation": {
+              "description": "Whether those who lose land are compensated; false if absent.",
+              "type": "boolean"
+            },
+            "firebreaks": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The width of the strips cleared as firebreaks, in decimetres, at least 1. Absent, none."
+            },
+            "kind": {
+              "const": "replan",
+              "type": "string"
+            },
+            "moved": {
+              "description": "The statuses of the holders moved elsewhere, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "widen": {
+              "description": "The widths to which streets of a rank are widened, each rank given once.",
+              "items": {
+                "$ref": "#/$defs/Widening"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "AgeBounds": {
       "additionalProperties": false,
       "description": "Bounds on a person's age in years: at least one, and when both are given, the lower below the upper.",
@@ -2141,6 +2203,87 @@
       ],
       "type": "object"
     },
+    "BuildingRule": {
+      "additionalProperties": false,
+      "description": "A building rule (M54) of an actor's jurisdiction or of the places that hold a standing.",
+      "properties": {
+        "after_hazard": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AfterHazard"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What follows a hazard. Absent, rebuilding as before."
+        },
+        "changes": {
+          "description": "The changes of plot it allows or refuses, each kind given once. A change not listed is allowed without consent, fee or fine.",
+          "items": {
+            "$ref": "#/$defs/PlotChange"
+          },
+          "type": "array"
+        },
+        "compliance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of builders who comply, in thousandths from 1 to 1000. Absent, 1000."
+        },
+        "encroachment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Encroachment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The encroachment it tolerates. Absent, none."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The rule's identifier."
+        },
+        "limits": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Limits"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its limits on new building. Absent, none."
+        },
+        "over": {
+          "$ref": "#/$defs/RuleScope",
+          "description": "Where it applies."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which it is in force; absent, it always is."
+        }
+      },
+      "required": [
+        "id",
+        "over"
+      ],
+      "type": "object"
+    },
     "Calendar": {
       "additionalProperties": false,
       "description": "The calendar: one per ruleset.",
@@ -2523,6 +2666,51 @@
             "distance"
           ],
           "type": "object"
+        }
+      ]
+    },
+    "Change": {
+      "description": "A kind of change of plot.",
+      "oneOf": [
+        {
+          "const": "divide",
+          "description": "Dividing a plot.",
+          "type": "string"
+        },
+        {
+          "const": "join",
+          "description": "Joining plots.",
+          "type": "string"
+        },
+        {
+          "const": "back",
+          "description": "Building on the back of a plot.",
+          "type": "string"
+        },
+        {
+          "const": "garden",
+          "description": "Turning a plot to garden.",
+          "type": "string"
+        },
+        {
+          "const": "over-street",
+          "description": "Building out over a street.",
+          "type": "string"
+        },
+        {
+          "const": "outside",
+          "description": "Building outside the gates or on field land at the town's edge.",
+          "type": "string"
+        },
+        {
+          "const": "made-ground",
+          "description": "Making ground from water.",
+          "type": "string"
+        },
+        {
+          "const": "demolition",
+          "description": "Demolition.",
+          "type": "string"
         }
       ]
     },
@@ -6610,6 +6798,25 @@
       },
       "type": "object"
     },
+    "Distance": {
+      "additionalProperties": false,
+      "description": "The least distance of works of a kind from the boundary of a plot.",
+      "properties": {
+        "decimetres": {
+          "$ref": "#/$defs/Count",
+          "description": "The distance, in decimetres, at least 1."
+        },
+        "work": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of work, which stands at a point."
+        }
+      },
+      "required": [
+        "work",
+        "decimetres"
+      ],
+      "type": "object"
+    },
     "DistanceBand": {
       "additionalProperties": false,
       "description": "The correlation of two rural units of one region no farther apart than a distance.",
@@ -7574,6 +7781,31 @@
       },
       "type": "object"
     },
+    "Encroachment": {
+      "additionalProperties": false,
+      "description": "The encroachment a building rule tolerates.",
+      "properties": {
+        "ground": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GroundEncroachment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Encroachment on public ground. Absent, none."
+        },
+        "streets": {
+          "description": "Encroachment on streets of a rank, each rank given once.",
+          "items": {
+            "$ref": "#/$defs/StreetEncroachment"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "EndowmentPurpose": {
       "description": "What the restricted fund that an endowment founds pays for.",
       "oneOf": [
@@ -7824,6 +8056,30 @@
           "type": "boolean"
         }
       },
+      "type": "object"
+    },
+    "Equipment": {
+      "additionalProperties": false,
+      "description": "Equipment that must be kept against fire.",
+      "properties": {
+        "by": {
+          "$ref": "#/$defs/KeptBy",
+          "description": "Who keeps it."
+        },
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The good, which is not a flow good."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "The quantity, in thousandths of the good's unit or in items, at least 1."
+        }
+      },
+      "required": [
+        "by",
+        "good",
+        "quantity"
+      ],
       "type": "object"
     },
     "EstablishmentKind": {
@@ -9207,6 +9463,25 @@
       ],
       "type": "object"
     },
+    "Front": {
+      "additionalProperties": false,
+      "description": "A work required on the street front of a building on streets of a rank, such as a portico.",
+      "properties": {
+        "rank": {
+          "$ref": "#/$defs/Id",
+          "description": "The street rank."
+        },
+        "work": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of work, which is a property of a street segment."
+        }
+      },
+      "required": [
+        "rank",
+        "work"
+      ],
+      "type": "object"
+    },
     "Fund": {
       "additionalProperties": false,
       "description": "A fund (M37): an account of an actor with its own balance of money and stocks of goods, such as a treasury, a revenue tied to one expense or an endowed trust. Its identifier is unique within its kind of actor, so that other sections name a fund by its kind of actor and its identifier.",
@@ -10534,6 +10809,42 @@
         }
       ]
     },
+    "GroundEncroachment": {
+      "additionalProperties": false,
+      "description": "Encroachment on public ground, such as a market place.",
+      "properties": {
+        "clearance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The cost of a clearance, in base units, at least 1. Absent, it is never cleared."
+        },
+        "fee": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The yearly fee for each metre of frontage, in base units, at least 1. Absent, none."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share that may be built over, in thousandths from 1 to 1000."
+        }
+      },
+      "required": [
+        "share"
+      ],
+      "type": "object"
+    },
     "Group": {
       "additionalProperties": false,
       "description": "A group of goods.",
@@ -10791,6 +11102,42 @@
           "type": "string"
         }
       ]
+    },
+    "Height": {
+      "additionalProperties": false,
+      "description": "The height allowed on streets of a rank.",
+      "properties": {
+        "centimetres": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The most centimetres, the unit of a structure's height in the city document, at least 1."
+        },
+        "rank": {
+          "$ref": "#/$defs/Id",
+          "description": "The street rank."
+        },
+        "storeys": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The most storeys, at least 1."
+        }
+      },
+      "required": [
+        "rank"
+      ],
+      "type": "object"
     },
     "HeirKin": {
       "description": "The heirs a levy on a succession is charged on, or an exemption applies to.",
@@ -11654,6 +12001,21 @@
             "store_kind"
           ],
           "type": "object"
+        }
+      ]
+    },
+    "KeptBy": {
+      "description": "Who keeps equipment against fire.",
+      "oneOf": [
+        {
+          "const": "household",
+          "description": "Each household.",
+          "type": "string"
+        },
+        {
+          "const": "ward",
+          "description": "Each ward.",
+          "type": "string"
         }
       ]
     },
@@ -14580,6 +14942,91 @@
           "type": "object"
         }
       ]
+    },
+    "Limits": {
+      "additionalProperties": false,
+      "description": "A building rule's limits on new building.",
+      "properties": {
+        "barred": {
+          "description": "The kinds of work barred from its places, such as a cemetery inside a town, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "coverage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share of a plot that may be covered, in thousandths from 1 to 1000. Absent, all of it."
+        },
+        "distances": {
+          "description": "The least distance of works at a point, such as cesspits, from the boundary of a plot, each kind given once.",
+          "items": {
+            "$ref": "#/$defs/Distance"
+          },
+          "type": "array"
+        },
+        "equipment": {
+          "description": "The equipment a household or ward must keep against fire, each good given once for each.",
+          "items": {
+            "$ref": "#/$defs/Equipment"
+          },
+          "type": "array"
+        },
+        "fronts": {
+          "description": "The works required on the street front of a building on streets of a rank, each rank given once.",
+          "items": {
+            "$ref": "#/$defs/Front"
+          },
+          "type": "array"
+        },
+        "heights": {
+          "description": "The height allowed on streets of a rank, each rank given once. A rank not listed has no limit.",
+          "items": {
+            "$ref": "#/$defs/Height"
+          },
+          "type": "array"
+        },
+        "roof": {
+          "description": "The materials a roof may be of, each given once. Absent, any its building type allows.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "separation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Separation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What separates buildings. Absent, they may share walls."
+        },
+        "statuses": {
+          "description": "The forms allowed to the holders of a status, each status given once.",
+          "items": {
+            "$ref": "#/$defs/StatusForms"
+          },
+          "type": "array"
+        },
+        "wall": {
+          "description": "The materials walls may be of, each given once. Absent, any its building type allows.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
     },
     "Livestock": {
       "additionalProperties": false,
@@ -18989,6 +19436,72 @@
         }
       ]
     },
+    "PlotChange": {
+      "additionalProperties": false,
+      "description": "A change of plot, which is a command, and whether it is allowed.",
+      "properties": {
+        "allowed": {
+          "description": "Whether it is allowed; false if absent.",
+          "type": "boolean"
+        },
+        "change": {
+          "$ref": "#/$defs/Change",
+          "description": "The change."
+        },
+        "consent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For an allowed change, the kind of actor (M35) whose consent it needs. Absent, none."
+        },
+        "frontage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For dividing a plot, the least frontage of a part, in decimetres, at least 1."
+        },
+        "jurisdiction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For building outside the gates or on field land, the kind of actor in whose jurisdiction the building then lies. Absent, the jurisdiction it lay in."
+        },
+        "levy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For an allowed change, the levy (M42) paid as its fee, or for a refused one, the levy paid as its fine. Absent, none."
+        },
+        "security": {
+          "description": "For demolition, whether the holder must give security to rebuild; false if absent.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "change"
+      ],
+      "type": "object"
+    },
     "Portion": {
       "additionalProperties": false,
       "description": "The goods an actor gives the holder of an office held under a tenure, for each day of the year that the holder's share covers.",
@@ -23109,6 +23622,49 @@
         }
       ]
     },
+    "RuleScope": {
+      "description": "Where a building rule applies.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The jurisdiction of each actor of a kind (M35), whose rule it is.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor."
+            },
+            "kind": {
+              "const": "jurisdiction",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each place that holds a standing (M52), as the rule of the standing's grantee.",
+          "properties": {
+            "kind": {
+              "const": "standing",
+              "type": "string"
+            },
+            "standing": {
+              "$ref": "#/$defs/Id",
+              "description": "The standing, which has a grantee that is an actor."
+            }
+          },
+          "required": [
+            "kind",
+            "standing"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Rung": {
       "additionalProperties": false,
       "description": "A rung of a ladder of wants.",
@@ -23588,6 +24144,44 @@
       ],
       "type": "object"
     },
+    "Separation": {
+      "description": "What separates buildings.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The least gap between buildings.",
+          "properties": {
+            "decimetres": {
+              "$ref": "#/$defs/Count",
+              "description": "The gap, in decimetres, at least 1."
+            },
+            "kind": {
+              "const": "gap",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "decimetres"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Detached: no shared walls, with no gap required.",
+          "properties": {
+            "kind": {
+              "const": "detached",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Serve": {
       "description": "The order in which shipments are served on a full leg.",
       "oneOf": [
@@ -23740,8 +24334,15 @@
     },
     "SettlementsSection": {
       "additionalProperties": false,
-      "description": "The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of settlement (M52).",
+      "description": "The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of settlement (M52), and building rules (M54).",
       "properties": {
+        "building_rules": {
+          "description": "The building rules (M54).",
+          "items": {
+            "$ref": "#/$defs/BuildingRule"
+          },
+          "type": "array"
+        },
         "materials": {
           "description": "The materials of which roofs and walls may be built.",
           "items": {
@@ -24354,6 +24955,49 @@
       ],
       "type": "object"
     },
+    "StatusForms": {
+      "additionalProperties": false,
+      "description": "The forms allowed to the holders of a status.",
+      "properties": {
+        "bays": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The most bays, at least 1."
+        },
+        "roof": {
+          "description": "The roof materials allowed, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "status": {
+          "$ref": "#/$defs/Id",
+          "description": "The status (M25)."
+        },
+        "storeys": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The most storeys, at least 1."
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "type": "object"
+    },
     "StatusShare": {
       "additionalProperties": false,
       "description": "The share of children drawn for a status.",
@@ -24869,6 +25513,52 @@
       "required": [
         "least",
         "most"
+      ],
+      "type": "object"
+    },
+    "StreetEncroachment": {
+      "additionalProperties": false,
+      "description": "Encroachment on streets of a rank.",
+      "properties": {
+        "clearance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The cost of a clearance, in base units, at least 1. Absent, it is never cleared."
+        },
+        "decade": {
+          "$ref": "#/$defs/Count",
+          "description": "The width lost in a decade, in decimetres, at least 1."
+        },
+        "fee": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The yearly fee for each metre of frontage, in base units, at least 1. Absent, none."
+        },
+        "floor": {
+          "$ref": "#/$defs/Count",
+          "description": "The least width left, in decimetres, at least 1."
+        },
+        "rank": {
+          "$ref": "#/$defs/Id",
+          "description": "The street rank."
+        }
+      },
+      "required": [
+        "rank",
+        "decade",
+        "floor"
       ],
       "type": "object"
     },
@@ -28066,6 +28756,25 @@
         "chance",
         "season",
         "loss"
+      ],
+      "type": "object"
+    },
+    "Widening": {
+      "additionalProperties": false,
+      "description": "The width to which streets of a rank are widened.",
+      "properties": {
+        "decimetres": {
+          "$ref": "#/$defs/Count",
+          "description": "The width, in decimetres, at least 1."
+        },
+        "rank": {
+          "$ref": "#/$defs/Id",
+          "description": "The street rank."
+        }
+      },
+      "required": [
+        "rank",
+        "decimetres"
       ],
       "type": "object"
     },
