@@ -26852,6 +26852,27 @@
         },
         {
           "additionalProperties": false,
+          "description": "Open ground on a parcel, with no building, such as a market place or a cemetery.",
+          "properties": {
+            "establishments": {
+              "description": "The kinds of establishment (M30) it may house, each given once. Absent, none.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "ground",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
           "description": "A property of a street segment, such as a bridge, paving or a sewer.",
           "properties": {
             "kind": {

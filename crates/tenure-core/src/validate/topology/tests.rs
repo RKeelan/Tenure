@@ -19,7 +19,7 @@ use crate::layers::streets::StreetSegmentRow;
 use crate::ruleset::Ruleset;
 use crate::table::Columns;
 use crate::validate::tests::{
-    Sequence, VALID, fixture_ruleset, id, revalidate_with, summary, with_files,
+    NO_KEYS, Sequence, VALID, fixture_ruleset, id, revalidate_with, summary, with_files,
 };
 use crate::validate::{Change, Validation, validate};
 
@@ -35,8 +35,8 @@ const UPPER: [(&str, &str); 17] = [
         "generated/blocks/block.jsonl",
         concat!(
             "{\"id\":\"block-g1-0\",\"layer\":\"parcels\",\"status\":\"generated\",\"city_block\":\"block\",\"ring\":[[70,20],[90,20],[90,90]]}\n",
-            "{\"id\":\"block-g1-1\",\"layer\":\"structures\",\"status\":\"generated\",\"parcel\":\"block-g1-0\",\"kind\":\"shed\",\"height\":300,\"footprint\":[[72,22],[90,22],[90,85]]}\n",
-            "{\"id\":\"block-g1-2\",\"layer\":\"dwellings\",\"status\":\"generated\",\"structure\":\"block-g1-1\",\"share\":\"bed\",\"floor_area\":4}\n",
+            "{\"id\":\"block-g1-1\",\"layer\":\"structures\",\"status\":\"generated\",\"parcel\":\"block-g1-0\",\"kind\":\"house\",\"height\":300,\"footprint\":[[72,22],[90,22],[90,85]]}\n",
+            "{\"id\":\"block-g1-2\",\"layer\":\"dwellings\",\"status\":\"generated\",\"structure\":\"block-g1-1\",\"share\":\"room\",\"floor_area\":4}\n",
             "{\"id\":\"block-g1-3\",\"layer\":\"establishments\",\"status\":\"generated\",\"kind\":\"bakery\",\"structure\":\"block-g1-1\",\"tenure\":\"lease\",\"owner_kind\":\"owner-occupied\"}\n",
         ),
     ),
@@ -704,14 +704,19 @@ fn kinds_of_leg_do_not_resolve_against_a_ruleset_that_declares_none() {
 
 #[test]
 fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
-    // Every street segment has a kind to resolve, so the city has none. A rural unit without
-    // land, a household without a class or a kind, and a person without statuses, have no key
-    // to resolve.
-    let no_segments = ("authored/street-segments.jsonl", "");
+    // Every street segment, fortification and structure has a kind to resolve, so the city has
+    // none. A rural unit without land, a household without a class or a kind, and a person
+    // without statuses, have no key to resolve.
     assert!(Validation::new(&with_files(&VALID), None).reads_ruleset());
-    assert!(!Validation::new(&with_files(&[no_segments]), None).reads_ruleset());
+    assert!(!Validation::new(&with_files(&NO_KEYS), None).reads_ruleset());
+    for (file, _) in NO_KEYS {
+        let others: Vec<_> = NO_KEYS.into_iter().filter(|(f, _)| *f != file).collect();
+        assert!(Validation::new(&with_files(&others), None).reads_ruleset());
+    }
     let files = [
-        no_segments,
+        NO_KEYS[0],
+        NO_KEYS[1],
+        NO_KEYS[2],
         (
             "authored/rural-units.jsonl",
             "{\"id\":\"vale\",\"status\":\"canon\",\"households\":10}\n",
@@ -739,7 +744,9 @@ fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
     });
     assert!(Validation::new(&layers, None).reads_ruleset());
     let with_establishment = [
-        no_segments,
+        NO_KEYS[0],
+        NO_KEYS[1],
+        NO_KEYS[2],
         (
             "authored/establishments.jsonl",
             "{\"id\":\"stall\",\"status\":\"canon\",\"kind\":\"market\",\"parcel\":\"plot\",\"tenure\":\"at-will\",\"owner_kind\":\"owner-occupied\"}\n",
@@ -748,7 +755,9 @@ fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
     assert!(Validation::new(&with_files(&with_establishment), None).reads_ruleset());
     // Every actor has a kind to resolve.
     let with_actor = [
-        no_segments,
+        NO_KEYS[0],
+        NO_KEYS[1],
+        NO_KEYS[2],
         (
             "authored/actors.jsonl",
             "{\"id\":\"lord\",\"status\":\"canon\",\"kind\":\"lord\"}\n",
@@ -2326,5 +2335,179 @@ fn incremental_validation_matches_a_full_validation_after_edits_to_lines_parcels
             .findings()
             .iter()
             .any(|f| f.code == STREET_GRAPH_DISCONNECTED)
+    );
+}
+
+#[test]
+fn kinds_of_work_and_materials_are_resolved_against_the_ruleset() {
+    let mut layers = upper();
+    edit(&mut layers.physical.structures, "house", |_, row| {
+        row.kind = id("bridge");
+    });
+    edit(&mut layers.physical.structures, "block-g1-1", |_, row| {
+        row.roof = Some(id("slate"));
+        row.wall = Some(id("brick"));
+    });
+    edit(&mut layers.physical.fortifications, "gate", |_, row| {
+        row.kind = id("postern");
+    });
+    edit(&mut layers.physical.fortifications, "tower", |_, row| {
+        row.kind = id("well");
+    });
+    // Without a ruleset, nothing is found.
+    assert_eq!(findings(&layers), Vec::new());
+
+    let found = validate(&layers, Some(&fixture_ruleset()));
+    assert_eq!(
+        summary(&found),
+        [
+            (UNKNOWN_RULESET_KEY, vec!["gate"]),
+            (KIND_OF_WORK_MISPLACED, vec!["tower"]),
+            (MATERIAL_NOT_ALLOWED, vec!["block-g1-1"]),
+            (UNKNOWN_RULESET_KEY, vec!["block-g1-1"]),
+            (KIND_OF_WORK_MISPLACED, vec!["house"]),
+        ]
+    );
+    assert_eq!(
+        found[0].message,
+        "The fortification `gate` gives `postern` in `kind`, which the ruleset does not declare \
+         among its kinds of work in settlements.json. Use a declared key, or declare it."
+    );
+    assert_eq!(
+        found[1].message,
+        "The fortification `tower` gives `well` in `kind`, which is a water feature rather than \
+         a fortification. Give a kind of work that is a fortification."
+    );
+    assert_eq!(
+        found[4].message,
+        "The structure `house` gives `bridge` in `kind`, which is a work on a street segment and \
+         does not stand on a parcel. Give a building type or open ground."
+    );
+    assert_eq!(
+        found[2].message,
+        "The structure `block-g1-1` gives `slate` in `roof`, which its building type `house` does \
+         not allow: it allows `tile`, `thatch`. Give one of them, or remove `roof` for the type's \
+         default."
+    );
+    assert_eq!(
+        found[3].message,
+        "The structure `block-g1-1` gives `brick` in `wall`, which the ruleset does not declare \
+         among its materials in settlements.json. Use a declared key, or declare it."
+    );
+
+    // Open ground has no roof or walls.
+    let mut layers = upper();
+    edit(&mut layers.physical.structures, "house", |_, row| {
+        row.kind = id("market-place");
+        row.wall = Some(id("stone"));
+    });
+    edit(&mut layers.establishments, "forge", |_, row| {
+        row.kind = id("market");
+    });
+    edit(&mut layers.dwellings, "house-floor", |_, row| {
+        row.share = id("house");
+    });
+    let found = validate(&layers, Some(&fixture_ruleset()));
+    assert_eq!(
+        summary(&found),
+        [
+            (MATERIAL_NOT_ALLOWED, vec!["house"]),
+            (SHARE_NOT_IN_BUILDING_TYPE, vec!["house-floor", "house"]),
+        ]
+    );
+    assert_eq!(
+        found[0].message,
+        "The structure `house` gives `stone` in `wall`, but its kind `market-place` is open \
+         ground, which has no wall. Remove `wall`."
+    );
+}
+
+#[test]
+fn a_structure_houses_the_dwellings_and_establishments_its_kind_of_work_lists() {
+    let mut layers = upper();
+    edit(&mut layers.physical.structures, "block-g1-1", |_, row| {
+        row.kind = id("great-house");
+    });
+    let found = validate(&layers, Some(&fixture_ruleset()));
+    assert_eq!(
+        summary(&found),
+        [
+            (SHARE_NOT_IN_BUILDING_TYPE, vec!["block-g1-2", "block-g1-1"]),
+            (ESTABLISHMENT_NOT_HOUSED, vec!["block-g1-3", "block-g1-1"]),
+        ]
+    );
+    assert_eq!(
+        found[0].message,
+        "The dwelling `block-g1-2` gives `room` in `share`, and its structure `block-g1-1` is of \
+         the kind `great-house`, which is not divided into dwellings of that share. Give a share \
+         the kind lists, or a structure of a kind that lists it."
+    );
+    assert_eq!(
+        found[1].message,
+        "The establishment `block-g1-3` is of the kind `bakery`, and its structure `block-g1-1` \
+         is of the kind `great-house`, which does not house it. Put it in a structure of a kind \
+         that houses it, or list `bakery` among the kind's establishments."
+    );
+
+    // A structure of an undeclared kind, or one that does not stand on a parcel, is reported
+    // itself, and not by what is in it.
+    for kind in ["palace", "well"] {
+        let mut layers = upper();
+        edit(&mut layers.physical.structures, "block-g1-1", |_, row| {
+            row.kind = id(kind);
+        });
+        let found = validate(&layers, Some(&fixture_ruleset()));
+        assert_eq!(summary(&found).len(), 1);
+        assert_eq!(found[0].features, vec![id("block-g1-1")]);
+    }
+}
+
+#[test]
+fn a_building_types_storeys_hold_the_storeys_its_height_gives() {
+    // The house's footprint is 2 m². At 1200 cm it would have 6 storeys, but a house has at most
+    // 4.
+    let mut layers = upper();
+    edit(&mut layers.physical.structures, "house", |_, row| {
+        row.height = 1200;
+    });
+    edit(&mut layers.dwellings, "house-floor", |_, row| {
+        row.floor_area = 9;
+    });
+    assert_eq!(findings(&layers), Vec::new());
+    let found = validate(&layers, Some(&fixture_ruleset()));
+    assert_eq!(
+        summary(&found),
+        [(DWELLINGS_EXCEED_STRUCTURE, vec!["house", "house-floor"])]
+    );
+    assert_eq!(
+        found[0].numbers,
+        BTreeMap::from([("floor_area", 9), ("capacity", 8)])
+    );
+    assert_eq!(
+        found[0].message,
+        "The structure `house` has dwellings of 9 m² of floor in all, but holds 8 m²: 2 m² of \
+         footprint on each of 4 storeys, one for each 200 cm of its height, at least 1 and at \
+         most 4 for its building type `house`. Make its dwellings smaller, or the structure \
+         larger."
+    );
+
+    // A great house of 300 cm has the 2 storeys a great house has at least.
+    let mut layers = upper();
+    edit(&mut layers.physical.structures, "house", |_, row| {
+        row.kind = id("great-house");
+        row.height = 300;
+    });
+    edit(&mut layers.dwellings, "house-floor", |_, row| {
+        row.share = id("house");
+        row.floor_area = 4;
+    });
+    edit(&mut layers.establishments, "forge", |_, row| {
+        row.kind = id("mercery");
+    });
+    assert_eq!(validate(&layers, Some(&fixture_ruleset())), Vec::new());
+    let found = findings(&layers);
+    assert_eq!(
+        summary(&found),
+        [(DWELLINGS_EXCEED_STRUCTURE, vec!["house", "house-floor"])]
     );
 }

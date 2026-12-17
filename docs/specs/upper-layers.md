@@ -81,7 +81,7 @@ A dwelling is a home within a structure, where a structure holds more than one: 
 ### dwellings
 
 - `structure`: a structure, the one the dwelling is in.
-- `share`: a ruleset key, the share of the structure it is, such as a whole house, a floor, a room or a bed, declared among the dwelling shares of the ruleset's `society.json` ([ruleset](ruleset.md#dwelling-shares)). A class seeks dwellings by building type and share ([M27](mechanisms.md#m27-class)), and rent is set by them ([M42](mechanisms.md#m42-levy)).
+- `share`: a ruleset key, the share of the structure it is, such as a whole house, a floor, a room or a bed, declared among the dwelling shares of the ruleset's `society.json` ([ruleset](ruleset.md#dwelling-shares)) and listed among the shares of its structure's [building type](ruleset.md#kinds-of-work). A class seeks dwellings by building type and share ([M27](mechanisms.md#m27-class)), and rent is set by them ([M42](mechanisms.md#m42-levy)).
 - `floor_area`: its floor area, in square metres, which holdings of part of a building and crowding read ([M38](mechanisms.md#m38-tenure), [M57](mechanisms.md#m57-ground-field)).
 
 ## Actors and authored households
@@ -153,7 +153,7 @@ Ordinary households are never in the document, so a holding they hold is left op
 
 ## Establishments
 
-An establishment is a unit of production or service of a kind the ruleset declares, such as a bakery, a smithy or a tavern, in a building or on open ground ([M30](mechanisms.md#m30-occupation-and-posts)). What every establishment of a kind shares is the ruleset's: its posts and the sources that fill them, the weeks of working capital it keeps, and the recipes worked in it. A building houses an establishment of a kind only if its building type lists the kind ([M55](mechanisms.md#m55-work)).
+An establishment is a unit of production or service of a kind the ruleset declares, such as a bakery, a smithy or a tavern, in a building or on open ground ([M30](mechanisms.md#m30-occupation-and-posts)). What every establishment of a kind shares is the ruleset's: its posts and the sources that fill them, the weeks of working capital it keeps, and the recipes worked in it. A structure, a building or open ground, houses an establishment of a kind only if its [kind of work](ruleset.md#kinds-of-work) lists the kind ([M55](mechanisms.md#m55-work)).
 
 The operator runs the establishment: its household is among the sources of the establishment's posts, and it takes what remains of the takings ([Design](../Design.md), "People, households and establishments"). An operator who is an ordinary household is left open, with the tenure on which it has the premises and a kind of owner, as an open holder is.
 

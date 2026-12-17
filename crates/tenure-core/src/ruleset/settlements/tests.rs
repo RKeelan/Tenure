@@ -265,14 +265,15 @@ fn tolls_are_taken_at_works_that_goods_pass() {
     for work in ["bridge", "causeway", "well"] {
         assert_eq!(toll(work), Ok(()));
     }
-    assert_eq!(
-        toll("cottage"),
-        Err(
-            "levies.json: levies[pontage].base.event.point.work: `cottage` is a building type, \
-             which goods do not pass"
-                .to_owned()
-        )
-    );
+    for work in ["cottage", "market-place"] {
+        assert_eq!(
+            toll(work),
+            Err(format!(
+                "levies.json: levies[pontage].base.event.point.work: `{work}` stands on a parcel, \
+                 which goods enter rather than pass"
+            ))
+        );
+    }
 }
 
 #[test]

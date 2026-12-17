@@ -1053,8 +1053,8 @@ The rules of a jurisdiction on what may be built and how plots and buildings may
 
 A built thing with a cost to build, a cost to keep, a condition and an effect: a wall, gate, aqueduct, conduit, canal, weir, dyke, drain, pavement, road, bridge, quay, temple or public building. An ordinary building is a work whose keeper is whoever its tenure names. A work whose upkeep is not met loses condition, and its effect with it.
 
-- Type: a kind of work declared by the ruleset, as a building type or as a property of a street segment, a leg, a fortification or a water feature. Works are features of the document.
-    - A building type is the kind of a building that stands on a parcel, from a cottage to a temple. A kind of work that stands along a line or at a point, such as a wall, tower, gate, bridge, well or fountain, is declared here too.
+- Type: a kind of work declared by the ruleset, as a building type, as open ground on a parcel, or as a property of a street segment, a leg, a fortification or a water feature. Works are features of the document.
+    - A building type is the kind of a building that stands on a parcel, from a cottage to a temple. Open ground, such as a market place or a cemetery, stands on a parcel without a building, and houses the kinds of establishment it lists. A kind of work that stands along a line or at a point, such as a wall, tower, gate, bridge, well or fountain, is declared here too.
     - A ruleset declares separate types only where the simulation treats the buildings differently, in what they house, hold or cost. A difference of look alone, such as a region's manner of building, belongs to the tileset. A difference of material belongs to the building, within what its type allows.
     - A building known by name, such as a city's palace or gaol, is a building of a general type with its name in the gazetteer. The ruleset declares no type for one building.
 - Parameters:

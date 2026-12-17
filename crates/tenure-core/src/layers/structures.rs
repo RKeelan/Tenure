@@ -1,7 +1,7 @@
 //! Structures: the buildings and other works that stand on parcels. A structure has a kind, such
-//! as a building type, a footprint and a height, from which the client generates its mesh, and
-//! entrances on the street graph, where trips to it begin and end. A courtyard is a structure of
-//! its own rather than a hole in the building around it.
+//! as a building type, the materials of its roof and walls, a footprint and a height, from which
+//! the client generates its mesh, and entrances on the street graph, where trips to it begin and
+//! end. A courtyard is a structure of its own rather than a hole in the building around it.
 
 use serde::{Deserialize, Serialize};
 
@@ -31,6 +31,13 @@ pub struct StructureRecord {
     pub parcel: Id,
     /// What kind of structure it is, such as a building type, as the ruleset declares it.
     pub kind: RulesetKey,
+    /// The material of its roof, as the ruleset declares it. Absent, its building type's default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub roof: Option<RulesetKey>,
+    /// The material of its walls, as the ruleset declares it. Absent, its building type's
+    /// default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wall: Option<RulesetKey>,
     /// Its height above the ground, in centimetres.
     pub height: u32,
     /// Its entrances, each a position along a street segment.
@@ -55,6 +62,10 @@ columns! {
         pub parcel: Handle<Parcel>,
         /// What kind of structure it is.
         pub kind: RulesetKey,
+        /// The material of its roof, if the document gives one.
+        pub roof: Option<RulesetKey>,
+        /// The material of its walls, if the document gives one.
+        pub wall: Option<RulesetKey>,
         /// Its height above the ground, in centimetres.
         pub height: u32,
         /// Its entrances.
@@ -97,6 +108,8 @@ pub(crate) fn load(
         Ok(StructureRow {
             parcel: resolve(&cadastre.parcels, &record.parcel, "parcel")?,
             kind: record.kind,
+            roof: record.roof,
+            wall: record.wall,
             height: record.height,
             entrances,
             footprint: record.footprint,
@@ -125,6 +138,8 @@ pub(crate) fn save(
         Ok(StructureRecord {
             parcel,
             kind: row.kind,
+            roof: row.roof,
+            wall: row.wall,
             height: row.height,
             entrances: row
                 .entrances

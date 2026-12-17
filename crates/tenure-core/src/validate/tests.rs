@@ -83,6 +83,13 @@ pub(super) const VALID: [(&str, &str); 11] = [
     ),
 ];
 
+/// The files that empty the valid city of the features with ruleset keys to resolve.
+pub(super) const NO_KEYS: [(&str, &str); 3] = [
+    ("authored/fortifications.jsonl", ""),
+    ("authored/street-segments.jsonl", ""),
+    ("authored/structures.jsonl", ""),
+];
+
 /// The valid city with `file` replaced by `text`.
 pub(super) fn with(file: &str, text: &str) -> Layers {
     with_files(&[(file, text)])
@@ -865,8 +872,9 @@ pub(super) fn fixture_ruleset() -> Ruleset {
 
 #[test]
 fn a_change_of_ruleset_rechecks_the_checks_that_read_it() {
-    // Every street segment has a kind to resolve, so the city has none.
-    let layers = with("authored/street-segments.jsonl", "");
+    // Every street segment, fortification and structure has a kind to resolve, so the city has
+    // none.
+    let layers = with_files(&NO_KEYS);
     assert!(!Validation::new(&layers, None).reads_ruleset());
     let mut validation = Validation::with_checks(&layers, None, TEST_CHECKS);
     assert!(validation.reads_ruleset());
@@ -887,10 +895,10 @@ fn a_change_of_ruleset_rechecks_the_checks_that_read_it() {
         layer: 0,
         id: id("ward")
     }));
-    // A structure reads no ruleset, and is not rechecked.
+    // A parcel reads no ruleset, and is not rechecked.
     assert!(!result.rechecked.contains(&Subject::Feature {
-        layer: 10,
-        id: id("house")
+        layer: 9,
+        id: id("plot")
     }));
     assert_eq!(numbers_of(&validation.findings(), "test-ruleset").len(), 3);
 }

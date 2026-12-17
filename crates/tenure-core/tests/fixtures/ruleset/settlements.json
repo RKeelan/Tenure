@@ -39,7 +39,7 @@
         "roof": { "allowed": ["thatch", "tile"], "default": "thatch" },
         "wall": { "allowed": ["wattle-and-daub", "timber"], "default": "timber" },
         "shares": ["floor", "room"],
-        "establishments": ["workshop"]
+        "establishments": ["workshop", "bakery", "mercery"]
       }
     },
     {
@@ -128,6 +128,51 @@
     { "id": "bridge", "form": { "kind": "segment" } },
     { "id": "paving", "form": { "kind": "segment" } },
     { "id": "causeway", "form": { "kind": "leg" } },
-    { "id": "well", "form": { "kind": "water" } }
+    { "id": "well", "form": { "kind": "water" } },
+    {
+      "id": "house",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 4 },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
+        "shares": ["house", "floor", "room"],
+        "establishments": ["bakery", "smithy", "workshop"]
+      }
+    },
+    {
+      "id": "great-house",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 2, "most": 5 },
+        "roof": { "allowed": ["slate", "tile"], "default": "slate" },
+        "wall": { "allowed": ["stone", "timber"], "default": "stone" },
+        "shares": ["house"],
+        "establishments": ["mercery", "drapery"]
+      }
+    },
+    { "id": "market-place", "form": { "kind": "ground", "establishments": ["market"] } },
+    {
+      "id": "guildhall",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 7 },
+        "roof": { "allowed": ["tile", "slate"], "default": "tile" },
+        "wall": { "allowed": ["stone", "timber"], "default": "stone" },
+        "shares": ["floor", "room"],
+        "establishments": ["cloth-hall"]
+      }
+    },
+    {
+      "id": "shed",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 1 },
+        "roof": { "allowed": ["thatch", "timber"], "default": "thatch" },
+        "wall": { "allowed": ["timber"], "default": "timber" }
+      }
+    },
+    { "id": "wall", "form": { "kind": "fortification" } },
+    { "id": "tower", "form": { "kind": "fortification" } }
   ]
 }

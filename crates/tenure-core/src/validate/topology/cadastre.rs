@@ -282,7 +282,8 @@ pub(super) fn point_at(line: &[Point], offset: u64) -> Option<Point> {
 }
 
 /// Reports a structure whose dwellings have more floor area than its footprint, in whole square
-/// metres, times its storeys, one for each 200 cm of its height and at least one.
+/// metres, times its storeys: one for each 200 cm of its height, held between the least and the
+/// most storeys of its building type where the ruleset declares one, and otherwise at least one.
 fn dwellings(context: &mut Context<'_>, h: Handle<Structure>, findings: &mut Vec<Finding>) {
     let layers = context.layers();
     let Some((_, row)) = layers.physical.structures.get(h) else {
@@ -315,7 +316,32 @@ fn dwellings(context: &mut Context<'_>, h: Handle<Structure>, findings: &mut Vec
     }
     // The area is doubled, in square decimetres: 200 of them make a square metre.
     let footprint = twice_area(&row.footprint).unsigned_abs() / 200;
-    let storeys = u128::from((row.height / 200).max(1));
+    let by_height = row.height / 200;
+    let building = context.ruleset().and_then(|ruleset| {
+        let work = ruleset
+            .mechanisms
+            .settlements
+            .works
+            .get(row.kind.as_str())?;
+        work.building()
+            .map(|building| (work.id.clone(), building.storeys.clone()))
+    });
+    let (storeys, rule) = match &building {
+        Some((kind, storeys)) => (
+            by_height.clamp(storeys.least.get(), storeys.most.get()),
+            format!(
+                "one for each 200 cm of its height, at least {} and at most {} for its building type \
+                 `{kind}`",
+                storeys.least.get(),
+                storeys.most.get()
+            ),
+        ),
+        None => (
+            by_height.max(1),
+            "one for each 200 cm of its height".to_owned(),
+        ),
+    };
+    let storeys = u128::from(storeys);
     let capacity = footprint * storeys;
     if u128::from(floor_area) <= capacity {
         return;
@@ -327,8 +353,8 @@ fn dwellings(context: &mut Context<'_>, h: Handle<Structure>, findings: &mut Vec
     };
     let message = format!(
         "{} has dwellings of {floor_area} m² of floor in all, but holds {capacity} m²: \
-         {footprint} m² of footprint on each of {storeys_text}, one for each 200 cm of its \
-         height. Make its dwellings smaller, or the structure larger.",
+         {footprint} m² of footprint on each of {storeys_text}, {rule}. Make its dwellings \
+         smaller, or the structure larger.",
         subject_capitalised(context)
     );
     findings.push(

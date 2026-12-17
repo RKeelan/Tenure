@@ -78,6 +78,24 @@ impl WorkKind {
             _ => None,
         }
     }
+
+    /// Whether works of the kind stand on a parcel, as a building or as open ground, so that the
+    /// city document gives them as structures.
+    #[must_use]
+    pub fn stands_on_parcel(&self) -> bool {
+        matches!(self.form, WorkForm::Building(_) | WorkForm::Ground { .. })
+    }
+
+    /// The kinds of establishment that works of the kind may house: a building type's, or open
+    /// ground's. Works of other forms house none.
+    #[must_use]
+    pub fn establishments(&self) -> &[Id] {
+        match &self.form {
+            WorkForm::Building(building) => &building.establishments,
+            WorkForm::Ground { establishments } => establishments,
+            _ => &[],
+        }
+    }
 }
 
 /// Where the works of a kind stand.
@@ -86,6 +104,12 @@ impl WorkKind {
 pub enum WorkForm {
     /// A building type: a building that stands on a parcel, from a cottage to a temple.
     Building(Box<BuildingType>),
+    /// Open ground on a parcel, with no building, such as a market place or a cemetery.
+    Ground {
+        /// The kinds of establishment (M30) it may house, each given once. Absent, none.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        establishments: Vec<Id>,
+    },
     /// A property of a street segment, such as a bridge, paving or a sewer.
     Segment {},
     /// A property of a route leg (M22), such as a causeway or a towpath.
@@ -195,14 +219,30 @@ pub(super) fn check_material(material: &Material) -> Result<(), FieldError> {
     Ok(())
 }
 
-/// Checks a kind of work. Only a building type has fields to check.
+/// Checks a kind of work. Only a building type and open ground have fields to check.
 pub(super) fn check_work(
     work: &WorkKind,
     section: &SettlementsSection,
     sections: &Sections<'_>,
 ) -> Result<(), FieldError> {
-    if let WorkForm::Building(building) = &work.form {
-        check_building(building, section, sections).map_err(|error| error.within("form"))?;
+    let within = |error: FieldError| error.within("form");
+    match &work.form {
+        WorkForm::Building(building) => check_building(building, section, sections).map_err(within),
+        WorkForm::Ground { establishments } => {
+            check_establishments(establishments, sections).map_err(within)
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Checks the kinds of establishment that a kind of work may house: each given once and
+/// declared.
+fn check_establishments(establishments: &[Id], sections: &Sections<'_>) -> Result<(), FieldError> {
+    check_unique(establishments, "establishments")?;
+    for (at, kind) in establishments.iter().enumerate() {
+        sections
+            .work
+            .establishment_kind(kind, &format!("establishments[{at}]"))?;
     }
     Ok(())
 }
@@ -243,12 +283,7 @@ fn check_building(
             ));
         }
     }
-    check_unique(&building.establishments, "establishments")?;
-    for (at, kind) in building.establishments.iter().enumerate() {
-        sections
-            .work
-            .establishment_kind(kind, &format!("establishments[{at}]"))?;
-    }
+    check_establishments(&building.establishments, sections)?;
     for (at, stores) in building.stores.iter().enumerate() {
         let field = format!("stores[{at}]");
         if building.stores[..at]

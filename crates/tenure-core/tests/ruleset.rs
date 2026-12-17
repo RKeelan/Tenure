@@ -1691,7 +1691,7 @@ fn the_fixture_has_kinds_of_work() {
         settlements.material(&id("timber"), "").unwrap().parts,
         [Part::Roof, Part::Wall]
     );
-    assert_eq!(settlements.works.len(), 17);
+    assert_eq!(settlements.works.len(), 24);
     let row = settlements.building_type(&id("row-house"), "").unwrap();
     assert_eq!((row.storeys.least.get(), row.storeys.most.get()), (1, 3));
     assert_eq!(row.roof.default, id("thatch"));
@@ -1706,6 +1706,15 @@ fn the_fixture_has_kinds_of_work() {
         WorkForm::Segment {}
     );
     assert!(settlements.building_type(&id("town-wall"), "").is_err());
+    let market = settlements.work(&id("market-place"), "").unwrap();
+    assert!(market.stands_on_parcel() && market.building().is_none());
+    assert_eq!(market.establishments(), [id("market")]);
+    assert!(
+        !settlements
+            .work(&id("gate"), "")
+            .unwrap()
+            .stands_on_parcel()
+    );
     // The kinds of work that the other sections name are declared.
     let toll = ruleset
         .mechanisms

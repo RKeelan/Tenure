@@ -68,7 +68,7 @@ Each lot is a parcel, a rectangle the lot's width along the street and the row's
 
 A building is a structure the full width of its lot, standing at the street and reaching back its depth, or the depth of the lot if it gives none. Its depth is at least 1 dm and no more than the lot's, and its height is more than 0. Neighbouring buildings share their party walls. It has one entrance, on its lot's frontage, at the middle of the lot's width along the street, rounded down.
 
-The floor areas of a building's dwellings sum to no more than it holds: the area of its footprint in square metres, rounded down, on each of its storeys, one for each 200 cm of its height and at least one, as validation counts them ([validation](validation.md#dwellings)).
+The floor areas of a building's dwellings sum to no more than it holds: the area of its footprint in square metres, rounded down, on each of its storeys, one for each 200 cm of its height and at least one, as validation counts them without a ruleset ([validation](validation.md#dwellings)).
 
 ### Holdings and establishments
 
