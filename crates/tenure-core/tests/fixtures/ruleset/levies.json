@@ -603,5 +603,76 @@
       "open": { "kind": "marks", "marks": ["ash-wednesday"] },
       "facility": { "establishment_kind": "market" }
     }
+  ],
+  "gifts": [
+    {
+      "id": "alms",
+      "kind": { "kind": "alms" },
+      "recipient": { "kind": "body", "actor_kind": "church", "into": { "kind": "fund", "fund": "chapter-chest" } },
+      "amount": { "kind": "rung" }
+    },
+    {
+      "id": "soul-portion",
+      "kind": { "kind": "alms" },
+      "occasion": { "kind": "death" },
+      "recipient": {
+        "kind": "shares",
+        "shares": [
+          { "actor_kind": "abbey", "share": { "value": 600, "note": "illustrative" }, "into": { "kind": "fund", "fund": "cellarer" } },
+          {
+            "actor_kind": "church",
+            "share": 400,
+            "into": { "kind": "offices", "offices": [{ "office": "bishop", "share": 250 }, { "office": "canon", "share": 750 }] }
+          }
+        ]
+      },
+      "amount": { "kind": "estate" }
+    },
+    {
+      "id": "funeral",
+      "kind": { "kind": "rite", "rite": "funeral" },
+      "occasion": { "kind": "death" },
+      "recipient": { "kind": "body", "actor_kind": "church", "into": { "kind": "fund", "fund": "chapter-chest" } },
+      "amount": { "kind": "income", "share": { "value": 30, "note": "illustrative" } }
+    },
+    {
+      "id": "chantry",
+      "kind": { "kind": "endowment", "purpose": { "kind": "office", "office": "canon" }, "restriction": { "kind": "fixed" }, "holding": true },
+      "occasion": { "kind": "vow", "rate": { "value": 5, "note": "illustrative" } },
+      "classes": ["great"],
+      "recipient": { "kind": "body", "actor_kind": "church" },
+      "amount": { "kind": "income", "share": { "value": 100, "note": "illustrative" } }
+    },
+    {
+      "id": "bridge-work",
+      "kind": { "kind": "benefaction", "pays_for": { "kind": "work", "building_type": "bridge" } },
+      "occasion": { "kind": "vow", "rate": { "value": 20, "note": "illustrative" } },
+      "classes": ["notable"],
+      "recipient": { "kind": "body", "actor_kind": "commune", "into": { "kind": "fund", "fund": "chamber" } },
+      "amount": { "kind": "income", "share": { "value": 50, "note": "illustrative" } }
+    },
+    {
+      "id": "hospital-bread",
+      "kind": { "kind": "offering", "good": "wheat", "used": { "value": 100, "note": "illustrative: the blessed bread" } },
+      "occasion": { "kind": "mark", "mark": "michaelmas" },
+      "recipient": { "kind": "body", "actor_kind": "commune", "into": { "kind": "institution", "institution": "hotel-dieu" } },
+      "amount": { "kind": "income", "share": 10 }
+    },
+    {
+      "id": "guild-candle",
+      "kind": { "kind": "offering", "good": "wine", "used": 500 },
+      "occasion": { "kind": "office", "office": "bakers-master" },
+      "classes": ["artisan"],
+      "recipient": { "kind": "body", "actor_kind": "bakers-guild", "into": { "kind": "fund", "fund": "box" } },
+      "amount": { "kind": "income", "share": 20 }
+    },
+    {
+      "id": "warden-feast",
+      "kind": { "kind": "feast", "goods": ["wine", "bacon"], "status": "burgess" },
+      "occasion": { "kind": "office", "office": "bakers-warden" },
+      "classes": ["artisan"],
+      "recipient": { "kind": "classes", "classes": ["artisan"] },
+      "amount": { "kind": "income", "share": { "value": 50, "note": "illustrative" } }
+    }
   ]
 }

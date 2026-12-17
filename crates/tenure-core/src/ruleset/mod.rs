@@ -25,7 +25,8 @@
 //!   offices and funds.
 //! - [`holdings`] holds the section of holdings (M38 to M41): tenures, kinds of owner, the
 //!   assessment, the price rule, first refusal, grants and the rules of succession.
-//! - [`levies`] holds the section of levies and transfers (M42 to M47): levies.
+//! - [`levies`] holds the section of levies and transfers (M42 to M47): levies, compulsory
+//!   purchases and sales, monopolies, remittances, distributions, and gifts and offerings.
 //! - [`exemption`] holds the exemptions and reduced rates that labour obligations and levies
 //!   share.
 //! - [`mechanisms`] holds the sections of the mechanisms, one file each, and the frame for the

@@ -22,10 +22,10 @@ use tenure_core::ruleset::holdings::{
 use tenure_core::ruleset::levies::{
     Answers, Assessors, BoundUser, CarriageBearer, Collection, Community, CompulsionDirection,
     CompulsionPeriod, CompulsoryParty, CompulsoryPrice, CompulsoryQuantity, DistributionForm,
-    DueAmount, EventPayer, EventRate, Given, Gives, HeirKin, LeakSource, LevyEvent, LevyOccasion,
-    LevyPayee, LevyPayer, LiableResidence, MonopolyChannel, MonopolySupply, Opening, Per,
-    Remission, RemittanceAmount, RemittanceParty, RemittanceRemedy, SaleKind, StandingOf,
-    StandsFor, TollPoint, Vacancy,
+    DueAmount, EventPayer, EventRate, GiftAmount, GiftKind, GiftOccasion, GiftRecipient, GiftUse,
+    Given, Gives, HeirKin, LeakSource, LevyEvent, LevyOccasion, LevyPayee, LevyPayer,
+    LiableResidence, MonopolyChannel, MonopolySupply, Opening, Per, Remission, RemittanceAmount,
+    RemittanceParty, RemittanceRemedy, SaleKind, StandingOf, StandsFor, TollPoint, Vacancy,
 };
 use tenure_core::ruleset::markets::{
     Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
@@ -1270,6 +1270,40 @@ fn the_fixture_has_distributions() {
     assert_eq!(alms.gives, Given::Money {});
     assert!(alms.eligible.as_ref().unwrap().no_earner);
     assert!(!alms.from_stock());
+}
+
+#[test]
+fn the_fixture_has_gifts() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
+    let gifts = &ruleset.mechanisms.levies.gifts;
+    assert_eq!(gifts.len(), 8);
+    let alms = gifts.get("alms").unwrap();
+    assert_eq!(alms.amount, GiftAmount::Rung {});
+    assert!(alms.paid_into(&id("church"), &id("chapter-chest")));
+    let portion = gifts.get("soul-portion").unwrap();
+    assert!(portion.of_free_part());
+    assert_eq!(portion.occasion, Some(GiftOccasion::Death {}));
+    assert!(portion.paid_into(&id("abbey"), &id("cellarer")));
+    let GiftRecipient::Shares { shares } = &portion.recipient else {
+        panic!("{:?}", portion.recipient);
+    };
+    assert!(matches!(shares[1].into, Some(GiftUse::Offices { .. })));
+    let chantry = gifts.get("chantry").unwrap();
+    assert!(matches!(
+        chantry.kind,
+        GiftKind::Endowment { holding: true, .. }
+    ));
+    assert_eq!(chantry.classes, vec![id("great")]);
+    let feast = gifts.get("warden-feast").unwrap();
+    assert!(feast.to_households_or_outside());
+    assert!(matches!(
+        feast.kind,
+        GiftKind::Feast {
+            status: Some(_),
+            ..
+        }
+    ));
 }
 
 #[test]

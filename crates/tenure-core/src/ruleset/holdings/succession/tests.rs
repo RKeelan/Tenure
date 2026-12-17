@@ -36,7 +36,8 @@ fn holding(tenure: &str, value: Value) -> Result<(), String> {
 
 /// Loads the fixture with the rules of succession of estates set to `rules`, each of which sends
 /// an estate without an heir to the crown unless it says otherwise, and the last of which, if it
-/// has no condition, gives the payment that the fixture's `marriage` rung makes.
+/// has no condition, gives the payment that the fixture's `marriage` rung makes and, unless it
+/// gives its own, the free part that the fixture's `soul-portion` gift takes.
 fn estates(mut rules: Value) -> Result<(), String> {
     for rule in rules.as_array_mut().unwrap() {
         if rule.get("no_heir").is_none() {
@@ -48,6 +49,9 @@ fn estates(mut rules: Value) -> Result<(), String> {
         && last.get("classes").is_none()
     {
         last["payment"] = json!({"money": 100});
+        if last.get("free").is_none() {
+            last["free"] = json!(100);
+        }
     }
     with("holdings.json", "/succession", rules)
 }
@@ -278,7 +282,7 @@ fn the_conditions_of_a_rule_of_succession_are_checked() {
         changed(|files| {
             item(files, "society.json", "bonds", "slavery")["apart"] = json!({"takings": 500});
             files.get_mut("holdings.json").unwrap()["succession"] = json!([
-                {"statuses": ["slave"], "children": {"kind": "all"}, "no_heir": {"kind": "actor", "actor_kind": "crown"}},
+                {"statuses": ["slave"], "children": {"kind": "all"}, "free": 100, "no_heir": {"kind": "actor", "actor_kind": "crown"}},
                 {
                     "children": {"kind": "all"},
                     "payment": {"money": 100},

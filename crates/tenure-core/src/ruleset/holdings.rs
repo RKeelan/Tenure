@@ -626,6 +626,13 @@ impl Tenure {
 }
 
 impl HoldingsSection {
+    /// Whether a household of the class `class` can come to the rule of succession at `at`: the
+    /// rule applies to some household of the class to which no earlier rule applies.
+    #[must_use]
+    pub fn reaches(&self, at: usize, class: &Id, society: &SocietySection) -> bool {
+        reaches(&self.succession, at, class, society)
+    }
+
     /// The declared tenure `id`, or an error in the field `field` if there is none.
     ///
     /// # Errors

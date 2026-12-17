@@ -121,8 +121,8 @@ pub struct Mechanisms {
     /// and the rules of succession.
     #[schemars(rename = "holdings.json")]
     pub holdings: HoldingsSection,
-    /// Levies and transfers: levies, compulsory purchases and sales, monopolies, remittances and
-    /// distributions.
+    /// Levies and transfers: levies, compulsory purchases and sales, monopolies, remittances,
+    /// distributions, and gifts and offerings.
     #[schemars(rename = "levies.json")]
     pub levies: LeviesSection,
 }
@@ -233,7 +233,8 @@ impl Mechanisms {
     /// levies that the sections of production, markets, work, corporate actors and holdings name or
     /// need, the compulsory purchases that the section of work names, the monopolies that the
     /// section of markets needs, the remittances that the sections of work and corporate actors
-    /// name, and the distributions that the sections of markets and corporate actors name, against
+    /// name, the distributions that the sections of markets and corporate actors name, and the
+    /// gifts that the sections of society, corporate actors and holdings name or need, against
     /// the section of levies and transfers.
     /// A crop whose harvest is dated by its own harvest, through the calendar's marks, is refused
     /// after the crops that the marks name are resolved.
@@ -502,9 +503,10 @@ impl Mechanisms {
     /// Resolves the levies that the sections of production, markets, work, corporate actors and
     /// holdings name or need, the compulsory purchases that the section of work names, the
     /// monopolies that the section of markets needs, the remittances that the sections of work and
-    /// corporate actors name, and the distributions that the sections of markets and corporate
-    /// actors name, against the section of levies and transfers, in the order of [`FILES`]; and
-    /// last, that each distribution of goods from stock is supplied by a stockholding rule.
+    /// corporate actors name, the distributions that the sections of markets and corporate actors
+    /// name, and the gifts that the sections of society, corporate actors and holdings name or
+    /// need, against the section of levies and transfers, in the order of [`FILES`]; and last,
+    /// that each distribution of goods from stock is supplied by a stockholding rule.
     fn resolve_levies(&self) -> Result<(), LoadError> {
         let levies = &self.levies;
         levies
@@ -513,6 +515,9 @@ impl Mechanisms {
         levies
             .resolve_markets(&self.markets, &self.holdings)
             .map_err(|error| error.in_file(MARKETS_FILE))?;
+        levies
+            .resolve_society(&self.society)
+            .map_err(|error| error.in_file(SOCIETY_FILE))?;
         levies
             .resolve_work(&self.work, &self.holdings)
             .map_err(|error| error.in_file(WORK_FILE))?;
@@ -527,6 +532,9 @@ impl Mechanisms {
         };
         levies
             .resolve_holdings(&self.holdings, &self.actors, &terms)
+            .map_err(|error| error.in_file(HOLDINGS_FILE))?;
+        levies
+            .resolve_free_parts(&self.holdings, &self.society)
             .map_err(|error| error.in_file(HOLDINGS_FILE))?;
         levies
             .resolve_distributions(&self.markets)

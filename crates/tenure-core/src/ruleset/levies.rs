@@ -4,12 +4,12 @@
 //! surcharges, who is liable and who is exempt, the bounds within which its payee sets its rate,
 //! how it is collected, the share that pays, how it is remitted, and who answers for its arrears;
 //! the compulsory purchases and sales (M43); the monopolies of goods (M44); the remittances
-//! (M45); and the distributions (M46).
+//! (M45); the distributions (M46); and the gifts and offerings (M47).
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of holdings, so the levies, compulsory purchases,
-//! monopolies, remittances and distributions that earlier sections name or need are resolved
-//! against it in the final pass, by the `resolve_` methods of [`LeviesSection`].
+//! monopolies, remittances, distributions and gifts that earlier sections name or need are
+//! resolved against it in the final pass, by the `resolve_` methods of [`LeviesSection`].
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -26,7 +26,7 @@ use super::money::RateBounds;
 use super::number::Number;
 use super::obligation::{Denomination, ObligationTerms, TermsContext};
 use super::production::ProductionSection;
-use super::society::{SocietySection, check_dates};
+use super::society::{SocietySection, Want, check_dates};
 use super::switch::{SwitchCondition, Switched, at_most, check_when};
 use super::work::{Creditor, Defaulting, Funding, InstitutionKind, Supply, WorkSection};
 use crate::document::Id;
@@ -38,6 +38,7 @@ mod direct;
 mod distribution;
 mod due;
 mod event;
+mod gift;
 mod monopoly;
 mod remittance;
 
@@ -60,6 +61,10 @@ pub use event::{
     BoundUser, EventLevy, EventPayer, EventRate, FacilityBinding, HeirKin, LevyEvent, LevyGrant,
     LoadRate, QuantityRate, SaleKind, ScheduleEntry, TollPoint,
 };
+pub use gift::{
+    Benefit, EndowmentPurpose, Gift, GiftAmount, GiftKind, GiftOccasion, GiftRecipient, GiftUse,
+    OfficeShare, RecipientShare, Rite,
+};
 pub use monopoly::{LeakSource, Monopoly, MonopolyChannel, MonopolyLeak, MonopolySupply};
 pub use remittance::{
     LevyQuota, Remittance, RemittanceAmount, RemittanceArrears, RemittanceParty, RemittanceRemedy,
@@ -67,7 +72,7 @@ pub use remittance::{
 };
 
 /// The section's levies (M42), compulsory purchases and sales (M43), monopolies (M44),
-/// remittances (M45) and distributions (M46).
+/// remittances (M45), distributions (M46) and gifts (M47).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LeviesSection {
@@ -89,6 +94,10 @@ pub struct LeviesSection {
     /// price that may be nothing.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub distributions: Declarations<Distribution>,
+    /// The kinds of gift (M47): transfers from households to actors, to other households or to
+    /// the outside world, for which nothing is owed in return.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub gifts: Declarations<Gift>,
 }
 
 /// A levy (M42): a sum of money or goods owed by rule to a payee, at a rate on a base, on a date
@@ -443,14 +452,17 @@ impl LeviesSection {
     /// reckoned on and stand for, and the funds whose charges pay them and whose revenues receive
     /// them. Then the distributions are checked against the same sections, the needs, statuses,
     /// classes and kinds of establishment they name, and the charges of funds that pay for those
-    /// of money or with a budget.
+    /// of money or with a budget. Then the gifts are checked against the same sections and the
+    /// gifts before them: the classes, statuses, offices, funds, kinds of institutional household
+    /// and ladders of wants they name, and the rules of succession whose free parts they give.
+    /// Last, each levy on a legacy has a gift of a free part to charge.
     ///
     /// # Errors
     ///
     /// The first field of a levy, in the order of its fields, that breaks a rule, the first due
     /// that leads back to itself, or the first field of a compulsory purchase or sale, a
-    /// monopoly, a remittance or a distribution that breaks a rule, with its path from the top of
-    /// the file.
+    /// monopoly, a remittance, a distribution or a gift that breaks a rule, or the first levy on a
+    /// legacy with no gift of a free part to charge, with its path from the top of the file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for levy in &self.levies {
             check_levy(levy, sections)
@@ -474,6 +486,35 @@ impl LeviesSection {
         for distribution in &self.distributions {
             distribution::check_distribution(distribution, sections)
                 .map_err(|error| error.within(&format!("distributions[{}]", distribution.id)))?;
+        }
+        let mut earlier = Vec::new();
+        for gift in &self.gifts {
+            gift::check_gift(gift, &earlier, sections)
+                .map_err(|error| error.within(&format!("gifts[{}]", gift.id)))?;
+            earlier.push(gift);
+        }
+        self.check_legacies()
+    }
+
+    /// Checks that a levy on a legacy has a legacy to charge: some gift gives the free part of an
+    /// estate to actors.
+    fn check_legacies(&self) -> Result<(), FieldError> {
+        let legacies = self
+            .gifts
+            .iter()
+            .any(|gift| gift.of_free_part() && !gift.to_households_or_outside());
+        for levy in &self.levies {
+            if !legacies
+                && levy
+                    .event()
+                    .is_some_and(|event| matches!(event.event, LevyEvent::Legacy {}))
+            {
+                return Err(FieldError::new(
+                    format!("levies[{}].base.event.kind", levy.id),
+                    "no gift gives the free part of an estate to actors, so there is no legacy \
+                     to charge",
+                ));
+            }
         }
         Ok(())
     }
@@ -810,10 +851,11 @@ impl LeviesSection {
         Ok(())
     }
 
-    /// Resolves the levies, remittances and distributions that `actors.json` names: the levies that
-    /// offices collect, and those assigned to funds, each received by the fund's kind of actor and
-    /// laid by a kind of actor; the remittances that funds receive and whose charges pay them; and
-    /// the distributions that funds' charges pay for.
+    /// Resolves the levies, remittances, distributions and gifts that `actors.json` names or needs:
+    /// the levies that offices collect, and those assigned to funds, each received by the fund's
+    /// kind of actor and laid by a kind of actor; the remittances that funds receive and whose
+    /// charges pay them; the distributions that funds' charges pay for; and the gifts that funds
+    /// receive and give.
     ///
     /// # Errors
     ///
@@ -823,7 +865,9 @@ impl LeviesSection {
     /// a levy granted to the fund, the first remittance that is not declared, is not paid to or
     /// by the fund's kind of actor, is owed in days of labour, or is paid by two charges, or the
     /// first distribution that is not declared, is not given by the fund's kind of actor or gives
-    /// goods from stock, with its path from the top of `actors.json`.
+    /// goods from stock, or the first `gifts` revenue of a fund into which no gift is paid or
+    /// `gifts` charge with no gift to households or the outside world to give, with its path from
+    /// the top of `actors.json`.
     pub fn resolve_actors(
         &self,
         actors: &ActorsSection,
@@ -888,6 +932,87 @@ impl LeviesSection {
                 }
             }
             self.resolve_funds(kind).map_err(within)?;
+            self.resolve_fund_gifts(kind).map_err(within)?;
+        }
+        Ok(())
+    }
+
+    /// Resolves the gifts that the funds of the kind of actor `kind` receive and give: some gift
+    /// is paid into each fund with a `gifts` revenue by the kind, and some gift to households or
+    /// the outside world is declared for each `gifts` charge to give.
+    fn resolve_fund_gifts(&self, kind: &ActorKind) -> Result<(), FieldError> {
+        for fund in &kind.funds {
+            for (at, revenue) in fund.revenues.iter().enumerate() {
+                if *revenue == (Revenue::Gifts {})
+                    && !self
+                        .gifts
+                        .iter()
+                        .any(|gift| gift.paid_into(&kind.id, &fund.id))
+                {
+                    return Err(FieldError::new(
+                        format!("funds[{}].revenues[{at}].kind", fund.id),
+                        format!(
+                            "no gift is paid into the fund by actors of the kind `{}`",
+                            kind.id
+                        ),
+                    ));
+                }
+            }
+            for charge in &fund.charges {
+                if charge.purpose == (Purpose::Gifts {})
+                    && !self.gifts.iter().any(Gift::to_households_or_outside)
+                {
+                    return Err(FieldError::new(
+                        format!("funds[{}].charges[{}].purpose.kind", fund.id, charge.id),
+                        "no gift to households or the outside world is declared, so the charge \
+                         gives none",
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the gifts that the rungs of ladders of wants in `society` name: each is declared
+    /// and given at a rung, the rung's amount.
+    ///
+    /// # Errors
+    ///
+    /// The first rung that names a gift that is not declared or gives an amount of its own, with
+    /// its path from the top of `society.json`.
+    pub fn resolve_society(&self, society: &SocietySection) -> Result<(), FieldError> {
+        for class in &society.classes {
+            let within = |error: FieldError| error.within(&format!("classes[{}]", class.id));
+            let ladders = class
+                .ladder
+                .iter()
+                .map(|ladder| ("ladder".to_owned(), ladder))
+                .chain(class.grades.iter().filter_map(|grade| {
+                    grade
+                        .ladder
+                        .as_ref()
+                        .map(|ladder| (format!("grades[{}].ladder", grade.id), ladder))
+                }));
+            for (path, ladder) in ladders {
+                for rung in &ladder.rungs {
+                    let Want::Gift { gift, .. } = &rung.want else {
+                        continue;
+                    };
+                    let field = format!("{path}.rungs[{}].want.gift", rung.id);
+                    let Some(found) = self.gifts.get(gift.as_str()) else {
+                        return Err(within(FieldError::new(
+                            field,
+                            format!("there is no gift `{gift}`"),
+                        )));
+                    };
+                    if !matches!(found.amount, GiftAmount::Rung {}) {
+                        return Err(within(FieldError::new(
+                            field,
+                            format!("`{gift}` gives an amount of its own, not a rung's"),
+                        )));
+                    }
+                }
+            }
         }
         Ok(())
     }
@@ -1090,6 +1215,45 @@ impl LeviesSection {
                     _ => Ok(()),
                 })
                 .map_err(|error| within(error.within("regrant")))?;
+        }
+        Ok(())
+    }
+
+    /// Resolves where the free part of each rule of succession in `holdings` goes: every class
+    /// of `society` whose households can come to the rule, by its classes and statuses and those
+    /// of the rules before it, gives some gift of the free part of an estate.
+    ///
+    /// # Errors
+    ///
+    /// The first rule of succession with a free part that a household of some class can come to
+    /// whose class gives no gift of the free part, with its path from the top of
+    /// `holdings.json`.
+    pub fn resolve_free_parts(
+        &self,
+        holdings: &HoldingsSection,
+        society: &SocietySection,
+    ) -> Result<(), FieldError> {
+        for (at, rule) in holdings.succession.iter().enumerate() {
+            if rule.free.is_none() {
+                continue;
+            }
+            for class in &society.classes {
+                if holdings.reaches(at, &class.id, society)
+                    && !self
+                        .gifts
+                        .iter()
+                        .any(|gift| gift.of_free_part() && gift.given_by(&class.id))
+                {
+                    return Err(FieldError::new(
+                        format!("succession[{at}].free"),
+                        format!(
+                            "households of the class `{}` come to the rule, and no gift that \
+                             they give takes the free part of an estate",
+                            class.id
+                        ),
+                    ));
+                }
+            }
         }
         Ok(())
     }
