@@ -93,7 +93,7 @@ fn a_fund_reads_and_writes_every_field() {
                         {"id": "c", "amount": {"kind": "share", "share": 10},
                          "purpose": {"kind": "allowance"}},
                         {"id": "d", "amount": {"kind": "fixed", "money": 1},
-                         "purpose": {"kind": "upkeep", "building_type": "bridge"}},
+                         "purpose": {"kind": "upkeep", "work": "bridge"}},
                         {"id": "e", "amount": {"kind": "fixed", "money": 1},
                          "purpose": {"kind": "remittance", "remittance": "farm"}},
                         {"id": "f", "amount": {"kind": "fixed", "money": 1},
@@ -105,14 +105,14 @@ fn a_fund_reads_and_writes_every_field() {
                         {"id": "i", "amount": {"kind": "fixed", "money": 1},
                          "purpose": {"kind": "mark", "mark": "michaelmas", "goods": ["wine"]}},
                         {"id": "j", "amount": {"kind": "fixed", "money": 1},
-                         "purpose": {"kind": "building", "building_type": "bridge"}},
+                         "purpose": {"kind": "building", "work": "bridge"}},
                         {"id": "k", "amount": {"kind": "remainder"}, "purpose": {"kind": "gifts"}},
                     ],
-                    "restriction": {"kind": "term", "years": 5, "building_type": "bridge"},
+                    "restriction": {"kind": "term", "years": 5, "work": "bridge"},
                     "surplus": [
                         {"kind": "reserve", "target": {"kind": "money", "money": 1}},
                         {"kind": "debt"},
-                        {"kind": "build", "building_type": "bridge"},
+                        {"kind": "build", "work": "bridge"},
                         {"kind": "buy"},
                         {"kind": "lend"},
                         {"kind": "widen", "charges": ["a"]},
@@ -348,7 +348,7 @@ fn the_purposes_of_charges_are_checked() {
 fn the_restriction_of_a_fund_is_checked() {
     assert_eq!(
         with_fund(fund(
-            json!({"restriction": {"kind": "term", "years": 0, "building_type": "bridge"}})
+            json!({"restriction": {"kind": "term", "years": 0, "work": "bridge"}})
         )),
         failure("restriction.years", "a number of years is at least 1")
     );

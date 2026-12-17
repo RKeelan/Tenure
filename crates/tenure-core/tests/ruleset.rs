@@ -28,9 +28,10 @@ use tenure_core::ruleset::levies::{
     Answers, Assessors, BoundUser, CarriageBearer, Collection, Community, CompulsionDirection,
     CompulsionPeriod, CompulsoryParty, CompulsoryPrice, CompulsoryQuantity, DistributionForm,
     DueAmount, EventPayer, EventRate, FarmDebt, GiftAmount, GiftKind, GiftOccasion, GiftRecipient,
-    GiftUse, Given, Gives, HeirKin, LeakSource, LevyEvent, LevyOccasion, LevyPayee, LevyPayer,
-    LiableResidence, MonopolyChannel, MonopolySupply, Opening, Per, Remission, RemittanceAmount,
-    RemittanceParty, RemittanceRemedy, SaleKind, StandingOf, StandsFor, TollPoint, Vacancy,
+    GiftUse, Given, Gives, HeirKin, LeakSource, LevyBase, LevyEvent, LevyOccasion, LevyPayee,
+    LevyPayer, LiableResidence, MonopolyChannel, MonopolySupply, Opening, Per, Remission,
+    RemittanceAmount, RemittanceParty, RemittanceRemedy, SaleKind, StandingOf, StandsFor,
+    TollPoint, Vacancy,
 };
 use tenure_core::ruleset::markets::{
     Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
@@ -38,6 +39,7 @@ use tenure_core::ruleset::markets::{
 };
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::{Course, Take, Venue};
+use tenure_core::ruleset::settlements::{Part, WorkForm};
 use tenure_core::ruleset::society::{
     Access, Birth, Entry, GradeBy, Payee, Power, Prompt, Service, Sex, Surplus, Want,
 };
@@ -1676,6 +1678,61 @@ fn the_fixture_has_rules_of_security() {
             security: id("farmer-sureties"),
             on_default: Some(id("farm-default")),
         })
+    );
+}
+
+#[test]
+fn the_fixture_has_kinds_of_work() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
+    let settlements = &ruleset.mechanisms.settlements;
+    assert_eq!(settlements.materials.len(), 6);
+    assert_eq!(
+        settlements.material(&id("timber"), "").unwrap().parts,
+        [Part::Roof, Part::Wall]
+    );
+    assert_eq!(settlements.works.len(), 17);
+    let row = settlements.building_type(&id("row-house"), "").unwrap();
+    assert_eq!((row.storeys.least.get(), row.storeys.most.get()), (1, 3));
+    assert_eq!(row.roof.default, id("thatch"));
+    assert_eq!(row.wall.allowed, [id("wattle-and-daub"), id("timber")]);
+    assert!(row.has_share(&id("room")) && !row.has_share(&id("bed")));
+    let hotel = settlements.building_type(&id("hotel"), "").unwrap();
+    assert_eq!(hotel.stores[1].count.as_ref().map(Number::get), Some(2));
+    let baths = settlements.building_type(&id("bathhouse"), "").unwrap();
+    assert_eq!(baths.flows[0].capacity.get(), Quantity(60_000));
+    assert_eq!(
+        settlements.work(&id("bridge"), "").unwrap().form,
+        WorkForm::Segment {}
+    );
+    assert!(settlements.building_type(&id("town-wall"), "").is_err());
+    // The kinds of work that the other sections name are declared.
+    let toll = ruleset
+        .mechanisms
+        .levies
+        .levies
+        .iter()
+        .find_map(|levy| match &levy.base {
+            LevyBase::Event(event) => match &event.event {
+                LevyEvent::Passage {
+                    point: TollPoint::Work { work },
+                } => Some(work.clone()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .unwrap();
+    assert!(settlements.work(&toll, "").is_ok());
+    let chapter = ruleset
+        .mechanisms
+        .work
+        .institutional_households
+        .get("chapter")
+        .unwrap();
+    assert!(
+        settlements
+            .building_type(chapter.building.as_ref().unwrap(), "")
+            .is_ok()
     );
 }
 

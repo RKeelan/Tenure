@@ -147,10 +147,10 @@ pub enum Purpose {
     },
     /// An allowance to the actor's family household, for an actor that is not a body.
     Allowance {},
-    /// The upkeep of the actor's works of a building type (M55).
+    /// The upkeep of the actor's works of a kind (M55).
     Upkeep {
-        /// The building type.
-        building_type: Id,
+        /// The kind of work.
+        work: Id,
     },
     /// A remittance (M45) sent.
     Remittance {
@@ -180,10 +180,10 @@ pub enum Purpose {
         /// The goods bought, at least one, each given once, none a flow good.
         goods: Vec<Id>,
     },
-    /// Building works of a building type (M55).
+    /// Building works of a kind (M55).
     Building {
-        /// The building type.
-        building_type: Id,
+        /// The kind of work.
+        work: Id,
     },
     /// Gifts (M47) to households or the outside world.
     Gifts {},
@@ -199,8 +199,8 @@ pub enum Restriction {
     Term {
         /// The years, at least 1.
         years: Number<u32>,
-        /// The building type (M55) of the work.
-        building_type: Id,
+        /// The kind of work (M55).
+        work: Id,
     },
 }
 
@@ -215,10 +215,10 @@ pub enum SurplusStep {
     },
     /// Pay down debt.
     Debt {},
-    /// Build works of a building type (M55).
+    /// Build works of a kind (M55).
     Build {
-        /// The building type.
-        building_type: Id,
+        /// The kind of work.
+        work: Id,
     },
     /// Buy holdings or rent charges (M40, M48).
     Buy {},

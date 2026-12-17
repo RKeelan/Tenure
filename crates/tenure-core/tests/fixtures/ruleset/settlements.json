@@ -1,0 +1,133 @@
+{
+  "materials": [
+    { "id": "thatch", "parts": ["roof"] },
+    { "id": "tile", "parts": ["roof"] },
+    { "id": "slate", "parts": ["roof"] },
+    { "id": "wattle-and-daub", "parts": ["wall"] },
+    { "id": "timber", "parts": ["roof", "wall"] },
+    { "id": "stone", "parts": ["wall"] }
+  ],
+  "works": [
+    {
+      "id": "town-house",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 2, "most": { "value": 4, "note": "illustrative" } },
+        "roof": { "allowed": ["tile", "slate", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["timber", "stone"], "default": "timber" },
+        "shares": ["house", "floor"],
+        "establishments": ["bakery", "brewhouse", "corn-chandler", "drapery", "mercery", "smithy", "workshop"],
+        "stores": [{ "store": "warehouse" }]
+      }
+    },
+    {
+      "id": "hotel",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 2, "most": 3 },
+        "roof": { "allowed": ["slate", "tile"], "default": "slate" },
+        "wall": { "allowed": ["stone"], "default": "stone" },
+        "shares": ["house"],
+        "stores": [{ "store": "granary" }, { "store": "warehouse", "count": 2 }]
+      }
+    },
+    {
+      "id": "row-house",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 3 },
+        "roof": { "allowed": ["thatch", "tile"], "default": "thatch" },
+        "wall": { "allowed": ["wattle-and-daub", "timber"], "default": "timber" },
+        "shares": ["floor", "room"],
+        "establishments": ["workshop"]
+      }
+    },
+    {
+      "id": "cottage",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 1 },
+        "roof": { "allowed": ["thatch"], "default": "thatch" },
+        "wall": { "allowed": ["wattle-and-daub"], "default": "wattle-and-daub" },
+        "shares": ["house"]
+      }
+    },
+    {
+      "id": "lodging-house",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 3 },
+        "roof": { "allowed": ["thatch", "tile"], "default": "tile" },
+        "wall": { "allowed": ["timber"], "default": "timber" },
+        "shares": ["room", "bed"]
+      }
+    },
+    {
+      "id": "bathhouse",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 2 },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "timber"], "default": "stone" },
+        "establishments": ["bathhouse"],
+        "flows": [{ "good": "bath", "capacity": { "value": 60000, "note": "illustrative: sixty attendances a day" } }]
+      }
+    },
+    {
+      "id": "market-hall",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 2 },
+        "roof": { "allowed": ["tile", "timber"], "default": "tile" },
+        "wall": { "allowed": ["timber", "stone"], "default": "timber" },
+        "establishments": ["market", "cloth-hall"],
+        "stores": [{ "store": "granary" }]
+      }
+    },
+    {
+      "id": "cathedral",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 1 },
+        "roof": { "allowed": ["slate", "tile"], "default": "slate" },
+        "wall": { "allowed": ["stone"], "default": "stone" }
+      }
+    },
+    {
+      "id": "castle",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 2, "most": 5 },
+        "roof": { "allowed": ["slate", "tile"], "default": "slate" },
+        "wall": { "allowed": ["stone"], "default": "stone" },
+        "establishments": ["mint"],
+        "stores": [{ "store": "granary" }]
+      }
+    },
+    {
+      "id": "hospital",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 2 },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "timber"], "default": "stone" }
+      }
+    },
+    {
+      "id": "abbey",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 3 },
+        "roof": { "allowed": ["slate", "tile"], "default": "slate" },
+        "wall": { "allowed": ["stone"], "default": "stone" },
+        "stores": [{ "store": "granary", "count": 2 }]
+      }
+    },
+    { "id": "town-wall", "form": { "kind": "fortification" } },
+    { "id": "gate", "form": { "kind": "fortification" } },
+    { "id": "bridge", "form": { "kind": "segment" } },
+    { "id": "paving", "form": { "kind": "segment" } },
+    { "id": "causeway", "form": { "kind": "leg" } },
+    { "id": "well", "form": { "kind": "water" } }
+  ]
+}

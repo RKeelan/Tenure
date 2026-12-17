@@ -1529,20 +1529,20 @@
       "oneOf": [
         {
           "additionalProperties": false,
-          "description": "A work (M55) of a building type, built for the recipient.",
+          "description": "A work of a kind (M55), built for the recipient.",
           "properties": {
-            "building_type": {
-              "$ref": "#/$defs/Id",
-              "description": "The building type."
-            },
             "kind": {
               "const": "work",
               "type": "string"
+            },
+            "work": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of work."
             }
           },
           "required": [
             "kind",
-            "building_type"
+            "work"
           ],
           "type": "object"
         },
@@ -7355,20 +7355,20 @@
         },
         {
           "additionalProperties": false,
-          "description": "The building and upkeep of the recipient's works (M55) of a building type.",
+          "description": "The building and upkeep of the recipient's works of a kind (M55).",
           "properties": {
-            "building_type": {
-              "$ref": "#/$defs/Id",
-              "description": "The building type."
-            },
             "kind": {
               "const": "works",
               "type": "string"
+            },
+            "work": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of work."
             }
           },
           "required": [
             "kind",
-            "building_type"
+            "work"
           ],
           "type": "object"
         },
@@ -8724,6 +8724,25 @@
           "description": "What a user pays for each unit: the first row that matches the user applies, and a user whom no row matches pays nothing. Absent, the good is free."
         }
       },
+      "type": "object"
+    },
+    "FlowCapacity": {
+      "additionalProperties": false,
+      "description": "The capacity of a flow good that a building provides.",
+      "properties": {
+        "capacity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "The quantity it provides each day, in thousandths of the good's SI unit or in items, at least 1."
+        },
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The flow good."
+        }
+      },
+      "required": [
+        "good",
+        "capacity"
+      ],
       "type": "object"
     },
     "Fodder": {
@@ -14746,6 +14765,50 @@
       ],
       "type": "object"
     },
+    "Material": {
+      "additionalProperties": false,
+      "description": "A material of which a roof or a wall may be built, such as thatch, tile, timber or stone.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The material's identifier."
+        },
+        "parts": {
+          "description": "The parts of a building it may be used for, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/Part"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "parts"
+      ],
+      "type": "object"
+    },
+    "Materials": {
+      "additionalProperties": false,
+      "description": "The materials a part of a building type may be of.",
+      "properties": {
+        "allowed": {
+          "description": "The materials allowed, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "default": {
+          "$ref": "#/$defs/Id",
+          "description": "The material of a building whose own the city document does not give, one of those allowed."
+        }
+      },
+      "required": [
+        "allowed",
+        "default"
+      ],
+      "type": "object"
+    },
     "Maximum": {
       "additionalProperties": false,
       "description": "A legal maximum for the pay of a term of hire.",
@@ -17264,6 +17327,21 @@
       ],
       "type": "object"
     },
+    "Part": {
+      "description": "A part of a building whose material the mechanisms read.",
+      "oneOf": [
+        {
+          "const": "roof",
+          "description": "The roof.",
+          "type": "string"
+        },
+        {
+          "const": "wall",
+          "description": "The walls.",
+          "type": "string"
+        }
+      ]
+    },
     "Party": {
       "description": "A party to an obligation.",
       "oneOf": [
@@ -19161,20 +19239,20 @@
         },
         {
           "additionalProperties": false,
-          "description": "The upkeep of the actor's works of a building type (M55).",
+          "description": "The upkeep of the actor's works of a kind (M55).",
           "properties": {
-            "building_type": {
-              "$ref": "#/$defs/Id",
-              "description": "The building type."
-            },
             "kind": {
               "const": "upkeep",
               "type": "string"
+            },
+            "work": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of work."
             }
           },
           "required": [
             "kind",
-            "building_type"
+            "work"
           ],
           "type": "object"
         },
@@ -19283,20 +19361,20 @@
         },
         {
           "additionalProperties": false,
-          "description": "Building works of a building type (M55).",
+          "description": "Building works of a kind (M55).",
           "properties": {
-            "building_type": {
-              "$ref": "#/$defs/Id",
-              "description": "The building type."
-            },
             "kind": {
               "const": "building",
               "type": "string"
+            },
+            "work": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of work."
             }
           },
           "required": [
             "kind",
-            "building_type"
+            "work"
           ],
           "type": "object"
         },
@@ -21490,13 +21568,13 @@
           "additionalProperties": false,
           "description": "It and its revenue last for a term, for one work.",
           "properties": {
-            "building_type": {
-              "$ref": "#/$defs/Id",
-              "description": "The building type (M55) of the work."
-            },
             "kind": {
               "const": "term",
               "type": "string"
+            },
+            "work": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of work (M55)."
             },
             "years": {
               "$ref": "#/$defs/Count",
@@ -21506,7 +21584,7 @@
           "required": [
             "kind",
             "years",
-            "building_type"
+            "work"
           ],
           "type": "object"
         }
@@ -22561,6 +22639,27 @@
       ],
       "type": "object"
     },
+    "SettlementsSection": {
+      "additionalProperties": false,
+      "description": "The section's materials and kinds of work (M55).",
+      "properties": {
+        "materials": {
+          "description": "The materials of which roofs and walls may be built.",
+          "items": {
+            "$ref": "#/$defs/Material"
+          },
+          "type": "array"
+        },
+        "works": {
+          "description": "The kinds of work (M55), building types among them.",
+          "items": {
+            "$ref": "#/$defs/WorkKind"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "Sex": {
       "description": "A sex.",
       "oneOf": [
@@ -23464,6 +23563,50 @@
       ],
       "type": "object"
     },
+    "Stores": {
+      "additionalProperties": false,
+      "description": "The stores of a kind in each building of a type.",
+      "properties": {
+        "count": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How many stores of the kind a building has, at least 1. Absent, 1."
+        },
+        "store": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of store, which lies in buildings."
+        }
+      },
+      "required": [
+        "store"
+      ],
+      "type": "object"
+    },
+    "Storeys": {
+      "additionalProperties": false,
+      "description": "The least and the most storeys of a building type.",
+      "properties": {
+        "least": {
+          "$ref": "#/$defs/Count",
+          "description": "The least, at least 1."
+        },
+        "most": {
+          "$ref": "#/$defs/Count",
+          "description": "The most, at least the least."
+        }
+      },
+      "required": [
+        "least",
+        "most"
+      ],
+      "type": "object"
+    },
     "Superior": {
       "description": "Whom a holding under a tenure is held of.",
       "oneOf": [
@@ -23767,20 +23910,20 @@
         },
         {
           "additionalProperties": false,
-          "description": "Build works of a building type (M55).",
+          "description": "Build works of a kind (M55).",
           "properties": {
-            "building_type": {
-              "$ref": "#/$defs/Id",
-              "description": "The building type."
-            },
             "kind": {
               "const": "build",
               "type": "string"
+            },
+            "work": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of work."
             }
           },
           "required": [
             "kind",
-            "building_type"
+            "work"
           ],
           "type": "object"
         },
@@ -25326,20 +25469,20 @@
         },
         {
           "additionalProperties": false,
-          "description": "A work of a building type (M55) on a street segment, such as a gate or a bridge.",
+          "description": "A work of a kind (M55) that goods pass, such as a bridge, a gate or a quay; not a building.",
           "properties": {
-            "building_type": {
-              "$ref": "#/$defs/Id",
-              "description": "The building type."
-            },
             "kind": {
               "const": "work",
               "type": "string"
+            },
+            "work": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of work."
             }
           },
           "required": [
             "kind",
-            "building_type"
+            "work"
           ],
           "type": "object"
         }
@@ -26647,6 +26790,143 @@
       ],
       "type": "object"
     },
+    "WorkForm": {
+      "description": "Where the works of a kind stand.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A building type: a building that stands on a parcel, from a cottage to a temple.",
+          "properties": {
+            "establishments": {
+              "description": "The kinds of establishment (M30) it may house, each given once. Absent, none.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "flows": {
+              "description": "The flow goods (M10) it provides, each given once, with their capacity. Absent, none.",
+              "items": {
+                "$ref": "#/$defs/FlowCapacity"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "building",
+              "type": "string"
+            },
+            "roof": {
+              "$ref": "#/$defs/Materials",
+              "description": "The materials its roof may be of, with the default."
+            },
+            "shares": {
+              "description": "The dwelling shares (M27) it may be divided into, each given once. Absent, it holds no dwellings.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "stores": {
+              "description": "Its stores (M20), each kind of store given once. Absent, none.",
+              "items": {
+                "$ref": "#/$defs/Stores"
+              },
+              "type": "array"
+            },
+            "storeys": {
+              "$ref": "#/$defs/Storeys",
+              "description": "Its storeys, as a least and a most."
+            },
+            "wall": {
+              "$ref": "#/$defs/Materials",
+              "description": "The materials its walls may be of, with the default."
+            }
+          },
+          "required": [
+            "kind",
+            "storeys",
+            "roof",
+            "wall"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A property of a street segment, such as a bridge, paving or a sewer.",
+          "properties": {
+            "kind": {
+              "const": "segment",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A property of a route leg (M22), such as a causeway or a towpath.",
+          "properties": {
+            "kind": {
+              "const": "leg",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A fortification, such as a town wall, a tower or a gate.",
+          "properties": {
+            "kind": {
+              "const": "fortification",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A water feature, such as a well, a fountain, an aqueduct or a harbour.",
+          "properties": {
+            "kind": {
+              "const": "water",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "WorkKind": {
+      "additionalProperties": false,
+      "description": "A kind of work (M55): a built thing with a cost, an upkeep, a condition and an effect, which is a building type or stands on a street segment, a leg, a fortification or water.",
+      "properties": {
+        "form": {
+          "$ref": "#/$defs/WorkForm",
+          "description": "Where works of the kind stand, and for a building type what it is."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind's identifier."
+        }
+      },
+      "required": [
+        "id",
+        "form"
+      ],
+      "type": "object"
+    },
     "WorkRules": {
       "additionalProperties": false,
       "description": "The rules of work a body sets its members.",
@@ -26905,7 +27185,7 @@
     },
     "credit.json": {
       "$ref": "#/$defs/CreditSection",
-      "description": "Credit and deficit: kinds of loan."
+      "description": "Credit and deficit: rules of security and default, kinds of loan, recourse lists, deficit rules and acts of remission."
     },
     "goods.json": {
       "$ref": "#/$defs/GoodsSection",
@@ -26935,6 +27215,10 @@
       "$ref": "#/$defs/Manifest",
       "description": "The manifest, which names the ruleset and gives the format it is written for."
     },
+    "settlements.json": {
+      "$ref": "#/$defs/SettlementsSection",
+      "description": "Settlements and works: materials and kinds of work."
+    },
     "society.json": {
       "$ref": "#/$defs/SocietySection",
       "description": "Society: statuses, bonds, transitions, classes with their ladders of wants, dwelling shares and the scale of household consumption."
@@ -26960,7 +27244,8 @@
     "actors.json",
     "holdings.json",
     "levies.json",
-    "credit.json"
+    "credit.json",
+    "settlements.json"
   ],
   "title": "Tenure ruleset, format 1",
   "type": "object"

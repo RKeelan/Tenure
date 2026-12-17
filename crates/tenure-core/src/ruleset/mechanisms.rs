@@ -36,6 +36,7 @@ use super::markets::MarketsSection;
 use super::money::MoneySection;
 use super::obligation::TermsContext;
 use super::production::{ProductionSection, Venue};
+use super::settlements::{self, SettlementsSection};
 use super::society::{Entry, SocietySection};
 use super::switch::{self, Switches, TriggerCondition};
 use super::work::WorkSection;
@@ -57,6 +58,7 @@ pub const FILES: &[&str] = &[
     HOLDINGS_FILE,
     LEVIES_FILE,
     CREDIT_FILE,
+    SETTLEMENTS_FILE,
 ];
 
 /// The file of the time section.
@@ -91,6 +93,9 @@ pub const LEVIES_FILE: &str = "levies.json";
 
 /// The file of the section of credit and deficit.
 pub const CREDIT_FILE: &str = "credit.json";
+
+/// The file of the section of settlements and works.
+pub const SETTLEMENTS_FILE: &str = "settlements.json";
 
 /// Every section of the mechanisms, in its files.
 #[derive(Clone, Debug, PartialEq, Eq, JsonSchema)]
@@ -130,9 +135,13 @@ pub struct Mechanisms {
     /// distributions, and gifts and offerings.
     #[schemars(rename = "levies.json")]
     pub levies: LeviesSection,
-    /// Credit and deficit: kinds of loan.
+    /// Credit and deficit: rules of security and default, kinds of loan, recourse lists, deficit
+    /// rules and acts of remission.
     #[schemars(rename = "credit.json")]
     pub credit: CreditSection,
+    /// Settlements and works: materials and kinds of work.
+    #[schemars(rename = "settlements.json")]
+    pub settlements: SettlementsSection,
 }
 
 impl Mechanisms {
@@ -150,6 +159,7 @@ impl Mechanisms {
             holdings: files.required(HOLDINGS_FILE)?,
             levies: files.required(LEVIES_FILE)?,
             credit: files.required(CREDIT_FILE)?,
+            settlements: files.required(SETTLEMENTS_FILE)?,
         })
     }
 
@@ -227,6 +237,14 @@ impl Mechanisms {
                 levies: &self.levies,
             })
             .map_err(|error| error.in_file(CREDIT_FILE))?;
+        self.settlements
+            .validate(&settlements::Sections {
+                goods: &self.goods,
+                markets: &self.markets,
+                society: &self.society,
+                work: &self.work,
+            })
+            .map_err(|error| error.in_file(SETTLEMENTS_FILE))?;
         self.resolve()
     }
 
@@ -256,9 +274,11 @@ impl Mechanisms {
     /// section of markets needs, the remittances that the sections of work and corporate actors
     /// name, the distributions that the sections of markets and corporate actors name, and the
     /// gifts that the sections of society, corporate actors and holdings name or need, against
-    /// the section of levies and transfers; and last, the lenders that buy claims, and the kinds
-    /// of loan that the sections of markets, society, work, corporate actors and levies name or
-    /// need, against the section of credit and deficit.
+    /// the section of levies and transfers; the lenders that buy claims, and the kinds of loan
+    /// that the sections of markets, society, work, corporate actors and levies name or need,
+    /// against the section of credit and deficit; and last, the kinds of work and building types
+    /// that the sections of time, production, markets, society, work, corporate actors and levies
+    /// name or need, against the section of settlements and works.
     /// A crop whose harvest is dated by its own harvest, through the calendar's marks, is refused
     /// after the crops that the marks name are resolved.
     ///
@@ -579,7 +599,8 @@ impl Mechanisms {
     /// creditors in possession and seizable tenures of `holdings.json`, and the levies laid at a
     /// deficit or remitted by an act, the dues created by sale, the remedies of dues and the
     /// farmers' debts in `levies.json`, against the section of credit and deficit, in the order of
-    /// [`FILES`].
+    /// [`FILES`]; and then the kinds of work and building types that the sections name against
+    /// the section of settlements and works.
     fn resolve_credit(&self) -> Result<(), LoadError> {
         let credit = &self.credit;
         credit
@@ -608,6 +629,40 @@ impl Mechanisms {
             .map_err(|error| error.in_file(HOLDINGS_FILE))?;
         credit
             .resolve_levies(&self.levies, &self.holdings)
+            .map_err(|error| error.in_file(LEVIES_FILE))?;
+        self.resolve_settlements()
+    }
+
+    /// Resolves the kinds of work whose condition triggers read in `time.json`, on which kinds of
+    /// land depend and conversions of land need in `production.json`, the kinds of store of
+    /// `markets.json` that lie in buildings, the dwellings that the classes of `society.json`
+    /// seek, the building types that house kinds of institutional household and the kinds of
+    /// work on which labour obligations are used in `work.json`, the kinds of work that funds
+    /// name in `actors.json`, and the works at which levies take tolls, the building types by
+    /// which dues charge rent and the kinds of work that gifts pay for in `levies.json`, against
+    /// the section of settlements and works, in the order of [`FILES`].
+    fn resolve_settlements(&self) -> Result<(), LoadError> {
+        let settlements = &self.settlements;
+        settlements
+            .resolve_time(&self.time.switches)
+            .map_err(|error| error.in_file(TIME_FILE))?;
+        settlements
+            .resolve_production(&self.production)
+            .map_err(|error| error.in_file(PRODUCTION_FILE))?;
+        settlements
+            .resolve_markets(&self.markets)
+            .map_err(|error| error.in_file(MARKETS_FILE))?;
+        settlements
+            .resolve_society(&self.society)
+            .map_err(|error| error.in_file(SOCIETY_FILE))?;
+        settlements
+            .resolve_work(&self.work)
+            .map_err(|error| error.in_file(WORK_FILE))?;
+        settlements
+            .resolve_actors(&self.actors)
+            .map_err(|error| error.in_file(ACTORS_FILE))?;
+        settlements
+            .resolve_levies(&self.levies)
             .map_err(|error| error.in_file(LEVIES_FILE))
     }
 }
