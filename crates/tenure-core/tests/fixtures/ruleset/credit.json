@@ -1,0 +1,63 @@
+{
+  "loans": [
+    {
+      "id": "seed-corn",
+      "lender": { "kind": "households", "classes": ["great"] },
+      "borrower": { "kind": "recourse", "classes": ["smallholder", "labourer"] },
+      "reach": "settlement",
+      "terms": { "denomination": { "kind": "good", "good": "wheat" }, "due": { "kind": "anchor", "anchor": { "harvest-end": "wheat" } } },
+      "cap": { "kind": "bands", "sums": [{ "band": "lesser", "amount": { "value": 500000, "note": "illustrative: half a tonne" } }, { "band": "landed", "amount": 1000000 }] },
+      "charge": { "kind": "term", "share": { "value": 333, "note": "illustrative: a third" } },
+      "overdue": { "share": 50, "dates": [{ "kind": "mark", "mark": "michaelmas" }] }
+    },
+    {
+      "id": "seed-from-the-barn",
+      "lender": { "kind": "stock", "actor_kind": "abbey", "fund": "cellarer" },
+      "borrower": { "kind": "recourse", "classes": ["smallholder"] },
+      "reach": "tenancy",
+      "terms": { "denomination": { "kind": "good", "good": "wheat" }, "due": { "kind": "anchor", "anchor": { "harvest-start": "wheat" } } },
+      "charge": { "kind": "term", "share": 200 }
+    },
+    {
+      "id": "abbey-loan",
+      "lender": { "kind": "fund", "actor_kind": "abbey", "fund": "cellarer" },
+      "borrower": { "kind": "deficit", "actor_kind": "commune" },
+      "terms": { "denomination": { "kind": "money" } },
+      "term": { "kind": "levy", "levy": "tithe" },
+      "cap": { "kind": "income", "share": 500 },
+      "charge": { "kind": "periodic", "share": { "value": 50, "note": "illustrative: one in twenty" }, "dates": [{ "kind": "mark", "mark": "michaelmas" }] }
+    },
+    {
+      "id": "shop-credit",
+      "lender": { "kind": "seller" },
+      "borrower": { "kind": "buyer", "down": 500, "goods": ["wine"] },
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "mark", "mark": "michaelmas" } },
+      "overdue": { "share": 20, "dates": [{ "kind": "mark", "mark": "michaelmas" }] }
+    },
+    {
+      "id": "advance-on-cargo",
+      "when": { "switch": "dearth", "values": ["normal"] },
+      "lender": { "kind": "dealer", "occupation": "mercer" },
+      "borrower": { "kind": "recourse", "classes": ["artisan"] },
+      "reach": "clientage",
+      "terms": { "denomination": { "kind": "money" } },
+      "term": { "kind": "shipment", "consignment": "granary-to-rouen", "lost": "void" },
+      "charge": { "kind": "term", "share": 250 }
+    },
+    {
+      "id": "rente",
+      "lender": { "kind": "households", "classes": ["great"] },
+      "borrower": { "kind": "deficit", "actor_kind": "bakers-guild" },
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "never" } },
+      "charge": { "kind": "periodic", "share": 83, "dates": [{ "kind": "mark", "mark": "michaelmas" }] }
+    },
+    {
+      "id": "life-annuity",
+      "lender": { "kind": "households", "classes": ["great"] },
+      "borrower": { "kind": "deficit", "actor_kind": "commune" },
+      "terms": { "denomination": { "kind": "money" } },
+      "term": { "kind": "life" },
+      "charge": { "kind": "periodic", "share": 100, "dates": [{ "kind": "mark", "mark": "michaelmas" }] }
+    }
+  ]
+}

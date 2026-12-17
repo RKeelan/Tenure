@@ -100,6 +100,13 @@
           "values": { "declared": { "kind": "distribution", "distribution": "dole" } },
           "default": { "kind": "consignment", "consignment": "granary-to-rouen" }
         }
+      },
+      {
+        "id": "abbey-seed",
+        "owner": { "kind": "fund", "actor_kind": "abbey", "fund": "cellarer" },
+        "good": "wheat",
+        "keep": { "seed": true },
+        "channel": { "kind": "loan", "loan": "seed-from-the-barn" }
       }
     ]
   },

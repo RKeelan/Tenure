@@ -28,7 +28,7 @@
       "funds": [
         {
           "id": "cellarer",
-          "revenues": [{ "kind": "levy", "levy": "tithe" }, { "kind": "gifts" }],
+          "revenues": [{ "kind": "levy", "levy": "tithe" }, { "kind": "gifts" }, { "kind": "loans", "loan": "abbey-loan" }],
           "charges": [
             {
               "id": "monks",
@@ -42,7 +42,7 @@
             }
           ],
           "restriction": { "kind": "fixed" },
-          "surplus": [{ "kind": "reserve", "target": { "kind": "stock", "good": "wheat", "quantity": 20000000 } }, { "kind": "buy" }]
+          "surplus": [{ "kind": "reserve", "target": { "kind": "stock", "good": "wheat", "quantity": 20000000 } }, { "kind": "lend" }, { "kind": "buy" }]
         }
       ]
     },
@@ -158,6 +158,11 @@
               "id": "feast",
               "amount": { "kind": "share", "share": { "value": 50, "note": "illustrative" } },
               "purpose": { "kind": "mark", "mark": "michaelmas", "goods": ["wine", "bacon"] }
+            },
+            {
+              "id": "interest",
+              "amount": { "kind": "fixed", "money": { "value": 4800, "note": "illustrative: a livre a year" } },
+              "purpose": { "kind": "debt", "loan": "abbey-loan" }
             }
           ],
           "surplus": [{ "kind": "reserve", "target": { "kind": "money", "money": 480000 } }, { "kind": "pass", "fund": "granary" }],

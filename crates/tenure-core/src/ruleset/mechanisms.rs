@@ -28,6 +28,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::actors::ActorsSection;
 use super::calendar::{Calendar, DateRef};
+use super::credit::{self, CreditSection};
 use super::goods::GoodsSection;
 use super::holdings::HoldingsSection;
 use super::levies::{self, LeviesSection};
@@ -55,6 +56,7 @@ pub const FILES: &[&str] = &[
     ACTORS_FILE,
     HOLDINGS_FILE,
     LEVIES_FILE,
+    CREDIT_FILE,
 ];
 
 /// The file of the time section.
@@ -86,6 +88,9 @@ pub const HOLDINGS_FILE: &str = "holdings.json";
 
 /// The file of the section of levies and transfers.
 pub const LEVIES_FILE: &str = "levies.json";
+
+/// The file of the section of credit and deficit.
+pub const CREDIT_FILE: &str = "credit.json";
 
 /// Every section of the mechanisms, in its files.
 #[derive(Clone, Debug, PartialEq, Eq, JsonSchema)]
@@ -125,6 +130,9 @@ pub struct Mechanisms {
     /// distributions, and gifts and offerings.
     #[schemars(rename = "levies.json")]
     pub levies: LeviesSection,
+    /// Credit and deficit: kinds of loan.
+    #[schemars(rename = "credit.json")]
+    pub credit: CreditSection,
 }
 
 impl Mechanisms {
@@ -141,6 +149,7 @@ impl Mechanisms {
             actors: files.required(ACTORS_FILE)?,
             holdings: files.required(HOLDINGS_FILE)?,
             levies: files.required(LEVIES_FILE)?,
+            credit: files.required(CREDIT_FILE)?,
         })
     }
 
@@ -206,6 +215,18 @@ impl Mechanisms {
                 monopolies: &self.levies.monopolies,
             })
             .map_err(|error| error.in_file(LEVIES_FILE))?;
+        self.credit
+            .validate(&credit::Sections {
+                terms: &terms,
+                production: &self.production,
+                markets: &self.markets,
+                society: &self.society,
+                work: &self.work,
+                actors: &self.actors,
+                holdings: &self.holdings,
+                levies: &self.levies,
+            })
+            .map_err(|error| error.in_file(CREDIT_FILE))?;
         self.resolve()
     }
 
@@ -229,13 +250,15 @@ impl Mechanisms {
     /// whose official rate they pay; the kinds of actor and funds that every earlier section
     /// names, and the offices that the sections of society and work name, against the section of
     /// corporate actors; the tenures that the sections of society, work and corporate actors name,
-    /// and the grants that society and work name, against the section of holdings; and last, the
+    /// and the grants that society and work name, against the section of holdings; the
     /// levies that the sections of production, markets, work, corporate actors and holdings name or
     /// need, the compulsory purchases that the section of work names, the monopolies that the
     /// section of markets needs, the remittances that the sections of work and corporate actors
     /// name, the distributions that the sections of markets and corporate actors name, and the
     /// gifts that the sections of society, corporate actors and holdings name or need, against
-    /// the section of levies and transfers.
+    /// the section of levies and transfers; and last, the lenders that buy claims, and the kinds
+    /// of loan that the sections of markets, society, work and corporate actors name or need,
+    /// against the section of credit and deficit.
     /// A crop whose harvest is dated by its own harvest, through the calendar's marks, is refused
     /// after the crops that the marks name are resolved.
     ///
@@ -249,7 +272,9 @@ impl Mechanisms {
     /// and dues paid at a rung of a ladder of wants to a body that households do not join by
     /// choice, are also refused, as is a tenure that cannot be what names it, such as one that
     /// households may not hold under where a household holds under it, and a levy that cannot be
-    /// what names it, such as one assigned to a fund of a kind of actor that it is not paid to.
+    /// what names it, such as one assigned to a fund of a kind of actor that it is not paid to,
+    /// and a kind of loan that cannot be what names it, such as one on which a fund receives
+    /// charges that its kind of actor does not lend.
     pub(super) fn resolve(&self) -> Result<(), LoadError> {
         for mark in &self.time.calendar.marks {
             for (field, reference) in mark.date.references() {
@@ -505,8 +530,9 @@ impl Mechanisms {
     /// monopolies that the section of markets needs, the remittances that the sections of work and
     /// corporate actors name, the distributions that the sections of markets and corporate actors
     /// name, and the gifts that the sections of society, corporate actors and holdings name or
-    /// need, against the section of levies and transfers, in the order of [`FILES`]; and last,
-    /// that each distribution of goods from stock is supplied by a stockholding rule.
+    /// need, against the section of levies and transfers, in the order of [`FILES`]; then that
+    /// each distribution of goods from stock is supplied by a stockholding rule; and then the
+    /// kinds of loan that the sections name against the section of credit and deficit.
     fn resolve_levies(&self) -> Result<(), LoadError> {
         let levies = &self.levies;
         levies
@@ -538,7 +564,32 @@ impl Mechanisms {
             .map_err(|error| error.in_file(HOLDINGS_FILE))?;
         levies
             .resolve_distributions(&self.markets)
-            .map_err(|error| error.in_file(LEVIES_FILE))
+            .map_err(|error| error.in_file(LEVIES_FILE))?;
+        self.resolve_credit()
+    }
+
+    /// Resolves the lenders that buy claims in `money.json`, the kinds of loan that the stockholding
+    /// rules of `markets.json` let stock go to, the classes of `society.json` whose ladders of wants
+    /// lend, the kinds of loan that labour obligations arise from in `work.json`, and the kinds of
+    /// loan that funds name and the funds that lend in `actors.json`, against the section of
+    /// credit and deficit, in the order of [`FILES`].
+    fn resolve_credit(&self) -> Result<(), LoadError> {
+        let credit = &self.credit;
+        credit
+            .resolve_money(&self.money)
+            .map_err(|error| error.in_file(MONEY_FILE))?;
+        credit
+            .resolve_markets(&self.markets)
+            .map_err(|error| error.in_file(MARKETS_FILE))?;
+        credit
+            .resolve_society(&self.society)
+            .map_err(|error| error.in_file(SOCIETY_FILE))?;
+        credit
+            .resolve_work(&self.work)
+            .map_err(|error| error.in_file(WORK_FILE))?;
+        credit
+            .resolve_actors(&self.actors)
+            .map_err(|error| error.in_file(ACTORS_FILE))
     }
 }
 

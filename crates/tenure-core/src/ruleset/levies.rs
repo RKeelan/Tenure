@@ -50,6 +50,7 @@ pub use compulsion::{
     CompulsoryQuantity, PaymentMedium, PaymentTiming,
 };
 pub use direct::{BandSum, DirectLevy, DirectRate, Gives, IncomeStep, LevyPayer};
+pub(crate) use distribution::channels;
 pub use distribution::{
     ChildShare, Distribution, DistributionForm, Eligible, Facility, Given, Opening, Per, Vacancy,
 };

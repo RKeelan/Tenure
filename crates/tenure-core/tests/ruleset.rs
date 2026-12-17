@@ -12,6 +12,9 @@ use tenure_core::ruleset::actors::{
     Purpose, SurplusStep,
 };
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
+use tenure_core::ruleset::credit::{
+    Borrower, Lender, LoanCap, LoanCharge, LoanReach, LoanTerm, ShipmentLoss,
+};
 use tenure_core::ruleset::exemption::Exempted;
 use tenure_core::ruleset::goods::{Act, Others, Unit};
 use tenure_core::ruleset::holdings::{
@@ -780,7 +783,7 @@ fn the_fixture_has_funds() {
     let chamber = actors
         .fund(&id("commune"), &id("chamber"), "actor", "fund")
         .unwrap();
-    assert_eq!(chamber.charges.iter().count(), 3);
+    assert_eq!(chamber.charges.iter().count(), 4);
     assert_eq!(
         chamber.surplus.last(),
         Some(&SurplusStep::Pass {
@@ -1336,6 +1339,61 @@ fn the_fixture_has_remittances() {
             institution: None,
             ..
         }
+    ));
+}
+
+#[test]
+fn the_fixture_has_kinds_of_loan() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
+    let loans = &ruleset.mechanisms.credit.loans;
+    assert_eq!(loans.len(), 7);
+    let seed = loans.get("seed-corn").unwrap();
+    assert_eq!(
+        seed.lender,
+        Lender::Households {
+            classes: vec![id("great")]
+        }
+    );
+    assert_eq!(seed.reach, Some(LoanReach::Settlement));
+    assert!(matches!(&seed.cap, Some(LoanCap::Bands { sums }) if sums.len() == 2));
+    assert!(matches!(seed.charge, Some(LoanCharge::Term { .. })));
+    assert_eq!(seed.overdue.as_ref().unwrap().share.get(), 50);
+    let barn = loans.get("seed-from-the-barn").unwrap();
+    assert!(matches!(&barn.lender, Lender::Stock { fund, .. } if fund.as_str() == "cellarer"));
+    // The abbey lends to the commune, whose chamber services the debt, from its cellarer's fund,
+    // which receives the charges.
+    let abbey = loans.get("abbey-loan").unwrap();
+    assert!(abbey.lent_from_fund(&id("abbey"), &id("cellarer")));
+    assert!(abbey.borrowed_by_actor(&id("commune")));
+    assert_eq!(abbey.term, Some(LoanTerm::Levy { levy: id("tithe") }));
+    assert!(matches!(
+        loans.get("shop-credit").unwrap().borrower,
+        Borrower::Buyer { .. }
+    ));
+    assert!(matches!(
+        loans.get("advance-on-cargo").unwrap().term,
+        Some(LoanTerm::Shipment {
+            lost: ShipmentLoss::Void,
+            ..
+        })
+    ));
+    assert_eq!(
+        loans.get("life-annuity").unwrap().term,
+        Some(LoanTerm::Life {})
+    );
+    // The kinds of loan that the other sections name are declared.
+    let markets = &ruleset.mechanisms.markets;
+    let rule = markets
+        .stockholding
+        .as_ref()
+        .unwrap()
+        .rules
+        .get("abbey-seed")
+        .unwrap();
+    assert!(matches!(
+        rule.channel.as_ref().unwrap().branches().next(),
+        Some(Channel::Loan { loan }) if loans.get(loan.as_str()).is_some()
     ));
 }
 
