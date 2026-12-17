@@ -15,6 +15,7 @@ mod keys;
 mod lines;
 mod records;
 mod references;
+mod works;
 
 use super::Context;
 use super::features::NAMES;
@@ -34,6 +35,15 @@ pub const REFERENCE_CYCLE: &str = "reference-cycle";
 pub const UNKNOWN_RULESET_KEY: &str = "unknown-ruleset-key";
 /// A person's status given in a dimension other than its own.
 pub const STATUS_NOT_IN_DIMENSION: &str = "status-not-in-dimension";
+/// A structure whose kind of work does not stand on a parcel, or a fortification whose kind of
+/// work is not a fortification.
+pub const KIND_OF_WORK_MISPLACED: &str = "kind-of-work-misplaced";
+/// A structure that gives a material its kind of work does not allow.
+pub const MATERIAL_NOT_ALLOWED: &str = "material-not-allowed";
+/// A dwelling whose share its structure's kind of work is not divided into.
+pub const SHARE_NOT_IN_BUILDING_TYPE: &str = "share-not-in-building-type";
+/// An establishment whose kind its structure's kind of work does not house.
+pub const ESTABLISHMENT_NOT_HOUSED: &str = "establishment-not-housed";
 /// An empty external reference.
 pub const EXTERNAL_EMPTY: &str = "external-empty";
 /// A generated feature whose identifier does not have the generated form.

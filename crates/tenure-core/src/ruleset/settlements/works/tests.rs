@@ -50,11 +50,19 @@ fn a_kind_of_work_reads_and_writes_every_field() {
     let id = |text: &str| Id::new(text).unwrap();
     assert!(found.has_share(&id("bed")) && !found.has_share(&id("house")));
     assert!(found.has_store(&id("loft")) && !found.has_store(&id("granary")));
+    assert!(work.stands_on_parcel());
+    assert_eq!(work.establishments(), [id("tavern")]);
+    let json = json!({"id": "forum", "form": {"kind": "ground", "establishments": ["market"]}});
+    let ground: WorkKind = serde_json::from_value(json.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&ground).unwrap(), json);
+    assert!(ground.stands_on_parcel() && ground.building().is_none());
+    assert_eq!(ground.establishments(), [id("market")]);
     for kind in ["segment", "leg", "fortification", "water"] {
         let json = json!({"id": "work", "form": {"kind": kind}});
         let work: WorkKind = serde_json::from_value(json.clone()).unwrap();
         assert_eq!(serde_json::to_value(&work).unwrap(), json);
         assert!(work.building().is_none());
+        assert!(!work.stands_on_parcel() && work.establishments().is_empty());
     }
     let json = json!({"id": "timber", "parts": ["roof", "wall"]});
     let material: Material = serde_json::from_value(json.clone()).unwrap();
@@ -66,7 +74,7 @@ fn the_fixture_works_load() {
     let files = fixture();
     assert_eq!(
         files["settlements.json"]["works"].as_array().unwrap().len(),
-        17
+        24
     );
     assert_eq!(load(&files), Ok(()));
 }
@@ -198,5 +206,32 @@ fn the_flows_are_flow_goods_with_a_capacity() {
     assert_eq!(
         building(json!({"flows": [{"good": "well-water", "capacity": 0}]})),
         failure("flows[0].capacity", "a capacity is at least 1, not 0")
+    );
+}
+
+#[test]
+fn open_ground_houses_declared_kinds_of_establishment_given_once() {
+    let ground = |establishments: Value| {
+        with(
+            "settlements.json",
+            "/works/19/form",
+            json!({"kind": "ground", "establishments": establishments}),
+        )
+    };
+    assert_eq!(ground(json!(["market", "cloth-hall"])), Ok(()));
+    assert_eq!(
+        ground(json!(["market", "market"])),
+        Err(
+            "settlements.json: works[market-place].form.establishments[1]: `market` is given twice"
+                .to_owned()
+        )
+    );
+    assert_eq!(
+        ground(json!(["fair"])),
+        Err(
+            "settlements.json: works[market-place].form.establishments[0]: there is no kind of \
+             establishment `fair`"
+                .to_owned()
+        )
     );
 }

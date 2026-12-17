@@ -280,8 +280,8 @@ impl SettlementsSection {
         Ok(())
     }
 
-    /// Resolves the works at which the levies of `levies.json` take tolls, each a work that is
-    /// not a building type; the building types and shares by which its dues charge
+    /// Resolves the works at which the levies of `levies.json` take tolls, each a work that
+    /// does not stand on a parcel; the building types and shares by which its dues charge
     /// rent; and the kinds of work that its gifts pay for.
     ///
     /// # Errors
@@ -353,14 +353,14 @@ impl SettlementsSection {
         Ok(())
     }
 
-    /// Resolves the kind of work `work` at which a toll is taken: goods pass any work but a
-    /// building, which they enter rather than pass.
+    /// Resolves the kind of work `work` at which a toll is taken: goods pass any work but one
+    /// that stands on a parcel, a building or open ground, which they enter rather than pass.
     fn resolve_toll(&self, work: &Id) -> Result<(), FieldError> {
         let field = "event.point.work";
-        if self.work(work, field)?.building().is_some() {
+        if self.work(work, field)?.stands_on_parcel() {
             return Err(FieldError::new(
                 field,
-                format!("`{work}` is a building type, which goods do not pass"),
+                format!("`{work}` stands on a parcel, which goods enter rather than pass"),
             ));
         }
         Ok(())

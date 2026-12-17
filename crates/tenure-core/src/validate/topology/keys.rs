@@ -5,15 +5,18 @@
 //! an establishment's kind, a person's occupation and an institutional household's kind,
 //! declared in `work.json`; an actor's kind, declared in `actors.json`, which needs
 //! authorisation if the actor is authorised; and the tenure of a holding or an open operator and
-//! the kind of owner of an open holding or operator, declared in `holdings.json`. The other keys
-//! of the document name sections not yet in the ruleset format, so they are not checked.
+//! the kind of owner of an open holding or operator, declared in `holdings.json`; and a
+//! structure's kind and materials and a fortification's kind, declared in `settlements.json`,
+//! which [`works`] checks with what a structure houses. The other keys of the document name
+//! sections not yet in the ruleset format, so they are not checked.
 
+use super::works;
 use super::{
     AUTHORISATION_NOT_NEEDED, Context, STATUS_NOT_IN_DIMENSION, UNKNOWN_RULESET_KEY, count, error,
     subject_capitalised,
 };
 use crate::finding::Finding;
-use crate::layers::establishments::Operator;
+use crate::layers::establishments::{Operator, Premises};
 use crate::layers::gazetteer::Named;
 use crate::layers::holdings::{Holder, HoldingObject};
 use crate::validate::features::FeatureHandle;
@@ -111,7 +114,21 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
             if society.dwelling_shares.get(row.share.as_str()).is_none() {
                 let message = unknown("share", row.share.as_str(), "dwelling shares");
                 findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+            } else {
+                works::dwelling(context, ruleset, &row.share, row.structure, findings);
             }
+        }
+        FeatureHandle::Beneath(Named::Structure(h)) => {
+            let Some((_, row)) = layers.physical.structures.get(h) else {
+                return;
+            };
+            works::structure(context, &row, findings);
+        }
+        FeatureHandle::Beneath(Named::Fortification(h)) => {
+            let Some((_, row)) = layers.physical.fortifications.get(h) else {
+                return;
+            };
+            works::fortification(context, &row.kind, findings);
         }
         FeatureHandle::Beneath(Named::Actor(h)) => {
             let Some((_, row)) = layers.actors.actors.get(h) else {
@@ -240,6 +257,8 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
             if ruleset.mechanisms.work.establishments.get(kind).is_none() {
                 let message = unknown_in("kind", kind, "kinds of establishment", "work.json");
                 findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+            } else if let Premises::Structure(structure) = row.premises {
+                works::establishment(context, ruleset, &row.kind, structure, findings);
             }
             if let Operator::Open(open) = &row.operator {
                 let holdings = &ruleset.mechanisms.holdings;

@@ -680,6 +680,8 @@ fn building_features(
     let record = StructureRecord {
         parcel: parcel.clone(),
         kind: key(&building.kind)?,
+        roof: None,
+        wall: None,
         height: building.height,
         entrances: vec![Position {
             along: row.segment.clone(),

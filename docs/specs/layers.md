@@ -88,7 +88,7 @@ A feature of water is a river, canal, channel, harbour, pond, well, spring or an
 
 A fortification is a wall, ditch, tower, bastion, gate or other work of defence.
 
-- `kind`: a ruleset key, the kind of fortification.
+- `kind`: a ruleset key, a [kind of work](ruleset.md#kinds-of-work) of the `fortification` form.
 - `on`: optional, a position along a fortification of this layer, for a feature placed in another, as a gate stands in a wall.
 - the shape, which a fortification has when it has no `on`: a point or an area for a tower or bastion, a line with a width for a wall or ditch.
 
@@ -129,10 +129,12 @@ A parcel lies inside city blocks:
 
 ## structures
 
-A structure is a building or another work that stands on a parcel. The client generates its mesh from its kind, footprint and height, and trips to it begin and end at its entrances. A courtyard is a structure of its own. Structures lie inside city blocks.
+A structure is a building or another work that stands on a parcel, such as open ground. The client generates its mesh from its kind, materials, footprint and height, and trips to it begin and end at its entrances. A courtyard is a structure of its own. Structures lie inside city blocks.
 
 - `parcel`: a parcel, the one it stands on.
-- `kind`: a ruleset key, such as a building type.
+- `kind`: a ruleset key, a [kind of work](ruleset.md#kinds-of-work) that stands on a parcel: a building type or open ground.
+- `roof`: optional, a ruleset key, the material of its roof, one its building type allows; its building type's default if absent. Open ground has none.
+- `wall`: optional, a ruleset key, the material of its walls, as for `roof`.
 - `height`: its height above the ground, in centimetres.
 - `entrances`: default empty, positions along street segments, where its doors open onto the street graph.
 - `footprint`: a ring, its outline on the ground.
