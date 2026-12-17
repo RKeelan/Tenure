@@ -135,6 +135,12 @@
       "age": { "at_least": 14 },
       "statuses": ["free"],
       "moves": { "kind": "institution", "institution": "chapter" }
+    },
+    {
+      "id": "release-from-debt",
+      "from": "slave",
+      "to": "free",
+      "prompt": { "kind": "act", "remission": "jubilee" }
     }
   ],
   "dwelling_shares": [{ "id": "house" }, { "id": "floor" }, { "id": "room" }, { "id": "bed" }],

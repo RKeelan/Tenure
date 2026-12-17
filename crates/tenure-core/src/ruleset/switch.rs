@@ -266,9 +266,11 @@ pub enum TriggerCondition {
         /// Where the outbreak is.
         at: OutbreakPlace,
     },
-    /// The count of households in the jurisdiction at a step of recourse (M50).
+    /// The count of households in the jurisdiction at a step of recourse (M50), or with a member
+    /// in service for a debt.
     Recourse {
-        /// The step.
+        /// The step: a kind of step of the recourse lists of households, or `service`, a member
+        /// in service for a debt under a rule of default.
         step: Id,
         /// The count.
         households: Threshold<u32>,

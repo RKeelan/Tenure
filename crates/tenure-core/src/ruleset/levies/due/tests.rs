@@ -818,9 +818,10 @@ fn a_tenure_that_needs_levies_has_them() {
     );
     assert_eq!(
         levies_changed(|levy| {
-            // The subsidy, laid at a deficit, is apportioned among households, not holdings.
+            // The subsidy, laid at a deficit, and the aid, remitted by an act, are laid on
+            // households, not holdings.
             if ["direct", "apportioned"].contains(&levy["base"]["kind"].as_str().unwrap())
-                && levy["id"] != "subsidy"
+                && !["subsidy", "aid"].contains(&levy["id"].as_str().unwrap())
             {
                 levy["base"] = json!({"kind": "event", "event": {"kind": "default"}, "rate": {"kind": "sum", "amount": 1}});
                 let levy = levy.as_object_mut().unwrap();

@@ -6,12 +6,14 @@
 //! term, its charge, which may be a due sold on a holding, how it is repaid, its relief, its
 //! class for remission and the years for which a lender refuses a defaulter; the recourse lists
 //! (M50), each the steps that the households of classes take, in order, when short of food or
-//! money; and the deficit rules (M50), each the steps that a fund of a kind of actor takes, in
-//! order, when it cannot meet its charges. `docs/specs/ruleset.md` specifies the encoding.
+//! money; the deficit rules (M50), each the steps that a fund of a kind of actor takes, in order,
+//! when it cannot meet its charges; and the acts of remission (M51), each what an actor's act
+//! strikes out and undoes, and what prompts it. `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of levies and transfers, so the kinds of loan, rules
-//! of security, default and deficit and steps of recourse that earlier sections name or need are
-//! resolved against it in the final pass, by the `resolve_` methods of [`CreditSection`].
+//! of security, default and deficit, acts of remission and steps of recourse that earlier
+//! sections name or need are resolved against it in the final pass, by the `resolve_` methods of
+//! [`CreditSection`].
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -20,7 +22,7 @@ use super::FieldError;
 use super::actors::{ActorKind, ActorsSection, Purpose, Revenue, SurplusStep};
 use super::holdings::{Bearer, HoldingsSection, ObjectKind, Tenure, may_be_granted};
 use super::levies::{
-    Collection, FarmDebt, LeviesSection, LevyBase, LevyDue, LevyOccasion, channels,
+    Collection, FarmDebt, LeviesSection, LevyBase, LevyDue, LevyOccasion, Remission, channels,
 };
 use super::markets::{Channel, MarketsSection, Owner, StockRule};
 use super::mechanisms::Declarations;
@@ -36,6 +38,7 @@ mod defaults;
 mod deficit;
 mod loan;
 mod recourse;
+mod remission;
 mod security;
 
 pub use defaults::{DefaultAfter, DefaultRule, DefaultStep};
@@ -45,10 +48,11 @@ pub use loan::{
     OverdueCharge, Relief, RemissionClass, Repayment, ShipmentLoss,
 };
 pub use recourse::{ObligationKind, Recourse, RecourseStep, RecourseThreshold, STEPS};
+pub use remission::{ActPrompt, RemissionAct, Returned, VoidedLoans};
 pub use security::{Offer, Security};
 
-/// The section's rules of security and default (M49), kinds of loan (M48), and households'
-/// recourse lists and funds' deficit rules (M50).
+/// The section's rules of security and default (M49), kinds of loan (M48), households' recourse
+/// lists and funds' deficit rules (M50), and acts of remission (M51).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CreditSection {
@@ -70,6 +74,10 @@ pub struct CreditSection {
     /// order, when it cannot meet its charges.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub deficits: Declarations<DeficitRule>,
+    /// The acts of remission (M51): what an actor's act strikes out in its jurisdiction, and what
+    /// it undoes of what default has done.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub acts: Declarations<RemissionAct>,
 }
 
 /// The sections checked before credit and deficit that its checks read.
@@ -112,15 +120,17 @@ impl CreditSection {
     /// and securities name; and the calendar, switches, money and goods that terms, dates, day
     /// rates, buyers' goods and pawns name. A deficit rule also names the funds of its kind of
     /// actor that it borrows from, the rate tables it raises, the levies it lays and the statuses
-    /// it sells.
+    /// it sells; and an act of remission names the kind of actor that proclaims it, the switches
+    /// that prompt it, the statuses it covers, the levies whose arrears or terms it remits and the
+    /// bonds it releases, with the transitions by which their persons go free.
     ///
     /// # Errors
     ///
     /// The first field of a rule of security, then of a rule of default, then of a kind of loan,
-    /// then of a recourse list, and then of a deficit rule, in the order of its fields, that
-    /// breaks a rule, a recourse list's class that an earlier list names being one; then the first
-    /// kind of loan borrowed at recourse or under a deficit rule that no list or rule of its
-    /// borrower names; each with its path from the top of the file.
+    /// then of a recourse list, then of a deficit rule, and then of an act of remission, in the
+    /// order of its fields, that breaks a rule, a recourse list's class that an earlier list
+    /// names being one; then the first kind of loan borrowed at recourse or under a deficit rule
+    /// that no list or rule of its borrower names; each with its path from the top of the file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for security in &self.securities {
             security::check_security(security, sections)
@@ -151,6 +161,10 @@ impl CreditSection {
         for rule in &self.deficits {
             deficit::check_deficit(rule, self, sections)
                 .map_err(|error| error.within(&format!("deficits[{}]", rule.id)))?;
+        }
+        for act in &self.acts {
+            remission::check_act(act, self, sections)
+                .map_err(|error| error.within(&format!("acts[{}]", act.id)))?;
         }
         for loan in &self.loans {
             let tied = match &loan.borrower {
@@ -223,7 +237,8 @@ impl CreditSection {
 
     /// Resolves the steps of recourse that the switches' triggers in `time.json` count households
     /// at: each is a kind of step, and one that some recourse list has, or `arrears` or `leave`,
-    /// which every household takes.
+    /// which every household takes, or `service`, a member in service for a debt, where some rule
+    /// of default has a `service` step.
     ///
     /// # Errors
     ///
@@ -239,6 +254,20 @@ impl CreditSection {
                     "switches[{}].triggers[{}].condition.step",
                     switch.id, trigger.id
                 );
+                if step.as_str() == "service" {
+                    if !self
+                        .defaults
+                        .iter()
+                        .any(|rule| rule.step_of(&["service"]).is_some())
+                    {
+                        return Err(FieldError::new(
+                            field,
+                            "no rule of default has a `service` step, so no household has a \
+                             member in service for a debt",
+                        ));
+                    }
+                    continue;
+                }
                 if !STEPS.contains(&step.as_str()) {
                     return Err(FieldError::new(
                         field,
@@ -409,23 +438,47 @@ impl CreditSection {
     }
 
     /// Resolves the classes of `society.json` whose ladders of wants lend, by their surplus or a
-    /// rung for a loan made: some kind of loan is lent by the class's households; the bonds by
-    /// which persons are pledged, sold or taken for a debt: a bond entered by pledge is offered by some
-    /// rule of security as a member's labour, one whose master may pledge a person is offered as
-    /// a person held under it, one entered by sale is named at a `bind` step of some recourse
-    /// list, and one entered by default is served under by some rule of default; and the
-    /// transitions prompted by default on a loan: the kind of loan named, or some kind if none
-    /// is, is borrowed by households and has a rule of default.
+    /// rung for a loan made: some kind of loan is lent by the class's households; the transitions
+    /// prompted by an act of remission: the act is declared and releases a bond on the status the
+    /// transition leaves; the bonds by which persons are pledged, sold or taken for a debt: a bond
+    /// entered by pledge is offered by some rule of security as a member's labour, one whose
+    /// master may pledge a person is offered as a person held under it, one entered by sale is
+    /// named at a `bind` step of some recourse list, and one entered by default is served under by
+    /// some rule of default; and the transitions prompted by default on a loan: the kind of loan
+    /// named, or some kind if none is, is borrowed by households and has a rule of default.
     ///
     /// # Errors
     ///
     /// The first ladder that lends for a class whose households lend under no kind of loan, the
-    /// first entry or power to pledge that no rule of security offers, the first entry by sale
-    /// that no recourse list binds under, the first entry by default that no rule of default
-    /// serves under, or the first transition prompted by a default that no kind of loan gives,
-    /// with its path from the top of `society.json`.
+    /// first transition prompted by an act of remission that is not declared or releases no bond
+    /// on its status, the first entry or power to pledge that no rule of security offers, the
+    /// first entry by sale that no recourse list binds under, the first entry by default that no
+    /// rule of default serves under, or the first transition prompted by a default that no kind
+    /// of loan gives, with its path from the top of `society.json`.
     pub fn resolve_society(&self, society: &SocietySection) -> Result<(), FieldError> {
         self.resolve_classes(society)?;
+        for transition in &society.transitions {
+            let Some(id) = transition.prompt.remitted_by() else {
+                continue;
+            };
+            let field = format!("transitions[{}].prompt.remission", transition.id);
+            let act = self.acts.get(id.as_str()).ok_or_else(|| {
+                FieldError::new(&field, format!("there is no act of remission `{id}`"))
+            })?;
+            let released = society
+                .bonds
+                .iter()
+                .any(|bond| bond.status == transition.from && act.releases(&bond.id));
+            if !released {
+                return Err(FieldError::new(
+                    field,
+                    format!(
+                        "`{id}` releases no bond on `{}`, so no one goes free by it",
+                        transition.from
+                    ),
+                ));
+            }
+        }
         for transition in &society.transitions {
             let Prompt::LoanDefault { loan } = &transition.prompt else {
                 continue;
@@ -678,13 +731,14 @@ impl CreditSection {
     /// offers no member's labour, levy's receipts or body's guarantee, which are checked against
     /// a kind of loan's borrower, and its rule of default, if it names one, is declared, counts
     /// days rather than terms, and neither takes a person into service, since a farmer may be an
-    /// actor, nor evicts.
+    /// actor, nor evicts; and the levies remitted by an act: each is remitted by some act of
+    /// remission.
     ///
     /// # Errors
     ///
-    /// The first levy laid at a deficit that no deficit rule lays, due created by sale that no
-    /// kind of loan sells, or due's remedies or farmer's debt that breaks a rule, with its path
-    /// from the top of `levies.json`.
+    /// The first levy laid at a deficit that no deficit rule lays, levy remitted by an act that no
+    /// act remits, due created by sale that no kind of loan sells, or due's remedies or farmer's
+    /// debt that breaks a rule, with its path from the top of `levies.json`.
     pub fn resolve_levies(
         &self,
         levies: &LeviesSection,
@@ -715,6 +769,17 @@ impl CreditSection {
                 return Err(FieldError::new(
                     format!("levies[{}].occasion", levy.id),
                     "no deficit rule has a `levy` step that names the levy, so it is never laid",
+                ));
+            }
+            if let Some(at) = levy
+                .remission
+                .iter()
+                .position(|remission| matches!(remission, Remission::Act {}))
+                && !self.acts.iter().any(|act| act.remits(&levy.id))
+            {
+                return Err(FieldError::new(
+                    format!("levies[{}].remission[{at}]", levy.id),
+                    "no act of remission remits the levy's arrears or forgives a term of it",
                 ));
             }
             let LevyBase::Due(due) = &levy.base else {

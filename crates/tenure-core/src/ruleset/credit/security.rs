@@ -208,6 +208,14 @@ fn covers_offer(earlier: &Offer, later: &Offer) -> bool {
 }
 
 impl Security {
+    /// Whether the rule offers a holding, charged with the debt or handed to the creditor.
+    #[must_use]
+    pub fn offers_holding(&self) -> bool {
+        self.offers
+            .iter()
+            .any(|offer| matches!(offer, Offer::Charge { .. } | Offer::Possession { .. }))
+    }
+
     /// Whether the rule offers a holding handed to the creditor.
     #[must_use]
     pub fn hands_over_holdings(&self) -> bool {

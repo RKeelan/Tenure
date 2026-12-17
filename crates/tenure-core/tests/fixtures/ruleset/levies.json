@@ -22,7 +22,8 @@
         "delivery": { "place": { "kind": "payer" }, "carriage": "payee" }
       },
       "dates": [{ "kind": "mark", "mark": "harvest-time" }],
-      "exemptions": [{ "by": { "kind": "status", "status": "cleric" } }]
+      "exemptions": [{ "by": { "kind": "status", "status": "cleric" } }],
+      "remission": [{ "kind": "act" }]
     },
     {
       "id": "tithe",

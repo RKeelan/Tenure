@@ -907,3 +907,38 @@ fn land_granted_with_a_lapse_is_kept_only_by_a_from_that_holds_property() {
         .remove("lapses");
     check(&section(&json)).unwrap();
 }
+
+#[test]
+fn an_act_is_under_a_switch_or_an_act_of_remission() {
+    let message = "an act has exactly one of a switch and an act of remission";
+    assert_eq!(
+        error_in("release-of-pages", &|transition| transition["prompt"] =
+            json!({"kind": "act"})),
+        error("transitions[release-of-pages].prompt.kind", message)
+    );
+    assert_eq!(
+        error_in(
+            "release-of-pages",
+            &|transition| transition["prompt"]["remission"] = json!("jubilee")
+        ),
+        error("transitions[release-of-pages].prompt.kind", message)
+    );
+    let remitted = changed("release-of-pages", &|transition| {
+        transition["prompt"] = json!({"kind": "act", "remission": "jubilee"});
+    });
+    let section: SocietySection = serde_json::from_value(remitted).unwrap();
+    let release = section.transitions.get("release-of-pages").unwrap();
+    assert_eq!(
+        release.prompt.remitted_by().map(Id::as_str),
+        Some("jubilee")
+    );
+    assert_eq!(
+        section
+            .transitions
+            .get("bankrupt")
+            .unwrap()
+            .prompt
+            .remitted_by(),
+        None
+    );
+}

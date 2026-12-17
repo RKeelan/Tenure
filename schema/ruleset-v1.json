@@ -100,6 +100,77 @@
         }
       ]
     },
+    "ActPrompt": {
+      "description": "What prompts an act of remission.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A new ruler of the actor, in the first year of the reign.",
+          "properties": {
+            "kind": {
+              "const": "accession",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A switch (M3) taking one of some values, such as one set by a trigger that counts the households at a step of recourse.",
+          "properties": {
+            "kind": {
+              "const": "switch",
+              "type": "string"
+            },
+            "on": {
+              "$ref": "#/$defs/SwitchCondition",
+              "description": "The switch and its values."
+            }
+          },
+          "required": [
+            "kind",
+            "on"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An event that the scenario raises, such as a date it gives.",
+          "properties": {
+            "event": {
+              "$ref": "#/$defs/Id",
+              "description": "The event's identifier, which the scenario names."
+            },
+            "kind": {
+              "const": "scenario",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "event"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A command, in Builder mode or by the player in Scenario mode.",
+          "properties": {
+            "kind": {
+              "const": "command",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "ActorKind": {
       "additionalProperties": false,
       "description": "A kind of actor (M35): a ruler, a state, a lord, a religious house, a trust, or a body with members, such as a craft, a village, a ward or a fraternity.",
@@ -4454,8 +4525,15 @@
     },
     "CreditSection": {
       "additionalProperties": false,
-      "description": "The section's rules of security and default (M49), kinds of loan (M48), and households' recourse lists and funds' deficit rules (M50).",
+      "description": "The section's rules of security and default (M49), kinds of loan (M48), households' recourse lists and funds' deficit rules (M50), and acts of remission (M51).",
       "properties": {
+        "acts": {
+          "description": "The acts of remission (M51): what an actor's act strikes out in its jurisdiction, and what it undoes of what default has done.",
+          "items": {
+            "$ref": "#/$defs/RemissionAct"
+          },
+          "type": "array"
+        },
         "defaults": {
           "description": "The rules of default (M49): when a debtor is in default, and what the creditor does then.",
           "items": {
@@ -5838,7 +5916,7 @@
         },
         {
           "additionalProperties": false,
-          "description": "Remit what it cannot collect.",
+          "description": "Remit what it cannot collect, writing off its own arrears. This is not an act of remission (M51), which an actor proclaims on its own prompts.",
           "properties": {
             "kind": {
               "const": "remit",
@@ -18816,20 +18894,37 @@
         },
         {
           "additionalProperties": false,
-          "description": "A general act, which moves everyone who holds `from` when a switch takes one of the values.",
+          "description": "A general act, which moves everyone who holds `from` when a switch takes one of the values, or an act of remission (M51), which moves those who entered a bond on `from` for a debt. It has exactly one of `on` and `remission`.",
           "properties": {
             "kind": {
               "const": "act",
               "type": "string"
             },
             "on": {
-              "$ref": "#/$defs/SwitchCondition",
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/SwitchCondition"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "description": "The switch and the values that make the act."
+            },
+            "remission": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The act of remission in `credit.json`, which releases a bond on `from`."
             }
           },
           "required": [
-            "kind",
-            "on"
+            "kind"
           ],
           "type": "object"
         },
@@ -20493,6 +20588,94 @@
         }
       ]
     },
+    "RemissionAct": {
+      "additionalProperties": false,
+      "description": "An act of remission (M51): an act of a kind of actor that strikes out stated kinds of obligation in its jurisdiction and may undo what default has done.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor (M35) that proclaims it, in the jurisdiction of each actor of the kind."
+        },
+        "arrears": {
+          "description": "The levies laid by its kind of actor whose arrears it remits, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "holdings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Returned"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The return of holdings forfeited or sold in distress since the last act. Absent, none return."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The act's identifier."
+        },
+        "interval": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The least number of years between two acts, at least 1. Absent, none."
+        },
+        "loans": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VoidedLoans"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The loans it voids. Absent, none."
+        },
+        "prompts": {
+          "description": "What prompts it, at least one, each kind given once.",
+          "items": {
+            "$ref": "#/$defs/ActPrompt"
+          },
+          "type": "array"
+        },
+        "release": {
+          "description": "The bonds (M26) from which the persons who entered them for a debt go free, each given once. The households that stand jointly for a bond so released are released with them.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "statuses": {
+          "description": "The statuses (M25) of the debtors it covers, each given once. Absent, every debtor.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "term": {
+          "description": "The dues laid by its kind of actor of which it forgives one term, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "actor_kind",
+        "prompts"
+      ],
+      "type": "object"
+    },
     "RemissionClass": {
       "description": "The class of a kind of loan for remission (M51).",
       "oneOf": [
@@ -21328,6 +21511,24 @@
           "type": "object"
         }
       ]
+    },
+    "Returned": {
+      "additionalProperties": false,
+      "description": "The return of holdings forfeited or sold in distress to their former holders or their heirs.",
+      "properties": {
+        "keep": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The sum that the holder may pay the former holder to keep the holding, in thousandths of its value, from 1 to 1000. Absent, every holding returns."
+        }
+      },
+      "type": "object"
     },
     "Revenue": {
       "description": "A revenue assigned to a fund.",
@@ -25750,7 +25951,7 @@
         },
         {
           "additionalProperties": false,
-          "description": "The count of households in the jurisdiction at a step of recourse (M50).",
+          "description": "The count of households in the jurisdiction at a step of recourse (M50), or with a member in service for a debt.",
           "properties": {
             "households": {
               "$ref": "#/$defs/Threshold_Count",
@@ -25762,7 +25963,7 @@
             },
             "step": {
               "$ref": "#/$defs/Id",
-              "description": "The step."
+              "description": "The step: a kind of step of the recourse lists of households, or `service`, a member in service for a debt under a rule of default."
             }
           },
           "required": [
@@ -26030,6 +26231,27 @@
           "type": "object"
         }
       ]
+    },
+    "VoidedLoans": {
+      "additionalProperties": false,
+      "description": "The loans an act voids: those of the kinds named and those of the classes named.",
+      "properties": {
+        "classes": {
+          "description": "The classes for remission, each given once.",
+          "items": {
+            "$ref": "#/$defs/RemissionClass"
+          },
+          "type": "array"
+        },
+        "kinds": {
+          "description": "The kinds of loan (M48), each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
     },
     "Want": {
       "description": "What a household spends on at a rung, so that the money reaches an establishment, a household, an actor or the outside world.",

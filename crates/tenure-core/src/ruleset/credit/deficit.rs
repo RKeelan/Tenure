@@ -97,7 +97,8 @@ pub enum DeficitStep {
     Arrears {},
     /// Draw on its overlord or the outside world, which is recorded.
     Draw {},
-    /// Remit what it cannot collect.
+    /// Remit what it cannot collect, writing off its own arrears. This is not an act of remission
+    /// (M51), which an actor proclaims on its own prompts.
     Remit {},
 }
 

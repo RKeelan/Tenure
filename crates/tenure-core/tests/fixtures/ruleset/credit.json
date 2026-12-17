@@ -246,5 +246,24 @@
       "actor_kind": "commune",
       "steps": [{ "kind": "stock" }, { "kind": "short" }]
     }
+  ],
+  "acts": [
+    {
+      "id": "jubilee",
+      "actor_kind": "crown",
+      "prompts": [{ "kind": "accession" }, { "kind": "switch", "on": { "switch": "dearth", "values": ["declared"] } }, { "kind": "command" }],
+      "interval": { "value": 10, "note": "illustrative" },
+      "loans": { "kinds": ["shop-credit"], "classes": ["subsistence"] },
+      "arrears": ["aid"],
+      "release": ["slavery"],
+      "holdings": { "keep": { "value": 500, "note": "illustrative" } }
+    },
+    {
+      "id": "lords-grace",
+      "actor_kind": "lordship",
+      "prompts": [{ "kind": "accession" }],
+      "statuses": ["serf"],
+      "term": ["champart"]
+    }
   ]
 }

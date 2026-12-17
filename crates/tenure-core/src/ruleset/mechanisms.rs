@@ -572,13 +572,14 @@ impl Mechanisms {
     /// lenders that buy claims and the rates that posters may revise in `money.json`, the
     /// stockholding rules of `markets.json` that sell at recourse and the kinds of loan they let
     /// stock go to, the classes of `society.json` whose ladders of wants lend, its bonds by which
-    /// persons are pledged, sold or taken for a debt and its transitions prompted by default, the
-    /// kinds of loan that labour obligations arise from in `work.json`, the deficit rules and
-    /// kinds of loan that funds name and the funds that lend in `actors.json`, the deficit rules of
-    /// `credit.json` against the funds that follow them, the creditors in possession and seizable
-    /// tenures of `holdings.json`, and the levies laid at a deficit, the dues created by sale, the
-    /// remedies of dues and the farmers' debts in `levies.json`, against the section of credit and
-    /// deficit, in the order of [`FILES`].
+    /// persons are pledged, sold or taken for a debt and its transitions prompted by default or by
+    /// an act of remission, the kinds of loan that labour obligations arise from in `work.json`,
+    /// the deficit rules and kinds of loan that funds name and the funds that lend in
+    /// `actors.json`, the deficit rules of `credit.json` against the funds that follow them, the
+    /// creditors in possession and seizable tenures of `holdings.json`, and the levies laid at a
+    /// deficit or remitted by an act, the dues created by sale, the remedies of dues and the
+    /// farmers' debts in `levies.json`, against the section of credit and deficit, in the order of
+    /// [`FILES`].
     fn resolve_credit(&self) -> Result<(), LoadError> {
         let credit = &self.credit;
         credit
