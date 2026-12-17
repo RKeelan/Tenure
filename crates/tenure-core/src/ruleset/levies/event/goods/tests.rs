@@ -76,7 +76,7 @@ fn a_levy_on_an_event_of_goods_reads_and_writes_every_field() {
     assert_eq!(toll.payer, Some(EventPayer::Carrier));
     assert_eq!(toll.schedule[0].direction, Some(Passage::Inward));
     for value in [
-        json!({"kind": "passage", "point": {"kind": "work", "building_type": "bridge"}}),
+        json!({"kind": "passage", "point": {"kind": "work", "work": "bridge"}}),
         json!({"kind": "market-entry", "forms": ["shop"]}),
         json!({"kind": "market-sale"}),
         json!({"kind": "goods-sale", "sales": ["auction"]}),
@@ -103,7 +103,7 @@ fn the_events_of_goods_are_checked() {
         failure("event.point.leg_kind", "there is no kind of leg `nowhere`")
     );
     assert_eq!(
-        at(json!({"kind": "passage", "point": {"kind": "work", "building_type": "gate"}})),
+        at(json!({"kind": "passage", "point": {"kind": "work", "work": "gate"}})),
         Ok(())
     );
     assert_eq!(

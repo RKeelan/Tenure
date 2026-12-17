@@ -27,7 +27,10 @@
 //!   assessment, the price rule, first refusal, grants and the rules of succession.
 //! - [`levies`] holds the section of levies and transfers (M42 to M47): levies, compulsory
 //!   purchases and sales, monopolies, remittances, distributions, and gifts and offerings.
-//! - [`credit`] holds the section of credit and deficit (M48 to M51): kinds of loan.
+//! - [`credit`] holds the section of credit and deficit (M48 to M51): rules of security and
+//!   default, kinds of loan, recourse lists, deficit rules and acts of remission.
+//! - [`settlements`] holds the section of settlements and works (M52 to M59 and M65): the
+//!   materials of roofs and walls, and the kinds of work, building types among them.
 //! - [`exemption`] holds the exemptions and reduced rates that labour obligations and levies
 //!   share.
 //! - [`mechanisms`] holds the sections of the mechanisms, one file each, and the frame for the
@@ -51,6 +54,7 @@ pub mod number;
 pub mod obligation;
 mod ordered;
 pub mod production;
+pub mod settlements;
 pub mod society;
 pub mod switch;
 pub mod work;

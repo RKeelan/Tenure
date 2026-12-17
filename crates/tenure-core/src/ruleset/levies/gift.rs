@@ -118,10 +118,10 @@ pub enum EndowmentPurpose {
         /// The kind of institutional household.
         institution: Id,
     },
-    /// The building and upkeep of the recipient's works (M55) of a building type.
+    /// The building and upkeep of the recipient's works of a kind (M55).
     Works {
-        /// The building type.
-        building_type: Id,
+        /// The kind of work.
+        work: Id,
     },
     /// Spending on a mark of the calendar, such as a memorial each year.
     Mark {
@@ -134,10 +134,10 @@ pub enum EndowmentPurpose {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum Benefit {
-    /// A work (M55) of a building type, built for the recipient.
+    /// A work of a kind (M55), built for the recipient.
     Work {
-        /// The building type.
-        building_type: Id,
+        /// The kind of work.
+        work: Id,
     },
     /// The recipient's event on a mark of the calendar, such as games or a procession.
     Mark {

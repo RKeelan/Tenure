@@ -376,7 +376,7 @@
       "actor_kind": "commune",
       "base": {
         "kind": "event",
-        "event": { "kind": "passage", "point": { "kind": "work", "building_type": "bridge" } },
+        "event": { "kind": "passage", "point": { "kind": "work", "work": "bridge" } },
         "rate": { "kind": "sum", "amount": { "value": 2, "note": "illustrative" } },
         "grant": { "fund": "box" }
       },
@@ -646,7 +646,7 @@
     },
     {
       "id": "bridge-work",
-      "kind": { "kind": "benefaction", "pays_for": { "kind": "work", "building_type": "bridge" } },
+      "kind": { "kind": "benefaction", "pays_for": { "kind": "work", "work": "bridge" } },
       "occasion": { "kind": "vow", "rate": { "value": 20, "note": "illustrative" } },
       "classes": ["notable"],
       "recipient": { "kind": "body", "actor_kind": "commune", "into": { "kind": "fund", "fund": "chamber" } },

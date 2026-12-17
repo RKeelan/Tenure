@@ -78,8 +78,8 @@ fn a_gift_reads_and_writes_every_field() {
             "id": "foundation",
             "kind": {
                 "kind": "endowment",
-                "purpose": {"kind": "works", "building_type": "aqueduct"},
-                "restriction": {"kind": "term", "years": 5, "building_type": "aqueduct"},
+                "purpose": {"kind": "works", "work": "aqueduct"},
+                "restriction": {"kind": "term", "years": 5, "work": "aqueduct"},
                 "holding": true,
             },
             "occasion": {"kind": "death"},
@@ -130,7 +130,7 @@ fn a_gift_reads_and_writes_every_field() {
     assert!(get("epulum").to_households_or_outside());
     assert!(!get("stips").to_households_or_outside());
     let benefits = [
-        json!({"kind": "work", "building_type": "temple"}),
+        json!({"kind": "work", "work": "temple"}),
         json!({"kind": "mark", "mark": "games"}),
     ];
     for benefit in benefits {
@@ -200,8 +200,8 @@ fn what_is_given_is_checked() {
     assert_eq!(
         chantry(json!({
             "kind": "endowment",
-            "purpose": {"kind": "works", "building_type": "chapel"},
-            "restriction": {"kind": "term", "years": 0, "building_type": "chapel"},
+            "purpose": {"kind": "works", "work": "chapel"},
+            "restriction": {"kind": "term", "years": 0, "work": "chapel"},
         })),
         refused("kind.restriction.years", "a number of years is at least 1")
     );

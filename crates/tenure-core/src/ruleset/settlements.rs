@@ -1,0 +1,371 @@
+//! Settlements and works (mechanisms M52 to M59 and M65): the materials of roofs and walls, and
+//! the kinds of work (M55), building types among them, with what each building type is.
+//! `docs/specs/ruleset.md` specifies the encoding.
+//!
+//! The section is checked after the section of credit and deficit, so the kinds of work and
+//! building types that earlier sections name are resolved against it in the final pass, by the
+//! `resolve_` methods of [`SettlementsSection`].
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+use super::FieldError;
+use super::actors::{ActorsSection, Fund, Purpose, Restriction, SurplusStep};
+use super::goods::GoodsSection;
+use super::levies::{
+    Benefit, DueAmount, EndowmentPurpose, GiftKind, LeviesSection, LevyBase, LevyEvent, TollPoint,
+};
+use super::markets::{Attachment, MarketsSection};
+use super::mechanisms::Declarations;
+use super::production::{Dependence, ProductionSection};
+use super::society::SocietySection;
+use super::switch::{Switches, TriggerCondition};
+use super::work::{LabourUse, WorkSection};
+use crate::document::Id;
+
+mod works;
+
+pub use works::{
+    BuildingType, FlowCapacity, Material, Materials, Part, Stores, Storeys, WorkForm, WorkKind,
+};
+
+/// The section's materials and kinds of work (M55).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SettlementsSection {
+    /// The materials of which roofs and walls may be built.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub materials: Declarations<Material>,
+    /// The kinds of work (M55), building types among them.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub works: Declarations<WorkKind>,
+}
+
+/// The sections checked before settlements and works that its checks read.
+pub(super) struct Sections<'a> {
+    pub goods: &'a GoodsSection,
+    pub markets: &'a MarketsSection,
+    pub society: &'a SocietySection,
+    pub work: &'a WorkSection,
+}
+
+impl SettlementsSection {
+    /// The declared material `id`, or an error in the field `field` if there is none.
+    ///
+    /// # Errors
+    ///
+    /// No material is declared with the identifier `id`.
+    pub fn material(&self, id: &Id, field: &str) -> Result<&Material, FieldError> {
+        self.materials
+            .get(id.as_str())
+            .ok_or_else(|| FieldError::new(field, format!("there is no material `{id}`")))
+    }
+
+    /// The declared kind of work `id`, or an error in the field `field` if there is none.
+    ///
+    /// # Errors
+    ///
+    /// No kind of work is declared with the identifier `id`.
+    pub fn work(&self, id: &Id, field: &str) -> Result<&WorkKind, FieldError> {
+        self.works
+            .get(id.as_str())
+            .ok_or_else(|| FieldError::new(field, format!("there is no kind of work `{id}`")))
+    }
+
+    /// The declared building type `id`, or an error in the field `field` if there is none or the
+    /// kind of work `id` is not a building type.
+    ///
+    /// # Errors
+    ///
+    /// No kind of work is declared with the identifier `id`, or it is not a building type.
+    pub fn building_type(&self, id: &Id, field: &str) -> Result<&BuildingType, FieldError> {
+        self.work(id, field)?
+            .building()
+            .ok_or_else(|| FieldError::new(field, format!("`{id}` is not a building type")))
+    }
+
+    /// Checks the section against the sections checked before it: the materials, and then the
+    /// kinds of work, whose building types name the materials, the dwelling shares of the section
+    /// of society, the kinds of establishment of the section of work, the kinds of store of the
+    /// section of markets and the flow goods of the section of goods.
+    ///
+    /// # Errors
+    ///
+    /// The first field, in the order materials, kinds of work, that breaks a rule, with its path
+    /// from the top of the file.
+    pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
+        for material in &self.materials {
+            works::check_material(material)
+                .map_err(|error| error.within(&format!("materials[{}]", material.id)))?;
+        }
+        for work in &self.works {
+            works::check_work(work, self, sections)
+                .map_err(|error| error.within(&format!("works[{}]", work.id)))?;
+        }
+        Ok(())
+    }
+
+    /// Resolves the kinds of work whose condition the triggers of `time.json` read.
+    ///
+    /// # Errors
+    ///
+    /// The first kind of work that is not declared, with its path from the top of `time.json`.
+    pub fn resolve_time(&self, switches: &Switches) -> Result<(), FieldError> {
+        for switch in switches {
+            for trigger in &switch.triggers {
+                if let TriggerCondition::Work { work_kind, .. } = &trigger.condition {
+                    self.work(
+                        work_kind,
+                        &format!(
+                            "switches[{}].triggers[{}].condition.work_kind",
+                            switch.id, trigger.id
+                        ),
+                    )?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the kinds of work on which the kinds of land of `production.json` depend, and
+    /// without which its conversions of land cannot be made.
+    ///
+    /// # Errors
+    ///
+    /// The first kind of work that is not declared, with its path from the top of
+    /// `production.json`.
+    pub fn resolve_production(&self, production: &ProductionSection) -> Result<(), FieldError> {
+        let Some(land_use) = &production.land_use else {
+            return Ok(());
+        };
+        for kind in &land_use.kinds {
+            if let Some(Dependence::Work { work_kind, .. }) = &kind.depends_on {
+                self.work(
+                    work_kind,
+                    &format!("land_use.kinds[{}].depends_on.work_kind", kind.id),
+                )?;
+            }
+        }
+        for conversion in &land_use.conversions {
+            if let Some(work_kind) = &conversion.work_kind {
+                self.work(
+                    work_kind,
+                    &format!("land_use.conversions[{}].work_kind", conversion.id),
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the kinds of store of `markets.json` that lie in buildings: some building type
+    /// lists each among its stores.
+    ///
+    /// # Errors
+    ///
+    /// The first kind of store that lies in buildings and that no building type lists, with its
+    /// path from the top of `markets.json`.
+    pub fn resolve_markets(&self, markets: &MarketsSection) -> Result<(), FieldError> {
+        for store in &markets.stores {
+            let Some(at) = store
+                .attached
+                .iter()
+                .position(|place| *place == (Attachment::Building {}))
+            else {
+                continue;
+            };
+            let listed = self
+                .works
+                .iter()
+                .filter_map(WorkKind::building)
+                .any(|building| building.has_store(&store.id));
+            if !listed {
+                return Err(FieldError::new(
+                    format!("stores[{}].attached[{at}]", store.id),
+                    format!(
+                        "no building type lists `{}` among its stores, so none lies in a building",
+                        store.id
+                    ),
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the dwellings that the classes of `society.json` seek: each is a share of a
+    /// building type that the type may be divided into.
+    ///
+    /// # Errors
+    ///
+    /// The first dwelling whose building type is not declared, or that its type is not divided
+    /// into, with its path from the top of `society.json`.
+    pub fn resolve_society(&self, society: &SocietySection) -> Result<(), FieldError> {
+        for class in &society.classes {
+            for (at, dwelling) in class.dwellings.iter().enumerate() {
+                let field = format!("classes[{}].dwellings[{at}]", class.id);
+                let building =
+                    self.building_type(&dwelling.building_type, &format!("{field}.building_type"))?;
+                if !building.has_share(&dwelling.share) {
+                    return Err(FieldError::new(
+                        format!("{field}.share"),
+                        format!(
+                            "`{}` is not divided into dwellings of the share `{}`",
+                            dwelling.building_type, dwelling.share
+                        ),
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the building types that house the kinds of institutional household of
+    /// `work.json`, and the kinds of work on which its labour obligations are used.
+    ///
+    /// # Errors
+    ///
+    /// The first building type or kind of work that is not declared, or a kind of work named as
+    /// a building that is not a building type, with its path from the top of `work.json`.
+    pub fn resolve_work(&self, work: &WorkSection) -> Result<(), FieldError> {
+        for obligation in &work.labour_obligations {
+            if let LabourUse::Work { work: kind, .. } = &obligation.use_ {
+                self.work(
+                    kind,
+                    &format!("labour_obligations[{}].use.work", obligation.id),
+                )?;
+            }
+        }
+        for kind in &work.institutional_households {
+            if let Some(building) = &kind.building {
+                self.building_type(
+                    building,
+                    &format!("institutional_households[{}].building", kind.id),
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the kinds of work that the funds of `actors.json` pay to build and keep, are
+    /// restricted to, or build from their surplus.
+    ///
+    /// # Errors
+    ///
+    /// The first kind of work that is not declared, with its path from the top of `actors.json`.
+    pub fn resolve_actors(&self, actors: &ActorsSection) -> Result<(), FieldError> {
+        for kind in &actors.actors {
+            for fund in &kind.funds {
+                self.resolve_fund(fund).map_err(|error| {
+                    error.within(&format!("actors[{}].funds[{}]", kind.id, fund.id))
+                })?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the kinds of work that the fund `fund` names.
+    fn resolve_fund(&self, fund: &Fund) -> Result<(), FieldError> {
+        for charge in &fund.charges {
+            if let Purpose::Upkeep { work } | Purpose::Building { work } = &charge.purpose {
+                self.work(work, &format!("charges[{}].purpose.work", charge.id))?;
+            }
+        }
+        if let Some(Restriction::Term { work, .. }) = &fund.restriction {
+            self.work(work, "restriction.work")?;
+        }
+        for (at, step) in fund.surplus.iter().enumerate() {
+            if let SurplusStep::Build { work } = step {
+                self.work(work, &format!("surplus[{at}].work"))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the works at which the levies of `levies.json` take tolls, each a work that is
+    /// not a building type; the building types and shares by which its dues charge
+    /// rent; and the kinds of work that its gifts pay for.
+    ///
+    /// # Errors
+    ///
+    /// The first kind of work or building type that is not declared or cannot be what names it,
+    /// with its path from the top of `levies.json`.
+    pub fn resolve_levies(&self, levies: &LeviesSection) -> Result<(), FieldError> {
+        for levy in &levies.levies {
+            let within = |error: FieldError| error.within(&format!("levies[{}].base", levy.id));
+            match &levy.base {
+                LevyBase::Event(event) => {
+                    if let LevyEvent::Passage {
+                        point: TollPoint::Work { work },
+                    } = &event.event
+                    {
+                        self.resolve_toll(work).map_err(within)?;
+                    }
+                }
+                LevyBase::Due(due) => {
+                    if let DueAmount::Dwelling { rates } = &due.amount {
+                        for (at, rate) in rates.iter().enumerate() {
+                            let Some(building_type) = &rate.building_type else {
+                                continue;
+                            };
+                            let field = format!("amount.rates[{at}]");
+                            let building = self
+                                .building_type(building_type, &format!("{field}.building_type"))
+                                .map_err(within)?;
+                            if let Some(share) = &rate.share
+                                && !building.has_share(share)
+                            {
+                                return Err(within(FieldError::new(
+                                    format!("{field}.share"),
+                                    format!(
+                                        "`{building_type}` is not divided into dwellings of the \
+                                         share `{share}`"
+                                    ),
+                                )));
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        for gift in &levies.gifts {
+            let field = format!("gifts[{}].kind", gift.id);
+            match &gift.kind {
+                GiftKind::Endowment {
+                    purpose,
+                    restriction,
+                    ..
+                } => {
+                    if let EndowmentPurpose::Works { work } = purpose {
+                        self.work(work, &format!("{field}.purpose.work"))?;
+                    }
+                    if let Restriction::Term { work, .. } = restriction {
+                        self.work(work, &format!("{field}.restriction.work"))?;
+                    }
+                }
+                GiftKind::Benefaction {
+                    pays_for: Benefit::Work { work },
+                } => {
+                    self.work(work, &format!("{field}.pays_for.work"))?;
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the kind of work `work` at which a toll is taken: goods pass any work but a
+    /// building, which they enter rather than pass.
+    fn resolve_toll(&self, work: &Id) -> Result<(), FieldError> {
+        let field = "event.point.work";
+        if self.work(work, field)?.building().is_some() {
+            return Err(FieldError::new(
+                field,
+                format!("`{work}` is a building type, which goods do not pass"),
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests;

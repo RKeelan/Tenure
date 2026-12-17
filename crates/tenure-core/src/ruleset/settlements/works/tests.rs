@@ -1,0 +1,202 @@
+use serde_json::{Value, json};
+
+use super::*;
+use crate::ruleset::actors::tests::{fixture, load, with};
+
+/// The fixture with a building type `extra` whose form has the fields `fields` added to a bare
+/// one-storey building of thatch and wattle.
+fn building(fields: Value) -> Result<(), String> {
+    let mut files = fixture();
+    let mut form = json!({
+        "kind": "building",
+        "storeys": {"least": 1, "most": 1},
+        "roof": {"allowed": ["thatch"], "default": "thatch"},
+        "wall": {"allowed": ["wattle-and-daub"], "default": "wattle-and-daub"},
+    });
+    for (field, value) in fields.as_object().unwrap() {
+        form[field] = value.clone();
+    }
+    files.get_mut("settlements.json").unwrap()["works"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id": "extra", "form": form}));
+    load(&files)
+}
+
+fn failure(field: &str, message: &str) -> Result<(), String> {
+    Err(format!(
+        "settlements.json: works[extra].form.{field}: {message}"
+    ))
+}
+
+#[test]
+fn a_kind_of_work_reads_and_writes_every_field() {
+    let json = json!({
+        "id": "inn",
+        "form": {
+            "kind": "building",
+            "storeys": {"least": 1, "most": 3},
+            "roof": {"allowed": ["tile", "thatch"], "default": "tile"},
+            "wall": {"allowed": ["timber"], "default": "timber"},
+            "shares": ["room", "bed"],
+            "establishments": ["tavern"],
+            "stores": [{"store": "cellar", "count": 2}, {"store": "loft"}],
+            "flows": [{"good": "bath", "capacity": 4000}],
+        },
+    });
+    let work: WorkKind = serde_json::from_value(json.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&work).unwrap(), json);
+    let found = work.building().unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
+    assert!(found.has_share(&id("bed")) && !found.has_share(&id("house")));
+    assert!(found.has_store(&id("loft")) && !found.has_store(&id("granary")));
+    for kind in ["segment", "leg", "fortification", "water"] {
+        let json = json!({"id": "work", "form": {"kind": kind}});
+        let work: WorkKind = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(serde_json::to_value(&work).unwrap(), json);
+        assert!(work.building().is_none());
+    }
+    let json = json!({"id": "timber", "parts": ["roof", "wall"]});
+    let material: Material = serde_json::from_value(json.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&material).unwrap(), json);
+}
+
+#[test]
+fn the_fixture_works_load() {
+    let files = fixture();
+    assert_eq!(
+        files["settlements.json"]["works"].as_array().unwrap().len(),
+        17
+    );
+    assert_eq!(load(&files), Ok(()));
+}
+
+#[test]
+fn a_material_is_for_some_part_given_once() {
+    assert_eq!(
+        with("settlements.json", "/materials/0/parts", json!([])),
+        Err("settlements.json: materials[thatch].parts: it gives no part".to_owned())
+    );
+    assert_eq!(
+        with(
+            "settlements.json",
+            "/materials/0/parts",
+            json!(["roof", "roof"])
+        ),
+        Err("settlements.json: materials[thatch].parts[1]: `roof` is given twice".to_owned())
+    );
+}
+
+#[test]
+fn the_storeys_are_at_least_one_and_the_most_at_least_the_least() {
+    assert_eq!(building(json!({})), Ok(()));
+    assert_eq!(
+        building(json!({"storeys": {"least": 0, "most": 1}})),
+        failure("storeys.least", "the least number of storeys is at least 1")
+    );
+    assert_eq!(
+        building(json!({"storeys": {"least": 3, "most": 2}})),
+        failure("storeys.most", "2 is fewer than the least, 3")
+    );
+}
+
+#[test]
+fn the_materials_are_declared_for_their_part_and_include_the_default() {
+    assert_eq!(
+        building(json!({"roof": {"allowed": [], "default": "thatch"}})),
+        failure("roof.allowed", "it allows no material")
+    );
+    assert_eq!(
+        building(json!({"roof": {"allowed": ["thatch", "thatch"], "default": "thatch"}})),
+        failure("roof.allowed[1]", "`thatch` is given twice")
+    );
+    assert_eq!(
+        building(json!({"roof": {"allowed": ["straw"], "default": "straw"}})),
+        failure("roof.allowed[0]", "there is no material `straw`")
+    );
+    assert_eq!(
+        building(json!({"wall": {"allowed": ["tile"], "default": "tile"}})),
+        failure("wall.allowed[0]", "`tile` is not a material for a wall")
+    );
+    assert_eq!(
+        building(json!({"roof": {"allowed": ["stone"], "default": "stone"}})),
+        failure("roof.allowed[0]", "`stone` is not a material for a roof")
+    );
+    assert_eq!(
+        building(json!({"roof": {"allowed": ["thatch"], "default": "tile"}})),
+        failure("roof.default", "`tile` is not one of the materials allowed")
+    );
+    assert_eq!(
+        building(json!({"roof": {"allowed": ["timber"], "default": "timber"},
+                        "wall": {"allowed": ["timber"], "default": "timber"}})),
+        Ok(())
+    );
+}
+
+#[test]
+fn the_shares_and_kinds_of_establishment_are_declared_and_given_once() {
+    assert_eq!(
+        building(json!({"shares": ["house", "house"]})),
+        failure("shares[1]", "`house` is given twice")
+    );
+    assert_eq!(
+        building(json!({"shares": ["house", "suite"]})),
+        failure("shares[1]", "there is no dwelling share `suite`")
+    );
+    assert_eq!(
+        building(json!({"establishments": ["bakery", "bakery"]})),
+        failure("establishments[1]", "`bakery` is given twice")
+    );
+    assert_eq!(
+        building(json!({"establishments": ["tavern"]})),
+        failure(
+            "establishments[0]",
+            "there is no kind of establishment `tavern`"
+        )
+    );
+}
+
+#[test]
+fn the_stores_lie_in_buildings_and_are_given_once() {
+    assert_eq!(
+        building(json!({"stores": [{"store": "granary"}, {"store": "granary", "count": 2}]})),
+        failure("stores[1].store", "`granary` is given twice")
+    );
+    assert_eq!(
+        building(json!({"stores": [{"store": "cellar"}]})),
+        failure("stores[0].store", "there is no kind of store `cellar`")
+    );
+    assert_eq!(
+        building(json!({"stores": [{"store": "cottage-loft"}]})),
+        failure(
+            "stores[0].store",
+            "`cottage-loft` does not lie in buildings"
+        )
+    );
+    assert_eq!(
+        building(json!({"stores": [{"store": "granary", "count": 0}]})),
+        failure("stores[0].count", "a count of stores is at least 1")
+    );
+}
+
+#[test]
+fn the_flows_are_flow_goods_with_a_capacity() {
+    assert_eq!(
+        building(
+            json!({"flows": [{"good": "bath", "capacity": 1}, {"good": "bath", "capacity": 2}]})
+        ),
+        failure("flows[1].good", "`bath` is given twice")
+    );
+    assert_eq!(
+        building(json!({"flows": [{"good": "steam", "capacity": 1}]})),
+        failure("flows[0].good", "there is no good `steam`")
+    );
+    assert_eq!(
+        building(json!({"flows": [{"good": "wheat", "capacity": 1}]})),
+        failure("flows[0].good", "`wheat` is not a flow good")
+    );
+    assert_eq!(
+        building(json!({"flows": [{"good": "well-water", "capacity": 0}]})),
+        failure("flows[0].capacity", "a capacity is at least 1, not 0")
+    );
+}

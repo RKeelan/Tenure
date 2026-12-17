@@ -24,10 +24,10 @@ pub enum TollPoint {
         /// The kind of leg.
         leg_kind: Id,
     },
-    /// A work of a building type (M55) on a street segment, such as a gate or a bridge.
+    /// A work of a kind (M55) that goods pass, such as a bridge, a gate or a quay; not a building.
     Work {
-        /// The building type.
-        building_type: Id,
+        /// The kind of work.
+        work: Id,
     },
 }
 
