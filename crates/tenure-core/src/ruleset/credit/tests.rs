@@ -142,6 +142,7 @@ fn the_section_reads_and_writes_every_field() {
         ],
         "recourse": [{"id": "smallholders", "classes": ["smallholder"], "steps": [{"kind": "pledge", "loans": ["seed-corn"]}, {"kind": "leave"}]}],
         "deficits": [{"id": "town", "actor_kind": "commune", "steps": [{"kind": "borrow", "loans": ["loan"]}, {"kind": "remit"}]}],
+        "acts": [{"id": "jubilee", "actor_kind": "crown", "prompts": [{"kind": "command"}], "loans": {"classes": ["subsistence"]}}],
     });
     let section: CreditSection = serde_json::from_value(json.clone()).unwrap();
     assert_eq!(serde_json::to_value(&section).unwrap(), json);
@@ -1005,6 +1006,87 @@ fn what_a_deficit_needs_is_named_at_a_step() {
         Err(
             "levies.json: levies[subsidy].occasion: no deficit rule has a `levy` step that names \
              the levy, so it is never laid"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
+fn what_an_act_of_remission_reaches_is_resolved() {
+    let mut files = fixture();
+    let release = |files: &mut BTreeMap<String, Value>, act: &str| {
+        let transitions = files.get_mut("society.json").unwrap()["transitions"]
+            .as_array_mut()
+            .unwrap();
+        transitions.last_mut().unwrap()["prompt"]["remission"] = json!(act);
+    };
+    release(&mut files, "nowhere");
+    assert_eq!(
+        load(&files),
+        Err(
+            "credit.json: acts[jubilee].release[0]: no transition out of `slave` that everyone \
+             takes is prompted by the act, so no one goes free"
+                .to_owned()
+        )
+    );
+    // The transition names an act that releases nothing on its status.
+    files.get_mut("credit.json").unwrap()["acts"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("release");
+    assert_eq!(
+        load(&files),
+        Err(
+            "society.json: transitions[release-from-debt].prompt.remission: there is no act of \
+             remission `nowhere`"
+                .to_owned()
+        )
+    );
+    release(&mut files, "lords-grace");
+    assert_eq!(
+        load(&files),
+        Err(
+            "society.json: transitions[release-from-debt].prompt.remission: `lords-grace` \
+             releases no bond on `slave`, so no one goes free by it"
+                .to_owned()
+        )
+    );
+    // A levy remitted by an act is named by one.
+    let mut files = fixture();
+    files.get_mut("credit.json").unwrap()["acts"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("arrears");
+    assert_eq!(
+        load(&files),
+        Err(
+            "levies.json: levies[aid].remission[0]: no act of remission remits the levy's arrears \
+             or forgives a term of it"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
+fn a_trigger_counts_households_with_a_member_in_service_for_a_debt() {
+    let mut files = fixture();
+    files.get_mut("time.json").unwrap()["switches"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .flat_map(|switch| switch["triggers"].as_array_mut().into_iter().flatten())
+        .find(|trigger| trigger["id"] == "debt-bondage")
+        .unwrap()["condition"]["step"] = json!("service");
+    assert_eq!(load(&files), Ok(()));
+    files.get_mut("credit.json").unwrap()["defaults"][1]["steps"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|step| step["kind"] != "service");
+    assert_eq!(
+        load(&files),
+        Err(
+            "time.json: switches[dearth].triggers[debt-bondage].condition.step: no rule of \
+             default has a `service` step, so no household has a member in service for a debt"
                 .to_owned()
         )
     );

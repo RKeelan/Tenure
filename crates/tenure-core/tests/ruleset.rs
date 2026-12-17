@@ -13,9 +13,9 @@ use tenure_core::ruleset::actors::{
 };
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::credit::{
-    Borrower, DefaultAfter, DefaultStep, DeficitStep, ForcedTake, Lender, LoanCap, LoanCharge,
-    LoanLimit, LoanReach, LoanTerm, ObligationKind, Offer, RecourseStep, RecourseThreshold,
-    RemissionClass, Repayment, ShipmentLoss,
+    ActPrompt, Borrower, DefaultAfter, DefaultStep, DeficitStep, ForcedTake, Lender, LoanCap,
+    LoanCharge, LoanLimit, LoanReach, LoanTerm, ObligationKind, Offer, RecourseStep,
+    RecourseThreshold, RemissionClass, Repayment, ShipmentLoss,
 };
 use tenure_core::ruleset::exemption::Exempted;
 use tenure_core::ruleset::goods::{Act, Others, Unit};
@@ -518,7 +518,7 @@ fn the_fixture_has_statuses_bonds_transitions_classes_ladders_and_dwelling_share
         &enfranchisement.payment.as_ref().unwrap().payee,
         Payee::Fund { fund, .. } if fund.as_str() == "chamber"
     ));
-    assert_eq!(society.transitions.len(), 9);
+    assert_eq!(society.transitions.len(), 10);
     let ennoblement = society.transitions.get("ennoblement").unwrap();
     assert_eq!(ennoblement.grant.as_ref().unwrap().as_str(), "knights-fee");
     assert!(matches!(
@@ -1570,6 +1570,47 @@ fn the_fixture_has_deficit_rules() {
             .unwrap()
             .has_step("stock")
     );
+}
+
+#[test]
+fn the_fixture_has_acts_of_remission() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
+    let mechanisms = &ruleset.mechanisms;
+    let credit = &mechanisms.credit;
+    assert_eq!(credit.acts.len(), 2);
+    // The crown's jubilee, at a new reign, a dearth or by command, voids loans for food and
+    // seed and the sale on credit of wine, remits the aid, frees debt slaves and returns
+    // holdings sold in distress unless the buyer pays half their value to keep them.
+    let jubilee = credit.acts.get("jubilee").unwrap();
+    assert_eq!(jubilee.prompts[0], ActPrompt::Accession {});
+    assert_eq!(jubilee.interval.as_ref().unwrap().get(), 10);
+    let loans = jubilee.loans.as_ref().unwrap();
+    assert_eq!(loans.kinds, [id("shop-credit")]);
+    assert_eq!(loans.classes, [RemissionClass::Subsistence]);
+    assert!(jubilee.remits(&id("aid")));
+    assert!(jubilee.releases(&id("slavery")));
+    assert_eq!(
+        jubilee
+            .holdings
+            .as_ref()
+            .unwrap()
+            .keep
+            .as_ref()
+            .unwrap()
+            .get(),
+        500
+    );
+    let release = mechanisms
+        .society
+        .transitions
+        .get("release-from-debt")
+        .unwrap();
+    assert_eq!(release.prompt.remitted_by(), Some(&id("jubilee")));
+    // The lord forgives a term of champart to his serfs when he succeeds.
+    let grace = credit.acts.get("lords-grace").unwrap();
+    assert_eq!(grace.statuses, [id("serf")]);
+    assert!(grace.remits(&id("champart")));
 }
 
 #[test]

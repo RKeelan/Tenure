@@ -254,10 +254,16 @@ pub enum Prompt {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         rate: Option<Number<u32>>,
     },
-    /// A general act, which moves everyone who holds `from` when a switch takes one of the values.
+    /// A general act, which moves everyone who holds `from` when a switch takes one of the values,
+    /// or an act of remission (M51), which moves those who entered a bond on `from` for a debt.
+    /// It has exactly one of `on` and `remission`.
     Act {
         /// The switch and the values that make the act.
-        on: SwitchCondition,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        on: Option<SwitchCondition>,
+        /// The act of remission in `credit.json`, which releases a bond on `from`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        remission: Option<Id>,
     },
     /// The household's wealth falling below a threshold.
     WealthLost {
@@ -277,6 +283,15 @@ pub enum Prompt {
 }
 
 impl Prompt {
+    /// The act of remission that prompts the transition, if one does.
+    #[must_use]
+    pub fn remitted_by(&self) -> Option<&Id> {
+        match self {
+            Self::Act { remission, .. } => remission.as_ref(),
+            _ => None,
+        }
+    }
+
     /// The prompt's kind, as the JSON names it.
     #[must_use]
     pub fn kind(&self) -> &'static str {
@@ -778,9 +793,16 @@ impl SocietySection {
                 }
                 Ok(())
             }
-            Prompt::Act { on } => on
-                .check(context.switches)
-                .map_err(|error| error.within("on")),
+            Prompt::Act { on, remission } => match (on, remission) {
+                (Some(on), None) => on
+                    .check(context.switches)
+                    .map_err(|error| error.within("on")),
+                (None, Some(_)) => Ok(()),
+                _ => Err(FieldError::new(
+                    "kind",
+                    "an act has exactly one of a switch and an act of remission",
+                )),
+            },
             Prompt::OccupationTaken { occupations } => {
                 check_list(occupations, "occupations", "occupation")
             }
