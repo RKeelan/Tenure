@@ -1,8 +1,9 @@
 //! Settlements and works (mechanisms M52 to M59 and M65): the materials of roofs and walls; the
 //! kinds of work (M55), building types among them, with what each building type is, and what
 //! each kind costs to build and keep, who keeps it, where its labour and goods come from, who
-//! starts it, and what it does; the street ranks (M54); and the standings (M52) that places hold
-//! and the kinds of settlement made of them.
+//! starts it, and what it does; the street ranks (M54); the standings (M52) that places hold and
+//! the kinds of settlement made of them; and the building rules (M54) of jurisdictions and
+//! standings.
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of credit and deficit, so the kinds of work and
@@ -30,8 +31,15 @@ use super::switch::{Switches, TriggerCondition};
 use super::work::{LabourUse, WorkSection};
 use crate::document::Id;
 
+mod building_rules;
 mod standings;
 mod works;
+
+pub use building_rules::{
+    AfterHazard, BuildingRule, Change, Distance, Encroachment, Equipment, Front,
+    GroundEncroachment, Height, KeptBy, Limits, PlotChange, RuleScope, Separation, StatusForms,
+    StreetEncroachment, Widening,
+};
 
 pub use standings::{
     Gain, Grantee, Loss, LumpSource, PlayerRole, Price, Requirements, SettlementKind, Standing,
@@ -45,7 +53,7 @@ pub use works::{
 };
 
 /// The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of
-/// settlement (M52).
+/// settlement (M52), and building rules (M54).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SettlementsSection {
@@ -64,6 +72,9 @@ pub struct SettlementsSection {
     /// The kinds of settlement (M52), each a set of standings, tried in order.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub settlement_kinds: Declarations<SettlementKind>,
+    /// The building rules (M54).
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub building_rules: Declarations<BuildingRule>,
 }
 
 /// A street rank (M54), such as a high street or a lane, which priors and building rules read.
@@ -157,12 +168,14 @@ impl SettlementsSection {
     /// obligations, kinds of institutional household, funds, levies, compulsory purchases,
     /// remittances and gifts, and whose effects name the kinds of leg of the section of markets;
     /// then the standings, which name the switches, kinds of actor, funds, levies, remittances and
-    /// kinds of work; then the kinds of settlement, which name the standings.
+    /// kinds of work; then the kinds of settlement, which name the standings; then the building
+    /// rules, which name the switches, kinds of actor, standings, street ranks, materials,
+    /// statuses, kinds of work, goods and levies.
     ///
     /// # Errors
     ///
     /// The first field, in the order materials, kinds of work, standings, kinds of settlement,
-    /// that breaks a rule, with its path from the top of the file.
+    /// building rules, that breaks a rule, with its path from the top of the file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for material in &self.materials {
             works::check_material(material)
@@ -180,6 +193,10 @@ impl SettlementsSection {
         for (at, kind) in kinds.iter().enumerate() {
             standings::check_settlement_kind(kinds, at, self)
                 .map_err(|error| error.within(&format!("settlement_kinds[{}]", kind.id)))?;
+        }
+        for rule in &self.building_rules {
+            building_rules::check_rule(rule, self, sections)
+                .map_err(|error| error.within(&format!("building_rules[{}]", rule.id)))?;
         }
         Ok(())
     }

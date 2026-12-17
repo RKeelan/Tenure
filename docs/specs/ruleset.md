@@ -3908,8 +3908,9 @@ The kinds of loan, rules of security, default and deficit, acts of remission and
 - `street_ranks`: optional. The [street ranks](#street-ranks), highest first.
 - `standings`: optional. The [standings](#standings) that places hold ([M52](mechanisms.md#m52-standing)).
 - `settlement_kinds`: optional. The [kinds of settlement](#kinds-of-settlement), each a set of standings.
+- `building_rules`: optional. The [building rules](#building-rules) of jurisdictions and standings ([M54](mechanisms.md#m54-building-rule)).
 
-Loading checks the section after the section of credit and deficit: materials, then kinds of work, which name the materials, the marks and switches of `time.json`, the money good of `money.json`, the goods of `goods.json`, the kinds of store and kinds of leg of `markets.json`, the dwelling shares of `society.json`, the occupations, terms of hire, kinds of establishment, labour obligations and kinds of institutional household of `work.json`, the kinds of actor and funds of `actors.json`, and the levies, compulsory purchases, remittances and gifts of `levies.json`; then standings, which name the switches of `time.json`, the kinds of actor and funds of `actors.json`, the levies and remittances of `levies.json` and the kinds of work; and then kinds of settlement, which name the standings. No field of a material, a kind of work, a standing or a kind of settlement depends on a switch, and none has a condition. The code is in `crates/tenure-core/src/ruleset/settlements.rs`.
+Loading checks the section after the section of credit and deficit: materials, then kinds of work, which name the materials, the marks and switches of `time.json`, the money good of `money.json`, the goods of `goods.json`, the kinds of store and kinds of leg of `markets.json`, the dwelling shares of `society.json`, the occupations, terms of hire, kinds of establishment, labour obligations and kinds of institutional household of `work.json`, the kinds of actor and funds of `actors.json`, and the levies, compulsory purchases, remittances and gifts of `levies.json`; then standings, which name the switches of `time.json`, the kinds of actor and funds of `actors.json`, the levies and remittances of `levies.json` and the kinds of work; then kinds of settlement, which name the standings; and then building rules, which name the switches of `time.json`, the goods of `goods.json`, the statuses of `society.json`, the kinds of actor of `actors.json`, the levies of `levies.json`, and the standings, street ranks, materials and kinds of work. No field of the section depends on a switch, and only a building rule has a condition. The code is in `crates/tenure-core/src/ruleset/settlements.rs`.
 
 ```json
 {
@@ -4044,6 +4045,22 @@ Loading checks the section after the section of credit and deficit: materials, t
     { "id": "town", "standings": ["borough"] },
     { "id": "market-town", "standings": ["market"] },
     { "id": "village" }
+  ],
+  "building_rules": [
+    {
+      "id": "borough-ordinance",
+      "over": { "kind": "standing", "standing": "borough" },
+      "limits": {
+        "heights": [{ "rank": "lane", "storeys": 2 }],
+        "roof": ["tile", "slate"],
+        "distances": [{ "work": "cesspit", "decimetres": 20 }],
+        "equipment": [{ "by": "household", "good": "bucket", "quantity": 1 }]
+      },
+      "changes": [{ "change": "over-street", "levy": "court-fines" }],
+      "encroachment": { "streets": [{ "rank": "street", "decade": 2, "floor": 30, "fee": 12 }] },
+      "after_hazard": { "kind": "replan", "firebreaks": 60, "compensation": true },
+      "compliance": 700
+    }
   ]
 }
 ```
@@ -4186,6 +4203,41 @@ A kind of settlement is a named set of standings, the key of priors and of many 
 
 A kind whose standings include every standing of an earlier kind is refused, since every place that holds them is of the earlier kind.
 
+### Building rules
+
+A building rule says what may be built in a jurisdiction or in the places that hold a standing, and how plots and buildings there may be altered ([M54](mechanisms.md#m54-building-rule)). Heights are in centimetres, other lengths in decimetres, and shares in thousandths. A building rule has:
+
+- `id`;
+- `when`: optional. A [condition](#conditions) on a switch, under which the rule is in force. Absent, it always is.
+- `over`: where it applies, an object whose `kind` is `jurisdiction`, the jurisdiction of each actor of the [kind of actor](#kinds-of-actor) `actor_kind`; or `standing`, each place that holds the [standing](#standings) `standing`, which is granted to an actor, as that actor's rule.
+- `limits`: optional. Its limits on new building, each optional:
+    - `heights`: the height allowed on streets of a [rank](#street-ranks), each rank given once, in `centimetres`, the unit of a structure's height in the city document ([layers.md](layers.md#structures)), `storeys` or both, each at least 1. A rank not listed has no limit.
+    - `roof` and `wall`: the [materials](#materials) the part may be of, each given once. Absent, any the building type allows.
+    - `statuses`: the forms allowed to holders of a [status](#statuses), each status given once, limiting at least one of: `storeys`, at least 1; `roof`, its materials, each given once; and `bays`, at least 1.
+    - `coverage`: the share of a plot that may be covered, from 1 to 1000. Absent, all of it.
+    - `fronts`: the work required on the street front of a building on streets of a rank, each rank given once, a `work` that is a [kind of work](#kinds-of-work) on a street segment, such as a portico or paving.
+    - `separation`: what separates buildings, an object whose `kind` is `gap`, a least gap of `decimetres`, at least 1; or `detached`, no shared walls and no gap required. Absent, buildings may share walls.
+    - `barred`: the kinds of work barred from its places, such as a cemetery inside a town, each given once.
+    - `distances`: the least distance, in `decimetres`, at least 1, of each kind of `work` at a point, such as a cesspit, from the boundary of its plot, each kind given once.
+    - `equipment`: the equipment kept against fire, each an object giving who keeps it, `by`, `household` or `ward`; the `good`, which is not a flow good; and its `quantity`, at least 1. Each good is given once for each keeper.
+- `changes`: optional. The changes of plot it governs, each a command, each change given once, each an object with:
+    - `change`: `divide`, dividing a plot; `join`, joining plots; `back`, building on the back of a plot; `garden`, turning a plot to garden; `over-street`, building out over a street; `outside`, building outside the gates or on field land; `made-ground`, making ground from water; or `demolition`.
+    - `allowed`: optional, false if absent. Whether it is allowed.
+    - `consent`: optional. For an allowed change, the kind of actor whose consent it needs.
+    - `levy`: optional. The [levy](#levies) paid as a fee for an allowed change, or as a fine for a refused one ([M42](mechanisms.md#m42-levy)). The levy names its payer and payee.
+    - `frontage`: optional. For `divide`, the least frontage of a part, at least 1.
+    - `jurisdiction`: optional. For `outside`, the kind of actor in whose jurisdiction the building then lies. Absent, the jurisdiction it lay in.
+    - `security`: optional, false if absent. For an allowed `demolition`, whether the holder must give security to rebuild.
+
+  A change not listed is allowed without consent, fee or fine.
+- `encroachment`: optional. The encroachment it tolerates, at least one of:
+    - `streets`: on streets of a rank, each rank given once, the width lost in a `decade` and the least width left, `floor`, each at least 1;
+    - `ground`: on public ground, such as a market place, the `share` that may be built over, from 1 to 1000.
+
+  Each also gives, optionally, the yearly `fee` for each metre of frontage and the cost of a `clearance`, each in base units, at least 1. Without a fee, encroachment is charged nothing; without a cost of clearance, it is never cleared. Absent `encroachment`, none is tolerated.
+- `after_hazard`: optional. What follows a hazard ([M58](mechanisms.md#m58-hazard)), an object whose `kind` is `rebuild`, rebuilding as before; or `replan`, with, each optional: `widen`, the width in `decimetres`, at least 1, to which streets of a rank are widened, each rank given once; `firebreaks`, the width of the strips cleared as firebreaks, at least 1; `moved`, the statuses of the holders moved elsewhere, each given once; and `compensation`, false if absent, true if those who lose land are compensated. Absent, rebuilding as before.
+- `compliance`: optional. The share of builders who comply, from 1 to 1000. Absent, 1000.
+
 ### Checks
 
 Loading checks each material, in the order of its fields, and reports the first failure, naming the field: its parts are at least one, each given once.
@@ -4224,5 +4276,15 @@ Loading checks each standing after the kinds of work, in the order of its fields
 - The player: each given once; the player seeks a standing gained by petition, and gives one with a grantor.
 
 Loading checks each kind of settlement after the standings, and reports the first failure, naming the field: its standings are each given once, declared and of one scope, and no earlier kind's standings are all among them.
+
+Loading checks each building rule after the kinds of settlement, in the order of its fields, and reports the first failure, naming the field:
+
+- Its condition, checked as any condition is.
+- Where it applies: a declared kind of actor, or a declared standing granted to an actor.
+- Its limits: each street rank declared and given once; a height gives metres or storeys; each material declared, given once and a material for the part; each status declared and given once, limiting storeys, roof or bays; a front's work on a street segment; a barred work declared and given once; a distance's work at a point and given once; equipment a declared good that is not a flow good, given once for each keeper. Every number is at least 1, and the coverage at most 1000.
+- Its changes of plot: each change given once; a consent only for an allowed change; a frontage only for dividing, a jurisdiction only for building outside, and security only for an allowed demolition; each kind of actor and levy declared; and a frontage of at least 1.
+- Its encroachment: something tolerated; each street rank declared and given once; each width, fee and cost of clearance at least 1; and a share from 1 to 1000.
+- What follows a hazard: each street rank declared and given once, each width at least 1, and each status moved declared and given once.
+- Its compliance from 1 to 1000.
 
 The kinds of work and building types that the other sections name are resolved against this section by the final pass described under [References between sections](#references-between-sections): the kinds of work whose condition triggers read in `time.json`; the kinds of work on which kinds of land depend and that conversions of land need in `production.json`; the kinds of store that lie in buildings in `markets.json`, each of which some building type lists among its stores; the dwellings that classes seek in `society.json`, each of a building type divided into dwellings of the class's share; the kinds of work on which labour obligations are used, and the building types that house kinds of institutional household, in `work.json`; the kinds of work whose upkeep or building funds' charges pay for, to which a fund is restricted for a term, and which a fund's surplus rule builds, in `actors.json`; and the works at which levies take tolls, each a kind of work that stands neither on a parcel, since goods enter a building or open ground rather than pass it, nor at a point, which stands on no route, the building types by which dues charge rent, each divided into dwellings of the rate's share where the rate gives one, and the kinds of work that endowments and benefactions pay for or are restricted to, in `levies.json`. Where a building type is named, a kind of work of another form is refused. The standings that remittances stand for in `levies.json` are resolved against this section by the same pass, as are the kinds of settlement that the other sections name: those of marks in `time.json`, of the rates of terms of hire in `work.json`, of the intervals of survey, the scales of bands and the rates of the price rule in `holdings.json`, of the rates of dues by dwelling and the ways levies are collected in `levies.json`, and of acts of remission in `credit.json`.

@@ -29,6 +29,7 @@
       "livestock": { "fodder": { "need": "fodder", "per_day": 8000 } }
     },
     { "id": "plough", "unit": { "count": "piece" }, "mass": 60000, "capital": true, "wear": { "share": 1000, "days": 3650 } },
+    { "id": "bucket", "unit": { "count": "piece" }, "mass": 1500 },
     { "id": "straw", "unit": "kilogram", "mass": 4000 },
     { "id": "dung", "unit": "kilogram", "mass": 1000 },
     {

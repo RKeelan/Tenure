@@ -40,8 +40,8 @@ use tenure_core::ruleset::markets::{
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::{Course, Take, Venue};
 use tenure_core::ruleset::settlements::{
-    Effect, Gain, Grantee, Keeper, LabourSupply, Loss, Outlay, Part, PlayerRole, StandingScope,
-    Starter, WorkForm, WorkUnit,
+    AfterHazard, Change, Effect, Gain, Grantee, Keeper, KeptBy, LabourSupply, Loss, Outlay, Part,
+    PlayerRole, RuleScope, Separation, StandingScope, Starter, WorkForm, WorkUnit,
 };
 use tenure_core::ruleset::society::{
     Access, Birth, Entry, GradeBy, Payee, Power, Prompt, Service, Sex, Surplus, Want,
@@ -1883,4 +1883,54 @@ fn the_fixture_has_standings_and_kinds_of_settlement() {
     );
     let lords_grace = ruleset.mechanisms.credit.acts.get("lords-grace").unwrap();
     assert_eq!(lords_grace.settlement_kinds, [id("village")]);
+}
+
+#[test]
+fn the_fixture_has_building_rules() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
+    let rules = &ruleset.mechanisms.settlements.building_rules;
+    assert_eq!(rules.len(), 2);
+    let lords = rules.get("lords-rule").unwrap();
+    assert_eq!(
+        lords.over,
+        RuleScope::Jurisdiction {
+            actor_kind: id("lordship")
+        }
+    );
+    assert_eq!(lords.limits.as_ref().unwrap().barred, [id("cesspit")]);
+    assert_eq!(lords.changes[0].change, Change::Divide);
+    assert_eq!(lords.changes[0].consent, Some(id("lordship")));
+    assert_eq!(lords.changes[0].levy, Some(id("lods")));
+    let town = rules.get("town-ordinance").unwrap();
+    assert_eq!(
+        town.over,
+        RuleScope::Standing {
+            standing: id("charter")
+        }
+    );
+    let limits = town.limits.as_ref().unwrap();
+    assert_eq!(limits.heights[1].rank, id("lane"));
+    assert_eq!(
+        limits.heights[1].centimetres.as_ref().map(|c| c.get()),
+        Some(900)
+    );
+    assert_eq!(limits.statuses[0].bays.as_ref().map(|b| b.get()), Some(3));
+    assert_eq!(limits.fronts[0].work, id("paving"));
+    assert!(matches!(limits.separation, Some(Separation::Gap { .. })));
+    assert_eq!(limits.distances[0].decimetres.get(), 20);
+    assert_eq!(limits.equipment[1].by, KeptBy::Ward);
+    assert!(!town.changes[1].allowed);
+    assert!(town.changes[3].security);
+    let encroachment = town.encroachment.as_ref().unwrap();
+    assert_eq!(encroachment.streets[0].floor.get(), 30);
+    assert_eq!(encroachment.ground.as_ref().unwrap().share.get(), 100);
+    assert!(matches!(
+        town.after_hazard,
+        Some(AfterHazard::Replan {
+            compensation: true,
+            ..
+        })
+    ));
+    assert_eq!(town.compliance.as_ref().map(|c| c.get()), Some(700));
 }
