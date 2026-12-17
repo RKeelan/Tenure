@@ -147,7 +147,7 @@ The hours a person can work on a day. They are bounded by daylight at the settle
 
 A named choice with two or more values, declared by the ruleset and set from outside it: by the scenario, by a command, or by a trigger. A trigger is a rule by which an actor sets the switch while a condition holds. Any instance of any mechanism may be conditioned on a switch, and any parameter may be given a value for each of a switch's values. The exceptions are the declarations that fix the accounts: the money of account and its units, the money good and its par, the units of goods and the labour groups. A ruleset that puts one of these under a switch is refused when it is validated. Changing a switch is not changing the ruleset: the values are declared in the ruleset, the value in force is run state, and each change is journalled as a command. The sketches' dearth response is a trigger with the measures placed under its switch. A trigger serves equally well an actor that acts when a price is too low, a work fails or an epidemic approaches.
 
-- Type: a switch declared by the ruleset. A trigger is a rule on a kind of actor, attached to a jurisdiction, a condition and a switch.
+- Type: a switch declared by the ruleset. A trigger is a rule on a kind of actor, attached to a jurisdiction, a condition and a switch. On a switch held for each place, a trigger is applied to each place of the jurisdiction, reads a condition measured there and sets the value for that place.
 - Parameters:
     - the name, values and default; whether one value is held for the run or one for each place or jurisdiction;
     - who may change it: the scenario, at the start (a regional variant) or by a schedule of dates; a command, and whether a player's in Scenario mode; a trigger;
@@ -1003,7 +1003,7 @@ An act of an actor that strikes out stated kinds of obligation in its jurisdicti
 
 A named bundle of rules that a place holds. A settlement's rank is the set of rights it holds or of offices kept in it, never a quantity. A standing is a switch ([M3](#m3-switch)) whose value is held for each place: instances of other mechanisms are conditioned on it, and gaining or losing it switches them for that place. A kind of settlement, the key of priors and of many parameters, is a named set of standings.
 
-- Type: a standing declared by the ruleset, with the kinds of settlement defined as sets of them. Which place holds which is a fact of the document, and run state once a run changes it.
+- Type: a standing declared by the ruleset, with the kinds of settlement defined as sets of them. A place is of the first kind, in the ruleset's order, whose standings it holds every one of. Which place holds which is a fact of the document, and run state once a run changes it.
 - Parameters:
     - scope: a settlement, a district or ward, or a rural unit, and whether building outside the wall is covered;
     - what it switches, each defined elsewhere: an actor and its offices, or offices and institutional households that another actor places there; levies abolished, capped, fixed or created, and levies replaced by one yearly sum; markets and fairs with their days and privileges; the civic status of residents and the transitions that residence gives; the tenures and statuses allowed; for a district, whether goods are sold on any frontage or only at a market, and the hours of trade; a duty, with the privilege that pays for it;

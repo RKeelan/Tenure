@@ -356,3 +356,102 @@ fn the_kinds_of_work_that_gifts_pay_for_are_resolved() {
         )
     );
 }
+
+#[test]
+fn the_kinds_of_settlement_that_other_sections_name_are_declared() {
+    use crate::ruleset::actors::tests::with;
+    let unknown = |file: &str, field: &str| {
+        Err(format!(
+            "{file}: {field}: there is no kind of settlement `borough`"
+        ))
+    };
+    let cases = [
+        (
+            "time.json",
+            "/calendar/marks/3/settlement_kinds/0",
+            "calendar.marks[market-day].settlement_kinds[0]",
+        ),
+        (
+            "holdings.json",
+            "/assessment/surveys/intervals/0/settlement_kinds/0",
+            "assessment.surveys.intervals[0].settlement_kinds[0]",
+        ),
+        (
+            "holdings.json",
+            "/assessment/bands/0/settlement_kinds/0",
+            "assessment.bands[0].settlement_kinds[0]",
+        ),
+        (
+            "holdings.json",
+            "/price/rates/0/settlement_kinds/0",
+            "price.rates[0].settlement_kinds[0]",
+        ),
+        (
+            "levies.json",
+            "/levies/5/base/amount/rates/1/settlement_kinds/0",
+            "levies[house-rent].base.amount.rates[1].settlement_kinds[0]",
+        ),
+        (
+            "levies.json",
+            "/levies/9/collection/0/settlement_kinds/0",
+            "levies[tallage].collection[0].settlement_kinds[0]",
+        ),
+        (
+            "credit.json",
+            "/acts/1/settlement_kinds/0",
+            "acts[lords-grace].settlement_kinds[0]",
+        ),
+    ];
+    for (file, pointer, field) in cases {
+        assert_eq!(with(file, pointer, json!("borough")), unknown(file, field));
+    }
+    assert_eq!(
+        with(
+            "work.json",
+            "/terms_of_hire/5/pay/rates/0",
+            json!({"season": "harvest-time", "settlement_kinds": ["borough"], "amount": 3000})
+        ),
+        unknown(
+            "work.json",
+            "terms_of_hire[porterage].pay.rates[0].settlement_kinds[0]"
+        )
+    );
+    assert_eq!(
+        with(
+            "levies.json",
+            "/levies/11/collection/values/granted",
+            json!([
+                {"settlement_kinds": ["borough"], "way": {"kind": "payer"}},
+                {"way": {"kind": "payer"}},
+            ])
+        ),
+        unknown(
+            "levies.json",
+            "levies[poll-tax].collection.values.granted[0].settlement_kinds[0]"
+        )
+    );
+}
+
+#[test]
+fn the_standing_a_remittance_stands_for_is_declared() {
+    use crate::ruleset::actors::tests::with;
+    assert_eq!(
+        with(
+            "levies.json",
+            "/remittances/0/stands_for",
+            json!({"kind": "standing", "standing": "charter"})
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        with(
+            "levies.json",
+            "/remittances/0/stands_for",
+            json!({"kind": "standing", "standing": "see"})
+        ),
+        Err(
+            "levies.json: remittances[fee-farm].stands_for.standing: there is no standing `see`"
+                .to_owned()
+        )
+    );
+}

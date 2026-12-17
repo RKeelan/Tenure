@@ -94,7 +94,10 @@ fn a_remittance_reads_and_writes_every_field() {
         let read: RemittanceAmount = serde_json::from_value(amount.clone()).unwrap();
         assert_eq!(serde_json::to_value(&read).unwrap(), amount);
     }
-    for stands_for in [json!({"kind": "service"}), json!({"kind": "standing"})] {
+    for stands_for in [
+        json!({"kind": "service"}),
+        json!({"kind": "standing", "standing": "charter"}),
+    ] {
         let read: StandsFor = serde_json::from_value(stands_for.clone()).unwrap();
         assert_eq!(serde_json::to_value(&read).unwrap(), stands_for);
     }
@@ -416,7 +419,10 @@ fn what_it_stands_for_and_its_arrears_are_checked() {
             "the remittance stands for no levies or standing, so nothing is withdrawn"
         )
     );
-    assert_eq!(farm(json!({"stands_for": {"kind": "standing"}})), Ok(()));
+    assert_eq!(
+        farm(json!({"stands_for": {"kind": "standing", "standing": "charter"}})),
+        Ok(())
+    );
     assert_eq!(
         transfer(json!({"arrears": {}})),
         failure(

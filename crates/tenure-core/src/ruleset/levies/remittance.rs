@@ -191,7 +191,10 @@ pub enum StandsFor {
     /// A duty of service.
     Service {},
     /// A grant of standing (M52).
-    Standing {},
+    Standing {
+        /// The standing.
+        standing: Id,
+    },
     /// Tribute.
     Tribute {},
 }
@@ -530,7 +533,7 @@ fn check_arrears(
         Some(RemittanceRemedy::Withdraw {})
             if !matches!(
                 remittance.stands_for,
-                Some(StandsFor::Levies { .. } | StandsFor::Standing {})
+                Some(StandsFor::Levies { .. } | StandsFor::Standing { .. })
             ) =>
         {
             return Err(FieldError::new(

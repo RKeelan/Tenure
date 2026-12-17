@@ -1,20 +1,25 @@
-//! Settlements and works (mechanisms M52 to M59 and M65): the materials of roofs and walls, and
-//! the kinds of work (M55), building types among them, with what each building type is, and what
+//! Settlements and works (mechanisms M52 to M59 and M65): the materials of roofs and walls; the
+//! kinds of work (M55), building types among them, with what each building type is, and what
 //! each kind costs to build and keep, who keeps it, where its labour and goods come from, who
-//! starts it, and what it does.
+//! starts it, and what it does; and the standings (M52) that places hold and the kinds of
+//! settlement made of them.
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of credit and deficit, so the kinds of work and
-//! building types that earlier sections name are resolved against it in the final pass, by the
-//! `resolve_` methods of [`SettlementsSection`].
+//! building types, standings and kinds of settlement that earlier sections name are resolved
+//! against it in the final pass, by the `resolve_` methods of [`SettlementsSection`].
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::FieldError;
 use super::actors::{ActorsSection, Fund, Purpose, Restriction, SurplusStep};
+use super::calendar::Calendar;
+use super::credit::CreditSection;
+use super::holdings::{HoldingsSection, PriceRule, Surveys};
 use super::levies::{
-    Benefit, DueAmount, EndowmentPurpose, GiftKind, LeviesSection, LevyBase, LevyEvent, TollPoint,
+    Benefit, DueAmount, EndowmentPurpose, GiftKind, LeviesSection, LevyBase, LevyEvent, StandsFor,
+    TollPoint,
 };
 use super::markets::{Attachment, MarketsSection};
 use super::mechanisms::Declarations;
@@ -25,7 +30,13 @@ use super::switch::{Switches, TriggerCondition};
 use super::work::{LabourUse, WorkSection};
 use crate::document::Id;
 
+mod standings;
 mod works;
+
+pub use standings::{
+    Gain, Grantee, Loss, LumpSource, PlayerRole, Price, Requirements, SettlementKind, Standing,
+    StandingScope,
+};
 
 pub use works::{
     BuildCost, BuildingType, Effect, FlowCapacity, GoodsInput, GoodsSupply, Keeper, LabourInput,
@@ -33,7 +44,7 @@ pub use works::{
     WorkCondition, WorkForm, WorkKind, WorkUnit,
 };
 
-/// The section's materials and kinds of work (M55).
+/// The section's materials, kinds of work (M55), standings and kinds of settlement (M52).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SettlementsSection {
@@ -43,6 +54,12 @@ pub struct SettlementsSection {
     /// The kinds of work (M55), building types among them.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub works: Declarations<WorkKind>,
+    /// The standings (M52), each a switch held for each place.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub standings: Declarations<Standing>,
+    /// The kinds of settlement (M52), each a set of standings, tried in order.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub settlement_kinds: Declarations<SettlementKind>,
 }
 
 /// The sections checked before settlements and works that its checks read.
@@ -78,6 +95,30 @@ impl SettlementsSection {
             .ok_or_else(|| FieldError::new(field, format!("there is no kind of work `{id}`")))
     }
 
+    /// The declared standing `id`, or an error in the field `field` if there is none.
+    ///
+    /// # Errors
+    ///
+    /// No standing is declared with the identifier `id`.
+    pub fn standing(&self, id: &Id, field: &str) -> Result<&Standing, FieldError> {
+        self.standings
+            .get(id.as_str())
+            .ok_or_else(|| FieldError::new(field, format!("there is no standing `{id}`")))
+    }
+
+    /// Checks that each of the kinds of settlement `kinds`, in the list `field`, is declared.
+    fn settlement_kinds(&self, kinds: &[Id], field: &str) -> Result<(), FieldError> {
+        for (at, kind) in kinds.iter().enumerate() {
+            if self.settlement_kinds.get(kind.as_str()).is_none() {
+                return Err(FieldError::new(
+                    format!("{field}[{at}]"),
+                    format!("there is no kind of settlement `{kind}`"),
+                ));
+            }
+        }
+        Ok(())
+    }
+
     /// The declared building type `id`, or an error in the field `field` if there is none or the
     /// kind of work `id` is not a building type.
     ///
@@ -96,12 +137,14 @@ impl SettlementsSection {
     /// section of markets and the flow goods of the section of goods, and whose costs and keepers
     /// name marks, switches, goods, occupations, terms of hire, kinds of establishment, labour
     /// obligations, kinds of institutional household, funds, levies, compulsory purchases,
-    /// remittances and gifts, and whose effects name the kinds of leg of the section of markets.
+    /// remittances and gifts, and whose effects name the kinds of leg of the section of markets;
+    /// then the standings, which name the switches, kinds of actor, funds, levies, remittances and
+    /// kinds of work; then the kinds of settlement, which name the standings.
     ///
     /// # Errors
     ///
-    /// The first field, in the order materials, kinds of work, that breaks a rule, with its path
-    /// from the top of the file.
+    /// The first field, in the order materials, kinds of work, standings, kinds of settlement,
+    /// that breaks a rule, with its path from the top of the file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for material in &self.materials {
             works::check_material(material)
@@ -111,15 +154,32 @@ impl SettlementsSection {
             works::check_work(work, self, sections)
                 .map_err(|error| error.within(&format!("works[{}]", work.id)))?;
         }
+        for standing in &self.standings {
+            standings::check_standing(standing, self, sections)
+                .map_err(|error| error.within(&format!("standings[{}]", standing.id)))?;
+        }
+        let kinds = self.settlement_kinds.iter().as_slice();
+        for (at, kind) in kinds.iter().enumerate() {
+            standings::check_settlement_kind(kinds, at, self)
+                .map_err(|error| error.within(&format!("settlement_kinds[{}]", kind.id)))?;
+        }
         Ok(())
     }
 
-    /// Resolves the kinds of work whose condition the triggers of `time.json` read.
+    /// Resolves the kinds of settlement that the marks of `time.json` apply to, and the kinds of
+    /// work whose condition its triggers read.
     ///
     /// # Errors
     ///
-    /// The first kind of work that is not declared, with its path from the top of `time.json`.
-    pub fn resolve_time(&self, switches: &Switches) -> Result<(), FieldError> {
+    /// The first kind of settlement or kind of work that is not declared, with its path from the
+    /// top of `time.json`.
+    pub fn resolve_time(&self, calendar: &Calendar, switches: &Switches) -> Result<(), FieldError> {
+        for mark in &calendar.marks {
+            self.settlement_kinds(
+                &mark.settlement_kinds,
+                &format!("calendar.marks[{}].settlement_kinds", mark.id),
+            )?;
+        }
         for switch in switches {
             for trigger in &switch.triggers {
                 if let TriggerCondition::Work { work_kind, .. } = &trigger.condition {
@@ -227,14 +287,28 @@ impl SettlementsSection {
         Ok(())
     }
 
-    /// Resolves the building types that house the kinds of institutional household of
-    /// `work.json`, and the kinds of work on which its labour obligations are used.
+    /// Resolves the kinds of settlement in which the rates of the terms of hire of `work.json` are
+    /// paid, the building types that house its kinds of institutional household, and the kinds of
+    /// work on which its labour obligations are used.
     ///
     /// # Errors
     ///
-    /// The first building type or kind of work that is not declared, or a kind of work named as
-    /// a building that is not a building type, with its path from the top of `work.json`.
+    /// The first kind of settlement, building type or kind of work that is not declared, or a
+    /// kind of work named as a building that is not a building type, with its path from the top
+    /// of `work.json`.
     pub fn resolve_work(&self, work: &WorkSection) -> Result<(), FieldError> {
+        for term in &work.terms_of_hire {
+            let Some(pay) = &term.pay else { continue };
+            for (at, rate) in pay.rates.iter().enumerate() {
+                self.settlement_kinds(
+                    &rate.settlement_kinds,
+                    &format!(
+                        "terms_of_hire[{}].pay.rates[{at}].settlement_kinds",
+                        term.id
+                    ),
+                )?;
+            }
+        }
         for obligation in &work.labour_obligations {
             if let LabourUse::Work { work: kind, .. } = &obligation.use_ {
                 self.work(
@@ -290,14 +364,19 @@ impl SettlementsSection {
     }
 
     /// Resolves the works at which the levies of `levies.json` take tolls, each a work that
-    /// does not stand on a parcel; the building types and shares by which its dues charge
-    /// rent; and the kinds of work that its gifts pay for.
+    /// does not stand on a parcel; the building types, shares and kinds of settlement by which
+    /// its dues charge rent; the kinds of settlement for which its levies are collected; the
+    /// standings that its remittances stand for; and the kinds of work that its gifts pay for.
     ///
     /// # Errors
     ///
-    /// The first kind of work or building type that is not declared or cannot be what names it,
-    /// with its path from the top of `levies.json`.
-    pub fn resolve_levies(&self, levies: &LeviesSection) -> Result<(), FieldError> {
+    /// The first kind of work, building type, kind of settlement or standing that is not declared
+    /// or cannot be what names it, with its path from the top of `levies.json`.
+    pub fn resolve_levies(
+        &self,
+        levies: &LeviesSection,
+        switches: &Switches,
+    ) -> Result<(), FieldError> {
         for levy in &levies.levies {
             let within = |error: FieldError| error.within(&format!("levies[{}].base", levy.id));
             match &levy.base {
@@ -312,10 +391,15 @@ impl SettlementsSection {
                 LevyBase::Due(due) => {
                     if let DueAmount::Dwelling { rates } = &due.amount {
                         for (at, rate) in rates.iter().enumerate() {
+                            let field = format!("amount.rates[{at}]");
+                            self.settlement_kinds(
+                                &rate.settlement_kinds,
+                                &format!("{field}.settlement_kinds"),
+                            )
+                            .map_err(within)?;
                             let Some(building_type) = &rate.building_type else {
                                 continue;
                             };
-                            let field = format!("amount.rates[{at}]");
                             let building = self
                                 .building_type(building_type, &format!("{field}.building_type"))
                                 .map_err(within)?;
@@ -334,6 +418,27 @@ impl SettlementsSection {
                     }
                 }
                 _ => {}
+            }
+            if let Some(collection) = &levy.collection {
+                collection
+                    .check(switches, |ways| {
+                        for (at, way) in ways.iter().enumerate() {
+                            self.settlement_kinds(
+                                &way.settlement_kinds,
+                                &format!("[{at}].settlement_kinds"),
+                            )?;
+                        }
+                        Ok(())
+                    })
+                    .map_err(|error| error.within(&format!("levies[{}].collection", levy.id)))?;
+            }
+        }
+        for remittance in &levies.remittances {
+            if let Some(StandsFor::Standing { standing }) = &remittance.stands_for {
+                self.standing(
+                    standing,
+                    &format!("remittances[{}].stands_for.standing", remittance.id),
+                )?;
             }
         }
         for gift in &levies.gifts {
@@ -358,6 +463,58 @@ impl SettlementsSection {
                 }
                 _ => {}
             }
+        }
+        Ok(())
+    }
+
+    /// Resolves the kinds of settlement to which the intervals of survey and the scales of bands of
+    /// the assessment of `holdings.json` apply, and those of the rates of its price rule.
+    ///
+    /// # Errors
+    ///
+    /// The first kind of settlement that is not declared, with its path from the top of
+    /// `holdings.json`.
+    pub fn resolve_holdings(&self, holdings: &HoldingsSection) -> Result<(), FieldError> {
+        if let Some(assessment) = &holdings.assessment {
+            if let Some(Surveys::Every { intervals }) = &assessment.surveys {
+                for (at, interval) in intervals.iter().enumerate() {
+                    self.settlement_kinds(
+                        &interval.settlement_kinds,
+                        &format!("assessment.surveys.intervals[{at}].settlement_kinds"),
+                    )?;
+                }
+            }
+            for (at, scale) in assessment.bands.iter().enumerate() {
+                self.settlement_kinds(
+                    &scale.settlement_kinds,
+                    &format!("assessment.bands[{at}].settlement_kinds"),
+                )?;
+            }
+        }
+        if let Some(PriceRule::Area { rates }) = &holdings.price {
+            for (at, rate) in rates.iter().enumerate() {
+                self.settlement_kinds(
+                    &rate.settlement_kinds,
+                    &format!("price.rates[{at}].settlement_kinds"),
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the kinds of settlement whose places the acts of remission of `credit.json`
+    /// cover.
+    ///
+    /// # Errors
+    ///
+    /// The first kind of settlement that is not declared, with its path from the top of
+    /// `credit.json`.
+    pub fn resolve_credit(&self, credit: &CreditSection) -> Result<(), FieldError> {
+        for act in &credit.acts {
+            self.settlement_kinds(
+                &act.settlement_kinds,
+                &format!("acts[{}].settlement_kinds", act.id),
+            )?;
         }
         Ok(())
     }

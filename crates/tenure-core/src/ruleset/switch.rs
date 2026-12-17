@@ -101,7 +101,8 @@ pub enum Setter {
     PlayerCommand,
 }
 
-/// A rule by which each actor of a kind sets a switch in its jurisdiction while a condition holds.
+/// A rule by which each actor of a kind sets a switch in its jurisdiction, or in each place of it
+/// for a switch held for each place, while a condition holds.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Trigger {
@@ -193,7 +194,8 @@ impl<T: Scalar> JsonSchema for Threshold<T> {
     }
 }
 
-/// The condition on which a trigger acts, measured in the actor's jurisdiction.
+/// The condition on which a trigger acts, measured in the actor's jurisdiction, or in the place for
+/// a switch held for each place.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum TriggerCondition {
@@ -556,13 +558,13 @@ impl Switch {
                 "nothing can set the switch: it has no setter and no trigger",
             ));
         }
-        // An actor's trigger sets the value of its own jurisdiction, so only a switch that holds
-        // one value for each jurisdiction can have triggers.
-        if !self.triggers.is_empty() && self.scope != Scope::Jurisdiction {
+        // An actor's trigger sets the value of its own jurisdiction, or of each place in it, so a
+        // switch that holds one value for the run has no triggers.
+        if !self.triggers.is_empty() && self.scope == Scope::Run {
             return Err(FieldError::new(
                 "triggers",
-                "only a switch whose scope is `jurisdiction` has triggers, since a trigger sets \
-                 the value of an actor's jurisdiction",
+                "a switch whose scope is `run` has no triggers, since a trigger sets the value of \
+                 an actor's jurisdiction or of a place in it",
             ));
         }
         for trigger in &self.triggers {
@@ -575,6 +577,16 @@ impl Switch {
     fn check_trigger(&self, trigger: &Trigger, switches: &Switches) -> Result<(), FieldError> {
         check_when(trigger.when.as_ref(), switches)?;
         check_condition(&trigger.condition).map_err(|error| error.within("condition"))?;
+        if self.scope == Scope::Place && !trigger.condition.in_place() {
+            return Err(FieldError::new(
+                "condition",
+                format!(
+                    "the `{}` condition is measured in the jurisdiction, not in a place, so it \
+                     cannot set a switch held for each place",
+                    trigger.condition.name()
+                ),
+            ));
+        }
         match &trigger.ends {
             TriggerEnd::NextHarvest {} => {}
             TriggerEnd::Margin { .. } if !trigger.condition.has_threshold() => {
@@ -629,6 +641,36 @@ impl TriggerCondition {
             | Self::Work { .. }
             | Self::Hazard { .. }
             | Self::Recourse { .. } => true,
+        }
+    }
+
+    /// Whether the condition can be measured in one place of the actor's jurisdiction, so that a
+    /// trigger on a switch held for each place can read it there: a count of households, the
+    /// actor's revenue or arrears from the place, or the condition of its works there.
+    #[must_use]
+    pub fn in_place(&self) -> bool {
+        matches!(
+            self,
+            Self::Households { .. }
+                | Self::Revenue { .. }
+                | Self::Arrears { .. }
+                | Self::Work { .. }
+        )
+    }
+
+    /// The condition's kind, as the ruleset writes it.
+    fn name(&self) -> &'static str {
+        match self {
+            Self::Price { .. } => "price",
+            Self::Supply { .. } => "supply",
+            Self::Harvest { .. } => "harvest",
+            Self::Households { .. } => "households",
+            Self::Revenue { .. } => "revenue",
+            Self::Arrears { .. } => "arrears",
+            Self::Work { .. } => "work",
+            Self::Hazard { .. } => "hazard",
+            Self::Outbreak { .. } => "outbreak",
+            Self::Recourse { .. } => "recourse",
         }
     }
 }
