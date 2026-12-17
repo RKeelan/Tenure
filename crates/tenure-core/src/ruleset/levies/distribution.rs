@@ -501,7 +501,7 @@ fn names(channel: &Channel, id: &Id) -> bool {
 
 /// Each value that a stockholding rule's channel takes, with the field it is given in, relative to
 /// the channel.
-pub(super) fn channels(channel: &Switched<Channel>) -> Vec<(String, &Channel)> {
+pub(crate) fn channels(channel: &Switched<Channel>) -> Vec<(String, &Channel)> {
     match channel {
         Switched::Fixed(channel) => vec![(String::new(), channel)],
         Switched::BySwitch(by) => by

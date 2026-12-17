@@ -1827,6 +1827,84 @@
       ],
       "type": "object"
     },
+    "Borrower": {
+      "description": "Who borrows under a kind of loan, and on what occasion.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Households of classes at the borrowing step of their recourse (M50).",
+          "properties": {
+            "classes": {
+              "description": "The classes, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "recourse",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "classes"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A buyer, for the share of a price not paid down.",
+          "properties": {
+            "down": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The share of the price paid down, in thousandths, at most 999. Absent, 0."
+            },
+            "goods": {
+              "description": "The goods sold so, each given once, none a flow good. Absent, any.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "buyer",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The actors of a kind, under a fund's deficit rule (M50).",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor."
+            },
+            "kind": {
+              "const": "deficit",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Bound": {
       "additionalProperties": false,
       "description": "A ceiling or floor on a good's price, set by an actor in its jurisdiction.",
@@ -4344,6 +4422,20 @@
           "type": "object"
         }
       ]
+    },
+    "CreditSection": {
+      "additionalProperties": false,
+      "description": "The section's kinds of loan (M48).",
+      "properties": {
+        "loans": {
+          "description": "The kinds of loan (M48): money or goods handed over now against a return later.",
+          "items": {
+            "$ref": "#/$defs/Loan"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
     },
     "Creditor": {
       "description": "To whom a labour obligation is owed.",
@@ -11499,6 +11591,114 @@
       ],
       "type": "object"
     },
+    "Lender": {
+      "description": "Who lends under a kind of loan.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Households of classes (M27) whose ladders of wants lend.",
+          "properties": {
+            "classes": {
+              "description": "The classes, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "households",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "classes"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The actors of a kind (M35), from a fund (M37) whose surplus rule lends.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor."
+            },
+            "fund": {
+              "$ref": "#/$defs/Id",
+              "description": "The fund."
+            },
+            "kind": {
+              "const": "fund",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind",
+            "fund"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The actors of a kind, from the stock of a fund that a stockholding rule (M19) lets go in loans of the kind.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor."
+            },
+            "fund": {
+              "$ref": "#/$defs/Id",
+              "description": "The fund that owns the stock."
+            },
+            "kind": {
+              "const": "stock",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind",
+            "fund"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The seller of goods, for the price left owing.",
+          "properties": {
+            "kind": {
+              "const": "seller",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Dealers or agents of an occupation (M30), against goods to come.",
+          "properties": {
+            "kind": {
+              "const": "dealer",
+              "type": "string"
+            },
+            "occupation": {
+              "$ref": "#/$defs/Id",
+              "description": "The occupation."
+            }
+          },
+          "required": [
+            "kind",
+            "occupation"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Length": {
       "description": "The length of a term.",
       "oneOf": [
@@ -12948,6 +13148,285 @@
         "amount"
       ],
       "type": "object"
+    },
+    "Loan": {
+      "additionalProperties": false,
+      "description": "A kind of loan (M48): money or a good handed over now against a return later, as rows of the ledger for the principal and the charge.",
+      "properties": {
+        "borrower": {
+          "$ref": "#/$defs/Borrower",
+          "description": "Who borrows, and on what occasion."
+        },
+        "cap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoanCap"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The most that may be lent to one borrower. Absent, no more than the lender has."
+        },
+        "charge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoanCharge"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The charge on the loan while it runs. Absent, none."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of loan's identifier."
+        },
+        "lender": {
+          "$ref": "#/$defs/Lender",
+          "description": "Who lends."
+        },
+        "overdue": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OverdueCharge"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The charge on the loan once it is overdue. Absent, none beyond the charge."
+        },
+        "reach": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoanReach"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How near the lender and the borrower must be. Absent, anywhere."
+        },
+        "term": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoanTerm"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When the loan falls due, where its terms do not give a date."
+        },
+        "terms": {
+          "$ref": "#/$defs/ObligationTerms",
+          "description": "The terms (M7) of the principal: what is lent, in its denomination, and when it falls due, unless the term gives that."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The switch values under which loans of the kind are made; absent, they always are."
+        }
+      },
+      "required": [
+        "id",
+        "lender",
+        "borrower",
+        "terms"
+      ],
+      "type": "object"
+    },
+    "LoanCap": {
+      "description": "The most that may be lent to one borrower under a kind of loan.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A sum by the borrowing household's band of assessment (M39).",
+          "properties": {
+            "kind": {
+              "const": "bands",
+              "type": "string"
+            },
+            "sums": {
+              "description": "The sums, at least one, each for a band given once, in the loan's denomination. A household in a band not given borrows nothing.",
+              "items": {
+                "$ref": "#/$defs/BandSum"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "sums"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of the borrower's income in the last year, for a loan in money.",
+          "properties": {
+            "kind": {
+              "const": "income",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 1,000,000."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "LoanCharge": {
+      "description": "The charge on a loan while it runs.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A share of the principal for the term, whatever its length, due with the principal.",
+          "properties": {
+            "kind": {
+              "const": "term",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 1,000,000."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of the principal outstanding, due on each of some dates.",
+          "properties": {
+            "dates": {
+              "description": "The dates, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/DateExpr"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "periodic",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 1,000,000."
+            }
+          },
+          "required": [
+            "kind",
+            "share",
+            "dates"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "LoanReach": {
+      "description": "How near the lender and the borrower of a loan must be.",
+      "oneOf": [
+        {
+          "const": "settlement",
+          "description": "In the same settlement.",
+          "type": "string"
+        },
+        {
+          "const": "rural-unit",
+          "description": "In the same rural unit.",
+          "type": "string"
+        },
+        {
+          "const": "tenancy",
+          "description": "Tied as landlord and tenant, the lender the landlord.",
+          "type": "string"
+        },
+        {
+          "const": "clientage",
+          "description": "Tied as dealer and client, the lender the dealer.",
+          "type": "string"
+        }
+      ]
+    },
+    "LoanTerm": {
+      "description": "When a loan falls due, where its terms do not give a date.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "On the next of the dates of a levy (M42).",
+          "properties": {
+            "kind": {
+              "const": "levy",
+              "type": "string"
+            },
+            "levy": {
+              "$ref": "#/$defs/Id",
+              "description": "The levy, which is laid on dates."
+            }
+          },
+          "required": [
+            "kind",
+            "levy"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "On the arrival of a shipment, a consignment (M24).",
+          "properties": {
+            "consignment": {
+              "$ref": "#/$defs/Id",
+              "description": "The consignment."
+            },
+            "kind": {
+              "const": "shipment",
+              "type": "string"
+            },
+            "lost": {
+              "$ref": "#/$defs/ShipmentLoss",
+              "description": "What becomes of the loan if the cargo is lost."
+            }
+          },
+          "required": [
+            "kind",
+            "consignment",
+            "lost"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "On the death of the lender.",
+          "properties": {
+            "kind": {
+              "const": "life",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Lodging": {
       "description": "How an institutional household lodges while here.",
@@ -15438,6 +15917,28 @@
       },
       "required": [
         "gateways"
+      ],
+      "type": "object"
+    },
+    "OverdueCharge": {
+      "additionalProperties": false,
+      "description": "The charge on a loan once it is overdue: a share of what is overdue, due on each of some dates until it is paid.",
+      "properties": {
+        "dates": {
+          "description": "The dates, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/DateExpr"
+          },
+          "type": "array"
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share, in thousandths, from 1 to 1,000,000."
+        }
+      },
+      "required": [
+        "share",
+        "dates"
       ],
       "type": "object"
     },
@@ -20204,6 +20705,21 @@
         }
       ]
     },
+    "ShipmentLoss": {
+      "description": "What becomes of a loan due on a shipment's arrival if the cargo is lost.",
+      "oneOf": [
+        {
+          "const": "void",
+          "description": "The loan is void.",
+          "type": "string"
+        },
+        {
+          "const": "owed",
+          "description": "The loan is still owed, and falls due on the day the cargo is lost.",
+          "type": "string"
+        }
+      ]
+    },
     "Shortfall": {
       "description": "Who makes good the capital lost beyond what is allowed.",
       "oneOf": [
@@ -24495,6 +25011,10 @@
       "$ref": "#/$defs/ActorsSection",
       "description": "Corporate actors: kinds of actor, with their offices and funds."
     },
+    "credit.json": {
+      "$ref": "#/$defs/CreditSection",
+      "description": "Credit and deficit: kinds of loan."
+    },
     "goods.json": {
       "$ref": "#/$defs/GoodsSection",
       "description": "Goods, needs and restrictions."
@@ -24547,7 +25067,8 @@
     "work.json",
     "actors.json",
     "holdings.json",
-    "levies.json"
+    "levies.json",
+    "credit.json"
   ],
   "title": "Tenure ruleset, format 1",
   "type": "object"
