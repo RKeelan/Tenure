@@ -415,5 +415,42 @@
       "labour_sources": [{ "kind": "hire" }],
       "started_by": ["command"]
     }
+  ],
+  "standings": [
+    {
+      "id": "charter",
+      "held": ["granted"],
+      "scope": "settlement",
+      "suburbs": true,
+      "grantor": "crown",
+      "grantee": { "kind": "actor", "actor_kind": "commune" },
+      "gained": [
+        { "kind": "petition", "price": { "kind": "lump", "money": { "value": 240000, "note": "illustrative" }, "from": { "kind": "fund", "fund": "chamber" }, "fund": "treasury" } },
+        { "kind": "foundation" }
+      ],
+      "requires": { "households": { "value": 200, "note": "illustrative" }, "offices": true },
+      "lost": [{ "kind": "revoked" }, { "kind": "removal" }],
+      "player": ["seek"]
+    },
+    {
+      "id": "market-right",
+      "held": ["granted"],
+      "scope": "settlement",
+      "radius": { "value": 10000, "note": "illustrative: a day's journey there and back" },
+      "grantor": "crown",
+      "grantee": { "kind": "actor", "actor_kind": "lordship" },
+      "gained": [
+        { "kind": "petition", "price": { "kind": "lump", "money": 12000, "from": { "kind": "fund", "fund": "chamber" }, "fund": "treasury" } },
+        { "kind": "work", "work": "market-place" }
+      ],
+      "lost": [{ "kind": "market", "years": 3 }, { "kind": "work" }],
+      "player": ["seek", "give"]
+    }
+  ],
+  "settlement_kinds": [
+    { "id": "city", "standings": ["charter", "market-right"] },
+    { "id": "town", "standings": ["charter"] },
+    { "id": "market-town", "standings": ["market-right"] },
+    { "id": "village" }
   ]
 }

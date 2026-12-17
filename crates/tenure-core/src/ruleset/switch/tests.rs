@@ -187,20 +187,64 @@ fn something_must_be_able_to_set_a_switch_and_each_setter_is_given_once() {
 }
 
 #[test]
-fn only_a_switch_held_by_jurisdiction_has_triggers() {
-    for scope in ["run", "place"] {
-        let mut dearth = dearth();
-        dearth["scope"] = json!(scope);
-        assert_eq!(
-            switch_error(&json!([dearth, charter()])),
-            error(
-                "[dearth].triggers",
-                "only a switch whose scope is `jurisdiction` has triggers, since a trigger sets \
-                 the value of an actor's jurisdiction"
-            ),
-            "{scope}"
-        );
+fn a_switch_held_for_the_run_has_no_triggers() {
+    let mut dearth = dearth();
+    dearth["scope"] = json!("run");
+    assert_eq!(
+        switch_error(&json!([dearth, charter()])),
+        error(
+            "[dearth].triggers",
+            "a switch whose scope is `run` has no triggers, since a trigger sets the value of an \
+             actor's jurisdiction or of a place in it"
+        )
+    );
+}
+
+#[test]
+fn a_trigger_on_a_switch_held_for_each_place_reads_a_condition_measured_in_a_place() {
+    let place = |condition: Value| {
+        json!([{
+            "id": "charter",
+            "values": ["none", "granted"],
+            "default": "none",
+            "scope": "place",
+            "triggers": [{
+                "id": "grown",
+                "actor_kind": "crown",
+                "condition": condition,
+                "ends": {"kind": "term", "days": 365},
+                "value": "granted",
+            }],
+        }])
+    };
+    for condition in [
+        json!({"kind": "households", "count": {"above": 200}}),
+        json!({"kind": "revenue", "amount": {"above": 1000}}),
+        json!({"kind": "arrears", "amount": {"above": 1000}}),
+        json!({"kind": "work", "work_kind": "town-wall", "condition": {"above": 600}}),
+    ] {
+        validate(&switches_from(&place(condition))).unwrap();
     }
+    assert_eq!(
+        switch_error(&place(
+            json!({"kind": "price", "good": "wheat", "multiple": {"above": 2000}})
+        )),
+        error(
+            "[charter].triggers[grown].condition",
+            "the `price` condition is measured in the jurisdiction, not in a place, so it cannot \
+             set a switch held for each place"
+        )
+    );
+    assert_eq!(
+        switch_error(&place(
+            json!({"kind": "outbreak", "disease": "plague", "at": "here"})
+        )),
+        error(
+            "[charter].triggers[grown].condition",
+            "the `outbreak` condition is measured in the jurisdiction, not in a place, so it \
+             cannot set a switch held for each place"
+        )
+    );
 }
 
 #[test]

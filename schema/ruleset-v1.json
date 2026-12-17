@@ -9326,6 +9326,63 @@
         }
       ]
     },
+    "Gain": {
+      "description": "A way a standing is gained.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "By petition, at a price.",
+          "properties": {
+            "kind": {
+              "const": "petition",
+              "type": "string"
+            },
+            "price": {
+              "$ref": "#/$defs/Price2",
+              "description": "The price."
+            }
+          },
+          "required": [
+            "kind",
+            "price"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "By foundation (M53).",
+          "properties": {
+            "kind": {
+              "const": "foundation",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "By the presence of a work of a kind (M55) in condition.",
+          "properties": {
+            "kind": {
+              "const": "work",
+              "type": "string"
+            },
+            "work": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of work."
+            }
+          },
+          "required": [
+            "kind",
+            "work"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "GatewayKind": {
       "additionalProperties": false,
       "description": "A kind of gateway (M23): what every gateway of the kind in the city document shares.",
@@ -10438,6 +10495,44 @@
         "tenure"
       ],
       "type": "object"
+    },
+    "Grantee": {
+      "description": "Who a standing is granted to.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "An actor of a kind, such as a body of residents, a ruler or a lord.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor (M35)."
+            },
+            "kind": {
+              "const": "actor",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The ward that holds it, for a standing of districts.",
+          "properties": {
+            "kind": {
+              "const": "ward",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Group": {
       "additionalProperties": false,
@@ -15085,6 +15180,105 @@
       ],
       "type": "object"
     },
+    "Loss2": {
+      "description": "A way a standing is lost.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Revoked by the grantor or an overlord.",
+          "properties": {
+            "kind": {
+              "const": "revoked",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Revoked after a number of terms of arrears of the yearly sum.",
+          "properties": {
+            "kind": {
+              "const": "arrears",
+              "type": "string"
+            },
+            "terms": {
+              "$ref": "#/$defs/Count",
+              "description": "The terms, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "terms"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Lapsed when the offices it switches go unfilled.",
+          "properties": {
+            "kind": {
+              "const": "offices",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Lapsed when its market draws no sellers for a number of years.",
+          "properties": {
+            "kind": {
+              "const": "market",
+              "type": "string"
+            },
+            "years": {
+              "$ref": "#/$defs/Count",
+              "description": "The years, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "years"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Lapsed when the work it rests on fails.",
+          "properties": {
+            "kind": {
+              "const": "work",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Ended when an overlord removes the actor that holds it, with the households attached to that actor (M62).",
+          "properties": {
+            "kind": {
+              "const": "removal",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Lowering": {
       "additionalProperties": false,
       "description": "How a vacant holding's dues are lowered while it stays vacant.",
@@ -15103,6 +15297,49 @@
         "floor"
       ],
       "type": "object"
+    },
+    "LumpSource": {
+      "description": "Where a grantee finds the lump sum for a standing.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A fund (M37) of the grantee.",
+          "properties": {
+            "fund": {
+              "$ref": "#/$defs/Id",
+              "description": "The fund."
+            },
+            "kind": {
+              "const": "fund",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "fund"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Its members, by an apportioned levy (M42).",
+          "properties": {
+            "kind": {
+              "const": "levy",
+              "type": "string"
+            },
+            "levy": {
+              "$ref": "#/$defs/Id",
+              "description": "The levy, which is apportioned."
+            }
+          },
+          "required": [
+            "kind",
+            "levy"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "LunarDay": {
       "anyOf": [
@@ -18737,6 +18974,21 @@
         }
       ]
     },
+    "PlayerRole": {
+      "description": "What the player may do with a standing in Scenario mode.",
+      "oneOf": [
+        {
+          "const": "seek",
+          "description": "Seek it by petition.",
+          "type": "string"
+        },
+        {
+          "const": "give",
+          "description": "Give it, as its grantor.",
+          "type": "string"
+        }
+      ]
+    },
     "Portion": {
       "additionalProperties": false,
       "description": "The goods an actor gives the holder of an office held under a tenure, for each day of the year that the holder's share covers.",
@@ -19038,6 +19290,59 @@
         "sums"
       ],
       "type": "object"
+    },
+    "Price2": {
+      "description": "The price of a standing gained by petition.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A lump sum, paid into a fund of the grantor.",
+          "properties": {
+            "from": {
+              "$ref": "#/$defs/LumpSource",
+              "description": "Where the grantee finds it."
+            },
+            "fund": {
+              "$ref": "#/$defs/Id",
+              "description": "The grantor's fund (M37) it is paid into."
+            },
+            "kind": {
+              "const": "lump",
+              "type": "string"
+            },
+            "money": {
+              "$ref": "#/$defs/Money",
+              "description": "The sum, in base units of the money of account, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "money",
+            "from",
+            "fund"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A yearly sum for ever: a remittance (M45) that stands for the standing.",
+          "properties": {
+            "kind": {
+              "const": "yearly",
+              "type": "string"
+            },
+            "remittance": {
+              "$ref": "#/$defs/Id",
+              "description": "The remittance."
+            }
+          },
+          "required": [
+            "kind",
+            "remittance"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "PriceRule": {
       "additionalProperties": false,
@@ -21428,6 +21733,13 @@
           },
           "type": "array"
         },
+        "settlement_kinds": {
+          "description": "The kinds of settlement (M52) whose places in the jurisdiction it covers, each given once. Absent, the whole jurisdiction.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
         "statuses": {
           "description": "The statuses (M25) of the debtors it covers, each given once. Absent, every debtor.",
           "items": {
@@ -21999,6 +22311,35 @@
           "type": "object"
         }
       ]
+    },
+    "Requirements": {
+      "additionalProperties": false,
+      "description": "What a place must have to gain and keep a standing.",
+      "properties": {
+        "households": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The least number of households, at least 1."
+        },
+        "offices": {
+          "description": "Whether it must have enough households of a class to fill the offices the standing switches; false if absent.",
+          "type": "boolean"
+        },
+        "standings": {
+          "description": "Other standings it must hold, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
     },
     "Reserve": {
       "description": "A reserve an owner keeps.",
@@ -23376,14 +23717,49 @@
       ],
       "type": "object"
     },
+    "SettlementKind": {
+      "additionalProperties": false,
+      "description": "A kind of settlement (M52): a named set of standings. A place is of the first kind, in the order of the list, whose standings it holds every one of.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind's identifier."
+        },
+        "standings": {
+          "description": "The standings, each given once. Absent, none, so that every place not of an earlier kind is of this one.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
     "SettlementsSection": {
       "additionalProperties": false,
-      "description": "The section's materials and kinds of work (M55).",
+      "description": "The section's materials, kinds of work (M55), standings and kinds of settlement (M52).",
       "properties": {
         "materials": {
           "description": "The materials of which roofs and walls may be built.",
           "items": {
             "$ref": "#/$defs/Material"
+          },
+          "type": "array"
+        },
+        "settlement_kinds": {
+          "description": "The kinds of settlement (M52), each a set of standings, tried in order.",
+          "items": {
+            "$ref": "#/$defs/SettlementKind"
+          },
+          "type": "array"
+        },
+        "standings": {
+          "description": "The standings (M52), each a switch held for each place.",
+          "items": {
+            "$ref": "#/$defs/Standing"
           },
           "type": "array"
         },
@@ -23607,6 +23983,106 @@
       ],
       "type": "object"
     },
+    "Standing": {
+      "additionalProperties": false,
+      "description": "A standing (M52): a switch held for each place, under some of whose values a place holds the standing.",
+      "properties": {
+        "confirmed": {
+          "description": "Whether the grantor's overlord must confirm a grant; false if absent.",
+          "type": "boolean"
+        },
+        "gained": {
+          "description": "The ways it is gained besides the switch's setters and triggers, each given once.",
+          "items": {
+            "$ref": "#/$defs/Gain"
+          },
+          "type": "array"
+        },
+        "grantee": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Grantee"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who it is granted to. Absent, no one."
+        },
+        "grantor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kind of actor (M35) that grants it. Absent, no actor; the scenario or a command sets it."
+        },
+        "held": {
+          "description": "The values of the switch under which a place holds the standing, at least one, each given once, and not every value.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The switch, which is held for each place, and the standing's identifier."
+        },
+        "lost": {
+          "description": "The ways it is lost besides the switch's setters and triggers, each kind given once.",
+          "items": {
+            "$ref": "#/$defs/Loss2"
+          },
+          "type": "array"
+        },
+        "player": {
+          "description": "In Scenario mode, whether the player may seek it, give it, or both, each given once. Absent, neither.",
+          "items": {
+            "$ref": "#/$defs/PlayerRole"
+          },
+          "type": "array"
+        },
+        "radius": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The protected radius, in metres, at least 1, within which no second market may be granted. Absent, none."
+        },
+        "requires": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Requirements"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a place must have to gain and keep it. Absent, nothing."
+        },
+        "scope": {
+          "$ref": "#/$defs/StandingScope",
+          "description": "The places that hold it."
+        },
+        "suburbs": {
+          "description": "For a settlement, whether it covers building outside the wall; false if absent.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "held",
+        "scope"
+      ],
+      "type": "object"
+    },
     "StandingOf": {
       "description": "Whose standing a due's liability and exemptions read.",
       "oneOf": [
@@ -23618,6 +24094,26 @@
         {
           "const": "occupier",
           "description": "The occupier's, at the bottom of the chain of holdings.",
+          "type": "string"
+        }
+      ]
+    },
+    "StandingScope": {
+      "description": "The places that hold a standing.",
+      "oneOf": [
+        {
+          "const": "settlement",
+          "description": "A settlement.",
+          "type": "string"
+        },
+        {
+          "const": "district",
+          "description": "A district or ward.",
+          "type": "string"
+        },
+        {
+          "const": "rural-unit",
+          "description": "A rural unit.",
           "type": "string"
         }
       ]
@@ -23668,10 +24164,15 @@
             "kind": {
               "const": "standing",
               "type": "string"
+            },
+            "standing": {
+              "$ref": "#/$defs/Id",
+              "description": "The standing."
             }
           },
           "required": [
-            "kind"
+            "kind",
+            "standing"
           ],
           "type": "object"
         },
@@ -26554,7 +27055,7 @@
     },
     "Trigger": {
       "additionalProperties": false,
-      "description": "A rule by which each actor of a kind sets a switch in its jurisdiction while a condition holds.",
+      "description": "A rule by which each actor of a kind sets a switch in its jurisdiction, or in each place of it for a switch held for each place, while a condition holds.",
       "properties": {
         "actor_kind": {
           "$ref": "#/$defs/Id",
@@ -26613,7 +27114,7 @@
       "type": "object"
     },
     "TriggerCondition": {
-      "description": "The condition on which a trigger acts, measured in the actor's jurisdiction.",
+      "description": "The condition on which a trigger acts, measured in the actor's jurisdiction, or in the place for a switch held for each place.",
       "oneOf": [
         {
           "additionalProperties": false,

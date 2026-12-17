@@ -39,6 +39,7 @@ fn an_act_reads_and_writes_every_field() {
             {"kind": "command"},
         ],
         "interval": 7,
+        "settlement_kinds": ["town", "village"],
         "statuses": ["free"],
         "loans": {"kinds": ["shop-credit"], "classes": ["subsistence", "trade", "public"]},
         "arrears": ["aid"],
@@ -101,6 +102,14 @@ fn the_kind_of_actor_and_the_prompts_are_checked() {
     assert_eq!(
         crown(json!({"interval": 0, "arrears": ["aid"]})),
         failure("interval", "an interval is at least 1")
+    );
+    assert_eq!(
+        crown(json!({"settlement_kinds": ["town"], "arrears": ["aid"]})),
+        Ok(())
+    );
+    assert_eq!(
+        crown(json!({"settlement_kinds": ["town", "town"], "arrears": ["aid"]})),
+        failure("settlement_kinds[1]", "`town` is given twice")
     );
     assert_eq!(
         crown(json!({"statuses": ["free", "free"], "arrears": ["aid"]})),

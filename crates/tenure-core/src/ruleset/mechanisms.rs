@@ -635,18 +635,22 @@ impl Mechanisms {
         self.resolve_settlements()
     }
 
-    /// Resolves the kinds of work whose condition triggers read in `time.json`, on which kinds of
-    /// land depend and conversions of land need in `production.json`, the kinds of store of
-    /// `markets.json` that lie in buildings, the dwellings that the classes of `society.json`
-    /// seek, the building types that house kinds of institutional household and the kinds of
-    /// work on which labour obligations are used in `work.json`, the kinds of work that funds
-    /// name in `actors.json`, and the works at which levies take tolls, the building types by
-    /// which dues charge rent and the kinds of work that gifts pay for in `levies.json`, against
-    /// the section of settlements and works, in the order of [`FILES`].
+    /// Resolves the kinds of settlement that marks apply to and the kinds of work whose condition
+    /// triggers read in `time.json`, the kinds of work on which kinds of land depend and
+    /// conversions of land need in `production.json`, the kinds of store of `markets.json` that
+    /// lie in buildings, the dwellings that the classes of `society.json` seek, the kinds of
+    /// settlement of rates of hire, the building types that house kinds of institutional
+    /// household and the kinds of work on which labour obligations are used in `work.json`, the
+    /// kinds of work that funds name in `actors.json`, the kinds of settlement of the assessment
+    /// and the price rule in `holdings.json`, the works at which levies take tolls, the building
+    /// types and kinds of settlement by which dues charge rent, the kinds of settlement of levies'
+    /// collection, the standings that remittances stand for and the kinds of work that gifts pay
+    /// for in `levies.json`, and the kinds of settlement that acts of remission cover in
+    /// `credit.json`, against the section of settlements and works, in the order of [`FILES`].
     fn resolve_settlements(&self) -> Result<(), LoadError> {
         let settlements = &self.settlements;
         settlements
-            .resolve_time(&self.time.switches)
+            .resolve_time(&self.time.calendar, &self.time.switches)
             .map_err(|error| error.in_file(TIME_FILE))?;
         settlements
             .resolve_production(&self.production)
@@ -664,8 +668,14 @@ impl Mechanisms {
             .resolve_actors(&self.actors)
             .map_err(|error| error.in_file(ACTORS_FILE))?;
         settlements
-            .resolve_levies(&self.levies)
-            .map_err(|error| error.in_file(LEVIES_FILE))
+            .resolve_holdings(&self.holdings)
+            .map_err(|error| error.in_file(HOLDINGS_FILE))?;
+        settlements
+            .resolve_levies(&self.levies, &self.time.switches)
+            .map_err(|error| error.in_file(LEVIES_FILE))?;
+        settlements
+            .resolve_credit(&self.credit)
+            .map_err(|error| error.in_file(CREDIT_FILE))
     }
 }
 

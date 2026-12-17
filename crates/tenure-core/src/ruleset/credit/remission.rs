@@ -32,6 +32,10 @@ pub struct RemissionAct {
     /// The least number of years between two acts, at least 1. Absent, none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub interval: Option<Number<u32>>,
+    /// The kinds of settlement (M52) whose places in the jurisdiction it covers, each given once.
+    /// Absent, the whole jurisdiction.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub settlement_kinds: Vec<Id>,
     /// The statuses (M25) of the debtors it covers, each given once. Absent, every debtor.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub statuses: Vec<Id>,
@@ -132,7 +136,8 @@ pub struct Returned {
 
 /// Checks an act of remission against the kinds of loan, recourse lists and rules of default of
 /// its own section and the sections before credit: a declared kind of actor; its prompts, at
-/// least one, each kind given once; an interval of at least 1; declared statuses; at least one
+/// least one, each kind given once; an interval of at least 1; kinds of settlement each given
+/// once; declared statuses; at least one
 /// effect; and each effect's fields.
 pub(super) fn check_act(
     act: &RemissionAct,
@@ -163,6 +168,7 @@ pub(super) fn check_act(
     if let Some(interval) = &act.interval {
         at_least_one(interval, "an interval").map_err(|error| error.within("interval"))?;
     }
+    check_unique(&act.settlement_kinds, "settlement_kinds")?;
     check_unique(&act.statuses, "statuses")?;
     for (at, status) in act.statuses.iter().enumerate() {
         sections

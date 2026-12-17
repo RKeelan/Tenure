@@ -40,7 +40,8 @@ use tenure_core::ruleset::markets::{
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::{Course, Take, Venue};
 use tenure_core::ruleset::settlements::{
-    Effect, Keeper, LabourSupply, Outlay, Part, Starter, WorkForm, WorkUnit,
+    Effect, Gain, Grantee, Keeper, LabourSupply, Loss, Outlay, Part, PlayerRole, StandingScope,
+    Starter, WorkForm, WorkUnit,
 };
 use tenure_core::ruleset::society::{
     Access, Birth, Entry, GradeBy, Payee, Power, Prompt, Service, Sex, Surplus, Want,
@@ -1823,4 +1824,53 @@ fn the_checked_in_schema_is_current() {
         "the schema differs from {}; run with TENURE_UPDATE_FIXTURES=1 to rewrite it",
         path.display()
     );
+}
+
+#[test]
+fn the_fixture_has_standings_and_kinds_of_settlement() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
+    let settlements = &ruleset.mechanisms.settlements;
+    assert_eq!(settlements.standings.len(), 2);
+    let charter = settlements.standing(&id("charter"), "").unwrap();
+    assert_eq!(charter.held, [id("granted")]);
+    assert_eq!(charter.scope, StandingScope::Settlement);
+    assert!(charter.suburbs);
+    assert_eq!(charter.grantor, Some(id("crown")));
+    assert_eq!(
+        charter.grantee,
+        Some(Grantee::Actor {
+            actor_kind: id("commune")
+        })
+    );
+    assert_eq!(charter.gained[1], Gain::Foundation {});
+    assert_eq!(charter.player, [PlayerRole::Seek]);
+    let market = settlements.standing(&id("market-right"), "").unwrap();
+    assert_eq!(
+        market.radius.as_ref().map(|radius| radius.get()),
+        Some(10000)
+    );
+    assert_eq!(
+        market.gained[1],
+        Gain::Work {
+            work: id("market-place")
+        }
+    );
+    assert_eq!(market.lost[1], Loss::Work {});
+    let kinds: Vec<_> = settlements
+        .settlement_kinds
+        .iter()
+        .map(|kind| kind.id.as_str())
+        .collect();
+    assert_eq!(kinds, ["city", "town", "market-town", "village"]);
+    assert!(
+        settlements
+            .settlement_kinds
+            .get("village")
+            .unwrap()
+            .standings
+            .is_empty()
+    );
+    let lords_grace = ruleset.mechanisms.credit.acts.get("lords-grace").unwrap();
+    assert_eq!(lords_grace.settlement_kinds, [id("village")]);
 }
