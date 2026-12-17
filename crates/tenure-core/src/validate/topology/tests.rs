@@ -2511,3 +2511,42 @@ fn a_building_types_storeys_hold_the_storeys_its_height_gives() {
         [(DWELLINGS_EXCEED_STRUCTURE, vec!["house", "house-floor"])]
     );
 }
+
+#[test]
+fn a_street_segments_rank_is_a_declared_street_rank() {
+    let segments = |lane_rank: &str| {
+        with_files(&[(
+            "authored/street-segments.jsonl",
+            &format!(
+                "{{\"id\":\"lane\",\"status\":\"canon\",\"from\":\"a\",\"to\":\"b\",\"kind\":\"road\",\
+                 \"rank\":\"{lane_rank}\",\"width\":30,\"via\":[[45,50]]}}\n\
+                 {{\"id\":\"stub\",\"status\":\"canon\",\"from\":\"a\",\"to\":\"b\",\"kind\":\"road\",\
+                 \"width\":30}}\n"
+            ),
+        )])
+    };
+    let ruleset = fixture_ruleset();
+    assert_eq!(validate(&segments("lane"), Some(&ruleset)), Vec::new());
+    let found = validate(&segments("alley"), Some(&ruleset));
+    assert_eq!(summary(&found), [(UNKNOWN_RULESET_KEY, vec!["lane"])]);
+    assert_eq!(
+        found[0].message,
+        "The street segment `lane` gives `alley` in `rank`, which the ruleset does not declare \
+         among its street ranks in settlements.json. Use a declared key, or declare it."
+    );
+}
+
+#[test]
+fn a_work_at_a_point_is_not_a_structure() {
+    let mut layers = upper();
+    edit(&mut layers.physical.structures, "house", |_, row| {
+        row.kind = id("cesspit");
+    });
+    let found = validate(&layers, Some(&fixture_ruleset()));
+    assert_eq!(summary(&found), [(KIND_OF_WORK_MISPLACED, vec!["house"])]);
+    assert_eq!(
+        found[0].message,
+        "The structure `house` gives `cesspit` in `kind`, which is a work at a point and does not \
+         stand on a parcel. Give a building type or open ground."
+    );
+}

@@ -1694,7 +1694,17 @@ fn the_fixture_has_kinds_of_work() {
         settlements.material(&id("timber"), "").unwrap().parts,
         [Part::Roof, Part::Wall]
     );
-    assert_eq!(settlements.works.len(), 24);
+    assert_eq!(settlements.works.len(), 25);
+    assert_eq!(
+        settlements.work(&id("cesspit"), "").unwrap().form,
+        WorkForm::Point {}
+    );
+    let ranks: Vec<_> = settlements
+        .street_ranks
+        .iter()
+        .map(|rank| rank.id.as_str())
+        .collect();
+    assert_eq!(ranks, ["main", "street", "lane"]);
     let row = settlements.building_type(&id("row-house"), "").unwrap();
     assert_eq!((row.storeys.least.get(), row.storeys.most.get()), (1, 3));
     assert_eq!(row.roof.default, id("thatch"));

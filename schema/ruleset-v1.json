@@ -23740,7 +23740,7 @@
     },
     "SettlementsSection": {
       "additionalProperties": false,
-      "description": "The section's materials, kinds of work (M55), standings and kinds of settlement (M52).",
+      "description": "The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of settlement (M52).",
       "properties": {
         "materials": {
           "description": "The materials of which roofs and walls may be built.",
@@ -23760,6 +23760,13 @@
           "description": "The standings (M52), each a switch held for each place.",
           "items": {
             "$ref": "#/$defs/Standing"
+          },
+          "type": "array"
+        },
+        "street_ranks": {
+          "description": "The street ranks (M54), highest first.",
+          "items": {
+            "$ref": "#/$defs/StreetRank"
           },
           "type": "array"
         },
@@ -24862,6 +24869,20 @@
       "required": [
         "least",
         "most"
+      ],
+      "type": "object"
+    },
+    "StreetRank": {
+      "additionalProperties": false,
+      "description": "A street rank (M54), such as a high street or a lane, which priors and building rules read.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The rank's identifier."
+        }
+      },
+      "required": [
+        "id"
       ],
       "type": "object"
     },
@@ -28218,12 +28239,26 @@
             "kind"
           ],
           "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A work at a point, such as a cesspit.",
+          "properties": {
+            "kind": {
+              "const": "point",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
         }
       ]
     },
     "WorkKind": {
       "additionalProperties": false,
-      "description": "A kind of work (M55): a built thing with a cost, an upkeep, a condition and an effect, which is a building type or stands on a street segment, a leg, a fortification or water.",
+      "description": "A kind of work (M55): a built thing with a cost, an upkeep, a condition and an effect, which is a building type or stands on a street segment, a leg, a fortification or water, or at a point.",
       "properties": {
         "condition": {
           "$ref": "#/$defs/WorkCondition",

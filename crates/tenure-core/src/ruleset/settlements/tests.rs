@@ -274,6 +274,14 @@ fn tolls_are_taken_at_works_that_goods_pass() {
             ))
         );
     }
+    assert_eq!(
+        toll("cesspit"),
+        Err(
+            "levies.json: levies[pontage].base.event.point.work: `cesspit` stands at a point, \
+             on no route that goods pass"
+                .to_owned()
+        )
+    );
 }
 
 #[test]

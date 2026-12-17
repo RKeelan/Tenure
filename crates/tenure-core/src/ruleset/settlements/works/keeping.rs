@@ -6,7 +6,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::super::Sections;
-use super::WorkKind;
+use super::{WorkForm, WorkKind};
 use crate::document::Id;
 use crate::ruleset::FieldError;
 use crate::ruleset::actors::Restriction;
@@ -230,6 +230,10 @@ fn check_keeper(work: &WorkKind, sections: &Sections<'_>) -> Result<(), FieldErr
         Keeper::Frontage {} if work.stands_on_parcel() => Err(FieldError::new(
             "",
             "a work on a parcel has no stretch along its holders' land",
+        )),
+        Keeper::Frontage {} if work.form == (WorkForm::Point {}) => Err(FieldError::new(
+            "",
+            "a work at a point has no stretch along its holders' land",
         )),
         Keeper::Frontage {} | Keeper::Holder {} | Keeper::None {} => Ok(()),
     }

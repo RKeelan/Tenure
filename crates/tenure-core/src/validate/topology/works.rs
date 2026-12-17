@@ -25,6 +25,7 @@ fn form_name(form: &WorkForm) -> &'static str {
         WorkForm::Leg {} => "a work on a route leg",
         WorkForm::Fortification {} => "a fortification",
         WorkForm::Water {} => "a water feature",
+        WorkForm::Point {} => "a work at a point",
     }
 }
 

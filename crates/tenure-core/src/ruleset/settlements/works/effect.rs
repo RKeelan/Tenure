@@ -170,6 +170,12 @@ fn check_effect(
                     "a work on a parcel does not stand at a gateway",
                 ));
             }
+            if *form == (WorkForm::Point {}) {
+                return Err(FieldError::new(
+                    "",
+                    "a work at a point does not stand at a gateway",
+                ));
+            }
             at_least_one(tonnes, "a capacity").map_err(|error| error.within("tonnes"))
         }
         Effect::Source { .. } | Effect::Channel { .. } => water(form),

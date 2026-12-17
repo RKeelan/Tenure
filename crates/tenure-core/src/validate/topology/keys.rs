@@ -6,8 +6,8 @@
 //! declared in `work.json`; an actor's kind, declared in `actors.json`, which needs
 //! authorisation if the actor is authorised; and the tenure of a holding or an open operator and
 //! the kind of owner of an open holding or operator, declared in `holdings.json`; and a
-//! structure's kind and materials and a fortification's kind, declared in `settlements.json`,
-//! which [`works`] checks with what a structure houses. The other keys of the document name
+//! structure's kind and materials, a fortification's kind and a street segment's rank, declared
+//! in `settlements.json`, of which [`works`] checks a structure's kind with what it houses. The other keys of the document name
 //! sections not yet in the ruleset format, so they are not checked.
 
 use super::works;
@@ -52,6 +52,17 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
                 return;
             };
             if let Some(message) = leg_kind(ruleset, row.kind.as_str()) {
+                findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+            }
+            if let Some(rank) = &row.rank
+                && ruleset
+                    .mechanisms
+                    .settlements
+                    .street_ranks
+                    .get(rank.as_str())
+                    .is_none()
+            {
+                let message = unknown_in("rank", rank.as_str(), "street ranks", "settlements.json");
                 findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
             }
         }

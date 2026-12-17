@@ -96,6 +96,10 @@ fn a_gateway_effect_is_off_a_parcel_and_adds_capacity() {
         failure("0]", "a work on a parcel does not stand at a gateway")
     );
     assert_eq!(
+        effects("point", json!([{"kind": "gateway", "tonnes": 50}])),
+        failure("0]", "a work at a point does not stand at a gateway")
+    );
+    assert_eq!(
         effects("water", json!([{"kind": "gateway", "tonnes": 0}])),
         failure("0].tonnes", "a capacity is at least 1")
     );

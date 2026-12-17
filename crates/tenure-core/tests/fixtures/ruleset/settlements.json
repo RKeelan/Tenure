@@ -414,8 +414,19 @@
       "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "chamber" },
       "labour_sources": [{ "kind": "hire" }],
       "started_by": ["command"]
+    },
+    {
+      "id": "cesspit",
+      "form": { "kind": "point" },
+      "cost": { "unit": "cubic-metre", "labour": [{ "occupation": "labourer", "days": 1500 }], "per_season": 20 },
+      "upkeep": { "kind": "fixed", "labour": [{ "occupation": "labourer", "days": 500 }] },
+      "condition": { "fall": 100, "restore": { "kind": "share", "share": 500 }, "scaled": 500, "failed": 100 },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["command"]
     }
   ],
+  "street_ranks": [{ "id": "main" }, { "id": "street" }, { "id": "lane" }],
   "standings": [
     {
       "id": "charter",
