@@ -3910,8 +3910,9 @@ The kinds of loan, rules of security, default and deficit, acts of remission and
 - `settlement_kinds`: optional. The [kinds of settlement](#kinds-of-settlement), each a set of standings.
 - `building_rules`: optional. The [building rules](#building-rules) of jurisdictions and standings ([M54](mechanisms.md#m54-building-rule)).
 - `foundations`: optional. The [foundation templates](#foundations) by which actors found places ([M53](mechanisms.md#m53-foundation)).
+- `private_building`: optional. The [private building rule](#private-building) by which holders build without commands ([M65](mechanisms.md#m65-private-building)). Absent, no one does.
 
-Loading checks the section after the section of credit and deficit: materials, then kinds of work, which name the materials, the marks and switches of `time.json`, the money good of `money.json`, the goods of `goods.json`, the kinds of store and kinds of leg of `markets.json`, the dwelling shares of `society.json`, the occupations, terms of hire, kinds of establishment, labour obligations and kinds of institutional household of `work.json`, the kinds of actor and funds of `actors.json`, and the levies, compulsory purchases, remittances and gifts of `levies.json`; then standings, which name the switches of `time.json`, the kinds of actor and funds of `actors.json`, the levies and remittances of `levies.json` and the kinds of work; then kinds of settlement, which name the standings; and then building rules, which name the switches of `time.json`, the goods of `goods.json`, the statuses of `society.json`, the kinds of actor of `actors.json`, the levies of `levies.json`, and the standings, street ranks, materials and kinds of work; and then foundation templates, which name the switches of `time.json`, the conversions of land of `production.json`, the statuses of `society.json`, the occupations and kinds of institutional household of `work.json`, the kinds of actor, offices and funds of `actors.json`, the grants of `holdings.json`, and the standings and kinds of work. No field of the section depends on a switch, and only a building rule and a foundation template have a condition. The code is in `crates/tenure-core/src/ruleset/settlements.rs`.
+Loading checks the section after the section of credit and deficit: materials, then kinds of work, which name the materials, the marks and switches of `time.json`, the money good of `money.json`, the goods of `goods.json`, the kinds of store and kinds of leg of `markets.json`, the dwelling shares of `society.json`, the occupations, terms of hire, kinds of establishment, labour obligations and kinds of institutional household of `work.json`, the kinds of actor and funds of `actors.json`, and the levies, compulsory purchases, remittances and gifts of `levies.json`; then standings, which name the switches of `time.json`, the kinds of actor and funds of `actors.json`, the levies and remittances of `levies.json` and the kinds of work; then kinds of settlement, which name the standings; and then building rules, which name the switches of `time.json`, the goods of `goods.json`, the statuses of `society.json`, the kinds of actor of `actors.json`, the levies of `levies.json`, and the standings, street ranks, materials and kinds of work; and then foundation templates, which name the switches of `time.json`, the conversions of land of `production.json`, the statuses of `society.json`, the occupations and kinds of institutional household of `work.json`, the kinds of actor, offices and funds of `actors.json`, the grants of `holdings.json`, and the standings and kinds of work; and then the private building rule, which names the classes of `society.json`, the kinds of actor and funds of `actors.json`, the kinds of loan of `credit.json` and the dues of `levies.json`, and the kinds of work. No field of the section depends on a switch, and only a building rule and a foundation template have a condition. The code is in `crates/tenure-core/src/ruleset/settlements.rs`.
 
 ```json
 {
@@ -4079,7 +4080,16 @@ Loading checks the section after the section of credit and deficit: materials, t
       "outlay": { "works": [{ "work": "town-wall", "count": 1 }] },
       "settlers": [{ "kind": "offer" }, { "kind": "trades", "occupations": ["smith", "weaver"] }]
     }
-  ]
+  ],
+  "private_building": {
+    "months": 6,
+    "payback": 12,
+    "households": ["merchant"],
+    "loans": ["rente"],
+    "sites": ["divide-building", "vacant", "back", "storey", "outside"],
+    "surplus": { "share": 100, "months": 24, "responses": [{ "response": "decay", "share": 500 }] },
+    "establishments": { "distance": 400 }
+  }
 }
 ```
 
@@ -4155,7 +4165,7 @@ Every kind of work, whatever its form, has a cost to build, an upkeep and a cond
 
   Present when the cost, the upkeep or the restoration gives labour, and absent otherwise.
 - `goods_sources`: the sources of the goods that build and keep the works, in order, none given twice, each an object whose `kind` is one of `stock`, the keeper's own stock, for a keeper that holds goods: a fund, a restricted fund or the holder; `purchase`, purchase at a market ([M17](mechanisms.md#m17-market)); `compulsion`, the [compulsory purchase](#compulsory-purchases-and-sales) `compulsion`, of a good the works take; `levy`, the [levy](#levies) `levy`, taken in kind, so not stated in money; or `remittance`, the [remittance](#remittances) `remittance`, as a call in kind, so neither stated in money nor owed wholly in days of labour. Present when the cost, the upkeep or the restoration gives goods, and absent otherwise.
-- `started_by`: optional. Who else starts a work of the kind, each given once: `command`, a command; `planned`, a feature the scenario marks as planned, with its builder; or `private`, the private building rule ([M65](mechanisms.md#m65-private-building)), for a building type. The building step of a fund's surplus rule ([Funds](#funds)) and a benefaction ([Gifts and offerings](#gifts-and-offerings)) start works of the kinds they name, so a kind does not list them. Absent, nothing else starts one. In an assessment nothing is started or carried on.
+- `started_by`: optional. Who else starts a work of the kind, each given once: `command`, a command; `planned`, a feature the scenario marks as planned, with its builder; or `private`, the [private building rule](#private-building) ([M65](mechanisms.md#m65-private-building)), for a building type divided into dwellings, which the section then declares. The building step of a fund's surplus rule ([Funds](#funds)) and a benefaction ([Gifts and offerings](#gifts-and-offerings)) start works of the kinds they name, so a kind does not list them. Absent, nothing else starts one. In an assessment nothing is started or carried on.
 
 ### Effects
 
@@ -4284,6 +4294,24 @@ A foundation template is the way an actor of a kind founds a new settlement, dis
     - `movement`: a dated movement the scenario gives.
 - `allotment`: optional. The order in which lots are allotted, as grants: `lot`, by lot; `rank`, by rank; or `arrival`, in order of arrival. Absent, in order of arrival.
 
+### Private building
+
+The private building rule is how a town grows and shrinks without commands ([M65](mechanisms.md#m65-private-building)). At each monthly pass, for each district and building type started by the rule, holders build, divide, join or let decay ordinary buildings by whether the type's dwellings are short or in surplus there. It does not run in an assessment. A holder builds a type when its rent, the rent by dwelling of the [dues](#dues) at the occupancy the district's shortage leads the holder to expect, repays its build cost ([Costs and keepers](#costs-and-keepers)) within the payback years, so a type whose rent can never repay its cost is never built privately. Each site, change of plot and encroachment is made only where the [building rules](#building-rules) allow it, and pays the fee or fine they give; the generator places the building by the priors for its district ([M63](mechanisms.md#m63-prior)). The rule has:
+
+- `months`: the months over which the shortage of each type in a district, the households seeking it that have not found it against its dwellings standing empty, is averaged, at least 1.
+- `payback`: the years within which the rent must repay the build cost, at least 1.
+- `households`: optional. The [classes](#classes) whose households build, each given once, paying from what their [ladder of wants](#ladders-of-wants) puts toward an asset of the kind `building`, which some ladder of the class or of one of its grades does.
+- `actors`: optional. The [kinds of actor](#kinds-of-actor) that build, each given once, paying from the building step of a [fund](#funds)'s surplus rule, which some fund of the kind has for a kind of work the rule starts.
+
+  At least one of `households` and `actors` is given.
+- `loans`: optional. The [kinds of loan](#kinds-of-loan) a builder may borrow on ([M48](mechanisms.md#m48-loan)), each given once. Absent, none.
+- `tenants`: optional, false if absent. Whether a tenant may build on a rented plot.
+- `sites`: where holders build, in order of preference, at least one, each given once: `divide-building`, dividing an existing building into more dwellings; `vacant`, a vacant lot; `back`, the back of a plot; `storey`, an added storey; `divide-plot`, dividing a plot; `over-street`, over the street; `public-ground`, on public ground; or `outside`, lots along the roads outside the gates.
+- `surplus`: optional. What holders do when a type's dwellings in a district have stood empty beyond a `share`, in thousandths from 1 to 1000, for `months`, at least 1: the `responses`, at least one, each given once, each with a `response` and the `share` of holders that make it, at least 1, the shares coming to at most 1000, the rest doing nothing. A response is `decay`, stop paying upkeep and let the building decay; `join`, join it to a neighbour; `rebuild`, rebuild it as a type that is short; or `clear`, clear the plot to garden or yard. Absent, nothing.
+- `establishments`: optional. When a household opens an establishment of a kind: where the households of a district go further than `distance`, in metres, at least 1, to the nearest of the kind; and, where `markets` is true, false if absent, where a market is short of its goods. The household's members follow one of the kind's occupations and it has the capital; it opens in empty premises or a new building, by the payback test with the establishment's expected takings in place of rent. Absent, households open none of themselves.
+
+Joining, dividing and clearing change holdings and geometry and move nothing but a fee or fine under a building rule. A building left to decay moves nothing. Benefactions and the building steps of funds start the kinds of work they name themselves ([Costs and keepers](#costs-and-keepers)).
+
 ### Checks
 
 Loading checks each material, in the order of its fields, and reports the first failure, naming the field: its parts are at least one, each given once.
@@ -4345,6 +4373,17 @@ Loading checks each foundation template after the building rules, in the order o
 - Its settlers: at least one way, each kind given once. A discharge is from a declared kind of institutional household kept by the founder, whose exit sends a member to a new household here with a bounty or a grant, and names a fund of the founder exactly where the exit pays a bounty. A quota is laid on a body, with households of at least 1. Statuses and occupations are at least one, each declared and given once.
 
 Then each standing gained by foundation is one that some template's package begins with.
+
+Loading checks the private building rule after the foundation templates, in the order of its fields, and reports the first failure, naming the field:
+
+- Its months and years: each at least 1.
+- Who builds: households or actors, or both. Each class is declared and given once, and some ladder of wants of the class or of one of its grades has a rung toward an asset of the kind `building`. Each kind of actor is declared and given once, and some fund of the kind has a building step for a kind of work the rule starts.
+- Its kinds of loan: each declared and given once.
+- Its sites: at least one, each given once.
+- Its surplus: a share from 1 to 1000 and months of at least 1; responses at least one, each given once, with shares of at least 1 coming to at most 1000.
+- Its new establishments: a distance of at least 1.
+
+Then each kind of work started by the rule needs the rule, is a building type with at least one dwelling share, since the payback test reads rent from dwellings, and needs a due that charges rent by dwelling; and the rule, where declared, starts some kind.
 
 The kinds of actor that make grants at a foundation in `holdings.json` are resolved against this section by the final pass described under [References between sections](#references-between-sections): each founds with some foundation template.
 

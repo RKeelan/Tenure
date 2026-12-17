@@ -247,6 +247,7 @@ impl Mechanisms {
                 levies: &self.levies,
                 production: &self.production,
                 holdings: &self.holdings,
+                credit: &self.credit,
             })
             .map_err(|error| error.in_file(SETTLEMENTS_FILE))?;
         self.resolve()

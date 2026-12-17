@@ -17481,6 +17481,24 @@
       ],
       "type": "object"
     },
+    "NewEstablishments": {
+      "additionalProperties": false,
+      "description": "When households open new establishments.",
+      "properties": {
+        "distance": {
+          "$ref": "#/$defs/Count",
+          "description": "The distance, in metres, at least 1, beyond which the households of a district going to a kind of establishment lead one of the kind to open."
+        },
+        "markets": {
+          "description": "Whether a market short of its goods leads one to open; false if absent.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "distance"
+      ],
+      "type": "object"
+    },
     "NoHeir": {
       "description": "Where an estate without an heir goes, other than its holdings with a superior.",
       "oneOf": [
@@ -20447,6 +20465,80 @@
           "description": "The person's sex. Absent, either."
         }
       },
+      "type": "object"
+    },
+    "PrivateBuilding": {
+      "additionalProperties": false,
+      "description": "The private building rule (M65), applied at each monthly pass to each district.",
+      "properties": {
+        "actors": {
+          "description": "The kinds of actor (M35) that build, each given once, paying from a fund's building step.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "establishments": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NewEstablishments"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When households open new establishments. Absent, they open none of themselves."
+        },
+        "households": {
+          "description": "The classes (M27) of the households that build, each given once, whose ladder of wants puts money toward a new building.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "loans": {
+          "description": "The kinds of loan (M48) a builder may borrow on, each given once. Absent, none.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "months": {
+          "$ref": "#/$defs/Count",
+          "description": "The months over which a district's shortage of each kind of dwelling is averaged, at least 1."
+        },
+        "payback": {
+          "$ref": "#/$defs/Count",
+          "description": "The years within which a dwelling's rent, at the occupancy the shortage leads a holder to expect, must repay its build cost (M55), at least 1."
+        },
+        "sites": {
+          "description": "Where holders build, in order of preference, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/Site"
+          },
+          "type": "array"
+        },
+        "surplus": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Surplus2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What holders do with dwellings in surplus. Absent, nothing."
+        },
+        "tenants": {
+          "description": "Whether a tenant may build on a rented plot; false if absent.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "months",
+        "payback",
+        "sites"
+      ],
       "type": "object"
     },
     "ProductionSection": {
@@ -23448,6 +23540,31 @@
       ],
       "type": "object"
     },
+    "Response2": {
+      "description": "What a holder does with a building in surplus.",
+      "oneOf": [
+        {
+          "const": "decay",
+          "description": "Stop paying upkeep and let it decay (M55).",
+          "type": "string"
+        },
+        {
+          "const": "join",
+          "description": "Join it to a neighbour.",
+          "type": "string"
+        },
+        {
+          "const": "rebuild",
+          "description": "Rebuild it as a kind that is short.",
+          "type": "string"
+        },
+        {
+          "const": "clear",
+          "description": "Clear the plot to garden or yard.",
+          "type": "string"
+        }
+      ]
+    },
     "Restriction": {
       "additionalProperties": false,
       "description": "A rule that reserves an act concerning goods to those it favours, at a place.",
@@ -24800,7 +24917,7 @@
     },
     "SettlementsSection": {
       "additionalProperties": false,
-      "description": "The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of settlement (M52), building rules (M54) and foundation templates (M53).",
+      "description": "The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of settlement (M52), building rules (M54), foundation templates (M53) and private building rule (M65).",
       "properties": {
         "building_rules": {
           "description": "The building rules (M54).",
@@ -24822,6 +24939,17 @@
             "$ref": "#/$defs/Material"
           },
           "type": "array"
+        },
+        "private_building": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrivateBuilding"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The private building rule (M65). Absent, no one builds without a command."
         },
         "settlement_kinds": {
           "description": "The kinds of settlement (M52), each a set of standings, tried in order.",
@@ -25026,6 +25154,51 @@
         {
           "const": "superior",
           "description": "The superior, who bears the loss.",
+          "type": "string"
+        }
+      ]
+    },
+    "Site": {
+      "description": "Where a holder builds, each only where the building rule allows it (M54).",
+      "oneOf": [
+        {
+          "const": "divide-building",
+          "description": "Dividing an existing building into more dwellings.",
+          "type": "string"
+        },
+        {
+          "const": "vacant",
+          "description": "A vacant lot.",
+          "type": "string"
+        },
+        {
+          "const": "back",
+          "description": "The back of a plot.",
+          "type": "string"
+        },
+        {
+          "const": "storey",
+          "description": "An added storey.",
+          "type": "string"
+        },
+        {
+          "const": "divide-plot",
+          "description": "Dividing a plot.",
+          "type": "string"
+        },
+        {
+          "const": "over-street",
+          "description": "Over the street.",
+          "type": "string"
+        },
+        {
+          "const": "public-ground",
+          "description": "On public ground.",
+          "type": "string"
+        },
+        {
+          "const": "outside",
+          "description": "Lots along the roads outside the gates.",
           "type": "string"
         }
       ]
@@ -26444,6 +26617,52 @@
           "type": "string"
         }
       ]
+    },
+    "Surplus2": {
+      "additionalProperties": false,
+      "description": "What holders do when dwellings of a kind stand empty in a district.",
+      "properties": {
+        "months": {
+          "$ref": "#/$defs/Count",
+          "description": "The months for which they stand empty beyond it, at least 1."
+        },
+        "responses": {
+          "description": "What holders do, each response given once, the shares coming to at most 1000. The rest do nothing.",
+          "items": {
+            "$ref": "#/$defs/SurplusResponse"
+          },
+          "type": "array"
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the dwellings of a kind standing empty beyond which they are in surplus, in thousandths from 1 to 1000."
+        }
+      },
+      "required": [
+        "share",
+        "months",
+        "responses"
+      ],
+      "type": "object"
+    },
+    "SurplusResponse": {
+      "additionalProperties": false,
+      "description": "A response of holders to a surplus, with the share of them that make it.",
+      "properties": {
+        "response": {
+          "$ref": "#/$defs/Response2",
+          "description": "The response."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of holders that make it, in thousandths, at least 1."
+        }
+      },
+      "required": [
+        "response",
+        "share"
+      ],
+      "type": "object"
     },
     "SurplusStep": {
       "description": "A step of a fund's surplus rule.",
