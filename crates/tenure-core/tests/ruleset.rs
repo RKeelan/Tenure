@@ -21,10 +21,11 @@ use tenure_core::ruleset::holdings::{
 };
 use tenure_core::ruleset::levies::{
     Answers, Assessors, BoundUser, CarriageBearer, Collection, Community, CompulsionDirection,
-    CompulsionPeriod, CompulsoryParty, CompulsoryPrice, CompulsoryQuantity, DueAmount, EventPayer,
-    EventRate, Gives, HeirKin, LeakSource, LevyEvent, LevyOccasion, LevyPayee, LevyPayer,
-    LiableResidence, MonopolyChannel, MonopolySupply, Remission, RemittanceAmount, RemittanceParty,
-    RemittanceRemedy, SaleKind, StandingOf, StandsFor, TollPoint,
+    CompulsionPeriod, CompulsoryParty, CompulsoryPrice, CompulsoryQuantity, DistributionForm,
+    DueAmount, EventPayer, EventRate, Given, Gives, HeirKin, LeakSource, LevyEvent, LevyOccasion,
+    LevyPayee, LevyPayer, LiableResidence, MonopolyChannel, MonopolySupply, Opening, Per,
+    Remission, RemittanceAmount, RemittanceParty, RemittanceRemedy, SaleKind, StandingOf,
+    StandsFor, TollPoint, Vacancy,
 };
 use tenure_core::ruleset::markets::{
     Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
@@ -1244,6 +1245,31 @@ fn the_fixture_has_monopolies() {
             tenure: id("plough-franchise")
         }
     );
+}
+
+#[test]
+fn the_fixture_has_distributions() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
+    let distributions = &ruleset.mechanisms.levies.distributions;
+    assert_eq!(distributions.len(), 2);
+    let dole = distributions.get("dole").unwrap();
+    assert_eq!(dole.gives, Given::Good { good: id("wheat") });
+    assert_eq!(dole.per, Per::Person);
+    assert!(matches!(
+        dole.form,
+        DistributionForm::List {
+            vacancy: Vacancy::Household,
+            transferable: false,
+            ..
+        }
+    ));
+    assert!(matches!(dole.open, Some(Opening::Switch { .. })));
+    assert!(dole.from_stock());
+    let alms = distributions.get("lenten-alms").unwrap();
+    assert_eq!(alms.gives, Given::Money {});
+    assert!(alms.eligible.as_ref().unwrap().no_earner);
+    assert!(!alms.from_stock());
 }
 
 #[test]

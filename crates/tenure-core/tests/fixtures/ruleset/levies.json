@@ -575,5 +575,33 @@
       "stands_for": { "kind": "service" },
       "terms": { "denomination": { "kind": "labour", "group": "man" } }
     }
+  ],
+  "distributions": [
+    {
+      "id": "dole",
+      "actor_kind": "commune",
+      "gives": { "kind": "good", "good": "wheat" },
+      "quantity": { "value": 2500, "note": "illustrative: two and a half kilograms a week" },
+      "per": "person",
+      "child": { "below": 12, "share": 500 },
+      "collection": [{ "kind": "mark", "mark": "sunday" }],
+      "price": { "money": 1, "per": { "value": 2, "note": "illustrative: below the market" } },
+      "eligible": { "residents": true, "classes": ["poor", "labourer"] },
+      "form": { "kind": "list", "cap": { "value": 300, "note": "illustrative" }, "vacancy": "household" },
+      "open": { "kind": "switch", "on": { "switch": "dearth", "values": ["declared"] } },
+      "facility": { "establishment_kind": "market", "catchment": 2000 }
+    },
+    {
+      "id": "lenten-alms",
+      "actor_kind": "abbey",
+      "gives": { "kind": "money" },
+      "quantity": { "value": 12, "note": "illustrative: a penny each" },
+      "per": "person",
+      "collection": [{ "kind": "mark", "mark": "ash-wednesday" }],
+      "eligible": { "sex": "male", "age": { "at_least": 14 }, "classes": ["poor"], "no_earner": true, "excluded": ["great"] },
+      "form": { "kind": "open" },
+      "open": { "kind": "marks", "marks": ["ash-wednesday"] },
+      "facility": { "establishment_kind": "market" }
+    }
   ]
 }

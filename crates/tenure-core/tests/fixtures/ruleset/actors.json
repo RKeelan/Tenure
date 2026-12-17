@@ -34,6 +34,11 @@
               "id": "monks",
               "amount": { "kind": "head", "money": { "value": 36000, "note": "illustrative: thirty sous a monk a year" } },
               "purpose": { "kind": "institution", "institution": "religious-house" }
+            },
+            {
+              "id": "lenten-alms",
+              "amount": { "kind": "fixed", "money": { "value": 2400, "note": "illustrative: ten sous a year" } },
+              "purpose": { "kind": "distribution", "distribution": "lenten-alms" }
             }
           ],
           "restriction": { "kind": "fixed" },
