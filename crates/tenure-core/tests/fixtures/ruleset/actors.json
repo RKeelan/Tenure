@@ -1,6 +1,14 @@
 {
   "actors": [
-    { "id": "crown" },
+    {
+      "id": "crown",
+      "funds": [
+        {
+          "id": "treasury",
+          "revenues": [{ "kind": "remittance", "remittance": "fee-farm" }, { "kind": "remittance", "remittance": "lordship-aid" }, { "kind": "remittance", "remittance": "exchequer-transfer" }]
+        }
+      ]
+    },
     { "id": "lord" },
     {
       "id": "lordship",
@@ -9,6 +17,7 @@
           "id": "chamber",
           "revenues": [{ "kind": "levy", "levy": "champart" }, { "kind": "holdings", "tenure": "villeinage" }, { "kind": "holdings", "tenure": "lease-with-stock" }],
           "charges": [
+            { "id": "aid", "amount": { "kind": "share", "share": { "value": 100, "note": "illustrative" } }, "purpose": { "kind": "remittance", "remittance": "lordship-aid" } },
             { "id": "household", "amount": { "kind": "remainder" }, "purpose": { "kind": "allowance" } }
           ]
         }
@@ -134,6 +143,11 @@
               "id": "hospital",
               "amount": { "kind": "fixed", "money": { "value": 120000, "note": "illustrative: five livres a year" } },
               "purpose": { "kind": "institution", "institution": "hotel-dieu" }
+            },
+            {
+              "id": "fee-farm",
+              "amount": { "kind": "fixed", "money": { "value": 72000, "note": "illustrative: three livres a year" } },
+              "purpose": { "kind": "remittance", "remittance": "fee-farm" }
             },
             {
               "id": "feast",

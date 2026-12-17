@@ -23,7 +23,8 @@ use tenure_core::ruleset::levies::{
     Answers, Assessors, BoundUser, CarriageBearer, Collection, Community, CompulsionDirection,
     CompulsionPeriod, CompulsoryParty, CompulsoryPrice, CompulsoryQuantity, DueAmount, EventPayer,
     EventRate, Gives, HeirKin, LeakSource, LevyEvent, LevyOccasion, LevyPayee, LevyPayer,
-    LiableResidence, MonopolyChannel, MonopolySupply, Remission, SaleKind, StandingOf, TollPoint,
+    LiableResidence, MonopolyChannel, MonopolySupply, Remission, RemittanceAmount, RemittanceParty,
+    RemittanceRemedy, SaleKind, StandingOf, StandsFor, TollPoint,
 };
 use tenure_core::ruleset::markets::{
     Attachment, BoundKind, Carrier, Channel, Destination, Hours, Load, OutsidePrice, Owner,
@@ -778,7 +779,7 @@ fn the_fixture_has_funds() {
     let chamber = actors
         .fund(&id("commune"), &id("chamber"), "actor", "fund")
         .unwrap();
-    assert_eq!(chamber.charges.iter().count(), 2);
+    assert_eq!(chamber.charges.iter().count(), 3);
     assert_eq!(
         chamber.surplus.last(),
         Some(&SurplusStep::Pass {
@@ -1243,6 +1244,39 @@ fn the_fixture_has_monopolies() {
             tenure: id("plough-franchise")
         }
     );
+}
+
+#[test]
+fn the_fixture_has_remittances() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
+    let remittances = &ruleset.mechanisms.levies.remittances;
+    assert_eq!(remittances.len(), 4);
+    let farm = remittances.get("fee-farm").unwrap();
+    assert_eq!(
+        farm.stands_for,
+        Some(StandsFor::Levies {
+            levies: vec![id("tallage")]
+        })
+    );
+    let arrears = farm.arrears.as_ref().unwrap();
+    assert_eq!(arrears.office, Some(id("mayor")));
+    assert_eq!(arrears.remedy, Some(RemittanceRemedy::Withdraw {}));
+    let aid = remittances.get("lordship-aid").unwrap();
+    assert!(matches!(aid.amount, RemittanceAmount::Official { .. }));
+    assert_eq!(
+        remittances.get("exchequer-transfer").unwrap().payer,
+        RemittanceParty::Outside {}
+    );
+    let host = remittances.get("host-service").unwrap();
+    assert!(host.in_labour());
+    assert!(matches!(
+        host.amount,
+        RemittanceAmount::Call {
+            institution: None,
+            ..
+        }
+    ));
 }
 
 #[test]

@@ -3,18 +3,19 @@
 //! a levy on an event, its payee, the terms on which it is owed and paid, when it is laid, its
 //! surcharges, who is liable and who is exempt, the bounds within which its payee sets its rate,
 //! how it is collected, the share that pays, how it is remitted, and who answers for its arrears;
-//! the compulsory purchases and sales (M43); and the monopolies of goods (M44).
+//! the compulsory purchases and sales (M43); the monopolies of goods (M44); and the remittances
+//! (M45).
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
-//! The section is checked after the section of holdings, so the levies, compulsory purchases and
-//! monopolies that earlier sections name or need are resolved against it in the final pass, by
-//! the `resolve_` methods of [`LeviesSection`].
+//! The section is checked after the section of holdings, so the levies, compulsory purchases,
+//! monopolies and remittances that earlier sections name or need are resolved against it in the
+//! final pass, by the `resolve_` methods of [`LeviesSection`].
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::FieldError;
-use super::actors::{ActorsSection, Key, Revenue};
+use super::actors::{ActorKind, ActorsSection, Key, Purpose, Revenue};
 use super::calendar::{DateExpr, check_unique};
 use super::exemption::{Exempted, Exemption, check_exemption};
 use super::goods::at_least_one;
@@ -27,7 +28,7 @@ use super::obligation::{Denomination, ObligationTerms, TermsContext};
 use super::production::ProductionSection;
 use super::society::{SocietySection, check_dates};
 use super::switch::{SwitchCondition, Switched, at_most, check_when};
-use super::work::{Creditor, Defaulting, InstitutionKind, Supply, WorkSection};
+use super::work::{Creditor, Defaulting, Funding, InstitutionKind, Supply, WorkSection};
 use crate::document::Id;
 
 mod apportioned;
@@ -37,6 +38,7 @@ mod direct;
 mod due;
 mod event;
 mod monopoly;
+mod remittance;
 
 pub use apportioned::{ApportionedLevy, Assessors, Community, Total};
 pub use collection::{Answers, Collecting, Collection};
@@ -55,8 +57,13 @@ pub use event::{
     LoadRate, QuantityRate, SaleKind, ScheduleEntry, TollPoint,
 };
 pub use monopoly::{LeakSource, Monopoly, MonopolyChannel, MonopolyLeak, MonopolySupply};
+pub use remittance::{
+    LevyQuota, Remittance, RemittanceAmount, RemittanceArrears, RemittanceParty, RemittanceRemedy,
+    StandsFor,
+};
 
-/// The section's levies (M42), compulsory purchases and sales (M43) and monopolies (M44).
+/// The section's levies (M42), compulsory purchases and sales (M43), monopolies (M44) and
+/// remittances (M45).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LeviesSection {
@@ -70,6 +77,10 @@ pub struct LeviesSection {
     /// The monopolies of goods (M44): actors' sole rights to sell goods at the prices they post.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub monopolies: Declarations<Monopoly>,
+    /// The remittances (M45): standing transfers between actors, or between an actor and the
+    /// outside world, for which nothing is given in return.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub remittances: Declarations<Remittance>,
 }
 
 /// A levy (M42): a sum of money or goods owed by rule to a payee, at a rate on a base, on a date
@@ -390,6 +401,17 @@ impl LeviesSection {
             .ok_or_else(|| FieldError::new(field, format!("there is no levy `{id}`")))
     }
 
+    /// The declared remittance `id`, or an error in the field `field` if there is none.
+    ///
+    /// # Errors
+    ///
+    /// No remittance is declared with the identifier `id`.
+    pub fn remittance(&self, id: &Id, field: &str) -> Result<&Remittance, FieldError> {
+        self.remittances
+            .get(id.as_str())
+            .ok_or_else(|| FieldError::new(field, format!("there is no remittance `{id}`")))
+    }
+
     /// Checks the section against the sections checked before it: the kinds of actor, offices,
     /// funds and charges of the section of corporate actors that lay, receive, collect, owe and
     /// are exempt from levies, and the bodies and offices entered at events; the kinds of
@@ -408,13 +430,16 @@ impl LeviesSection {
     /// that commute them, and the monopolies that bind producers to deliver. Then the monopolies
     /// are checked against the same sections, the restrictions of the section of goods that state
     /// their leaks, and the compulsory purchases and sales that supply them and set what each
-    /// household must buy.
+    /// household must buy. Then the remittances are checked against the same sections, the
+    /// official figures of the assessment that their amounts read, the levies that they are
+    /// reckoned on and stand for, and the funds whose charges pay them and whose revenues receive
+    /// them.
     ///
     /// # Errors
     ///
     /// The first field of a levy, in the order of its fields, that breaks a rule, the first due
-    /// that leads back to itself, or the first field of a compulsory purchase or sale or of a
-    /// monopoly that breaks a rule, with its path from the top of the file.
+    /// that leads back to itself, or the first field of a compulsory purchase or sale, a monopoly
+    /// or a remittance that breaks a rule, with its path from the top of the file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for levy in &self.levies {
             check_levy(levy, sections)
@@ -430,6 +455,10 @@ impl LeviesSection {
             monopoly::check_monopoly(monopoly, &earlier, sections)
                 .map_err(|error| error.within(&format!("monopolies[{}]", monopoly.id)))?;
             earlier.push(monopoly);
+        }
+        for remittance in &self.remittances {
+            remittance::check_remittance(remittance, sections)
+                .map_err(|error| error.within(&format!("remittances[{}]", remittance.id)))?;
         }
         Ok(())
     }
@@ -520,19 +549,22 @@ impl LeviesSection {
         Ok(())
     }
 
-    /// Resolves the levies and compulsory purchases that `work.json` names: those by which labour
-    /// obligations fine days not served, each a levy on the default of a labour obligation, and the
-    /// dues from which a duty of keep relieves the household, each a levy on a holding, both paid
-    /// to the obligation's creditor, who gives the relief and is owed the fine; and the compulsory
-    /// purchases that supply institutional households' rations, each made by the keeper and of a
-    /// good of the rations.
+    /// Resolves the levies, compulsory purchases and remittances that `work.json` names: the levies
+    /// by which labour obligations fine days not served, each a levy on the default of a labour
+    /// obligation, and the dues from which a duty of keep relieves the household, each a levy on a
+    /// holding, both paid to the obligation's creditor, who gives the relief and is owed the fine;
+    /// the compulsory purchases that supply institutional households' rations, each made by the
+    /// keeper and of a good of the rations; and the remittances that fund institutional households
+    /// while they are here, each a standing remittance in money or goods from the outside world to
+    /// the keeper.
     ///
     /// # Errors
     ///
     /// The first levy that is not declared, a fine that is not a levy on a default, a relief from
-    /// a levy that is not a due, or either not paid to the obligation's creditor, or the first
-    /// compulsory purchase that is not declared or cannot supply the rations, with its path from
-    /// the top of `work.json`.
+    /// a levy that is not a due, or either not paid to the obligation's creditor, the first
+    /// compulsory purchase that is not declared or cannot supply the rations, or the first
+    /// remittance that is not declared, is not paid from the outside world to the keeper, is owed in
+    /// days of labour or is a call, with its path from the top of `work.json`.
     pub fn resolve_work(
         &self,
         work: &WorkSection,
@@ -584,6 +616,18 @@ impl LeviesSection {
             }
         }
         for kind in &work.institutional_households {
+            if let Some(Funding::Remittance { remittance }) = kind
+                .presence
+                .as_ref()
+                .and_then(|presence| presence.funding.as_ref())
+            {
+                self.resolve_funding(kind, remittance).map_err(|error| {
+                    error.within(&format!(
+                        "institutional_households[{}].presence.funding.remittance",
+                        kind.id
+                    ))
+                })?;
+            }
             let Some(support) = &kind.support else {
                 continue;
             };
@@ -598,6 +642,48 @@ impl LeviesSection {
                     ))
                 })?;
             }
+        }
+        Ok(())
+    }
+
+    /// Resolves the remittance `remittance` that funds the institutional household `kind` while it
+    /// is here: a standing remittance in money or goods, not a call, from the outside world, the
+    /// keeper's fund elsewhere, to the keeper.
+    fn resolve_funding(&self, kind: &InstitutionKind, remittance: &Id) -> Result<(), FieldError> {
+        let found = self.remittance(remittance, "")?;
+        if let Some(keeper) = &kind.keeper
+            && found.payee.actor_kind() != Some(keeper)
+        {
+            return Err(FieldError::new(
+                "",
+                format!("`{remittance}` is not paid to the keeper, `{keeper}`"),
+            ));
+        }
+        if found.payer != (RemittanceParty::Outside {}) {
+            return Err(FieldError::new(
+                "",
+                format!(
+                    "`{remittance}` is not paid from the outside world, where the keeper's fund \
+                     elsewhere is"
+                ),
+            ));
+        }
+        if found.in_labour() {
+            return Err(FieldError::new(
+                "",
+                format!(
+                    "`{remittance}` is owed in days of labour, and a fund remits money or goods"
+                ),
+            ));
+        }
+        if matches!(found.amount, RemittanceAmount::Call { .. }) {
+            return Err(FieldError::new(
+                "",
+                format!(
+                    "`{remittance}` is an occasional call, and the household is funded while here \
+                     by a standing remittance"
+                ),
+            ));
         }
         Ok(())
     }
@@ -645,15 +731,18 @@ impl LeviesSection {
         Ok(())
     }
 
-    /// Resolves the levies that `actors.json` names: those that offices collect, and those
-    /// assigned to funds, each received by the fund's kind of actor and laid by a kind of actor.
+    /// Resolves the levies and remittances that `actors.json` names: the levies that offices
+    /// collect, and those assigned to funds, each received by the fund's kind of actor and laid by
+    /// a kind of actor; and the remittances that funds receive and whose charges pay them.
     ///
     /// # Errors
     ///
     /// The first levy that is not declared, one assigned to a fund of a kind of actor that does
     /// not receive it, a due paid to the superior of each holding, which a fund receives by its
     /// `holdings` revenue instead, a levy granted to another fund, or a share of less than all of
-    /// a levy granted to the fund, with its path from the top of `actors.json`.
+    /// a levy granted to the fund, or the first remittance that is not declared, is not paid to
+    /// or by the fund's kind of actor, is owed in days of labour, or is paid by two charges, with
+    /// its path from the top of `actors.json`.
     pub fn resolve_actors(
         &self,
         actors: &ActorsSection,
@@ -716,6 +805,76 @@ impl LeviesSection {
                         }
                     }
                 }
+            }
+            self.resolve_funds(kind).map_err(within)?;
+        }
+        Ok(())
+    }
+
+    /// Resolves the remittances that the funds of the kind of actor `kind` name: each received
+    /// by a revenue is paid to the kind, and each paid by a charge is paid by the kind, is paid by
+    /// no other charge of its funds, and neither is owed in days of labour, which no fund holds.
+    fn resolve_funds(&self, kind: &ActorKind) -> Result<(), FieldError> {
+        let labour = |remittance: &Id, field: &str| {
+            FieldError::new(
+                field,
+                format!("`{remittance}` is owed in days of labour, which no fund holds"),
+            )
+        };
+        let mut paid: Vec<(&Id, &Id, &Id)> = Vec::new();
+        for fund in &kind.funds {
+            for (at, revenue) in fund.revenues.iter().enumerate() {
+                let Revenue::Remittance { remittance } = revenue else {
+                    continue;
+                };
+                let field = format!("funds[{}].revenues[{at}].remittance", fund.id);
+                let found = self.remittance(remittance, &field)?;
+                if found.payee.actor_kind() != Some(&kind.id) {
+                    return Err(FieldError::new(
+                        field,
+                        format!(
+                            "`{remittance}` is not paid to actors of the kind `{}`, so none of \
+                             their funds receives it",
+                            kind.id
+                        ),
+                    ));
+                }
+                if found.in_labour() {
+                    return Err(labour(remittance, &field));
+                }
+            }
+            for charge in &fund.charges {
+                let Purpose::Remittance { remittance } = &charge.purpose else {
+                    continue;
+                };
+                let field = format!(
+                    "funds[{}].charges[{}].purpose.remittance",
+                    fund.id, charge.id
+                );
+                let found = self.remittance(remittance, &field)?;
+                if found.payer.actor_kind() != Some(&kind.id) {
+                    return Err(FieldError::new(
+                        field,
+                        format!(
+                            "`{remittance}` is not paid by actors of the kind `{}`, so none of \
+                             their funds pays it",
+                            kind.id
+                        ),
+                    ));
+                }
+                if found.in_labour() {
+                    return Err(labour(remittance, &field));
+                }
+                if let Some((_, other_fund, other)) = paid.iter().find(|(id, ..)| *id == remittance)
+                {
+                    return Err(FieldError::new(
+                        field,
+                        format!(
+                            "`{remittance}` is already paid by the charge `{other}` of `{other_fund}`"
+                        ),
+                    ));
+                }
+                paid.push((remittance, &fund.id, &charge.id));
             }
         }
         Ok(())
