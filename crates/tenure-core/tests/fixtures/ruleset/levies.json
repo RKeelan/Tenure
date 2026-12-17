@@ -59,7 +59,7 @@
           ]
         },
         "new_holdings": { "value": 5, "note": "illustrative: newly cleared land" },
-        "arrears": { "penalty": { "value": 100, "note": "illustrative" }, "remedies": 2 }
+        "arrears": { "penalty": { "value": 100, "note": "illustrative" }, "remedies": "distraint" }
       },
       "terms": { "denomination": { "kind": "money" } },
       "dates": [{ "kind": "mark", "mark": "michaelmas" }]
@@ -173,7 +173,7 @@
       "collection": {
         "switch": "charter",
         "values": { "granted": [{ "way": { "kind": "payer" } }] },
-        "default": [{ "way": { "kind": "farm", "tenure": "tax-farm", "share": { "value": 800, "note": "illustrative" }, "owes": { "security": "farmer-sureties" } } }]
+        "default": [{ "way": { "kind": "farm", "tenure": "tax-farm", "share": { "value": 800, "note": "illustrative" }, "owes": { "security": "farmer-sureties", "default": "farm-default" } } }]
       },
       "answers": "collector"
     },

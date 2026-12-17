@@ -293,15 +293,40 @@ fn who_answers_for_arrears_is_checked() {
             "no farmer collects the levy to answer for its arrears"
         )
     );
-    assert_eq!(
+    let farmed = |owes: Value| {
         answers(
             "collector",
             json!({
                 "switch": "charter",
                 "values": {"granted": payer},
-                "default": [{"way": {"kind": "farm", "tenure": "tax-farm", "share": 800}}],
-            })
-        ),
-        Ok(())
+                "default": [{"way": {"kind": "farm", "tenure": "tax-farm", "share": 800, "owes": owes}}],
+            }),
+        )
+    };
+    assert_eq!(
+        farmed(Value::Null),
+        failure(
+            "answers",
+            "no farmer that collects the levy owes what it does not collect, so none answers for \
+             its arrears"
+        )
+    );
+    assert_eq!(farmed(json!({"security": "farmer-sureties"})), Ok(()));
+    // A body without joint liability does not answer for its members.
+    let mut files = fixture();
+    let ward = files.get_mut("actors.json").unwrap()["actors"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|kind| kind["id"] == "ward")
+        .unwrap();
+    ward["rules"].as_object_mut().unwrap().remove("joint");
+    assert_eq!(
+        load(&files),
+        Err(
+            "levies.json: levies[tallage].answers: no body that owes or collects the levy has \
+             joint liability, by which it answers for its members' arrears"
+                .to_owned()
+        )
     );
 }

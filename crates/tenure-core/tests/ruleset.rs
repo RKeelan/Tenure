@@ -13,8 +13,8 @@ use tenure_core::ruleset::actors::{
 };
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::credit::{
-    Borrower, ForcedTake, Lender, LoanCap, LoanCharge, LoanLimit, LoanReach, LoanTerm, Offer,
-    RemissionClass, Repayment, ShipmentLoss,
+    Borrower, DefaultAfter, DefaultStep, ForcedTake, Lender, LoanCap, LoanCharge, LoanLimit,
+    LoanReach, LoanTerm, Offer, RemissionClass, Repayment, ShipmentLoss,
 };
 use tenure_core::ruleset::exemption::Exempted;
 use tenure_core::ruleset::goods::{Act, Others, Unit};
@@ -1044,7 +1044,10 @@ fn the_fixture_has_levies() {
     assert!(cens.received_by(&Id::new("lord").unwrap(), holdings));
     assert!(!cens.received_by(&Id::new("lordship").unwrap(), holdings));
     let arrears = cens.due().unwrap().arrears.as_ref().unwrap();
-    assert_eq!(arrears.remedies.as_ref().map(Number::get), Some(2));
+    assert_eq!(
+        arrears.remedies.as_ref().map(|rule| rule.as_str()),
+        Some("distraint")
+    );
     assert!(
         levies
             .get("house-rent")
@@ -1446,6 +1449,33 @@ fn the_fixture_has_kinds_of_loan() {
 }
 
 #[test]
+fn the_fixture_has_rules_of_default() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
+    let credit = &ruleset.mechanisms.credit;
+    assert_eq!(credit.defaults.len(), 4);
+    // The lord distrains on a tenant two terms in arrears, and may sell the holding.
+    let distraint = credit.defaults.get("distraint").unwrap();
+    assert!(matches!(&distraint.after, DefaultAfter::Terms { terms } if terms.get() == 2));
+    assert!(distraint.seizes_holdings());
+    // A peasant who does not repay seed corn loses the pledge, or a child to service.
+    let foreclosure = credit.defaults.get("foreclosure").unwrap();
+    assert!(matches!(&foreclosure.after, DefaultAfter::Days { days } if days.get() == 30));
+    assert_eq!(foreclosure.steps[2], DefaultStep::Keep { excess: true });
+    assert!(foreclosure.serves_under(&id("slavery")));
+    // A rente cannot be enforced, and its buyer only refuses to lend again.
+    let rente = credit.loans.get("rente").unwrap();
+    assert_eq!(rente.on_default, Some(id("no-remedy")));
+    assert_eq!(
+        credit.defaults.get("no-remedy").unwrap().steps,
+        [DefaultStep::Nothing {}]
+    );
+    let seed = credit.loans.get("seed-corn").unwrap();
+    assert_eq!(seed.on_default, Some(id("foreclosure")));
+    assert_eq!(seed.refusal.as_ref().map(|years| years.get()), Some(3));
+}
+
+#[test]
 fn the_fixture_has_rules_of_security() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let id = |text: &str| Id::new(text).unwrap();
@@ -1505,7 +1535,8 @@ fn the_fixture_has_rules_of_security() {
     assert_eq!(
         collection,
         Some(&FarmDebt {
-            security: id("farmer-sureties")
+            security: id("farmer-sureties"),
+            on_default: Some(id("farm-default")),
         })
     );
 }

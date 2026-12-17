@@ -1,48 +1,54 @@
 //! Credit and deficit (mechanisms M48 to M51): the rules of security (M49), each the securities a
-//! debtor offers in order; and the kinds of loan (M48), each with its lender and borrower, by
-//! choice or by force, how near they must be, what is lent and in which denomination, the cap on
-//! a loan, its security and the limit on an actor's forced loans and notes, its term, its
-//! charge, which may be a due sold on a holding, how it is repaid, its relief, its class for
-//! remission and the years for which a lender refuses a defaulter.
+//! debtor offers in order; the rules of default (M49), each when a debtor is in default and the
+//! steps a creditor then takes; and the kinds of loan (M48), each with its lender and borrower,
+//! by choice or by force, how near they must be, what is lent and in which denomination, the cap
+//! on a loan, its security and default and the limit on an actor's forced loans and notes, its
+//! term, its charge, which may be a due sold on a holding, how it is repaid, its relief, its
+//! class for remission and the years for which a lender refuses a defaulter.
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of levies and transfers, so the kinds of loan and
-//! rules of security that earlier sections name or need are resolved against it in the final
-//! pass, by the `resolve_` methods of [`CreditSection`].
+//! rules of security and default that earlier sections name or need are resolved against it in
+//! the final pass, by the `resolve_` methods of [`CreditSection`].
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::FieldError;
 use super::actors::{ActorKind, ActorsSection, Purpose, Revenue, SurplusStep};
-use super::holdings::{Bearer, HoldingsSection};
-use super::levies::{Collection, FarmDebt, LeviesSection, LevyBase, channels};
+use super::holdings::{Bearer, HoldingsSection, ObjectKind, Tenure, may_be_granted};
+use super::levies::{Collection, FarmDebt, LeviesSection, LevyBase, LevyDue, channels};
 use super::markets::{Channel, MarketsSection, Owner, StockRule};
 use super::mechanisms::Declarations;
 use super::money::{ClaimBuyer, MoneySection};
 use super::obligation::{Denomination, TermsContext};
 use super::production::ProductionSection;
-use super::society::{Entry, Power, SocietySection, Surplus, Want};
+use super::society::{Entry, Power, Prompt, SocietySection, Surplus, Want};
 use super::switch::Switched;
 use super::work::{Creditor, LabourSource, WorkSection};
 use crate::document::Id;
 
+mod defaults;
 mod loan;
 mod security;
 
+pub use defaults::{DefaultAfter, DefaultRule, DefaultStep};
 pub use loan::{
     Borrower, ForcedTake, Lender, Loan, LoanCap, LoanCharge, LoanLimit, LoanReach, LoanTerm,
     OverdueCharge, Relief, RemissionClass, Repayment, ShipmentLoss,
 };
 pub use security::{Offer, Security};
 
-/// The section's rules of security (M49) and kinds of loan (M48).
+/// The section's rules of security and default (M49) and kinds of loan (M48).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CreditSection {
     /// The rules of security (M49): what a debtor offers to stand behind an obligation.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub securities: Declarations<Security>,
+    /// The rules of default (M49): when a debtor is in default, and what the creditor does then.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub defaults: Declarations<DefaultRule>,
     /// The kinds of loan (M48): money or goods handed over now against a return later.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub loans: Declarations<Loan>,
@@ -88,15 +94,20 @@ impl CreditSection {
     ///
     /// # Errors
     ///
-    /// The first field of a rule of security, and then of a kind of loan, in the order of its
-    /// fields, that breaks a rule, with its path from the top of the file.
+    /// The first field of a rule of security, then of a rule of default, and then of a kind of
+    /// loan, in the order of its fields, that breaks a rule, with its path from the top of the
+    /// file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for security in &self.securities {
             security::check_security(security, sections)
                 .map_err(|error| error.within(&format!("securities[{}]", security.id)))?;
         }
+        for rule in &self.defaults {
+            defaults::check_default(rule, sections)
+                .map_err(|error| error.within(&format!("defaults[{}]", rule.id)))?;
+        }
         for loan in &self.loans {
-            loan::check_loan(loan, &self.securities, sections)
+            loan::check_loan(loan, self, sections)
                 .map_err(|error| error.within(&format!("loans[{}]", loan.id)))?;
         }
         Ok(())
@@ -191,18 +202,52 @@ impl CreditSection {
     }
 
     /// Resolves the classes of `society.json` whose ladders of wants lend, by their surplus or a
-    /// rung for a loan made: some kind of loan is lent by the class's households; and the bonds
-    /// by which persons are pledged: a bond entered by pledge is offered by some rule of security
-    /// as a member's labour, and one whose master may pledge a person is offered as a person
-    /// held under it.
+    /// rung for a loan made: some kind of loan is lent by the class's households; the bonds by
+    /// which persons are pledged or taken for a debt: a bond entered by pledge is offered by some
+    /// rule of security as a member's labour, one whose master may pledge a person is offered as
+    /// a person held under it, and one entered by default is served under by some rule of
+    /// default; and the transitions prompted by default on a loan: the kind of loan named, or
+    /// some kind if none is, is borrowed by households and has a rule of default.
     ///
     /// # Errors
     ///
-    /// The first ladder that lends for a class whose households lend under no kind of loan, or
-    /// the first entry by pledge or power to pledge that no rule of security offers, with its
-    /// path from the top of `society.json`.
+    /// The first ladder that lends for a class whose households lend under no kind of loan, the
+    /// first entry or power to pledge that no rule of security offers, the first entry by default
+    /// that no rule of default serves under, or the first transition prompted by a default that
+    /// no kind of loan gives, with its path from the top of `society.json`.
     pub fn resolve_society(&self, society: &SocietySection) -> Result<(), FieldError> {
         self.resolve_classes(society)?;
+        for transition in &society.transitions {
+            let Prompt::LoanDefault { loan } = &transition.prompt else {
+                continue;
+            };
+            let within =
+                |error: FieldError| error.within(&format!("transitions[{}]", transition.id));
+            let defaulted =
+                |found: &Loan| found.borrowed_by_households() && found.on_default.is_some();
+            match loan {
+                Some(id) => {
+                    let found = self.loan(id, "prompt.loan").map_err(within)?;
+                    if !defaulted(found) {
+                        return Err(within(FieldError::new(
+                            "prompt.loan",
+                            format!(
+                                "`{id}` is not borrowed by households under a rule of default, so \
+                                 no household defaults on it"
+                            ),
+                        )));
+                    }
+                }
+                None if !self.loans.iter().any(defaulted) => {
+                    return Err(within(FieldError::new(
+                        "prompt.kind",
+                        "no kind of loan is borrowed by households under a rule of default, so no \
+                         household defaults",
+                    )));
+                }
+                None => {}
+            }
+        }
         for bond in &society.bonds {
             let within = |error: FieldError| error.within(&format!("bonds[{}]", bond.id));
             if let Some(at) = bond
@@ -230,6 +275,18 @@ impl CreditSection {
                     format!("powers[{at}]"),
                     "no rule of security offers a person held under the bond, so no master \
                      pledges one",
+                )));
+            }
+            if let Some(at) = bond
+                .entry
+                .iter()
+                .position(|entry| matches!(entry, Entry::LoanDefault { .. }))
+                && !self.defaults.iter().any(|rule| rule.serves_under(&bond.id))
+            {
+                return Err(within(FieldError::new(
+                    format!("entry[{at}]"),
+                    "no rule of default takes a person into service under the bond, so no one \
+                     enters it by default",
                 )));
             }
         }
@@ -353,25 +410,38 @@ impl CreditSection {
     }
 
     /// Resolves the tenures of `holdings.json` whose upkeep or levies a creditor in possession
-    /// bears: some rule of security offers a holding handed to the creditor.
+    /// bears: some rule of security offers a holding handed to the creditor; and those whose
+    /// holdings a creditor may seize: some rule of default seizes holdings.
     ///
     /// # Errors
     ///
-    /// The first such bearer where no rule of security hands a holding over, with its path from
-    /// the top of `holdings.json`.
+    /// The first such bearer where no rule of security hands a holding over, or the first
+    /// seizable tenure where no rule of default seizes a holding, with its path from the top of
+    /// `holdings.json`.
     pub fn resolve_holdings(&self, holdings: &HoldingsSection) -> Result<(), FieldError> {
-        if self.securities.iter().any(Security::hands_over_holdings) {
-            return Ok(());
-        }
+        let handed = self.securities.iter().any(Security::hands_over_holdings);
+        let seized = self.defaults.iter().any(DefaultRule::seizes_holdings);
         for tenure in &holdings.tenures {
             let field = [("upkeep", tenure.upkeep), ("levies", tenure.levies)]
                 .into_iter()
                 .find(|(_, bearer)| *bearer == Some(Bearer::Creditor));
-            if let Some((field, _)) = field {
+            if let Some((field, _)) = field
+                && !handed
+            {
                 return Err(FieldError::new(
                     format!("tenures[{}].{field}", tenure.id),
                     "no rule of security hands a holding to the creditor, so no creditor comes \
                      into possession",
+                ));
+            }
+            let seizable = tenure
+                .rights
+                .as_ref()
+                .and_then(|rights| rights.seizable.as_ref());
+            if may_be_granted(seizable) && !seized {
+                return Err(FieldError::new(
+                    format!("tenures[{}].rights.seizable", tenure.id),
+                    "no rule of default seizes a holding, so no creditor seizes one",
                 ));
             }
         }
@@ -379,15 +449,24 @@ impl CreditSection {
     }
 
     /// Resolves the dues of `levies.json` that are charges created by sale: each is sold under
-    /// some kind of loan; and the rules of security on which farmers owe their shortfalls: each
-    /// is declared, offers sureties, and offers no member's labour, levy's receipts or body's
-    /// guarantee, which are checked against a kind of loan's borrower.
+    /// some kind of loan; the rules of default whose steps dues take against arrears: each is
+    /// declared, calls on no guarantors and keeps no pledge, since a due has no security, and
+    /// evicts only for a due charged on a tenure of dwellings held of a superior; and the farmers'
+    /// debts: the rule of security on which each is secured is declared, offers sureties, and
+    /// offers no member's labour, levy's receipts or body's guarantee, which are checked against
+    /// a kind of loan's borrower, and its rule of default, if it names one, is declared, counts
+    /// days rather than terms, and neither takes a person into service, since a farmer may be an
+    /// actor, nor evicts.
     ///
     /// # Errors
     ///
-    /// The first due created by sale that no kind of loan sells, or the first farmer's debt whose
-    /// rule of security breaks a rule, with its path from the top of `levies.json`.
-    pub fn resolve_levies(&self, levies: &LeviesSection) -> Result<(), FieldError> {
+    /// The first due created by sale that no kind of loan sells, or the first due's remedies or
+    /// farmer's debt that breaks a rule, with its path from the top of `levies.json`.
+    pub fn resolve_levies(
+        &self,
+        levies: &LeviesSection,
+        holdings: &HoldingsSection,
+    ) -> Result<(), FieldError> {
         for levy in &levies.levies {
             if let Some(collection) = &levy.collection {
                 for (suffix, ways) in branches(collection) {
@@ -410,6 +489,15 @@ impl CreditSection {
             let LevyBase::Due(due) = &levy.base else {
                 continue;
             };
+            if let Some(id) = due
+                .arrears
+                .as_ref()
+                .and_then(|arrears| arrears.remedies.as_ref())
+            {
+                self.resolve_remedies(id, due, holdings).map_err(|error| {
+                    error.within(&format!("levies[{}].base.arrears.remedies", levy.id))
+                })?;
+            }
             if due.charge.is_some()
                 && !self
                     .loans
@@ -441,10 +529,110 @@ impl CreditSection {
             return Err(FieldError::new(
                 "security",
                 format!(
-                    "`{id}` offers a member's labour, a levy's receipts or a body's guarantee at `offers[{at}]`, \
-                     which only a kind of loan's borrower gives"
+                    "`{id}` offers a member's labour, a levy's receipts or a body's guarantee at \
+                     `offers[{at}]`, which only a kind of loan's borrower gives"
                 ),
             ));
+        }
+        let Some(id) = &debt.on_default else {
+            return Ok(());
+        };
+        let rule = self.default_rule(id)?;
+        if matches!(rule.after, DefaultAfter::Terms { .. }) {
+            return Err(FieldError::new(
+                "default",
+                format!("`{id}` counts terms left unpaid, and a farmer's debt is one sum"),
+            ));
+        }
+        if let Some((at, _)) = rule.step_of(&["service", "eviction"]) {
+            return Err(FieldError::new(
+                "default",
+                format!(
+                    "`{id}` takes a person into service or evicts at `steps[{at}]`, and a farmer \
+                     may be an actor and owes no rent"
+                ),
+            ));
+        }
+        if let Some((at, _)) = rule.step_of(&["keep"])
+            && !security.offers_pledge()
+        {
+            return Err(FieldError::new(
+                "default",
+                format!(
+                    "`{id}` keeps the pledge at `steps[{at}]`, and `{}` offers no pledge",
+                    debt.security
+                ),
+            ));
+        }
+        if security.redeemable_within_term() && rule.step_of(&["keep"]).is_none() {
+            return Err(FieldError::new(
+                "default",
+                format!(
+                    "`{}` hands a holding over to be redeemed within a term, and `{id}` does not \
+                     keep it when it is not",
+                    debt.security
+                ),
+            ));
+        }
+        Ok(())
+    }
+
+    /// The declared rule of default `id`, or an error in the field `default` if there is none.
+    fn default_rule(&self, id: &Id) -> Result<&DefaultRule, FieldError> {
+        self.defaults.get(id.as_str()).ok_or_else(|| {
+            FieldError::new("default", format!("there is no rule of default `{id}`"))
+        })
+    }
+
+    /// Resolves the rule of default whose steps the payee of the due `due` takes against its
+    /// arrears.
+    fn resolve_remedies(
+        &self,
+        id: &Id,
+        due: &LevyDue,
+        holdings: &HoldingsSection,
+    ) -> Result<(), FieldError> {
+        let rule = self
+            .defaults
+            .get(id.as_str())
+            .ok_or_else(|| FieldError::new("", format!("there is no rule of default `{id}`")))?;
+        if let Some((at, _)) = rule.step_of(&["guarantors", "keep"]) {
+            return Err(FieldError::new(
+                "",
+                format!(
+                    "`{id}` calls on guarantors or keeps a pledge at `steps[{at}]`, and a due has \
+                     no security"
+                ),
+            ));
+        }
+        let tenure = due
+            .tenure
+            .as_ref()
+            .and_then(|tenure| holdings.tenures.get(tenure.as_str()));
+        if let Some((at, _)) = rule.step_of(&["service"])
+            && !tenure.is_some_and(Tenure::admits_only_households)
+        {
+            return Err(FieldError::new(
+                "",
+                format!(
+                    "`{id}` takes a person into service at `steps[{at}]`, and the due is not \
+                     charged on a tenure that only households hold, so its payer may be an actor"
+                ),
+            ));
+        }
+        if let Some((at, _)) = rule.step_of(&["eviction"]) {
+            let rented = tenure.is_some_and(|tenure| {
+                tenure.has_superior() && tenure.objects.contains(&ObjectKind::Dwelling)
+            });
+            if !rented {
+                return Err(FieldError::new(
+                    "",
+                    format!(
+                        "`{id}` evicts at `steps[{at}]`, and the due is not charged on a tenure of \
+                         dwellings held of a superior, whose rent it would be"
+                    ),
+                ));
+            }
         }
         Ok(())
     }

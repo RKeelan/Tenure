@@ -60,6 +60,10 @@ pub enum Collection {
 pub struct FarmDebt {
     /// The rule of security (M49) on which the debt is secured, which offers sureties.
     pub security: Id,
+    /// The rule of default (M49) under which the payee acts if the farmer does not pay. Absent,
+    /// the debt is carried, and the farmer is never in default.
+    #[serde(rename = "default", default, skip_serializing_if = "Option::is_none")]
+    pub on_default: Option<Id>,
 }
 
 /// Who answers for the arrears of a levy.
@@ -234,37 +238,75 @@ fn check_farmed_of(
     }
 }
 
-/// Whether some way of collection, under some value of the levy's switch, is by a community or by
-/// a farmer, as `farm` asks.
-fn collected_by(levy: &Levy, farm: bool) -> bool {
-    levy.collection.iter().any(|collection| {
-        collection.branches().any(|ways| {
-            ways.iter().any(|collecting| match collecting.way {
-                Collection::Farm { .. } => farm,
-                Collection::Community { .. } => !farm,
-                _ => false,
-            })
-        })
+/// The ways of collection the levy has under any value of its switch.
+fn ways(levy: &Levy) -> impl Iterator<Item = &Collection> {
+    levy.collection.iter().flat_map(|collection| {
+        collection
+            .branches()
+            .flat_map(|ways| ways.iter().map(|collecting| &collecting.way))
     })
 }
 
-/// Checks who answers for a levy's arrears: a body only where a body owes or collects it, and a
-/// collector only where a farmer collects it.
-pub(super) fn check_answers(levy: &Levy, answers: Answers) -> Result<(), FieldError> {
-    let body = levy
-        .apportioned()
-        .is_some_and(|apportioned| apportioned.community.body().is_some())
-        || collected_by(levy, false);
+/// Checks who answers for a levy's arrears: a body only where a body owes or collects it, one of
+/// which has joint liability, by which it answers for its members; and a collector only where a
+/// farmer collects it and owes what it does not collect.
+pub(super) fn check_answers(
+    levy: &Levy,
+    answers: Answers,
+    sections: &Sections<'_>,
+) -> Result<(), FieldError> {
     match answers {
-        Answers::Body if !body => Err(FieldError::new(
-            "answers",
-            "no body owes or collects the levy to answer for its arrears",
-        )),
-        Answers::Collector if !collected_by(levy, true) => Err(FieldError::new(
-            "answers",
-            "no farmer collects the levy to answer for its arrears",
-        )),
-        _ => Ok(()),
+        Answers::Payer => Ok(()),
+        Answers::Body => {
+            let owing = levy
+                .apportioned()
+                .and_then(|apportioned| apportioned.community.body());
+            let collecting = ways(levy).filter_map(|way| match way {
+                Collection::Community { actor_kind } => Some(actor_kind),
+                _ => None,
+            });
+            let bodies: Vec<&Id> = owing.into_iter().chain(collecting).collect();
+            if bodies.is_empty() {
+                return Err(FieldError::new(
+                    "answers",
+                    "no body owes or collects the levy to answer for its arrears",
+                ));
+            }
+            let joint = bodies.iter().any(|body| {
+                sections
+                    .actors
+                    .actors
+                    .get(body.as_str())
+                    .and_then(|kind| kind.rules.as_ref())
+                    .is_some_and(|rules| rules.joint.is_some())
+            });
+            if joint {
+                Ok(())
+            } else {
+                Err(FieldError::new(
+                    "answers",
+                    "no body that owes or collects the levy has joint liability, by which it \
+                     answers for its members' arrears",
+                ))
+            }
+        }
+        Answers::Collector => {
+            if !ways(levy).any(|way| matches!(way, Collection::Farm { .. })) {
+                return Err(FieldError::new(
+                    "answers",
+                    "no farmer collects the levy to answer for its arrears",
+                ));
+            }
+            if ways(levy).any(|way| matches!(way, Collection::Farm { owes: Some(_), .. })) {
+                Ok(())
+            } else {
+                Err(FieldError::new(
+                    "answers",
+                    "no farmer that collects the levy owes what it does not collect, so none \
+                     answers for its arrears",
+                ))
+            }
+        }
     }
 }
 

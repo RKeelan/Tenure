@@ -35,6 +35,28 @@
       "offers": [{ "kind": "sureties", "count": 2 }, { "kind": "charge" }]
     }
   ],
+  "defaults": [
+    {
+      "id": "distraint",
+      "after": { "kind": "terms", "terms": 2 },
+      "steps": [{ "kind": "penalty", "share": 100 }, { "kind": "seizure", "holdings": true, "valuation": { "value": 800, "note": "illustrative: sold at four fifths of its worth" } }]
+    },
+    {
+      "id": "foreclosure",
+      "after": { "kind": "days", "days": { "value": 30, "note": "illustrative" } },
+      "steps": [{ "kind": "penalty", "share": 50 }, { "kind": "guarantors" }, { "kind": "keep", "excess": true }, { "kind": "service", "bond": "slavery" }]
+    },
+    {
+      "id": "farm-default",
+      "after": { "kind": "days", "days": 90 },
+      "steps": [{ "kind": "guarantors" }, { "kind": "seizure" }]
+    },
+    {
+      "id": "no-remedy",
+      "after": { "kind": "terms", "terms": 1 },
+      "steps": [{ "kind": "nothing" }]
+    }
+  ],
   "loans": [
     {
       "id": "seed-corn",
@@ -44,6 +66,7 @@
       "terms": { "denomination": { "kind": "good", "good": "wheat" }, "due": { "kind": "anchor", "anchor": { "harvest-end": "wheat" } } },
       "cap": { "kind": "bands", "sums": [{ "band": "lesser", "amount": { "value": 500000, "note": "illustrative: half a tonne" } }, { "band": "landed", "amount": 1000000 }] },
       "security": "peasant-pledge",
+      "default": "foreclosure",
       "charge": { "kind": "term", "share": { "value": 333, "note": "illustrative: a third" } },
       "overdue": { "share": 50, "dates": [{ "kind": "mark", "mark": "michaelmas" }] },
       "relief": { "crop": "wheat", "below": { "value": 500, "note": "illustrative: half a crop" } },
@@ -93,7 +116,8 @@
       "borrower": { "kind": "deficit", "actor_kind": "bakers-guild" },
       "terms": { "denomination": { "kind": "money" }, "due": { "kind": "never" } },
       "charge": { "kind": "periodic", "share": 83, "dates": [{ "kind": "mark", "mark": "michaelmas" }] },
-      "redeemable": true
+      "redeemable": true,
+      "default": "no-remedy"
     },
     {
       "id": "life-annuity",
