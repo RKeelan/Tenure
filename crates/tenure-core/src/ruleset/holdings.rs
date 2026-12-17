@@ -565,6 +565,17 @@ impl Tenure {
             })
     }
 
+    /// Whether only households may hold under it, any household or the members of a body, and no
+    /// actor.
+    #[must_use]
+    pub fn admits_only_households(&self) -> bool {
+        !self.holders.is_empty()
+            && self
+                .holders
+                .iter()
+                .all(|holder| !matches!(holder, HolderKind::Actor { .. }))
+    }
+
     /// Whether the members of the body of the kind `body` may hold under it: any household or
     /// actor, households, or the members of that body.
     fn admits_members_of(&self, body: &Id) -> bool {

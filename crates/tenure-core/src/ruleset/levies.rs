@@ -1419,7 +1419,7 @@ fn check_levy(levy: &Levy, sections: &Sections<'_>) -> Result<(), FieldError> {
             .map_err(|error| error.within(&format!("remission[{at}]")))?;
     }
     if let Some(answers) = levy.answers {
-        collection::check_answers(levy, answers)?;
+        collection::check_answers(levy, answers, sections)?;
     }
     Ok(())
 }

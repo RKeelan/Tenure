@@ -310,7 +310,7 @@ fn a_person_is_pledged_under_a_bond_that_allows_it() {
     files.get_mut("society.json").unwrap()["bonds"][0]["entry"]
         .as_array_mut()
         .unwrap()
-        .pop();
+        .remove(1);
     assert_eq!(
         load(&files),
         Err(

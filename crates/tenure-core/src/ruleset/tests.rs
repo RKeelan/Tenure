@@ -1173,8 +1173,17 @@ fn the_classes_and_kinds_of_store_that_markets_and_society_name_are_resolved() {
     society["transitions"][1]["payment"]["terms"]["delivery"] =
         json!({"place": {"kind": "store", "store_kind": "granary"}});
     assert_eq!(files(&markets, &society), Ok(()));
-    society["bonds"][0] = json!({"id": "slavery", "status": "slave", "entry": [{"kind": "default", "who": ["child"]}]});
-    assert_eq!(files(&markets, &society), Ok(()));
+    let mut defaulted = society.clone();
+    defaulted["bonds"][0] = json!({"id": "slavery", "status": "slave", "entry": [{"kind": "default", "who": ["child"]}]});
+    // A bond entered by default needs no price, and only a rule of default to serve it.
+    assert_eq!(
+        files(&markets, &defaulted),
+        Err(
+            "society.json: bonds[slavery].entry[0]: no rule of default takes a person into service \
+             under the bond, so no one enters it by default"
+                .to_owned()
+        )
+    );
 
     // The pay of a term of hire may be delivered to a kind of store too.
     let paid_into = |store_kind: &str| {

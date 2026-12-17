@@ -4454,8 +4454,15 @@
     },
     "CreditSection": {
       "additionalProperties": false,
-      "description": "The section's rules of security (M49) and kinds of loan (M48).",
+      "description": "The section's rules of security and default (M49) and kinds of loan (M48).",
       "properties": {
+        "defaults": {
+          "description": "The rules of default (M49): when a debtor is in default, and what the creditor does then.",
+          "items": {
+            "$ref": "#/$defs/DefaultRule"
+          },
+          "type": "array"
+        },
         "loans": {
           "description": "The kinds of loan (M48): money or goods handed over now against a return later.",
           "items": {
@@ -5233,6 +5240,208 @@
         "quantity"
       ],
       "type": "object"
+    },
+    "DefaultAfter": {
+      "description": "How long after what is owed falls due, unpaid, a debtor is in default.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A number of days after the day it falls due.",
+          "properties": {
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "The days, at least 1."
+            },
+            "kind": {
+              "const": "days",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "days"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A number of the obligation's terms left unpaid: a due's terms, or the dates of a loan's periodic charge.",
+          "properties": {
+            "kind": {
+              "const": "terms",
+              "type": "string"
+            },
+            "terms": {
+              "$ref": "#/$defs/Count",
+              "description": "The terms, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "terms"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "DefaultRule": {
+      "additionalProperties": false,
+      "description": "A rule of default (M49): when a debtor is in default, and the steps the creditor takes.",
+      "properties": {
+        "after": {
+          "$ref": "#/$defs/DefaultAfter",
+          "description": "How long after what is owed falls due, unpaid, the debtor is in default."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The rule's identifier."
+        },
+        "steps": {
+          "description": "The steps the creditor takes, at least one, each kind given once, in order, each as far as the one before leaves the debt unpaid.",
+          "items": {
+            "$ref": "#/$defs/DefaultStep"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "after",
+        "steps"
+      ],
+      "type": "object"
+    },
+    "DefaultStep": {
+      "description": "A step a creditor takes on default.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A penalty added to what is owed.",
+          "properties": {
+            "kind": {
+              "const": "penalty",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The penalty, in thousandths of what is owed, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Payment by the guarantors or sureties of the security (M49), who then hold the claim.",
+          "properties": {
+            "kind": {
+              "const": "guarantors",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Seizure of the debtor's goods, and of its holdings where their tenure lets a creditor seize them, at a valuation, the debt reduced by it.",
+          "properties": {
+            "holdings": {
+              "description": "Whether holdings are seized as well as goods; false if absent.",
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "seizure",
+              "type": "string"
+            },
+            "valuation": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The valuation, in thousandths of the worth of what is seized, from 1 to 1000. Absent, its whole worth."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The creditor keeps what was pledged, and the debt is struck out.",
+          "properties": {
+            "excess": {
+              "description": "Whether the creditor returns what the pledge is worth beyond the debt; false if absent.",
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "keep",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A member of the debtor's household, or the debtor, taken into the creditor's service under a bond (M26), whose term says how long they serve and whether the debt is then void or must be repaid.",
+          "properties": {
+            "bond": {
+              "$ref": "#/$defs/Id",
+              "description": "The bond, which is entered by default."
+            },
+            "kind": {
+              "const": "service",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "bond"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Eviction from a dwelling whose rent is owed.",
+          "properties": {
+            "kind": {
+              "const": "eviction",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Nothing: the debtor cannot be compelled.",
+          "properties": {
+            "kind": {
+              "const": "nothing",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Defaulted": {
       "description": "What a member who fails to pay their share of what a body owes then owes the body.",
@@ -6415,13 +6624,13 @@
         "remedies": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Count"
+              "$ref": "#/$defs/Id"
             },
             {
               "type": "null"
             }
           ],
-          "description": "The terms left unpaid, at least 1, after which the remedies of security and default (M49) apply."
+          "description": "The rule of default (M49) whose steps the payee takes against arrears, which gives how many terms left unpaid put the payer in default."
         }
       },
       "type": "object"
@@ -7704,6 +7913,17 @@
       "additionalProperties": false,
       "description": "The debt by which a farmer owes a shortfall it cannot meet.",
       "properties": {
+        "default": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The rule of default (M49) under which the payee acts if the farmer does not pay. Absent, the debt is carried, and the farmer is never in default."
+        },
         "security": {
           "$ref": "#/$defs/Id",
           "description": "The rule of security (M49) on which the debt is secured, which offers sureties."
@@ -13305,6 +13525,17 @@
           ],
           "description": "Its class for remission (M51). Absent, it has none, and no act reaches it by class."
         },
+        "default": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The rule of default (M49) under which the lender acts if the borrower defaults. Absent, the loan is carried with its charges, and the borrower is never in default."
+        },
         "id": {
           "$ref": "#/$defs/Id",
           "description": "The kind of loan's identifier."
@@ -18072,6 +18303,17 @@
             "kind": {
               "const": "default",
               "type": "string"
+            },
+            "loan": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The kind of loan (M48) defaulted on, which households borrow and which has a rule of default. Absent, any such kind."
             }
           },
           "required": [

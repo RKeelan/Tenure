@@ -1,14 +1,15 @@
 //! Kinds of loan (M48): who lends and who borrows, by choice or by force, how near they must be,
-//! what is lent and in which denomination, the cap on a loan, the security it requires (M49) and
-//! the limit on an actor's forced loans and notes, its term, its charge, how it is repaid, the
-//! relief it gives, its class for remission and the years for which a lender refuses a
-//! defaulter.
+//! what is lent and in which denomination, the cap on a loan, the security it requires and the
+//! rule of default its lender follows (M49), the limit on an actor's forced loans and notes, its
+//! term, its charge, how it is repaid, the relief it gives, its class for remission and the years
+//! for which a lender refuses a defaulter.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::Sections;
+use super::defaults::DefaultAfter;
 use super::security::{Offer, Security};
+use super::{CreditSection, Sections};
 use crate::document::Id;
 use crate::ruleset::FieldError;
 use crate::ruleset::actors::{Revenue, SurplusStep};
@@ -54,6 +55,10 @@ pub struct Loan {
     /// The rule of security (M49) that the borrower offers. Absent, the loan is unsecured.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub security: Option<Id>,
+    /// The rule of default (M49) under which the lender acts if the borrower defaults. Absent,
+    /// the loan is carried with its charges, and the borrower is never in default.
+    #[serde(rename = "default", default, skip_serializing_if = "Option::is_none")]
+    pub on_default: Option<Id>,
     /// The most that an actor lends or borrows under the kind by force, or issues as notes, as
     /// multiples of its yearly revenue. Given exactly for such a kind.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -418,7 +423,7 @@ fn ladders(class: &Class) -> impl Iterator<Item = &Ladder> {
 /// Checks a kind of loan against the sections before it, in the order of its fields.
 pub(super) fn check_loan(
     loan: &Loan,
-    securities: &Declarations<Security>,
+    credit: &CreditSection,
     sections: &Sections<'_>,
 ) -> Result<(), FieldError> {
     check_when(loan.when.as_ref(), sections.terms.switches)?;
@@ -438,7 +443,10 @@ pub(super) fn check_loan(
         check_cap(loan, cap, sections).map_err(|error| error.within("cap"))?;
     }
     if let Some(id) = &loan.security {
-        check_secured(loan, id, securities, sections)?;
+        check_secured(loan, id, &credit.securities, sections)?;
+    }
+    if let Some(id) = &loan.on_default {
+        check_defaulted(loan, id, credit)?;
     }
     check_limit(loan)?;
     let never = matches!(loan.terms.due, Some(Due::Never));
@@ -507,6 +515,12 @@ pub(super) fn check_loan(
         check_relief(loan, relief, sections).map_err(|error| error.within("relief"))?;
     }
     if let Some(years) = &loan.refusal {
+        if loan.on_default.is_none() {
+            return Err(FieldError::new(
+                "refusal",
+                "the kind has no rule of default, so no borrower defaults to be refused",
+            ));
+        }
         at_least_one(years, "a number of years").map_err(|error| error.within("refusal"))?;
     }
     Ok(())
@@ -926,6 +940,66 @@ fn check_secured(
                 ),
             ));
         }
+    }
+    Ok(())
+}
+
+/// Checks the rule of default a loan names: it is declared; a delay in terms is for a loan with a
+/// periodic charge, whose dates are its terms; guarantors pay only where the loan's security
+/// offers a guarantee or sureties, and a pledge is kept only where it offers one; only households
+/// are taken into service; no loan is a dwelling's rent, for which a tenant is evicted; and a
+/// holding handed to the creditor for a term of redemption is kept if it is not redeemed.
+fn check_defaulted(loan: &Loan, id: &Id, credit: &CreditSection) -> Result<(), FieldError> {
+    let rule = credit
+        .defaults
+        .get(id.as_str())
+        .ok_or_else(|| FieldError::new("default", format!("there is no rule of default `{id}`")))?;
+    let security = loan
+        .security
+        .as_ref()
+        .and_then(|security| credit.securities.get(security.as_str()));
+    let refused = |message: String| Err(FieldError::new("default", message));
+    if matches!(rule.after, DefaultAfter::Terms { .. })
+        && !matches!(loan.charge, Some(LoanCharge::Periodic { .. }))
+    {
+        return refused(format!(
+            "`{id}` counts terms left unpaid, and the loan has no periodic charge whose dates are \
+             its terms"
+        ));
+    }
+    if let Some((at, _)) = rule.step_of(&["guarantors"])
+        && security.is_none_or(|security| security.offer_of(&["guarantee", "sureties"]).is_none())
+    {
+        return refused(format!(
+            "`{id}` calls on guarantors at `steps[{at}]`, and the loan's security offers none"
+        ));
+    }
+    if let Some((at, _)) = rule.step_of(&["keep"])
+        && !security.is_some_and(Security::offers_pledge)
+    {
+        return refused(format!(
+            "`{id}` keeps the pledge at `steps[{at}]`, and the loan's security offers no pledge"
+        ));
+    }
+    if let Some((at, _)) = rule.step_of(&["service"])
+        && !loan.borrowed_by_households()
+    {
+        return refused(format!(
+            "`{id}` takes a person into service at `steps[{at}]`, and the borrower is not \
+             households"
+        ));
+    }
+    if let Some((at, _)) = rule.step_of(&["eviction"]) {
+        return refused(format!(
+            "`{id}` evicts at `steps[{at}]`, which is for a dwelling's rent, and a loan is not \
+             rent"
+        ));
+    }
+    if security.is_some_and(Security::redeemable_within_term) && rule.step_of(&["keep"]).is_none() {
+        return refused(format!(
+            "the loan's security hands a holding over to be redeemed within a term, and `{id}` \
+             does not keep it when it is not"
+        ));
     }
     Ok(())
 }

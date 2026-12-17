@@ -197,10 +197,10 @@ pub struct DueArrears {
     /// The penalty added to arrears, in thousandths of them, from 1 to 1000.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub penalty: Option<Number<u32>>,
-    /// The terms left unpaid, at least 1, after which the remedies of security and default (M49)
-    /// apply.
+    /// The rule of default (M49) whose steps the payee takes against arrears, which gives how
+    /// many terms left unpaid put the payer in default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub remedies: Option<Number<u32>>,
+    pub remedies: Option<Id>,
 }
 
 /// Terms of a due for holdings of a kind of land.
@@ -289,10 +289,6 @@ pub(super) fn check_due(
         }
         if let Some(penalty) = &arrears.penalty {
             share(penalty, 1000, "a penalty", "arrears.penalty")?;
-        }
-        if let Some(remedies) = &arrears.remedies {
-            at_least_one(remedies, "a number of terms")
-                .map_err(|error| error.within("arrears.remedies"))?;
         }
     }
     if !due.land_terms.is_empty()

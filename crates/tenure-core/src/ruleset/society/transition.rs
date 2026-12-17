@@ -208,7 +208,12 @@ pub enum Prompt {
     },
     /// Default by the person's household on a loan (M49).
     #[serde(rename = "default")]
-    LoanDefault {},
+    LoanDefault {
+        /// The kind of loan (M48) defaulted on, which households borrow and which has a rule of
+        /// default. Absent, any such kind.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        loan: Option<Id>,
+    },
     /// A sentence.
     Sentence {
         /// The share of sentences that prompt the transition, in thousandths, from 1 to 1000;
@@ -287,7 +292,7 @@ impl Prompt {
             Self::MasterDeath { .. } => "master-death",
             Self::Return {} => "return",
             Self::Marriage { .. } => "marriage",
-            Self::LoanDefault {} => "default",
+            Self::LoanDefault { .. } => "default",
             Self::Sentence { .. } => "sentence",
             Self::Campaign { .. } => "campaign",
             Self::Competition { .. } => "competition",
@@ -780,7 +785,7 @@ impl SocietySection {
                 check_list(occupations, "occupations", "occupation")
             }
             Prompt::Purchase {}
-            | Prompt::LoanDefault {}
+            | Prompt::LoanDefault { .. }
             | Prompt::WealthLost { .. }
             | Prompt::OfficeEnded { .. } => Ok(()),
         }

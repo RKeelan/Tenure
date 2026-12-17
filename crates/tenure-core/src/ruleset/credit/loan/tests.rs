@@ -1073,10 +1073,42 @@ fn relief_is_for_households_on_a_declared_crop() {
 
 #[test]
 fn the_class_and_the_refusal_are_checked() {
-    assert_eq!(extra(json!({"class": "trade", "refusal": 2})), Ok(()));
+    let secured = |refusal: u32| {
+        extra(json!({
+            "class": "trade",
+            "security": "peasant-pledge",
+            "default": "foreclosure",
+            "refusal": refusal,
+        }))
+    };
+    assert_eq!(secured(2), Ok(()));
     assert_eq!(
-        extra(json!({"refusal": 0})),
+        secured(0),
         failure("refusal", "a number of years is at least 1")
+    );
+    // A loan without remedy refuses its defaulters and does nothing else.
+    assert_eq!(
+        extra(json!({"default": "no-remedy", "refusal": 2})),
+        failure(
+            "default",
+            "`no-remedy` counts terms left unpaid, and the loan has no periodic charge whose dates \
+             are its terms"
+        )
+    );
+    assert_eq!(
+        extra(json!({
+            "default": "no-remedy",
+            "charge": {"kind": "periodic", "share": 50, "dates": [{"kind": "mark", "mark": "michaelmas"}]},
+            "refusal": 2,
+        })),
+        Ok(())
+    );
+    assert_eq!(
+        extra(json!({"refusal": 2})),
+        failure(
+            "refusal",
+            "the kind has no rule of default, so no borrower defaults to be refused"
+        )
     );
 }
 
@@ -1174,6 +1206,94 @@ fn a_loan_names_a_rule_of_security_its_borrower_can_give() {
             "security",
             "`town-revenue` offers the receipts of `tallage` at `offers[0]`, which already repay \
              the loan"
+        )
+    );
+}
+
+#[test]
+fn a_loan_names_a_rule_of_default_its_lender_can_follow() {
+    assert_eq!(
+        extra(json!({"default": "nowhere"})),
+        failure("default", "there is no rule of default `nowhere`")
+    );
+    // The loan `extra` with `fields`, under a rule of default `own`, thirty days after, with the
+    // steps `steps`.
+    let ruled = |steps: Value, fields: Value| {
+        let mut files = fixture();
+        files.get_mut("credit.json").unwrap()["defaults"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"id": "own", "after": {"kind": "days", "days": 30}, "steps": steps}));
+        let mut loan = json!({
+            "id": "extra",
+            "lender": {"kind": "households", "classes": ["great"]},
+            "borrower": {"kind": "recourse", "classes": ["smallholder"]},
+            "terms": {"denomination": {"kind": "money"}, "due": {"kind": "mark", "mark": "michaelmas"}},
+            "default": "own",
+        });
+        for (key, value) in fields.as_object().unwrap() {
+            loan[key] = value.clone();
+        }
+        files.get_mut("credit.json").unwrap()["loans"]
+            .as_array_mut()
+            .unwrap()
+            .push(loan);
+        load(&files)
+    };
+    let refused = |message: &str| failure("default", message);
+    assert_eq!(
+        ruled(json!([{"kind": "guarantors"}]), json!({})),
+        refused("`own` calls on guarantors at `steps[0]`, and the loan's security offers none")
+    );
+    assert_eq!(
+        ruled(
+            json!([{"kind": "guarantors"}]),
+            json!({"security": "merchant-pledge"})
+        ),
+        refused("`own` calls on guarantors at `steps[0]`, and the loan's security offers none")
+    );
+    assert_eq!(
+        ruled(
+            json!([{"kind": "guarantors"}]),
+            json!({"security": "tithing"})
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        ruled(json!([{"kind": "keep"}]), json!({"security": "tithing"})),
+        refused("`own` keeps the pledge at `steps[0]`, and the loan's security offers no pledge")
+    );
+    assert_eq!(
+        ruled(
+            json!([{"kind": "keep"}]),
+            json!({"security": "merchant-pledge"})
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        ruled(
+            json!([{"kind": "service", "bond": "slavery"}]),
+            json!({"borrower": {"kind": "deficit", "actor_kind": "commune"}})
+        ),
+        refused(
+            "`own` takes a person into service at `steps[0]`, and the borrower is not households"
+        )
+    );
+    assert_eq!(
+        ruled(json!([{"kind": "eviction"}]), json!({})),
+        refused(
+            "`own` evicts at `steps[0]`, which is for a dwelling's rent, and a loan is not rent"
+        )
+    );
+    // A holding handed over to be redeemed within three years is kept if it is not.
+    assert_eq!(
+        ruled(
+            json!([{"kind": "guarantors"}]),
+            json!({"security": "peasant-pledge"})
+        ),
+        refused(
+            "the loan's security hands a holding over to be redeemed within a term, and `own` \
+             does not keep it when it is not"
         )
     );
 }

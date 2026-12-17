@@ -68,7 +68,7 @@ fn a_due_reads_and_writes_every_field() {
                     "standing_of": "occupier",
                     "new_holdings": 5,
                     "charge": {"years": 10, "redeemable": true, "lapses": 3},
-                    "arrears": {"penalty": 100, "remedies": 2},
+                    "arrears": {"penalty": 100, "remedies": "distraint"},
                     "land_terms": [{"land": "arable", "terms": {"denomination": {"kind": "money"}}}],
                 },
                 "terms": {"denomination": {"kind": "money"}},
@@ -643,8 +643,11 @@ fn the_fields_of_a_due_after_its_amount_are_checked() {
         failure("base.arrears.penalty", "a penalty is at least 1")
     );
     assert_eq!(
-        base(json!({"arrears": {"remedies": 0}})),
-        failure("base.arrears.remedies", "a number of terms is at least 1")
+        base(json!({"arrears": {"remedies": "nowhere"}})),
+        failure(
+            "base.arrears.remedies",
+            "there is no rule of default `nowhere`"
+        )
     );
 }
 

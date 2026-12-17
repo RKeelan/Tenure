@@ -7,6 +7,7 @@ use crate::ruleset::actors::tests::{fixture, load, with, with_more};
 fn the_section_reads_and_writes_every_field() {
     let json = json!({
         "securities": [{"id": "pawn", "offers": [{"kind": "pawn", "days": 30}]}],
+        "defaults": [{"id": "lapse", "after": {"kind": "days", "days": 1}, "steps": [{"kind": "nothing"}]}],
         "loans": [
             {
                 "id": "seed-corn",
@@ -27,6 +28,7 @@ fn the_section_reads_and_writes_every_field() {
                 "terms": {"denomination": {"kind": "money"}},
                 "cap": {"kind": "income", "share": 100},
                 "security": "pawn",
+                "default": "lapse",
                 "charge": {"kind": "term", "share": 100},
             },
             {
@@ -485,7 +487,10 @@ fn the_bonds_by_which_persons_are_pledged_are_offered() {
         .unwrap()
         .iter_mut()
         .for_each(|loan| {
-            loan.as_object_mut().unwrap().remove("security");
+            let loan = loan.as_object_mut().unwrap();
+            for field in ["security", "default", "refusal"] {
+                loan.remove(field);
+            }
         });
     assert_eq!(
         load(&files),
@@ -589,4 +594,207 @@ fn a_farmers_debt_is_secured_on_sureties() {
             ))
         );
     }
+}
+
+#[test]
+fn a_default_on_a_loan_is_one_that_households_borrow_under_a_rule() {
+    let prompted = |prompt: serde_json::Value, keep_defaults: bool| {
+        let mut files = fixture();
+        files.get_mut("society.json").unwrap()["transitions"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"id": "ruined", "from": "burgess", "to": "inhabitant", "prompt": prompt}));
+        if !keep_defaults {
+            for loan in files.get_mut("credit.json").unwrap()["loans"]
+                .as_array_mut()
+                .unwrap()
+            {
+                let loan = loan.as_object_mut().unwrap();
+                loan.remove("default");
+                loan.remove("refusal");
+            }
+        }
+        load(&files)
+    };
+    let field = "society.json: transitions[ruined].prompt";
+    assert_eq!(prompted(json!({"kind": "default"}), true), Ok(()));
+    assert_eq!(
+        prompted(json!({"kind": "default", "loan": "seed-corn"}), true),
+        Ok(())
+    );
+    assert_eq!(
+        prompted(json!({"kind": "default", "loan": "nowhere"}), true),
+        Err(format!("{field}.loan: there is no kind of loan `nowhere`"))
+    );
+    assert_eq!(
+        prompted(json!({"kind": "default", "loan": "rente"}), true),
+        Err(format!(
+            "{field}.loan: `rente` is not borrowed by households under a rule of default, so no \
+             household defaults on it"
+        ))
+    );
+    assert_eq!(
+        prompted(json!({"kind": "default"}), false),
+        Err(format!(
+            "{field}.kind: no kind of loan is borrowed by households under a rule of default, so \
+             no household defaults"
+        ))
+    );
+}
+
+#[test]
+fn a_seizable_tenure_needs_a_rule_that_seizes_holdings() {
+    let mut files = fixture();
+    files.get_mut("credit.json").unwrap()["defaults"][0]["steps"]
+        .as_array_mut()
+        .unwrap()
+        .pop();
+    assert_eq!(
+        load(&files),
+        Err(
+            "holdings.json: tenures[freehold].rights.seizable: no rule of default seizes a \
+             holding, so no creditor seizes one"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
+fn the_remedies_of_a_due_have_no_security_and_evict_only_for_rent() {
+    let ruled = |steps: serde_json::Value| {
+        let mut files = fixture();
+        files.get_mut("credit.json").unwrap()["defaults"][0]["steps"] = steps;
+        load(&files)
+    };
+    let field = "levies.json: levies[cens].base.arrears.remedies";
+    assert_eq!(
+        ruled(json!([{"kind": "seizure", "holdings": true}, {"kind": "keep"}])),
+        Err(format!(
+            "{field}: `distraint` calls on guarantors or keeps a pledge at `steps[1]`, and a due \
+             has no security"
+        ))
+    );
+    assert_eq!(
+        ruled(json!([{"kind": "seizure", "holdings": true}, {"kind": "eviction"}])),
+        Err(format!(
+            "{field}: `distraint` evicts at `steps[1]`, and the due is not charged on a tenure of \
+             dwellings held of a superior, whose rent it would be"
+        ))
+    );
+    // A due on every holding of a tenure of dwellings held of a lord is rent, and evicts.
+    let mut files = fixture();
+    files.get_mut("credit.json").unwrap()["defaults"][0]["steps"] =
+        json!([{"kind": "seizure", "holdings": true}, {"kind": "eviction"}]);
+    let censive = files.get_mut("holdings.json").unwrap()["tenures"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|tenure| tenure["id"] == "censive")
+        .unwrap();
+    censive["objects"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!("dwelling"));
+    assert_eq!(load(&files), Ok(()));
+}
+
+#[test]
+fn the_remedies_of_a_due_take_into_service_only_where_households_pay() {
+    let served = |holders: serde_json::Value| {
+        let mut files = fixture();
+        files.get_mut("credit.json").unwrap()["defaults"][0]["steps"] = json!([
+            {"kind": "seizure", "holdings": true},
+            {"kind": "service", "bond": "slavery"}
+        ]);
+        let censive = files.get_mut("holdings.json").unwrap()["tenures"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|tenure| tenure["id"] == "censive")
+            .unwrap();
+        censive["holders"] = holders;
+        load(&files)
+    };
+    // The censive is held by households alone, whose members may be taken into service.
+    assert_eq!(served(json!([{"kind": "household"}])), Ok(()));
+    assert_eq!(
+        served(json!([{"kind": "household"}, {"kind": "actor"}])),
+        Err(
+            "levies.json: levies[cens].base.arrears.remedies: `distraint` takes a person into \
+             service at `steps[1]`, and the due is not charged on a tenure that only households \
+             hold, so its payer may be an actor"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
+fn a_farmers_default_counts_days_and_needs_no_household() {
+    let field = "levies.json: levies[poll-tax].collection.default[0].way.owes.default";
+    let defaulted = |rule: &str| {
+        let mut files = fixture();
+        let levies = files.get_mut("levies.json").unwrap()["levies"]
+            .as_array_mut()
+            .unwrap();
+        let farmed = levies
+            .iter_mut()
+            .find(|levy| levy["id"] == "poll-tax")
+            .unwrap();
+        farmed["collection"]["default"][0]["way"]["owes"]["default"] = json!(rule);
+        load(&files)
+    };
+    assert_eq!(
+        defaulted("nowhere"),
+        Err(format!("{field}: there is no rule of default `nowhere`"))
+    );
+    assert_eq!(
+        defaulted("distraint"),
+        Err(format!(
+            "{field}: `distraint` counts terms left unpaid, and a farmer's debt is one sum"
+        ))
+    );
+    assert_eq!(
+        defaulted("foreclosure"),
+        Err(format!(
+            "{field}: `foreclosure` takes a person into service or evicts at `steps[3]`, and a \
+             farmer may be an actor and owes no rent"
+        ))
+    );
+}
+
+#[test]
+fn a_farmers_default_keeps_only_a_pledge_and_keeps_a_holding_to_be_redeemed() {
+    let field = "levies.json: levies[poll-tax].collection.default[0].way.owes.default";
+    let farmed = |steps: serde_json::Value, offers: serde_json::Value| {
+        let mut files = fixture();
+        let credit = files.get_mut("credit.json").unwrap();
+        credit["securities"][4]["offers"] = offers;
+        credit["defaults"][2]["steps"] = steps;
+        load(&files)
+    };
+    let sureties = json!({"kind": "sureties", "count": 2});
+    let kept = json!([{"kind": "guarantors"}, {"kind": "keep"}]);
+    assert_eq!(
+        farmed(kept.clone(), json!([sureties])),
+        Err(format!(
+            "{field}: `farm-default` keeps the pledge at `steps[1]`, and `farmer-sureties` offers \
+             no pledge"
+        ))
+    );
+    assert_eq!(
+        farmed(kept.clone(), json!([sureties, {"kind": "charge"}])),
+        Ok(())
+    );
+    let possession = json!({"kind": "possession", "tenant": true, "redeem": 3, "share": 600});
+    assert_eq!(
+        farmed(
+            json!([{"kind": "guarantors"}, {"kind": "seizure"}]),
+            json!([sureties, possession])
+        ),
+        Err(format!(
+            "{field}: `farmer-sureties` hands a holding over to be redeemed within a term, and \
+             `farm-default` does not keep it when it is not"
+        ))
+    );
+    assert_eq!(farmed(kept, json!([sureties, possession])), Ok(()));
 }

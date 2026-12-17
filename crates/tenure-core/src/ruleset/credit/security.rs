@@ -239,7 +239,39 @@ impl Security {
             .enumerate()
             .find(|(_, offer)| kinds.contains(&offer.kind()))
     }
+
+    /// Whether the rule offers a pledge, which the creditor holds and may keep, rather than only
+    /// a guarantee or sureties.
+    pub(super) fn offers_pledge(&self) -> bool {
+        self.offer_of(&PLEDGES).is_some()
+    }
+
+    /// Whether the rule hands a holding over to the creditor to be redeemed within a term.
+    pub(super) fn redeemable_within_term(&self) -> bool {
+        self.offers.iter().any(|offer| {
+            matches!(
+                offer,
+                Offer::Possession {
+                    redeem: Some(_),
+                    ..
+                }
+            )
+        })
+    }
 }
+
+/// The kinds of offer that a creditor holds and may keep, rather than a guarantee.
+const PLEDGES: [&str; 9] = [
+    "crop",
+    "charge",
+    "possession",
+    "pawn",
+    "labour",
+    "bonded",
+    "claim",
+    "stored",
+    "income",
+];
 
 /// Checks a rule of security against the sections before credit: at least one offer, none taken
 /// wherever an earlier one is, each in the order of its fields.
