@@ -28,14 +28,20 @@ fn without(field: &str) -> BTreeMap<String, Value> {
 
 /// Removes what reads the assessment's bands from the fixture, other than what a test sets: the
 /// division in life by band of its rules of succession, the compulsory sale to households by
-/// band, which is made to every household instead, and the caps by band of kinds of loan.
+/// band, which is made to every household instead, the caps by band of kinds of loan, the
+/// forced loan taken by band, which is taken from households' money instead, and the kinds of
+/// loan forced on households by band.
 fn without_bands_read(files: &mut BTreeMap<String, Value>) {
-    for loan in files.get_mut("credit.json").unwrap()["loans"]
+    let loans = files.get_mut("credit.json").unwrap()["loans"]
         .as_array_mut()
-        .unwrap()
-    {
+        .unwrap();
+    loans.retain(|loan| loan["borrower"]["kind"] != "compelled");
+    for loan in loans {
         if loan["cap"]["kind"] == "bands" {
             loan.as_object_mut().unwrap().remove("cap");
+        }
+        if loan["lender"]["take"]["kind"] == "bands" {
+            loan["lender"]["take"] = json!({"kind": "balance", "share": 100});
         }
     }
     for rule in files.get_mut("holdings.json").unwrap()["succession"]

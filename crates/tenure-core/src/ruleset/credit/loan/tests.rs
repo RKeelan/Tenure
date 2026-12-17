@@ -327,18 +327,42 @@ fn what_is_lent_is_money_or_a_good_and_falls_due() {
             "the loan's term says when it falls due, so its terms do not"
         )
     );
+}
+
+#[test]
+fn a_note_is_redeemed_at_a_fund_of_the_actor_that_borrows() {
+    let note = |borrower: Value, fund: &str| {
+        extra(json!({
+            "borrower": borrower,
+            "terms": {
+                "denomination": {"kind": "money"},
+                "due": {"kind": "on-presentation"},
+                "transferable": true,
+                "redeemed": {"fund": fund},
+            },
+            "limit": {"yearly": 100, "outstanding": 500},
+        }))
+    };
+    let commune = || json!({"kind": "deficit", "actor_kind": "commune"});
     assert_eq!(
-        extra(json!({"terms": {
-            "denomination": {"kind": "money"},
-            "due": {"kind": "on-presentation"},
-            "transferable": true,
-            "redeemed": {"fund": "nowhere"},
-        }})),
+        note(
+            json!({"kind": "recourse", "classes": ["smallholder"]}),
+            "chamber"
+        ),
         failure(
-            "terms.redeemed.fund",
-            "no kind of actor has a fund `nowhere`"
+            "terms.redeemed",
+            "a note is a claim on the actor that issues it, and the borrower is not an actor"
         )
     );
+    // The abbey has a cellarer's fund, but the note is the commune's.
+    assert_eq!(
+        note(commune(), "cellarer"),
+        failure(
+            "terms.redeemed.fund",
+            "the kind of actor `commune` has no fund `cellarer`"
+        )
+    );
+    assert_eq!(note(commune(), "chamber"), Ok(()));
 }
 
 #[test]
@@ -370,6 +394,20 @@ fn the_term_is_checked() {
             "term": {"kind": "life"},
         })),
         failure("term.kind", "the lender is an actor, which does not die")
+    );
+    assert_eq!(
+        extra(json!({
+            "lender": {"kind": "compelled", "take": {"kind": "balance", "share": 100}},
+            "borrower": {"kind": "deficit", "actor_kind": "commune"},
+            "terms": undated(),
+            "term": {"kind": "life"},
+            "limit": {"yearly": 100, "outstanding": 500},
+        })),
+        failure(
+            "term.kind",
+            "a forced loan is the actor's debt to the households it takes from, which do not buy \
+             a life annuity"
+        )
     );
 }
 
@@ -518,5 +556,526 @@ fn the_charge_once_overdue_is_checked() {
     assert_eq!(
         extra(json!({"overdue": {"share": 50, "dates": []}})),
         failure("overdue.dates", "the charge falls on no date")
+    );
+}
+
+#[test]
+fn households_compelled_to_lend_lend_their_money_to_an_actor() {
+    let commune = || json!({"kind": "deficit", "actor_kind": "commune"});
+    let limit = || json!({"yearly": 100, "outstanding": 500});
+    let take = |take: Value| {
+        extra(json!({
+            "lender": {"kind": "compelled", "take": take},
+            "borrower": commune(),
+            "limit": limit(),
+        }))
+    };
+    assert_eq!(
+        extra(json!({"lender": {"kind": "compelled", "take": {"kind": "balance", "share": 100}}})),
+        failure(
+            "lender.kind",
+            "households are compelled to lend only to an actor that borrows under its deficit \
+             rule, and the borrower is not one"
+        )
+    );
+    assert_eq!(
+        take(json!({"kind": "bands", "sums": [{"band": "nowhere", "amount": 1}]})),
+        failure(
+            "lender.take.sums[0].band",
+            "no scale of the assessment has a band `nowhere`"
+        )
+    );
+    assert_eq!(
+        take(json!({"kind": "balance", "share": 0})),
+        failure("lender.take.share", "a share is at least 1")
+    );
+    assert_eq!(
+        take(json!({"kind": "balance", "share": 1001})),
+        failure(
+            "lender.take.share",
+            "1001 is too large for a share, which is at most 1000"
+        )
+    );
+    assert_eq!(
+        take(json!({"kind": "bands", "sums": [{"band": "greater", "amount": 1}]})),
+        Ok(())
+    );
+    assert_eq!(
+        extra(json!({
+            "lender": {"kind": "compelled", "take": {"kind": "balance", "share": 100}},
+            "borrower": commune(),
+            "terms": {"denomination": {"kind": "good", "good": "wheat"}, "due": {"kind": "mark", "mark": "michaelmas"}},
+            "limit": limit(),
+        })),
+        failure(
+            "terms.denomination.kind",
+            "households are compelled to lend their money, so the loan is in money"
+        )
+    );
+}
+
+#[test]
+fn households_compelled_to_borrow_borrow_from_an_actor_by_band() {
+    let compelled = |lender: Value, sums: Value| {
+        extra(json!({
+            "lender": lender,
+            "borrower": {"kind": "compelled", "sums": sums},
+            "limit": {"outstanding": 500},
+        }))
+    };
+    let cellarer = || json!({"kind": "fund", "actor_kind": "abbey", "fund": "cellarer"});
+    let landed = || json!([{"band": "landed", "amount": 100}]);
+    assert_eq!(
+        compelled(
+            json!({"kind": "households", "classes": ["great"]}),
+            landed()
+        ),
+        failure(
+            "borrower.kind",
+            "only an actor compels households to borrow, from a fund or a stock, and the lender \
+             is neither"
+        )
+    );
+    assert_eq!(
+        compelled(cellarer(), json!([])),
+        failure("borrower.sums", "it gives no sum")
+    );
+    assert_eq!(compelled(cellarer(), landed()), Ok(()));
+    assert_eq!(
+        extra(json!({
+            "lender": cellarer(),
+            "borrower": {"kind": "compelled", "sums": landed()},
+            "cap": {"kind": "income", "share": 100},
+            "limit": {"outstanding": 500},
+        })),
+        failure(
+            "cap",
+            "households compelled to borrow are assigned their sums, so the kind has no cap"
+        )
+    );
+}
+
+#[test]
+fn the_limit_is_given_exactly_for_forced_loans_and_notes() {
+    let forced_lending = |limit: Value| {
+        extra(json!({
+            "lender": {"kind": "fund", "actor_kind": "abbey", "fund": "cellarer"},
+            "borrower": {"kind": "compelled", "sums": [{"band": "landed", "amount": 100}]},
+            "limit": limit,
+        }))
+    };
+    let forced_borrowing = |limit: Value| {
+        extra(json!({
+            "lender": {"kind": "compelled", "take": {"kind": "balance", "share": 100}},
+            "borrower": {"kind": "deficit", "actor_kind": "commune"},
+            "limit": limit,
+        }))
+    };
+    assert_eq!(
+        extra(json!({"limit": {"outstanding": 500}})),
+        failure(
+            "limit",
+            "no actor lends or borrows by force under the kind or issues notes under it, so it \
+             has no limit"
+        )
+    );
+    assert_eq!(
+        forced_lending(Value::Null),
+        failure(
+            "limit",
+            "an actor lends or borrows by force, or issues notes, within a limit, and the kind \
+             gives none"
+        )
+    );
+    assert_eq!(
+        forced_lending(json!({"yearly": 100, "outstanding": 500})),
+        failure(
+            "limit.yearly",
+            "what an actor lends by force is bounded by its fund, not in each year"
+        )
+    );
+    assert_eq!(
+        forced_lending(json!({"outstanding": 0})),
+        failure("limit.outstanding", "a share is at least 1")
+    );
+    assert_eq!(
+        forced_borrowing(json!({"outstanding": 500})),
+        failure(
+            "limit",
+            "what an actor borrows by force or by notes is bounded in each year, and the limit \
+             gives no yearly bound"
+        )
+    );
+    assert_eq!(
+        forced_borrowing(json!({"yearly": 1_000_001, "outstanding": 500})),
+        failure(
+            "limit.yearly",
+            "1000001 is too large for a share, which is at most 1000000"
+        )
+    );
+}
+
+/// The fixture with a kind of loan `extra` from the chapter's chest to artisans that sells the
+/// rent charge on a house, with `fields` added, and with any field given as null removed.
+fn rent(fields: Value) -> Result<(), String> {
+    let mut changed = json!({
+        "lender": {"kind": "fund", "actor_kind": "church", "fund": "chapter-chest"},
+        "borrower": {"kind": "recourse", "classes": ["artisan"]},
+        "terms": {"denomination": {"kind": "money"}, "due": {"kind": "never"}},
+        "charge": {"kind": "due", "due": "rent-charge"},
+    });
+    for (key, value) in fields.as_object().unwrap() {
+        changed[key] = value.clone();
+    }
+    extra(changed)
+}
+
+#[test]
+fn a_due_sold_on_a_holding_is_a_charge_created_by_sale_paid_to_the_lender() {
+    assert_eq!(rent(json!({})), Ok(()));
+    assert_eq!(
+        rent(json!({"lender": {"kind": "dealer", "occupation": "mercer"}})),
+        failure(
+            "lender.kind",
+            "a due is bought by households or by a fund, and the lender is neither"
+        )
+    );
+    assert_eq!(
+        rent(json!({"lender": {"kind": "fund", "actor_kind": "commune", "fund": "granary"}})),
+        failure(
+            "lender.fund",
+            "the surplus rule of `granary` has no step that buys holdings or rent charges"
+        )
+    );
+    // The abbey's cellarer buys rent charges, but this one is paid to the church.
+    assert_eq!(
+        rent(json!({"lender": {"kind": "fund", "actor_kind": "abbey", "fund": "cellarer"}})),
+        failure(
+            "charge.due",
+            "`rent-charge` is not paid to the lender, who buys it"
+        )
+    );
+    assert_eq!(
+        rent(json!({"lender": {"kind": "households", "classes": ["poor"]}})),
+        failure(
+            "lender.classes[0]",
+            "no ladder of wants of `poor` lends its surplus or has a rung for a loan made or a \
+             rent charge, so its households buy no due"
+        )
+    );
+    assert_eq!(
+        rent(
+            json!({"terms": {"denomination": {"kind": "money"}, "due": {"kind": "mark", "mark": "michaelmas"}}})
+        ),
+        failure(
+            "terms.due",
+            "a due sold on a holding is owed each term for ever, so the capital is never due"
+        )
+    );
+    assert_eq!(
+        rent(json!({
+            "borrower": {"kind": "compelled", "sums": [{"band": "landed", "amount": 1}]},
+            "limit": {"outstanding": 500},
+        })),
+        failure(
+            "charge.kind",
+            "a due is sold by the holder of a holding, households at their recourse or an actor \
+             under its deficit rule, and the borrower is neither"
+        )
+    );
+    assert_eq!(
+        rent(json!({
+            "lender": {"kind": "seller"},
+            "borrower": {"kind": "buyer"},
+        })),
+        failure(
+            "lender.kind",
+            "a due is bought by households or by a fund, and the lender is neither"
+        )
+    );
+    assert_eq!(
+        rent(json!({"charge": {"kind": "due", "due": "nowhere"}})),
+        failure("charge.due", "there is no levy `nowhere`")
+    );
+    assert_eq!(
+        rent(json!({"charge": {"kind": "due", "due": "tallage"}})),
+        failure("charge.due", "`tallage` is not a due")
+    );
+    assert_eq!(
+        rent(json!({"charge": {"kind": "due", "due": "under-rent"}})),
+        failure(
+            "charge.due",
+            "`under-rent` is not a charge created by sale, which gives its years' purchase"
+        )
+    );
+    assert_eq!(
+        rent(
+            json!({"terms": {"denomination": {"kind": "good", "good": "wheat"}, "due": {"kind": "never"}}})
+        ),
+        failure(
+            "terms.denomination.kind",
+            "a fund lends its money, and goods are lent from a stock"
+        )
+    );
+    // The rent charge is paid to the church, not to the great who would buy it.
+    assert_eq!(
+        rent(json!({"lender": {"kind": "households", "classes": ["great"]}})),
+        failure(
+            "charge.due",
+            "`rent-charge` is not paid to the lender, who buys it"
+        )
+    );
+    assert_eq!(
+        rent(json!({"redeemable": true})),
+        failure(
+            "redeemable",
+            "the `charge` of the due sold says whether it may be redeemed"
+        )
+    );
+    // The chapter's chest buys the rent charge, so it receives it.
+    let mut files = fixture();
+    files.get_mut("actors.json").unwrap()["actors"][4]["funds"][0]["revenues"]
+        .as_array_mut()
+        .unwrap()
+        .pop();
+    assert_eq!(
+        load(&files),
+        Err(
+            "credit.json: loans[house-rent].charge.due: `rent-charge` is not a revenue of \
+             `chapter-chest`, the fund that buys it"
+                .to_owned()
+        )
+    );
+    // A charge sold on every holding of a tenure, or in another denomination, is refused.
+    let mut files = fixture();
+    let levies = files.get_mut("levies.json").unwrap()["levies"]
+        .as_array_mut()
+        .unwrap();
+    let charge = levies
+        .iter_mut()
+        .find(|levy| levy["id"] == "rent-charge")
+        .unwrap();
+    charge["terms"]["denomination"] = json!({"kind": "good", "good": "wheat"});
+    assert_eq!(
+        load(&files),
+        Err(
+            "credit.json: loans[house-rent].charge.due: `rent-charge` is not owed in the loan's \
+             denomination, in which its years' purchase is paid"
+                .to_owned()
+        )
+    );
+    let charge = files.get_mut("levies.json").unwrap()["levies"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|levy| levy["id"] == "rent-charge")
+        .unwrap();
+    charge["terms"]["denomination"] = json!({"kind": "money"});
+    charge["base"]["tenure"] = json!("burgage");
+    assert_eq!(
+        load(&files),
+        Err(
+            "credit.json: loans[house-rent].charge.due: `rent-charge` is charged on every holding \
+             of a tenure, and a charge sold falls on the one holding it is sold on"
+                .to_owned()
+        )
+    );
+    // A due paid to a household is bought by households.
+    let mut files = fixture();
+    files.get_mut("levies.json").unwrap()["levies"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({
+            "id": "house-rent-to-a-burgess",
+            "actor_kind": "commune",
+            "payee": {"kind": "household"},
+            "base": {"kind": "due", "amount": {"kind": "fixed", "amount": 240}, "charge": {"years": 12}},
+            "terms": {"denomination": {"kind": "money"}},
+            "dates": [{"kind": "mark", "mark": "michaelmas"}],
+        }));
+    files.get_mut("credit.json").unwrap()["loans"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({
+            "id": "burgess-rent",
+            "lender": {"kind": "households", "classes": ["great"]},
+            "borrower": {"kind": "recourse", "classes": ["artisan"]},
+            "terms": {"denomination": {"kind": "money"}, "due": {"kind": "never"}},
+            "charge": {"kind": "due", "due": "house-rent-to-a-burgess"},
+        }));
+    assert_eq!(load(&files), Ok(()));
+}
+
+#[test]
+fn only_a_loan_that_is_never_due_is_redeemable() {
+    assert_eq!(
+        extra(json!({"redeemable": true})),
+        failure(
+            "redeemable",
+            "the loan falls due and is repaid then, so only a loan that is never due is redeemed"
+        )
+    );
+    assert_eq!(
+        extra(json!({
+            "terms": {"denomination": {"kind": "money"}, "due": {"kind": "never"}},
+            "charge": {"kind": "periodic", "share": 50, "dates": [{"kind": "mark", "mark": "michaelmas"}]},
+            "redeemable": true,
+        })),
+        Ok(())
+    );
+}
+
+#[test]
+fn a_loan_repaid_in_days_of_labour_is_owed_by_households_under_a_labour_obligation() {
+    let labour =
+        |rate: Value| json!({"repayment": {"kind": "labour", "group": "man", "rate": rate}});
+    let per_day = || json!({"kind": "day-rate", "per_day": 1000});
+    // The base loan is repaid in days, but no labour obligation arises from it.
+    assert_eq!(
+        extra(labour(per_day())),
+        failure(
+            "repayment.kind",
+            "no labour obligation arises from the kind, so no days are owed for it"
+        )
+    );
+    assert_eq!(
+        extra(json!({
+            "borrower": {"kind": "deficit", "actor_kind": "commune"},
+            "repayment": {"kind": "labour", "group": "man", "rate": per_day()},
+        })),
+        failure(
+            "repayment.kind",
+            "only households serve days, and the borrower is not households"
+        )
+    );
+    assert_eq!(
+        extra(json!({"repayment": {"kind": "labour", "group": "nowhere", "rate": per_day()}})),
+        failure("repayment.group", "there is no labour group `nowhere`")
+    );
+    assert_eq!(
+        extra(labour(json!({"kind": "day-rate"}))),
+        failure(
+            "repayment.rate",
+            "a day rate gives an amount a day or a share of the day wage, exactly one"
+        )
+    );
+    // The fixture's advance is repaid in days that a labour obligation owes.
+    let mut files = fixture();
+    files.get_mut("work.json").unwrap()["labour_obligations"]
+        .as_array_mut()
+        .unwrap()
+        .pop();
+    assert_eq!(
+        load(&files),
+        Err(
+            "credit.json: loans[harvest-advance].repayment.kind: no labour obligation arises from \
+             the kind, so no days are owed for it"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
+fn a_loan_repaid_out_of_an_income_is_an_actors_from_a_levy_it_receives() {
+    let income = |levy: &str| {
+        extra(json!({
+            "borrower": {"kind": "deficit", "actor_kind": "commune"},
+            "repayment": {"kind": "income", "levy": levy},
+        }))
+    };
+    assert_eq!(
+        extra(json!({"repayment": {"kind": "income", "levy": "tallage"}})),
+        failure(
+            "repayment.kind",
+            "only an actor has a levy's receipts to assign, and the borrower is not an actor"
+        )
+    );
+    // A loan in wheat is not repaid by the tallage, which is owed in money.
+    assert_eq!(
+        extra(json!({
+            "borrower": {"kind": "deficit", "actor_kind": "commune"},
+            "terms": {"denomination": {"kind": "good", "good": "wheat"}, "due": {"kind": "mark", "mark": "michaelmas"}},
+            "repayment": {"kind": "income", "levy": "tallage"},
+        })),
+        failure(
+            "repayment.levy",
+            "`tallage` is not owed in the loan's denomination, so its receipts do not repay the \
+             loan"
+        )
+    );
+    assert_eq!(
+        income("nowhere"),
+        failure("repayment.levy", "there is no levy `nowhere`")
+    );
+    assert_eq!(
+        income("tithe"),
+        failure(
+            "repayment.levy",
+            "no fund of `commune` receives `tithe`, so its receipts are not the borrower's to \
+             assign"
+        )
+    );
+    assert_eq!(income("tallage"), Ok(()));
+}
+
+#[test]
+fn relief_is_for_households_on_a_declared_crop() {
+    let relief = |relief: Value| extra(json!({"relief": relief}));
+    let no_date = failure(
+        "relief",
+        "the loan does not fall due by a date in its terms, so it has no date to stand over",
+    );
+    assert_eq!(
+        extra(json!({
+            "terms": undated(),
+            "term": {"kind": "shipment", "consignment": "granary-to-rouen", "lost": "owed"},
+            "relief": {"crop": "wheat", "below": 500},
+        })),
+        no_date
+    );
+    assert_eq!(
+        extra(json!({
+            "borrower": {"kind": "deficit", "actor_kind": "commune"},
+            "relief": {"crop": "wheat", "below": 500},
+        })),
+        failure(
+            "relief",
+            "only households' land has a harvest to assess, and the borrower is not households"
+        )
+    );
+    assert_eq!(
+        extra(json!({
+            "terms": {"denomination": {"kind": "money"}, "due": {"kind": "never"}},
+            "charge": {"kind": "periodic", "share": 50, "dates": [{"kind": "mark", "mark": "michaelmas"}]},
+            "relief": {"crop": "wheat", "below": 500},
+        })),
+        failure(
+            "relief",
+            "the loan does not fall due by a date in its terms, so it has no date to stand over"
+        )
+    );
+    assert_eq!(
+        relief(json!({"crop": "nowhere", "below": 500})),
+        failure("relief.crop", "there is no crop `nowhere`")
+    );
+    assert_eq!(
+        relief(json!({"crop": "wheat", "below": 0})),
+        failure("relief.below", "a share is at least 1")
+    );
+    assert_eq!(
+        relief(json!({"crop": "wheat", "below": 1000})),
+        failure(
+            "relief.below",
+            "1000 is too large for a share, which is at most 999"
+        )
+    );
+}
+
+#[test]
+fn the_class_and_the_refusal_are_checked() {
+    assert_eq!(extra(json!({"class": "trade", "refusal": 2})), Ok(()));
+    assert_eq!(
+        extra(json!({"refusal": 0})),
+        failure("refusal", "a number of years is at least 1")
     );
 }

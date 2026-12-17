@@ -70,7 +70,7 @@
       "funds": [
         {
           "id": "chapter-chest",
-          "revenues": [{ "kind": "levy", "levy": "tithe" }, { "kind": "gifts" }],
+          "revenues": [{ "kind": "levy", "levy": "tithe" }, { "kind": "gifts" }, { "kind": "levy", "levy": "rent-charge" }],
           "charges": [
             {
               "id": "canons",
@@ -83,7 +83,7 @@
               "purpose": { "kind": "office", "office": "bishop" }
             }
           ],
-          "surplus": [{ "kind": "widen", "charges": ["canons"] }, { "kind": "pass", "fund": "prebends" }]
+          "surplus": [{ "kind": "widen", "charges": ["canons"] }, { "kind": "buy" }, { "kind": "pass", "fund": "prebends" }]
         },
         {
           "id": "prebends",

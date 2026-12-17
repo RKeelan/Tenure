@@ -248,6 +248,16 @@
       "use": { "kind": "holding" },
       "keep": { "good": "ox", "heads": 1, "relief": ["tithe"] },
       "default": { "kind": "forfeit" }
+    },
+    {
+      "id": "harvest-work",
+      "source": { "kind": "loan", "loan": "harvest-advance" },
+      "base": { "kind": "household" },
+      "creditor": { "kind": "household" },
+      "use": { "kind": "holding" },
+      "amount": { "kind": "yearly", "days": { "value": 6000, "note": "illustrative" } },
+      "calls": { "season": "harvest-time" },
+      "terms": { "denomination": { "kind": "labour", "group": "man" } }
     }
   ],
   "institutional_households": [

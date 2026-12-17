@@ -2316,7 +2316,7 @@ A labour obligation is labour owed to an actor, an office or a household without
     - `body`: a standing rule on membership of a body of the kind of actor `actor_kind`;
     - `holding`: a standing rule on a holding under the `tenure` ([M38](mechanisms.md#m38-tenure)), with which it passes;
     - `transition`: a status transition that names it as its `labour` ([Transitions](#transitions)), which some transition does;
-    - `loan`: a loan of the kind `loan` ([M48](mechanisms.md#m48-loan)) to be repaid in work;
+    - `loan`: a loan of the kind `loan` ([M48](mechanisms.md#m48-loan)), repaid in days of the labour group in which the terms are stated;
     - `grant`: a grant by an actor of the kind `actor`.
 - `base`: the units on which it is owed, an object whose `kind` is one of:
     - `person`: each person of the labour group whose days are owed;
@@ -3073,7 +3073,7 @@ A due is a levy on a holding ([M42](mechanisms.md#m42-levy)). Its `base`, of the
 - `entry`: optional. The share of a term's amount paid on entry to a holding, in thousandths from 1 to 1000. Absent, none.
 - `standing_of`: optional. Whose status, class, household and other standing the levy's `liable` and `exemptions` read: `holder` or `occupier`, the household at the bottom of the chain of holdings. Absent, the holder's. A levy with neither liability nor exemptions does not give `occupier`.
 - `new_holdings`: optional. The years, at least 1, for which a new holding, such as reclaimed land, is spared the due. Absent, none.
-- `charge`: optional. For a charge created by sale ([M48](mechanisms.md#m48-loan)), such as a rent charge: `years`, the years' purchase at which it is sold, at least 1; `redeemable`, optional, whether the holder may redeem it for the same sum, false if absent; and `lapses`, optional, the years, at least 1, of vacancy or ruin after which it lapses. Absent, it is not one.
+- `charge`: optional. For a charge created by sale ([M48](mechanisms.md#m48-loan)), such as a rent charge: `years`, the years' purchase at which it is sold, at least 1; `redeemable`, optional, whether the holder may redeem it for the same sum, false if absent; and `lapses`, optional, the years, at least 1, of vacancy or ruin after which it lapses. Absent, it is not one. A charge created by sale is sold under a [kind of loan](#kinds-of-loan) whose `charge` is the due.
 - `arrears`: optional. What follows arrears, giving at least one of `penalty`, the share added to arrears, in thousandths from 1 to 1000, and `remedies`, the terms left unpaid, at least 1, after which the remedies of security and default ([M49](mechanisms.md#m49-security-and-default)) apply. Absent, arrears are carried without penalty. Forfeiture of the holding for arrears is the tenure's `forfeiture`.
 - `land_terms`: optional. [Obligation terms](#obligation-terms), in place of the levy's, for holdings of a kind of land, each with `land`, a kind of land given once on which the amount charges something, and `terms`, which check as the levy's do, as a champart owed in wheat on arable land is owed in wine on a vineyard. Only an amount by area, on the assessment or on the harvest has them.
 
@@ -3519,7 +3519,7 @@ The gifts that ladders' `gift` rungs name in `society.json`, the gifts paid into
 
 - `loans`: optional. The [kinds of loan](#kinds-of-loan) ([M48](mechanisms.md#m48-loan)).
 
-Loading checks the section after the section of levies and transfers: kinds of loan, which name the classes and ladders of wants of `society.json`, the kinds of actor and funds of `actors.json`, the occupations of `work.json`, the stockholding rules, kinds of store and consignments of `markets.json`, the bands of the assessment of `holdings.json`, the levies of `levies.json`, the crops of `production.json`, the marks of the calendar, the switches of `time.json`, and the rate tables of `money.json` and the goods of `goods.json` in their terms. A kind of loan may have a condition, and the parts, settlement and delivery of its terms may depend on a switch, as any obligation's do; no other field of a kind of loan does. The code is in `crates/tenure-core/src/ruleset/credit.rs`.
+Loading checks the section after the section of levies and transfers: kinds of loan, which name the classes and ladders of wants of `society.json`, the kinds of actor and funds of `actors.json`, the occupations, labour groups and labour obligations of `work.json`, the stockholding rules, kinds of store and consignments of `markets.json`, the bands of the assessment of `holdings.json`, the levies and dues of `levies.json`, the crops of `production.json`, the marks of the calendar, the switches of `time.json`, and the rate tables of `money.json` and the goods of `goods.json` in their terms. A kind of loan may have a condition, and the parts, settlement and delivery of its terms may depend on a switch, as any obligation's do; no other field of a kind of loan does. The code is in `crates/tenure-core/src/ruleset/credit.rs`.
 
 ```json
 {
@@ -3532,7 +3532,10 @@ Loading checks the section after the section of levies and transfers: kinds of l
       "terms": { "denomination": { "kind": "good", "good": "wheat" }, "due": { "kind": "anchor", "anchor": { "harvest-end": "wheat" } } },
       "cap": { "kind": "bands", "sums": [{ "band": "lesser", "amount": 500000 }] },
       "charge": { "kind": "term", "share": 333 },
-      "overdue": { "share": 50, "dates": [{ "kind": "mark", "mark": "michaelmas" }] }
+      "overdue": { "share": 50, "dates": [{ "kind": "mark", "mark": "michaelmas" }] },
+      "relief": { "crop": "wheat", "below": 500 },
+      "class": "subsistence",
+      "refusal": 3
     },
     {
       "id": "shop-credit",
@@ -3545,7 +3548,30 @@ Loading checks the section after the section of levies and transfers: kinds of l
       "lender": { "kind": "households", "classes": ["great"] },
       "borrower": { "kind": "deficit", "actor_kind": "bakers-guild" },
       "terms": { "denomination": { "kind": "money" }, "due": { "kind": "never" } },
-      "charge": { "kind": "periodic", "share": 83, "dates": [{ "kind": "mark", "mark": "michaelmas" }] }
+      "charge": { "kind": "periodic", "share": 83, "dates": [{ "kind": "mark", "mark": "michaelmas" }] },
+      "redeemable": true
+    },
+    {
+      "id": "house-rent",
+      "lender": { "kind": "fund", "actor_kind": "church", "fund": "chapter-chest" },
+      "borrower": { "kind": "recourse", "classes": ["artisan"] },
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "never" } },
+      "charge": { "kind": "due", "due": "rent-charge" }
+    },
+    {
+      "id": "harvest-advance",
+      "lender": { "kind": "households", "classes": ["great"] },
+      "borrower": { "kind": "recourse", "classes": ["labourer"] },
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "anchor", "anchor": { "harvest-end": "wheat" } } },
+      "repayment": { "kind": "labour", "group": "man", "rate": { "kind": "day-rate", "wage_factor": 800 } }
+    },
+    {
+      "id": "town-notes",
+      "lender": { "kind": "compelled", "take": { "kind": "balance", "share": 100 } },
+      "borrower": { "kind": "deficit", "actor_kind": "commune" },
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "on-presentation" }, "transferable": true, "redeemed": { "fund": "chamber" } },
+      "limit": { "yearly": 250, "outstanding": 1000 },
+      "class": "public"
     }
   ]
 }
@@ -3553,46 +3579,68 @@ Loading checks the section after the section of levies and transfers: kinds of l
 
 ### Kinds of loan
 
-A kind of loan is money or a good handed over now against a return later ([M48](mechanisms.md#m48-loan)): a loan of seed grain repaid at the threshing floor, an actor's loan from its fund, a price left owing on a sale, a perpetual rent sold for a capital sum. A loan is rows of the ledger, one for the principal and one for each charge as it falls due. A kind of loan is lent in one denomination, so a rate that differs by what is lent, as grain lent at a third and silver at a fifth, is a kind of loan for each. A kind of loan has:
+A kind of loan is money or a good handed over now against a return later ([M48](mechanisms.md#m48-loan)): a loan of seed grain repaid at the threshing floor, an actor's loan from its fund, a price left owing on a sale, a perpetual rent sold for a capital sum, a loan an actor forces on households or takes from them. A loan is rows of the ledger, one for the principal and one for each charge as it falls due. A kind of loan is lent in one denomination, so a rate that differs by what is lent, as grain lent at a third and silver at a fifth, is a kind of loan for each. A kind of loan has:
 
 - `id`;
 - `when`: optional. A [condition](#conditions), under which loans of the kind are made.
 - `lender`: who lends, an object whose `kind` is one of:
-    - `households`: the households of the [classes](#classes) `classes`, at least one, each given once, each with a [ladder of wants](#ladders-of-wants), its own or a grade's, that lends its `surplus` or has an `asset` rung for a `loan` made;
-    - `fund`: the actors of the [kind](#kinds-of-actor) `actor_kind`, from the money of their [fund](#funds) `fund`, whose surplus rule has a `lend` step, so the loan is in money;
+    - `households`: the households of the [classes](#classes) `classes`, at least one, each given once, each with a [ladder of wants](#ladders-of-wants), its own or a grade's, that lends its `surplus` or has an `asset` rung for a `loan` made, or, for a kind that sells a due, for a `rent-charge`;
+    - `fund`: the actors of the [kind](#kinds-of-actor) `actor_kind`, from the money of their [fund](#funds) `fund`, whose surplus rule has a `lend` step, or a `buy` step for a kind that sells a due, so the loan is in money;
     - `stock`: the actors of the kind `actor_kind`, from the stock of their fund `fund`, which a [stockholding rule](#stockholding-rules) owned by the fund lets go in loans of this kind;
     - `seller`: the seller of goods, for the price left owing, to a `buyer`;
-    - `dealer`: dealers or agents of the [occupation](#occupations) `occupation`, against goods to come.
+    - `dealer`: dealers or agents of the [occupation](#occupations) `occupation`, against goods to come;
+    - `compelled`: the households of the borrowing actor's jurisdiction, compelled to lend it money, to a `deficit` borrower, which takes them at a step of its deficit rule. `take` is what the actor takes from each household, an object whose `kind` is `bands`, with `sums`, at least one, each with `band`, a [band](#assessment) of some scale given once, and `amount`, at least 1, in base units of money, a household in a band not given lending nothing; or `balance`, a `share` of the household's money, in thousandths from 1 to 1000.
 - `borrower`: who borrows, and on what occasion, an object whose `kind` is one of:
     - `recourse`: the households of the [classes](#classes) `classes`, at least one, each given once, at the borrowing step of their recourse ([M50](mechanisms.md#m50-recourse));
     - `buyer`: a buyer, for the share of a price not paid down, from a `seller`: `down`, optional, 0 if absent, the share paid down in thousandths, at most 999; and `goods`, optional, the goods sold so, each given once, none a flow good, and any good if absent. The principal is the price left owing, so the loan is in money;
-    - `deficit`: the actors of the [kind](#kinds-of-actor) `actor_kind`, under the deficit rule of one of their funds ([M50](mechanisms.md#m50-recourse)).
+    - `deficit`: the actors of the [kind](#kinds-of-actor) `actor_kind`, under the deficit rule of one of their funds ([M50](mechanisms.md#m50-recourse));
+    - `compelled`: the households of the lending actor's jurisdiction, assigned loans by band, which they must take and repay with the charge, from a `fund` or a `stock`. `sums` are the sums assigned, written as a `bands` take's are, in the loan's denomination, a household in a band not given being assigned nothing.
 
-  Loans that an actor compels households to take or to make ([M48](mechanisms.md#m48-loan)) are not yet part of the format.
+  An actor that borrows by force has a `compelled` lender and a `deficit` borrower, so the fund charges that service its debt name it as they name any loan the actor borrows.
 - `reach`: optional. How near the lender and the borrower must be: `settlement`, in the same settlement; `rural-unit`, in the same rural unit; `tenancy`, tied as landlord and tenant, the lender the landlord; or `clientage`, tied as dealer and client, for a `dealer`. Absent, anywhere.
-- `terms`: the [terms](#obligation-terms) of the principal. The denomination is what is lent, money or a good, since it is handed over; a `stock` lends a good, and a `fund` money. `due` gives when the loan falls due, as a date expression, such as the end of a crop's harvest, a date or a mark, or as `never`, for a loan whose charge is paid each period for ever. A loan whose `term` gives when it falls due has no `due` in its terms, and a loan has one or the other, since a loan with neither would fall due the day it is made.
+- `terms`: the [terms](#obligation-terms) of the principal. The denomination is what is lent, money or a good, since it is handed over; a `stock` lends a good, and a `fund` and `compelled` households money. `due` gives when the loan falls due, as a date expression, such as the end of a crop's harvest, a date or a mark; as `never`, for a loan whose charge is paid each period for ever; or as `on-presentation`, for a note. A loan whose `term` gives when it falls due has no `due` in its terms, and a loan has one or the other, since a loan with neither would fall due the day it is made. A note is a claim on the actor that borrows, which passes from hand to hand: its terms are `redeemed` at a [fund](#funds) of the `deficit` borrower's kind of actor, which pays what is presented as far as it holds the money or the good.
 - `term`: optional. When the loan falls due, where its terms do not say, an object whose `kind` is one of:
     - `levy`: on the next of the dates of the [levy](#levies) `levy`, which is laid on dates;
     - `shipment`: on the arrival of a shipment of the [consignment](#consignments) `consignment`, and `lost`, what becomes of the loan if the cargo is lost: `void`, it is struck out; or `owed`, it falls due on the day the cargo is lost;
-    - `life`: on the death of the lender, which is not an actor.
-- `cap`: optional. The most lent to one borrower, an object whose `kind` is `bands`, with `sums`, at least one, each with `band`, a [band](#assessment) of some scale given once, and `amount`, at least 1, in the loan's denomination, a household in a band not given borrowing nothing, for households that borrow at their `recourse`; or `income`, a `share` of the borrower's income in the last year, in thousandths from 1 to 1,000,000, for a loan in money. Absent, a borrower may borrow as much as the lender has to lend.
-- `charge`: optional. The charge while the loan runs, an object whose `kind` is `term`, a `share` of the principal for the term, whatever its length, due with the principal; or `periodic`, a `share` of the principal outstanding due on each of its `dates`, at least one, each a [date expression](#date-expressions) given once. Each share is in thousandths, from 1 to 1,000,000. Absent, the loan carries no charge until it is overdue. A loan that is never due has a periodic charge.
-- `overdue`: optional. The charge once the loan is overdue: a `share` of what is overdue, in thousandths from 1 to 1,000,000, due on each of its `dates`, written as a periodic charge's are, until it is paid. A loan that is never due is never overdue, so it has none.
+    - `life`: on the death of the lender, which is neither an actor nor `compelled` households.
+- `cap`: optional. The most lent to one borrower, an object whose `kind` is `bands`, with `sums`, at least one, each with `band`, a [band](#assessment) of some scale given once, and `amount`, at least 1, in the loan's denomination, a household in a band not given borrowing nothing, for households that borrow at their `recourse`; or `income`, a `share` of the borrower's income in the last year, in thousandths from 1 to 1,000,000, for a loan in money. Absent, a borrower may borrow as much as the lender has to lend. Households compelled to borrow are assigned their sums, so such a kind has no cap.
+- `limit`: given exactly for a kind under which an actor lends or borrows by force or issues notes. The most the actor lends or borrows under the kind, in thousandths of its yearly revenue, from 1 to 1,000,000: `yearly`, what it borrows in a year, given exactly where it borrows, by a `compelled` lender or by notes; and `outstanding`, what it owes or is owed under the kind at once. What an actor lends by force is otherwise bounded by its fund, so such a kind has no `yearly`.
+- `charge`: optional. The charge while the loan runs, an object whose `kind` is one of:
+    - `term`: a `share` of the principal for the term, whatever its length, due with the principal;
+    - `periodic`: a `share` of the principal outstanding due on each of its `dates`, at least one, each a [date expression](#date-expressions) given once;
+    - `due`: the [due](#dues) `due`, a charge created by sale, sold on the borrower's holding to the lender, such as a rent charge. The lender pays the due's amount times its years' purchase as the principal, and receives the due each term. The due has a `charge`, is charged on single holdings rather than on a tenure, is owed in the loan's denomination, and is paid to the lender: to a household for `households`, and for a `fund` to the kind of actor that lays it, with no other payee, the fund receiving it as a revenue. The holder sells it, so the borrower is `recourse` households or a `deficit` actor, and the lender is `households` or a `fund`. The due is owed for ever, so the loan is never due, and the due's `charge` says whether the holder may redeem it and when it lapses.
 
-A sale on credit at a market ([M17](mechanisms.md#m17-market)) is a loan from a `seller` to a `buyer`, and its terms of credit are the kind of loan's: the share paid down, the goods sold so, the due date and the charges.
+  Each share is in thousandths, from 1 to 1,000,000. Absent, the loan carries no charge until it is overdue. A loan that is never due has a periodic charge or a due.
+- `overdue`: optional. The charge once the loan is overdue: a `share` of what is overdue, in thousandths from 1 to 1,000,000, due on each of its `dates`, written as a periodic charge's are, until it is paid. A loan that is never due is never overdue, so it has none.
+- `redeemable`: optional, false if absent. Whether the borrower may repay a loan that is never due, for the same sum, and so end its charge, as the seller of a rente may. Only a loan that is never due and does not sell a due has it.
+- `repayment`: optional. How the loan is repaid, where not by its terms, an object whose `kind` is one of:
+    - `labour`: in days of the [labour group](#labour-groups) `group`, served in the season the labour obligation gives, for households that borrow. `rate`, a [day rate](#conversions), gives what a day served repays in the loan's denomination. The days are owed under the [labour obligations](#labour-obligations) that arise from the kind, of which there is at least one;
+    - `income`: out of the receipts of the [levy](#levies) `levy`, assigned to the lender, who receives them first until the loan is repaid, for a `deficit` borrower, a fund of whose kind of actor receives the levy, which is owed in the loan's denomination.
+
+  Absent, the loan is repaid by its terms: in its denomination, or in another good at a rate, at the payer's or the payee's choice, as their `settlement` gives.
+- `relief`: optional. For households that borrow, and a loan that falls due by a date in its terms rather than by a `term`: where the assessed harvest ([M15](mechanisms.md#m15-harvest-variation)) of the borrower's land falls below a share of a normal harvest, the loan stands over to the next harvest, with no charge for the year. `crop` is the declared [crop](#crops) whose harvest is assessed and to whose next harvest the loan stands over; `below` is the share, in thousandths from 1 to 999.
+- `class`: optional. The class of the kind for remission ([M51](mechanisms.md#m51-remission)): `subsistence`, `trade` or `public`. Absent, it has none, and no act of remission reaches it by class.
+- `refusal`: optional. The years, at least 1, for which a lender refuses a borrower who has defaulted. Absent, none.
+
+A sale on credit at a market ([M17](mechanisms.md#m17-market)) is a loan from a `seller` to a `buyer`, and its terms of credit are the kind of loan's: the share paid down, the goods sold so, the due date and the charges. The price of a [compulsory sale](#compulsory-purchases-and-sales) paid after a delay is not a kind of loan: the taker does not choose to borrow and the price carries no charge, so the delay alone gives the day the price falls due.
 
 ### Checks
 
 Loading checks each kind of loan, in the order of its fields, and reports the first failure, naming the field:
 
 - Its condition is under a declared switch, as for any condition.
-- Its lender: the classes of households are at least one, declared, given once, and each has a ladder that lends; a fund's kind of actor and fund are declared, and the fund's surplus rule has a `lend` step; a stock's kind of actor and fund are declared, and some stockholding rule owned by the fund lets stock go in loans of the kind, under some value of its channel; a seller lends to a buyer; and a dealer's occupation is declared.
-- Its borrower: the classes of households are at least one, declared and given once; a buyer borrows from a seller, pays down at most 999, and its goods are declared, given once and none a flow good, and the loan is in money; and an actor's kind is declared and has a fund with a deficit rule.
+- Its lender: a kind that sells a due is lent by households or a fund; the classes of households are at least one, declared, given once, and each has a ladder that lends, or for a kind that sells a due a ladder that lends or has a rung for a rent charge; a fund's kind of actor and fund are declared, and the fund's surplus rule has a `lend` step, or a `buy` step for a kind that sells a due; a stock's kind of actor and fund are declared, and some stockholding rule owned by the fund lets stock go in loans of the kind, under some value of its channel; a seller lends to a buyer; a dealer's occupation is declared; and compelled households lend to a `deficit` borrower, by bands checked as a cap's are or by a share of their money from 1 to 1000.
+- Its borrower: the classes of households are at least one, declared and given once; a buyer borrows from a seller, pays down at most 999, and its goods are declared, given once and none a flow good, and the loan is in money; an actor's kind is declared and has a fund with a deficit rule; and compelled households borrow from a fund or a stock, by bands checked as a cap's are.
 - Only a dealer lends to clients.
-- Its terms check as any obligation's do; the denomination is money or a good, a good for a stock and money for a fund; the kinds of store they deliver to are declared; the loan has a due date or a term, not both; and the fund at which a claim under them is redeemed is one that some kind of actor declares.
-- Its term: a levy is declared and laid on dates; a consignment is declared; and the lender on whose death a loan falls due is not a fund or a stock.
-- Its cap: bands are for households that borrow at their recourse, at least one, each a band of some scale of an assessment with bands, given once, with an amount of at least 1; and a share of income is from 1 to 1,000,000, for a loan in money.
-- Its charge: a loan that is never due has a periodic charge; a share is from 1 to 1,000,000; and a periodic charge's dates are at least one, each a date expression that checks, with the crops of its harvest anchors declared, and not given twice.
+- Its terms check as any obligation's do; the denomination is money or a good, a good for a stock and money for a fund and for compelled households that lend; the kinds of store they deliver to are declared; the loan has a due date or a term, not both; and a note is borrowed by a `deficit` actor and redeemed at a fund that its kind of actor declares.
+- Its term: a levy is declared and laid on dates; a consignment is declared; and the lender on whose death a loan falls due is not a fund, a stock or compelled households.
+- Its cap: there is none for compelled households that borrow; bands are for households that borrow at their recourse, at least one, each a band of some scale of an assessment with bands, given once, with an amount of at least 1; and a share of income is from 1 to 1,000,000, for a loan in money.
+- Its limit: it is given exactly for a kind under which an actor lends or borrows by force or issues notes; `yearly` is given exactly where the actor borrows; and each bound is from 1 to 1,000,000.
+- Its charge: a loan that is never due has a periodic charge or a due; a charge for the term is not on a loan that is never due; a share is from 1 to 1,000,000; a periodic charge's dates are at least one, each a date expression that checks, with the crops of its harvest anchors declared, and not given twice; and a due is sold on a loan that is never due, by `recourse` households or a `deficit` actor, and is a declared due that is a charge created by sale, charged on single holdings, owed in the loan's denomination and paid to the lender, a fund receiving it as a revenue.
 - Its charge once overdue: the loan is not one that is never due, and its share and dates check as a periodic charge's do.
+- Its redemption: only a loan that is never due and does not sell a due is redeemable.
+- Its repayment: days of labour are served by households that borrow, of a declared labour group, at a day rate that converts them into the loan's denomination, and some labour obligation arises from the kind; and an income is for a `deficit` borrower, from a declared levy that a fund of its kind of actor receives, owed in the loan's denomination.
+- Its relief: it is for households that borrow, on a loan that falls due by a date in its terms, with a declared crop and a share from 1 to 999.
+- Its refusal is at least 1 year.
 
-The kinds of loan that the other sections name or need are resolved against this section by the final pass described under [References between sections](#references-between-sections): the lenders that buy claims in `money.json`, for which some kind of loan is declared; the kinds of loan to which stockholding rules let stock go in `markets.json`, each declared, lent by the rule's owner, the fund that owns under the rule from its stock or the households of the class that does, and a loan of the rule's good, since only households and funds lend from stock; each class whose ladder lends in `society.json`, whose households lend under some kind of loan; the kinds of loan that labour obligations arise from in `work.json`, each declared, borrowed by households at their `recourse`, who owe the days, and lent by the obligation's creditor: a `household` creditor for households or a dealer that lend, and an `actor` of the lender's kind for a fund or a stock; and in `actors.json` the kinds of loan on which a fund receives charges, each lent by the fund's kind of actor from a fund or its stock, those on which a charge services debt, each borrowed by the fund's kind of actor, and each fund whose surplus rule has a `lend` step, from which some kind of loan is lent. The recourse lists and deficit rules under which households and actors borrow are not yet part of the format.
+The kinds of loan that the other sections name or need are resolved against this section by the final pass described under [References between sections](#references-between-sections): the lenders that buy claims in `money.json`, for which some kind of loan is declared; the kinds of loan to which stockholding rules let stock go in `markets.json`, each declared, lent by the rule's owner, the fund that owns under the rule from its stock or the households of the class that does, and a loan of the rule's good, since only households and funds lend from stock; each class whose ladder lends in `society.json`, whose households lend under some kind of loan; the kinds of loan that labour obligations arise from in `work.json`, each declared, borrowed by households, at their `recourse` or by force, who owe the days, repaid in days of labour, and lent by the obligation's creditor: a `household` creditor for households or a dealer that lend, and an `actor` of the lender's kind for a fund or a stock, and each such obligation owes days, not keep, of the labour group in which the loan is repaid; in `actors.json` the kinds of loan on which a fund receives charges, each lent by the fund's kind of actor from a fund or its stock, those on which a charge services debt, each borrowed by the fund's kind of actor, neither a kind that sells a due, which is received and paid as a levy, and each fund whose surplus rule has a `lend` step, from which some kind of loan that does not sell a due is lent; and in `levies.json` each due that is a charge created by sale, which some kind of loan sells. The recourse lists and deficit rules under which households and actors borrow are not yet part of the format.

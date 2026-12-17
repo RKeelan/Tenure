@@ -8,7 +8,10 @@
       "terms": { "denomination": { "kind": "good", "good": "wheat" }, "due": { "kind": "anchor", "anchor": { "harvest-end": "wheat" } } },
       "cap": { "kind": "bands", "sums": [{ "band": "lesser", "amount": { "value": 500000, "note": "illustrative: half a tonne" } }, { "band": "landed", "amount": 1000000 }] },
       "charge": { "kind": "term", "share": { "value": 333, "note": "illustrative: a third" } },
-      "overdue": { "share": 50, "dates": [{ "kind": "mark", "mark": "michaelmas" }] }
+      "overdue": { "share": 50, "dates": [{ "kind": "mark", "mark": "michaelmas" }] },
+      "relief": { "crop": "wheat", "below": { "value": 500, "note": "illustrative: half a crop" } },
+      "class": "subsistence",
+      "refusal": 3
     },
     {
       "id": "seed-from-the-barn",
@@ -25,7 +28,9 @@
       "terms": { "denomination": { "kind": "money" } },
       "term": { "kind": "levy", "levy": "tithe" },
       "cap": { "kind": "income", "share": 500 },
-      "charge": { "kind": "periodic", "share": { "value": 50, "note": "illustrative: one in twenty" }, "dates": [{ "kind": "mark", "mark": "michaelmas" }] }
+      "charge": { "kind": "periodic", "share": { "value": 50, "note": "illustrative: one in twenty" }, "dates": [{ "kind": "mark", "mark": "michaelmas" }] },
+      "repayment": { "kind": "income", "levy": "tallage" },
+      "class": "public"
     },
     {
       "id": "shop-credit",
@@ -49,7 +54,8 @@
       "lender": { "kind": "households", "classes": ["great"] },
       "borrower": { "kind": "deficit", "actor_kind": "bakers-guild" },
       "terms": { "denomination": { "kind": "money" }, "due": { "kind": "never" } },
-      "charge": { "kind": "periodic", "share": 83, "dates": [{ "kind": "mark", "mark": "michaelmas" }] }
+      "charge": { "kind": "periodic", "share": 83, "dates": [{ "kind": "mark", "mark": "michaelmas" }] },
+      "redeemable": true
     },
     {
       "id": "life-annuity",
@@ -58,6 +64,50 @@
       "terms": { "denomination": { "kind": "money" } },
       "term": { "kind": "life" },
       "charge": { "kind": "periodic", "share": 100, "dates": [{ "kind": "mark", "mark": "michaelmas" }] }
+    },
+    {
+      "id": "house-rent",
+      "lender": { "kind": "fund", "actor_kind": "church", "fund": "chapter-chest" },
+      "borrower": { "kind": "recourse", "classes": ["artisan"] },
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "never" } },
+      "charge": { "kind": "due", "due": "rent-charge" }
+    },
+    {
+      "id": "harvest-advance",
+      "lender": { "kind": "households", "classes": ["great"] },
+      "borrower": { "kind": "recourse", "classes": ["labourer"] },
+      "reach": "rural-unit",
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "anchor", "anchor": { "harvest-end": "wheat" } } },
+      "repayment": { "kind": "labour", "group": "man", "rate": { "kind": "day-rate", "wage_factor": { "value": 800, "note": "illustrative: a day's work at four fifths of a day's wage" } } },
+      "class": "subsistence"
+    },
+    {
+      "id": "forced-loan",
+      "when": { "switch": "dearth", "values": ["declared"] },
+      "lender": { "kind": "compelled", "take": { "kind": "bands", "sums": [{ "band": "middling", "amount": 2400 }, { "band": "greater", "amount": { "value": 24000, "note": "illustrative: a livre" } }] } },
+      "borrower": { "kind": "deficit", "actor_kind": "commune" },
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "mark", "mark": "michaelmas" } },
+      "limit": { "yearly": { "value": 500, "note": "illustrative: half a year's revenue" }, "outstanding": 2000 },
+      "class": "public"
+    },
+    {
+      "id": "town-notes",
+      "lender": { "kind": "compelled", "take": { "kind": "balance", "share": 100 } },
+      "borrower": { "kind": "deficit", "actor_kind": "commune" },
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "on-presentation" }, "transferable": true, "redeemed": { "fund": "chamber" } },
+      "limit": { "yearly": 250, "outstanding": 1000 },
+      "class": "public"
+    },
+    {
+      "id": "grain-in-dearth",
+      "when": { "switch": "dearth", "values": ["declared"] },
+      "lender": { "kind": "fund", "actor_kind": "abbey", "fund": "cellarer" },
+      "borrower": { "kind": "compelled", "sums": [{ "band": "landed", "amount": 1200 }] },
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "anchor", "anchor": { "harvest-end": "wheat" } } },
+      "limit": { "outstanding": 1000 },
+      "charge": { "kind": "term", "share": 100 },
+      "relief": { "crop": "wheat", "below": 400 },
+      "class": "subsistence"
     }
   ]
 }

@@ -774,15 +774,6 @@ fn a_tenure_that_needs_levies_has_them() {
             levy["base"]["tenure"] = json!("villeinage");
         }
     };
-    assert_eq!(
-        levies_changed(no_dues_on_censive),
-        Err(
-            "holdings.json: tenures[censive].forfeiture.arrears: no due is charged on every \
-             holding of the tenure or on single holdings, so a holding under it has no dues to \
-             fall into arrears"
-                .to_owned()
-        )
-    );
     let mut files = fixture();
     for levy in files.get_mut("levies.json").unwrap()["levies"]
         .as_array_mut()
@@ -790,6 +781,21 @@ fn a_tenure_that_needs_levies_has_them() {
     {
         no_dues_on_censive(levy);
     }
+    // A charge sold falls on the one holding it is sold on, so the rent charge on every holding
+    // of a tenure is sold under no kind of loan.
+    files.get_mut("credit.json").unwrap()["loans"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|loan| loan["id"] != "house-rent");
+    assert_eq!(
+        load(&files),
+        Err(
+            "holdings.json: tenures[censive].forfeiture.arrears: no due is charged on every \
+             holding of the tenure or on single holdings, so a holding under it has no dues to \
+             fall into arrears"
+                .to_owned()
+        )
+    );
     let holdings = files.get_mut("holdings.json").unwrap();
     let censive = holdings["tenures"]
         .as_array_mut()
