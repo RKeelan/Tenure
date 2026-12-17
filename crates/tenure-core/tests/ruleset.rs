@@ -13,7 +13,7 @@ use tenure_core::ruleset::actors::{
 };
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::credit::{
-    Borrower, ForcedTake, Lender, LoanCap, LoanCharge, LoanLimit, LoanReach, LoanTerm,
+    Borrower, ForcedTake, Lender, LoanCap, LoanCharge, LoanLimit, LoanReach, LoanTerm, Offer,
     RemissionClass, Repayment, ShipmentLoss,
 };
 use tenure_core::ruleset::exemption::Exempted;
@@ -26,8 +26,8 @@ use tenure_core::ruleset::holdings::{
 use tenure_core::ruleset::levies::{
     Answers, Assessors, BoundUser, CarriageBearer, Collection, Community, CompulsionDirection,
     CompulsionPeriod, CompulsoryParty, CompulsoryPrice, CompulsoryQuantity, DistributionForm,
-    DueAmount, EventPayer, EventRate, GiftAmount, GiftKind, GiftOccasion, GiftRecipient, GiftUse,
-    Given, Gives, HeirKin, LeakSource, LevyEvent, LevyOccasion, LevyPayee, LevyPayer,
+    DueAmount, EventPayer, EventRate, FarmDebt, GiftAmount, GiftKind, GiftOccasion, GiftRecipient,
+    GiftUse, Given, Gives, HeirKin, LeakSource, LevyEvent, LevyOccasion, LevyPayee, LevyPayer,
     LiableResidence, MonopolyChannel, MonopolySupply, Opening, Per, Remission, RemittanceAmount,
     RemittanceParty, RemittanceRemedy, SaleKind, StandingOf, StandsFor, TollPoint, Vacancy,
 };
@@ -507,8 +507,9 @@ fn the_fixture_has_statuses_bonds_transitions_classes_ladders_and_dwelling_share
     assert_eq!(price.sums[2].amount.as_ref().unwrap().get(), 240_000);
     assert_eq!(
         slavery.powers,
-        [Power::Sell, Power::Bequeath, Power::HireOut]
+        [Power::Sell, Power::Bequeath, Power::HireOut, Power::Pledge]
     );
+    assert!(matches!(&slavery.entry[1], Entry::Pledge { who } if who.len() == 1));
     let enfranchisement = society.transitions.get("enfranchisement").unwrap();
     assert_eq!(enfranchisement.prompt, Prompt::Purchase {});
     assert!(enfranchisement.household);
@@ -1442,6 +1443,71 @@ fn the_fixture_has_kinds_of_loan() {
         rule.channel.as_ref().unwrap().branches().next(),
         Some(Channel::Loan { loan }) if loans.get(loan.as_str()).is_some()
     ));
+}
+
+#[test]
+fn the_fixture_has_rules_of_security() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
+    let credit = &ruleset.mechanisms.credit;
+    assert_eq!(credit.securities.len(), 5);
+    // A peasant offers the coming crop first, then the holding, then a child, then sureties.
+    let peasant = credit.securities.get("peasant-pledge").unwrap();
+    assert!(
+        matches!(&peasant.offers[0], Offer::Crop { crop, share: Some(share) }
+        if crop.as_str() == "wheat" && share.get() == 500)
+    );
+    assert!(matches!(
+        &peasant.offers[1],
+        Offer::Possession { tenant: true, redeem: Some(years), .. } if years.get() == 3
+    ));
+    assert!(peasant.hands_over_holdings());
+    assert!(peasant.pledges_into(&id("slavery")));
+    assert!(!peasant.pledges_under(&id("slavery")));
+    assert!(matches!(&peasant.offers[4], Offer::Sureties { count } if count.get() == 2));
+    let tithing = credit.securities.get("tithing").unwrap();
+    assert_eq!(
+        tithing.offers[0],
+        Offer::Guarantee {
+            actor_kind: id("village"),
+            group: true
+        }
+    );
+    let merchant = credit.securities.get("merchant-pledge").unwrap();
+    assert!(
+        matches!(&merchant.offers[0], Offer::Pawn { goods, days, .. }
+        if goods.len() == 1 && days.get() == 365)
+    );
+    assert!(merchant.pledges_under(&id("slavery")));
+    assert!(!merchant.hands_over_holdings());
+    // The kinds of loan and the farmer's debt name their rules of security.
+    let loans = &credit.loans;
+    assert_eq!(
+        loans.get("seed-corn").unwrap().security,
+        Some(id("peasant-pledge"))
+    );
+    assert_eq!(
+        loans.get("life-annuity").unwrap().security,
+        Some(id("town-revenue"))
+    );
+    let collection = ruleset
+        .mechanisms
+        .levies
+        .levies
+        .iter()
+        .filter_map(|levy| levy.collection.as_ref())
+        .flat_map(|collection| collection.branches())
+        .flatten()
+        .find_map(|collecting| match &collecting.way {
+            Collection::Farm { owes, .. } => owes.as_ref(),
+            _ => None,
+        });
+    assert_eq!(
+        collection,
+        Some(&FarmDebt {
+            security: id("farmer-sureties")
+        })
+    );
 }
 
 #[test]

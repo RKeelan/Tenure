@@ -1,4 +1,40 @@
 {
+  "securities": [
+    {
+      "id": "peasant-pledge",
+      "offers": [
+        { "kind": "crop", "crop": "wheat", "share": { "value": 500, "note": "illustrative: half the crop" } },
+        { "kind": "possession", "tenant": true, "redeem": 3, "share": 600 },
+        { "kind": "charge", "share": 500 },
+        { "kind": "labour", "bond": "slavery", "exempt": ["noble"], "share": 500 },
+        { "kind": "sureties", "count": 2 }
+      ]
+    },
+    {
+      "id": "tithing",
+      "offers": [
+        { "kind": "guarantee", "actor_kind": "village", "group": true },
+        { "kind": "guarantee", "actor_kind": "village" }
+      ]
+    },
+    {
+      "id": "merchant-pledge",
+      "offers": [
+        { "kind": "pawn", "goods": ["wine"], "days": 365, "share": 500 },
+        { "kind": "stored", "share": 900 },
+        { "kind": "claim", "share": 800 },
+        { "kind": "bonded", "bonds": ["slavery"] }
+      ]
+    },
+    {
+      "id": "town-revenue",
+      "offers": [{ "kind": "income", "levy": "tallage" }]
+    },
+    {
+      "id": "farmer-sureties",
+      "offers": [{ "kind": "sureties", "count": 2 }, { "kind": "charge" }]
+    }
+  ],
   "loans": [
     {
       "id": "seed-corn",
@@ -7,6 +43,7 @@
       "reach": "settlement",
       "terms": { "denomination": { "kind": "good", "good": "wheat" }, "due": { "kind": "anchor", "anchor": { "harvest-end": "wheat" } } },
       "cap": { "kind": "bands", "sums": [{ "band": "lesser", "amount": { "value": 500000, "note": "illustrative: half a tonne" } }, { "band": "landed", "amount": 1000000 }] },
+      "security": "peasant-pledge",
       "charge": { "kind": "term", "share": { "value": 333, "note": "illustrative: a third" } },
       "overdue": { "share": 50, "dates": [{ "kind": "mark", "mark": "michaelmas" }] },
       "relief": { "crop": "wheat", "below": { "value": 500, "note": "illustrative: half a crop" } },
@@ -37,6 +74,7 @@
       "lender": { "kind": "seller" },
       "borrower": { "kind": "buyer", "down": 500, "goods": ["wine"] },
       "terms": { "denomination": { "kind": "money" }, "due": { "kind": "mark", "mark": "michaelmas" } },
+      "security": "merchant-pledge",
       "overdue": { "share": 20, "dates": [{ "kind": "mark", "mark": "michaelmas" }] }
     },
     {
@@ -63,6 +101,7 @@
       "borrower": { "kind": "deficit", "actor_kind": "commune" },
       "terms": { "denomination": { "kind": "money" } },
       "term": { "kind": "life" },
+      "security": "town-revenue",
       "charge": { "kind": "periodic", "share": 100, "dates": [{ "kind": "mark", "mark": "michaelmas" }] }
     },
     {
@@ -78,6 +117,7 @@
       "borrower": { "kind": "recourse", "classes": ["labourer"] },
       "reach": "rural-unit",
       "terms": { "denomination": { "kind": "money" }, "due": { "kind": "anchor", "anchor": { "harvest-end": "wheat" } } },
+      "security": "tithing",
       "repayment": { "kind": "labour", "group": "man", "rate": { "kind": "day-rate", "wage_factor": { "value": 800, "note": "illustrative: a day's work at four fifths of a day's wage" } } },
       "class": "subsistence"
     },

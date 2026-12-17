@@ -38,7 +38,7 @@ fn failure(field: &str, message: &str) -> Result<(), String> {
 fn collection_reads_and_writes_every_field() {
     let json = json!([
         {"settlement_kinds": ["town"], "way": {"kind": "officers"}},
-        {"settlement_kinds": ["village"], "way": {"kind": "farm", "tenure": "tax-farm", "share": 800, "owes": true}},
+        {"settlement_kinds": ["village"], "way": {"kind": "farm", "tenure": "tax-farm", "share": 800, "owes": {"security": "farmer-sureties"}}},
         {"settlement_kinds": ["hamlet"], "way": {"kind": "community", "actor_kind": "ward"}},
         {"way": {"kind": "payer"}},
     ]);
@@ -105,7 +105,7 @@ fn each_way_of_collection_is_checked() {
         extra(json!({
             "actor_kind": "crown",
             "surcharges": null,
-            "collection": [{"way": {"kind": "farm", "tenure": tenure, "share": share, "owes": true}}],
+            "collection": [{"way": {"kind": "farm", "tenure": tenure, "share": share, "owes": {"security": "farmer-sureties"}}}],
             "answers": null,
         }))
     };

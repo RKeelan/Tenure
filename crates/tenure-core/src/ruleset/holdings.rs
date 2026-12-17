@@ -2004,8 +2004,7 @@ pub(crate) fn may_be_granted(right: Option<&Switched<bool>>) -> bool {
 }
 
 /// Checks who bears the upkeep or the levies of a tenure's holdings: the superior only for a
-/// tenure with one, and a creditor in possession only for one whose holdings may be pledged or
-/// seized.
+/// tenure with one, and a creditor in possession only for one whose holdings may be pledged.
 fn check_bearer(tenure: &Tenure, bearer: Bearer) -> Result<(), FieldError> {
     match bearer {
         Bearer::Holder => Ok(()),
@@ -2016,15 +2015,12 @@ fn check_bearer(tenure: &Tenure, bearer: Bearer) -> Result<(), FieldError> {
         Bearer::Superior => Ok(()),
         Bearer::Creditor => {
             let rights = tenure.rights.as_ref();
-            if may_be_granted(rights.and_then(|rights| rights.pledge.as_ref()))
-                || may_be_granted(rights.and_then(|rights| rights.seizable.as_ref()))
-            {
+            if may_be_granted(rights.and_then(|rights| rights.pledge.as_ref())) {
                 Ok(())
             } else {
                 Err(FieldError::new(
                     "",
-                    "the holdings may never be pledged or seized, so no creditor comes into \
-                     possession",
+                    "the holdings may never be pledged, so no creditor comes into possession",
                 ))
             }
         }

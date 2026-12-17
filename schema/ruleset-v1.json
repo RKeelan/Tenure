@@ -3118,8 +3118,15 @@
               "type": "string"
             },
             "owes": {
-              "description": "Whether the farmer owes a shortfall it cannot meet, secured on sureties (M49), rather than meeting it from its own money; false if absent.",
-              "type": "boolean"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/FarmDebt"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The debt by which the farmer owes a shortfall it cannot meet. Absent, it meets the shortfall from its own money."
             },
             "share": {
               "$ref": "#/$defs/Count",
@@ -4447,12 +4454,19 @@
     },
     "CreditSection": {
       "additionalProperties": false,
-      "description": "The section's kinds of loan (M48).",
+      "description": "The section's rules of security (M49) and kinds of loan (M48).",
       "properties": {
         "loans": {
           "description": "The kinds of loan (M48): money or goods handed over now against a return later.",
           "items": {
             "$ref": "#/$defs/Loan"
+          },
+          "type": "array"
+        },
+        "securities": {
+          "description": "The rules of security (M49): what a debtor offers to stand behind an obligation.",
+          "items": {
+            "$ref": "#/$defs/Security"
           },
           "type": "array"
         }
@@ -7683,6 +7697,20 @@
       },
       "required": [
         "users"
+      ],
+      "type": "object"
+    },
+    "FarmDebt": {
+      "additionalProperties": false,
+      "description": "The debt by which a farmer owes a shortfall it cannot meet.",
+      "properties": {
+        "security": {
+          "$ref": "#/$defs/Id",
+          "description": "The rule of security (M49) on which the debt is secured, which offers sureties."
+        }
+      },
+      "required": [
+        "security"
       ],
       "type": "object"
     },
@@ -13355,6 +13383,17 @@
           ],
           "description": "How the loan is repaid, where not by its terms. Absent, by its terms: in its denomination or in a medium of their settlement."
         },
+        "security": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The rule of security (M49) that the borrower offers. Absent, the loan is unsecured."
+        },
         "term": {
           "anyOf": [
             {
@@ -15387,6 +15426,324 @@
         "price"
       ],
       "type": "object"
+    },
+    "Offer2": {
+      "description": "A security a debtor offers.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The coming crop of a holding.",
+          "properties": {
+            "crop": {
+              "$ref": "#/$defs/Id",
+              "description": "The crop (M14)."
+            },
+            "kind": {
+              "const": "crop",
+              "type": "string"
+            },
+            "share": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The most lent, in thousandths of the security's value, from 1 to 1000. Absent, its whole value."
+            }
+          },
+          "required": [
+            "kind",
+            "crop"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A holding charged with the debt but left with the debtor.",
+          "properties": {
+            "kind": {
+              "const": "charge",
+              "type": "string"
+            },
+            "share": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The most lent, in thousandths of the holding's value, from 1 to 1000. Absent, its whole value."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A holding handed to the creditor, who has its use and yield in place of the charge and bears its levies until it is redeemed for the same sum.",
+          "properties": {
+            "kind": {
+              "const": "possession",
+              "type": "string"
+            },
+            "redeem": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The years, at least 1, within which the debtor may redeem it. Absent, at any time."
+            },
+            "share": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The most lent, in thousandths of the holding's value, from 1 to 1000. Absent, its whole value."
+            },
+            "tenant": {
+              "description": "Whether the debtor stays on and works it as the creditor's tenant; false if absent.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Goods placed in the lender's store for a term.",
+          "properties": {
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "The days, at least 1, for which the goods stay in the store."
+            },
+            "goods": {
+              "description": "The goods pawned, each given once, none a flow good. Absent, any good that is not a flow good.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "pawn",
+              "type": "string"
+            },
+            "share": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The most lent, in thousandths of the goods' value, from 1 to 1000. Absent, their whole value."
+            }
+          },
+          "required": [
+            "kind",
+            "days"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The labour of a member of the debtor's household, or of the debtor, who enters a bond (M26) by pledge and serves the creditor in place of the charge.",
+          "properties": {
+            "bond": {
+              "$ref": "#/$defs/Id",
+              "description": "The bond, which is entered by pledge."
+            },
+            "exempt": {
+              "description": "The statuses (M25) whose holders may not be pledged, each given once. Absent, none.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "labour",
+              "type": "string"
+            },
+            "share": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The most lent, in thousandths of the person's price under the bond, from 1 to 1000. Absent, the whole price."
+            }
+          },
+          "required": [
+            "kind",
+            "bond"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A person the debtor holds under a bond whose master may pledge them.",
+          "properties": {
+            "bonds": {
+              "description": "The bonds, at least one, each given once, each with the power to pledge.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "bonded",
+              "type": "string"
+            },
+            "share": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The most lent, in thousandths of the person's price under the bond, from 1 to 1000. Absent, the whole price."
+            }
+          },
+          "required": [
+            "kind",
+            "bonds"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A claim the debtor holds on another (M7).",
+          "properties": {
+            "kind": {
+              "const": "claim",
+              "type": "string"
+            },
+            "share": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The most lent, in thousandths of the claim's value, from 1 to 1000. Absent, its whole value."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Stock the debtor owns in another's store (M20).",
+          "properties": {
+            "kind": {
+              "const": "stored",
+              "type": "string"
+            },
+            "share": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The most lent, in thousandths of the stock's value, from 1 to 1000. Absent, its whole value."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The receipts of a levy (M42) that the debtor receives, assigned to the creditor if the debtor defaults.",
+          "properties": {
+            "kind": {
+              "const": "income",
+              "type": "string"
+            },
+            "levy": {
+              "$ref": "#/$defs/Id",
+              "description": "The levy."
+            }
+          },
+          "required": [
+            "kind",
+            "levy"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The guarantee of the debtor's body (M35), or of the smaller group within it, whose members pay for the debtor by the body's key.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor of the body, which has a key."
+            },
+            "group": {
+              "description": "Whether the debtor's smaller group within the body guarantees, rather than the whole body; false if absent.",
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "guarantee",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The guarantee of named households, the debtor's sureties.",
+          "properties": {
+            "count": {
+              "$ref": "#/$defs/Count",
+              "description": "The number of sureties, at least 1."
+            },
+            "kind": {
+              "const": "sureties",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Office": {
       "additionalProperties": false,
@@ -20835,6 +21192,28 @@
       "required": [
         "crop",
         "share"
+      ],
+      "type": "object"
+    },
+    "Security": {
+      "additionalProperties": false,
+      "description": "A rule of security (M49): the securities a debtor offers for an obligation, in order.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The rule's identifier."
+        },
+        "offers": {
+          "description": "The securities, at least one, in the order in which a debtor offers them, the first it has being taken.",
+          "items": {
+            "$ref": "#/$defs/Offer2"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "offers"
       ],
       "type": "object"
     },

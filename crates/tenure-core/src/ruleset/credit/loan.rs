@@ -1,12 +1,14 @@
 //! Kinds of loan (M48): who lends and who borrows, by choice or by force, how near they must be,
-//! what is lent and in which denomination, the cap on a loan and the limit on an actor's forced
-//! loans and notes, its term, its charge, how it is repaid, the relief it gives, its class for
-//! remission and the years for which a lender refuses a defaulter.
+//! what is lent and in which denomination, the cap on a loan, the security it requires (M49) and
+//! the limit on an actor's forced loans and notes, its term, its charge, how it is repaid, the
+//! relief it gives, its class for remission and the years for which a lender refuses a
+//! defaulter.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::Sections;
+use super::security::{Offer, Security};
 use crate::document::Id;
 use crate::ruleset::FieldError;
 use crate::ruleset::actors::{Revenue, SurplusStep};
@@ -14,7 +16,7 @@ use crate::ruleset::calendar::{DateExpr, check_unique};
 use crate::ruleset::goods::{at_least_one, is_false};
 use crate::ruleset::levies::{BandSum, LevyBase, LevyPayee, channels};
 use crate::ruleset::markets::{Channel, Owner};
-use crate::ruleset::mechanisms::Declared;
+use crate::ruleset::mechanisms::{Declarations, Declared};
 use crate::ruleset::number::Number;
 use crate::ruleset::obligation::{
     Conversion, Denomination, Due, ObligationTerms, check_conversion,
@@ -49,6 +51,9 @@ pub struct Loan {
     /// The most that may be lent to one borrower. Absent, no more than the lender has.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cap: Option<LoanCap>,
+    /// The rule of security (M49) that the borrower offers. Absent, the loan is unsecured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub security: Option<Id>,
     /// The most that an actor lends or borrows under the kind by force, or issues as notes, as
     /// multiples of its yearly revenue. Given exactly for such a kind.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -411,7 +416,11 @@ fn ladders(class: &Class) -> impl Iterator<Item = &Ladder> {
 }
 
 /// Checks a kind of loan against the sections before it, in the order of its fields.
-pub(super) fn check_loan(loan: &Loan, sections: &Sections<'_>) -> Result<(), FieldError> {
+pub(super) fn check_loan(
+    loan: &Loan,
+    securities: &Declarations<Security>,
+    sections: &Sections<'_>,
+) -> Result<(), FieldError> {
     check_when(loan.when.as_ref(), sections.terms.switches)?;
     check_lender(loan, sections).map_err(|error| error.within("lender"))?;
     check_borrower(loan, sections).map_err(|error| error.within("borrower"))?;
@@ -427,6 +436,9 @@ pub(super) fn check_loan(loan: &Loan, sections: &Sections<'_>) -> Result<(), Fie
     }
     if let Some(cap) = &loan.cap {
         check_cap(loan, cap, sections).map_err(|error| error.within("cap"))?;
+    }
+    if let Some(id) = &loan.security {
+        check_secured(loan, id, securities, sections)?;
     }
     check_limit(loan)?;
     let never = matches!(loan.terms.due, Some(Due::Never));
@@ -824,6 +836,95 @@ fn check_cap(loan: &Loan, cap: &LoanCap, sections: &Sections<'_>) -> Result<(), 
                     "income is reckoned in money, and the loan is not in money",
                 ));
             }
+        }
+    }
+    Ok(())
+}
+
+/// Checks the rule of security a loan names: it is declared; an actor that borrows by force or
+/// by notes gives none, nor does the seller of a due, which its holding secures, nor households
+/// compelled to borrow, which are assigned their sums; only households pledge their members'
+/// labour or have their body guarantee them; and an income offered is a levy that a fund of the
+/// borrowing actor receives, other than the one that repays the loan.
+fn check_secured(
+    loan: &Loan,
+    id: &Id,
+    securities: &Declarations<Security>,
+    sections: &Sections<'_>,
+) -> Result<(), FieldError> {
+    let security = securities.get(id.as_str()).ok_or_else(|| {
+        FieldError::new("security", format!("there is no rule of security `{id}`"))
+    })?;
+    if loan.borrowed_by_force() {
+        return Err(FieldError::new(
+            "security",
+            "an actor that borrows by force or by notes gives no security",
+        ));
+    }
+    if loan.sold_due().is_some() {
+        return Err(FieldError::new(
+            "security",
+            "a due sold is charged on the holding, which secures it",
+        ));
+    }
+    if matches!(loan.borrower, Borrower::Compelled { .. }) {
+        return Err(FieldError::new(
+            "security",
+            "households compelled to borrow are assigned their sums, whatever they could offer, so \
+             the kind takes no security",
+        ));
+    }
+    if !loan.borrowed_by_households()
+        && let Some((at, offer)) = security.offer_of(&["labour", "guarantee"])
+    {
+        return Err(FieldError::new(
+            "security",
+            format!(
+                "`{id}` offers {} at `offers[{at}]`, which only households give, and the \
+                 borrower is not households",
+                match offer {
+                    Offer::Labour { .. } => "a member's labour",
+                    _ => "a body's guarantee",
+                }
+            ),
+        ));
+    }
+    for (at, offer) in security.offers.iter().enumerate() {
+        let Offer::Income { levy } = offer else {
+            continue;
+        };
+        let Borrower::Deficit { actor_kind } = &loan.borrower else {
+            return Err(FieldError::new(
+                "security",
+                format!(
+                    "`{id}` offers a levy's receipts at `offers[{at}]`, and the borrower is not \
+                     an actor that receives levies"
+                ),
+            ));
+        };
+        let kind = sections.actors.actor_kind(actor_kind, "")?;
+        let receives = kind.funds.iter().any(|fund| {
+            fund.revenues.iter().any(
+                |revenue| matches!(revenue, Revenue::Levy { levy: named, .. } if named == levy),
+            )
+        });
+        if !receives {
+            return Err(FieldError::new(
+                "security",
+                format!(
+                    "`{id}` offers the receipts of `{levy}` at `offers[{at}]`, which no fund of \
+                     `{actor_kind}` receives"
+                ),
+            ));
+        }
+        if matches!(&loan.repayment, Some(Repayment::Income { levy: repaid }) if repaid == levy) {
+            return Err(FieldError::new(
+                "security",
+                format!(
+                    "`{id}` offers the receipts of `{levy}` at `offers[{at}]`, which already \
+                     repay the loan"
+                ),
+            ));
         }
     }
     Ok(())

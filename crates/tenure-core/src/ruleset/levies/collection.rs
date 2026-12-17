@@ -9,7 +9,6 @@ use super::{Levy, Sections, share};
 use crate::document::Id;
 use crate::ruleset::FieldError;
 use crate::ruleset::calendar::check_unique;
-use crate::ruleset::goods::is_false;
 use crate::ruleset::holdings::{ObjectKind, Superior, Tenure};
 use crate::ruleset::number::Number;
 use crate::ruleset::ordered::{check_uncovered, covers};
@@ -40,10 +39,10 @@ pub enum Collection {
         tenure: Id,
         /// The fixed sum, as a share of the expected receipts, in thousandths from 1 to 1000.
         share: Number<u32>,
-        /// Whether the farmer owes a shortfall it cannot meet, secured on sureties (M49), rather
-        /// than meeting it from its own money; false if absent.
-        #[serde(default, skip_serializing_if = "is_false")]
-        owes: bool,
+        /// The debt by which the farmer owes a shortfall it cannot meet. Absent, it meets the
+        /// shortfall from its own money.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        owes: Option<FarmDebt>,
     },
     /// By the liable community through its head, with the joint liability of its body (M35), for
     /// a levy owed by bodies or by their members.
@@ -53,6 +52,14 @@ pub enum Collection {
     },
     /// By the payer, who delivers by the levy's terms.
     Payer {},
+}
+
+/// The debt by which a farmer owes a shortfall it cannot meet.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FarmDebt {
+    /// The rule of security (M49) on which the debt is secured, which offers sureties.
+    pub security: Id,
 }
 
 /// Who answers for the arrears of a levy.
