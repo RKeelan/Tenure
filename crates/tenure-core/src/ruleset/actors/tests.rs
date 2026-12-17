@@ -206,12 +206,16 @@ fn the_kinds_of_actor_of_time_and_money_are_resolved() {
         with("money.json", "/mints/0/actor_kind", json!("nowhere")),
         no_kind("money.json", "mints[royal-mint].actor_kind")
     );
+    // The lord's deficit rule no longer raises the table's rates, which it would no longer post.
+    let mut files = fixture();
+    files.get_mut("money.json").unwrap()["rate_tables"]["tables"][0]["posted_by"] =
+        json!("nowhere");
+    files.get_mut("credit.json").unwrap()["deficits"][3]["steps"]
+        .as_array_mut()
+        .unwrap()
+        .remove(0);
     assert_eq!(
-        with(
-            "money.json",
-            "/rate_tables/tables/0/posted_by",
-            json!("nowhere")
-        ),
+        load(&files),
         no_kind("money.json", "rate_tables.tables[lords-rates].posted_by")
     );
 }

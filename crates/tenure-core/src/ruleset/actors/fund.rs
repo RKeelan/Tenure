@@ -41,8 +41,8 @@ pub struct Fund {
     /// Absent, the surplus stays in the fund.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub surplus: Vec<SurplusStep>,
-    /// The deficit rule: the recourse list (M50) it follows when it cannot meet its charges.
-    /// Absent, the charges it cannot meet go unmet.
+    /// The deficit rule (M50) of `credit.json` that it follows when it cannot meet its charges,
+    /// one for its kind of actor. Absent, the charges it cannot meet go unmet.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deficit: Option<Id>,
 }

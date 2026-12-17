@@ -89,6 +89,7 @@
         "owner": { "kind": "fund", "actor_kind": "commune", "fund": "granary" },
         "good": "wheat",
         "keep": { "reserve": { "kind": "share", "share": 250 }, "turnover": 333 },
+        "recourse": true,
         "buy": [{ "kind": "public", "price": { "kind": "market", "factor": 1050 }, "limit": { "value": 200000000, "note": "illustrative: 200 tonnes a year" } }],
         "release": {
           "kind": "public",

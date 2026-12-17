@@ -265,10 +265,10 @@ fn an_actor_borrows_under_a_deficit_rule() {
         failure("borrower.actor_kind", "there is no kind of actor `nowhere`")
     );
     assert_eq!(
-        deficit("crown"),
+        deficit("abbey"),
         failure(
             "borrower.actor_kind",
-            "no fund of `crown` has a deficit rule to borrow under"
+            "no fund of `abbey` has a deficit rule to borrow under"
         )
     );
     assert_eq!(deficit("commune"), Ok(()));
