@@ -14,7 +14,8 @@ use tenure_core::ruleset::actors::{
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::credit::{
     Borrower, DefaultAfter, DefaultStep, ForcedTake, Lender, LoanCap, LoanCharge, LoanLimit,
-    LoanReach, LoanTerm, Offer, RemissionClass, Repayment, ShipmentLoss,
+    LoanReach, LoanTerm, ObligationKind, Offer, RecourseStep, RecourseThreshold, RemissionClass,
+    Repayment, ShipmentLoss,
 };
 use tenure_core::ruleset::exemption::Exempted;
 use tenure_core::ruleset::goods::{Act, Others, Unit};
@@ -1473,6 +1474,48 @@ fn the_fixture_has_rules_of_default() {
     let seed = credit.loans.get("seed-corn").unwrap();
     assert_eq!(seed.on_default, Some(id("foreclosure")));
     assert_eq!(seed.refusal.as_ref().map(|years| years.get()), Some(3));
+}
+
+#[test]
+fn the_fixture_has_recourse_lists() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
+    let credit = &ruleset.mechanisms.credit;
+    assert_eq!(credit.recourse.len(), 3);
+    // A smallholder short of food draws on the grain kept back, sells grain, borrows the
+    // abbey's seed and then pledges for seed corn, sends a child into service, and sells land.
+    let smallholders = credit.recourse_of(&id("smallholder")).unwrap();
+    assert!(matches!(
+        &smallholders.steps[0],
+        RecourseStep::Reserve { threshold: Some(RecourseThreshold::Food { days }) } if days.get() == 60
+    ));
+    assert!(smallholders.borrows_under(&id("seed-from-the-barn")));
+    assert_eq!(
+        smallholders.steps[6],
+        RecourseStep::Holding {
+            part: true,
+            threshold: None
+        }
+    );
+    // A smallholder leaves after two terms in arrears, and its debts are struck out in ten years.
+    assert!(matches!(
+        smallholders.steps.last(),
+        Some(RecourseStep::Leave {
+            struck_out: Some(years),
+            threshold: Some(RecourseThreshold::Arrears { terms }),
+        }) if years.get() == 10 && terms.get() == 2
+    ));
+    // A labourer sells a child, or itself, into slavery before it leaves.
+    let labourers = credit.recourse_of(&id("labourer")).unwrap();
+    assert!(labourers.binds_under(&id("slavery")));
+    // An artisan lets levies fall into arrears first, then loans, and dues last.
+    let artisans = credit.recourse_of(&id("artisan")).unwrap();
+    assert!(matches!(
+        &artisans.steps[2],
+        RecourseStep::Arrears { order, .. }
+        if *order == [ObligationKind::Levies, ObligationKind::Loans]
+    ));
+    assert!(credit.recourse_of(&id("great")).is_none());
 }
 
 #[test]

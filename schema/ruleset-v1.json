@@ -4454,7 +4454,7 @@
     },
     "CreditSection": {
       "additionalProperties": false,
-      "description": "The section's rules of security and default (M49) and kinds of loan (M48).",
+      "description": "The section's rules of security and default (M49), kinds of loan (M48) and households' recourse lists (M50).",
       "properties": {
         "defaults": {
           "description": "The rules of default (M49): when a debtor is in default, and what the creditor does then.",
@@ -4467,6 +4467,13 @@
           "description": "The kinds of loan (M48): money or goods handed over now against a return later.",
           "items": {
             "$ref": "#/$defs/Loan"
+          },
+          "type": "array"
+        },
+        "recourse": {
+          "description": "The recourse lists of households (M50): the steps that the households of classes take, in order, when short of food or money. A class with none takes the design's own steps, arrears and then leaving.",
+          "items": {
+            "$ref": "#/$defs/Recourse"
           },
           "type": "array"
         },
@@ -15380,6 +15387,31 @@
         }
       ]
     },
+    "ObligationKind": {
+      "description": "The kind of obligation that a household lets fall into arrears.",
+      "oneOf": [
+        {
+          "const": "dues",
+          "description": "Dues to the superior of a holding (M38).",
+          "type": "string"
+        },
+        {
+          "const": "levies",
+          "description": "Levies other than dues (M42).",
+          "type": "string"
+        },
+        {
+          "const": "loans",
+          "description": "The charges and principal of loans (M48).",
+          "type": "string"
+        },
+        {
+          "const": "labour",
+          "description": "Days owed under labour obligations (M32).",
+          "type": "string"
+        }
+      ]
+    },
     "ObligationTerms": {
       "additionalProperties": false,
       "description": "The terms on which an obligation is denominated and settled.",
@@ -19336,6 +19368,411 @@
         "id"
       ],
       "type": "object"
+    },
+    "Recourse": {
+      "additionalProperties": false,
+      "description": "A recourse list (M50): the steps the households of classes take, in order, when short of food or money.",
+      "properties": {
+        "classes": {
+          "description": "The classes whose households follow it, at least one, each given once, none following another list.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The list's identifier."
+        },
+        "steps": {
+          "description": "The steps, each kind given once, in order, ending with `arrears` and then `leave`.",
+          "items": {
+            "$ref": "#/$defs/RecourseStep"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "classes",
+        "steps"
+      ],
+      "type": "object"
+    },
+    "RecourseStep": {
+      "description": "A step of a household's recourse. Each has a `threshold`, optional: absent, the household takes the step when those before it leave it short.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Draw on the reserve kept under the class's stockholding rules (M19).",
+          "properties": {
+            "kind": {
+              "const": "reserve",
+              "type": "string"
+            },
+            "threshold": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RecourseThreshold"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When the household takes the step."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Sell the stock that the class's stockholding rules sell at recourse, in their order (M19).",
+          "properties": {
+            "kind": {
+              "const": "stock",
+              "type": "string"
+            },
+            "threshold": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RecourseThreshold"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When the household takes the step."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Give up rungs of the ladder of wants (M28), from the top.",
+          "properties": {
+            "kind": {
+              "const": "rungs",
+              "type": "string"
+            },
+            "threshold": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RecourseThreshold"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When the household takes the step."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Borrow without security, under kinds of loan in order (M48).",
+          "properties": {
+            "kind": {
+              "const": "borrow",
+              "type": "string"
+            },
+            "loans": {
+              "description": "The kinds of loan, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "threshold": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RecourseThreshold"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When the household takes the step."
+            }
+          },
+          "required": [
+            "kind",
+            "loans"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Borrow on security, under kinds of loan in order, offering each one's security in the order of its rule of security (M49).",
+          "properties": {
+            "kind": {
+              "const": "pledge",
+              "type": "string"
+            },
+            "loans": {
+              "description": "The kinds of loan, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "threshold": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RecourseThreshold"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When the household takes the step."
+            }
+          },
+          "required": [
+            "kind",
+            "loans"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Send a member into service under a term of hire (M31) whose advance the household takes.",
+          "properties": {
+            "kind": {
+              "const": "hire",
+              "type": "string"
+            },
+            "term": {
+              "$ref": "#/$defs/Id",
+              "description": "The term of hire."
+            },
+            "threshold": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RecourseThreshold"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When the household takes the step."
+            }
+          },
+          "required": [
+            "kind",
+            "term"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Sell a holding (M40).",
+          "properties": {
+            "kind": {
+              "const": "holding",
+              "type": "string"
+            },
+            "part": {
+              "description": "Whether it sells part of a holding rather than the whole; false if absent.",
+              "type": "boolean"
+            },
+            "threshold": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RecourseThreshold"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When the household takes the step."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Sell a member, or the household's head, into a bond (M26), the price going to the household.",
+          "properties": {
+            "bonds": {
+              "description": "The bonds, at least one, each given once, in order.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "bind",
+              "type": "string"
+            },
+            "threshold": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RecourseThreshold"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When the household takes the step."
+            }
+          },
+          "required": [
+            "kind",
+            "bonds"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Move to a lesser dwelling.",
+          "properties": {
+            "kind": {
+              "const": "dwelling",
+              "type": "string"
+            },
+            "threshold": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RecourseThreshold"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When the household takes the step."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Let obligations fall into arrears.",
+          "properties": {
+            "kind": {
+              "const": "arrears",
+              "type": "string"
+            },
+            "order": {
+              "description": "The kinds of obligation left unpaid first, at least one, each given once, in order. Those of a kind not given are left unpaid last.",
+              "items": {
+                "$ref": "#/$defs/ObligationKind"
+              },
+              "type": "array"
+            },
+            "threshold": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RecourseThreshold"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When the household takes the step."
+            }
+          },
+          "required": [
+            "kind",
+            "order"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Leave the settlement (M62).",
+          "properties": {
+            "kind": {
+              "const": "leave",
+              "type": "string"
+            },
+            "struck_out": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The years after which the debts the household left behind are struck out, at least 1, the creditor keeping any pledge. Absent, they are carried."
+            },
+            "threshold": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RecourseThreshold"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When the household takes the step."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "RecourseThreshold": {
+      "description": "When a household takes a step of its recourse.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "When it has fewer days of food in store than `days`, at least 1.",
+          "properties": {
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "The days."
+            },
+            "kind": {
+              "const": "food",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "days"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "When an obligation is past due for `terms` of its terms, at least 1.",
+          "properties": {
+            "kind": {
+              "const": "arrears",
+              "type": "string"
+            },
+            "terms": {
+              "$ref": "#/$defs/Count",
+              "description": "The terms."
+            }
+          },
+          "required": [
+            "kind",
+            "terms"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Redemption": {
       "additionalProperties": false,

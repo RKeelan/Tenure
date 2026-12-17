@@ -42,7 +42,7 @@
     {
       "id": "slavery",
       "status": "slave",
-      "entry": [{ "kind": "purchase", "gateways": ["river-port"] }, { "kind": "pledge", "who": ["child"] }, { "kind": "default", "who": ["child"] }],
+      "entry": [{ "kind": "purchase", "gateways": ["river-port"] }, { "kind": "pledge", "who": ["child"] }, { "kind": "default", "who": ["child"] }, { "kind": "sale", "who": ["child", "head"] }],
       "price": {
         "terms": { "denomination": { "kind": "money" } },
         "sums": [

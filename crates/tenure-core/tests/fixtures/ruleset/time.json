@@ -122,6 +122,13 @@
           "condition": { "kind": "harvest", "crop": "wheat", "factor": { "below": 700 } },
           "ends": { "kind": "next-harvest" },
           "value": "declared"
+        },
+        {
+          "id": "debt-bondage",
+          "actor_kind": "commune",
+          "condition": { "kind": "recourse", "step": "bind", "households": { "above": { "value": 20, "note": "illustrative" } } },
+          "ends": { "kind": "next-harvest" },
+          "value": "declared"
         }
       ]
     },

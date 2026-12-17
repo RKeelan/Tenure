@@ -139,7 +139,7 @@ fn each_step_is_checked() {
     files.get_mut("society.json").unwrap()["bonds"][0]["entry"]
         .as_array_mut()
         .unwrap()
-        .pop();
+        .retain(|entry| entry["kind"] != "default");
     assert_eq!(
         load(&files),
         Err(

@@ -2,6 +2,7 @@ use serde_json::{Value, json};
 
 use super::*;
 use crate::ruleset::actors::tests::{fixture, load, with_more};
+use crate::ruleset::credit::tests::remove_loans;
 use crate::ruleset::levies::LeviesSection;
 
 /// Loads the fixture with a due `extra` added: the cens of a holding under `censive`, a fixed 5
@@ -786,10 +787,7 @@ fn a_tenure_that_needs_levies_has_them() {
     }
     // A charge sold falls on the one holding it is sold on, so the rent charge on every holding
     // of a tenure is sold under no kind of loan.
-    files.get_mut("credit.json").unwrap()["loans"]
-        .as_array_mut()
-        .unwrap()
-        .retain(|loan| loan["id"] != "house-rent");
+    remove_loans(&mut files, |loan| loan["id"] == "house-rent");
     assert_eq!(
         load(&files),
         Err(
