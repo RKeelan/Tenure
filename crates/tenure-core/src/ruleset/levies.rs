@@ -3,13 +3,13 @@
 //! a levy on an event, its payee, the terms on which it is owed and paid, when it is laid, its
 //! surcharges, who is liable and who is exempt, the bounds within which its payee sets its rate,
 //! how it is collected, the share that pays, how it is remitted, and who answers for its arrears;
-//! the compulsory purchases and sales (M43); the monopolies of goods (M44); and the remittances
-//! (M45).
+//! the compulsory purchases and sales (M43); the monopolies of goods (M44); the remittances
+//! (M45); and the distributions (M46).
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of holdings, so the levies, compulsory purchases,
-//! monopolies and remittances that earlier sections name or need are resolved against it in the
-//! final pass, by the `resolve_` methods of [`LeviesSection`].
+//! monopolies, remittances and distributions that earlier sections name or need are resolved
+//! against it in the final pass, by the `resolve_` methods of [`LeviesSection`].
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -20,7 +20,7 @@ use super::calendar::{DateExpr, check_unique};
 use super::exemption::{Exempted, Exemption, check_exemption};
 use super::goods::at_least_one;
 use super::holdings::{AssessmentDenomination, Bearer, HoldingsSection, Regrant, Superior, Tenure};
-use super::markets::{MarketsSection, Origin, Rule};
+use super::markets::{Channel, MarketsSection, Origin, Owner, Rule, StockRule};
 use super::mechanisms::{Declarations, Declared};
 use super::money::RateBounds;
 use super::number::Number;
@@ -35,6 +35,7 @@ mod apportioned;
 mod collection;
 mod compulsion;
 mod direct;
+mod distribution;
 mod due;
 mod event;
 mod monopoly;
@@ -48,6 +49,9 @@ pub use compulsion::{
     CompulsoryQuantity, PaymentMedium, PaymentTiming,
 };
 pub use direct::{BandSum, DirectLevy, DirectRate, Gives, IncomeStep, LevyPayer};
+pub use distribution::{
+    ChildShare, Distribution, DistributionForm, Eligible, Facility, Given, Opening, Per, Vacancy,
+};
 pub use due::{
     AreaDue, DueAmount, DueArrears, DwellingDue, HarvestShare, LandTerms, LevyDue, SaleCharge,
     StandingOf, StockDue,
@@ -62,8 +66,8 @@ pub use remittance::{
     StandsFor,
 };
 
-/// The section's levies (M42), compulsory purchases and sales (M43), monopolies (M44) and
-/// remittances (M45).
+/// The section's levies (M42), compulsory purchases and sales (M43), monopolies (M44),
+/// remittances (M45) and distributions (M46).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LeviesSection {
@@ -81,6 +85,10 @@ pub struct LeviesSection {
     /// outside world, for which nothing is given in return.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub remittances: Declarations<Remittance>,
+    /// The distributions (M46): goods or money given by actors to eligible households, at a
+    /// price that may be nothing.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub distributions: Declarations<Distribution>,
 }
 
 /// A levy (M42): a sum of money or goods owed by rule to a payee, at a rate on a base, on a date
@@ -433,13 +441,16 @@ impl LeviesSection {
     /// household must buy. Then the remittances are checked against the same sections, the
     /// official figures of the assessment that their amounts read, the levies that they are
     /// reckoned on and stand for, and the funds whose charges pay them and whose revenues receive
-    /// them.
+    /// them. Then the distributions are checked against the same sections, the needs, statuses,
+    /// classes and kinds of establishment they name, and the charges of funds that pay for those
+    /// of money or with a budget.
     ///
     /// # Errors
     ///
     /// The first field of a levy, in the order of its fields, that breaks a rule, the first due
-    /// that leads back to itself, or the first field of a compulsory purchase or sale, a monopoly
-    /// or a remittance that breaks a rule, with its path from the top of the file.
+    /// that leads back to itself, or the first field of a compulsory purchase or sale, a
+    /// monopoly, a remittance or a distribution that breaks a rule, with its path from the top of
+    /// the file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for levy in &self.levies {
             check_levy(levy, sections)
@@ -459,6 +470,10 @@ impl LeviesSection {
         for remittance in &self.remittances {
             remittance::check_remittance(remittance, sections)
                 .map_err(|error| error.within(&format!("remittances[{}]", remittance.id)))?;
+        }
+        for distribution in &self.distributions {
+            distribution::check_distribution(distribution, sections)
+                .map_err(|error| error.within(&format!("distributions[{}]", distribution.id)))?;
         }
         Ok(())
     }
@@ -488,15 +503,18 @@ impl LeviesSection {
         Ok(())
     }
 
-    /// Resolves the levies and monopolies that `markets.json` names or needs: the levies from whose
-    /// collection points consignments take goods, each paid to the consignment's kind of actor and
-    /// owed or paid in its good, under its terms or a due's terms for a kind of land; and the
-    /// monopoly of each good whose price rule is posted.
+    /// Resolves the levies, monopolies and distributions that `markets.json` names or needs: the
+    /// levies from whose collection points consignments take goods, each paid to the
+    /// consignment's kind of actor and owed or paid in its good, under its terms or a due's terms
+    /// for a kind of land; the monopoly of each good whose price rule is posted; and the
+    /// distributions to which stockholding rules let stock go.
     ///
     /// # Errors
     ///
-    /// The first levy that is not declared or cannot be what names it, or the first posted price
-    /// of a good that no monopoly holds, with its path from the top of `markets.json`.
+    /// The first levy that is not declared or cannot be what names it, the first posted price of
+    /// a good that no monopoly holds, or the first distribution that is not declared, is not
+    /// given by the kind of actor whose fund owns under the rule, gives money or buys the good,
+    /// or does not give the rule's good or need, with its path from the top of `markets.json`.
     pub fn resolve_markets(
         &self,
         markets: &MarketsSection,
@@ -545,6 +563,67 @@ impl LeviesSection {
                     ),
                 ));
             }
+        }
+        let rules = markets
+            .stockholding
+            .as_ref()
+            .map(|stockholding| &stockholding.rules);
+        for rule in rules.into_iter().flatten() {
+            let Some(channel) = &rule.channel else {
+                continue;
+            };
+            for (suffix, channel) in distribution::channels(channel) {
+                let Channel::Distribution { distribution } = channel else {
+                    continue;
+                };
+                self.resolve_channel(rule, distribution).map_err(|error| {
+                    error.within(&format!(
+                        "stockholding.rules[{}].channel{suffix}.distribution",
+                        rule.id
+                    ))
+                })?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the distribution `distribution` to which the stockholding rule `rule` lets stock
+    /// go: one that gives goods from the stock of a fund of its kind of actor, the fund that owns
+    /// under the rule, and gives the rule's good or need.
+    fn resolve_channel(&self, rule: &StockRule, distribution: &Id) -> Result<(), FieldError> {
+        let Some(found) = self.distributions.get(distribution.as_str()) else {
+            return Err(FieldError::new(
+                "",
+                format!("there is no distribution `{distribution}`"),
+            ));
+        };
+        if !matches!(&rule.owner, Owner::Fund { actor_kind, .. } if *actor_kind == found.actor_kind)
+        {
+            return Err(FieldError::new(
+                "",
+                format!(
+                    "`{distribution}` is given by actors of the kind `{}`, and the rule's owner is \
+                     not a fund of theirs",
+                    found.actor_kind
+                ),
+            ));
+        }
+        if !found.from_stock() {
+            return Err(FieldError::new(
+                "",
+                format!("`{distribution}` gives money or buys the good, so no stock goes to it"),
+            ));
+        }
+        let same = match (&found.gives, &rule.good, &rule.need) {
+            (Given::Good { good }, Some(ruled), _) => good == ruled,
+            (Given::Need { need }, _, Some(ruled)) => need == ruled,
+            _ => false,
+        };
+        if !same {
+            return Err(FieldError::new(
+                "",
+                format!("`{distribution}` does not give the good or need that the rule lets go"),
+            ));
         }
         Ok(())
     }
@@ -731,18 +810,20 @@ impl LeviesSection {
         Ok(())
     }
 
-    /// Resolves the levies and remittances that `actors.json` names: the levies that offices
-    /// collect, and those assigned to funds, each received by the fund's kind of actor and laid by
-    /// a kind of actor; and the remittances that funds receive and whose charges pay them.
+    /// Resolves the levies, remittances and distributions that `actors.json` names: the levies that
+    /// offices collect, and those assigned to funds, each received by the fund's kind of actor and
+    /// laid by a kind of actor; the remittances that funds receive and whose charges pay them; and
+    /// the distributions that funds' charges pay for.
     ///
     /// # Errors
     ///
     /// The first levy that is not declared, one assigned to a fund of a kind of actor that does
     /// not receive it, a due paid to the superior of each holding, which a fund receives by its
     /// `holdings` revenue instead, a levy granted to another fund, or a share of less than all of
-    /// a levy granted to the fund, or the first remittance that is not declared, is not paid to
-    /// or by the fund's kind of actor, is owed in days of labour, or is paid by two charges, with
-    /// its path from the top of `actors.json`.
+    /// a levy granted to the fund, the first remittance that is not declared, is not paid to or
+    /// by the fund's kind of actor, is owed in days of labour, or is paid by two charges, or the
+    /// first distribution that is not declared, is not given by the fund's kind of actor or gives
+    /// goods from stock, with its path from the top of `actors.json`.
     pub fn resolve_actors(
         &self,
         actors: &ActorsSection,
@@ -811,9 +892,11 @@ impl LeviesSection {
         Ok(())
     }
 
-    /// Resolves the remittances that the funds of the kind of actor `kind` name: each received
-    /// by a revenue is paid to the kind, and each paid by a charge is paid by the kind, is paid by
-    /// no other charge of its funds, and neither is owed in days of labour, which no fund holds.
+    /// Resolves the remittances and distributions that the funds of the kind of actor `kind` name:
+    /// each remittance received by a revenue is paid to the kind, and each paid by a charge is paid
+    /// by the kind, is paid by no other charge of its funds, and neither is owed in days of labour,
+    /// which no fund holds; and each distribution a charge pays for is given by the kind and does
+    /// not give goods from stock.
     fn resolve_funds(&self, kind: &ActorKind) -> Result<(), FieldError> {
         let labour = |remittance: &Id, field: &str| {
             FieldError::new(
@@ -844,6 +927,36 @@ impl LeviesSection {
                 }
             }
             for charge in &fund.charges {
+                if let Purpose::Distribution { distribution } = &charge.purpose {
+                    let field = format!(
+                        "funds[{}].charges[{}].purpose.distribution",
+                        fund.id, charge.id
+                    );
+                    let Some(found) = self.distributions.get(distribution.as_str()) else {
+                        return Err(FieldError::new(
+                            field,
+                            format!("there is no distribution `{distribution}`"),
+                        ));
+                    };
+                    if found.actor_kind != kind.id {
+                        return Err(FieldError::new(
+                            field,
+                            format!(
+                                "`{distribution}` is not given by actors of the kind `{}`, so \
+                                 none of their funds pays for it",
+                                kind.id
+                            ),
+                        ));
+                    }
+                    if found.from_stock() {
+                        return Err(FieldError::new(
+                            field,
+                            format!(
+                                "`{distribution}` gives goods from stock, so no charge pays for it"
+                            ),
+                        ));
+                    }
+                }
                 let Purpose::Remittance { remittance } = &charge.purpose else {
                     continue;
                 };
@@ -876,6 +989,22 @@ impl LeviesSection {
                 }
                 paid.push((remittance, &fund.id, &charge.id));
             }
+        }
+        Ok(())
+    }
+
+    /// Resolves the distributions that give goods from stock against the stockholding rules of
+    /// `markets`, once their owners and channels are resolved: each is supplied by a rule whose
+    /// channel names it.
+    ///
+    /// # Errors
+    ///
+    /// The first distribution from stock that no stockholding rule supplies, with its path from
+    /// the top of `levies.json`.
+    pub fn resolve_distributions(&self, markets: &MarketsSection) -> Result<(), FieldError> {
+        for distribution in &self.distributions {
+            distribution::check_stocked(distribution, markets)
+                .map_err(|error| error.within(&format!("distributions[{}]", distribution.id)))?;
         }
         Ok(())
     }

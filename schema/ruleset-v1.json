@@ -2450,6 +2450,25 @@
         }
       ]
     },
+    "ChildShare": {
+      "additionalProperties": false,
+      "description": "What a child receives from a distribution to each person.",
+      "properties": {
+        "below": {
+          "$ref": "#/$defs/Count",
+          "description": "The age, in years, at least 1, below which a person is a child."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the quantity a child receives, in thousandths, from 1 to 999."
+        }
+      },
+      "required": [
+        "below",
+        "share"
+      ],
+      "type": "object"
+    },
     "Children": {
       "description": "How the children share an estate.",
       "oneOf": [
@@ -5747,6 +5766,168 @@
       ],
       "type": "object"
     },
+    "Distribution": {
+      "additionalProperties": false,
+      "description": "A distribution (M46): a good, the goods of a need, or money, given by an actor to eligible households on the days of collection, at a price that may be nothing.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor (M35) that gives it, in the jurisdiction of each actor of the kind."
+        },
+        "child": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChildShare"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a child receives in place of the quantity, for a distribution to each person. Absent, a child receives as much as anyone."
+        },
+        "collection": {
+          "description": "The days of collection, at least one, each given once. The household's trip to collect is spread over the days to the next.",
+          "items": {
+            "$ref": "#/$defs/DateExpr"
+          },
+          "type": "array"
+        },
+        "eligible": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Eligible"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who is eligible, every condition given holding. Absent, every household in the jurisdiction."
+        },
+        "facility": {
+          "$ref": "#/$defs/Facility",
+          "description": "Where it is collected."
+        },
+        "form": {
+          "$ref": "#/$defs/DistributionForm",
+          "description": "Whether it is given to the holders of places on a list, to all who are eligible up to the stock on hand, or with a budget that buys the good."
+        },
+        "gives": {
+          "$ref": "#/$defs/Given",
+          "description": "What it gives."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Its identifier."
+        },
+        "open": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Opening"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it is open. Absent, always."
+        },
+        "per": {
+          "$ref": "#/$defs/Per",
+          "description": "Whom the quantity is for."
+        },
+        "price": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnitPrice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The price a household pays for what it receives, for a good. Absent, nothing."
+        },
+        "quantity": {
+          "$ref": "#/$defs/LargeInteger",
+          "description": "How much each household or person receives at each collection, at least 1: thousandths of the good's SI unit or items, thousandths of a unit of the need, or base units of money."
+        }
+      },
+      "required": [
+        "id",
+        "actor_kind",
+        "gives",
+        "quantity",
+        "per",
+        "collection",
+        "form",
+        "facility"
+      ],
+      "type": "object"
+    },
+    "DistributionForm": {
+      "description": "The form of a distribution.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A list of places, each held by an eligible household.",
+          "properties": {
+            "cap": {
+              "$ref": "#/$defs/Count",
+              "description": "The most places on the list, at least 1."
+            },
+            "kind": {
+              "const": "list",
+              "type": "string"
+            },
+            "transferable": {
+              "description": "Whether a place can be sold or left by will; false if absent.",
+              "type": "boolean"
+            },
+            "vacancy": {
+              "$ref": "#/$defs/Vacancy",
+              "description": "How a vacant place is filled."
+            }
+          },
+          "required": [
+            "kind",
+            "cap",
+            "vacancy"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Open to all who are eligible, as far as the stock on hand goes, or for money as far as the fund's charge for it goes.",
+          "properties": {
+            "kind": {
+              "const": "open",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A budget in money with which the actor buys the good (M17) for each collection, as far as it goes.",
+          "properties": {
+            "kind": {
+              "const": "budget",
+              "type": "string"
+            },
+            "money": {
+              "$ref": "#/$defs/Money",
+              "description": "The money for each collection, in base units of the money of account, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "money"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Division": {
       "additionalProperties": false,
       "description": "The right to divide a holding.",
@@ -6250,6 +6431,64 @@
             }
           ],
           "description": "The sex of those who may hold it. Absent, either."
+        }
+      },
+      "type": "object"
+    },
+    "Eligible": {
+      "additionalProperties": false,
+      "description": "Who is eligible for a distribution, every condition given holding.",
+      "properties": {
+        "age": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgeBounds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The bounds on eligible persons' age, in years. Absent, any age."
+        },
+        "classes": {
+          "description": "The classes (M27) of eligible households, by rank or by need, each given once. Absent, any.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "excluded": {
+          "description": "The classes whose households are never eligible, each given once, none of `classes`.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "no_earner": {
+          "description": "Whether only households with no earner are eligible, a test of need; false if absent.",
+          "type": "boolean"
+        },
+        "residents": {
+          "description": "Whether only those resident in the jurisdiction are eligible; false if absent.",
+          "type": "boolean"
+        },
+        "sex": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sex"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The sex of eligible persons. Absent, either."
+        },
+        "statuses": {
+          "description": "The statuses (M25) of eligible persons, each given once. Absent, any.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
         }
       },
       "type": "object"
@@ -7137,6 +7376,31 @@
       ],
       "type": "object"
     },
+    "Facility": {
+      "additionalProperties": false,
+      "description": "Where a distribution is collected.",
+      "properties": {
+        "catchment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The distance in metres, at least 1, within which households collect at a facility. Absent, every eligible household of the jurisdiction collects at its nearest."
+        },
+        "establishment_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of establishment (M30) of the facility, which the actor runs."
+        }
+      },
+      "required": [
+        "establishment_kind"
+      ],
+      "type": "object"
+    },
     "FacilityBinding": {
       "additionalProperties": false,
       "description": "Who must use a facility, rather than work the recipe themselves or elsewhere.",
@@ -7879,6 +8143,63 @@
         "modes"
       ],
       "type": "object"
+    },
+    "Given": {
+      "description": "What a distribution gives.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A good (M9), in the form it is given in, such as grain, bread or cooked food, each a good of its own.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id",
+              "description": "The good."
+            },
+            "kind": {
+              "const": "good",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "good"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The goods of a need (M11), any of its members.",
+          "properties": {
+            "kind": {
+              "const": "need",
+              "type": "string"
+            },
+            "need": {
+              "$ref": "#/$defs/Id",
+              "description": "The need."
+            }
+          },
+          "required": [
+            "kind",
+            "need"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Money, from the actor's fund.",
+          "properties": {
+            "kind": {
+              "const": "money",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Gives": {
       "description": "What payment of a direct levy gives.",
@@ -10643,12 +10964,19 @@
     },
     "LeviesSection": {
       "additionalProperties": false,
-      "description": "The section's levies (M42), compulsory purchases and sales (M43), monopolies (M44) and remittances (M45).",
+      "description": "The section's levies (M42), compulsory purchases and sales (M43), monopolies (M44), remittances (M45) and distributions (M46).",
       "properties": {
         "compulsions": {
           "description": "The compulsory purchases and sales (M43): exchanges that one party cannot refuse, at a price the actor sets.",
           "items": {
             "$ref": "#/$defs/Compulsion"
+          },
+          "type": "array"
+        },
+        "distributions": {
+          "description": "The distributions (M46): goods or money given by actors to eligible households, at a price that may be nothing.",
+          "items": {
+            "$ref": "#/$defs/Distribution"
           },
           "type": "array"
         },
@@ -13991,6 +14319,71 @@
         }
       ]
     },
+    "Opening": {
+      "description": "When a distribution is open.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "On marks of the calendar.",
+          "properties": {
+            "kind": {
+              "const": "marks",
+              "type": "string"
+            },
+            "marks": {
+              "description": "The marks, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "marks"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "On an occasion, as a levy's occasion (M42) is defined, other than a fund's deficit.",
+          "properties": {
+            "kind": {
+              "const": "occasion",
+              "type": "string"
+            },
+            "occasion": {
+              "$ref": "#/$defs/LevyOccasion",
+              "description": "The occasion."
+            }
+          },
+          "required": [
+            "kind",
+            "occasion"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "While a switch (M3) has some values, as one set by a trigger.",
+          "properties": {
+            "kind": {
+              "const": "switch",
+              "type": "string"
+            },
+            "on": {
+              "$ref": "#/$defs/SwitchCondition",
+              "description": "The switch and its values."
+            }
+          },
+          "required": [
+            "kind",
+            "on"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Ordinal": {
       "anyOf": [
         {
@@ -14836,6 +15229,21 @@
             "days"
           ],
           "type": "object"
+        }
+      ]
+    },
+    "Per": {
+      "description": "Whom a distribution's quantity is for.",
+      "oneOf": [
+        {
+          "const": "household",
+          "description": "Each household, or each place on a list, which a household holds.",
+          "type": "string"
+        },
+        {
+          "const": "person",
+          "description": "Each eligible person of the household.",
+          "type": "string"
         }
       ]
     },
@@ -22610,6 +23018,21 @@
       ],
       "description": "A price: whole base units of money for one unit of a good, an SI unit or an item, or an object with the base units as `money` and the number of units they buy as `per`."
     },
+    "Vacancy": {
+      "description": "How a vacant place on a distribution's list is filled.",
+      "oneOf": [
+        {
+          "const": "lot",
+          "description": "By lot among eligible applicants.",
+          "type": "string"
+        },
+        {
+          "const": "household",
+          "description": "By an eligible member of the late holder's household first, and otherwise by lot.",
+          "type": "string"
+        }
+      ]
+    },
     "Venue": {
       "description": "Where a recipe is worked.",
       "oneOf": [
@@ -23346,7 +23769,7 @@
     },
     "levies.json": {
       "$ref": "#/$defs/LeviesSection",
-      "description": "Levies and transfers: levies, compulsory purchases and sales, monopolies and remittances."
+      "description": "Levies and transfers: levies, compulsory purchases and sales, monopolies, remittances and distributions."
     },
     "markets.json": {
       "$ref": "#/$defs/MarketsSection",
