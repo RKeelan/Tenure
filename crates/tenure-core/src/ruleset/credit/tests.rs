@@ -1,7 +1,64 @@
-use serde_json::json;
+use std::collections::BTreeMap;
+
+use serde_json::{Value, json};
 
 use super::*;
 use crate::ruleset::actors::tests::{fixture, load, with, with_more};
+
+/// Adds the kind of loan `loan` to the fixture's `credit.json`, and, for one borrowed at
+/// recourse, names it at the `pledge` step of the recourse list of each of its classes that has one if it is
+/// secured and at the `borrow` step if not, adding the step first in a list that has none.
+pub(crate) fn add_loan(files: &mut BTreeMap<String, Value>, loan: Value) {
+    let credit = files.get_mut("credit.json").unwrap();
+    if loan["borrower"]["kind"] == "recourse" {
+        let kind = if loan.get("security").is_some() {
+            "pledge"
+        } else {
+            "borrow"
+        };
+        for class in loan["borrower"]["classes"].as_array().unwrap() {
+            let Some(list) = credit["recourse"]
+                .as_array_mut()
+                .unwrap()
+                .iter_mut()
+                .find(|list| list["classes"].as_array().unwrap().contains(class))
+            else {
+                continue;
+            };
+            let steps = list["steps"].as_array_mut().unwrap();
+            match steps.iter_mut().find(|step| step["kind"] == kind) {
+                Some(step) => step["loans"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(loan["id"].clone()),
+                None => steps.insert(0, json!({"kind": kind, "loans": [loan["id"]]})),
+            }
+        }
+    }
+    credit["loans"].as_array_mut().unwrap().push(loan);
+}
+
+/// Removes the kinds of loan for which `removed` holds from the fixture's `credit.json`, and
+/// from the steps of its recourse lists, dropping a step left with none.
+pub(crate) fn remove_loans(files: &mut BTreeMap<String, Value>, removed: impl Fn(&Value) -> bool) {
+    let credit = files.get_mut("credit.json").unwrap();
+    let loans = credit["loans"].as_array_mut().unwrap();
+    let ids = loans
+        .iter()
+        .filter(|loan| removed(loan))
+        .map(|loan| loan["id"].clone())
+        .collect::<Vec<_>>();
+    loans.retain(|loan| !removed(loan));
+    for list in credit["recourse"].as_array_mut().unwrap() {
+        let steps = list["steps"].as_array_mut().unwrap();
+        for step in steps.iter_mut() {
+            if let Some(loans) = step.get_mut("loans") {
+                loans.as_array_mut().unwrap().retain(|id| !ids.contains(id));
+            }
+        }
+        steps.retain(|step| step.get("loans").is_none_or(|loans| loans != &json!([])));
+    }
+}
 
 #[test]
 fn the_section_reads_and_writes_every_field() {
@@ -74,6 +131,7 @@ fn the_section_reads_and_writes_every_field() {
                 "refusal": 3,
             },
         ],
+        "recourse": [{"id": "smallholders", "classes": ["smallholder"], "steps": [{"kind": "pledge", "loans": ["seed-corn"]}, {"kind": "leave"}]}],
     });
     let section: CreditSection = serde_json::from_value(json.clone()).unwrap();
     assert_eq!(serde_json::to_value(&section).unwrap(), json);
@@ -91,6 +149,11 @@ fn the_section_reads_and_writes_every_field() {
     assert!(town.lent_from_fund(&id("abbey"), &id("cellarer")));
     assert!(!town.lent_from_fund(&id("abbey"), &id("other")));
     assert!(!seed.borrowed_by_actor(&id("commune")));
+    assert_eq!(
+        section.recourse_of(&id("smallholder")).map(|list| &list.id),
+        Some(&id("smallholders"))
+    );
+    assert!(section.recourse_of(&id("poor")).is_none());
     assert!(seed.borrowed_by_households());
     assert!(!town.borrowed_by_households());
     assert_eq!(town.sold_due(), None);
@@ -127,9 +190,15 @@ fn the_fixture_loads_and_needs_the_section() {
 fn the_lenders_that_buy_claims_need_a_kind_of_loan() {
     let mut files = fixture();
     files.insert("credit.json".to_owned(), json!({}));
-    // Without loans nothing else names a kind of loan, so only the lenders that buy claims, the
-    // class whose ladder lends, the stock let go in loans, the fund that lends and the funds'
-    // charges and revenues on loans are left to refuse.
+    files.get_mut("time.json").unwrap()["switches"][0]["triggers"]
+        .as_array_mut()
+        .unwrap()
+        .pop();
+    files.get_mut("markets.json").unwrap()["stockholding"]["rules"][0]["recourse"] = json!(false);
+    // Without loans or recourse lists, and without the trigger and the stock sold that need a
+    // list, nothing else names a kind of loan, so only the lenders that buy claims, the class
+    // whose ladder lends, the stock let go in loans, the fund that lends and the funds' charges
+    // and revenues on loans are left to refuse.
     assert_eq!(
         load(&files),
         Err(
@@ -203,10 +272,7 @@ fn the_kinds_of_loan_of_stockholding_rules_are_resolved() {
 #[test]
 fn the_classes_whose_ladders_lend_lend_under_a_kind_of_loan() {
     let mut files = fixture();
-    let loans = files.get_mut("credit.json").unwrap()["loans"]
-        .as_array_mut()
-        .unwrap();
-    loans.retain(|loan| loan["lender"]["kind"] != "households");
+    remove_loans(&mut files, |loan| loan["lender"]["kind"] == "households");
     assert_eq!(
         load(&files),
         Err(
@@ -433,13 +499,10 @@ fn the_kinds_of_loan_of_funds_are_resolved() {
         .as_array_mut()
         .unwrap()
         .pop();
-    files.get_mut("credit.json").unwrap()["loans"]
-        .as_array_mut()
-        .unwrap()
-        .retain(|loan| {
-            !["seed-from-the-barn", "abbey-loan", "grain-in-dearth"]
-                .contains(&loan["id"].as_str().unwrap())
-        });
+    remove_loans(&mut files, |loan| {
+        ["seed-from-the-barn", "abbey-loan", "grain-in-dearth"]
+            .contains(&loan["id"].as_str().unwrap())
+    });
     files.get_mut("actors.json").unwrap()["actors"][3]["funds"][0]["revenues"]
         .as_array_mut()
         .unwrap()
@@ -459,10 +522,7 @@ fn the_kinds_of_loan_of_funds_are_resolved() {
 #[test]
 fn a_due_created_by_sale_is_sold_under_a_kind_of_loan() {
     let mut files = fixture();
-    files.get_mut("credit.json").unwrap()["loans"]
-        .as_array_mut()
-        .unwrap()
-        .retain(|loan| loan["id"] != "house-rent");
+    remove_loans(&mut files, |loan| loan["id"] == "house-rent");
     assert_eq!(
         load(&files),
         Err(
@@ -486,6 +546,7 @@ fn the_bonds_by_which_persons_are_pledged_are_offered() {
         .as_array_mut()
         .unwrap()
         .iter_mut()
+        .filter(|loan| loan["security"] == "merchant-pledge")
         .for_each(|loan| {
             let loan = loan.as_object_mut().unwrap();
             for field in ["security", "default", "refusal"] {
@@ -500,11 +561,11 @@ fn the_bonds_by_which_persons_are_pledged_are_offered() {
                 .to_owned()
         )
     );
-    // Without the peasant's rule, no rule offers a child's labour under slavery either.
-    files.get_mut("credit.json").unwrap()["securities"]
+    // Without the peasant's labour, no rule offers a child's labour under slavery either.
+    files.get_mut("credit.json").unwrap()["securities"][0]["offers"]
         .as_array_mut()
         .unwrap()
-        .retain(|security| security["id"] != "peasant-pledge");
+        .retain(|offer| offer["kind"] != "labour");
     assert_eq!(
         load(&files),
         Err(
@@ -797,4 +858,68 @@ fn a_farmers_default_keeps_only_a_pledge_and_keeps_a_holding_to_be_redeemed() {
         ))
     );
     assert_eq!(farmed(kept, json!([sureties, possession])), Ok(()));
+}
+
+#[test]
+fn a_trigger_counts_households_at_a_step_that_some_take() {
+    // The smallholders draw on no reserve, so no list has a `reserve` step.
+    let counted = |step: &str| {
+        let mut files = fixture();
+        files.get_mut("time.json").unwrap()["switches"][0]["triggers"][2]["condition"]["step"] =
+            json!(step);
+        files.get_mut("credit.json").unwrap()["recourse"][0]["steps"]
+            .as_array_mut()
+            .unwrap()
+            .remove(0);
+        load(&files)
+    };
+    let field = "time.json: switches[dearth].triggers[debt-bondage].condition.step";
+    assert_eq!(
+        counted("nowhere"),
+        Err(format!("{field}: there is no step of recourse `nowhere`"))
+    );
+    assert_eq!(
+        counted("reserve"),
+        Err(format!(
+            "{field}: no recourse list has a `reserve` step, so no household is at it"
+        ))
+    );
+    // Every household falls into arrears and leaves, with or without a list.
+    assert_eq!(counted("leave"), Ok(()));
+    assert_eq!(counted("stock"), Ok(()));
+}
+
+#[test]
+fn stock_sold_at_recourse_and_persons_sold_into_a_bond_need_a_step() {
+    let mut files = fixture();
+    files.get_mut("credit.json").unwrap()["recourse"][0]["steps"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|step| step["kind"] != "stock");
+    assert_eq!(
+        load(&files),
+        Err(
+            "markets.json: stockholding.rules[smallholder-grain].recourse: the recourse of \
+             `smallholder` has no `stock` step, so its households never sell the stock at \
+             recourse"
+                .to_owned()
+        )
+    );
+    let mut files = fixture();
+    files.get_mut("credit.json").unwrap()["recourse"][1]["steps"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|step| step["kind"] != "bind");
+    files.get_mut("time.json").unwrap()["switches"][0]["triggers"]
+        .as_array_mut()
+        .unwrap()
+        .pop();
+    assert_eq!(
+        load(&files),
+        Err(
+            "society.json: bonds[slavery].entry[3]: no recourse list has a `bind` step that \
+             names the bond, so no household sells a person into it"
+                .to_owned()
+        )
+    );
 }

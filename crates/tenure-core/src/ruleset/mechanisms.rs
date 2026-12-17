@@ -568,9 +568,11 @@ impl Mechanisms {
         self.resolve_credit()
     }
 
-    /// Resolves the lenders that buy claims in `money.json`, the kinds of loan that the stockholding
-    /// rules of `markets.json` let stock go to, the classes of `society.json` whose ladders of wants
-    /// lend, its bonds by which persons are pledged or taken for a debt and its transitions
+    /// Resolves the steps of recourse that triggers count households at in `time.json`, the
+    /// lenders that buy claims in `money.json`, the stockholding rules of `markets.json` that sell
+    /// at recourse and the kinds of loan they let stock go to, the classes of `society.json` whose
+    /// ladders of wants lend, its bonds by which persons are pledged, sold or taken for a debt and
+    /// its transitions
     /// prompted by default, the kinds of loan that labour obligations arise from in `work.json`,
     /// the kinds of loan that funds name and the funds that lend in `actors.json`, the creditors in
     /// possession and seizable tenures of `holdings.json`, and the dues created by sale, the
@@ -578,6 +580,9 @@ impl Mechanisms {
     /// deficit, in the order of [`FILES`].
     fn resolve_credit(&self) -> Result<(), LoadError> {
         let credit = &self.credit;
+        credit
+            .resolve_time(&self.time.switches)
+            .map_err(|error| error.in_file(TIME_FILE))?;
         credit
             .resolve_money(&self.money)
             .map_err(|error| error.in_file(MONEY_FILE))?;

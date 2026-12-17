@@ -1,15 +1,16 @@
 //! Credit and deficit (mechanisms M48 to M51): the rules of security (M49), each the securities a
 //! debtor offers in order; the rules of default (M49), each when a debtor is in default and the
-//! steps a creditor then takes; and the kinds of loan (M48), each with its lender and borrower,
-//! by choice or by force, how near they must be, what is lent and in which denomination, the cap
-//! on a loan, its security and default and the limit on an actor's forced loans and notes, its
+//! steps a creditor then takes; the kinds of loan (M48), each with its lender and borrower, by
+//! choice or by force, how near they must be, what is lent and in which denomination, the cap on
+//! a loan, its security and default and the limit on an actor's forced loans and notes, its
 //! term, its charge, which may be a due sold on a holding, how it is repaid, its relief, its
-//! class for remission and the years for which a lender refuses a defaulter.
-//! `docs/specs/ruleset.md` specifies the encoding.
+//! class for remission and the years for which a lender refuses a defaulter; and the recourse
+//! lists (M50), each the steps that the households of classes take, in order, when short of food
+//! or money. `docs/specs/ruleset.md` specifies the encoding.
 //!
-//! The section is checked after the section of levies and transfers, so the kinds of loan and
-//! rules of security and default that earlier sections name or need are resolved against it in
-//! the final pass, by the `resolve_` methods of [`CreditSection`].
+//! The section is checked after the section of levies and transfers, so the kinds of loan, rules
+//! of security and default and steps of recourse that earlier sections name or need are resolved
+//! against it in the final pass, by the `resolve_` methods of [`CreditSection`].
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -24,12 +25,13 @@ use super::money::{ClaimBuyer, MoneySection};
 use super::obligation::{Denomination, TermsContext};
 use super::production::ProductionSection;
 use super::society::{Entry, Power, Prompt, SocietySection, Surplus, Want};
-use super::switch::Switched;
+use super::switch::{Switched, Switches, TriggerCondition};
 use super::work::{Creditor, LabourSource, WorkSection};
 use crate::document::Id;
 
 mod defaults;
 mod loan;
+mod recourse;
 mod security;
 
 pub use defaults::{DefaultAfter, DefaultRule, DefaultStep};
@@ -37,9 +39,11 @@ pub use loan::{
     Borrower, ForcedTake, Lender, Loan, LoanCap, LoanCharge, LoanLimit, LoanReach, LoanTerm,
     OverdueCharge, Relief, RemissionClass, Repayment, ShipmentLoss,
 };
+pub use recourse::{ObligationKind, Recourse, RecourseStep, RecourseThreshold, STEPS};
 pub use security::{Offer, Security};
 
-/// The section's rules of security and default (M49) and kinds of loan (M48).
+/// The section's rules of security and default (M49), kinds of loan (M48) and households'
+/// recourse lists (M50).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CreditSection {
@@ -52,6 +56,11 @@ pub struct CreditSection {
     /// The kinds of loan (M48): money or goods handed over now against a return later.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub loans: Declarations<Loan>,
+    /// The recourse lists of households (M50): the steps that the households of classes take,
+    /// in order, when short of food or money. A class with none takes the design's own steps,
+    /// arrears and then leaving.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub recourse: Declarations<Recourse>,
 }
 
 /// The sections checked before credit and deficit that its checks read.
@@ -81,21 +90,25 @@ impl CreditSection {
     /// Checks the section against the sections checked before it: the kinds of actor and funds
     /// of the section of corporate actors that lend, borrow, buy dues, redeem notes, receive the
     /// levies that repay and secure loans, and guarantee their members; the classes, ladders of
-    /// wants, statuses and bonds of the section of society whose households lend and borrow and
-    /// whose persons are pledged; the occupations, labour groups and labour obligations of the
-    /// section of work whose dealers lend and in whose days loans are repaid; the stockholding
-    /// rules, kinds of store and consignments of the section of markets that stocks lend
-    /// through, terms deliver to and terms fall due on; the tenures and the bands of the
-    /// assessment of the section of holdings whose holdings are pledged and that caps and forced
-    /// loans read; the levies of the section of levies and transfers on whose dates terms fall
-    /// due, that are sold as dues and that repay and secure loans; the crops of the section of
-    /// production that dates, relief and securities name; and the calendar, switches, money and
-    /// goods that terms, dates, day rates, buyers' goods and pawns name.
+    /// wants, statuses and bonds of the section of society whose households lend, borrow and
+    /// follow recourse lists and whose persons are pledged and sold; the occupations, labour
+    /// groups, terms of hire and labour obligations of the section of work whose dealers lend, in
+    /// whose days loans are repaid and under which households send members into service; the
+    /// stockholding rules, kinds of store and consignments of the section of markets that stocks
+    /// lend through, that households draw on and sell at recourse, that terms deliver to and that
+    /// terms fall due on; the tenures and the bands of the assessment of the section of holdings
+    /// whose holdings are pledged and sold and that caps and forced loans read; the levies of the
+    /// section of levies and transfers on whose dates terms fall due, that are sold as dues and
+    /// that repay and secure loans; the crops of the section of production that dates, relief
+    /// and securities name; and the calendar, switches, money and goods that terms, dates, day
+    /// rates, buyers' goods and pawns name.
     ///
     /// # Errors
     ///
-    /// The first field of a rule of security, then of a rule of default, and then of a kind of
-    /// loan, in the order of its fields, that breaks a rule, with its path from the top of the
+    /// The first field of a rule of security, then of a rule of default, then of a kind of loan,
+    /// and then of a recourse list, in the order of its fields, that breaks a rule, a list's
+    /// class that an earlier list names being one; then the first class of a kind of loan
+    /// borrowed at recourse whose list does not name it; each with its path from the top of the
     /// file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for security in &self.securities {
@@ -109,6 +122,89 @@ impl CreditSection {
         for loan in &self.loans {
             loan::check_loan(loan, self, sections)
                 .map_err(|error| error.within(&format!("loans[{}]", loan.id)))?;
+        }
+        for list in &self.recourse {
+            recourse::check_recourse(list, self, sections)
+                .map_err(|error| error.within(&format!("recourse[{}]", list.id)))?;
+            for (at, class) in list.classes.iter().enumerate() {
+                if let Some(other) = self.recourse_of(class)
+                    && other.id != list.id
+                {
+                    return Err(FieldError::new(
+                        format!("recourse[{}].classes[{at}]", list.id),
+                        format!("`{class}` follows the recourse list `{}` already", other.id),
+                    ));
+                }
+            }
+        }
+        for loan in &self.loans {
+            let Borrower::Recourse { classes } = &loan.borrower else {
+                continue;
+            };
+            for (at, class) in classes.iter().enumerate() {
+                if !self
+                    .recourse_of(class)
+                    .is_some_and(|list| list.borrows_under(&loan.id))
+                {
+                    return Err(FieldError::new(
+                        format!("loans[{}].borrower.classes[{at}]", loan.id),
+                        format!(
+                            "the recourse of `{class}` has no `borrow` or `pledge` step that names \
+                             `{}`, so its households never borrow under it",
+                            loan.id
+                        ),
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The recourse list that the households of the class `class` follow, the first that names
+    /// it, if any does.
+    #[must_use]
+    pub fn recourse_of(&self, class: &Id) -> Option<&Recourse> {
+        self.recourse
+            .iter()
+            .find(|list| list.classes.contains(class))
+    }
+
+    /// Resolves the steps of recourse that the switches' triggers in `time.json` count households
+    /// at: each is a kind of step, and one that some recourse list has, or `arrears` or `leave`,
+    /// which every household takes.
+    ///
+    /// # Errors
+    ///
+    /// The first step that is no kind of step or that no household takes, with its path from the
+    /// top of `time.json`.
+    pub fn resolve_time(&self, switches: &Switches) -> Result<(), FieldError> {
+        for switch in switches {
+            for trigger in &switch.triggers {
+                let TriggerCondition::Recourse { step, .. } = &trigger.condition else {
+                    continue;
+                };
+                let field = format!(
+                    "switches[{}].triggers[{}].condition.step",
+                    switch.id, trigger.id
+                );
+                if !STEPS.contains(&step.as_str()) {
+                    return Err(FieldError::new(
+                        field,
+                        format!("there is no step of recourse `{step}`"),
+                    ));
+                }
+                if !matches!(step.as_str(), "arrears" | "leave")
+                    && !self
+                        .recourse
+                        .iter()
+                        .any(|list| list.has_step(step.as_str()))
+                {
+                    return Err(FieldError::new(
+                        field,
+                        format!("no recourse list has a `{step}` step, so no household is at it"),
+                    ));
+                }
+            }
         }
         Ok(())
     }
@@ -134,20 +230,36 @@ impl CreditSection {
         Ok(())
     }
 
-    /// Resolves the kinds of loan to which the stockholding rules of `markets.json` let stock go:
-    /// each is declared, is lent by the rule's owner, a fund from its stock or a class's
-    /// households, and is of the rule's good.
+    /// Resolves the stockholding rules of `markets.json`: one under which a class's households
+    /// sell stock at recourse is for a class whose recourse list has a `stock` step; and the kind
+    /// of loan to which one lets stock go is declared, is lent by the rule's owner, a fund from
+    /// its stock or a class's households, and is of the rule's good.
     ///
     /// # Errors
     ///
-    /// The first kind of loan that is not declared or that the rule cannot lend, with its path
-    /// from the top of `markets.json`.
+    /// The first rule that sells at recourse for a class with no `stock` step, or kind of loan
+    /// that is not declared or that the rule cannot lend, with its path from the top of
+    /// `markets.json`.
     pub fn resolve_markets(&self, markets: &MarketsSection) -> Result<(), FieldError> {
         let rules = markets
             .stockholding
             .as_ref()
             .map(|stockholding| &stockholding.rules);
         for rule in rules.into_iter().flatten() {
+            if let Owner::Class { class } = &rule.owner
+                && rule.recourse
+                && !self
+                    .recourse_of(class)
+                    .is_some_and(|list| list.has_step("stock"))
+            {
+                return Err(FieldError::new(
+                    format!("stockholding.rules[{}].recourse", rule.id),
+                    format!(
+                        "the recourse of `{class}` has no `stock` step, so its households never \
+                         sell the stock at recourse"
+                    ),
+                ));
+            }
             let Some(channel) = &rule.channel else {
                 continue;
             };
@@ -203,18 +315,20 @@ impl CreditSection {
 
     /// Resolves the classes of `society.json` whose ladders of wants lend, by their surplus or a
     /// rung for a loan made: some kind of loan is lent by the class's households; the bonds by
-    /// which persons are pledged or taken for a debt: a bond entered by pledge is offered by some
+    /// which persons are pledged, sold or taken for a debt: a bond entered by pledge is offered by some
     /// rule of security as a member's labour, one whose master may pledge a person is offered as
-    /// a person held under it, and one entered by default is served under by some rule of
-    /// default; and the transitions prompted by default on a loan: the kind of loan named, or
-    /// some kind if none is, is borrowed by households and has a rule of default.
+    /// a person held under it, one entered by sale is named at a `bind` step of some recourse
+    /// list, and one entered by default is served under by some rule of default; and the
+    /// transitions prompted by default on a loan: the kind of loan named, or some kind if none
+    /// is, is borrowed by households and has a rule of default.
     ///
     /// # Errors
     ///
     /// The first ladder that lends for a class whose households lend under no kind of loan, the
-    /// first entry or power to pledge that no rule of security offers, the first entry by default
-    /// that no rule of default serves under, or the first transition prompted by a default that
-    /// no kind of loan gives, with its path from the top of `society.json`.
+    /// first entry or power to pledge that no rule of security offers, the first entry by sale
+    /// that no recourse list binds under, the first entry by default that no rule of default
+    /// serves under, or the first transition prompted by a default that no kind of loan gives,
+    /// with its path from the top of `society.json`.
     pub fn resolve_society(&self, society: &SocietySection) -> Result<(), FieldError> {
         self.resolve_classes(society)?;
         for transition in &society.transitions {
@@ -275,6 +389,18 @@ impl CreditSection {
                     format!("powers[{at}]"),
                     "no rule of security offers a person held under the bond, so no master \
                      pledges one",
+                )));
+            }
+            if let Some(at) = bond
+                .entry
+                .iter()
+                .position(|entry| matches!(entry, Entry::Sale { .. }))
+                && !self.recourse.iter().any(|list| list.binds_under(&bond.id))
+            {
+                return Err(within(FieldError::new(
+                    format!("entry[{at}]"),
+                    "no recourse list has a `bind` step that names the bond, so no household \
+                     sells a person into it",
                 )));
             }
             if let Some(at) = bond
@@ -748,4 +874,4 @@ fn branches<T>(value: &Switched<T>) -> Vec<(String, &T)> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

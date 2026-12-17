@@ -111,6 +111,7 @@ fn the_events_of_persons_are_checked() {
     let mut files = fixture();
     let slavery = &mut files.get_mut("society.json").unwrap()["bonds"][0];
     slavery["powers"] = json!(["bequeath"]);
+    slavery["entry"].as_array_mut().unwrap().pop();
     files.get_mut("levies.json").unwrap()["levies"]
         .as_array_mut()
         .unwrap()

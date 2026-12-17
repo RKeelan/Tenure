@@ -1,6 +1,7 @@
 use serde_json::{Value, json};
 
-use crate::ruleset::actors::tests::{fixture, load, with_more};
+use crate::ruleset::actors::tests::{fixture, load};
+use crate::ruleset::credit::tests::add_loan;
 
 /// A kind of loan `extra` from the great to smallholders in money, due at Michaelmas, with
 /// `fields` added, and with any field given as null removed.
@@ -18,7 +19,9 @@ fn extra(fields: Value) -> Result<(), String> {
             loan[key] = value.clone();
         }
     }
-    with_more("credit.json", "/loans", loan)
+    let mut files = fixture();
+    add_loan(&mut files, loan);
+    load(&files)
 }
 
 fn failure(field: &str, message: &str) -> Result<(), String> {
@@ -893,16 +896,16 @@ fn a_due_sold_on_a_holding_is_a_charge_created_by_sale_paid_to_the_lender() {
             "terms": {"denomination": {"kind": "money"}},
             "dates": [{"kind": "mark", "mark": "michaelmas"}],
         }));
-    files.get_mut("credit.json").unwrap()["loans"]
-        .as_array_mut()
-        .unwrap()
-        .push(json!({
+    add_loan(
+        &mut files,
+        json!({
             "id": "burgess-rent",
             "lender": {"kind": "households", "classes": ["great"]},
             "borrower": {"kind": "recourse", "classes": ["artisan"]},
             "terms": {"denomination": {"kind": "money"}, "due": {"kind": "never"}},
             "charge": {"kind": "due", "due": "house-rent-to-a-burgess"},
-        }));
+        }),
+    );
     assert_eq!(load(&files), Ok(()));
 }
 
@@ -1234,10 +1237,7 @@ fn a_loan_names_a_rule_of_default_its_lender_can_follow() {
         for (key, value) in fields.as_object().unwrap() {
             loan[key] = value.clone();
         }
-        files.get_mut("credit.json").unwrap()["loans"]
-            .as_array_mut()
-            .unwrap()
-            .push(loan);
+        add_loan(&mut files, loan);
         load(&files)
     };
     let refused = |message: &str| failure("default", message);

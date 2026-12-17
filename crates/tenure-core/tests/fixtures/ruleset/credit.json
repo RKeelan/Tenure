@@ -173,5 +173,43 @@
       "relief": { "crop": "wheat", "below": 400 },
       "class": "subsistence"
     }
+  ],
+  "recourse": [
+    {
+      "id": "smallholders",
+      "classes": ["smallholder"],
+      "steps": [
+        { "kind": "reserve", "threshold": { "kind": "food", "days": 60 } },
+        { "kind": "stock" },
+        { "kind": "rungs" },
+        { "kind": "borrow", "loans": ["seed-from-the-barn"] },
+        { "kind": "pledge", "loans": ["seed-corn"] },
+        { "kind": "hire", "term": "servant-by-year" },
+        { "kind": "holding", "part": true },
+        { "kind": "arrears", "order": ["loans", "levies", "dues"] },
+        { "kind": "leave", "struck_out": { "value": 10, "note": "illustrative" }, "threshold": { "kind": "arrears", "terms": 2 } }
+      ]
+    },
+    {
+      "id": "labourers",
+      "classes": ["labourer"],
+      "steps": [
+        { "kind": "pledge", "loans": ["harvest-advance", "seed-corn"] },
+        { "kind": "bind", "bonds": ["slavery"] },
+        { "kind": "dwelling" },
+        { "kind": "arrears", "order": ["dues"] },
+        { "kind": "leave" }
+      ]
+    },
+    {
+      "id": "artisans",
+      "classes": ["artisan"],
+      "steps": [
+        { "kind": "borrow", "loans": ["advance-on-cargo", "house-rent"] },
+        { "kind": "dwelling" },
+        { "kind": "arrears", "order": ["levies", "loans"] },
+        { "kind": "leave" }
+      ]
+    }
   ]
 }
