@@ -6,11 +6,12 @@ use crate::ruleset::actors::tests::{fixture, load, with};
 use crate::ruleset::holdings::{Debts, HoldingsSection, Minority, NoHeir, Portioned, TenureTerm};
 
 /// The unconditional rule that ends the rules in these tests, which gives the payment that the
-/// fixture's `marriage` rung makes.
+/// fixture's `marriage` rung makes and the free part that its `soul-portion` gift takes.
 fn last() -> Value {
     json!({
         "children": {"kind": "all"},
         "payment": {"money": 100},
+        "free": 100,
         "no_heir": {"kind": "actor", "actor_kind": "crown"},
     })
 }
@@ -257,7 +258,7 @@ fn a_marriage_rung_needs_a_rule_that_gives_its_payment() {
         with(
             "holdings.json",
             "/succession",
-            json!([{"children": {"kind": "all"}, "no_heir": {"kind": "actor", "actor_kind": "crown"}}])
+            json!([{"children": {"kind": "all"}, "free": 100, "no_heir": {"kind": "actor", "actor_kind": "crown"}}])
         ),
         Err(
             "society.json: classes[notable].ladder.rungs[bride-gift].want: no rule of succession \
@@ -304,7 +305,7 @@ fn a_marriage_rung_needs_a_rule_that_gives_its_payment() {
                     "payment": {"money": 100},
                     "no_heir": {"kind": "actor", "actor_kind": "crown"},
                 },
-                {"children": {"kind": "all"}, "no_heir": {"kind": "actor", "actor_kind": "crown"}},
+                {"children": {"kind": "all"}, "free": 100, "no_heir": {"kind": "actor", "actor_kind": "crown"}},
             ]);
         }),
         Err(

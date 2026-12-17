@@ -1453,6 +1453,68 @@
         }
       ]
     },
+    "Benefit": {
+      "description": "What the giver of a benefaction pays for.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A work (M55) of a building type, built for the recipient.",
+          "properties": {
+            "building_type": {
+              "$ref": "#/$defs/Id",
+              "description": "The building type."
+            },
+            "kind": {
+              "const": "work",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "building_type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The recipient's event on a mark of the calendar, such as games or a procession.",
+          "properties": {
+            "kind": {
+              "const": "mark",
+              "type": "string"
+            },
+            "mark": {
+              "$ref": "#/$defs/Id",
+              "description": "The mark."
+            }
+          },
+          "required": [
+            "kind",
+            "mark"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A measure the recipient takes while a switch (M3) has some values, as one set by a trigger.",
+          "properties": {
+            "kind": {
+              "const": "measure",
+              "type": "string"
+            },
+            "on": {
+              "$ref": "#/$defs/SwitchCondition",
+              "description": "The switch and its values."
+            }
+          },
+          "required": [
+            "kind",
+            "on"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Birth": {
       "description": "How a child's status in a dimension is set at birth.",
       "oneOf": [
@@ -6493,6 +6555,87 @@
       },
       "type": "object"
     },
+    "EndowmentPurpose": {
+      "description": "What the restricted fund that an endowment founds pays for.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The pay of an office (M36) of the recipient, such as a chaplain's.",
+          "properties": {
+            "kind": {
+              "const": "office",
+              "type": "string"
+            },
+            "office": {
+              "$ref": "#/$defs/Id",
+              "description": "The office."
+            }
+          },
+          "required": [
+            "kind",
+            "office"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The support of the recipient's institutional households (M34) of a kind.",
+          "properties": {
+            "institution": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of institutional household."
+            },
+            "kind": {
+              "const": "institution",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "institution"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The building and upkeep of the recipient's works (M55) of a building type.",
+          "properties": {
+            "building_type": {
+              "$ref": "#/$defs/Id",
+              "description": "The building type."
+            },
+            "kind": {
+              "const": "works",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "building_type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Spending on a mark of the calendar, such as a memorial each year.",
+          "properties": {
+            "kind": {
+              "const": "mark",
+              "type": "string"
+            },
+            "mark": {
+              "$ref": "#/$defs/Id",
+              "description": "The mark."
+            }
+          },
+          "required": [
+            "kind",
+            "mark"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Entry": {
       "description": "A way a person enters a bond.",
       "oneOf": [
@@ -8143,6 +8286,528 @@
         "modes"
       ],
       "type": "object"
+    },
+    "Gift": {
+      "additionalProperties": false,
+      "description": "A kind of gift (M47): a transfer from a household to an actor, to other households or to the outside world, for which nothing is owed in return.",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/GiftAmount",
+          "description": "How much is given."
+        },
+        "classes": {
+          "description": "The classes (M27) of the households that give it, each given once. Absent, any; a gift at a rung of a ladder of wants is given by the classes whose ladders name it.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Its identifier."
+        },
+        "kind": {
+          "$ref": "#/$defs/GiftKind",
+          "description": "What is given."
+        },
+        "occasion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GiftOccasion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it is given. Absent, through the year, as the giver's ladder of wants (M28) spends."
+        },
+        "recipient": {
+          "$ref": "#/$defs/GiftRecipient",
+          "description": "To whom it is given, and what the recipient does with it."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "recipient",
+        "amount"
+      ],
+      "type": "object"
+    },
+    "GiftAmount": {
+      "description": "How much a gift gives.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The money that the rung of the giver's ladder of wants (M28) that names the gift gives.",
+          "properties": {
+            "kind": {
+              "const": "rung",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of the giver's income in the last year.",
+          "properties": {
+            "kind": {
+              "const": "income",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The free part of the estate (M41) of a head who dies, divided by the recipient's shares.",
+          "properties": {
+            "kind": {
+              "const": "estate",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "GiftKind": {
+      "description": "What a gift gives.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "An offering of a good, which the giver buys at a market (M17); a share of it is used up in the rite and the rest goes to the recipient.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id",
+              "description": "The good."
+            },
+            "kind": {
+              "const": "offering",
+              "type": "string"
+            },
+            "used": {
+              "$ref": "#/$defs/Count",
+              "description": "The share used up in the rite, in thousandths from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "good",
+            "used"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Alms or a collection, in money.",
+          "properties": {
+            "kind": {
+              "const": "alms",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A payment for a rite.",
+          "properties": {
+            "kind": {
+              "const": "rite",
+              "type": "string"
+            },
+            "rite": {
+              "$ref": "#/$defs/Rite",
+              "description": "The rite."
+            }
+          },
+          "required": [
+            "kind",
+            "rite"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An endowment: money, or a holding, that founds or adds to a restricted fund (M37) of the recipient with a purpose. One given from an estate's free part is a bequest.",
+          "properties": {
+            "holding": {
+              "description": "Whether a holding (M40) may be given in place of money; false if absent.",
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "endowment",
+              "type": "string"
+            },
+            "purpose": {
+              "$ref": "#/$defs/EndowmentPurpose",
+              "description": "What the fund pays for."
+            },
+            "restriction": {
+              "$ref": "#/$defs/Restriction2",
+              "description": "How the fund is restricted."
+            }
+          },
+          "required": [
+            "kind",
+            "purpose",
+            "restriction"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A benefaction, in which the giver pays for something of the recipient's.",
+          "properties": {
+            "kind": {
+              "const": "benefaction",
+              "type": "string"
+            },
+            "pays_for": {
+              "$ref": "#/$defs/Benefit",
+              "description": "What the giver pays for."
+            }
+          },
+          "required": [
+            "kind",
+            "pays_for"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A feast, in which goods are bought, eaten by the guests and given to them.",
+          "properties": {
+            "goods": {
+              "description": "The goods bought for it, at least one, each given once, none a flow good.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "feast",
+              "type": "string"
+            },
+            "status": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The status (M25) the feast confers on the giver. Absent, none."
+            }
+          },
+          "required": [
+            "kind",
+            "goods"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A lasting gift of a good, which the recipient holds and never spends.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id",
+              "description": "The good."
+            },
+            "kind": {
+              "const": "lasting",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "good"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "GiftOccasion": {
+      "description": "When a gift is given.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "On a mark of the calendar.",
+          "properties": {
+            "kind": {
+              "const": "mark",
+              "type": "string"
+            },
+            "mark": {
+              "$ref": "#/$defs/Id",
+              "description": "The mark."
+            }
+          },
+          "required": [
+            "kind",
+            "mark"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "At a birth in the household.",
+          "properties": {
+            "kind": {
+              "const": "birth",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "At a marriage in the household.",
+          "properties": {
+            "kind": {
+              "const": "marriage",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "At the death of the household's head.",
+          "properties": {
+            "kind": {
+              "const": "death",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "When a member of the household takes an office (M36).",
+          "properties": {
+            "kind": {
+              "const": "office",
+              "type": "string"
+            },
+            "office": {
+              "$ref": "#/$defs/Id",
+              "description": "The office."
+            }
+          },
+          "required": [
+            "kind",
+            "office"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "On a vow, which households make at a yearly rate.",
+          "properties": {
+            "kind": {
+              "const": "vow",
+              "type": "string"
+            },
+            "rate": {
+              "$ref": "#/$defs/Count",
+              "description": "The chance a year that a household makes the vow, in thousandths from 1 to 999."
+            }
+          },
+          "required": [
+            "kind",
+            "rate"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "GiftRecipient": {
+      "description": "To whom a gift is given.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The actor of a kind (M35) to which the household belongs by religion and residence.",
+          "properties": {
+            "actor_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of actor."
+            },
+            "into": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/GiftUse"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What the actor does with the gift; absent for an endowment, which founds a fund of its own."
+            },
+            "kind": {
+              "const": "body",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "actor_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Kinds of actor, by shares of an estate's free part (M41).",
+          "properties": {
+            "kind": {
+              "const": "shares",
+              "type": "string"
+            },
+            "shares": {
+              "description": "The shares, at least one, each of a different kind of actor, coming to 1000.",
+              "items": {
+                "$ref": "#/$defs/RecipientShare"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "shares"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The households of named classes, as the guests at a feast.",
+          "properties": {
+            "classes": {
+              "description": "The classes, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "classes",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "classes"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The outside world, as a distant shrine is.",
+          "properties": {
+            "kind": {
+              "const": "outside",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "GiftUse": {
+      "description": "What an actor does with a gift it receives.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "It pays the gift into a fund (M37) with a `gifts` revenue.",
+          "properties": {
+            "fund": {
+              "$ref": "#/$defs/Id",
+              "description": "The fund."
+            },
+            "kind": {
+              "const": "fund",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "fund"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "It feeds its institutional households (M34) of a kind with it.",
+          "properties": {
+            "institution": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of institutional household."
+            },
+            "kind": {
+              "const": "institution",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "institution"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "It divides the gift among the holders of its offices (M36), by their shares.",
+          "properties": {
+            "kind": {
+              "const": "offices",
+              "type": "string"
+            },
+            "offices": {
+              "description": "The offices' shares, at least one, each of a different office, coming to 1000.",
+              "items": {
+                "$ref": "#/$defs/OfficeShare"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "offices"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Given": {
       "description": "What a distribution gives.",
@@ -10964,7 +11629,7 @@
     },
     "LeviesSection": {
       "additionalProperties": false,
-      "description": "The section's levies (M42), compulsory purchases and sales (M43), monopolies (M44), remittances (M45) and distributions (M46).",
+      "description": "The section's levies (M42), compulsory purchases and sales (M43), monopolies (M44), remittances (M45), distributions (M46) and gifts (M47).",
       "properties": {
         "compulsions": {
           "description": "The compulsory purchases and sales (M43): exchanges that one party cannot refuse, at a price the actor sets.",
@@ -10977,6 +11642,13 @@
           "description": "The distributions (M46): goods or money given by actors to eligible households, at a price that may be nothing.",
           "items": {
             "$ref": "#/$defs/Distribution"
+          },
+          "type": "array"
+        },
+        "gifts": {
+          "description": "The kinds of gift (M47): transfers from households to actors, to other households or to the outside world, for which nothing is owed in return.",
+          "items": {
+            "$ref": "#/$defs/Gift"
           },
           "type": "array"
         },
@@ -14233,6 +14905,25 @@
       },
       "type": "object"
     },
+    "OfficeShare": {
+      "additionalProperties": false,
+      "description": "An office's share of a gift.",
+      "properties": {
+        "office": {
+          "$ref": "#/$defs/Id",
+          "description": "The office."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "Its share, in thousandths from 1 to 1000, divided among its holders."
+        }
+      },
+      "required": [
+        "office",
+        "share"
+      ],
+      "type": "object"
+    },
     "OfficeTerm": {
       "description": "How long a holder holds an office.",
       "oneOf": [
@@ -17287,6 +17978,36 @@
       ],
       "type": "object"
     },
+    "RecipientShare": {
+      "additionalProperties": false,
+      "description": "A kind of actor's share of a gift.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor."
+        },
+        "into": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GiftUse"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the actor does with its share; absent for an endowment, which founds a fund of its own."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "Its share, in thousandths from 1 to 1000."
+        }
+      },
+      "required": [
+        "actor_kind",
+        "share"
+      ],
+      "type": "object"
+    },
     "Reckoning": {
       "description": "A way of writing dates.",
       "oneOf": [
@@ -18763,6 +19484,21 @@
         }
       },
       "type": "object"
+    },
+    "Rite": {
+      "description": "A rite paid for by a gift.",
+      "oneOf": [
+        {
+          "const": "funeral",
+          "description": "A funeral.",
+          "type": "string"
+        },
+        {
+          "const": "memorial",
+          "description": "A memorial of the dead.",
+          "type": "string"
+        }
+      ]
     },
     "Rule": {
       "description": "How a good's price is set.",
@@ -23769,7 +24505,7 @@
     },
     "levies.json": {
       "$ref": "#/$defs/LeviesSection",
-      "description": "Levies and transfers: levies, compulsory purchases and sales, monopolies, remittances and distributions."
+      "description": "Levies and transfers: levies, compulsory purchases and sales, monopolies, remittances, distributions, and gifts and offerings."
     },
     "markets.json": {
       "$ref": "#/$defs/MarketsSection",
