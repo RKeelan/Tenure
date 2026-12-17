@@ -165,7 +165,12 @@ impl WorkKind {
 }
 
 /// Checks a share in thousandths from 1 to `max`, named `what`, in the field `field`.
-fn share(number: &Number<u32>, max: u32, what: &str, field: &str) -> Result<(), FieldError> {
+pub(super) fn share(
+    number: &Number<u32>,
+    max: u32,
+    what: &str,
+    field: &str,
+) -> Result<(), FieldError> {
     let within = |error: FieldError| error.within(field);
     at_least_one(number, what).map_err(within)?;
     at_most(number, max, what).map_err(within)

@@ -1,7 +1,7 @@
 //! Settlements and works (mechanisms M52 to M59 and M65): the materials of roofs and walls, and
 //! the kinds of work (M55), building types among them, with what each building type is, and what
-//! each kind costs to build and keep, who keeps it, where its labour and goods come from, and who
-//! starts it.
+//! each kind costs to build and keep, who keeps it, where its labour and goods come from, who
+//! starts it, and what it does.
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of credit and deficit, so the kinds of work and
@@ -28,7 +28,7 @@ use crate::document::Id;
 mod works;
 
 pub use works::{
-    BuildCost, BuildingType, FlowCapacity, GoodsInput, GoodsSupply, Keeper, LabourInput,
+    BuildCost, BuildingType, Effect, FlowCapacity, GoodsInput, GoodsSupply, Keeper, LabourInput,
     LabourSupply, Material, Materials, Outlay, Part, Ruin, RuinYears, Starter, Stores, Storeys,
     WorkCondition, WorkForm, WorkKind, WorkUnit,
 };
@@ -96,7 +96,7 @@ impl SettlementsSection {
     /// section of markets and the flow goods of the section of goods, and whose costs and keepers
     /// name marks, switches, goods, occupations, terms of hire, kinds of establishment, labour
     /// obligations, kinds of institutional household, funds, levies, compulsory purchases,
-    /// remittances and gifts.
+    /// remittances and gifts, and whose effects name the kinds of leg of the section of markets.
     ///
     /// # Errors
     ///

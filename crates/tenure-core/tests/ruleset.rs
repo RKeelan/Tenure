@@ -40,7 +40,7 @@ use tenure_core::ruleset::markets::{
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::{Course, Take, Venue};
 use tenure_core::ruleset::settlements::{
-    Keeper, LabourSupply, Outlay, Part, Starter, WorkForm, WorkUnit,
+    Effect, Keeper, LabourSupply, Outlay, Part, Starter, WorkForm, WorkUnit,
 };
 use tenure_core::ruleset::society::{
     Access, Birth, Entry, GradeBy, Payee, Power, Prompt, Service, Sex, Surplus, Want,
@@ -1736,6 +1736,28 @@ fn the_fixture_has_kinds_of_work() {
     assert_eq!(
         settlements.work(&id("causeway"), "").unwrap().keeper,
         Keeper::Frontage {}
+    );
+    assert_eq!(wall.effects, [Effect::Enclosure {}]);
+    assert_eq!(
+        settlements.work(&id("bridge"), "").unwrap().effects,
+        [Effect::Route {
+            leg_kind: Some(id("road")),
+            capacity: None,
+            time: None,
+            closes: true
+        }]
+    );
+    let paving = settlements.work(&id("paving"), "").unwrap();
+    assert!(matches!(
+        &paving.effects[1],
+        Effect::Mitigation { field, share } if *field == id("contamination") && share.get() == 400
+    ));
+    assert!(
+        settlements
+            .work(&id("gate"), "")
+            .unwrap()
+            .effects
+            .is_empty()
     );
     let market = settlements.work(&id("market-place"), "").unwrap();
     assert!(market.stands_on_parcel() && market.building().is_none());
