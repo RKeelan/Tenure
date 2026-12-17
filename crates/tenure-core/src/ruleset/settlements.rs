@@ -1,8 +1,8 @@
 //! Settlements and works (mechanisms M52 to M59 and M65): the materials of roofs and walls; the
 //! kinds of work (M55), building types among them, with what each building type is, and what
 //! each kind costs to build and keep, who keeps it, where its labour and goods come from, who
-//! starts it, and what it does; and the standings (M52) that places hold and the kinds of
-//! settlement made of them.
+//! starts it, and what it does; the street ranks (M54); and the standings (M52) that places hold
+//! and the kinds of settlement made of them.
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of credit and deficit, so the kinds of work and
@@ -22,7 +22,7 @@ use super::levies::{
     TollPoint,
 };
 use super::markets::{Attachment, MarketsSection};
-use super::mechanisms::Declarations;
+use super::mechanisms::{Declarations, Declared};
 use super::obligation::TermsContext;
 use super::production::{Dependence, ProductionSection};
 use super::society::SocietySection;
@@ -44,7 +44,8 @@ pub use works::{
     WorkCondition, WorkForm, WorkKind, WorkUnit,
 };
 
-/// The section's materials, kinds of work (M55), standings and kinds of settlement (M52).
+/// The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of
+/// settlement (M52).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SettlementsSection {
@@ -54,12 +55,29 @@ pub struct SettlementsSection {
     /// The kinds of work (M55), building types among them.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub works: Declarations<WorkKind>,
+    /// The street ranks (M54), highest first.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub street_ranks: Declarations<StreetRank>,
     /// The standings (M52), each a switch held for each place.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub standings: Declarations<Standing>,
     /// The kinds of settlement (M52), each a set of standings, tried in order.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub settlement_kinds: Declarations<SettlementKind>,
+}
+
+/// A street rank (M54), such as a high street or a lane, which priors and building rules read.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StreetRank {
+    /// The rank's identifier.
+    pub id: Id,
+}
+
+impl Declared for StreetRank {
+    fn id(&self) -> &Id {
+        &self.id
+    }
 }
 
 /// The sections checked before settlements and works that its checks read.
@@ -520,13 +538,21 @@ impl SettlementsSection {
     }
 
     /// Resolves the kind of work `work` at which a toll is taken: goods pass any work but one
-    /// that stands on a parcel, a building or open ground, which they enter rather than pass.
+    /// that stands on a parcel, a building or open ground, which they enter rather than pass, or
+    /// at a point, which stands on no route.
     fn resolve_toll(&self, work: &Id) -> Result<(), FieldError> {
         let field = "event.point.work";
-        if self.work(work, field)?.stands_on_parcel() {
+        let found = self.work(work, field)?;
+        if found.stands_on_parcel() {
             return Err(FieldError::new(
                 field,
                 format!("`{work}` stands on a parcel, which goods enter rather than pass"),
+            ));
+        }
+        if found.form == (WorkForm::Point {}) {
+            return Err(FieldError::new(
+                field,
+                format!("`{work}` stands at a point, on no route that goods pass"),
             ));
         }
         Ok(())

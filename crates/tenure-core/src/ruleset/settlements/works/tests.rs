@@ -182,7 +182,7 @@ fn the_fixture_works_load() {
     let files = fixture();
     assert_eq!(
         files["settlements.json"]["works"].as_array().unwrap().len(),
-        24
+        25
     );
     assert_eq!(load(&files), Ok(()));
 }

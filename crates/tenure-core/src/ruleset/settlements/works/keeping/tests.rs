@@ -419,3 +419,16 @@ fn the_starters_are_given_once_and_only_a_building_is_built_privately() {
         )
     );
 }
+
+#[test]
+fn a_work_at_a_point_is_not_kept_along_its_frontage() {
+    let point = |keeper: Value| extra(json!({"kind": "point"}), json!({ "keeper": keeper }));
+    assert_eq!(point(json!({"kind": "holder"})), Ok(()));
+    assert_eq!(
+        point(json!({"kind": "frontage"})),
+        failure(
+            "keeper",
+            "a work at a point has no stretch along its holders' land"
+        )
+    );
+}

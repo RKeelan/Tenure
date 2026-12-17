@@ -3130,7 +3130,7 @@ A total is for the year. A levy laid on several dates owes it in equal instalmen
 A levy on an event is charged when an event of another mechanism occurs ([M42](mechanisms.md#m42-levy)), and creates a row at it, falling due by its terms. Its `base`, of the kind `event`, has:
 
 - `event`: the event, an object whose `kind` is one of the events of goods:
-    - `passage`: goods passing the `point`, as a toll, an object whose `kind` is `leg`, any leg of the [kind of leg](#kinds-of-leg) `leg_kind`, as a river is tolled along its length; or `work`, a work of the [kind of work](#kinds-of-work) `work` that goods pass, such as a bridge, a gate, a causeway or a quay, which does not stand on a parcel;
+    - `passage`: goods passing the `point`, as a toll, an object whose `kind` is `leg`, any leg of the [kind of leg](#kinds-of-leg) `leg_kind`, as a river is tolled along its length; or `work`, a work of the [kind of work](#kinds-of-work) `work` that goods pass, such as a bridge, a gate, a causeway or a quay, which stands neither on a parcel nor at a point;
     - `market-entry`: goods entering a market, of the [forms of market](#forms-of-market) `forms`, optional, each given once, any if absent;
     - `market-sale`: a sale of goods at a market, of the forms `forms`, written as for `market-entry`;
     - `goods-sale`: a sale of goods anywhere in the jurisdiction, of the kinds `sales`, optional, each given once, any if absent: `retail`, to households; `auction`; or `wholesale`, between traders;
@@ -3905,6 +3905,7 @@ The kinds of loan, rules of security, default and deficit, acts of remission and
 
 - `materials`: optional. The [materials](#materials) of roofs and walls ([M55](mechanisms.md#m55-work)).
 - `works`: optional. The [kinds of work](#kinds-of-work) ([M55](mechanisms.md#m55-work)), building types among them.
+- `street_ranks`: optional. The [street ranks](#street-ranks), highest first.
 - `standings`: optional. The [standings](#standings) that places hold ([M52](mechanisms.md#m52-standing)).
 - `settlement_kinds`: optional. The [kinds of settlement](#kinds-of-settlement), each a set of standings.
 
@@ -4007,6 +4008,7 @@ Loading checks the section after the section of credit and deficit: materials, t
       "effects": [{ "kind": "source", "source": "well" }]
     }
   ],
+  "street_ranks": [{ "id": "high-street" }, { "id": "street" }, { "id": "lane" }],
   "standings": [
     {
       "id": "borough",
@@ -4064,11 +4066,12 @@ A kind of work is a built thing with a cost to build, a cost to keep, a conditio
     - `segment`: a property of a street segment, such as a bridge, paving or a sewer;
     - `leg`: a property of a route leg ([M22](mechanisms.md#m22-route-leg)), such as a causeway or a towpath;
     - `fortification`: a fortification, such as a town wall, a tower or a gate;
-    - `water`: a water feature, such as a well, a fountain, an aqueduct or a harbour.
+    - `water`: a water feature, such as a well, a fountain, an aqueduct or a harbour;
+    - `point`: a work at a point, such as a cesspit.
 - the fields of its [costs and keepers](#costs-and-keepers), which every kind has, whatever its form;
 - `effects`: optional. Its [effects](#effects).
 
-A building or open ground is a [structure](layers.md#structures) of the city document, and a fortification a [fortification](layers.md#fortifications). A structure's kind and materials, the shares of the dwellings and the kinds of the establishments in it, and a fortification's kind are checked against this section when a city is validated against the ruleset ([validation.md](validation.md#ruleset-keys)).
+A building or open ground is a [structure](layers.md#structures) of the city document, and a fortification a [fortification](layers.md#fortifications). A work at a point, such as a cesspit, has no feature of the city document. A structure's kind and materials, the shares of the dwellings and the kinds of the establishments in it, and a fortification's kind are checked against this section when a city is validated against the ruleset ([validation.md](validation.md#ruleset-keys)).
 
 A building type has:
 
@@ -4105,7 +4108,7 @@ Every kind of work, whatever its form, has a cost to build, an upkeep and a cond
     - `toll`: a toll granted for the purpose, the [levy](#levies) `levy` on goods passing works of the kind;
     - `levy`: those the work serves or fronts, by the [apportioned levy](#apportioned-levies) `levy`;
     - `labour`: those the work serves or fronts, by days of the [labour obligation](#labour-obligations) `obligation`, which is used on the upkeep of works of the kind;
-    - `frontage`: each holder, for the stretch of the work along the holder's own land, for a kind that does not stand on a parcel;
+    - `frontage`: each holder, for the stretch of the work along the holder's own land, for a kind that stands neither on a parcel nor at a point;
     - `holder`: the holder or tenant of the work, as its tenure names, as for an ordinary building;
     - `none`: no one.
 - `labour_sources`: the sources of the labour that builds and keeps the works, in order, none given twice, each an object whose `kind` is one of:
@@ -4132,7 +4135,7 @@ Some of what a work does is declared where it is read, not as an effect. A build
     - `capacity`: the tonnes of chargeable mass ([Goods](#goods)) it carries in a day, at least 1.
     - `time`: the multiple of a mode's travel time along it, in thousandths, from 1 to 1,000,000, as a paved street is quicker than a muddy one.
     - `closes`: true if the segment or leg is closed once the work has failed, as a fallen bridge closes its crossing. Absent, false, and a failed work's segment or leg has its own kind and nothing of the effect.
-- `gateway`: for a kind that does not stand on a parcel, the `tonnes` of chargeable mass a day, at least 1, that the work adds to the capacity of the gateway it stands at ([Kinds of gateway](#kinds-of-gateway)), as a quay does.
+- `gateway`: for a kind that stands neither on a parcel nor at a point, the `tonnes` of chargeable mass a day, at least 1, that the work adds to the capacity of the gateway it stands at ([Kinds of gateway](#kinds-of-gateway)), as a quay does.
 - `source` and `channel`: for a kind of the `water` form, a source or channel of the water network ([M56](mechanisms.md#m56-water-network)), whose capacity follows the work's condition: `source`, the kind of source, or `channel`, the kind of channel.
 - `mitigation`: mitigation of the ground field `field` ([M57](mechanisms.md#m57-ground-field)) where the work stands, as a drain or a pavement lessens contamination, with `share`, the share of the field's strength it takes away, in thousandths from 1 to 1000.
 - `protection`: protection of the tract behind the work from the hazard `hazard` ([M58](mechanisms.md#m58-hazard)), as a dyke protects from flood, with `share`, the share of the tract's yearly chance of the hazard it takes away, in thousandths from 1 to 1000. The chance rises as the work loses condition.
@@ -4141,6 +4144,10 @@ Some of what a work does is declared where it is read, not as an effect. A build
 - `flooding`: a harm to the tract the work floods: a `rise` in its yearly chance of the hazard `hazard`, in thousandths from 1 to 1000, as a causeway that dams a marsh floods the land above it.
 
 Absent, the work has none of these effects. The kinds of source and channel, the ground fields and the hazards that effects name are references to sections not yet part of the format, and the tracts that a work protects or floods are features of the city document not yet part of its format.
+
+### Street ranks
+
+A street rank is a class of street, such as a high street, a street or a lane, which priors and building rules read ([M54](mechanisms.md#m54-building-rule), [M63](mechanisms.md#m63-prior)): the height allowed to a building, the encroachment tolerated on a street, and the width of a street the generator lays out. The ranks are listed highest first. A rank has only an `id`. A street segment's `rank` in the city document ([layers.md](layers.md#street-nodes-and-street-segments)) is checked against them when a city is validated against the ruleset ([validation.md](validation.md#ruleset-keys)).
 
 ### Standings
 
@@ -4198,11 +4205,11 @@ Every kind of work's costs and keepers are then checked so:
 - Its cost gives goods or labour. Each good is declared and neither a flow good nor the money good, with a quantity of at least 1; each occupation is declared, with days of at least 1; no good or occupation is given twice for the same material; and a material is given only for a building type, which allows it for its roof or walls. The most built in a season is at least 1, and the season is a declared mark.
 - Its upkeep and its restoration each give goods or labour, checked as the cost's are, or a share from 1 to 1000.
 - Its condition: the fall and the level of scaling are each from 1 to 1000, and the level of failure is below the level of scaling.
-- Its keeper: a fund is one that the kind of actor declares; a restricted fund's kind of actor is declared and is given an endowment restricted to works of the kind; a toll is a declared levy on goods passing works of the kind, and a levy an apportioned one; a labour obligation is declared and used on the upkeep of works of the kind; and only a kind that does not stand on a parcel is kept along its frontage.
+- Its keeper: a fund is one that the kind of actor declares; a restricted fund's kind of actor is declared and is given an endowment restricted to works of the kind; a toll is a declared levy on goods passing works of the kind, and a levy an apportioned one; a labour obligation is declared and used on the upkeep of works of the kind; and only a kind that stands neither on a parcel nor at a point is kept along its frontage.
 - Its sources of labour: given when, and only when, its cost, upkeep or restoration gives labour, and none given twice. The keeper's institution needs a keeper that is a fund or a restricted fund of a kind of actor that keeps some kind of institutional household; owed labour needs a labour obligation used on works of the kind; hire needs a term of hire by the day or the piece for each occupation the works need; a contractor is a declared kind of establishment; and the hungry are hired under a condition on a switch, checked as any condition is.
 - Its sources of goods: given when, and only when, its cost, upkeep or restoration gives goods, and none given twice. The keeper's stock needs a keeper that is a fund, a restricted fund or the holder. A compulsory purchase is declared, is a purchase, not a sale, and buys a good the works take; a levy and a remittance are declared and not stated in money, and a remittance is not owed wholly in days of labour.
 - Who starts it: each given once, and the private building rule only for a building type.
-- Its effects: no two of the same kind name the same field, hazard, source or channel, and a kind that names none is given once. An effect on a route is for a work on a street segment or a leg, and gives a kind of leg, a capacity, a time or a closure; its kind of leg is declared, its capacity at least 1 and its time from 1 to 1,000,000. An effect on a gateway is for a work that does not stand on a parcel, and adds at least 1 tonne. A source, a channel and a diversion are for a water feature. Only a fortification encloses. Every share and rise is from 1 to 1000.
+- Its effects: no two of the same kind name the same field, hazard, source or channel, and a kind that names none is given once. An effect on a route is for a work on a street segment or a leg, and gives a kind of leg, a capacity, a time or a closure; its kind of leg is declared, its capacity at least 1 and its time from 1 to 1,000,000. An effect on a gateway is for a work that stands neither on a parcel nor at a point, and adds at least 1 tonne. A source, a channel and a diversion are for a water feature. Only a fortification encloses. Every share and rise is from 1 to 1000.
 
 Loading checks each standing after the kinds of work, in the order of its fields, and reports the first failure, naming the field:
 
@@ -4218,4 +4225,4 @@ Loading checks each standing after the kinds of work, in the order of its fields
 
 Loading checks each kind of settlement after the standings, and reports the first failure, naming the field: its standings are each given once, declared and of one scope, and no earlier kind's standings are all among them.
 
-The kinds of work and building types that the other sections name are resolved against this section by the final pass described under [References between sections](#references-between-sections): the kinds of work whose condition triggers read in `time.json`; the kinds of work on which kinds of land depend and that conversions of land need in `production.json`; the kinds of store that lie in buildings in `markets.json`, each of which some building type lists among its stores; the dwellings that classes seek in `society.json`, each of a building type divided into dwellings of the class's share; the kinds of work on which labour obligations are used, and the building types that house kinds of institutional household, in `work.json`; the kinds of work whose upkeep or building funds' charges pay for, to which a fund is restricted for a term, and which a fund's surplus rule builds, in `actors.json`; and the works at which levies take tolls, each a kind of work that does not stand on a parcel, since goods enter a building or open ground rather than pass it, the building types by which dues charge rent, each divided into dwellings of the rate's share where the rate gives one, and the kinds of work that endowments and benefactions pay for or are restricted to, in `levies.json`. Where a building type is named, a kind of work of another form is refused. The standings that remittances stand for in `levies.json` are resolved against this section by the same pass, as are the kinds of settlement that the other sections name: those of marks in `time.json`, of the rates of terms of hire in `work.json`, of the intervals of survey, the scales of bands and the rates of the price rule in `holdings.json`, of the rates of dues by dwelling and the ways levies are collected in `levies.json`, and of acts of remission in `credit.json`.
+The kinds of work and building types that the other sections name are resolved against this section by the final pass described under [References between sections](#references-between-sections): the kinds of work whose condition triggers read in `time.json`; the kinds of work on which kinds of land depend and that conversions of land need in `production.json`; the kinds of store that lie in buildings in `markets.json`, each of which some building type lists among its stores; the dwellings that classes seek in `society.json`, each of a building type divided into dwellings of the class's share; the kinds of work on which labour obligations are used, and the building types that house kinds of institutional household, in `work.json`; the kinds of work whose upkeep or building funds' charges pay for, to which a fund is restricted for a term, and which a fund's surplus rule builds, in `actors.json`; and the works at which levies take tolls, each a kind of work that stands neither on a parcel, since goods enter a building or open ground rather than pass it, nor at a point, which stands on no route, the building types by which dues charge rent, each divided into dwellings of the rate's share where the rate gives one, and the kinds of work that endowments and benefactions pay for or are restricted to, in `levies.json`. Where a building type is named, a kind of work of another form is refused. The standings that remittances stand for in `levies.json` are resolved against this section by the same pass, as are the kinds of settlement that the other sections name: those of marks in `time.json`, of the rates of terms of hire in `work.json`, of the intervals of survey, the scales of bands and the rates of the price rule in `holdings.json`, of the rates of dues by dwelling and the ways levies are collected in `levies.json`, and of acts of remission in `credit.json`.

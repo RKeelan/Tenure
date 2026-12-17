@@ -1,7 +1,8 @@
 //! Kinds of work (M55) and the materials of roofs and walls: what a building type may be built of,
 //! how many storeys it has, the dwelling shares it is divided into, the kinds of establishment it
 //! houses, its stores, the flow goods it provides and how it falls to ruin, and the forms of the
-//! other kinds of work, which stand on street segments, legs, fortifications and water. Every kind
+//! other kinds of work, which stand on street segments, legs, fortifications and water, or at a
+//! point. Every kind
 //! has a cost, an upkeep, a condition and a keeper, in the modules `cost` and `keeping`, and may
 //! have effects, in the module `effect`.
 
@@ -65,7 +66,8 @@ impl Part {
 }
 
 /// A kind of work (M55): a built thing with a cost, an upkeep, a condition and an effect, which
-/// is a building type or stands on a street segment, a leg, a fortification or water.
+/// is a building type or stands on a street segment, a leg, a fortification or water, or at a
+/// point.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct WorkKind {
@@ -155,6 +157,8 @@ pub enum WorkForm {
     Fortification {},
     /// A water feature, such as a well, a fountain, an aqueduct or a harbour.
     Water {},
+    /// A work at a point, such as a cesspit.
+    Point {},
 }
 
 /// What a building type is: its storeys, materials, dwelling shares, kinds of establishment,
