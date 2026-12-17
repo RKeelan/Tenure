@@ -13,9 +13,9 @@ use tenure_core::ruleset::actors::{
 };
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::credit::{
-    Borrower, DefaultAfter, DefaultStep, ForcedTake, Lender, LoanCap, LoanCharge, LoanLimit,
-    LoanReach, LoanTerm, ObligationKind, Offer, RecourseStep, RecourseThreshold, RemissionClass,
-    Repayment, ShipmentLoss,
+    Borrower, DefaultAfter, DefaultStep, DeficitStep, ForcedTake, Lender, LoanCap, LoanCharge,
+    LoanLimit, LoanReach, LoanTerm, ObligationKind, Offer, RecourseStep, RecourseThreshold,
+    RemissionClass, Repayment, ShipmentLoss,
 };
 use tenure_core::ruleset::exemption::Exempted;
 use tenure_core::ruleset::goods::{Act, Others, Unit};
@@ -1516,6 +1516,60 @@ fn the_fixture_has_recourse_lists() {
         if *order == [ObligationKind::Levies, ObligationKind::Loans]
     ));
     assert!(credit.recourse_of(&id("great")).is_none());
+}
+
+#[test]
+fn the_fixture_has_deficit_rules() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
+    let mechanisms = &ruleset.mechanisms;
+    let credit = &mechanisms.credit;
+    assert_eq!(credit.deficits.len(), 5);
+    // The town draws its reserve and borrows from its granary before it borrows, by force or by
+    // notes if need be, and sells the freedom.
+    let town = credit.deficits.get("town-recourse").unwrap();
+    assert_eq!(
+        town.steps[1],
+        DeficitStep::Transfer {
+            fund: id("granary")
+        }
+    );
+    assert!(town.borrows_under(&id("forced-loan")));
+    assert!(town.borrows_under(&id("town-notes")));
+    assert!(matches!(
+        &town.steps[5],
+        DeficitStep::Status { status, yearly } if status.as_str() == "burgess" && yearly.get() == 4
+    ));
+    // The crown lays a subsidy, and the lord raises its rates.
+    assert!(
+        credit
+            .deficits
+            .get("crown-recourse")
+            .unwrap()
+            .lays(&id("subsidy"))
+    );
+    assert!(
+        credit
+            .deficits
+            .get("lord-recourse")
+            .unwrap()
+            .raises(&id("lords-rates"))
+    );
+    // The granary, which the town borrows from, follows its own rule and sells its grain.
+    let commune = mechanisms.actors.actors.get("commune").unwrap();
+    for (fund, rule) in [
+        ("chamber", "town-recourse"),
+        ("granary", "granary-recourse"),
+    ] {
+        assert_eq!(commune.funds.get(fund).unwrap().deficit, Some(id(rule)));
+    }
+    assert!(
+        credit
+            .deficits
+            .get("granary-recourse")
+            .unwrap()
+            .has_step("stock")
+    );
 }
 
 #[test]

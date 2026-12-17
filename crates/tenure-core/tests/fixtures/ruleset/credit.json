@@ -211,5 +211,40 @@
         { "kind": "leave" }
       ]
     }
+  ],
+  "deficits": [
+    {
+      "id": "town-recourse",
+      "actor_kind": "commune",
+      "steps": [
+        { "kind": "reserve" },
+        { "kind": "transfer", "fund": "granary" },
+        { "kind": "charges" },
+        { "kind": "press", "default": "distraint" },
+        { "kind": "borrow", "loans": ["abbey-loan", "life-annuity", "forced-loan", "town-notes"] },
+        { "kind": "status", "status": "burgess", "yearly": { "value": 4, "note": "illustrative" } },
+        { "kind": "remit" }
+      ]
+    },
+    {
+      "id": "guild-recourse",
+      "actor_kind": "bakers-guild",
+      "steps": [{ "kind": "short" }, { "kind": "borrow", "loans": ["rente"] }, { "kind": "arrears" }]
+    },
+    {
+      "id": "crown-recourse",
+      "actor_kind": "crown",
+      "steps": [{ "kind": "levy", "levies": ["subsidy"] }, { "kind": "draw" }]
+    },
+    {
+      "id": "lord-recourse",
+      "actor_kind": "lord",
+      "steps": [{ "kind": "rates", "tables": ["lords-rates"] }, { "kind": "holdings" }]
+    },
+    {
+      "id": "granary-recourse",
+      "actor_kind": "commune",
+      "steps": [{ "kind": "stock" }, { "kind": "short" }]
+    }
   ]
 }

@@ -4454,12 +4454,19 @@
     },
     "CreditSection": {
       "additionalProperties": false,
-      "description": "The section's rules of security and default (M49), kinds of loan (M48) and households' recourse lists (M50).",
+      "description": "The section's rules of security and default (M49), kinds of loan (M48), and households' recourse lists and funds' deficit rules (M50).",
       "properties": {
         "defaults": {
           "description": "The rules of default (M49): when a debtor is in default, and what the creditor does then.",
           "items": {
             "$ref": "#/$defs/DefaultRule"
+          },
+          "type": "array"
+        },
+        "deficits": {
+          "description": "The deficit rules of funds (M50): the steps that a fund of a kind of actor takes, in order, when it cannot meet its charges.",
+          "items": {
+            "$ref": "#/$defs/DeficitRule"
           },
           "type": "array"
         },
@@ -5507,6 +5514,334 @@
           "properties": {
             "kind": {
               "const": "forfeit",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "DeficitRule": {
+      "additionalProperties": false,
+      "description": "A deficit rule (M50): the steps that a fund of a kind of actor takes, in order, when it cannot meet its charges.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor (M35) whose funds follow it, at least one of them."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The rule's identifier."
+        },
+        "steps": {
+          "description": "The steps, at least one, each kind given once, in order.",
+          "items": {
+            "$ref": "#/$defs/DeficitStep"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "actor_kind",
+        "steps"
+      ],
+      "type": "object"
+    },
+    "DeficitStep": {
+      "description": "A step of a fund's deficit rule.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Draw on the fund's reserve.",
+          "properties": {
+            "kind": {
+              "const": "reserve",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Borrow from another fund of the same actor.",
+          "properties": {
+            "fund": {
+              "$ref": "#/$defs/Id",
+              "description": "The fund lent from, of the rule's kind of actor, and not one that follows the rule."
+            },
+            "kind": {
+              "const": "transfer",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "fund"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Cut charges, from the end of the fund's list.",
+          "properties": {
+            "kind": {
+              "const": "charges",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Lower the places of the institutional households it keeps (M34).",
+          "properties": {
+            "kind": {
+              "const": "places",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Leave upkeep unpaid, so that the work decays (M55).",
+          "properties": {
+            "kind": {
+              "const": "upkeep",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Sell stock early, under the stockholding rules that sell at recourse (M19). Each fund that follows the rule owns stock under one.",
+          "properties": {
+            "kind": {
+              "const": "stock",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Pay offices and members short (M31).",
+          "properties": {
+            "kind": {
+              "const": "short",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Leave compulsory purchases unpaid (M43).",
+          "properties": {
+            "kind": {
+              "const": "purchases",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Press those in arrears to it under a rule of default (M49).",
+          "properties": {
+            "default": {
+              "$ref": "#/$defs/Id",
+              "description": "The rule of default."
+            },
+            "kind": {
+              "const": "press",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "default"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Call on officers for their obligatory spending (M36).",
+          "properties": {
+            "kind": {
+              "const": "officers",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Raise the rates of rate tables it posts, within their bounds (M8).",
+          "properties": {
+            "kind": {
+              "const": "rates",
+              "type": "string"
+            },
+            "tables": {
+              "description": "The rate tables, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "tables"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Lay levies on the occasion of a deficit (M42).",
+          "properties": {
+            "kind": {
+              "const": "levy",
+              "type": "string"
+            },
+            "levies": {
+              "description": "The levies, at least one, each given once, in order, each laid by the rule's kind of actor with no payee, so that it is paid to the actor.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "levies"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Borrow, take a forced loan or issue notes, under kinds of loan in order (M48).",
+          "properties": {
+            "kind": {
+              "const": "borrow",
+              "type": "string"
+            },
+            "loans": {
+              "description": "The kinds of loan, at least one, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "loans"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Sell a status (M25), up to a yearly number.",
+          "properties": {
+            "kind": {
+              "const": "status",
+              "type": "string"
+            },
+            "status": {
+              "$ref": "#/$defs/Id",
+              "description": "The status."
+            },
+            "yearly": {
+              "$ref": "#/$defs/Count",
+              "description": "The most sold in a year, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "status",
+            "yearly"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Sell rights or holdings (M40).",
+          "properties": {
+            "kind": {
+              "const": "holdings",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Fall into arrears to its overlord.",
+          "properties": {
+            "kind": {
+              "const": "arrears",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Draw on its overlord or the outside world, which is recorded.",
+          "properties": {
+            "kind": {
+              "const": "draw",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Remit what it cannot collect.",
+          "properties": {
+            "kind": {
+              "const": "remit",
               "type": "string"
             }
           },
@@ -8533,7 +8868,7 @@
               "type": "null"
             }
           ],
-          "description": "The deficit rule: the recourse list (M50) it follows when it cannot meet its charges. Absent, the charges it cannot meet go unmet."
+          "description": "The deficit rule (M50) of `credit.json` that it follows when it cannot meet its charges, one for its kind of actor. Absent, the charges it cannot meet go unmet."
         },
         "id": {
           "$ref": "#/$defs/Id",
@@ -19061,7 +19396,7 @@
               "type": "null"
             }
           ],
-          "description": "How far the poster may revise the rate. Only an entry of a table an actor posts has them."
+          "description": "How far the poster may revise the rate, at a step of its deficit rule (M50). Only an entry of a table an actor posts has them."
         },
         "good": {
           "anyOf": [

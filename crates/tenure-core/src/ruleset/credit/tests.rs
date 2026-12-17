@@ -5,26 +5,33 @@ use serde_json::{Value, json};
 use super::*;
 use crate::ruleset::actors::tests::{fixture, load, with, with_more};
 
-/// Adds the kind of loan `loan` to the fixture's `credit.json`, and, for one borrowed at
-/// recourse, names it at the `pledge` step of the recourse list of each of its classes that has one if it is
-/// secured and at the `borrow` step if not, adding the step first in a list that has none.
+/// Adds the kind of loan `loan` to the fixture's `credit.json`, and names it at a step that
+/// borrows under it: for one borrowed at recourse, at the `pledge` step of the recourse list of
+/// each of its classes that has one if it is secured and at the `borrow` step if not; and for one
+/// borrowed by an actor, at the `borrow` step of each deficit rule of its kind of actor. A list
+/// or rule without the step has it added first.
 pub(crate) fn add_loan(files: &mut BTreeMap<String, Value>, loan: Value) {
     let credit = files.get_mut("credit.json").unwrap();
-    if loan["borrower"]["kind"] == "recourse" {
-        let kind = if loan.get("security").is_some() {
-            "pledge"
-        } else {
-            "borrow"
-        };
-        for class in loan["borrower"]["classes"].as_array().unwrap() {
-            let Some(list) = credit["recourse"]
-                .as_array_mut()
+    let borrower = &loan["borrower"];
+    let (lists, kind) = match borrower["kind"].as_str() {
+        Some("recourse") if loan.get("security").is_some() => ("recourse", "pledge"),
+        Some("recourse") => ("recourse", "borrow"),
+        Some("deficit") => ("deficits", "borrow"),
+        _ => ("", ""),
+    };
+    if !lists.is_empty() {
+        let names = |list: &Value| match lists {
+            "recourse" => borrower["classes"]
+                .as_array()
                 .unwrap()
-                .iter_mut()
-                .find(|list| list["classes"].as_array().unwrap().contains(class))
-            else {
+                .iter()
+                .any(|class| list["classes"].as_array().unwrap().contains(class)),
+            _ => list["actor_kind"] == borrower["actor_kind"],
+        };
+        for list in credit[lists].as_array_mut().unwrap() {
+            if !names(list) {
                 continue;
-            };
+            }
             let steps = list["steps"].as_array_mut().unwrap();
             match steps.iter_mut().find(|step| step["kind"] == kind) {
                 Some(step) => step["loans"]
@@ -39,7 +46,7 @@ pub(crate) fn add_loan(files: &mut BTreeMap<String, Value>, loan: Value) {
 }
 
 /// Removes the kinds of loan for which `removed` holds from the fixture's `credit.json`, and
-/// from the steps of its recourse lists, dropping a step left with none.
+/// from the steps of its recourse lists and deficit rules, dropping a step left with none.
 pub(crate) fn remove_loans(files: &mut BTreeMap<String, Value>, removed: impl Fn(&Value) -> bool) {
     let credit = files.get_mut("credit.json").unwrap();
     let loans = credit["loans"].as_array_mut().unwrap();
@@ -49,14 +56,16 @@ pub(crate) fn remove_loans(files: &mut BTreeMap<String, Value>, removed: impl Fn
         .map(|loan| loan["id"].clone())
         .collect::<Vec<_>>();
     loans.retain(|loan| !removed(loan));
-    for list in credit["recourse"].as_array_mut().unwrap() {
-        let steps = list["steps"].as_array_mut().unwrap();
-        for step in steps.iter_mut() {
-            if let Some(loans) = step.get_mut("loans") {
-                loans.as_array_mut().unwrap().retain(|id| !ids.contains(id));
+    for lists in ["recourse", "deficits"] {
+        for list in credit[lists].as_array_mut().unwrap() {
+            let steps = list["steps"].as_array_mut().unwrap();
+            for step in steps.iter_mut() {
+                if let Some(loans) = step.get_mut("loans") {
+                    loans.as_array_mut().unwrap().retain(|id| !ids.contains(id));
+                }
             }
+            steps.retain(|step| step.get("loans").is_none_or(|loans| loans != &json!([])));
         }
-        steps.retain(|step| step.get("loans").is_none_or(|loans| loans != &json!([])));
     }
 }
 
@@ -132,6 +141,7 @@ fn the_section_reads_and_writes_every_field() {
             },
         ],
         "recourse": [{"id": "smallholders", "classes": ["smallholder"], "steps": [{"kind": "pledge", "loans": ["seed-corn"]}, {"kind": "leave"}]}],
+        "deficits": [{"id": "town", "actor_kind": "commune", "steps": [{"kind": "borrow", "loans": ["loan"]}, {"kind": "remit"}]}],
     });
     let section: CreditSection = serde_json::from_value(json.clone()).unwrap();
     assert_eq!(serde_json::to_value(&section).unwrap(), json);
@@ -194,11 +204,17 @@ fn the_lenders_that_buy_claims_need_a_kind_of_loan() {
         .as_array_mut()
         .unwrap()
         .pop();
-    files.get_mut("markets.json").unwrap()["stockholding"]["rules"][0]["recourse"] = json!(false);
-    // Without loans or recourse lists, and without the trigger and the stock sold that need a
-    // list, nothing else names a kind of loan, so only the lenders that buy claims, the class
-    // whose ladder lends, the stock let go in loans, the fund that lends and the funds' charges
-    // and revenues on loans are left to refuse.
+    let rules = &mut files.get_mut("markets.json").unwrap()["stockholding"]["rules"];
+    rules[0]["recourse"] = json!(false);
+    rules[2]["recourse"] = json!(false);
+    files.get_mut("money.json").unwrap()["rate_tables"]["tables"][0]["entries"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("bounds");
+    // Without loans, recourse lists or deficit rules, and without the trigger, the stock sold and
+    // the rates raised that need a list or a rule, nothing else names a kind of loan, so only the
+    // lenders that buy claims, the class whose ladder lends, the stock let go in loans, the fund
+    // that lends and the funds' charges and revenues on loans are left to refuse.
     assert_eq!(
         load(&files),
         Err(
@@ -919,6 +935,76 @@ fn stock_sold_at_recourse_and_persons_sold_into_a_bond_need_a_step() {
         Err(
             "society.json: bonds[slavery].entry[3]: no recourse list has a `bind` step that \
              names the bond, so no household sells a person into it"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
+fn a_fund_follows_a_deficit_rule_of_its_own_kind_of_actor() {
+    let mut files = fixture();
+    files.get_mut("actors.json").unwrap()["actors"][0]["funds"][0]["deficit"] = json!("nowhere");
+    let field = "actors.json: actors[crown].funds[treasury].deficit";
+    assert_eq!(
+        load(&files),
+        Err(format!("{field}: there is no deficit rule `nowhere`"))
+    );
+    files.get_mut("actors.json").unwrap()["actors"][0]["funds"][0]["deficit"] =
+        json!("town-recourse");
+    assert_eq!(
+        load(&files),
+        Err(format!(
+            "{field}: `town-recourse` is followed by funds of `commune`"
+        ))
+    );
+}
+
+#[test]
+fn what_a_deficit_needs_is_named_at_a_step() {
+    let without = |rule: usize, kind: &str| {
+        let mut files = fixture();
+        files.get_mut("credit.json").unwrap()["deficits"][rule]["steps"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|step| step["kind"] != kind);
+        load(&files)
+    };
+    assert_eq!(
+        without(1, "borrow"),
+        Err(
+            "credit.json: loans[rente].borrower.actor_kind: no deficit rule of the borrower's \
+             kind of actor has a `borrow` step that names `rente`, so it never borrows under it"
+                .to_owned()
+        )
+    );
+    assert_eq!(
+        without(3, "rates"),
+        Err(
+            "money.json: rate_tables.tables[lords-rates].entries[0].bounds: no deficit rule of \
+             the poster has a `rates` step that names the table, so its rates are never revised"
+                .to_owned()
+        )
+    );
+    // The granary's stock is sold at its deficit only if its rule has the step.
+    let mut files = fixture();
+    files.get_mut("credit.json").unwrap()["deficits"][4]["steps"] = json!([{"kind": "short"}]);
+    assert_eq!(
+        load(&files),
+        Err(
+            "markets.json: stockholding.rules[town-granary].recourse: the deficit rule of the \
+             fund `granary` of `commune` has no `stock` step, so the fund never sells the stock \
+             at recourse"
+                .to_owned()
+        )
+    );
+    // A levy laid at a deficit is laid by some rule.
+    let mut files = fixture();
+    files.get_mut("credit.json").unwrap()["deficits"][2]["steps"] = json!([{"kind": "draw"}]);
+    assert_eq!(
+        load(&files),
+        Err(
+            "levies.json: levies[subsidy].occasion: no deficit rule has a `levy` step that names \
+             the levy, so it is never laid"
                 .to_owned()
         )
     );

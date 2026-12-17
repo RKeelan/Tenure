@@ -4,13 +4,14 @@
 //! choice or by force, how near they must be, what is lent and in which denomination, the cap on
 //! a loan, its security and default and the limit on an actor's forced loans and notes, its
 //! term, its charge, which may be a due sold on a holding, how it is repaid, its relief, its
-//! class for remission and the years for which a lender refuses a defaulter; and the recourse
-//! lists (M50), each the steps that the households of classes take, in order, when short of food
-//! or money. `docs/specs/ruleset.md` specifies the encoding.
+//! class for remission and the years for which a lender refuses a defaulter; the recourse lists
+//! (M50), each the steps that the households of classes take, in order, when short of food or
+//! money; and the deficit rules (M50), each the steps that a fund of a kind of actor takes, in
+//! order, when it cannot meet its charges. `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of levies and transfers, so the kinds of loan, rules
-//! of security and default and steps of recourse that earlier sections name or need are resolved
-//! against it in the final pass, by the `resolve_` methods of [`CreditSection`].
+//! of security, default and deficit and steps of recourse that earlier sections name or need are
+//! resolved against it in the final pass, by the `resolve_` methods of [`CreditSection`].
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -18,7 +19,9 @@ use serde::{Deserialize, Serialize};
 use super::FieldError;
 use super::actors::{ActorKind, ActorsSection, Purpose, Revenue, SurplusStep};
 use super::holdings::{Bearer, HoldingsSection, ObjectKind, Tenure, may_be_granted};
-use super::levies::{Collection, FarmDebt, LeviesSection, LevyBase, LevyDue, channels};
+use super::levies::{
+    Collection, FarmDebt, LeviesSection, LevyBase, LevyDue, LevyOccasion, channels,
+};
 use super::markets::{Channel, MarketsSection, Owner, StockRule};
 use super::mechanisms::Declarations;
 use super::money::{ClaimBuyer, MoneySection};
@@ -30,11 +33,13 @@ use super::work::{Creditor, LabourSource, WorkSection};
 use crate::document::Id;
 
 mod defaults;
+mod deficit;
 mod loan;
 mod recourse;
 mod security;
 
 pub use defaults::{DefaultAfter, DefaultRule, DefaultStep};
+pub use deficit::{DeficitRule, DeficitStep};
 pub use loan::{
     Borrower, ForcedTake, Lender, Loan, LoanCap, LoanCharge, LoanLimit, LoanReach, LoanTerm,
     OverdueCharge, Relief, RemissionClass, Repayment, ShipmentLoss,
@@ -42,8 +47,8 @@ pub use loan::{
 pub use recourse::{ObligationKind, Recourse, RecourseStep, RecourseThreshold, STEPS};
 pub use security::{Offer, Security};
 
-/// The section's rules of security and default (M49), kinds of loan (M48) and households'
-/// recourse lists (M50).
+/// The section's rules of security and default (M49), kinds of loan (M48), and households'
+/// recourse lists and funds' deficit rules (M50).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CreditSection {
@@ -61,6 +66,10 @@ pub struct CreditSection {
     /// arrears and then leaving.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub recourse: Declarations<Recourse>,
+    /// The deficit rules of funds (M50): the steps that a fund of a kind of actor takes, in
+    /// order, when it cannot meet its charges.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub deficits: Declarations<DeficitRule>,
 }
 
 /// The sections checked before credit and deficit that its checks read.
@@ -101,15 +110,17 @@ impl CreditSection {
     /// section of levies and transfers on whose dates terms fall due, that are sold as dues and
     /// that repay and secure loans; the crops of the section of production that dates, relief
     /// and securities name; and the calendar, switches, money and goods that terms, dates, day
-    /// rates, buyers' goods and pawns name.
+    /// rates, buyers' goods and pawns name. A deficit rule also names the funds of its kind of
+    /// actor that it borrows from, the rate tables it raises, the levies it lays and the statuses
+    /// it sells.
     ///
     /// # Errors
     ///
     /// The first field of a rule of security, then of a rule of default, then of a kind of loan,
-    /// and then of a recourse list, in the order of its fields, that breaks a rule, a list's
-    /// class that an earlier list names being one; then the first class of a kind of loan
-    /// borrowed at recourse whose list does not name it; each with its path from the top of the
-    /// file.
+    /// then of a recourse list, and then of a deficit rule, in the order of its fields, that
+    /// breaks a rule, a recourse list's class that an earlier list names being one; then the first
+    /// kind of loan borrowed at recourse or under a deficit rule that no list or rule of its
+    /// borrower names; each with its path from the top of the file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for security in &self.securities {
             security::check_security(security, sections)
@@ -137,24 +148,45 @@ impl CreditSection {
                 }
             }
         }
+        for rule in &self.deficits {
+            deficit::check_deficit(rule, self, sections)
+                .map_err(|error| error.within(&format!("deficits[{}]", rule.id)))?;
+        }
         for loan in &self.loans {
-            let Borrower::Recourse { classes } = &loan.borrower else {
-                continue;
-            };
-            for (at, class) in classes.iter().enumerate() {
-                if !self
-                    .recourse_of(class)
-                    .is_some_and(|list| list.borrows_under(&loan.id))
-                {
-                    return Err(FieldError::new(
-                        format!("loans[{}].borrower.classes[{at}]", loan.id),
-                        format!(
-                            "the recourse of `{class}` has no `borrow` or `pledge` step that names \
-                             `{}`, so its households never borrow under it",
-                            loan.id
-                        ),
-                    ));
+            let tied = match &loan.borrower {
+                Borrower::Recourse { classes } => {
+                    for (at, class) in classes.iter().enumerate() {
+                        if !self
+                            .recourse_of(class)
+                            .is_some_and(|list| list.borrows_under(&loan.id))
+                        {
+                            return Err(FieldError::new(
+                                format!("loans[{}].borrower.classes[{at}]", loan.id),
+                                format!(
+                                    "the recourse of `{class}` has no `borrow` or `pledge` step \
+                                     that names `{}`, so its households never borrow under it",
+                                    loan.id
+                                ),
+                            ));
+                        }
+                    }
+                    true
                 }
+                Borrower::Deficit { actor_kind } => self
+                    .deficits
+                    .iter()
+                    .any(|rule| rule.actor_kind == *actor_kind && rule.borrows_under(&loan.id)),
+                _ => true,
+            };
+            if !tied {
+                return Err(FieldError::new(
+                    format!("loans[{}].borrower.actor_kind", loan.id),
+                    format!(
+                        "no deficit rule of the borrower's kind of actor has a `borrow` step that \
+                         names `{}`, so it never borrows under it",
+                        loan.id
+                    ),
+                ));
             }
         }
         Ok(())
@@ -167,6 +199,26 @@ impl CreditSection {
         self.recourse
             .iter()
             .find(|list| list.classes.contains(class))
+    }
+
+    /// Resolves the deficit rules against the funds of `actors.json` that follow them, once every
+    /// section is loaded: some fund follows each rule, and each fund that follows a rule with a
+    /// `stock` step owns stock under a stockholding rule of `markets.json` that sells at recourse.
+    ///
+    /// # Errors
+    ///
+    /// The first deficit rule that no fund follows, or `stock` step that a fund following the rule
+    /// cannot take, with its path from the top of `credit.json`.
+    pub fn resolve_deficits(
+        &self,
+        markets: &MarketsSection,
+        actors: &ActorsSection,
+    ) -> Result<(), FieldError> {
+        for rule in &self.deficits {
+            deficit::resolve_deficit(rule, markets, actors)
+                .map_err(|error| error.within(&format!("deficits[{}]", rule.id)))?;
+        }
+        Ok(())
     }
 
     /// Resolves the steps of recourse that the switches' triggers in `time.json` count households
@@ -209,21 +261,42 @@ impl CreditSection {
         Ok(())
     }
 
-    /// Resolves the lenders whom `money.json` lets buy claims: some kind of loan is declared.
+    /// Resolves the lenders whom `money.json` lets buy claims: some kind of loan is declared; and
+    /// the rates that a poster may revise, within their bounds: some deficit rule of the
+    /// poster's kind of actor raises the table's rates.
     ///
     /// # Errors
     ///
-    /// The first buyer of claims that is the lenders where no kind of loan is declared, with its
-    /// path from the top of `money.json`.
+    /// The first buyer of claims that is the lenders where no kind of loan is declared, or the
+    /// first entry with bounds whose table no deficit rule raises, with its path from the top of
+    /// `money.json`.
     pub fn resolve_money(&self, money: &MoneySection) -> Result<(), FieldError> {
-        let Some(obligations) = &money.obligations else {
-            return Ok(());
-        };
-        for (at, buyer) in obligations.claims.buyers.iter().enumerate() {
-            if *buyer == (ClaimBuyer::Lenders {}) && self.loans.is_empty() {
+        if let Some(obligations) = &money.obligations {
+            for (at, buyer) in obligations.claims.buyers.iter().enumerate() {
+                if *buyer == (ClaimBuyer::Lenders {}) && self.loans.is_empty() {
+                    return Err(FieldError::new(
+                        format!("obligations.claims.buyers[{at}].kind"),
+                        "no kind of loan is declared, so there are no lenders to buy claims",
+                    ));
+                }
+            }
+        }
+        for table in &money.rate_tables.tables {
+            let Some(at) = table
+                .entries
+                .iter()
+                .position(|entry| entry.bounds.is_some())
+            else {
+                continue;
+            };
+            let raised = self.deficits.iter().any(|rule| {
+                table.posted_by.as_ref() == Some(&rule.actor_kind) && rule.raises(&table.id)
+            });
+            if !raised {
                 return Err(FieldError::new(
-                    format!("obligations.claims.buyers[{at}].kind"),
-                    "no kind of loan is declared, so there are no lenders to buy claims",
+                    format!("rate_tables.tables[{}].entries[{at}].bounds", table.id),
+                    "no deficit rule of the poster has a `rates` step that names the table, so \
+                     its rates are never revised",
                 ));
             }
         }
@@ -231,16 +304,21 @@ impl CreditSection {
     }
 
     /// Resolves the stockholding rules of `markets.json`: one under which a class's households
-    /// sell stock at recourse is for a class whose recourse list has a `stock` step; and the kind
+    /// sell stock at recourse is for a class whose recourse list has a `stock` step, and one under
+    /// which a fund sells stock at recourse is for a fund whose deficit rule has one; and the kind
     /// of loan to which one lets stock go is declared, is lent by the rule's owner, a fund from
     /// its stock or a class's households, and is of the rule's good.
     ///
     /// # Errors
     ///
-    /// The first rule that sells at recourse for a class with no `stock` step, or kind of loan
-    /// that is not declared or that the rule cannot lend, with its path from the top of
+    /// The first rule that sells at recourse for a class or fund with no `stock` step, or kind of
+    /// loan that is not declared or that the rule cannot lend, with its path from the top of
     /// `markets.json`.
-    pub fn resolve_markets(&self, markets: &MarketsSection) -> Result<(), FieldError> {
+    pub fn resolve_markets(
+        &self,
+        markets: &MarketsSection,
+        actors: &ActorsSection,
+    ) -> Result<(), FieldError> {
         let rules = markets
             .stockholding
             .as_ref()
@@ -257,6 +335,23 @@ impl CreditSection {
                     format!(
                         "the recourse of `{class}` has no `stock` step, so its households never \
                          sell the stock at recourse"
+                    ),
+                ));
+            }
+            if let Owner::Fund { actor_kind, fund } = &rule.owner
+                && rule.recourse
+                && !actors
+                    .fund(actor_kind, fund, "", "")
+                    .ok()
+                    .and_then(|found| found.deficit.as_ref())
+                    .and_then(|id| self.deficits.get(id.as_str()))
+                    .is_some_and(|deficit| deficit.has_step("stock"))
+            {
+                return Err(FieldError::new(
+                    format!("stockholding.rules[{}].recourse", rule.id),
+                    format!(
+                        "the deficit rule of the fund `{fund}` of `{actor_kind}` has no `stock` \
+                         step, so the fund never sells the stock at recourse"
                     ),
                 ));
             }
@@ -574,7 +669,8 @@ impl CreditSection {
         Ok(())
     }
 
-    /// Resolves the dues of `levies.json` that are charges created by sale: each is sold under
+    /// Resolves the levies of `levies.json` laid on the occasion of a deficit: each is laid at a
+    /// step of some deficit rule; the dues that are charges created by sale: each is sold under
     /// some kind of loan; the rules of default whose steps dues take against arrears: each is
     /// declared, calls on no guarantors and keeps no pledge, since a due has no security, and
     /// evicts only for a due charged on a tenure of dwellings held of a superior; and the farmers'
@@ -586,8 +682,9 @@ impl CreditSection {
     ///
     /// # Errors
     ///
-    /// The first due created by sale that no kind of loan sells, or the first due's remedies or
-    /// farmer's debt that breaks a rule, with its path from the top of `levies.json`.
+    /// The first levy laid at a deficit that no deficit rule lays, due created by sale that no
+    /// kind of loan sells, or due's remedies or farmer's debt that breaks a rule, with its path
+    /// from the top of `levies.json`.
     pub fn resolve_levies(
         &self,
         levies: &LeviesSection,
@@ -611,6 +708,14 @@ impl CreditSection {
                         })?;
                     }
                 }
+            }
+            if levy.occasion == Some(LevyOccasion::Deficit {})
+                && !self.deficits.iter().any(|rule| rule.lays(&levy.id))
+            {
+                return Err(FieldError::new(
+                    format!("levies[{}].occasion", levy.id),
+                    "no deficit rule has a `levy` step that names the levy, so it is never laid",
+                ));
             }
             let LevyBase::Due(due) = &levy.base else {
                 continue;
@@ -763,17 +868,19 @@ impl CreditSection {
         Ok(())
     }
 
-    /// Resolves the kinds of loan that the funds of `actors.json` name and need: the charges on
-    /// loans that a fund receives are on loans that its kind of actor lends; the debt that a
-    /// charge services is on loans that its kind borrows, neither on a kind that sells a due,
-    /// which is received and paid as a levy; and a fund whose surplus rule lends lends under some
-    /// kind of loan.
+    /// Resolves the deficit rules and kinds of loan that the funds of `actors.json` name and need:
+    /// the deficit rule a fund follows is declared, for its kind of actor and has no `transfer`
+    /// step from the fund itself; the charges on loans that a fund receives are on loans that its
+    /// kind of actor lends; the debt that a charge services is on loans that its kind borrows,
+    /// neither on a kind that sells a due, which is received and paid as a levy; and a fund whose
+    /// surplus rule lends lends under some kind of loan.
     ///
     /// # Errors
     ///
-    /// The first kind of loan that is not declared, sells a due, or is not lent or borrowed by the
-    /// fund's kind of actor, or the first step that lends from a fund that no kind of loan lends from, with
-    /// its path from the top of `actors.json`.
+    /// The first deficit rule that is not declared, is for another kind of actor or transfers from
+    /// the fund that follows it, kind of loan that is not declared, sells a due, or is not lent or
+    /// borrowed by the fund's kind of actor, or step that lends from a fund that no kind of loan
+    /// lends from, with its path from the top of `actors.json`.
     pub fn resolve_actors(&self, actors: &ActorsSection) -> Result<(), FieldError> {
         for kind in &actors.actors {
             self.resolve_funds(kind)
@@ -785,6 +892,27 @@ impl CreditSection {
     /// Resolves the kinds of loan that the funds of the kind of actor `kind` name and need.
     fn resolve_funds(&self, kind: &ActorKind) -> Result<(), FieldError> {
         for fund in &kind.funds {
+            if let Some(id) = &fund.deficit {
+                let field = format!("funds[{}].deficit", fund.id);
+                let rule = self.deficits.get(id.as_str()).ok_or_else(|| {
+                    FieldError::new(&field, format!("there is no deficit rule `{id}`"))
+                })?;
+                if rule.actor_kind != kind.id {
+                    return Err(FieldError::new(
+                        field,
+                        format!("`{id}` is followed by funds of `{}`", rule.actor_kind),
+                    ));
+                }
+                let transfers = rule.steps.iter().any(
+                    |step| matches!(step, DeficitStep::Transfer { fund: from } if *from == fund.id),
+                );
+                if transfers {
+                    return Err(FieldError::new(
+                        field,
+                        format!("`{id}` has a `transfer` step from the fund itself"),
+                    ));
+                }
+            }
             for (at, revenue) in fund.revenues.iter().enumerate() {
                 let Revenue::Loans { loan } = revenue else {
                     continue;

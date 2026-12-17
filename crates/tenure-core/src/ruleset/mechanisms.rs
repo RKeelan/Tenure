@@ -569,13 +569,14 @@ impl Mechanisms {
     }
 
     /// Resolves the steps of recourse that triggers count households at in `time.json`, the
-    /// lenders that buy claims in `money.json`, the stockholding rules of `markets.json` that sell
-    /// at recourse and the kinds of loan they let stock go to, the classes of `society.json` whose
-    /// ladders of wants lend, its bonds by which persons are pledged, sold or taken for a debt and
-    /// its transitions
-    /// prompted by default, the kinds of loan that labour obligations arise from in `work.json`,
-    /// the kinds of loan that funds name and the funds that lend in `actors.json`, the creditors in
-    /// possession and seizable tenures of `holdings.json`, and the dues created by sale, the
+    /// lenders that buy claims and the rates that posters may revise in `money.json`, the
+    /// stockholding rules of `markets.json` that sell at recourse and the kinds of loan they let
+    /// stock go to, the classes of `society.json` whose ladders of wants lend, its bonds by which
+    /// persons are pledged, sold or taken for a debt and its transitions prompted by default, the
+    /// kinds of loan that labour obligations arise from in `work.json`, the deficit rules and
+    /// kinds of loan that funds name and the funds that lend in `actors.json`, the deficit rules of
+    /// `credit.json` against the funds that follow them, the creditors in possession and seizable
+    /// tenures of `holdings.json`, and the levies laid at a deficit, the dues created by sale, the
     /// remedies of dues and the farmers' debts in `levies.json`, against the section of credit and
     /// deficit, in the order of [`FILES`].
     fn resolve_credit(&self) -> Result<(), LoadError> {
@@ -587,7 +588,7 @@ impl Mechanisms {
             .resolve_money(&self.money)
             .map_err(|error| error.in_file(MONEY_FILE))?;
         credit
-            .resolve_markets(&self.markets)
+            .resolve_markets(&self.markets, &self.actors)
             .map_err(|error| error.in_file(MARKETS_FILE))?;
         credit
             .resolve_society(&self.society)
@@ -598,6 +599,9 @@ impl Mechanisms {
         credit
             .resolve_actors(&self.actors)
             .map_err(|error| error.in_file(ACTORS_FILE))?;
+        credit
+            .resolve_deficits(&self.markets, &self.actors)
+            .map_err(|error| error.in_file(CREDIT_FILE))?;
         credit
             .resolve_holdings(&self.holdings)
             .map_err(|error| error.in_file(HOLDINGS_FILE))?;

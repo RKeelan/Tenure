@@ -230,7 +230,8 @@ pub struct RateEntry {
     pub unit: Option<Id>,
     /// The rate.
     pub rate: Switched<Rate>,
-    /// How far the poster may revise the rate. Only an entry of a table an actor posts has them.
+    /// How far the poster may revise the rate, at a step of its deficit rule (M50). Only an entry
+    /// of a table an actor posts has them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bounds: Option<RateBounds>,
 }

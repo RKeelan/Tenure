@@ -5,11 +5,12 @@
       "funds": [
         {
           "id": "treasury",
-          "revenues": [{ "kind": "remittance", "remittance": "fee-farm" }, { "kind": "remittance", "remittance": "lordship-aid" }, { "kind": "remittance", "remittance": "exchequer-transfer" }]
+          "revenues": [{ "kind": "remittance", "remittance": "fee-farm" }, { "kind": "remittance", "remittance": "lordship-aid" }, { "kind": "remittance", "remittance": "exchequer-transfer" }],
+          "deficit": "crown-recourse"
         }
       ]
     },
-    { "id": "lord" },
+    { "id": "lord", "funds": [{ "id": "purse", "deficit": "lord-recourse" }] },
     {
       "id": "lordship",
       "funds": [
@@ -171,7 +172,8 @@
         {
           "id": "granary",
           "revenues": [{ "kind": "levy", "levy": "tallage", "share": 200 }, { "kind": "establishments", "establishment_kind": "market" }],
-          "charges": [{ "id": "stock", "amount": { "kind": "remainder" }, "purpose": { "kind": "stock", "rule": "town-granary" } }]
+          "charges": [{ "id": "stock", "amount": { "kind": "remainder" }, "purpose": { "kind": "stock", "rule": "town-granary" } }],
+          "deficit": "granary-recourse"
         },
         {
           "id": "box",
