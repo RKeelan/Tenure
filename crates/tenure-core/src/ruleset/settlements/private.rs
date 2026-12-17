@@ -1,0 +1,334 @@
+//! The private building rule (M65): how holders build, divide, join and let decay ordinary
+//! buildings without commands, by the shortage or surplus of each kind of dwelling in a
+//! district, and how households open establishments where a district is poorly served.
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+use super::{Sections, SettlementsSection, Starter};
+use crate::document::Id;
+use crate::ruleset::FieldError;
+use crate::ruleset::actors::SurplusStep;
+use crate::ruleset::calendar::check_unique;
+use crate::ruleset::goods::{at_least_one, is_false};
+use crate::ruleset::levies::{DueAmount, LevyBase};
+use crate::ruleset::number::Number;
+use crate::ruleset::society::{Asset, Ladder, Want};
+use crate::ruleset::switch::at_most;
+
+/// The private building rule (M65), applied at each monthly pass to each district.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PrivateBuilding {
+    /// The months over which a district's shortage of each kind of dwelling is averaged, at
+    /// least 1.
+    pub months: Number<u32>,
+    /// The years within which a dwelling's rent, at the occupancy the shortage leads a holder to
+    /// expect, must repay its build cost (M55), at least 1.
+    pub payback: Number<u32>,
+    /// The classes (M27) of the households that build, each given once, whose ladder of wants
+    /// puts money toward a new building.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub households: Vec<Id>,
+    /// The kinds of actor (M35) that build, each given once, paying from a fund's building step.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub actors: Vec<Id>,
+    /// The kinds of loan (M48) a builder may borrow on, each given once. Absent, none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub loans: Vec<Id>,
+    /// Whether a tenant may build on a rented plot; false if absent.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub tenants: bool,
+    /// Where holders build, in order of preference, at least one, each given once.
+    pub sites: Vec<Site>,
+    /// What holders do with dwellings in surplus. Absent, nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surplus: Option<Surplus>,
+    /// When households open new establishments. Absent, they open none of themselves.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub establishments: Option<NewEstablishments>,
+}
+
+/// Where a holder builds, each only where the building rule allows it (M54).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Site {
+    /// Dividing an existing building into more dwellings.
+    DivideBuilding,
+    /// A vacant lot.
+    Vacant,
+    /// The back of a plot.
+    Back,
+    /// An added storey.
+    Storey,
+    /// Dividing a plot.
+    DividePlot,
+    /// Over the street.
+    OverStreet,
+    /// On public ground.
+    PublicGround,
+    /// Lots along the roads outside the gates.
+    Outside,
+}
+
+impl Site {
+    /// The site's name, as the ruleset writes it.
+    fn name(self) -> &'static str {
+        match self {
+            Self::DivideBuilding => "divide-building",
+            Self::Vacant => "vacant",
+            Self::Back => "back",
+            Self::Storey => "storey",
+            Self::DividePlot => "divide-plot",
+            Self::OverStreet => "over-street",
+            Self::PublicGround => "public-ground",
+            Self::Outside => "outside",
+        }
+    }
+}
+
+/// What holders do when dwellings of a kind stand empty in a district.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Surplus {
+    /// The share of the dwellings of a kind standing empty beyond which they are in surplus, in
+    /// thousandths from 1 to 1000.
+    pub share: Number<u32>,
+    /// The months for which they stand empty beyond it, at least 1.
+    pub months: Number<u32>,
+    /// What holders do, each response given once, the shares coming to at most 1000. The rest
+    /// do nothing.
+    pub responses: Vec<SurplusResponse>,
+}
+
+/// A response of holders to a surplus, with the share of them that make it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SurplusResponse {
+    /// The response.
+    pub response: Response,
+    /// The share of holders that make it, in thousandths, at least 1.
+    pub share: Number<u32>,
+}
+
+/// What a holder does with a building in surplus.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Response {
+    /// Stop paying upkeep and let it decay (M55).
+    Decay,
+    /// Join it to a neighbour.
+    Join,
+    /// Rebuild it as a kind that is short.
+    Rebuild,
+    /// Clear the plot to garden or yard.
+    Clear,
+}
+
+impl Response {
+    /// The response's name, as the ruleset writes it.
+    fn name(self) -> &'static str {
+        match self {
+            Self::Decay => "decay",
+            Self::Join => "join",
+            Self::Rebuild => "rebuild",
+            Self::Clear => "clear",
+        }
+    }
+}
+
+/// When households open new establishments.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NewEstablishments {
+    /// The distance, in metres, at least 1, beyond which the households of a district going to
+    /// a kind of establishment lead one of the kind to open.
+    pub distance: Number<u32>,
+    /// Whether a market short of its goods leads one to open; false if absent.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub markets: bool,
+}
+
+/// Checks the private building rule against the section's kinds of work and the classes, kinds
+/// of actor, funds, kinds of loan and dues of earlier sections.
+pub(super) fn check_private(
+    rule: &PrivateBuilding,
+    section: &SettlementsSection,
+    sections: &Sections<'_>,
+) -> Result<(), FieldError> {
+    at_least_one(&rule.months, "a number of months").map_err(|error| error.within("months"))?;
+    at_least_one(&rule.payback, "a number of years").map_err(|error| error.within("payback"))?;
+    if rule.households.is_empty() && rule.actors.is_empty() {
+        return Err(FieldError::new("", "neither households nor actors build"));
+    }
+    check_unique(&rule.households, "households")?;
+    for (at, id) in rule.households.iter().enumerate() {
+        let field = format!("households[{at}]");
+        let class = sections.society.class(id, &field)?;
+        let builds = class
+            .ladder
+            .iter()
+            .chain(
+                class
+                    .grades
+                    .iter()
+                    .filter_map(|grade| grade.ladder.as_ref()),
+            )
+            .any(saves_to_build);
+        if !builds {
+            return Err(FieldError::new(
+                field,
+                format!("no ladder of wants of `{id}` puts money toward a new building"),
+            ));
+        }
+    }
+    check_unique(&rule.actors, "actors")?;
+    for (at, id) in rule.actors.iter().enumerate() {
+        let field = format!("actors[{at}]");
+        let kind = sections.actors.actor_kind(id, &field)?;
+        let builds = kind.funds.iter().any(|fund| {
+            fund.surplus.iter().any(|step| match step {
+                SurplusStep::Build { work } => section
+                    .works
+                    .get(work.as_str())
+                    .is_some_and(|work| work.started_by.contains(&Starter::Private)),
+                _ => false,
+            })
+        });
+        if !builds {
+            return Err(FieldError::new(
+                field,
+                format!("no fund of `{id}` has a building step for a kind of work the rule starts"),
+            ));
+        }
+    }
+    check_unique(&rule.loans, "loans")?;
+    for (at, id) in rule.loans.iter().enumerate() {
+        sections.credit.loan(id, &format!("loans[{at}]"))?;
+    }
+    if rule.sites.is_empty() {
+        return Err(FieldError::new("sites", "it names no site"));
+    }
+    for (at, site) in rule.sites.iter().enumerate() {
+        if rule.sites[..at].contains(site) {
+            return Err(FieldError::new(
+                format!("sites[{at}]"),
+                format!("`{}` is given twice", site.name()),
+            ));
+        }
+    }
+    if let Some(surplus) = &rule.surplus {
+        check_surplus(surplus).map_err(|error| error.within("surplus"))?;
+    }
+    if let Some(establishments) = &rule.establishments {
+        at_least_one(&establishments.distance, "a distance")
+            .map_err(|error| error.within("establishments.distance"))?;
+    }
+    Ok(())
+}
+
+/// Whether a ladder of wants has a rung that puts money toward a new building.
+fn saves_to_build(ladder: &Ladder) -> bool {
+    ladder.rungs.iter().any(|rung| {
+        matches!(
+            rung.want,
+            Want::Asset {
+                asset: Asset::Building,
+                ..
+            }
+        )
+    })
+}
+
+/// Checks what holders do with dwellings in surplus.
+fn check_surplus(surplus: &Surplus) -> Result<(), FieldError> {
+    at_least_one(&surplus.share, "a share").map_err(|error| error.within("share"))?;
+    at_most(&surplus.share, 1000, "a share").map_err(|error| error.within("share"))?;
+    at_least_one(&surplus.months, "a number of months").map_err(|error| error.within("months"))?;
+    if surplus.responses.is_empty() {
+        return Err(FieldError::new("responses", "it names no response"));
+    }
+    let mut total: u32 = 0;
+    for (at, response) in surplus.responses.iter().enumerate() {
+        let field = format!("responses[{at}]");
+        if surplus.responses[..at]
+            .iter()
+            .any(|earlier| earlier.response == response.response)
+        {
+            return Err(FieldError::new(
+                format!("{field}.response"),
+                format!("`{}` is given twice", response.response.name()),
+            ));
+        }
+        at_least_one(&response.share, "a share")
+            .map_err(|error| error.within(&format!("{field}.share")))?;
+        total = total.saturating_add(response.share.get());
+        if total > 1000 {
+            return Err(FieldError::new(
+                format!("{field}.share"),
+                "the shares come to more than 1000",
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Checks that the private building rule and the kinds of work it starts name each other: a
+/// kind started by the rule needs the rule, is a building type divided into dwellings, and needs
+/// a due that charges rent by dwelling, whose last rate charges every dwelling, for the payback
+/// test to read; and the rule starts some kind.
+pub(super) fn check_private_starts(
+    section: &SettlementsSection,
+    sections: &Sections<'_>,
+) -> Result<(), FieldError> {
+    let mut started = false;
+    for work in &section.works {
+        if !work.started_by.contains(&Starter::Private) {
+            continue;
+        }
+        started = true;
+        let field = format!("works[{}].started_by", work.id);
+        if section.private_building.is_none() {
+            return Err(FieldError::new(
+                field,
+                "it is started by the private building rule, and none is declared",
+            ));
+        }
+        if work
+            .building()
+            .is_none_or(|building| building.shares.is_empty())
+        {
+            return Err(FieldError::new(
+                field,
+                format!(
+                    "`{}` is started by the private building rule, and is divided into no \
+                     dwellings, so no rent repays its cost",
+                    work.id
+                ),
+            ));
+        }
+        let rented = sections.levies.levies.iter().any(|levy| {
+            matches!(&levy.base, LevyBase::Due(due) if matches!(due.amount, DueAmount::Dwelling { .. }))
+        });
+        if !rented {
+            return Err(FieldError::new(
+                field,
+                format!(
+                    "`{}` is started by the private building rule, and no due charges a rent by \
+                     dwelling on it, so it never repays its cost",
+                    work.id
+                ),
+            ));
+        }
+    }
+    if section.private_building.is_some() && !started {
+        return Err(FieldError::new(
+            "private_building",
+            "no kind of work is started by it",
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;

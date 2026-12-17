@@ -3,7 +3,8 @@
 //! each kind costs to build and keep, who keeps it, where its labour and goods come from, who
 //! starts it, and what it does; the street ranks (M54); the standings (M52) that places hold and
 //! the kinds of settlement made of them; the building rules (M54) of jurisdictions and
-//! standings; and the foundation templates (M53) by which actors found places.
+//! standings; the foundation templates (M53) by which actors found places; and the private
+//! building rule (M65) by which holders build without commands.
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of credit and deficit, so the kinds of work and
@@ -33,6 +34,7 @@ use crate::document::Id;
 
 mod building_rules;
 mod foundations;
+mod private;
 mod standings;
 mod works;
 
@@ -47,6 +49,8 @@ pub use foundations::{
     LotUnit, Lots, Package, Partner, Quarter, Settlers,
 };
 
+pub use private::{NewEstablishments, PrivateBuilding, Response, Site, Surplus, SurplusResponse};
+
 pub use standings::{
     Gain, Grantee, Loss, LumpSource, PlayerRole, Price, Requirements, SettlementKind, Standing,
     StandingScope,
@@ -59,7 +63,8 @@ pub use works::{
 };
 
 /// The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of
-/// settlement (M52), building rules (M54) and foundation templates (M53).
+/// settlement (M52), building rules (M54), foundation templates (M53) and private building rule
+/// (M65).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SettlementsSection {
@@ -84,6 +89,9 @@ pub struct SettlementsSection {
     /// The foundation templates (M53).
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub foundations: Declarations<Foundation>,
+    /// The private building rule (M65). Absent, no one builds without a command.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub private_building: Option<PrivateBuilding>,
 }
 
 /// A street rank (M54), such as a high street or a lane, which priors and building rules read.
@@ -110,6 +118,7 @@ pub(super) struct Sections<'a> {
     pub levies: &'a LeviesSection,
     pub production: &'a ProductionSection,
     pub holdings: &'a HoldingsSection,
+    pub credit: &'a CreditSection,
 }
 
 impl SettlementsSection {
@@ -184,13 +193,17 @@ impl SettlementsSection {
     /// statuses, kinds of work, goods and levies; then the foundation templates, which name the
     /// switches, kinds of actor, offices, funds, grants, kinds of work, standings, statuses,
     /// occupations, kinds of institutional household and conversions of land; and last that
-    /// each standing gained by foundation is one a foundation template's package begins with.
+    /// each standing gained by foundation is one a foundation template's package begins with;
+    /// then the private building rule, which names the classes, kinds of actor, funds and kinds
+    /// of loan; and last that the private building rule and the kinds of work it starts name
+    /// each other, each such kind charged a rent by dwelling.
     ///
     /// # Errors
     ///
     /// The first field, in the order materials, kinds of work, standings, kinds of settlement,
-    /// building rules, foundation templates, the standings they begin with, that breaks a rule,
-    /// with its path from the top of the file.
+    /// building rules, foundation templates, the standings they begin with, the private building
+    /// rule, the kinds of work it starts, that breaks a rule, with its path from the top of the
+    /// file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for material in &self.materials {
             works::check_material(material)
@@ -217,7 +230,12 @@ impl SettlementsSection {
             foundations::check_foundation(foundation, self, sections)
                 .map_err(|error| error.within(&format!("foundations[{}]", foundation.id)))?;
         }
-        foundations::check_founded_standings(self)
+        foundations::check_founded_standings(self)?;
+        if let Some(rule) = &self.private_building {
+            private::check_private(rule, self, sections)
+                .map_err(|error| error.within("private_building"))?;
+        }
+        private::check_private_starts(self, sections)
     }
 
     /// Resolves the kinds of settlement that the marks of `time.json` apply to, and the kinds of

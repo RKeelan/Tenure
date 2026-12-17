@@ -178,7 +178,8 @@
           { "id": "feast", "want": { "kind": "good", "good": "bacon", "quantity": 20000 }, "marks": ["harvest-home"] },
           { "id": "slave", "want": { "kind": "dependant", "bond": "slavery" } },
           { "id": "alms", "want": { "kind": "gift", "gift": "alms", "amount": { "value": 4800, "note": "illustrative: a livre a year" } } },
-          { "id": "rents", "want": { "kind": "asset", "asset": "rent-charge", "amount": 24000 } }
+          { "id": "rents", "want": { "kind": "asset", "asset": "rent-charge", "amount": 24000 } },
+          { "id": "building", "want": { "kind": "asset", "asset": "building", "amount": { "value": 48000, "note": "illustrative" } } }
         ],
         "protected": "hotel",
         "withhold": "bread",

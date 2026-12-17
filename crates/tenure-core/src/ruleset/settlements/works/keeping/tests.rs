@@ -402,7 +402,7 @@ fn the_starters_are_given_once_and_only_a_building_is_built_privately() {
     let started = |form: Value, starters: Value| extra(form, json!({ "started_by": starters }));
     assert_eq!(
         started(
-            building_form(json!({})),
+            building_form(json!({"shares": ["house"]})),
             json!(["command", "planned", "private"])
         ),
         Ok(())

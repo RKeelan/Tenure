@@ -43,7 +43,7 @@
             }
           ],
           "restriction": { "kind": "fixed" },
-          "surplus": [{ "kind": "reserve", "target": { "kind": "stock", "good": "wheat", "quantity": 20000000 } }, { "kind": "lend" }, { "kind": "buy" }]
+          "surplus": [{ "kind": "reserve", "target": { "kind": "stock", "good": "wheat", "quantity": 20000000 } }, { "kind": "lend" }, { "kind": "buy" }, { "kind": "build", "work": "row-house" }]
         }
       ]
     },

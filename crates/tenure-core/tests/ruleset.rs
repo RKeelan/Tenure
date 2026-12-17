@@ -41,8 +41,8 @@ use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::{Course, Take, Venue};
 use tenure_core::ruleset::settlements::{
     AfterHazard, Agent, Allotment, Change, Effect, FoundingLand, Gain, Grantee, Keeper, KeptBy,
-    LabourSupply, Loss, LotUnit, Outlay, Part, PlayerRole, RuleScope, Separation, Settlers,
-    StandingScope, Starter, WorkForm, WorkUnit,
+    LabourSupply, Loss, LotUnit, Outlay, Part, PlayerRole, Response, RuleScope, Separation,
+    Settlers, Site, StandingScope, Starter, WorkForm, WorkUnit,
 };
 use tenure_core::ruleset::society::{
     Access, Birth, Entry, GradeBy, Payee, Power, Prompt, Service, Sex, Surplus, Want,
@@ -571,7 +571,7 @@ fn the_fixture_has_statuses_bonds_transitions_classes_ladders_and_dwelling_share
     let poor = society.classes.get("poor").unwrap();
     assert!(poor.tests[0].idle);
     let ladder = great.ladder.as_ref().unwrap();
-    assert_eq!(ladder.rungs.len(), 9);
+    assert_eq!(ladder.rungs.len(), 10);
     assert!(matches!(
         &ladder.rungs.get("feast").unwrap().want,
         Want::Good { good, .. } if good.as_str() == "bacon"
@@ -1977,4 +1977,29 @@ fn the_fixture_has_foundations() {
     assert_eq!(colony.founds, StandingScope::RuralUnit);
     assert_eq!(colony.settlers[2], Settlers::Movement {});
     assert_eq!(colony.allotment, Some(Allotment::Rank));
+}
+
+#[test]
+fn the_fixture_has_a_private_building_rule() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
+    let rule = ruleset
+        .mechanisms
+        .settlements
+        .private_building
+        .as_ref()
+        .unwrap();
+    assert_eq!(rule.months.get(), 6);
+    assert_eq!(rule.payback.get(), 12);
+    assert_eq!(rule.households, [id("great")]);
+    assert_eq!(rule.actors, [id("abbey")]);
+    assert!(rule.tenants);
+    assert_eq!(rule.sites[0], Site::DivideBuilding);
+    assert_eq!(rule.sites.len(), 7);
+    let surplus = rule.surplus.as_ref().unwrap();
+    assert_eq!(surplus.months.get(), 24);
+    assert_eq!(surplus.responses[1].response, Response::Join);
+    let establishments = rule.establishments.as_ref().unwrap();
+    assert_eq!(establishments.distance.get(), 400);
+    assert!(establishments.markets);
 }

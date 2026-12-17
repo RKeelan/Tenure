@@ -393,7 +393,7 @@
       "keeper": { "kind": "holder" },
       "labour_sources": [{ "kind": "hire" }],
       "goods_sources": [{ "kind": "purchase" }],
-      "started_by": ["command", "private"]
+      "started_by": ["command"]
     },
     {
       "id": "wall",
@@ -553,5 +553,19 @@
       ],
       "allotment": "rank"
     }
-  ]
+  ],
+  "private_building": {
+    "months": 6,
+    "payback": { "value": 12, "note": "illustrative" },
+    "households": ["great"],
+    "actors": ["abbey"],
+    "tenants": true,
+    "sites": ["divide-building", "vacant", "back", "storey", "divide-plot", "over-street", "outside"],
+    "surplus": {
+      "share": 100,
+      "months": 24,
+      "responses": [{ "response": "decay", "share": 500 }, { "response": "join", "share": 200 }, { "response": "clear", "share": 100 }]
+    },
+    "establishments": { "distance": 400, "markets": true }
+  }
 }
