@@ -13,7 +13,8 @@ use tenure_core::ruleset::actors::{
 };
 use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
 use tenure_core::ruleset::credit::{
-    Borrower, Lender, LoanCap, LoanCharge, LoanReach, LoanTerm, ShipmentLoss,
+    Borrower, ForcedTake, Lender, LoanCap, LoanCharge, LoanLimit, LoanReach, LoanTerm,
+    RemissionClass, Repayment, ShipmentLoss,
 };
 use tenure_core::ruleset::exemption::Exempted;
 use tenure_core::ruleset::goods::{Act, Others, Unit};
@@ -1347,7 +1348,7 @@ fn the_fixture_has_kinds_of_loan() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let id = |text: &str| Id::new(text).unwrap();
     let loans = &ruleset.mechanisms.credit.loans;
-    assert_eq!(loans.len(), 7);
+    assert_eq!(loans.len(), 12);
     let seed = loans.get("seed-corn").unwrap();
     assert_eq!(
         seed.lender,
@@ -1382,6 +1383,52 @@ fn the_fixture_has_kinds_of_loan() {
         loans.get("life-annuity").unwrap().term,
         Some(LoanTerm::Life {})
     );
+    // Seed corn stands over a failed harvest, and the abbey's loan is repaid from the tallage.
+    assert_eq!(seed.relief.as_ref().unwrap().below.get(), 500);
+    assert_eq!(seed.class, Some(RemissionClass::Subsistence));
+    assert_eq!(seed.refusal.as_ref().map(|years| years.get()), Some(3));
+    assert_eq!(
+        abbey.repayment,
+        Some(Repayment::Income {
+            levy: id("tallage")
+        })
+    );
+    assert!(loans.get("rente").unwrap().redeemable);
+    // A rent charge is a due sold on a house to the chapter.
+    let rent = loans.get("house-rent").unwrap();
+    assert_eq!(rent.sold_due(), Some(&id("rent-charge")));
+    assert!(!rent.lent_from_fund(&id("church"), &id("chapter-chest")));
+    // An advance before the harvest is repaid in days of labour that a labour obligation owes.
+    let advance = loans.get("harvest-advance").unwrap();
+    assert!(matches!(
+        &advance.repayment,
+        Some(Repayment::Labour { group, .. }) if group.as_str() == "man"
+    ));
+    assert!(advance.borrowed_by_households());
+    // The commune borrows by force and by notes on its chamber, and the abbey lends by force.
+    let forced = loans.get("forced-loan").unwrap();
+    assert!(matches!(
+        &forced.lender,
+        Lender::Compelled {
+            take: ForcedTake::Bands { sums }
+        } if sums.len() == 2
+    ));
+    assert!(forced.borrowed_by_actor(&id("commune")));
+    let notes = loans.get("town-notes").unwrap();
+    assert_eq!(
+        notes.terms.redeemed.as_ref().unwrap().fund.as_str(),
+        "chamber"
+    );
+    assert_eq!(
+        notes.limit.as_ref().unwrap().yearly.as_ref().unwrap().get(),
+        250
+    );
+    let dearth = loans.get("grain-in-dearth").unwrap();
+    assert!(matches!(&dearth.borrower, Borrower::Compelled { sums } if sums.len() == 1));
+    assert!(matches!(
+        &dearth.limit,
+        Some(LoanLimit { yearly: None, outstanding }) if outstanding.get() == 1000
+    ));
     // The kinds of loan that the other sections name are declared.
     let markets = &ruleset.mechanisms.markets;
     let rule = markets

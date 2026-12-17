@@ -1902,6 +1902,28 @@
             "actor_kind"
           ],
           "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The households of the lending actor's jurisdiction, assigned loans by their band of assessment (M39), which they must take and repay with the charge.",
+          "properties": {
+            "kind": {
+              "const": "compelled",
+              "type": "string"
+            },
+            "sums": {
+              "description": "The sums, at least one, each for a band given once, in the loan's denomination. A household in a band not given is assigned nothing.",
+              "items": {
+                "$ref": "#/$defs/BandSum"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "sums"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -8076,6 +8098,52 @@
       ],
       "type": "object"
     },
+    "ForcedTake": {
+      "description": "What an actor takes from each household compelled to lend to it.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A sum by the household's band of assessment (M39).",
+          "properties": {
+            "kind": {
+              "const": "bands",
+              "type": "string"
+            },
+            "sums": {
+              "description": "The sums, at least one, each for a band given once, in base units of money. A household in a band not given lends nothing.",
+              "items": {
+                "$ref": "#/$defs/BandSum"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "sums"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of the household's money.",
+          "properties": {
+            "kind": {
+              "const": "balance",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "The share, in thousandths, from 1 to 1000."
+            }
+          },
+          "required": [
+            "kind",
+            "share"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Forfeiture": {
       "additionalProperties": false,
       "description": "When a holding under a tenure is forfeit, falling in hand to the superior.",
@@ -11696,6 +11764,25 @@
             "occupation"
           ],
           "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The households of the borrowing actor's jurisdiction, compelled to lend it money.",
+          "properties": {
+            "kind": {
+              "const": "compelled",
+              "type": "string"
+            },
+            "take": {
+              "$ref": "#/$defs/ForcedTake",
+              "description": "What the actor takes from each household."
+            }
+          },
+          "required": [
+            "kind",
+            "take"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -13179,6 +13266,17 @@
           ],
           "description": "The charge on the loan while it runs. Absent, none."
         },
+        "class": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RemissionClass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its class for remission (M51). Absent, it has none, and no act reaches it by class."
+        },
         "id": {
           "$ref": "#/$defs/Id",
           "description": "The kind of loan's identifier."
@@ -13186,6 +13284,17 @@
         "lender": {
           "$ref": "#/$defs/Lender",
           "description": "Who lends."
+        },
+        "limit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoanLimit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The most that an actor lends or borrows under the kind by force, or issues as notes, as multiples of its yearly revenue. Given exactly for such a kind."
         },
         "overdue": {
           "anyOf": [
@@ -13208,6 +13317,43 @@
             }
           ],
           "description": "How near the lender and the borrower must be. Absent, anywhere."
+        },
+        "redeemable": {
+          "description": "Whether the borrower may repay a loan that is never due, for the same sum, and so end its charge; false if absent.",
+          "type": "boolean"
+        },
+        "refusal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The years, at least 1, for which a lender refuses a borrower who has defaulted. Absent, none."
+        },
+        "relief": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Relief"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The relief given when the borrower's harvest fails. Absent, none."
+        },
+        "repayment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Repayment2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the loan is repaid, where not by its terms. Absent, by its terms: in its denomination or in a medium of their settlement."
         },
         "term": {
           "anyOf": [
@@ -13338,8 +13484,52 @@
             "dates"
           ],
           "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A due (M42) created on the borrower's holding and sold to the lender, which pays its years' purchase as the principal and receives the due each term.",
+          "properties": {
+            "due": {
+              "$ref": "#/$defs/Id",
+              "description": "The due, a charge created by sale."
+            },
+            "kind": {
+              "const": "due",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "due"
+          ],
+          "type": "object"
         }
       ]
+    },
+    "LoanLimit": {
+      "additionalProperties": false,
+      "description": "The most that an actor lends or borrows under a kind of loan by force, or issues as notes, each in thousandths of its yearly revenue, from 1 to 1,000,000.",
+      "properties": {
+        "outstanding": {
+          "$ref": "#/$defs/Count",
+          "description": "The most outstanding at once."
+        },
+        "yearly": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The most it borrows in a year. Given exactly where the actor borrows."
+        }
+      },
+      "required": [
+        "outstanding"
+      ],
+      "type": "object"
     },
     "LoanReach": {
       "description": "How near the lender and the borrower of a loan must be.",
@@ -18826,6 +19016,25 @@
         }
       ]
     },
+    "Relief": {
+      "additionalProperties": false,
+      "description": "The relief a loan gives when the borrower's harvest fails: the loan stands over to the next harvest, with no charge for the year.",
+      "properties": {
+        "below": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of a normal harvest below which relief is given, in thousandths, from 1 to 999."
+        },
+        "crop": {
+          "$ref": "#/$defs/Id",
+          "description": "The crop (M14) whose assessed harvest (M15) is read and to whose next harvest the loan stands over."
+        }
+      },
+      "required": [
+        "crop",
+        "below"
+      ],
+      "type": "object"
+    },
     "Remission": {
       "description": "A way a levy is remitted, its rows struck out without settlement.",
       "oneOf": [
@@ -18910,6 +19119,26 @@
             "kind"
           ],
           "type": "object"
+        }
+      ]
+    },
+    "RemissionClass": {
+      "description": "The class of a kind of loan for remission (M51).",
+      "oneOf": [
+        {
+          "const": "subsistence",
+          "description": "A loan for food or seed.",
+          "type": "string"
+        },
+        {
+          "const": "trade",
+          "description": "A loan for trade.",
+          "type": "string"
+        },
+        {
+          "const": "public",
+          "description": "A public loan, made to or by an actor.",
+          "type": "string"
         }
       ]
     },
@@ -19392,6 +19621,54 @@
           "const": "price-and-keep",
           "description": "That, and the cost of the person's keep since.",
           "type": "string"
+        }
+      ]
+    },
+    "Repayment2": {
+      "description": "How a loan is repaid, where not by its terms.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "In days of a labour group (M32), owed under the labour obligations (M33) that arise from the kind.",
+          "properties": {
+            "group": {
+              "$ref": "#/$defs/Id",
+              "description": "The labour group."
+            },
+            "kind": {
+              "const": "labour",
+              "type": "string"
+            },
+            "rate": {
+              "$ref": "#/$defs/Conversion2",
+              "description": "What a day served repays, a day rate into the loan's denomination."
+            }
+          },
+          "required": [
+            "kind",
+            "group",
+            "rate"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Out of the receipts of a levy (M42) assigned to the lender, who receives them first.",
+          "properties": {
+            "kind": {
+              "const": "income",
+              "type": "string"
+            },
+            "levy": {
+              "$ref": "#/$defs/Id",
+              "description": "The levy, a revenue of a fund of the borrowing actor."
+            }
+          },
+          "required": [
+            "kind",
+            "levy"
+          ],
+          "type": "object"
         }
       ]
     },

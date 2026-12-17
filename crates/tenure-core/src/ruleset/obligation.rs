@@ -755,7 +755,7 @@ pub(super) fn check_settlement(
 }
 
 /// Checks a conversion from `from` into `to`.
-fn check_conversion(
+pub(super) fn check_conversion(
     from: &Denomination,
     to: &Denomination,
     conversion: &Conversion,

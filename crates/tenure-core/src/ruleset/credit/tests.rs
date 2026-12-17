@@ -46,6 +46,28 @@ fn the_section_reads_and_writes_every_field() {
                 "lender": {"kind": "fund", "actor_kind": "abbey", "fund": "cellarer"},
                 "borrower": {"kind": "deficit", "actor_kind": "commune"},
                 "terms": {"denomination": {"kind": "money"}},
+                "repayment": {"kind": "income", "levy": "tallage"},
+                "class": "public",
+            },
+            {
+                "id": "forced",
+                "lender": {"kind": "compelled", "take": {"kind": "bands", "sums": [{"band": "greater", "amount": 100}]}},
+                "borrower": {"kind": "deficit", "actor_kind": "commune"},
+                "terms": {"denomination": {"kind": "money"}, "due": {"kind": "never"}},
+                "limit": {"yearly": 500, "outstanding": 2000},
+                "charge": {"kind": "due", "due": "rent-charge"},
+                "redeemable": true,
+            },
+            {
+                "id": "notes",
+                "lender": {"kind": "compelled", "take": {"kind": "balance", "share": 100}},
+                "borrower": {"kind": "compelled", "sums": [{"band": "landed", "amount": 10}]},
+                "terms": {"denomination": {"kind": "money"}},
+                "limit": {"outstanding": 2000},
+                "repayment": {"kind": "labour", "group": "man", "rate": {"kind": "day-rate", "per_day": 100}},
+                "relief": {"crop": "wheat", "below": 500},
+                "class": "subsistence",
+                "refusal": 3,
             },
         ],
     });
@@ -65,6 +87,17 @@ fn the_section_reads_and_writes_every_field() {
     assert!(town.lent_from_fund(&id("abbey"), &id("cellarer")));
     assert!(!town.lent_from_fund(&id("abbey"), &id("other")));
     assert!(!seed.borrowed_by_actor(&id("commune")));
+    assert!(seed.borrowed_by_households());
+    assert!(!town.borrowed_by_households());
+    assert_eq!(town.sold_due(), None);
+    let forced = section.loans.get("forced").unwrap();
+    assert!(forced.borrowed_by_actor(&id("commune")));
+    assert_eq!(forced.sold_due(), Some(&id("rent-charge")));
+    assert!(section.loans.get("notes").unwrap().borrowed_by_households());
+    // A fund that buys a due sold does not lend by its lending step.
+    let mut bought = town.clone();
+    bought.charge = forced.charge.clone();
+    assert!(!bought.lent_from_fund(&id("abbey"), &id("cellarer")));
     assert_eq!(
         section.loan(&id("z"), "loan").unwrap_err(),
         FieldError::new("loan", "there is no kind of loan `z`")
@@ -201,22 +234,38 @@ fn the_classes_whose_ladders_lend_lend_under_a_kind_of_loan() {
 
 #[test]
 fn the_kinds_of_loan_of_labour_obligations_are_resolved() {
-    // Days of work a year on the creditor's holdings, owed for a loan.
-    let owed = |loan: &str, creditor: serde_json::Value| {
-        with_more(
-            "work.json",
-            "/labour_obligations",
-            json!({
+    // Days of work a year on the creditor's holdings, of the labour group `group`, owed for a
+    // loan, which is made repaid in days of men if `repaid`.
+    let owed_in = |loan: &str, creditor: serde_json::Value, repaid: bool, group: &str| {
+        let mut files = fixture();
+        files.get_mut("work.json").unwrap()["labour_obligations"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({
                 "id": "debt-work",
                 "source": {"kind": "loan", "loan": loan},
                 "base": {"kind": "household"},
                 "creditor": creditor,
                 "use": {"kind": "holding"},
                 "amount": {"kind": "yearly", "days": 4000},
-                "terms": {"denomination": {"kind": "labour", "group": "man"}},
-            }),
-        )
+                "terms": {"denomination": {"kind": "labour", "group": group}},
+            }));
+        if repaid
+            && let Some(found) = files.get_mut("credit.json").unwrap()["loans"]
+                .as_array_mut()
+                .unwrap()
+                .iter_mut()
+                .find(|found| found["id"] == loan)
+        {
+            found["repayment"] = json!({
+                "kind": "labour",
+                "group": "man",
+                "rate": {"kind": "day-rate", "per_day": 1000},
+            });
+        }
+        load(&files)
     };
+    let owed = |loan: &str, creditor: serde_json::Value| owed_in(loan, creditor, true, "man");
     let abbey = || json!({"kind": "actor", "actor_kind": "abbey"});
     let household = || json!({"kind": "household"});
     let refused = |id: &str, field: &str, message: &str| {
@@ -233,14 +282,53 @@ fn the_kinds_of_loan_of_labour_obligations_are_resolved() {
         )
     );
     assert_eq!(
-        owed("abbey-loan", abbey()),
+        owed_in("abbey-loan", abbey(), false, "man"),
         refused(
             "debt-work",
             "source.loan",
             "`abbey-loan` is not borrowed by households, so no household owes days for it"
         )
     );
+    assert_eq!(
+        owed_in("seed-from-the-barn", abbey(), false, "man"),
+        refused(
+            "debt-work",
+            "source.loan",
+            "`seed-from-the-barn` is not repaid in days of labour"
+        )
+    );
     assert_eq!(owed("seed-from-the-barn", abbey()), Ok(()));
+    assert_eq!(owed("grain-in-dearth", abbey()), Ok(()));
+    assert_eq!(
+        owed_in("harvest-advance", household(), false, "woman"),
+        refused(
+            "debt-work",
+            "terms.denomination",
+            "`harvest-advance` is repaid in days of `man`, and these days are not"
+        )
+    );
+    // A duty of keep owes no days.
+    let mut files = fixture();
+    let work = files.get_mut("work.json").unwrap();
+    let harvest = work["labour_obligations"]
+        .as_array_mut()
+        .unwrap()
+        .last_mut()
+        .unwrap()
+        .as_object_mut()
+        .unwrap();
+    for field in ["amount", "calls", "terms"] {
+        harvest.remove(field);
+    }
+    harvest.insert("keep".to_owned(), json!({"good": "ox", "heads": 1}));
+    assert_eq!(
+        load(&files),
+        refused(
+            "harvest-work",
+            "keep",
+            "`harvest-advance` is repaid in days of labour, and a duty of keep owes none"
+        )
+    );
     assert_eq!(
         owed(
             "seed-from-the-barn",
@@ -302,6 +390,13 @@ fn the_kinds_of_loan_of_funds_are_resolved() {
         abbey("revenues/2/loan", json!("seed-from-the-barn")),
         Ok(())
     );
+    assert_eq!(
+        abbey("revenues/2/loan", json!("house-rent")),
+        refused(
+            "revenues[2].loan",
+            "`house-rent` sells a due, which is received as a levy, not as charges on a loan"
+        )
+    );
     let interest = |loan: &str| {
         with(
             "actors.json",
@@ -321,6 +416,12 @@ fn the_kinds_of_loan_of_funds_are_resolved() {
              debt on it"
         ))
     );
+    assert_eq!(
+        interest("house-rent"),
+        Err(format!(
+            "{field}: `house-rent` sells a due, which is paid as a levy, not as debt on a loan"
+        ))
+    );
     // The abbey's fund lends, and once the abbey's loans and what names them are gone, no kind
     // of loan lends from it.
     let mut files = fixture();
@@ -331,7 +432,10 @@ fn the_kinds_of_loan_of_funds_are_resolved() {
     files.get_mut("credit.json").unwrap()["loans"]
         .as_array_mut()
         .unwrap()
-        .retain(|loan| loan["id"] != "seed-from-the-barn" && loan["id"] != "abbey-loan");
+        .retain(|loan| {
+            !["seed-from-the-barn", "abbey-loan", "grain-in-dearth"]
+                .contains(&loan["id"].as_str().unwrap())
+        });
     files.get_mut("actors.json").unwrap()["actors"][3]["funds"][0]["revenues"]
         .as_array_mut()
         .unwrap()
@@ -343,6 +447,23 @@ fn the_kinds_of_loan_of_funds_are_resolved() {
         Err(
             "actors.json: actors[abbey].funds[cellarer].surplus[1].kind: no kind of loan is lent \
              from the fund by actors of the kind `abbey`"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
+fn a_due_created_by_sale_is_sold_under_a_kind_of_loan() {
+    let mut files = fixture();
+    files.get_mut("credit.json").unwrap()["loans"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|loan| loan["id"] != "house-rent");
+    assert_eq!(
+        load(&files),
+        Err(
+            "levies.json: levies[rent-charge].base.charge: no kind of loan sells `rent-charge`, \
+             so nothing creates it"
                 .to_owned()
         )
     );

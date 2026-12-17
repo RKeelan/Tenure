@@ -1,6 +1,8 @@
 //! Credit and deficit (mechanisms M48 to M51): the kinds of loan (M48), each with its lender and
-//! borrower, how near they must be, what is lent and in which denomination, the cap on a loan, its
-//! term and its charge.
+//! borrower, by choice or by force, how near they must be, what is lent and in which
+//! denomination, the cap on a loan and the limit on an actor's forced loans and notes, its term,
+//! its charge, which may be a due sold on a holding, how it is repaid, its relief, its class for
+//! remission and the years for which a lender refuses a defaulter.
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of levies and transfers, so the kinds of loan that
@@ -13,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use super::FieldError;
 use super::actors::{ActorKind, ActorsSection, Purpose, Revenue, SurplusStep};
 use super::holdings::HoldingsSection;
-use super::levies::{LeviesSection, channels};
+use super::levies::{LeviesSection, LevyBase, channels};
 use super::markets::{Channel, MarketsSection, Owner, StockRule};
 use super::mechanisms::Declarations;
 use super::money::{ClaimBuyer, MoneySection};
@@ -26,7 +28,8 @@ use crate::document::Id;
 mod loan;
 
 pub use loan::{
-    Borrower, Lender, Loan, LoanCap, LoanCharge, LoanReach, LoanTerm, OverdueCharge, ShipmentLoss,
+    Borrower, ForcedTake, Lender, Loan, LoanCap, LoanCharge, LoanLimit, LoanReach, LoanTerm,
+    OverdueCharge, Relief, RemissionClass, Repayment, ShipmentLoss,
 };
 
 /// The section's kinds of loan (M48).
@@ -63,14 +66,16 @@ impl CreditSection {
     }
 
     /// Checks the section against the sections checked before it: the kinds of actor and funds
-    /// of the section of corporate actors that lend and borrow; the classes and ladders of wants
-    /// of the section of society whose households lend and borrow; the occupations of the
-    /// section of work whose dealers lend; the stockholding rules, kinds of store and
-    /// consignments of the section of markets that stocks lend through, terms deliver to and
-    /// terms fall due on; the bands of the assessment of the section of holdings that caps read;
-    /// the levies of the section of levies and transfers on whose dates terms fall due; the
-    /// crops of the section of production that dates name; and the calendar, switches, money and
-    /// goods that terms, dates and buyers' goods name.
+    /// of the section of corporate actors that lend, borrow, buy dues, redeem notes and receive
+    /// the levies that repay loans; the classes and ladders of wants of the section of society
+    /// whose households lend and borrow; the occupations, labour groups and labour obligations
+    /// of the section of work whose dealers lend and in whose days loans are repaid; the
+    /// stockholding rules, kinds of store and consignments of the section of markets that stocks
+    /// lend through, terms deliver to and terms fall due on; the bands of the assessment of the
+    /// section of holdings that caps and forced loans read; the levies of the section of levies
+    /// and transfers on whose dates terms fall due, that are sold as dues and that repay loans;
+    /// the crops of the section of production that dates and relief name; and the calendar,
+    /// switches, money and goods that terms, dates, day rates and buyers' goods name.
     ///
     /// # Errors
     ///
@@ -222,14 +227,16 @@ impl CreditSection {
     }
 
     /// Resolves the kinds of loan that the labour obligations of `work.json` arise from: each is
-    /// declared, is borrowed by households, which owe the days, and is lent by the obligation's
-    /// creditor: a household for households or a dealer that lend, and an actor of the lender's
-    /// kind for a fund or a stock that lends.
+    /// declared, is borrowed by households, which owe the days, is repaid in days of labour, and
+    /// is lent by the obligation's creditor: a household for households or a dealer that lend,
+    /// and an actor of the lender's kind for a fund or a stock that lends; and the obligation's
+    /// days are of the labour group in which the loan is repaid.
     ///
     /// # Errors
     ///
-    /// The first kind of loan that is not declared, is not borrowed by households, or is not lent
-    /// by the obligation's creditor, with its path from the top of `work.json`.
+    /// The first kind of loan that is not declared, is not borrowed by households, is not repaid
+    /// in days of labour, or is not lent by the obligation's creditor, or the first obligation
+    /// whose days are not of the loan's labour group, with its path from the top of `work.json`.
     pub fn resolve_work(&self, work: &WorkSection) -> Result<(), FieldError> {
         for obligation in &work.labour_obligations {
             let LabourSource::Loan { loan } = &obligation.source else {
@@ -238,7 +245,7 @@ impl CreditSection {
             let within =
                 |error: FieldError| error.within(&format!("labour_obligations[{}]", obligation.id));
             let found = self.loan(loan, "source.loan").map_err(within)?;
-            if !matches!(found.borrower, Borrower::Recourse { .. }) {
+            if !found.borrowed_by_households() {
                 return Err(within(FieldError::new(
                     "source.loan",
                     format!(
@@ -246,6 +253,12 @@ impl CreditSection {
                     ),
                 )));
             }
+            let Some(Repayment::Labour { group, .. }) = &found.repayment else {
+                return Err(within(FieldError::new(
+                    "source.loan",
+                    format!("`{loan}` is not repaid in days of labour"),
+                )));
+            };
             let lent = match (&found.lender, &obligation.creditor) {
                 (Lender::Households { .. } | Lender::Dealer { .. }, Creditor::Household {}) => true,
                 (
@@ -262,19 +275,67 @@ impl CreditSection {
                     format!("the creditor does not lend `{loan}`, so the days are not owed to it"),
                 )));
             }
+            let days = Denomination::Labour {
+                group: group.clone(),
+            };
+            match &obligation.terms {
+                Some(terms) if terms.denomination == days => {}
+                Some(_) => {
+                    return Err(within(FieldError::new(
+                        "terms.denomination",
+                        format!("`{loan}` is repaid in days of `{group}`, and these days are not"),
+                    )));
+                }
+                None => {
+                    return Err(within(FieldError::new(
+                        "keep",
+                        format!(
+                            "`{loan}` is repaid in days of labour, and a duty of keep owes none"
+                        ),
+                    )));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Resolves the dues of `levies.json` that are charges created by sale: each is sold under
+    /// some kind of loan.
+    ///
+    /// # Errors
+    ///
+    /// The first due created by sale that no kind of loan sells, with its path from the top of
+    /// `levies.json`.
+    pub fn resolve_levies(&self, levies: &LeviesSection) -> Result<(), FieldError> {
+        for levy in &levies.levies {
+            let LevyBase::Due(due) = &levy.base else {
+                continue;
+            };
+            if due.charge.is_some()
+                && !self
+                    .loans
+                    .iter()
+                    .any(|loan| loan.sold_due() == Some(&levy.id))
+            {
+                return Err(FieldError::new(
+                    format!("levies[{}].base.charge", levy.id),
+                    format!("no kind of loan sells `{}`, so nothing creates it", levy.id),
+                ));
+            }
         }
         Ok(())
     }
 
     /// Resolves the kinds of loan that the funds of `actors.json` name and need: the charges on
     /// loans that a fund receives are on loans that its kind of actor lends; the debt that a
-    /// charge services is on loans that its kind borrows; and a fund whose surplus rule lends
-    /// lends under some kind of loan.
+    /// charge services is on loans that its kind borrows, neither on a kind that sells a due,
+    /// which is received and paid as a levy; and a fund whose surplus rule lends lends under some
+    /// kind of loan.
     ///
     /// # Errors
     ///
-    /// The first kind of loan that is not declared or is not lent or borrowed by the fund's kind
-    /// of actor, or the first step that lends from a fund that no kind of loan lends from, with
+    /// The first kind of loan that is not declared, sells a due, or is not lent or borrowed by the
+    /// fund's kind of actor, or the first step that lends from a fund that no kind of loan lends from, with
     /// its path from the top of `actors.json`.
     pub fn resolve_actors(&self, actors: &ActorsSection) -> Result<(), FieldError> {
         for kind in &actors.actors {
@@ -292,7 +353,16 @@ impl CreditSection {
                     continue;
                 };
                 let field = format!("funds[{}].revenues[{at}].loan", fund.id);
-                if !self.loan(loan, &field)?.lent_by_actor(&kind.id) {
+                let found = self.loan(loan, &field)?;
+                if found.sold_due().is_some() {
+                    return Err(FieldError::new(
+                        field,
+                        format!(
+                            "`{loan}` sells a due, which is received as a levy, not as charges on a loan"
+                        ),
+                    ));
+                }
+                if !found.lent_by_actor(&kind.id) {
                     return Err(FieldError::new(
                         field,
                         format!(
@@ -308,7 +378,16 @@ impl CreditSection {
                     continue;
                 };
                 let field = format!("funds[{}].charges[{}].purpose.loan", fund.id, charge.id);
-                if !self.loan(loan, &field)?.borrowed_by_actor(&kind.id) {
+                let found = self.loan(loan, &field)?;
+                if found.sold_due().is_some() {
+                    return Err(FieldError::new(
+                        field,
+                        format!(
+                            "`{loan}` sells a due, which is paid as a levy, not as debt on a loan"
+                        ),
+                    ));
+                }
+                if !found.borrowed_by_actor(&kind.id) {
                     return Err(FieldError::new(
                         field,
                         format!(
