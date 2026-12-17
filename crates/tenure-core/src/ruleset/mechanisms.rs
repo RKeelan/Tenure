@@ -239,10 +239,12 @@ impl Mechanisms {
             .map_err(|error| error.in_file(CREDIT_FILE))?;
         self.settlements
             .validate(&settlements::Sections {
-                goods: &self.goods,
+                terms: &terms,
                 markets: &self.markets,
                 society: &self.society,
                 work: &self.work,
+                actors: &self.actors,
+                levies: &self.levies,
             })
             .map_err(|error| error.in_file(SETTLEMENTS_FILE))?;
         self.resolve()

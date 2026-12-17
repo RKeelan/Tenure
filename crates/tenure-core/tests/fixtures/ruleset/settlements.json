@@ -17,8 +17,22 @@
         "wall": { "allowed": ["timber", "stone"], "default": "timber" },
         "shares": ["house", "floor"],
         "establishments": ["bakery", "brewhouse", "corn-chandler", "drapery", "mercery", "smithy", "workshop"],
-        "stores": [{ "store": "warehouse" }]
-      }
+        "stores": [{ "store": "warehouse" }],
+        "ruin": { "years": [{ "material": "timber", "years": 15 }, { "material": "stone", "years": 60 }], "rebuild": 600 }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "straw", "quantity": { "value": 1500000, "note": "illustrative: a thatched roof" }, "material": "thatch" }],
+        "labour": [{ "occupation": "labourer", "days": 80000 }, { "occupation": "labourer", "days": 40000, "material": "stone" }],
+        "per_season": 2,
+        "season": "spring"
+      },
+      "upkeep": { "kind": "share", "share": { "value": 20, "note": "illustrative" } },
+      "condition": { "fall": 100, "restore": { "kind": "share", "share": 300 }, "scaled": 600, "failed": 200 },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["command", "planned", "private"]
     },
     {
       "id": "hotel",
@@ -28,8 +42,15 @@
         "roof": { "allowed": ["slate", "tile"], "default": "slate" },
         "wall": { "allowed": ["stone"], "default": "stone" },
         "shares": ["house"],
-        "stores": [{ "store": "granary" }, { "store": "warehouse", "count": 2 }]
-      }
+        "stores": [{ "store": "granary" }, { "store": "warehouse", "count": 2 }],
+        "ruin": { "years": [{ "material": "stone", "years": 80 }], "rebuild": 500 }
+      },
+      "cost": { "unit": "each", "labour": [{ "occupation": "labourer", "days": 150000 }], "per_season": 1 },
+      "upkeep": { "kind": "share", "share": 15 },
+      "condition": { "fall": 100, "restore": { "kind": "share", "share": 300 }, "scaled": 600, "failed": 200 },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["command", "planned"]
     },
     {
       "id": "row-house",
@@ -39,8 +60,21 @@
         "roof": { "allowed": ["thatch", "tile"], "default": "thatch" },
         "wall": { "allowed": ["wattle-and-daub", "timber"], "default": "timber" },
         "shares": ["floor", "room"],
-        "establishments": ["workshop", "bakery", "mercery"]
-      }
+        "establishments": ["workshop", "bakery", "mercery"],
+        "ruin": { "years": [{ "material": "wattle-and-daub", "years": 8 }, { "material": "timber", "years": 15 }], "rebuild": 600 }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "straw", "quantity": 1200000, "material": "thatch" }],
+        "labour": [{ "occupation": "labourer", "days": 40000 }],
+        "per_season": 4
+      },
+      "upkeep": { "kind": "share", "share": 25 },
+      "condition": { "fall": 100, "restore": { "kind": "share", "share": 300 }, "scaled": 600, "failed": 200 },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["command", "planned", "private"]
     },
     {
       "id": "cottage",
@@ -49,8 +83,25 @@
         "storeys": { "least": 1, "most": 1 },
         "roof": { "allowed": ["thatch"], "default": "thatch" },
         "wall": { "allowed": ["wattle-and-daub"], "default": "wattle-and-daub" },
-        "shares": ["house"]
-      }
+        "shares": ["house"],
+        "ruin": { "years": [{ "material": "wattle-and-daub", "years": 5 }], "rebuild": 700 }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "straw", "quantity": 1200000 }],
+        "labour": [{ "occupation": "labourer", "days": 20000 }],
+        "per_season": 6
+      },
+      "upkeep": {
+        "kind": "fixed",
+        "goods": [{ "good": "straw", "quantity": { "value": 100000, "note": "illustrative: patching the thatch" } }],
+        "labour": [{ "occupation": "labourer", "days": 2000 }]
+      },
+      "condition": { "fall": 150, "restore": { "kind": "share", "share": 400 }, "scaled": 500, "failed": 150 },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "goods_sources": [{ "kind": "stock" }, { "kind": "purchase" }],
+      "started_by": ["command", "private"]
     },
     {
       "id": "lodging-house",
@@ -59,8 +110,21 @@
         "storeys": { "least": 1, "most": 3 },
         "roof": { "allowed": ["thatch", "tile"], "default": "tile" },
         "wall": { "allowed": ["timber"], "default": "timber" },
-        "shares": ["room", "bed"]
-      }
+        "shares": ["room", "bed"],
+        "ruin": { "years": [{ "material": "timber", "years": 15 }], "rebuild": 600 }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "straw", "quantity": 1200000, "material": "thatch" }],
+        "labour": [{ "occupation": "labourer", "days": 50000 }],
+        "per_season": 2
+      },
+      "upkeep": { "kind": "share", "share": 25 },
+      "condition": { "fall": 100, "restore": { "kind": "share", "share": 300 }, "scaled": 600, "failed": 200 },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["command", "planned", "private"]
     },
     {
       "id": "bathhouse",
@@ -70,8 +134,19 @@
         "roof": { "allowed": ["tile"], "default": "tile" },
         "wall": { "allowed": ["stone", "timber"], "default": "stone" },
         "establishments": ["bathhouse"],
-        "flows": [{ "good": "bath", "capacity": { "value": 60000, "note": "illustrative: sixty attendances a day" } }]
-      }
+        "flows": [{ "good": "bath", "capacity": { "value": 60000, "note": "illustrative: sixty attendances a day" } }],
+        "ruin": { "years": [{ "material": "stone", "years": 60 }, { "material": "timber", "years": 15 }], "rebuild": 500 }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "labourer", "days": 120000 }, { "occupation": "smith", "days": 10000 }],
+        "per_season": 1
+      },
+      "upkeep": { "kind": "share", "share": 30 },
+      "condition": { "fall": 100, "restore": { "kind": "share", "share": 300 }, "scaled": 600, "failed": 200 },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["command", "planned"]
     },
     {
       "id": "market-hall",
@@ -81,8 +156,15 @@
         "roof": { "allowed": ["tile", "timber"], "default": "tile" },
         "wall": { "allowed": ["timber", "stone"], "default": "timber" },
         "establishments": ["market", "cloth-hall"],
-        "stores": [{ "store": "granary" }]
-      }
+        "stores": [{ "store": "granary" }],
+        "ruin": { "years": [{ "material": "timber", "years": 20 }, { "material": "stone", "years": 80 }], "rebuild": 500 }
+      },
+      "cost": { "unit": "each", "labour": [{ "occupation": "labourer", "days": 200000 }], "per_season": 1 },
+      "upkeep": { "kind": "share", "share": 20 },
+      "condition": { "fall": 80, "restore": { "kind": "share", "share": 300 }, "scaled": 600, "failed": 200 },
+      "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "chamber" },
+      "labour_sources": [{ "kind": "contract", "establishment_kind": "workshop" }, { "kind": "hire" }],
+      "started_by": ["command", "planned"]
     },
     {
       "id": "cathedral",
@@ -90,8 +172,20 @@
         "kind": "building",
         "storeys": { "least": 1, "most": 1 },
         "roof": { "allowed": ["slate", "tile"], "default": "slate" },
-        "wall": { "allowed": ["stone"], "default": "stone" }
-      }
+        "wall": { "allowed": ["stone"], "default": "stone" },
+        "ruin": { "years": [{ "material": "stone", "years": 200 }], "rebuild": 400 }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "labourer", "days": { "value": 5000000, "note": "illustrative: a generation of work" } }],
+        "per_season": 1,
+        "season": "spring"
+      },
+      "upkeep": { "kind": "share", "share": 5 },
+      "condition": { "fall": 30, "restore": { "kind": "share", "share": 200 }, "scaled": 700, "failed": 300 },
+      "keeper": { "kind": "fund", "actor_kind": "church", "fund": "chapter-chest" },
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }],
+      "started_by": ["command", "planned"]
     },
     {
       "id": "castle",
@@ -101,8 +195,15 @@
         "roof": { "allowed": ["slate", "tile"], "default": "slate" },
         "wall": { "allowed": ["stone"], "default": "stone" },
         "establishments": ["mint"],
-        "stores": [{ "store": "granary" }]
-      }
+        "stores": [{ "store": "granary" }],
+        "ruin": { "years": [{ "material": "stone", "years": 150 }], "rebuild": 400 }
+      },
+      "cost": { "unit": "each", "labour": [{ "occupation": "labourer", "days": 2000000 }], "per_season": 1 },
+      "upkeep": { "kind": "share", "share": 10 },
+      "condition": { "fall": 50, "restore": { "kind": "share", "share": 200 }, "scaled": 700, "failed": 300 },
+      "keeper": { "kind": "fund", "actor_kind": "crown", "fund": "treasury" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["command", "planned"]
     },
     {
       "id": "hospital",
@@ -110,8 +211,15 @@
         "kind": "building",
         "storeys": { "least": 1, "most": 2 },
         "roof": { "allowed": ["tile"], "default": "tile" },
-        "wall": { "allowed": ["stone", "timber"], "default": "stone" }
-      }
+        "wall": { "allowed": ["stone", "timber"], "default": "stone" },
+        "ruin": { "years": [{ "material": "stone", "years": 80 }, { "material": "timber", "years": 20 }], "rebuild": 500 }
+      },
+      "cost": { "unit": "each", "labour": [{ "occupation": "labourer", "days": 300000 }], "per_season": 1 },
+      "upkeep": { "kind": "share", "share": 15 },
+      "condition": { "fall": 80, "restore": { "kind": "share", "share": 300 }, "scaled": 600, "failed": 200 },
+      "keeper": { "kind": "restricted", "actor_kind": "commune" },
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }],
+      "started_by": ["planned"]
     },
     {
       "id": "abbey",
@@ -120,15 +228,76 @@
         "storeys": { "least": 1, "most": 3 },
         "roof": { "allowed": ["slate", "tile"], "default": "slate" },
         "wall": { "allowed": ["stone"], "default": "stone" },
-        "stores": [{ "store": "granary", "count": 2 }]
-      }
+        "stores": [{ "store": "granary", "count": 2 }],
+        "ruin": { "years": [{ "material": "stone", "years": 150 }], "rebuild": 400 }
+      },
+      "cost": { "unit": "each", "labour": [{ "occupation": "labourer", "days": 3000000 }], "per_season": 1 },
+      "upkeep": { "kind": "share", "share": 8 },
+      "condition": { "fall": 40, "restore": { "kind": "share", "share": 200 }, "scaled": 700, "failed": 300 },
+      "keeper": { "kind": "fund", "actor_kind": "abbey", "fund": "cellarer" },
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }],
+      "started_by": ["command", "planned"]
     },
-    { "id": "town-wall", "form": { "kind": "fortification" } },
-    { "id": "gate", "form": { "kind": "fortification" } },
-    { "id": "bridge", "form": { "kind": "segment" } },
-    { "id": "paving", "form": { "kind": "segment" } },
-    { "id": "causeway", "form": { "kind": "leg" } },
-    { "id": "well", "form": { "kind": "water" } },
+    {
+      "id": "town-wall",
+      "form": { "kind": "fortification" },
+      "cost": { "unit": "metre", "labour": [{ "occupation": "labourer", "days": 5000 }], "per_season": { "value": 200, "note": "illustrative" } },
+      "upkeep": { "kind": "share", "share": 10 },
+      "condition": { "fall": 50, "restore": { "kind": "share", "share": 300 }, "scaled": 700, "failed": 300 },
+      "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "chamber" },
+      "labour_sources": [{ "kind": "hire" }, { "kind": "hungry", "when": { "switch": "dearth", "values": ["declared"] } }],
+      "started_by": ["command", "planned"]
+    },
+    {
+      "id": "gate",
+      "form": { "kind": "fortification" },
+      "cost": { "unit": "each", "labour": [{ "occupation": "labourer", "days": 300000 }], "per_season": 1 },
+      "upkeep": { "kind": "share", "share": 10 },
+      "condition": { "fall": 50, "restore": { "kind": "share", "share": 300 }, "scaled": 700, "failed": 300 },
+      "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "chamber" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["command", "planned"]
+    },
+    {
+      "id": "bridge",
+      "form": { "kind": "segment" },
+      "cost": { "unit": "metre", "labour": [{ "occupation": "labourer", "days": 20000 }], "per_season": 20 },
+      "upkeep": { "kind": "share", "share": 20 },
+      "condition": { "fall": 100, "restore": { "kind": "share", "share": 400 }, "scaled": 600, "failed": 250 },
+      "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "chamber" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["command", "planned"]
+    },
+    {
+      "id": "paving",
+      "form": { "kind": "segment" },
+      "cost": { "unit": "square-metre", "labour": [{ "occupation": "labourer", "days": 200 }], "per_season": 2000 },
+      "upkeep": { "kind": "share", "share": 30 },
+      "condition": { "fall": 100, "restore": { "kind": "share", "share": 500 }, "scaled": 500, "failed": 100 },
+      "keeper": { "kind": "levy", "levy": "subsidy" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["command"]
+    },
+    {
+      "id": "causeway",
+      "form": { "kind": "leg" },
+      "cost": { "unit": "cubic-metre", "labour": [{ "occupation": "labourer", "days": 1500 }], "per_season": 5000 },
+      "upkeep": { "kind": "share", "share": 20 },
+      "condition": { "fall": 80, "restore": { "kind": "share", "share": 300 }, "scaled": 600, "failed": 200 },
+      "keeper": { "kind": "frontage" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["command"]
+    },
+    {
+      "id": "well",
+      "form": { "kind": "water" },
+      "cost": { "unit": "each", "labour": [{ "occupation": "labourer", "days": 30000 }], "per_season": 2 },
+      "upkeep": { "kind": "fixed", "labour": [{ "occupation": "labourer", "days": 1000 }] },
+      "condition": { "fall": 100, "restore": { "kind": "fixed", "labour": [{ "occupation": "labourer", "days": 10000 }] }, "scaled": 500, "failed": 100 },
+      "keeper": { "kind": "none" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["command", "planned"]
+    },
     {
       "id": "house",
       "form": {
@@ -137,8 +306,21 @@
         "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
         "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
         "shares": ["house", "floor", "room"],
-        "establishments": ["bakery", "smithy", "workshop"]
-      }
+        "establishments": ["bakery", "smithy", "workshop"],
+        "ruin": { "years": [{ "material": "timber", "years": 15 }, { "material": "wattle-and-daub", "years": 8 }], "rebuild": 600 }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "straw", "quantity": 1500000, "material": "thatch" }],
+        "labour": [{ "occupation": "labourer", "days": 60000 }],
+        "per_season": 2
+      },
+      "upkeep": { "kind": "share", "share": 20 },
+      "condition": { "fall": 100, "restore": { "kind": "share", "share": 300 }, "scaled": 600, "failed": 200 },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["command", "planned", "private"]
     },
     {
       "id": "great-house",
@@ -148,10 +330,26 @@
         "roof": { "allowed": ["slate", "tile"], "default": "slate" },
         "wall": { "allowed": ["stone", "timber"], "default": "stone" },
         "shares": ["house"],
-        "establishments": ["mercery", "drapery"]
-      }
+        "establishments": ["mercery", "drapery"],
+        "ruin": { "years": [{ "material": "stone", "years": 80 }, { "material": "timber", "years": 20 }], "rebuild": 500 }
+      },
+      "cost": { "unit": "each", "labour": [{ "occupation": "labourer", "days": 150000 }], "per_season": 1 },
+      "upkeep": { "kind": "share", "share": 15 },
+      "condition": { "fall": 100, "restore": { "kind": "share", "share": 300 }, "scaled": 600, "failed": 200 },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["command", "planned", "private"]
     },
-    { "id": "market-place", "form": { "kind": "ground", "establishments": ["market"] } },
+    {
+      "id": "market-place",
+      "form": { "kind": "ground", "establishments": ["market"] },
+      "cost": { "unit": "square-metre", "labour": [{ "occupation": "labourer", "days": 100 }], "per_season": 5000 },
+      "upkeep": { "kind": "share", "share": 20 },
+      "condition": { "fall": 50, "restore": { "kind": "share", "share": 300 }, "scaled": 500, "failed": 100 },
+      "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "chamber" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["command", "planned"]
+    },
     {
       "id": "guildhall",
       "form": {
@@ -160,8 +358,15 @@
         "roof": { "allowed": ["tile", "slate"], "default": "tile" },
         "wall": { "allowed": ["stone", "timber"], "default": "stone" },
         "shares": ["floor", "room"],
-        "establishments": ["cloth-hall"]
-      }
+        "establishments": ["cloth-hall"],
+        "ruin": { "years": [{ "material": "stone", "years": 80 }, { "material": "timber", "years": 20 }], "rebuild": 500 }
+      },
+      "cost": { "unit": "each", "labour": [{ "occupation": "labourer", "days": 150000 }], "per_season": 1 },
+      "upkeep": { "kind": "share", "share": 15 },
+      "condition": { "fall": 80, "restore": { "kind": "share", "share": 300 }, "scaled": 600, "failed": 200 },
+      "keeper": { "kind": "fund", "actor_kind": "bakers-guild", "fund": "box" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["command"]
     },
     {
       "id": "shed",
@@ -169,10 +374,41 @@
         "kind": "building",
         "storeys": { "least": 1, "most": 1 },
         "roof": { "allowed": ["thatch", "timber"], "default": "thatch" },
-        "wall": { "allowed": ["timber"], "default": "timber" }
-      }
+        "wall": { "allowed": ["timber"], "default": "timber" },
+        "ruin": { "years": [{ "material": "timber", "years": 10 }], "rebuild": 700 }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "straw", "quantity": 600000, "material": "thatch" }],
+        "labour": [{ "occupation": "labourer", "days": 5000 }],
+        "per_season": 10
+      },
+      "upkeep": { "kind": "share", "share": 30 },
+      "condition": { "fall": 150, "restore": { "kind": "share", "share": 400 }, "scaled": 500, "failed": 150 },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["command", "private"]
     },
-    { "id": "wall", "form": { "kind": "fortification" } },
-    { "id": "tower", "form": { "kind": "fortification" } }
+    {
+      "id": "wall",
+      "form": { "kind": "fortification" },
+      "cost": { "unit": "metre", "labour": [{ "occupation": "labourer", "days": 3000 }], "per_season": 300 },
+      "upkeep": { "kind": "share", "share": 10 },
+      "condition": { "fall": 50, "restore": { "kind": "share", "share": 300 }, "scaled": 700, "failed": 300 },
+      "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "chamber" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["command"]
+    },
+    {
+      "id": "tower",
+      "form": { "kind": "fortification" },
+      "cost": { "unit": "each", "labour": [{ "occupation": "labourer", "days": 200000 }], "per_season": 2 },
+      "upkeep": { "kind": "share", "share": 10 },
+      "condition": { "fall": 50, "restore": { "kind": "share", "share": 300 }, "scaled": 700, "failed": 300 },
+      "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "chamber" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["command"]
+    }
   ]
 }

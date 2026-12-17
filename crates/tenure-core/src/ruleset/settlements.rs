@@ -1,5 +1,7 @@
 //! Settlements and works (mechanisms M52 to M59 and M65): the materials of roofs and walls, and
-//! the kinds of work (M55), building types among them, with what each building type is.
+//! the kinds of work (M55), building types among them, with what each building type is, and what
+//! each kind costs to build and keep, who keeps it, where its labour and goods come from, and who
+//! starts it.
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of credit and deficit, so the kinds of work and
@@ -11,12 +13,12 @@ use serde::{Deserialize, Serialize};
 
 use super::FieldError;
 use super::actors::{ActorsSection, Fund, Purpose, Restriction, SurplusStep};
-use super::goods::GoodsSection;
 use super::levies::{
     Benefit, DueAmount, EndowmentPurpose, GiftKind, LeviesSection, LevyBase, LevyEvent, TollPoint,
 };
 use super::markets::{Attachment, MarketsSection};
 use super::mechanisms::Declarations;
+use super::obligation::TermsContext;
 use super::production::{Dependence, ProductionSection};
 use super::society::SocietySection;
 use super::switch::{Switches, TriggerCondition};
@@ -26,7 +28,9 @@ use crate::document::Id;
 mod works;
 
 pub use works::{
-    BuildingType, FlowCapacity, Material, Materials, Part, Stores, Storeys, WorkForm, WorkKind,
+    BuildCost, BuildingType, FlowCapacity, GoodsInput, GoodsSupply, Keeper, LabourInput,
+    LabourSupply, Material, Materials, Outlay, Part, Ruin, RuinYears, Starter, Stores, Storeys,
+    WorkCondition, WorkForm, WorkKind, WorkUnit,
 };
 
 /// The section's materials and kinds of work (M55).
@@ -43,10 +47,12 @@ pub struct SettlementsSection {
 
 /// The sections checked before settlements and works that its checks read.
 pub(super) struct Sections<'a> {
-    pub goods: &'a GoodsSection,
+    pub terms: &'a TermsContext<'a>,
     pub markets: &'a MarketsSection,
     pub society: &'a SocietySection,
     pub work: &'a WorkSection,
+    pub actors: &'a ActorsSection,
+    pub levies: &'a LeviesSection,
 }
 
 impl SettlementsSection {
@@ -87,7 +93,10 @@ impl SettlementsSection {
     /// Checks the section against the sections checked before it: the materials, and then the
     /// kinds of work, whose building types name the materials, the dwelling shares of the section
     /// of society, the kinds of establishment of the section of work, the kinds of store of the
-    /// section of markets and the flow goods of the section of goods.
+    /// section of markets and the flow goods of the section of goods, and whose costs and keepers
+    /// name marks, switches, goods, occupations, terms of hire, kinds of establishment, labour
+    /// obligations, kinds of institutional household, funds, levies, compulsory purchases,
+    /// remittances and gifts.
     ///
     /// # Errors
     ///

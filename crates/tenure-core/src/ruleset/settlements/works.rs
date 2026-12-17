@@ -1,7 +1,8 @@
 //! Kinds of work (M55) and the materials of roofs and walls: what a building type may be built of,
 //! how many storeys it has, the dwelling shares it is divided into, the kinds of establishment it
-//! houses, its stores and the flow goods it provides, and the forms of the other kinds of work,
-//! which stand on street segments, legs, fortifications and water.
+//! houses, its stores, the flow goods it provides and how it falls to ruin, and the forms of the
+//! other kinds of work, which stand on street segments, legs, fortifications and water. Every kind
+//! has a cost, an upkeep, a condition and a keeper, in the modules `cost` and `keeping`.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -15,6 +16,14 @@ use crate::ruleset::goods::{at_least_one, positive_quantity};
 use crate::ruleset::markets::Attachment;
 use crate::ruleset::mechanisms::Declared;
 use crate::ruleset::number::Number;
+
+mod cost;
+mod keeping;
+
+pub use cost::{
+    BuildCost, GoodsInput, LabourInput, Outlay, Ruin, RuinYears, WorkCondition, WorkUnit,
+};
+pub use keeping::{GoodsSupply, Keeper, LabourSupply, Starter};
 
 /// A material of which a roof or a wall may be built, such as thatch, tile, timber or stone.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -61,6 +70,27 @@ pub struct WorkKind {
     pub id: Id,
     /// Where works of the kind stand, and for a building type what it is.
     pub form: WorkForm,
+    /// The cost of building a unit.
+    pub cost: BuildCost,
+    /// The upkeep of a unit in a year.
+    pub upkeep: Outlay,
+    /// How the condition of a work falls and is restored, and the levels at which its effect is
+    /// scaled down and at which it fails.
+    pub condition: WorkCondition,
+    /// Who keeps the works, paying their upkeep.
+    pub keeper: Keeper,
+    /// The sources of the labour that builds and keeps them, in order, each given once. Absent,
+    /// for works that need no labour.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub labour_sources: Vec<LabourSupply>,
+    /// The sources of the goods that build and keep them, in order, each given once. Absent, for
+    /// works that take no goods.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub goods_sources: Vec<GoodsSupply>,
+    /// Who starts a work, besides a fund's surplus rule and a benefaction that name the kind,
+    /// each given once. Absent, no one else.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub started_by: Vec<Starter>,
 }
 
 impl Declared for WorkKind {
@@ -144,6 +174,8 @@ pub struct BuildingType {
     /// The flow goods (M10) it provides, each given once, with their capacity. Absent, none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub flows: Vec<FlowCapacity>,
+    /// How a failed building falls to ruin, and the cost of rebuilding a ruin.
+    pub ruin: Ruin,
 }
 
 impl BuildingType {
@@ -219,7 +251,8 @@ pub(super) fn check_material(material: &Material) -> Result<(), FieldError> {
     Ok(())
 }
 
-/// Checks a kind of work. Only a building type and open ground have fields to check.
+/// Checks a kind of work: its form, of which only a building type and open ground have fields to
+/// check; its cost, upkeep and condition; and who keeps, supplies and starts it.
 pub(super) fn check_work(
     work: &WorkKind,
     section: &SettlementsSection,
@@ -232,7 +265,9 @@ pub(super) fn check_work(
             check_establishments(establishments, sections).map_err(within)
         }
         _ => Ok(()),
-    }
+    }?;
+    cost::check_costs(work, sections)?;
+    keeping::check_keeping(work, sections)
 }
 
 /// Checks the kinds of establishment that a kind of work may house: each given once and
@@ -320,7 +355,10 @@ fn check_building(
                 format!("`{}` is given twice", flow.good),
             ));
         }
-        let good = sections.goods.good(&flow.good, &format!("{field}.good"))?;
+        let good = sections
+            .terms
+            .goods
+            .good(&flow.good, &format!("{field}.good"))?;
         if !good.is_flow() {
             return Err(FieldError::new(
                 format!("{field}.good"),
@@ -330,7 +368,7 @@ fn check_building(
         positive_quantity(&flow.capacity, "a capacity")
             .map_err(|error| error.within(&format!("{field}.capacity")))?;
     }
-    Ok(())
+    cost::check_ruin(building)
 }
 
 /// Checks the materials a part of a building type may be of: at least one, each given once and

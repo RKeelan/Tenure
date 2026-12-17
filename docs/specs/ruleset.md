@@ -3904,7 +3904,7 @@ The kinds of loan, rules of security, default and deficit, acts of remission and
 - `materials`: optional. The [materials](#materials) of roofs and walls ([M55](mechanisms.md#m55-work)).
 - `works`: optional. The [kinds of work](#kinds-of-work) ([M55](mechanisms.md#m55-work)), building types among them.
 
-Loading checks the section after the section of credit and deficit: materials, and then kinds of work, which name the materials, the dwelling shares of `society.json`, the kinds of establishment of `work.json`, the kinds of store of `markets.json` and the goods of `goods.json`. No field of a material or a kind of work depends on a switch, and neither has a condition. The code is in `crates/tenure-core/src/ruleset/settlements.rs`.
+Loading checks the section after the section of credit and deficit: materials, and then kinds of work, which name the materials, the marks and switches of `time.json`, the money good of `money.json`, the goods of `goods.json`, the kinds of store of `markets.json`, the dwelling shares of `society.json`, the occupations, terms of hire, kinds of establishment, labour obligations and kinds of institutional household of `work.json`, the kinds of actor and funds of `actors.json`, and the levies, compulsory purchases, remittances and gifts of `levies.json`. No field of a material or a kind of work depends on a switch, and neither has a condition. The code is in `crates/tenure-core/src/ruleset/settlements.rs`.
 
 ```json
 {
@@ -3924,8 +3924,22 @@ Loading checks the section after the section of credit and deficit: materials, a
         "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
         "shares": ["house", "floor", "room"],
         "establishments": ["bakery", "tavern", "workshop"],
-        "stores": [{ "store": "cellar" }]
-      }
+        "stores": [{ "store": "cellar" }],
+        "ruin": { "years": [{ "material": "timber", "years": 15 }, { "material": "wattle-and-daub", "years": 8 }], "rebuild": 600 }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "timber", "quantity": 8000000 }, { "good": "straw", "quantity": 1500000, "material": "thatch" }],
+        "labour": [{ "occupation": "carpenter", "days": 40000 }, { "occupation": "labourer", "days": 30000 }],
+        "per_season": 2,
+        "season": "building-season"
+      },
+      "upkeep": { "kind": "share", "share": 20 },
+      "condition": { "fall": 100, "restore": { "kind": "share", "share": 300 }, "scaled": 600, "failed": 200 },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "goods_sources": [{ "kind": "stock" }, { "kind": "purchase" }],
+      "started_by": ["command", "planned", "private"]
     },
     {
       "id": "baths",
@@ -3934,13 +3948,57 @@ Loading checks the section after the section of credit and deficit: materials, a
         "storeys": { "least": 1, "most": 1 },
         "roof": { "allowed": ["tile"], "default": "tile" },
         "wall": { "allowed": ["timber"], "default": "timber" },
-        "flows": [{ "good": "bath", "capacity": 200000 }]
-      }
+        "flows": [{ "good": "bath", "capacity": 200000 }],
+        "ruin": { "years": [{ "material": "timber", "years": 20 }], "rebuild": 500 }
+      },
+      "cost": { "unit": "each", "labour": [{ "occupation": "carpenter", "days": 150000 }], "per_season": 1 },
+      "upkeep": { "kind": "share", "share": 30 },
+      "condition": { "fall": 100, "restore": { "kind": "share", "share": 300 }, "scaled": 600, "failed": 200 },
+      "keeper": { "kind": "fund", "actor_kind": "town", "fund": "chamber" },
+      "labour_sources": [{ "kind": "contract", "establishment_kind": "carpenters-shop" }],
+      "started_by": ["command", "planned"]
     },
-    { "id": "town-wall", "form": { "kind": "fortification" } },
-    { "id": "gate", "form": { "kind": "fortification" } },
-    { "id": "bridge", "form": { "kind": "segment" } },
-    { "id": "well", "form": { "kind": "water" } }
+    {
+      "id": "town-wall",
+      "form": { "kind": "fortification" },
+      "cost": {
+        "unit": "metre",
+        "goods": [{ "good": "stone", "quantity": 4000000 }, { "good": "lime", "quantity": 300000 }],
+        "labour": [{ "occupation": "mason", "days": 3000 }, { "occupation": "labourer", "days": 6000 }],
+        "per_season": 150,
+        "season": "building-season"
+      },
+      "upkeep": { "kind": "share", "share": 10 },
+      "condition": { "fall": 50, "restore": { "kind": "share", "share": 300 }, "scaled": 700, "failed": 300 },
+      "keeper": { "kind": "fund", "actor_kind": "town", "fund": "murage" },
+      "labour_sources": [
+        { "kind": "owed" },
+        { "kind": "hire" },
+        { "kind": "hungry", "when": { "switch": "dearth", "values": ["famine"] } }
+      ],
+      "goods_sources": [{ "kind": "purchase" }, { "kind": "compulsion", "compulsion": "stone-carriage" }],
+      "started_by": ["command", "planned"]
+    },
+    {
+      "id": "bridge",
+      "form": { "kind": "segment" },
+      "cost": { "unit": "metre", "labour": [{ "occupation": "mason", "days": 20000 }], "per_season": 20 },
+      "upkeep": { "kind": "fixed", "labour": [{ "occupation": "mason", "days": 500 }] },
+      "condition": { "fall": 100, "restore": { "kind": "share", "share": 400 }, "scaled": 600, "failed": 250 },
+      "keeper": { "kind": "toll", "levy": "pontage" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["command"]
+    },
+    {
+      "id": "well",
+      "form": { "kind": "water" },
+      "cost": { "unit": "each", "labour": [{ "occupation": "labourer", "days": 30000 }], "per_season": 2 },
+      "upkeep": { "kind": "fixed", "labour": [{ "occupation": "labourer", "days": 1000 }] },
+      "condition": { "fall": 100, "restore": { "kind": "share", "share": 300 }, "scaled": 500, "failed": 100 },
+      "keeper": { "kind": "levy", "levy": "well-rate" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["command"]
+    }
   ]
 }
 ```
@@ -3964,6 +4022,7 @@ A kind of work is a built thing with a cost to build, a cost to keep, a conditio
     - `leg`: a property of a route leg ([M22](mechanisms.md#m22-route-leg)), such as a causeway or a towpath;
     - `fortification`: a fortification, such as a town wall, a tower or a gate;
     - `water`: a water feature, such as a well, a fountain, an aqueduct or a harbour.
+- the fields of its [costs and keepers](#costs-and-keepers), which every kind has, whatever its form.
 
 A building or open ground is a [structure](layers.md#structures) of the city document, and a fortification a [fortification](layers.md#fortifications). A structure's kind and materials, the shares of the dwellings and the kinds of the establishments in it, and a fortification's kind are checked against this section when a city is validated against the ruleset ([validation.md](validation.md#ruleset-keys)).
 
@@ -3976,12 +4035,51 @@ A building type has:
 - `establishments`: optional. The [kinds of establishment](#kinds-of-establishment) it may house, each given once. Absent, it houses none. A baker's oven is a kind of establishment housed in a house, while a lord's oven, which the simulation treats differently, is a building type of its own.
 - `stores`: optional. Its stores ([M20](mechanisms.md#m20-store)), each an object with `store`, a [kind of store](#kinds-of-store) that lies in buildings, given once; and `count`, optional, 1 if absent, the stores of the kind in each building, at least 1. Absent, it has no stores.
 - `flows`: optional. The [flow goods](#flow-goods) it provides ([M10](mechanisms.md#m10-flow-good)), each an object with `good`, a flow good, given once; and `capacity`, at least 1, the quantity each building of the type provides each day, in thousandths of the good's SI unit or in items. Absent, it provides none.
+- `ruin`: how a failed building falls to ruin. A ruin is a state of its plot, with a value of its own ([M40](mechanisms.md#m40-transfer-of-a-holding)). It has `years`, the years after it has failed in which a building becomes a ruin, by the material of its walls, one for each material the type allows for its walls, each an object with `material` and `years`, at least 1; and `rebuild`, the share of the build cost that rebuilding a ruin takes, in thousandths from 1 to 999.
+
+### Costs and keepers
+
+Every kind of work, whatever its form, has a cost to build, an upkeep and a condition, and names who keeps it, where its labour and goods come from and who starts it ([M55](mechanisms.md#m55-work)). No sum of money is a cost of its own: money is spent as the price of the goods bought, the wages and rations of the labour hired, or the price of a job let to a contractor, which covers the goods and labour the contractor supplies. Its effects are not yet part of the format. A kind of work has, besides its `id` and `form`:
+
+- `cost`: the cost of building a unit, an object with:
+    - `unit`: the unit built: `each`, one work, such as a building, a gate or a well; `metre`, a metre of its length; `square-metre`, a square metre of its area; or `cubic-metre`, a cubic metre of earth moved.
+    - `goods`: optional. The goods a unit takes, each with `good`, a [good](#goods) that is neither a flow good nor the money good; `quantity`, at least 1, in thousandths of its SI unit or in items; and `material`, optional, for a building type, a material the type allows for its roof or walls, for which alone the good is taken, as straw is for a thatched roof. No good is given twice for the same material, or twice without one.
+    - `labour`: optional. The days of labour a unit takes, each with `occupation` ([M30](mechanisms.md#m30-occupation-and-posts)); `days`, in thousandths of a day, at least 1; and `material`, optional, as for goods. No occupation is given twice for the same material, or twice without one.
+    - `per_season`: the most units built in a season, at least 1.
+    - `season`: optional. The [mark](#marks) whose days are the season in which building goes on. Absent, the year.
+
+  It gives goods or labour, or both.
+- `upkeep`: the upkeep of a unit in a year, an outlay. An outlay is an object whose `kind` is `fixed`, with `goods` and `labour`, each optional and written as the cost's are, giving at least one of either; or `share`, a `share` of the build cost, of each of its goods and days of labour, in thousandths from 1 to 1000.
+- `condition`: the condition of the works, in thousandths, an object with:
+    - `fall`: the fall in a year in which none of the upkeep is met, from 1 to 1000. The fall is in proportion to the share of the upkeep unmet.
+    - `restore`: the outlay that restores a unit from nothing to 1000, in proportion for less.
+    - `scaled`: the level below which the work's effect is scaled down, from 1 to 1000.
+    - `failed`: the level at or below which the work has failed, below `scaled`.
+- `keeper`: who keeps the works, paying their upkeep, an object whose `kind` is one of:
+    - `fund`: the [fund](#funds) `fund` of the kind of actor `actor_kind`;
+    - `restricted`: a restricted fund of an actor of the kind `actor_kind`, which an endowment founds during a run ([Gifts and offerings](#gifts-and-offerings)). Some endowment given to the kind, as a body or by a share, is restricted to works of the kind: for a term to such a work, or with fixed purposes that are the building and upkeep of works of the kind;
+    - `toll`: a toll granted for the purpose, the [levy](#levies) `levy` on goods passing works of the kind;
+    - `levy`: those the work serves or fronts, by the [apportioned levy](#apportioned-levies) `levy`;
+    - `labour`: those the work serves or fronts, by days of the [labour obligation](#labour-obligations) `obligation`, which is used on the upkeep of works of the kind;
+    - `frontage`: each holder, for the stretch of the work along the holder's own land, for a kind that does not stand on a parcel;
+    - `holder`: the holder or tenant of the work, as its tenure names, as for an ordinary building;
+    - `none`: no one.
+- `labour_sources`: the sources of the labour that builds and keeps the works, in order, none given twice, each an object whose `kind` is one of:
+    - `institution`: members of the keeper's [institutional household](#kinds-of-institutional-household), for a keeper that is a fund, or a restricted fund, of a kind of actor that keeps some kind of institutional household;
+    - `owed`: labour owed ([M33](mechanisms.md#m33-labour-obligation)) by the labour obligations used on works of the kind, of which there is at least one, fed or not as each obligation gives;
+    - `hire`: hire by the day or by the job, on the [terms of hire](#terms-of-hire) of each occupation the works need, each of which has a term by the day or the piece;
+    - `contract`: a job let to a contractor, a builder's establishment of the [kind](#kinds-of-establishment) `establishment_kind`, which supplies the goods and labour for a price;
+    - `hungry`: hire of the hungry, as relief, while the [condition](#conditions) `when` on a switch holds, as one a trigger sets.
+
+  Present when the cost, the upkeep or the restoration gives labour, and absent otherwise.
+- `goods_sources`: the sources of the goods that build and keep the works, in order, none given twice, each an object whose `kind` is one of `stock`, the keeper's own stock, for a keeper that holds goods: a fund, a restricted fund or the holder; `purchase`, purchase at a market ([M17](mechanisms.md#m17-market)); `compulsion`, the [compulsory purchase](#compulsory-purchases-and-sales) `compulsion`, of a good the works take; `levy`, the [levy](#levies) `levy`, taken in kind, so not stated in money; or `remittance`, the [remittance](#remittances) `remittance`, as a call in kind, so neither stated in money nor owed wholly in days of labour. Present when the cost, the upkeep or the restoration gives goods, and absent otherwise.
+- `started_by`: optional. Who else starts a work of the kind, each given once: `command`, a command; `planned`, a feature the scenario marks as planned, with its builder; or `private`, the private building rule ([M65](mechanisms.md#m65-private-building)), for a building type. The building step of a fund's surplus rule ([Funds](#funds)) and a benefaction ([Gifts and offerings](#gifts-and-offerings)) start works of the kinds they name, so a kind does not list them. Absent, nothing else starts one. In an assessment nothing is started or carried on.
 
 ### Checks
 
 Loading checks each material, in the order of its fields, and reports the first failure, naming the field: its parts are at least one, each given once.
 
-Loading checks each kind of work after the materials, in the order of its fields, and reports the first failure, naming the field. Only a building type and open ground have fields to check. Open ground's kinds of establishment are each given once and declared. A building type's fields are checked so:
+Loading checks each kind of work after the materials, in the order of its fields, and reports the first failure, naming the field. Of the forms, only a building type and open ground have fields to check. Open ground's kinds of establishment are each given once and declared. A building type's fields are checked so:
 
 - Its storeys: the least is at least 1, and the most at least the least.
 - Its roof and walls: each allows at least one material, each given once, declared and a material for the part, and the default is one of those allowed.
@@ -3989,5 +4087,16 @@ Loading checks each kind of work after the materials, in the order of its fields
 - Its kinds of establishment: each given once and declared.
 - Its stores: each kind given once, declared and lying in buildings, with a count of at least 1.
 - Its flows: each good given once, declared and a flow good, with a capacity of at least 1.
+- Its ruin: years of at least 1 for each material it allows for its walls, each given once and none for another material, and a share to rebuild from 1 to 999.
+
+Every kind of work's costs and keepers are then checked so:
+
+- Its cost gives goods or labour. Each good is declared and neither a flow good nor the money good, with a quantity of at least 1; each occupation is declared, with days of at least 1; no good or occupation is given twice for the same material; and a material is given only for a building type, which allows it for its roof or walls. The most built in a season is at least 1, and the season is a declared mark.
+- Its upkeep and its restoration each give goods or labour, checked as the cost's are, or a share from 1 to 1000.
+- Its condition: the fall and the level of scaling are each from 1 to 1000, and the level of failure is below the level of scaling.
+- Its keeper: a fund is one that the kind of actor declares; a restricted fund's kind of actor is declared and is given an endowment restricted to works of the kind; a toll is a declared levy on goods passing works of the kind, and a levy an apportioned one; a labour obligation is declared and used on the upkeep of works of the kind; and only a kind that does not stand on a parcel is kept along its frontage.
+- Its sources of labour: given when, and only when, its cost, upkeep or restoration gives labour, and none given twice. The keeper's institution needs a keeper that is a fund or a restricted fund of a kind of actor that keeps some kind of institutional household; owed labour needs a labour obligation used on works of the kind; hire needs a term of hire by the day or the piece for each occupation the works need; a contractor is a declared kind of establishment; and the hungry are hired under a condition on a switch, checked as any condition is.
+- Its sources of goods: given when, and only when, its cost, upkeep or restoration gives goods, and none given twice. The keeper's stock needs a keeper that is a fund, a restricted fund or the holder. A compulsory purchase is declared, is a purchase, not a sale, and buys a good the works take; a levy and a remittance are declared and not stated in money, and a remittance is not owed wholly in days of labour.
+- Who starts it: each given once, and the private building rule only for a building type.
 
 The kinds of work and building types that the other sections name are resolved against this section by the final pass described under [References between sections](#references-between-sections): the kinds of work whose condition triggers read in `time.json`; the kinds of work on which kinds of land depend and that conversions of land need in `production.json`; the kinds of store that lie in buildings in `markets.json`, each of which some building type lists among its stores; the dwellings that classes seek in `society.json`, each of a building type divided into dwellings of the class's share; the kinds of work on which labour obligations are used, and the building types that house kinds of institutional household, in `work.json`; the kinds of work whose upkeep or building funds' charges pay for, to which a fund is restricted for a term, and which a fund's surplus rule builds, in `actors.json`; and the works at which levies take tolls, each a kind of work that does not stand on a parcel, since goods enter a building or open ground rather than pass it, the building types by which dues charge rent, each divided into dwellings of the rate's share where the rate gives one, and the kinds of work that endowments and benefactions pay for or are restricted to, in `levies.json`. Where a building type is named, a kind of work of another form is refused.

@@ -39,7 +39,9 @@ use tenure_core::ruleset::markets::{
 };
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::{Course, Take, Venue};
-use tenure_core::ruleset::settlements::{Part, WorkForm};
+use tenure_core::ruleset::settlements::{
+    Keeper, LabourSupply, Outlay, Part, Starter, WorkForm, WorkUnit,
+};
 use tenure_core::ruleset::society::{
     Access, Birth, Entry, GradeBy, Payee, Power, Prompt, Service, Sex, Surplus, Want,
 };
@@ -1288,7 +1290,7 @@ fn the_fixture_has_gifts() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let id = |text: &str| Id::new(text).unwrap();
     let gifts = &ruleset.mechanisms.levies.gifts;
-    assert_eq!(gifts.len(), 8);
+    assert_eq!(gifts.len(), 9);
     let alms = gifts.get("alms").unwrap();
     assert_eq!(alms.amount, GiftAmount::Rung {});
     assert!(alms.paid_into(&id("church"), &id("chapter-chest")));
@@ -1706,6 +1708,35 @@ fn the_fixture_has_kinds_of_work() {
         WorkForm::Segment {}
     );
     assert!(settlements.building_type(&id("town-wall"), "").is_err());
+    let town_house = settlements.work(&id("town-house"), "").unwrap();
+    assert_eq!(town_house.cost.unit, WorkUnit::Each);
+    assert_eq!(town_house.cost.goods[0].material, Some(id("thatch")));
+    assert_eq!(town_house.cost.season, Some(id("spring")));
+    assert_eq!(town_house.keeper, Keeper::Holder {});
+    assert!(town_house.started_by.contains(&Starter::Private));
+    let house = settlements.building_type(&id("town-house"), "").unwrap();
+    assert_eq!(house.ruin.years[1].years.get(), 60);
+    let cottage = settlements.work(&id("cottage"), "").unwrap();
+    assert!(
+        matches!(&cottage.upkeep, Outlay::Fixed { goods, labour } if goods.len() == 1 && labour.len() == 1)
+    );
+    let wall = settlements.work(&id("town-wall"), "").unwrap();
+    assert_eq!(wall.cost.unit, WorkUnit::Metre);
+    assert!(matches!(
+        wall.labour_sources[1],
+        LabourSupply::Hungry { .. }
+    ));
+    assert_eq!(
+        settlements.work(&id("bridge"), "").unwrap().keeper,
+        Keeper::Fund {
+            actor_kind: id("commune"),
+            fund: id("chamber")
+        }
+    );
+    assert_eq!(
+        settlements.work(&id("causeway"), "").unwrap().keeper,
+        Keeper::Frontage {}
+    );
     let market = settlements.work(&id("market-place"), "").unwrap();
     assert!(market.stands_on_parcel() && market.building().is_none());
     assert_eq!(market.establishments(), [id("market")]);
