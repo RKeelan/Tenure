@@ -30,13 +30,6 @@ fn disease_fields_resolve_references_and_check_bounds() {
         (
             1,
             "ergotism",
-            "/harvest/crop",
-            json!("oats"),
-            "harvest.crop",
-        ),
-        (
-            1,
-            "ergotism",
             "/harvest/by/event",
             json!("late-frost"),
             "harvest.by.event",
@@ -117,6 +110,31 @@ fn disease_fields_resolve_references_and_check_bounds() {
             "{pointer}"
         );
     }
+}
+
+#[test]
+fn a_harvest_crop_can_yield_the_consumed_good_directly() {
+    assert_eq!(load(&fixture()), Ok(()));
+}
+
+#[test]
+fn a_harvest_crop_can_supply_the_consumed_good_through_two_recipes() {
+    assert_eq!(
+        with(
+            POPULATION_FILE,
+            "/diseases/1/occurrence/good",
+            json!("wheat-bread")
+        ),
+        Ok(())
+    );
+}
+
+#[test]
+fn a_harvest_crop_must_supply_the_consumed_good() {
+    assert_eq!(
+        with(POPULATION_FILE, "/diseases/1/occurrence/harvest/crop", json!("oats")),
+        Err("population.json: diseases[ergotism].occurrence.harvest.crop: the crop neither yields `wheat` nor supplies it through a chain of recipes".to_owned())
+    );
 }
 
 #[test]

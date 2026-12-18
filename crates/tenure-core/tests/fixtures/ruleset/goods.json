@@ -50,7 +50,9 @@
           { "price": { "value": 50, "note": "half a denier" } }
         ]
       }
-    }
+    },
+    { "id": "wheat-flour", "unit": "kilogram", "mass": 1000 },
+    { "id": "wheat-bread", "unit": "kilogram", "mass": 1000 }
   ],
   "needs": [
     {
