@@ -1,0 +1,766 @@
+{
+  "materials": [
+    { "id": "tile", "parts": ["roof"] },
+    { "id": "thatch", "parts": ["roof"] },
+    { "id": "timber", "parts": ["wall"] },
+    { "id": "wattle-and-daub", "parts": ["wall"] },
+    { "id": "stone", "parts": ["wall"] }
+  ],
+  "works": [
+    {
+      "id": "house",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 4, "source": "High Medieval France sketch, building-types.md" } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
+        "shares": ["whole", "floor", "room"],
+        "establishments": ["bakery", "brewery", "butchery", "grain-shop"],
+        "stores": [{ "store": "shop-store" }],
+        "ruin": { "years": [{ "material": "timber", "years": { "value": 12, "note": "Placeholder: varies by wall durability." } }, { "material": "wattle-and-daub", "years": { "value": 6, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "carpenter", "days": { "value": 84000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 26, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "small-house",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
+        "shares": ["whole"],
+        "establishments": ["bakery", "brewery", "butchery"],
+        "stores": [{ "store": "shop-store" }],
+        "ruin": { "years": [{ "material": "timber", "years": { "value": 12, "note": "Placeholder: varies by wall durability." } }, { "material": "wattle-and-daub", "years": { "value": 6, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "carpenter", "days": { "value": 52000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 26, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "great-house",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 3, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["stone"], "default": "stone" },
+        "shares": ["whole"],
+        "stores": [{ "store": "granary" }],
+        "ruin": { "years": [{ "material": "stone", "years": { "value": 45, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "mason", "days": { "value": 330000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 11, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "lodging-house",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 3, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
+        "shares": ["bed"],
+        "ruin": { "years": [{ "material": "timber", "years": { "value": 12, "note": "Placeholder: varies by wall durability." } }, { "material": "wattle-and-daub", "years": { "value": 6, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "carpenter", "days": { "value": 95000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 26, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "cottage",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 1, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["thatch"], "default": "thatch" },
+        "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
+        "shares": ["whole"],
+        "ruin": { "years": [{ "material": "timber", "years": { "value": 12, "note": "Placeholder: varies by wall durability." } }, { "material": "wattle-and-daub", "years": { "value": 6, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "carpenter", "days": { "value": 26000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 26, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "farmhouse",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "thatch" },
+        "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
+        "shares": ["whole"],
+        "stores": [{ "store": "barn" }],
+        "ruin": { "years": [{ "material": "timber", "years": { "value": 12, "note": "Placeholder: varies by wall durability." } }, { "material": "wattle-and-daub", "years": { "value": 6, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "carpenter", "days": { "value": 67000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 26, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "barn",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 1, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "thatch" },
+        "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
+        "stores": [{ "store": "barn" }],
+        "ruin": { "years": [{ "material": "timber", "years": { "value": 12, "note": "Placeholder: varies by wall durability." } }, { "material": "wattle-and-daub", "years": { "value": 6, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "carpenter", "days": { "value": 42000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 26, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "granary",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["stone"], "default": "stone" },
+        "stores": [{ "store": "granary" }],
+        "ruin": { "years": [{ "material": "stone", "years": { "value": 45, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "mason", "days": { "value": 107000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 11, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "bakehouse",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 1, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["stone"], "default": "stone" },
+        "establishments": ["bakery"],
+        "stores": [{ "store": "shop-store" }],
+        "ruin": { "years": [{ "material": "stone", "years": { "value": 45, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "mason", "days": { "value": 55000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 11, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "mill",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
+        "establishments": ["mill"],
+        "stores": [{ "store": "shop-store" }],
+        "ruin": { "years": [{ "material": "timber", "years": { "value": 12, "note": "Placeholder: varies by wall durability." } }, { "material": "wattle-and-daub", "years": { "value": 6, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "carpenter", "days": { "value": 126000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 26, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "market-hall",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 1, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
+        "ruin": { "years": [{ "material": "timber", "years": { "value": 12, "note": "Placeholder: varies by wall durability." } }, { "material": "wattle-and-daub", "years": { "value": 6, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "carpenter", "days": { "value": 150000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 26, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "crown", "fund": "domain" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "parish-church",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 1, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["stone"], "default": "stone" },
+        "ruin": { "years": [{ "material": "stone", "years": { "value": 45, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "mason", "days": { "value": 320000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 11, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "religious-house",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["stone"], "default": "stone" },
+        "stores": [{ "store": "barn" }, { "store": "granary" }],
+        "ruin": { "years": [{ "material": "stone", "years": { "value": 45, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "mason", "days": { "value": 960000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 11, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "hospital",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["stone"], "default": "stone" },
+        "stores": [{ "store": "shop-store" }],
+        "ruin": { "years": [{ "material": "stone", "years": { "value": 45, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "mason", "days": { "value": 210000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 11, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "town-hall",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["stone"], "default": "stone" },
+        "ruin": { "years": [{ "material": "stone", "years": { "value": 45, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "mason", "days": { "value": 230000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 11, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "crown", "fund": "domain" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "press-house",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 1, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
+        "stores": [{ "store": "shop-store" }],
+        "ruin": { "years": [{ "material": "timber", "years": { "value": 12, "note": "Placeholder: varies by wall durability." } }, { "material": "wattle-and-daub", "years": { "value": 6, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "carpenter", "days": { "value": 74000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 26, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "cathedral",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 1, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["stone"], "default": "stone" },
+        "ruin": { "years": [{ "material": "stone", "years": { "value": 45, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "mason", "days": { "value": 6100000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 11, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "college",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 3, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["stone"], "default": "stone" },
+        "stores": [{ "store": "shop-store" }],
+        "ruin": { "years": [{ "material": "stone", "years": { "value": 45, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "mason", "days": { "value": 520000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 11, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "castle",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 4, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["stone"], "default": "stone" },
+        "stores": [{ "store": "barn" }, { "store": "granary" }],
+        "ruin": { "years": [{ "material": "stone", "years": { "value": 45, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "mason", "days": { "value": 1700000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 11, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "palace",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 3, "note": "Placeholder: height based on the scale and purpose of the building." } },
+        "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
+        "wall": { "allowed": ["stone"], "default": "stone" },
+        "shares": ["whole"],
+        "stores": [{ "store": "granary" }],
+        "ruin": { "years": [{ "material": "stone", "years": { "value": 45, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
+      },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "mason", "days": { "value": 2300000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 11, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "cemetery",
+      "form": { "kind": "ground" },
+      "cost": {
+        "unit": "square-metre",
+        "labour": [{ "occupation": "labourer", "days": { "value": 120, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 850, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 16, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "market-place",
+      "form": { "kind": "ground" },
+      "cost": {
+        "unit": "square-metre",
+        "labour": [{ "occupation": "labourer", "days": { "value": 180, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 1300, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 22, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "crown", "fund": "domain" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "town-wall",
+      "form": { "kind": "fortification" },
+      "cost": {
+        "unit": "metre",
+        "labour": [{ "occupation": "mason", "days": { "value": 18000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 35, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 17, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "crown", "fund": "domain" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "enclosure" }]
+    },
+    {
+      "id": "tower",
+      "form": { "kind": "fortification" },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "mason", "days": { "value": 290000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 13, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "crown", "fund": "domain" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "gate",
+      "form": { "kind": "fortification" },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "mason", "days": { "value": 240000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 19, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "toll", "levy": "gate-toll" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "gateway", "tonnes": { "value": 18, "note": "Placeholder: several small cartloads per hour." } }]
+    },
+    {
+      "id": "bridge",
+      "form": { "kind": "segment" },
+      "cost": {
+        "unit": "metre",
+        "labour": [{ "occupation": "carpenter", "days": { "value": 13000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 28, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 34, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "toll", "levy": "bridge-toll" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"],
+      "effects": [
+        {
+          "kind": "route",
+          "capacity": { "value": 24, "note": "Placeholder: a single crossing takes several cartloads per hour." },
+          "closes": true
+        }
+      ]
+    },
+    {
+      "id": "well",
+      "form": { "kind": "water" },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "mason", "days": { "value": 38000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 4, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 21, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "source", "source": "well" }]
+    },
+    {
+      "id": "paving",
+      "form": { "kind": "segment" },
+      "cost": {
+        "unit": "square-metre",
+        "labour": [{ "occupation": "mason", "days": { "value": 460, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 600, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 18, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "frontage" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "route", "time": { "value": 820, "note": "Placeholder: a paved surface cuts travel time modestly." } }]
+    },
+    {
+      "id": "fountain",
+      "form": { "kind": "water" },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "mason", "days": { "value": 63000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 2, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 20, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "aqueduct",
+      "form": { "kind": "water" },
+      "cost": {
+        "unit": "metre",
+        "labour": [{ "occupation": "mason", "days": { "value": 4800, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 110, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 19, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "channel", "channel": "aqueduct" }]
+    },
+    {
+      "id": "quay",
+      "form": { "kind": "leg" },
+      "cost": {
+        "unit": "metre",
+        "labour": [{ "occupation": "carpenter", "days": { "value": 5500, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 60, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 30, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "gateway", "tonnes": { "value": 25, "note": "Placeholder: extra loading from a secondary river berth." } }]
+    }
+  ],
+  "water": {
+    "kinds": [
+      { "id": "well", "role": { "kind": "source", "drinkable": true, "well": true } },
+      { "id": "spring", "role": { "kind": "source", "drinkable": true } },
+      { "id": "aqueduct", "role": { "kind": "channel" } },
+      { "id": "public-draw", "role": { "kind": "outlet", "serves": { "kind": "facility", "good": "water" }, "class": "public" } }
+    ]
+  }
+}

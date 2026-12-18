@@ -1,0 +1,40 @@
+{
+  "actors": [
+    {
+      "id": "crown",
+      "offices": [
+        {
+          "id": "provost",
+          "number": { "kind": "actor", "count": 1 },
+          "filling": { "kind": "appointment", "by": "overlord" },
+          "term": { "kind": "pleasure" },
+          "collects": ["gate-toll", "bridge-toll"]
+        }
+      ],
+      "funds": [{ "id": "domain", "revenues": [{ "kind": "levy", "levy": "gate-toll" }, { "kind": "levy", "levy": "bridge-toll" }] }]
+    },
+    {
+      "id": "parish",
+      "offices": [
+        {
+          "id": "parish-priest",
+          "number": { "kind": "actor", "count": 1 },
+          "filling": { "kind": "appointment", "by": "overlord" },
+          "term": { "kind": "life" }
+        }
+      ],
+      "funds": [
+        {
+          "id": "tithe-store",
+          "revenues": [
+            { "kind": "levy", "levy": "wheat-tithe" },
+            { "kind": "levy", "levy": "rye-tithe" },
+            { "kind": "levy", "levy": "barley-tithe" },
+            { "kind": "levy", "levy": "oat-tithe" },
+            { "kind": "levy", "levy": "wine-tithe" }
+          ]
+        }
+      ]
+    }
+  ]
+}

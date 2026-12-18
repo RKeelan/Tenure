@@ -1,0 +1,197 @@
+{
+  "dimensions": [
+    { "id": "freedom", "birth": { "kind": "mother" }, "default": "free" },
+    { "id": "estate", "birth": { "kind": "father" }, "default": "commoner" },
+    { "id": "town", "birth": { "kind": "household" }, "default": "inhabitant" }
+  ],
+  "statuses": [
+    { "id": "free", "dimension": "freedom" },
+    { "id": "unfree", "dimension": "freedom", "may_leave": false },
+    { "id": "commoner", "dimension": "estate" },
+    { "id": "noble", "dimension": "estate" },
+    {
+      "id": "cleric",
+      "dimension": "estate",
+      "passes_to_children": false,
+      "occupations": { "closed": ["baker", "miller", "butcher", "brewer"] }
+    },
+    { "id": "inhabitant", "dimension": "town" },
+    { "id": "burgess", "dimension": "town", "passes_to_children": false }
+  ],
+  "dwelling_shares": [{ "id": "whole" }, { "id": "floor" }, { "id": "room" }, { "id": "bed" }],
+  "scale": [
+    {
+      "age": { "below": { "value": 5, "note": "Placeholder: young-child ration band." } },
+      "share": { "value": 350, "note": "Placeholder: roughly a third of an adult male ration." }
+    },
+    {
+      "age": { "below": { "value": 15, "note": "Placeholder: older-child ration band." } },
+      "share": { "value": 650, "note": "Placeholder: roughly two thirds of an adult male ration." }
+    },
+    { "sex": "female", "share": { "value": 800, "note": "Placeholder: four fifths of an adult male ration." } },
+    { "share": 1000 }
+  ],
+  "classes": [
+    {
+      "id": "great",
+      "tests": [{ "statuses": ["noble"] }],
+      "dwellings": [{ "building_type": "great-house", "share": "whole" }, { "building_type": "palace", "share": "whole" }],
+      "ladder": {
+        "rungs": [
+          { "id": "bread-grain", "want": { "kind": "need", "need": "bread-grain", "quantity": { "value": 720, "source": "Dyer 1989", "note": "Paris-basin estimate from English grain calorie shares, within the sketch's 0.65 to 0.8 kg per adult equivalent per day." } } },
+          { "id": "fuel", "want": { "kind": "need", "need": "fuel", "quantity": { "value": 1200, "source": "High Medieval France sketch, Consumption per head", "note": "About 1.5 tonnes per year for a household of 3.5 adult equivalents." } } },
+          { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 21, "source": "High Medieval France sketch, Consumption per head", "note": "About 7.7 kg per adult equivalent per year." } } },
+          { "id": "water", "want": { "kind": "need", "need": "water", "quantity": { "value": 16000, "source": "High Medieval France sketch, Consumption per head", "note": "Sixteen litres for an adult equivalent per day." } } },
+          { "id": "great-house-whole", "want": { "kind": "dwelling", "building_type": "great-house", "share": "whole" } },
+          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 1000, "source": "High Medieval France sketch, Consumption per head", "note": "Upper end of the town wine ration." } } },
+          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 140, "note": "Placeholder: larger daily relish portion for the wealthy." } } },
+          { "id": "resident-service", "want": { "kind": "dependant", "hire": "resident-service" } },
+          { "id": "palace-whole", "want": { "kind": "dwelling", "building_type": "palace", "share": "whole" } }
+        ]
+      },
+      "dependants": [{ "hire": "resident-service", "number": { "value": 6, "note": "Placeholder: six servants for a modest great household." } }]
+    },
+    {
+      "id": "notables",
+      "tests": [{ "occupations": ["grain-merchant", "priest"] }],
+      "dwellings": [{ "building_type": "house", "share": "whole" }],
+      "ladder": {
+        "rungs": [
+          { "id": "bread-grain", "want": { "kind": "need", "need": "bread-grain", "quantity": { "value": 720, "source": "Dyer 1989", "note": "Paris-basin estimate from English grain calorie shares, within the sketch's 0.65 to 0.8 kg per adult equivalent per day." } } },
+          { "id": "fuel", "want": { "kind": "need", "need": "fuel", "quantity": { "value": 1200, "source": "High Medieval France sketch, Consumption per head", "note": "About 1.5 tonnes per year for a household of 3.5 adult equivalents." } } },
+          { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 21, "source": "High Medieval France sketch, Consumption per head", "note": "About 7.7 kg per adult equivalent per year." } } },
+          { "id": "water", "want": { "kind": "need", "need": "water", "quantity": { "value": 16000, "source": "High Medieval France sketch, Consumption per head", "note": "Sixteen litres for an adult equivalent per day." } } },
+          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 850, "source": "High Medieval France sketch, Consumption per head" } } },
+          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 105, "note": "Placeholder: a regular daily relish portion." } } },
+          { "id": "resident-service", "want": { "kind": "dependant", "hire": "resident-service" } },
+          { "id": "house-whole", "want": { "kind": "dwelling", "building_type": "house", "share": "whole" } }
+        ]
+      },
+      "dependants": [{ "hire": "resident-service", "number": { "value": 2, "note": "Placeholder: midpoint of a small complement of servants." } }]
+    },
+    {
+      "id": "substantial-peasants",
+      "tests": [
+        { "tenure": { "tenure": "censive", "area": { "at_least": { "value": 100000, "source": "High Medieval France sketch, Classes" } } } },
+        { "tenure": { "tenure": "allod", "area": { "at_least": { "value": 100000, "source": "High Medieval France sketch, Classes" } } } },
+        { "tenure": { "tenure": "farm-lease", "area": { "at_least": { "value": 100000, "source": "High Medieval France sketch, Classes" } } } }
+      ],
+      "dwellings": [{ "building_type": "farmhouse", "share": "whole" }],
+      "ladder": {
+        "rungs": [
+          { "id": "bread-grain", "want": { "kind": "need", "need": "household-bread-grain", "quantity": { "value": 720, "source": "Dyer 1989", "note": "Paris-basin estimate from English grain calorie shares, within the sketch's 0.65 to 0.8 kg per adult equivalent per day." } } },
+          { "id": "fuel", "want": { "kind": "need", "need": "fuel", "quantity": { "value": 1200, "source": "High Medieval France sketch, Consumption per head", "note": "About 1.5 tonnes per year for a household of 3.5 adult equivalents." } } },
+          { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 21, "source": "High Medieval France sketch, Consumption per head", "note": "About 7.7 kg per adult equivalent per year." } } },
+          { "id": "water", "want": { "kind": "need", "need": "water", "quantity": { "value": 16000, "source": "High Medieval France sketch, Consumption per head", "note": "Sixteen litres for an adult equivalent per day." } } },
+          { "id": "farmhouse-whole", "want": { "kind": "dwelling", "building_type": "farmhouse", "share": "whole" } },
+          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 600, "source": "High Medieval France sketch, Consumption per head" } } },
+          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 85, "note": "Placeholder: less relish in rural households." } } },
+          { "id": "resident-service", "want": { "kind": "dependant", "hire": "resident-service" } }
+        ]
+      },
+      "dependants": [{ "hire": "resident-service", "number": { "value": 2, "note": "Placeholder: midpoint for annual farm servants." } }],
+      "staple": { "need": "household-bread-grain", "good": "rye", "recipe": "make-bread-at-home", "fallback": "rye-bread" }
+    },
+    {
+      "id": "artisans",
+      "tests": [{ "occupations": ["baker", "miller", "butcher", "brewer", "fisher", "mason", "carpenter"] }],
+      "dwellings": [{ "building_type": "small-house", "share": "whole" }, { "building_type": "house", "share": "floor" }, { "building_type": "house", "share": "room" }],
+      "ladder": {
+        "rungs": [
+          { "id": "bread-grain", "want": { "kind": "need", "need": "bread-grain", "quantity": { "value": 720, "source": "Dyer 1989", "note": "Paris-basin estimate from English grain calorie shares, within the sketch's 0.65 to 0.8 kg per adult equivalent per day." } } },
+          { "id": "fuel", "want": { "kind": "need", "need": "fuel", "quantity": { "value": 1200, "source": "High Medieval France sketch, Consumption per head", "note": "About 1.5 tonnes per year for a household of 3.5 adult equivalents." } } },
+          { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 21, "source": "High Medieval France sketch, Consumption per head", "note": "About 7.7 kg per adult equivalent per year." } } },
+          { "id": "water", "want": { "kind": "need", "need": "water", "quantity": { "value": 16000, "source": "High Medieval France sketch, Consumption per head", "note": "Sixteen litres for an adult equivalent per day." } } },
+          { "id": "house-room", "want": { "kind": "dwelling", "building_type": "house", "share": "room" } },
+          { "id": "house-floor", "want": { "kind": "dwelling", "building_type": "house", "share": "floor" } },
+          { "id": "small-house-whole", "want": { "kind": "dwelling", "building_type": "small-house", "share": "whole" } },
+          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 700, "source": "High Medieval France sketch, Consumption per head" } } },
+          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 90, "note": "Placeholder: close to a modest urban diet." } } }
+        ]
+      }
+    },
+    {
+      "id": "smallholders",
+      "tests": [
+        {
+          "tenure": {
+            "tenure": "censive",
+            "area": {
+              "at_least": { "value": 10000, "source": "High Medieval France sketch, Classes" },
+              "below": { "value": 100000, "note": "Placeholder: smallholders also cover middling holdings below the substantial-peasant threshold." }
+            }
+          }
+        },
+        {
+          "tenure": {
+            "tenure": "allod",
+            "area": {
+              "at_least": { "value": 10000, "source": "High Medieval France sketch, Classes" },
+              "below": { "value": 100000, "note": "Placeholder: smallholders also cover middling holdings below the substantial-peasant threshold." }
+            }
+          }
+        },
+        {
+          "tenure": {
+            "tenure": "farm-lease",
+            "area": {
+              "at_least": { "value": 10000, "source": "High Medieval France sketch, Classes" },
+              "below": { "value": 100000, "note": "Placeholder: smallholders also cover middling holdings below the substantial-peasant threshold." }
+            }
+          }
+        }
+      ],
+      "dwellings": [{ "building_type": "cottage", "share": "whole" }],
+      "ladder": {
+        "rungs": [
+          { "id": "bread-grain", "want": { "kind": "need", "need": "household-bread-grain", "quantity": { "value": 720, "source": "Dyer 1989", "note": "Paris-basin estimate from English grain calorie shares, within the sketch's 0.65 to 0.8 kg per adult equivalent per day." } } },
+          { "id": "fuel", "want": { "kind": "need", "need": "fuel", "quantity": { "value": 1200, "source": "High Medieval France sketch, Consumption per head", "note": "About 1.5 tonnes per year for a household of 3.5 adult equivalents." } } },
+          { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 21, "source": "High Medieval France sketch, Consumption per head", "note": "About 7.7 kg per adult equivalent per year." } } },
+          { "id": "water", "want": { "kind": "need", "need": "water", "quantity": { "value": 16000, "source": "High Medieval France sketch, Consumption per head", "note": "Sixteen litres for an adult equivalent per day." } } },
+          { "id": "cottage-whole", "want": { "kind": "dwelling", "building_type": "cottage", "share": "whole" } },
+          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 500, "source": "High Medieval France sketch, Consumption per head" } } },
+          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 65, "note": "Placeholder: limited relish for a family that also buys grain." } } }
+        ]
+      },
+      "staple": { "need": "household-bread-grain", "good": "rye", "recipe": "make-bread-at-home", "fallback": "rye-bread" }
+    },
+    {
+      "id": "labourers",
+      "tests": [
+        { "occupations": ["farmer", "farm-labourer", "labourer", "carter", "boatman", "porter", "servant"] },
+        { "tenure": { "tenure": "censive", "area": { "below": { "value": 10000, "source": "High Medieval France sketch, Classes" } } } },
+        { "tenure": { "tenure": "allod", "area": { "below": { "value": 10000, "source": "High Medieval France sketch, Classes" } } } },
+        { "tenure": { "tenure": "farm-lease", "area": { "below": { "value": 10000, "source": "High Medieval France sketch, Classes" } } } }
+      ],
+      "dwellings": [{ "building_type": "house", "share": "room" }, { "building_type": "cottage", "share": "whole" }],
+      "ladder": {
+        "rungs": [
+          { "id": "bread-grain", "want": { "kind": "need", "need": "bread-grain", "quantity": { "value": 720, "source": "Dyer 1989", "note": "Paris-basin estimate from English grain calorie shares, within the sketch's 0.65 to 0.8 kg per adult equivalent per day." } } },
+          { "id": "fuel", "want": { "kind": "need", "need": "fuel", "quantity": { "value": 1200, "source": "High Medieval France sketch, Consumption per head", "note": "About 1.5 tonnes per year for a household of 3.5 adult equivalents." } } },
+          { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 21, "source": "High Medieval France sketch, Consumption per head", "note": "About 7.7 kg per adult equivalent per year." } } },
+          { "id": "water", "want": { "kind": "need", "need": "water", "quantity": { "value": 16000, "source": "High Medieval France sketch, Consumption per head", "note": "Sixteen litres for an adult equivalent per day." } } },
+          { "id": "cottage-whole", "want": { "kind": "dwelling", "building_type": "cottage", "share": "whole" } },
+          { "id": "house-room", "want": { "kind": "dwelling", "building_type": "house", "share": "room" } },
+          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 500, "source": "High Medieval France sketch, Consumption per head" } } },
+          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 60, "note": "Placeholder: a small relish after bread and fuel." } } }
+        ]
+      }
+    },
+    {
+      "id": "destitute",
+      "tests": [{ "idle": true }],
+      "dwellings": [{ "building_type": "lodging-house", "share": "bed" }],
+      "ladder": {
+        "rungs": [
+          { "id": "bread-grain", "want": { "kind": "need", "need": "bread-grain", "quantity": { "value": 720, "source": "Dyer 1989", "note": "Paris-basin estimate from English grain calorie shares, within the sketch's 0.65 to 0.8 kg per adult equivalent per day." } } },
+          { "id": "fuel", "want": { "kind": "need", "need": "fuel", "quantity": { "value": 1200, "source": "High Medieval France sketch, Consumption per head", "note": "About 1.5 tonnes per year for a household of 3.5 adult equivalents." } } },
+          { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 21, "source": "High Medieval France sketch, Consumption per head", "note": "About 7.7 kg per adult equivalent per year." } } },
+          { "id": "water", "want": { "kind": "need", "need": "water", "quantity": { "value": 16000, "source": "High Medieval France sketch, Consumption per head", "note": "Sixteen litres for an adult equivalent per day." } } },
+          { "id": "lodging-house-bed", "want": { "kind": "dwelling", "building_type": "lodging-house", "share": "bed" } },
+          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 200, "note": "Placeholder: an occasional drink beyond basic water." } } },
+          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 35, "note": "Placeholder: a small ration when money remains." } } }
+        ]
+      }
+    }
+  ]
+}

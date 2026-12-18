@@ -1,0 +1,52 @@
+{
+  "tenures": [
+    {
+      "id": "allod",
+      "objects": ["parcel", "dwelling", "land", "rural-unit"],
+      "superior": { "kind": "none" },
+      "term": { "kind": "heritable" },
+      "rights": { "sell": true, "bequeath": true, "sublet": true, "divide": {} }
+    },
+    {
+      "id": "censive",
+      "objects": ["parcel", "land", "rural-unit"],
+      "superior": { "kind": "any" },
+      "term": { "kind": "heritable" },
+      "rights": { "sell": true, "bequeath": true, "sublet": true, "divide": {} }
+    },
+    {
+      "id": "burgage",
+      "objects": ["parcel", "dwelling"],
+      "superior": { "kind": "any" },
+      "term": { "kind": "heritable" },
+      "rights": { "sell": true, "bequeath": true, "sublet": true }
+    },
+    {
+      "id": "farm-lease",
+      "objects": ["land", "rural-unit"],
+      "superior": { "kind": "any" },
+      "term": {
+        "kind": "years",
+        "years": { "value": 6, "source": "Fourquin 1964", "note": "Two cycles of a three-field rotation." },
+        "start": "st-martin"
+      },
+      "rights": { "surrender": true }
+    },
+    {
+      "id": "house-lease",
+      "objects": ["dwelling"],
+      "superior": { "kind": "any" },
+      "term": { "kind": "years", "years": { "value": 1, "source": "Roux 2003", "note": "Annual house and room leases in Paris." } },
+      "rights": { "surrender": true }
+    },
+    {
+      "id": "night-lodging",
+      "objects": ["dwelling"],
+      "superior": { "kind": "any" },
+      "term": { "kind": "night" },
+      "rights": { "surrender": true }
+    }
+  ],
+  "owner_kinds": [{ "id": "owner-occupied" }, { "id": "private-landlord", "lets": true }],
+  "succession": [{ "children": { "kind": "all" }, "no_heir": { "kind": "actor", "actor_kind": "crown" } }]
+}

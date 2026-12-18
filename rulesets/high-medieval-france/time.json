@@ -1,0 +1,299 @@
+{
+  "calendar": {
+    "year": { "kind": "modern" },
+    "cycles": [
+      {
+        "id": "week",
+        "length": { "value": 7, "source": "High Medieval France sketch, Calendar" },
+        "names": ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"],
+        "epoch": { "year": 1970, "month": 1, "day": 4 }
+      }
+    ],
+    "marks": [
+      { "id": "sunday", "date": { "kind": "cycle-day", "cycle": "week", "day": "sunday" } },
+      { "id": "friday", "date": { "kind": "cycle-day", "cycle": "week", "day": "friday" } },
+      { "id": "christmas", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 12, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 25, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "epiphany", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 1, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 6, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "candlemas", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 2, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 2, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "annunciation", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 3, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 25, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-john", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 6, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 24, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "peter-and-paul", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 6, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 29, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "assumption", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 8, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 15, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "michaelmas", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 9, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 29, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "all-saints", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 11, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-martin", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 11, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 11, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-remi", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 10, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-denis", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 10, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 9, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "easter", "date": { "kind": "anchor", "anchor": "easter" } },
+      { "id": "ascension", "date": { "kind": "offset", "from": { "kind": "anchor", "anchor": "easter" }, "days": { "value": 39, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "pentecost", "date": { "kind": "offset", "from": { "kind": "anchor", "anchor": "easter" }, "days": { "value": 49, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "circumcision", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 1, "note": "Placeholder: traditional Julian date in the default kept-feast list." }, "day": { "value": 1, "note": "Placeholder: traditional Julian date in the default kept-feast list." } } },
+      { "id": "st-matthias", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 2, "note": "Placeholder: traditional Julian date in the default kept-feast list." }, "day": { "value": 24, "note": "Placeholder: traditional Julian date in the default kept-feast list." } } },
+      { "id": "st-mark", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 4, "note": "Placeholder: traditional Julian date in the default kept-feast list." }, "day": { "value": 25, "note": "Placeholder: traditional Julian date in the default kept-feast list." } } },
+      { "id": "philip-and-james", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 5, "note": "Placeholder: traditional Julian date in the default kept-feast list." }, "day": { "value": 1, "note": "Placeholder: traditional Julian date in the default kept-feast list." } } },
+      { "id": "mary-magdalene", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 7, "note": "Placeholder: traditional Julian date in the default kept-feast list." }, "day": { "value": 22, "note": "Placeholder: traditional Julian date in the default kept-feast list." } } },
+      { "id": "st-james", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 7, "note": "Placeholder: traditional Julian date in the default kept-feast list." }, "day": { "value": 25, "note": "Placeholder: traditional Julian date in the default kept-feast list." } } },
+      { "id": "st-lawrence", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 8, "note": "Placeholder: traditional Julian date in the default kept-feast list." }, "day": { "value": 10, "note": "Placeholder: traditional Julian date in the default kept-feast list." } } },
+      { "id": "st-bartholomew", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 8, "note": "Placeholder: traditional Julian date in the default kept-feast list." }, "day": { "value": 24, "note": "Placeholder: traditional Julian date in the default kept-feast list." } } },
+      { "id": "nativity-of-mary", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 9, "note": "Placeholder: traditional Julian date in the default kept-feast list." }, "day": { "value": 8, "note": "Placeholder: traditional Julian date in the default kept-feast list." } } },
+      { "id": "holy-cross", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 9, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 14, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-matthew", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 9, "note": "Placeholder: traditional Julian date in the default kept-feast list." }, "day": { "value": 21, "note": "Placeholder: traditional Julian date in the default kept-feast list." } } },
+      { "id": "simon-and-jude", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 10, "note": "Placeholder: traditional Julian date in the default kept-feast list." }, "day": { "value": 28, "note": "Placeholder: traditional Julian date in the default kept-feast list." } } },
+      { "id": "st-andrew", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 11, "note": "Placeholder: traditional Julian date in the default kept-feast list." }, "day": { "value": 30, "note": "Placeholder: traditional Julian date in the default kept-feast list." } } },
+      { "id": "st-nicholas", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 12, "note": "Placeholder: traditional Julian date in the default kept-feast list." }, "day": { "value": 6, "note": "Placeholder: traditional Julian date in the default kept-feast list." } } },
+      { "id": "st-thomas", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 12, "note": "Placeholder: traditional Julian date in the default kept-feast list." }, "day": { "value": 21, "note": "Placeholder: traditional Julian date in the default kept-feast list." } } },
+      { "id": "st-stephen", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 12, "note": "Placeholder: traditional Julian date in the default kept-feast list." }, "day": { "value": 26, "note": "Placeholder: traditional Julian date in the default kept-feast list." } } },
+      { "id": "st-john-evangelist", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 12, "note": "Placeholder: traditional Julian date in the default kept-feast list." }, "day": { "value": 27, "note": "Placeholder: traditional Julian date in the default kept-feast list." } } },
+      { "id": "holy-innocents", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 12, "note": "Placeholder: traditional Julian date in the default kept-feast list." }, "day": { "value": 28, "note": "Placeholder: traditional Julian date in the default kept-feast list." } } },
+      { "id": "easter-monday", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "easter" }, "days": { "value": 1, "note": "Placeholder: continuation of the feast in the default kept-feast list." } } },
+      { "id": "easter-tuesday", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "easter" }, "days": { "value": 2, "note": "Placeholder: continuation of the feast in the default kept-feast list." } } },
+      { "id": "pentecost-monday", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "pentecost" }, "days": { "value": 1, "note": "Placeholder: continuation of the feast in the default kept-feast list." } } },
+      { "id": "pentecost-tuesday", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "pentecost" }, "days": { "value": 2, "note": "Placeholder: continuation of the feast in the default kept-feast list." } } },
+      { "id": "easter-wednesday-to-saturday", "date": { "kind": "range", "from": { "kind": "offset", "from": { "kind": "mark", "mark": "easter" }, "days": { "value": 3, "note": "Placeholder: start of the remaining work stoppage after easter Tuesday." } }, "to": { "kind": "offset", "from": { "kind": "mark", "mark": "easter" }, "days": { "value": 6, "note": "Placeholder: end of the work stoppage in the default kept-feast list." } } } },
+      { "id": "pentecost-wednesday-to-thursday", "date": { "kind": "range", "from": { "kind": "offset", "from": { "kind": "mark", "mark": "pentecost" }, "days": { "value": 3, "note": "Placeholder: start of the remaining work stoppage after pentecost Tuesday." } }, "to": { "kind": "offset", "from": { "kind": "mark", "mark": "pentecost" }, "days": { "value": 4, "note": "Placeholder: end of the work stoppage in the default kept-feast list." } } } },
+      { "id": "patronal-feast", "date": { "kind": "slot" } },
+      {
+        "id": "lent",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "offset", "from": { "kind": "anchor", "anchor": "easter" }, "days": { "value": -46, "source": "High Medieval France sketch, Calendar" } },
+          "to": { "kind": "offset", "from": { "kind": "anchor", "anchor": "easter" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } }
+        }
+      },
+      {
+        "id": "ember-lent-wednesday",
+        "date": {
+          "kind": "offset",
+          "from": { "kind": "offset", "from": { "kind": "anchor", "anchor": "easter" }, "days": { "value": -42, "source": "High Medieval France sketch, Calendar" } },
+          "days": { "value": 1, "source": "High Medieval France sketch, Calendar" },
+          "moved": { "cycle": "week", "day": "wednesday", "direction": "on-or-after" }
+        }
+      },
+      { "id": "ember-lent-friday", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "ember-lent-wednesday" }, "days": { "value": 2, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "ember-lent-saturday", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "ember-lent-wednesday" }, "days": { "value": 3, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "ember-pentecost-wednesday", "date": { "kind": "offset", "from": { "kind": "anchor", "anchor": "easter" }, "days": { "value": 50, "source": "High Medieval France sketch, Calendar" }, "moved": { "cycle": "week", "day": "wednesday", "direction": "on-or-after" } } },
+      { "id": "ember-pentecost-friday", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "ember-pentecost-wednesday" }, "days": { "value": 2, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "ember-pentecost-saturday", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "ember-pentecost-wednesday" }, "days": { "value": 3, "source": "High Medieval France sketch, Calendar" } } },
+      {
+        "id": "ember-september-wednesday",
+        "date": {
+          "kind": "offset",
+          "from": { "kind": "date", "reckoning": "julian", "month": { "value": 9, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 14, "source": "High Medieval France sketch, Calendar" } },
+          "days": { "value": 1, "source": "High Medieval France sketch, Calendar" },
+          "moved": { "cycle": "week", "day": "wednesday", "direction": "on-or-after" }
+        }
+      },
+      { "id": "ember-september-friday", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "ember-september-wednesday" }, "days": { "value": 2, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "ember-september-saturday", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "ember-september-wednesday" }, "days": { "value": 3, "source": "High Medieval France sketch, Calendar" } } },
+      {
+        "id": "ember-december-wednesday",
+        "date": {
+          "kind": "offset",
+          "from": { "kind": "date", "reckoning": "julian", "month": { "value": 12, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 13, "source": "High Medieval France sketch, Calendar" } },
+          "days": { "value": 1, "source": "High Medieval France sketch, Calendar" },
+          "moved": { "cycle": "week", "day": "wednesday", "direction": "on-or-after" }
+        }
+      },
+      { "id": "ember-december-friday", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "ember-december-wednesday" }, "days": { "value": 2, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "ember-december-saturday", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "ember-december-wednesday" }, "days": { "value": 3, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "market-day", "date": { "kind": "slot", "default": { "kind": "cycle-day", "cycle": "week", "day": "saturday" } } },
+      {
+        "id": "winter-sowing",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 10, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 1, "note": "Placeholder: season boundary within the sketch's window." } },
+          "to": { "kind": "date", "month": { "value": 11, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 30, "note": "Placeholder: season boundary within the sketch's window." } }
+        }
+      },
+      {
+        "id": "spring-sowing",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 3, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 1, "note": "Placeholder: season boundary within the sketch's window." } },
+          "to": { "kind": "date", "month": { "value": 4, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 30, "note": "Placeholder: season boundary within the sketch's window." } }
+        }
+      },
+      {
+        "id": "grain-harvest",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 7, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 25, "note": "Placeholder: season boundary within the sketch's window." } },
+          "to": { "kind": "date", "month": { "value": 9, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 7, "note": "Placeholder: season boundary within the sketch's window." } }
+        }
+      },
+      {
+        "id": "haymaking",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 6, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 1, "note": "Placeholder: season boundary within the sketch's window." } },
+          "to": { "kind": "date", "month": { "value": 6, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 30, "note": "Placeholder: season boundary within the sketch's window." } }
+        }
+      },
+      {
+        "id": "vintage",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 9, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 24, "note": "Placeholder: season boundary within the sketch's window." } },
+          "to": { "kind": "date", "month": { "value": 10, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 31, "note": "Placeholder: season boundary within the sketch's window." } }
+        }
+      },
+      { "id": "pig-slaughter", "date": { "kind": "range", "from": { "kind": "mark", "mark": "st-martin" }, "to": { "kind": "date", "month": { "value": 12, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 31, "note": "Placeholder: season boundary within the sketch's window." } } } },
+      {
+        "id": "grazing",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 4, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 1, "note": "Placeholder: season boundary within the sketch's window." } },
+          "to": { "kind": "date", "month": { "value": 10, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 31, "note": "Placeholder: season boundary within the sketch's window." } }
+        }
+      },
+      {
+        "id": "winter",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 12, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 1, "note": "Placeholder: season boundary within the sketch's window." } },
+          "to": { "kind": "date", "month": { "value": 2, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 28, "note": "Placeholder: season boundary within the sketch's window." } }
+        }
+      },
+      {
+        "id": "summer",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 6, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 1, "note": "Placeholder: season boundary within the sketch's window." } },
+          "to": { "kind": "date", "month": { "value": 8, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 31, "note": "Placeholder: season boundary within the sketch's window." } }
+        }
+      },
+      { "id": "ascension-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "ascension" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "circumcision-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "circumcision" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-matthias-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "st-matthias" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-mark-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "st-mark" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "philip-and-james-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "philip-and-james" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "mary-magdalene-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "mary-magdalene" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-james-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "st-james" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-lawrence-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "st-lawrence" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-bartholomew-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "st-bartholomew" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "nativity-of-mary-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "nativity-of-mary" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "holy-cross-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "holy-cross" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-matthew-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "st-matthew" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "simon-and-jude-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "simon-and-jude" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-andrew-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "st-andrew" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-nicholas-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "st-nicholas" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-thomas-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "st-thomas" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-stephen-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "st-stephen" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-john-evangelist-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "st-john-evangelist" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "holy-innocents-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "holy-innocents" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "easter-monday-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "easter-monday" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "easter-tuesday-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "easter-tuesday" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "pentecost-monday-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "pentecost-monday" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "pentecost-tuesday-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "pentecost-tuesday" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "saturday", "date": { "kind": "cycle-day", "cycle": "week", "day": "saturday" } },
+      { "id": "christmas-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "christmas" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "epiphany-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "epiphany" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "candlemas-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "candlemas" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "annunciation-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "annunciation" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-john-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "st-john" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "peter-and-paul-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "peter-and-paul" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "assumption-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "assumption" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "michaelmas-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "michaelmas" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "all-saints-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "all-saints" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-martin-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "st-martin" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-remi-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "st-remi" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      { "id": "st-denis-eve", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "st-denis" }, "days": { "value": -1, "source": "High Medieval France sketch, Calendar" } } },
+      {
+        "id": "lodging-night",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 1, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 1, "note": "Placeholder: season boundary within the sketch's window." } },
+          "to": { "kind": "date", "month": { "value": 12, "note": "Placeholder: season boundary in the modern calendar." }, "day": { "value": 31, "note": "Placeholder: season boundary within the sketch's window." } }
+        }
+      }
+    ]
+  },
+  "working_time": {
+    "daylight": { "kind": "latitude" },
+    "allowance": { "value": 60, "note": "Placeholder: one hour for meals in spring and autumn." },
+    "seasons": [
+      { "mark": "winter", "allowance": { "value": 30, "source": "Millett 1915", "note": "Sketch allowance at midwinter." } },
+      { "mark": "summer", "allowance": { "value": 120, "source": "Millett 1915", "note": "Sketch allowance at midsummer." } }
+    ],
+    "after_dark": ["mill", "brewery"],
+    "stoppages": [
+      { "id": "sunday-rest", "mark": "sunday", "share": 1000, "markets_close": true },
+      { "id": "christmas-rest", "mark": "christmas", "share": 1000, "markets_close": true },
+      { "id": "epiphany-rest", "mark": "epiphany", "share": 1000, "markets_close": true },
+      { "id": "candlemas-rest", "mark": "candlemas", "share": 1000, "markets_close": true },
+      { "id": "annunciation-rest", "mark": "annunciation", "share": 1000, "markets_close": true },
+      { "id": "st-john-rest", "mark": "st-john", "share": 1000, "markets_close": true },
+      { "id": "peter-and-paul-rest", "mark": "peter-and-paul", "share": 1000, "markets_close": true },
+      { "id": "assumption-rest", "mark": "assumption", "share": 1000, "markets_close": true },
+      { "id": "michaelmas-rest", "mark": "michaelmas", "share": 1000, "markets_close": true },
+      { "id": "all-saints-rest", "mark": "all-saints", "share": 1000, "markets_close": true },
+      { "id": "st-martin-rest", "mark": "st-martin", "share": 1000, "markets_close": true },
+      { "id": "st-remi-rest", "mark": "st-remi", "share": 1000, "markets_close": true },
+      { "id": "st-denis-rest", "mark": "st-denis", "share": 1000, "markets_close": true },
+      { "id": "easter-rest", "mark": "easter", "share": 1000, "markets_close": true },
+      { "id": "ascension-rest", "mark": "ascension", "share": 1000, "markets_close": true },
+      { "id": "pentecost-rest", "mark": "pentecost", "share": 1000, "markets_close": true },
+      { "id": "circumcision-rest", "mark": "circumcision", "share": 1000, "markets_close": true },
+      { "id": "st-matthias-rest", "mark": "st-matthias", "share": 1000, "markets_close": true },
+      { "id": "st-mark-rest", "mark": "st-mark", "share": 1000, "markets_close": true },
+      { "id": "philip-and-james-rest", "mark": "philip-and-james", "share": 1000, "markets_close": true },
+      { "id": "mary-magdalene-rest", "mark": "mary-magdalene", "share": 1000, "markets_close": true },
+      { "id": "st-james-rest", "mark": "st-james", "share": 1000, "markets_close": true },
+      { "id": "st-lawrence-rest", "mark": "st-lawrence", "share": 1000, "markets_close": true },
+      { "id": "st-bartholomew-rest", "mark": "st-bartholomew", "share": 1000, "markets_close": true },
+      { "id": "nativity-of-mary-rest", "mark": "nativity-of-mary", "share": 1000, "markets_close": true },
+      { "id": "holy-cross-rest", "mark": "holy-cross", "share": 1000, "markets_close": true },
+      { "id": "st-matthew-rest", "mark": "st-matthew", "share": 1000, "markets_close": true },
+      { "id": "simon-and-jude-rest", "mark": "simon-and-jude", "share": 1000, "markets_close": true },
+      { "id": "st-andrew-rest", "mark": "st-andrew", "share": 1000, "markets_close": true },
+      { "id": "st-nicholas-rest", "mark": "st-nicholas", "share": 1000, "markets_close": true },
+      { "id": "st-thomas-rest", "mark": "st-thomas", "share": 1000, "markets_close": true },
+      { "id": "st-stephen-rest", "mark": "st-stephen", "share": 1000, "markets_close": true },
+      { "id": "st-john-evangelist-rest", "mark": "st-john-evangelist", "share": 1000, "markets_close": true },
+      { "id": "holy-innocents-rest", "mark": "holy-innocents", "share": 1000, "markets_close": true },
+      { "id": "easter-monday-rest", "mark": "easter-monday", "share": 1000, "markets_close": true },
+      { "id": "easter-tuesday-rest", "mark": "easter-tuesday", "share": 1000, "markets_close": true },
+      { "id": "pentecost-monday-rest", "mark": "pentecost-monday", "share": 1000, "markets_close": true },
+      { "id": "pentecost-tuesday-rest", "mark": "pentecost-tuesday", "share": 1000, "markets_close": true },
+      { "id": "easter-wednesday-to-saturday-rest", "mark": "easter-wednesday-to-saturday", "share": 1000, "markets_close": true },
+      { "id": "pentecost-wednesday-to-thursday-rest", "mark": "pentecost-wednesday-to-thursday", "share": 1000, "markets_close": true },
+      { "id": "patronal-feast-rest", "mark": "patronal-feast", "share": 1000, "markets_close": true },
+      { "id": "ascension-eve", "mark": "ascension-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "circumcision-eve", "mark": "circumcision-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "st-matthias-eve", "mark": "st-matthias-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "st-mark-eve", "mark": "st-mark-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "philip-and-james-eve", "mark": "philip-and-james-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "mary-magdalene-eve", "mark": "mary-magdalene-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "st-james-eve", "mark": "st-james-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "st-lawrence-eve", "mark": "st-lawrence-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "st-bartholomew-eve", "mark": "st-bartholomew-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "nativity-of-mary-eve", "mark": "nativity-of-mary-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "holy-cross-eve", "mark": "holy-cross-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "st-matthew-eve", "mark": "st-matthew-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "simon-and-jude-eve", "mark": "simon-and-jude-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "st-andrew-eve", "mark": "st-andrew-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "st-nicholas-eve", "mark": "st-nicholas-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "st-thomas-eve", "mark": "st-thomas-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "st-stephen-eve", "mark": "st-stephen-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "st-john-evangelist-eve", "mark": "st-john-evangelist-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "holy-innocents-eve", "mark": "holy-innocents-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "easter-monday-eve", "mark": "easter-monday-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "easter-tuesday-eve", "mark": "easter-tuesday-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "pentecost-monday-eve", "mark": "pentecost-monday-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "pentecost-tuesday-eve", "mark": "pentecost-tuesday-eve", "cut": { "value": 180, "source": "High Medieval France sketch, Calendar", "note": "Sketch estimate for the advance of evening closing, informed by Millett 1915." } },
+      { "id": "saturday-eve", "mark": "saturday", "cut": { "value": 180, "source": "Millett 1915", "note": "Sketch estimate for the advance of evening closing." } },
+      { "id": "christmas-eve", "mark": "christmas-eve", "cut": { "value": 180, "source": "Millett 1915", "note": "Sketch estimate for the advance of evening closing." } },
+      { "id": "epiphany-eve", "mark": "epiphany-eve", "cut": { "value": 180, "source": "Millett 1915", "note": "Sketch estimate for the advance of evening closing." } },
+      { "id": "candlemas-eve", "mark": "candlemas-eve", "cut": { "value": 180, "source": "Millett 1915", "note": "Sketch estimate for the advance of evening closing." } },
+      { "id": "annunciation-eve", "mark": "annunciation-eve", "cut": { "value": 180, "source": "Millett 1915", "note": "Sketch estimate for the advance of evening closing." } },
+      { "id": "st-john-eve", "mark": "st-john-eve", "cut": { "value": 180, "source": "Millett 1915", "note": "Sketch estimate for the advance of evening closing." } },
+      { "id": "peter-and-paul-eve", "mark": "peter-and-paul-eve", "cut": { "value": 180, "source": "Millett 1915", "note": "Sketch estimate for the advance of evening closing." } },
+      { "id": "assumption-eve", "mark": "assumption-eve", "cut": { "value": 180, "source": "Millett 1915", "note": "Sketch estimate for the advance of evening closing." } },
+      { "id": "michaelmas-eve", "mark": "michaelmas-eve", "cut": { "value": 180, "source": "Millett 1915", "note": "Sketch estimate for the advance of evening closing." } },
+      { "id": "all-saints-eve", "mark": "all-saints-eve", "cut": { "value": 180, "source": "Millett 1915", "note": "Sketch estimate for the advance of evening closing." } },
+      { "id": "st-martin-eve", "mark": "st-martin-eve", "cut": { "value": 180, "source": "Millett 1915", "note": "Sketch estimate for the advance of evening closing." } },
+      { "id": "st-remi-eve", "mark": "st-remi-eve", "cut": { "value": 180, "source": "Millett 1915", "note": "Sketch estimate for the advance of evening closing." } },
+      { "id": "st-denis-eve", "mark": "st-denis-eve", "cut": { "value": 180, "source": "Millett 1915", "note": "Sketch estimate for the advance of evening closing." } }
+    ]
+  }
+}

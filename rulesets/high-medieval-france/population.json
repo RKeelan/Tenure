@@ -1,0 +1,58 @@
+{
+  "vital_rates": {
+    "mortality": [
+      {
+        "age": 0,
+        "deaths": {
+          "female": { "value": 275, "source": "Russell 1958", "note": "Sketch midpoint of the first-year mortality estimate." },
+          "male": { "value": 275, "source": "Russell 1958", "note": "Sketch midpoint of the first-year mortality estimate." }
+        }
+      },
+      {
+        "age": 1,
+        "deaths": {
+          "female": { "value": 18, "note": "Placeholder: applying each band's annual survival at every age gives 56.2% survival to age 15 for this common baseline. Summing person-years with deaths spread uniformly within each year gives 26.1 years of life expectancy at birth." },
+          "male": { "value": 18, "note": "Placeholder: same calibrated childhood mortality as for females." }
+        }
+      },
+      {
+        "age": 15,
+        "deaths": { "female": { "value": 23, "note": "Placeholder: broad baseline band pending a full life table." }, "male": { "value": 23, "note": "Placeholder: use a common baseline pending sex-specific schedules." } }
+      },
+      {
+        "age": 55,
+        "deaths": { "female": { "value": 125, "note": "Placeholder: broad baseline band pending a full life table." }, "male": { "value": 125, "note": "Placeholder: use a common baseline pending sex-specific schedules." } }
+      },
+      {
+        "age": 85,
+        "deaths": { "female": { "value": 410, "note": "Placeholder: broad baseline band pending a full life table." }, "male": { "value": 410, "note": "Placeholder: use a common baseline pending sex-specific schedules." } }
+      }
+    ],
+    "childbirth": { "value": 12, "note": "Placeholder: baseline maternal mortality per thousand births." },
+    "fertility": {
+      "bands": [
+        {
+          "age": { "value": 18, "note": "Placeholder: begin the coarse fertility schedule in late adolescence." },
+          "births": { "value": 215, "note": "Placeholder: roughly five to six births across the provisional fertile span." }
+        },
+        { "age": { "value": 44, "note": "Placeholder: end the coarse fertile span in the mid-forties." }, "births": 0 }
+      ]
+    },
+    "marriage": {
+      "age": {
+        "female": { "value": 20, "source": "Herlihy and Klapisch-Zuber 1985", "note": "Within the sketch's estimate, informed by later Tuscan evidence." },
+        "male": { "value": 25, "note": "Placeholder: allow additional years for men to establish a household." }
+      }
+    },
+    "household_formation": "new-household"
+  },
+  "movement": {
+    "leaving_in_deficit": {
+      "destination": "origin",
+      "money": { "value": 1000, "note": "Placeholder: departing households take their remaining cash." },
+      "goods": { "value": 500, "note": "Placeholder: households carry half their movable goods." },
+      "return_share": { "value": 100, "note": "Placeholder: one in ten returns after the crisis." },
+      "return_years": { "value": 2, "note": "Placeholder: allow two harvests for recovery." }
+    }
+  }
+}

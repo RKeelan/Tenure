@@ -1,0 +1,29 @@
+{
+  "money_of_account": {
+    "base_unit": "hundredth-denier-parisis",
+    "units": [
+      { "id": "denier", "base_units": { "value": 100, "source": "Baldwin 1986; Spufford 1988", "note": "Parisis account scale." } },
+      { "id": "sou", "base_units": { "value": 1200, "source": "Baldwin 1986; Spufford 1988" } },
+      { "id": "livre", "base_units": { "value": 24000, "source": "Baldwin 1986; Spufford 1988" } }
+    ],
+    "accounts_in": "livre"
+  },
+  "rate_tables": {
+    "reckoning_units": [{ "id": "denier-tournois" }, { "id": "livre-tournois" }],
+    "tables": [
+      {
+        "id": "sound-money",
+        "entries": [
+          {
+            "unit": "denier-tournois",
+            "rate": { "kind": "fixed", "price": { "value": 80, "source": "Baldwin 1986; Spufford 1988" } }
+          },
+          {
+            "unit": "livre-tournois",
+            "rate": { "kind": "fixed", "price": { "value": 19200, "source": "Baldwin 1986; Spufford 1988" } }
+          }
+        ]
+      }
+    ]
+  }
+}

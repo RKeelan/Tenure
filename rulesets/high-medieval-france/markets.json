@@ -1,0 +1,324 @@
+{
+  "groups": [
+    { "id": "grain", "goods": ["wheat", "rye", "barley", "oats"] },
+    { "id": "sheaves", "goods": ["wheat-sheaves", "rye-sheaves", "barley-sheaves", "oat-sheaves"] },
+    {
+      "id": "victuals",
+      "goods": [
+        "wheat-flour",
+        "rye-flour",
+        "wheat-bread",
+        "rye-bread",
+        "pulses",
+        "garden-produce",
+        "meat",
+        "salt-pork",
+        "fresh-fish",
+        "preserved-fish",
+        "cheese",
+        "milk-butter-eggs",
+        "salt",
+        "wine",
+        "ale"
+      ]
+    },
+    { "id": "country-goods", "goods": ["firewood", "hay", "wool", "horse", "ox", "cow", "sheep", "pig", "plough"] }
+  ],
+  "forms": [
+    {
+      "id": "weekly-market",
+      "days": "market-day",
+      "groups": ["grain", "sheaves", "victuals", "country-goods"],
+      "sale_only": { "actor_kind": "crown", "goods": ["wheat", "rye", "barley", "oats", "wheat-sheaves", "rye-sheaves", "barley-sheaves", "oat-sheaves"] },
+      "compulsory": true
+    }
+  ],
+  "market_rule": {
+    "damping": { "value": 75, "note": "Placeholder: modest daily response to a stock shortfall." },
+    "step": { "value": 40, "note": "Placeholder: cap the daily change at four per cent." },
+    "carry_over": { "value": 45, "note": "Placeholder: target six weeks of grain beyond harvest." },
+    "days": { "value": 21, "note": "Placeholder: target three weeks of supplies for goods without a harvest." }
+  },
+  "prices": [
+    { "good": "wheat", "reference": { "value": 100, "source": "Farmer 1988", "note": "English evidence converted to parisis." } },
+    { "good": "rye", "reference": { "value": 76, "note": "Placeholder: a discount on wheat for the less preferred bread grain." } },
+    { "good": "barley", "reference": { "value": 59, "note": "Placeholder: below rye as a brewing and pottage grain." } },
+    { "good": "oats", "reference": { "value": 43, "note": "Placeholder: below barley as common feed." } },
+    { "good": "pulses", "reference": { "value": 88, "note": "Placeholder: dry pulses valued between rye and wheat." } },
+    { "good": "garden-produce", "reference": { "value": 27, "note": "Placeholder: low price per kilogram for fresh, locally grown food." } },
+    { "good": "meat", "reference": { "value": 420, "note": "Placeholder: several times the price of grain for fresh animal protein." } },
+    { "good": "salt-pork", "reference": { "value": 490, "note": "Placeholder: a premium over fresh meat for curing and storage." } },
+    { "good": "fresh-fish", "reference": { "value": 345, "note": "Placeholder: below fresh meat when caught locally." } },
+    { "good": "preserved-fish", "reference": { "value": 390, "note": "Placeholder: a premium for preservation and long carriage." } },
+    { "good": "cheese", "reference": { "value": 310, "note": "Placeholder: concentrated milk solids above fresh dairy." } },
+    { "good": "milk-butter-eggs", "reference": { "value": 155, "note": "Placeholder: perishable animal produce below meat." } },
+    { "good": "salt", "reference": { "value": 105, "note": "Placeholder: similar to wheat before long carriage and handling." } },
+    { "good": "wine", "reference": { "value": 72, "note": "Placeholder: ordinary local wine below a kilogram of wheat per litre." } },
+    { "good": "ale", "reference": { "value": 53, "note": "Placeholder: small ale below local wine." } },
+    { "good": "firewood", "reference": { "value": 8, "note": "Placeholder: low value per kilogram of bulky local fuel." } },
+    { "good": "hay", "reference": { "value": 17, "note": "Placeholder: low-value bulk fodder, dearer than fuel." } },
+    { "good": "wool", "reference": { "value": 390, "note": "Placeholder: raw fleece worth several kilograms of wheat per kilogram." } },
+    { "good": "horse", "reference": { "value": 138000, "note": "Placeholder: a sound working horse dearer than an ox." } },
+    { "good": "ox", "reference": { "value": 96000, "note": "Placeholder: a mature draught animal worth several livres." } },
+    { "good": "cow", "reference": { "value": 61000, "note": "Placeholder: a milk cow below a trained ox." } },
+    { "good": "sheep", "reference": { "value": 10800, "note": "Placeholder: a small sheep below half a livre." } },
+    { "good": "pig", "reference": { "value": 7700, "note": "Placeholder: a small pig below a sheep's price." } },
+    { "good": "plough", "reference": { "value": 15600, "note": "Placeholder: a timber implement with an iron share below a livre." } },
+    { "good": "wheat-sheaves", "reference": { "value": 92, "note": "Placeholder: threshed-grain price less the work of threshing." } },
+    { "good": "wheat-flour", "reference": { "value": 118, "note": "Placeholder: grain price divided by the flour extraction rate." }, "rule": { "kind": "derived", "recipe": "mill-wheat" } },
+    { "good": "rye-sheaves", "reference": { "value": 68, "note": "Placeholder: threshed-grain price less the work of threshing." } },
+    { "good": "rye-flour", "reference": { "value": 90, "note": "Placeholder: grain price divided by the flour extraction rate." }, "rule": { "kind": "derived", "recipe": "mill-rye" } },
+    { "good": "barley-sheaves", "reference": { "value": 53, "note": "Placeholder: threshed-grain price less the work of threshing." } },
+    { "good": "oat-sheaves", "reference": { "value": 37, "note": "Placeholder: threshed-grain price less the work of threshing." } },
+    {
+      "good": "wheat-bread",
+      "reference": { "value": 111, "source": "High Medieval France sketch, Consumption per head", "note": "Starting bread price per kilogram, converted from grain-equivalent cost." },
+      "rule": {
+        "kind": "derived",
+        "recipe": "bake-wheat",
+        "allowances": [
+          {
+            "good": "wheat-flour",
+            "price": {
+              "money": { "value": 300, "source": "High Medieval France sketch, Consumption per head", "note": "Fifteen base units per kilogram of grain, converted to flour at 85% extraction." },
+              "per": 17
+            }
+          }
+        ]
+      }
+    },
+    {
+      "good": "rye-bread",
+      "reference": { "value": 90, "source": "High Medieval France sketch, Consumption per head", "note": "Starting bread price per kilogram, converted from grain-equivalent cost." },
+      "rule": {
+        "kind": "derived",
+        "recipe": "bake-rye",
+        "allowances": [
+          {
+            "good": "rye-flour",
+            "price": {
+              "money": { "value": 300, "source": "High Medieval France sketch, Consumption per head", "note": "Fifteen base units per kilogram of grain, converted to flour at 85% extraction." },
+              "per": 17
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "stockholding": {
+    "response": { "value": 900, "note": "Placeholder: a doubled price nearly doubles the rate of release." },
+    "rules": [
+      { "id": "rural-wheat", "owner": { "kind": "rural-unit" }, "good": "wheat-sheaves", "keep": { "consumption": true } },
+      { "id": "rural-rye", "owner": { "kind": "rural-unit" }, "good": "rye-sheaves", "keep": { "consumption": true } },
+      { "id": "rural-barley", "owner": { "kind": "rural-unit" }, "good": "barley-sheaves", "keep": { "consumption": true } },
+      { "id": "rural-oat", "owner": { "kind": "rural-unit" }, "good": "oat-sheaves", "keep": { "consumption": true } },
+      { "id": "rural-seed-wheat", "owner": { "kind": "rural-unit" }, "good": "wheat", "keep": { "seed": true, "consumption": false } },
+      { "id": "rural-seed-rye", "owner": { "kind": "rural-unit" }, "good": "rye", "keep": { "seed": true, "consumption": false } },
+      {
+        "id": "rural-seed-barley",
+        "owner": { "kind": "rural-unit" },
+        "good": "barley",
+        "keep": { "seed": true, "consumption": false }
+      },
+      { "id": "rural-seed-oats", "owner": { "kind": "rural-unit" }, "good": "oats", "keep": { "seed": true, "consumption": false } },
+      {
+        "id": "rural-seed-pulses",
+        "owner": { "kind": "rural-unit" },
+        "good": "pulses",
+        "keep": { "seed": true, "consumption": true }
+      },
+      {
+        "id": "miller-wheat",
+        "owner": { "kind": "establishment", "establishment_kind": "mill" },
+        "good": "wheat",
+        "buy": [{ "kind": "gateway" }]
+      },
+      {
+        "id": "miller-rye",
+        "owner": { "kind": "establishment", "establishment_kind": "mill" },
+        "good": "rye",
+        "buy": [{ "kind": "gateway" }]
+      },
+      {
+        "id": "church-wheat-sheaves",
+        "owner": { "kind": "fund", "actor_kind": "parish", "fund": "tithe-store" },
+        "good": "wheat-sheaves",
+        "keep": {
+          "reserve": {
+            "kind": "share",
+            "share": { "value": 250, "source": "High Medieval France sketch, Stockholders", "note": "Sketch estimate for the ecclesiastical reserve." }
+          }
+        },
+        "release": { "kind": "paced", "multiplier": { "value": 750, "note": "Placeholder: slower than the ordinary market release rate." } }
+      },
+      {
+        "id": "church-rye-sheaves",
+        "owner": { "kind": "fund", "actor_kind": "parish", "fund": "tithe-store" },
+        "good": "rye-sheaves",
+        "keep": {
+          "reserve": {
+            "kind": "share",
+            "share": { "value": 250, "source": "High Medieval France sketch, Stockholders", "note": "Sketch estimate for the ecclesiastical reserve." }
+          }
+        },
+        "release": { "kind": "paced", "multiplier": { "value": 750, "note": "Placeholder: slower than the ordinary market release rate." } }
+      }
+    ]
+  },
+  "stores": [
+    {
+      "id": "barn",
+      "attached": [{ "kind": "building" }, { "kind": "rural-unit" }],
+      "capacity": { "value": 8000, "note": "Placeholder: about four tonnes of grain-equivalent sheaves at their chargeable mass." },
+      "losses": [{ "group": "sheaves", "share": { "value": 40, "note": "Placeholder: below good granary loss because grain is still in sheaf." }, "days": 365 }]
+    },
+    {
+      "id": "granary",
+      "attached": [{ "kind": "building" }, { "kind": "depot" }],
+      "capacity": { "value": 22000, "note": "Placeholder: space for roughly twenty tonnes of threshed grain." },
+      "losses": [{ "group": "grain", "share": { "value": 50, "source": "High Medieval France sketch, Storage and loss", "note": "Sketch estimate for good granaries." }, "days": 365 }]
+    },
+    {
+      "id": "dwelling",
+      "attached": [{ "kind": "dwelling" }],
+      "capacity": { "value": 250, "note": "Placeholder: middling households can store a few hundred kilograms." }
+    },
+    {
+      "id": "shop-store",
+      "attached": [{ "kind": "building" }],
+      "capacity": { "value": 850, "note": "Placeholder: small stockroom for food and fuel." }
+    }
+  ],
+  "carriage": {
+    "walking_speed": { "value": 4250, "note": "Placeholder: ordinary walking pace with local stops." },
+    "modes": [
+      {
+        "id": "horse-cart",
+        "legs": ["road"],
+        "load": {
+          "kind": "goods",
+          "kilograms": { "value": 650, "source": "Masschaele 1993, p. 273; Langdon 1986", "note": "Midpoint of the sketch's load range." }
+        },
+        "crew": [{ "occupation": "carter", "persons": 1 }],
+        "speed": { "value": 30, "source": "Langdon 1986", "note": "Midpoint of the sketch's loaded speed range." },
+        "tariff": { "money": { "value": 250, "source": "Masschaele 1993, p. 273", "note": "Per tonne-kilometre after conversion to parisis." } },
+        "capital": [{ "good": "horse", "quantity": 1 }]
+      },
+      {
+        "id": "ox-cart",
+        "legs": ["road"],
+        "load": {
+          "kind": "goods",
+          "kilograms": { "value": 650, "source": "Masschaele 1993, p. 273; Langdon 1986", "note": "Same load as the horse cart." }
+        },
+        "crew": [{ "occupation": "carter", "persons": 1 }],
+        "speed": { "value": 18, "source": "Langdon 1986", "note": "Rounded midpoint of the sketch's speed range." },
+        "tariff": { "money": { "value": 230, "note": "Placeholder: slightly below horse carriage, allowing for slower oxen." } },
+        "capital": [{ "good": "ox", "quantity": 2 }]
+      },
+      {
+        "id": "pack-horse",
+        "legs": ["road", "footpath"],
+        "load": {
+          "kind": "goods",
+          "kilograms": { "value": 125, "source": "High Medieval France sketch, Carriage", "note": "Midpoint of the sketch's pack load." }
+        },
+        "crew": [{ "occupation": "carter", "persons": 1 }],
+        "speed": { "value": 35, "source": "High Medieval France sketch, Carriage" },
+        "tariff": { "money": { "value": 400, "source": "High Medieval France sketch, Carriage" } },
+        "capital": [{ "good": "horse", "quantity": 1 }]
+      },
+      {
+        "id": "porter",
+        "legs": ["footpath"],
+        "load": { "kind": "goods", "kilograms": { "value": 40, "source": "High Medieval France sketch, Carriage" } },
+        "crew": [{ "occupation": "porter", "persons": 1 }],
+        "speed": { "value": 28, "note": "Placeholder: a loaded walking day with breaks." },
+        "tariff": { "money": { "value": 950, "note": "Placeholder: one worker moves a much smaller load than a pack horse." } }
+      },
+      {
+        "id": "river-boat",
+        "legs": ["river"],
+        "load": { "kind": "goods", "kilograms": { "value": 30000, "source": "High Medieval France sketch, Carriage" } },
+        "crew": [{ "occupation": "boatman", "persons": { "value": 4, "note": "Placeholder: crew to handle a medium river boat." } }],
+        "speed": { "value": 32, "note": "Placeholder: still-water speed between the two river directions." },
+        "tariff": { "money": { "value": 125, "source": "Masschaele 1993, p. 273", "note": "Half the cart tariff." } },
+        "upstream": { "speed": { "value": 15, "source": "High Medieval France sketch, Carriage" } },
+        "downstream": { "speed": { "value": 45, "source": "High Medieval France sketch, Carriage" } }
+      },
+      {
+        "id": "sea-ship",
+        "legs": ["sea"],
+        "load": { "kind": "goods", "kilograms": { "value": 110000, "source": "High Medieval France sketch, Carriage" } },
+        "crew": [{ "occupation": "boatman", "persons": { "value": 8, "note": "Placeholder: crew for a modest seagoing vessel." } }],
+        "speed": { "value": 100, "source": "High Medieval France sketch, Carriage" },
+        "tariff": { "money": { "value": 125, "source": "Masschaele 1993, p. 273", "note": "One eighth of the cart tariff at the starting rate." }, "per": 4 }
+      }
+    ]
+  },
+  "legs": {
+    "fielded": { "value": 200, "note": "Placeholder: allow a fifth of spare rural work for carriage." },
+    "kinds": [{ "id": "road" }, { "id": "footpath" }, { "id": "river", "water": true, "depot": "granary" }, { "id": "sea", "water": true }]
+  },
+  "gateways": [
+    {
+      "id": "road-gate",
+      "modes": ["horse-cart", "ox-cart", "pack-horse", "porter"],
+      "capacity": [{ "tonnes": { "value": 16, "note": "Placeholder: several loaded carts can enter per hour." } }]
+    },
+    {
+      "id": "river-landing",
+      "modes": ["river-boat", "horse-cart"],
+      "capacity": [{ "tonnes": { "value": 45, "note": "Placeholder: one or two medium boats can unload per day." } }]
+    },
+    {
+      "id": "sea-port",
+      "modes": ["sea-ship"],
+      "capacity": [{ "tonnes": { "value": 110, "note": "Placeholder: one medium ship can unload per day." } }]
+    }
+  ],
+  "outside_markets": [
+    {
+      "id": "paris-basin",
+      "region": "paris-basin",
+      "goods": [
+        {
+          "good": "wheat",
+          "sells": {
+            "quantity": { "value": 240000000, "note": "Placeholder: annual supply of a few hundred tonnes per bread grain." },
+            "price": {
+              "kind": "harvest",
+              "group": "grain",
+              "factor": { "value": 1080, "note": "Placeholder: a small margin over normal reference prices." },
+              "response": { "value": 1250, "note": "Placeholder: short regional harvests raise import prices." }
+            }
+          }
+        },
+        {
+          "good": "rye",
+          "sells": {
+            "quantity": { "value": 240000000, "note": "Placeholder: annual supply of a few hundred tonnes per bread grain." },
+            "price": {
+              "kind": "harvest",
+              "group": "grain",
+              "factor": { "value": 1080, "note": "Placeholder: a small margin over normal reference prices." },
+              "response": { "value": 1250, "note": "Placeholder: short regional harvests raise import prices." }
+            }
+          }
+        },
+        {
+          "good": "preserved-fish",
+          "sells": { "quantity": { "value": 28000000, "note": "Placeholder: modest inland supply of North Sea fish." }, "price": { "kind": "fixed", "price": { "value": 370, "note": "Placeholder: wholesale price below retail." } } }
+        },
+        {
+          "good": "salt",
+          "sells": { "quantity": { "value": 35000000, "note": "Placeholder: annual supply for salting and household use." }, "price": { "kind": "fixed", "price": { "value": 95, "note": "Placeholder: wholesale price below retail." } } }
+        },
+        {
+          "good": "cheese",
+          "sells": { "quantity": { "value": 24000000, "note": "Placeholder: regional surplus for town markets." }, "price": { "kind": "fixed", "price": { "value": 285, "note": "Placeholder: wholesale price below retail." } } }
+        }
+      ]
+    }
+  ]
+}
