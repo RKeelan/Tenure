@@ -47,6 +47,20 @@
       "labour": [{ "occupation": "fisher", "minutes": 600 }],
       "outputs": [{ "good": "herring", "quantity": 400 }],
       "season": "winter"
+    },
+    {
+      "id": "mill-wheat",
+      "venue": { "kind": "household" },
+      "inputs": [{ "good": "wheat", "quantity": 1000 }],
+      "labour": [{ "group": "woman", "minutes": 30 }],
+      "outputs": [{ "good": "wheat-flour", "quantity": 800 }]
+    },
+    {
+      "id": "bake-wheat-bread",
+      "venue": { "kind": "household" },
+      "inputs": [{ "good": "wheat-flour", "quantity": 800 }],
+      "labour": [{ "group": "woman", "minutes": 30 }],
+      "outputs": [{ "good": "wheat-bread", "quantity": 1000 }]
     }
   ],
   "cuts": [

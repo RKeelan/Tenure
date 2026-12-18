@@ -1,5 +1,7 @@
 //! Diseases and outbreak measures (M61).
 
+use std::collections::BTreeSet;
+
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -11,6 +13,7 @@ use crate::ruleset::calendar::{Date, check_unique};
 use crate::ruleset::goods::at_least_one;
 use crate::ruleset::mechanisms::{Declared, Mechanisms};
 use crate::ruleset::number::Number;
+use crate::ruleset::production::{Crop, ProductionSection};
 use crate::ruleset::switch::{SwitchCondition, TriggerCondition, TriggerEnd, at_most};
 
 #[cfg(test)]
@@ -464,10 +467,12 @@ fn yearly_hazard(value: &Number<u32>, field: &str) -> Result<(), FieldError> {
 impl HarvestRisk {
     fn validate(&self, good: &Id, sections: &Mechanisms) -> Result<(), FieldError> {
         let crop = sections.production.crop(&self.crop, "crop")?;
-        if !crop.outputs.iter().any(|output| &output.good == good) {
+        if !crop_supplies_good(crop, good, &sections.production) {
             return Err(FieldError::new(
                 "crop",
-                format!("the crop does not yield `{good}`"),
+                format!(
+                    "the crop neither yields `{good}` nor supplies it through a chain of recipes"
+                ),
             ));
         }
         let variation = sections
@@ -493,6 +498,24 @@ impl HarvestRisk {
         }
         Ok(())
     }
+}
+
+fn crop_supplies_good(crop: &Crop, good: &Id, production: &ProductionSection) -> bool {
+    let mut pending: Vec<_> = crop.outputs.iter().map(|output| &output.good).collect();
+    let mut seen = BTreeSet::new();
+    while let Some(input) = pending.pop() {
+        if input == good {
+            return true;
+        }
+        if seen.insert(input) {
+            for recipe in &production.recipes {
+                if recipe.inputs.iter().any(|amount| &amount.good == input) {
+                    pending.extend(recipe.outputs.iter().map(|output| &output.good));
+                }
+            }
+        }
+    }
+    false
 }
 
 impl Entry {

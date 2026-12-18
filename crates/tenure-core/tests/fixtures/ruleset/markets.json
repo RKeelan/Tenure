@@ -1,7 +1,7 @@
 {
   "groups": [
     { "id": "grain", "goods": ["wheat", "rye", "oats"] },
-    { "id": "victuals", "goods": ["wine", "ale", "bacon", "herring"] },
+    { "id": "victuals", "goods": ["wine", "ale", "bacon", "herring", "wheat-flour", "wheat-bread"] },
     { "id": "country", "goods": ["hay", "straw", "dung", "ox", "sheep", "wool"] },
     { "id": "wares", "goods": ["plough", "bucket", "silver"] }
   ],
@@ -65,7 +65,9 @@
       "good": "wool",
       "reference": 300,
       "bounds": [{ "bound": "floor", "limit": { "kind": "sum", "price": 240 }, "actor_kind": "crown" }]
-    }
+    },
+    { "good": "wheat-flour", "reference": 40 },
+    { "good": "wheat-bread", "reference": 50 }
   ],
   "stockholding": {
     "response": { "value": 1000, "note": "an estimate: at twice the reference price, stock goes twice as fast" },
