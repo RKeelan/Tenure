@@ -64,12 +64,13 @@ impl FeatureHandle {
             13 => region.route_legs.handle(id).map(Named::RouteLeg),
             14 => region.routes.handle(id).map(Named::Route),
             15 => region.channels.handle(id).map(Named::Channel),
-            16 => layers.dwellings.handle(id).map(Named::Dwelling),
-            17 => actors.actors.handle(id).map(Named::Actor),
-            18 => actors.households.handle(id).map(Named::Household),
-            19 => actors.persons.handle(id).map(Named::Person),
-            20 => layers.holdings.handle(id).map(Named::Holding),
-            21 => layers.establishments.handle(id).map(Named::Establishment),
+            16 => region.tracts.handle(id).map(Named::Tract),
+            17 => layers.dwellings.handle(id).map(Named::Dwelling),
+            18 => actors.actors.handle(id).map(Named::Actor),
+            19 => actors.households.handle(id).map(Named::Household),
+            20 => actors.persons.handle(id).map(Named::Person),
+            21 => layers.holdings.handle(id).map(Named::Holding),
+            22 => layers.establishments.handle(id).map(Named::Establishment),
             NAMES => return layers.gazetteer.handle(id).map(Self::Name),
             _ => unreachable!("there are {} layers", LAYERS.len()),
         };
@@ -136,12 +137,13 @@ pub(crate) fn layer_ids(layers: &Layers, layer: usize) -> Vec<Id> {
         13 => ids(&region.route_legs).collect(),
         14 => ids(&region.routes).collect(),
         15 => ids(&region.channels).collect(),
-        16 => ids(&layers.dwellings).collect(),
-        17 => ids(&actors.actors).collect(),
-        18 => ids(&actors.households).collect(),
-        19 => ids(&actors.persons).collect(),
-        20 => ids(&layers.holdings).collect(),
-        21 => ids(&layers.establishments).collect(),
+        16 => ids(&region.tracts).collect(),
+        17 => ids(&layers.dwellings).collect(),
+        18 => ids(&actors.actors).collect(),
+        19 => ids(&actors.households).collect(),
+        20 => ids(&actors.persons).collect(),
+        21 => ids(&layers.holdings).collect(),
+        22 => ids(&layers.establishments).collect(),
         NAMES => ids(&layers.gazetteer).collect(),
         _ => unreachable!("there are {} layers", LAYERS.len()),
     }
@@ -245,6 +247,30 @@ pub(crate) fn references(layers: &Layers, handle: FeatureHandle) -> Vec<Subject>
                     }
                     for water in row.feeds {
                         add(feature(&physical.water, water));
+                    }
+                }
+            }
+            Named::Tract(h) => {
+                if let Some(row) = row(region.tracts.get(h)) {
+                    for unit in row.rural_units {
+                        add(feature(&region.rural_units, unit));
+                    }
+                    for district in row.districts {
+                        add(feature(&physical.districts, district));
+                    }
+                    for parcel in row.parcels {
+                        add(feature(&physical.cadastre.parcels, parcel));
+                    }
+                    for leg in row.route_legs {
+                        add(feature(&region.route_legs, leg));
+                    }
+                    for work in row.protected_by.into_iter().chain(row.flooded_by) {
+                        add(work
+                            .id(physical, &region.route_legs)
+                            .map(|id| Subject::Feature {
+                                layer: layer_index(work.layer()),
+                                id: id.clone(),
+                            }));
                     }
                 }
             }

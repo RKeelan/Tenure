@@ -619,7 +619,7 @@ fn reordering_rewrites_every_reference() {
 
 /// The upper layers of a small city above [`CANONICAL`], in the canonical form, using every
 /// optional field of every layer.
-const UPPER: [(&str, &str); 16] = [
+const UPPER: [(&str, &str); 17] = [
     (
         "authored/rural-units.jsonl",
         concat!(
@@ -648,6 +648,10 @@ const UPPER: [(&str, &str); 16] = [
             "{\"id\":\"cut\",\"status\":\"canon\",\"kind\":\"channel\",\"fed_by\":[\"head\"],\"fed_by_water\":[\"brook\"],\"waters\":[\"village\",\"hamlet\"],\"feeds\":[\"pond\"]}\n",
             "{\"id\":\"head\",\"status\":\"canon\",\"kind\":\"spring\"}\n",
         ),
+    ),
+    (
+        "authored/tracts.jsonl",
+        "{\"id\":\"lowland\",\"status\":\"canon\",\"rural_units\":[\"hamlet\"],\"route_legs\":[\"track\"],\"protected_by\":[\"track\",\"lane\",\"wall\"],\"flooded_by\":[\"brook\",\"house\"]}\n",
     ),
     (
         "authored/names.jsonl",
@@ -770,6 +774,169 @@ fn every_upper_layer_round_trips_byte_for_byte() {
     let files = all_files();
     let saved = save_all(&load_all(files.clone()).unwrap()).unwrap();
     assert_same_files(&saved, &files);
+}
+
+#[test]
+fn attached_works_round_trip_and_reject_repeated_kinds() {
+    for (file, feature, record, kind) in [
+        (
+            "authored/route-legs.jsonl",
+            "track",
+            r#"{"id":"track","status":"canon","kind":"road","works":["causeway"],"length":1200}"#,
+            "causeway",
+        ),
+        (
+            "authored/street-segments.jsonl",
+            "lane",
+            r#"{"id":"lane","status":"canon","from":"a","to":"b","kind":"road","works":["bridge"],"width":30}"#,
+            "bridge",
+        ),
+        (
+            "authored/water.jsonl",
+            "brook",
+            r#"{"id":"brook","status":"canon","kind":"spring","works":["well"],"at":[0,0]}"#,
+            "well",
+        ),
+    ] {
+        let mut expected = all_files();
+        let original = std::str::from_utf8(&expected[file]).unwrap();
+        let line = original
+            .lines()
+            .find(|line| line.starts_with(&format!(r#"{{"id":"{feature}","#)))
+            .unwrap();
+        let text = original.replace(line, record);
+        expected.insert(file.to_owned(), text.as_bytes().to_vec());
+        let saved = save_all(&load_all(expected.clone()).unwrap()).unwrap();
+        assert_same_files(&saved, &expected);
+
+        let duplicate = record.replace(
+            &format!(r#"["{kind}"]"#),
+            &format!(r#"["{kind}","{kind}"]"#),
+        );
+        let error = error_all(with_all(file, &text.replace(record, &duplicate)));
+        assert!(
+            error.ends_with(&format!("`{feature}`: it gives `{kind}` twice in `works`")),
+            "{error}"
+        );
+    }
+}
+
+#[test]
+fn a_tract_requires_members_and_distinct_resolvable_references() {
+    for (fields, error) in [
+        (
+            r#""route_legs":["track"]"#,
+            "a tract has no rural units, districts or parcels",
+        ),
+        (
+            r#""rural_units":["missing"]"#,
+            "there is no rural unit `missing`",
+        ),
+        (
+            r#""rural_units":["hamlet","hamlet"]"#,
+            "it gives `hamlet` twice in `rural_units`",
+        ),
+        (r#""districts":["plot"]"#, "there is no district `plot`"),
+        (r#""parcels":["ward"]"#, "there is no parcel `ward`"),
+        (
+            r#""districts":["ward","ward"]"#,
+            "it gives `ward` twice in `districts`",
+        ),
+        (
+            r#""parcels":["plot","plot"]"#,
+            "it gives `plot` twice in `parcels`",
+        ),
+        (
+            r#""rural_units":["hamlet"],"route_legs":["track","track"]"#,
+            "it gives `track` twice in `route_legs`",
+        ),
+        (
+            r#""rural_units":["hamlet"],"route_legs":["missing"]"#,
+            "there is no route leg `missing`",
+        ),
+        (
+            r#""rural_units":["hamlet"],"protected_by":["wall","wall"]"#,
+            "it gives `wall` twice in `protected_by`",
+        ),
+        (
+            r#""rural_units":["hamlet"],"flooded_by":["wall","wall"]"#,
+            "it gives `wall` twice in `flooded_by`",
+        ),
+        (
+            r#""rural_units":["hamlet"],"flooded_by":["village"]"#,
+            "there is no work `village`",
+        ),
+    ] {
+        let text = format!("{{\"id\":\"lowland\",\"status\":\"canon\",{fields}}}\n");
+        assert_eq!(
+            error_all(with_all("authored/tracts.jsonl", &text)),
+            format!("authored/tracts.jsonl line 1: `lowland`: {error}"),
+        );
+    }
+}
+
+#[test]
+fn district_only_and_parcel_only_tracts_round_trip_after_reordering() {
+    let mut files = all_files();
+    files
+        .get_mut("authored/districts.jsonl")
+        .unwrap()
+        .extend_from_slice(
+            b"{\"id\":\"west-quarter\",\"status\":\"canon\",\"ring\":[[0,0],[20,0],[20,20]]}\n",
+        );
+    files
+        .get_mut("authored/parcels.jsonl")
+        .unwrap()
+        .extend_from_slice(b"{\"id\":\"riverside-field\",\"status\":\"canon\",\"city_block\":\"block\",\"ring\":[[70,0],[80,0],[80,10]]}\n");
+    let tracts = concat!(
+        "{\"id\":\"field-tract\",\"status\":\"canon\",\"parcels\":[\"riverside-field\"]}\n",
+        "{\"id\":\"quarter-tract\",\"status\":\"canon\",\"districts\":[\"west-quarter\"]}\n",
+    );
+    files.insert(
+        "authored/tracts.jsonl".to_owned(),
+        tracts.as_bytes().to_vec(),
+    );
+    let mut layers = load_all(files).unwrap();
+    layers.reorder().unwrap();
+    assert_eq!(
+        save_all(&layers).unwrap()["authored/tracts.jsonl"],
+        tracts.as_bytes()
+    );
+
+    let mut without_district = layers.clone();
+    without_district
+        .physical
+        .districts
+        .remove_id("west-quarter")
+        .unwrap();
+    assert_eq!(
+        save_all(&without_district).unwrap_err().to_string(),
+        "`quarter-tract`: it refers to a district that is not in the place"
+    );
+    assert!(without_district.reorder().is_err());
+
+    layers
+        .physical
+        .cadastre
+        .parcels
+        .remove_id("riverside-field")
+        .unwrap();
+    assert_eq!(
+        save_all(&layers).unwrap_err().to_string(),
+        "`field-tract`: it refers to a parcel that is not in the place"
+    );
+    assert!(layers.reorder().is_err());
+}
+
+#[test]
+fn saving_and_reordering_a_tract_checks_its_work_references() {
+    let mut layers = load_all(all_files()).unwrap();
+    layers.physical.structures.remove_id("house").unwrap();
+    assert_eq!(
+        save_all(&layers).unwrap_err().to_string(),
+        "`lowland`: a work is no longer in the place"
+    );
+    assert!(layers.reorder().is_err());
 }
 
 #[test]
@@ -926,6 +1093,7 @@ fn every_layer_beneath_the_gazetteer_can_be_named() {
         ("track", "route-legs"),
         ("village-route", "routes"),
         ("cut", "channels"),
+        ("lowland", "tracts"),
         ("attic", "dwellings"),
         ("guild", "actors"),
         ("garrison", "households"),
@@ -1109,6 +1277,14 @@ fn reordering_rewrites_every_reference_of_the_upper_layers() {
     row.legs[0] = track;
     routes.set(route, (frame, row));
 
+    let tracts = &mut layers.region.tracts;
+    let lowland = tracts.handle("lowland").unwrap();
+    let (frame, mut row) = tracts.get(lowland).unwrap();
+    row.rural_units[0] = hamlet;
+    row.route_legs[0] = track;
+    row.protected_by[0] = super::region::TractWork::RouteLeg(track);
+    tracts.set(lowland, (frame, row));
+
     layers.gazetteer.remove_id("lane-name");
 
     layers.reorder().unwrap();
@@ -1258,6 +1434,7 @@ fn saving_a_dwelling_or_an_actor_checks_its_references() {
     let cases: [(Remove, &str); 4] = [
         (
             |layers| {
+                layers.region.tracts.remove_id("lowland");
                 layers.physical.structures.remove_id("house");
             },
             "`attic`: it refers to a structure that is not in the place",
@@ -1335,6 +1512,11 @@ fn reordering_rewrites_every_reference_of_dwellings_and_actors() {
     let house = structures.get(structures.handle("house").unwrap()).unwrap();
     structures.remove_id("house");
     let house = structures.insert(Id::new("house").unwrap(), house).unwrap();
+    let tracts = &mut layers.region.tracts;
+    let lowland = tracts.handle("lowland").unwrap();
+    let (frame, mut row) = tracts.get(lowland).unwrap();
+    row.flooded_by[1] = super::region::TractWork::Structure(house);
+    tracts.set(lowland, (frame, row));
     let dwellings = &mut layers.dwellings;
     for id in ["attic", "block-g3-3"] {
         let dwelling = dwellings.handle(id).unwrap();
@@ -1703,6 +1885,7 @@ fn saving_a_holding_or_an_establishment_checks_its_references() {
         ),
         (
             |layers| {
+                layers.region.tracts.remove_id("lowland");
                 layers.physical.structures.remove_id("house");
                 layers.dwellings.remove_id("attic");
                 layers.dwellings.remove_id("block-g3-3");

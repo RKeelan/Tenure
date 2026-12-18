@@ -14,7 +14,7 @@ use crate::layers::fortifications::FortificationShape;
 use crate::layers::gazetteer::Named;
 use crate::layers::holdings::{Holder, HoldingObject, Party};
 use crate::layers::position::{Position, Side, Span};
-use crate::layers::region::LandArea;
+use crate::layers::region::{LandArea, TractRow, TractWork};
 use crate::layers::streets::StreetSegmentRow;
 use crate::ruleset::Ruleset;
 use crate::table::Columns;
@@ -168,6 +168,208 @@ fn a_city_using_every_layer_has_no_topological_findings() {
     let layers = upper();
     assert_eq!(findings(&layers), Vec::new());
     assert_eq!(validate(&layers, Some(&fixture_ruleset())), Vec::new());
+}
+
+#[test]
+fn a_tract_rechecks_its_works_when_the_feature_or_the_ruleset_changes() {
+    let mut layers = upper();
+    let track = layers.region.route_legs.handle("track").unwrap();
+    layers
+        .region
+        .tracts
+        .insert(
+            id("lowland"),
+            (
+                canon(),
+                TractRow {
+                    rural_units: vec![layers.region.rural_units.handle("vale").unwrap()],
+                    districts: vec![],
+                    parcels: vec![],
+                    route_legs: vec![track],
+                    protected_by: vec![TractWork::RouteLeg(track)],
+                    flooded_by: vec![TractWork::RouteLeg(track)],
+                },
+            ),
+        )
+        .unwrap();
+    let ruleset = fixture_ruleset();
+    let mut validation = Validation::new(&layers, None);
+    assert!(validation.findings().is_empty());
+
+    revalidate_with(
+        &mut validation,
+        &layers,
+        Some(&ruleset),
+        &Change {
+            ruleset: true,
+            ..Change::default()
+        },
+    );
+    assert_eq!(
+        summary(&validation.findings()),
+        [
+            (TRACT_WORK_WITHOUT_PROTECTION, vec!["lowland", "track"]),
+            (TRACT_WORK_WITHOUT_FLOODING, vec!["lowland", "track"]),
+        ]
+    );
+
+    edit(&mut layers.region.route_legs, "track", |_, row| {
+        row.works.push(id("causeway"));
+    });
+    revalidate(&mut validation, &layers, Some(&ruleset), &["track"]);
+    assert!(validation.findings().is_empty());
+
+    let lane = layers.physical.streets.segments.handle("lane").unwrap();
+    edit(&mut layers.physical.streets.segments, "lane", |_, row| {
+        row.works.push(id("bridge"));
+    });
+    edit(&mut layers.region.tracts, "lowland", |_, row| {
+        row.protected_by.push(TractWork::StreetSegment(lane));
+    });
+    revalidate(
+        &mut validation,
+        &layers,
+        Some(&ruleset),
+        &["lane", "lowland"],
+    );
+    let found = validation.findings();
+    assert_eq!(
+        summary(&found),
+        [(TRACT_WORK_WITHOUT_PROTECTION, vec!["lowland", "lane"])]
+    );
+    assert_eq!(found[0].numbers, BTreeMap::from([("index", 1)]));
+
+    edit(&mut layers.region.tracts, "lowland", |_, row| {
+        row.rural_units.clear();
+        row.route_legs.push(track);
+    });
+    assert_eq!(
+        summary(&findings(&layers)),
+        [
+            (TRACT_WITHOUT_MEMBERS, vec!["lowland"]),
+            (TRACT_REFERENCE_TWICE, vec!["lowland"]),
+        ]
+    );
+
+    layers.region.route_legs.remove_id("track").unwrap();
+    let dangling = findings(&layers)
+        .into_iter()
+        .filter(|finding| finding.code == DANGLING_REFERENCE && finding.features == [id("lowland")])
+        .count();
+    assert_eq!(dangling, 4);
+}
+
+#[test]
+fn a_tract_rechecks_district_and_parcel_references_after_edits() {
+    let mut layers = upper();
+    let ward = layers.physical.districts.handle("ward").unwrap();
+    let plot = layers.physical.cadastre.parcels.handle("plot").unwrap();
+    let tracts = &mut layers.region.tracts;
+    tracts
+        .insert(
+            id("lowland"),
+            (
+                canon(),
+                TractRow {
+                    rural_units: vec![],
+                    districts: vec![ward],
+                    parcels: vec![plot, plot],
+                    route_legs: vec![],
+                    protected_by: vec![],
+                    flooded_by: vec![],
+                },
+            ),
+        )
+        .unwrap();
+    assert_eq!(only(&layers).code, TRACT_REFERENCE_TWICE);
+
+    let mut validation = Validation::new(&layers, None);
+    edit(&mut layers.region.tracts, "lowland", |_, row| {
+        row.districts.push(ward);
+        row.parcels.pop();
+    });
+    revalidate(&mut validation, &layers, None, &["lowland"]);
+    assert!(only(&layers).message.contains("`districts`"));
+
+    edit(&mut layers.region.tracts, "lowland", |_, row| {
+        row.districts.pop();
+    });
+    revalidate(&mut validation, &layers, None, &["lowland"]);
+    assert!(validation.findings().is_empty());
+
+    layers.physical.districts.remove_id("ward").unwrap();
+    layers.physical.cadastre.parcels.remove_id("plot").unwrap();
+    revalidate(&mut validation, &layers, None, &["ward", "plot"]);
+    let dangling: Vec<_> = validation
+        .findings()
+        .into_iter()
+        .filter(|finding| finding.features == [id("lowland")])
+        .collect();
+    assert_eq!(dangling.len(), 2);
+    for (finding, field) in dangling.iter().zip(["districts", "parcels"]) {
+        assert_eq!(finding.code, DANGLING_REFERENCE);
+        assert!(finding.message.contains(field));
+        assert_eq!(finding.numbers, BTreeMap::from([("index", 0)]));
+    }
+}
+
+#[test]
+fn attached_work_kinds_must_be_distinct_declared_and_of_the_feature_form() {
+    let mut layers = upper();
+    let kinds = || vec![id("house"), id("undeclared"), id("house")];
+    edit(&mut layers.region.route_legs, "track", |_, row| {
+        row.works = kinds()
+    });
+    edit(&mut layers.physical.streets.segments, "lane", |_, row| {
+        row.works = kinds()
+    });
+    edit(&mut layers.physical.water, "brook", |_, row| {
+        row.works = kinds()
+    });
+
+    let duplicates = Validation::new(&layers, None).findings();
+    assert_eq!(duplicates.len(), 3);
+    let checked = Validation::new(&layers, Some(&fixture_ruleset())).findings();
+    assert_eq!(checked.len(), 12);
+    for feature in ["track", "lane", "brook"] {
+        let duplicate = duplicates
+            .iter()
+            .find(|f| f.features == [id(feature)])
+            .unwrap();
+        assert_eq!(duplicate.code, WORK_KIND_TWICE);
+        assert_eq!(
+            duplicate.numbers,
+            BTreeMap::from([("first", 0), ("second", 2)])
+        );
+        let keys: Vec<_> = checked
+            .iter()
+            .filter(|f| f.features == [id(feature)] && f.code != WORK_KIND_TWICE)
+            .map(|f| (f.code, f.numbers["index"]))
+            .collect();
+        assert_eq!(
+            keys,
+            [
+                (UNKNOWN_RULESET_KEY, 1),
+                (KIND_OF_WORK_MISPLACED, 0),
+                (KIND_OF_WORK_MISPLACED, 2),
+            ]
+        );
+    }
+
+    edit(&mut layers.region.route_legs, "track", |_, row| {
+        row.works = vec![id("causeway")]
+    });
+    edit(&mut layers.physical.streets.segments, "lane", |_, row| {
+        row.works = vec![id("bridge"), id("paving")]
+    });
+    edit(&mut layers.physical.water, "brook", |_, row| {
+        row.works = vec![id("well")]
+    });
+    assert!(
+        Validation::new(&layers, Some(&fixture_ruleset()))
+            .findings()
+            .is_empty()
+    );
 }
 
 #[test]
@@ -518,7 +720,7 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
         row.land[1].kind = id("fen");
     });
     edit(&mut layers.region.route_legs, "track", |_, row| {
-        row.kind = id("causeway");
+        row.kind = id("viaduct");
     });
     edit(&mut layers.region.gateways, "landing", |_, row| {
         row.kind = id("postern");
@@ -599,7 +801,7 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
     );
     assert_eq!(
         found[3].message,
-        "The route leg `track` gives `causeway` in `kind`, which the ruleset does not declare \
+        "The route leg `track` gives `viaduct` in `kind`, which the ruleset does not declare \
          among its kinds of leg in markets.json. Use a declared key, or declare it."
     );
     let found = &found[4..];
@@ -722,6 +924,10 @@ fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
         (
             "authored/rural-units.jsonl",
             "{\"id\":\"vale\",\"status\":\"canon\",\"households\":10}\n",
+        ),
+        (
+            "authored/tracts.jsonl",
+            "{\"id\":\"lowland\",\"status\":\"canon\",\"rural_units\":[\"vale\"]}\n",
         ),
         (
             "authored/households.jsonl",
@@ -2161,6 +2367,7 @@ fn with_spur() -> Layers {
         from: c,
         to: d,
         kind: id("road"),
+        works: Vec::new(),
         rank: None,
         width: 30,
         via: Vec::new(),
@@ -2225,6 +2432,7 @@ fn gateways_gates_entrances_and_frontages_are_reached_through_one_street_graph()
         from: e,
         to: f,
         kind: id("ferry"),
+        works: Vec::new(),
         rank: None,
         width: 30,
         via: Vec::new(),

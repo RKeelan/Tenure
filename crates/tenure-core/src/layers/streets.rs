@@ -9,7 +9,9 @@
 use serde::{Deserialize, Serialize};
 
 use super::fortifications::{Fortification, Fortifications};
-use super::{Generations, RulesetKey, check_points, columns, id_of, is_default, resolve};
+use super::{
+    Generations, RulesetKey, check_points, check_works, columns, id_of, is_default, resolve,
+};
 use crate::document::{
     DocumentWriter, FeatureTable, Id, Layer, LayerSpec, LoadError, ParsedDocument, Placement,
     SaveError, build_table,
@@ -44,6 +46,9 @@ pub struct StreetSegmentRecord {
     pub to: Id,
     /// What kind of segment it is, such as a road or a canal, as the ruleset declares it.
     pub kind: RulesetKey,
+    /// The kinds of work that stand on this segment.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub works: Vec<RulesetKey>,
     /// Its rank, as the ruleset declares it, if it has one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rank: Option<RulesetKey>,
@@ -79,6 +84,8 @@ columns! {
         pub to: Handle<StreetNode>,
         /// What kind of segment it is.
         pub kind: RulesetKey,
+        /// The kinds of work that stand on this segment.
+        pub works: Vec<RulesetKey>,
         /// Its rank, if it has one.
         pub rank: Option<RulesetKey>,
         /// Its width, in decimetres.
@@ -109,8 +116,8 @@ impl Streets {
     /// # Errors
     ///
     /// A record that does not match its layer's schema, a point beyond the coordinate limit, a
-    /// gate that is not a fortification, a segment's node that does not exist, or a generated
-    /// feature from a generation its city block has not reached.
+    /// gate that is not a fortification, a segment's node that does not exist, a kind given twice
+    /// in `works`, or a generated feature from a generation its city block has not reached.
     pub(crate) fn load(
         document: &mut ParsedDocument,
         generations: &Generations,
@@ -129,10 +136,12 @@ impl Streets {
             generations.take::<StreetSegment>(document)?,
             |_, record, _| {
                 check_points(&record.via)?;
+                check_works(&record.works)?;
                 Ok(StreetSegmentRow {
                     from: resolve(&nodes, &record.from, "street node")?,
                     to: resolve(&nodes, &record.to, "street node")?,
                     kind: record.kind,
+                    works: record.works,
                     rank: record.rank,
                     width: record.width,
                     via: record.via,
@@ -166,6 +175,7 @@ impl Streets {
                 from: id_of(&self.nodes, row.from, "street node")?,
                 to: id_of(&self.nodes, row.to, "street node")?,
                 kind: row.kind,
+                works: row.works,
                 rank: row.rank,
                 width: row.width,
                 via: row.via,

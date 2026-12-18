@@ -19,7 +19,7 @@ use crate::finding::Finding;
 use crate::layers::establishments::{Operator, Premises};
 use crate::layers::gazetteer::Named;
 use crate::layers::holdings::{Holder, HoldingObject};
-use crate::ruleset::settlements::WaterRole;
+use crate::ruleset::settlements::{WaterRole, WorkForm};
 use crate::validate::features::FeatureHandle;
 
 /// Reports each ruleset key of the subject that the ruleset does not declare, and a status given
@@ -66,6 +66,7 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
                 let message = unknown_in("rank", rank.as_str(), "street ranks", "settlements.json");
                 findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
             }
+            works::attached(context, ruleset, &row.works, WorkForm::Segment {}, findings);
         }
         FeatureHandle::Beneath(Named::Water(h)) => {
             let Some((_, row)) = context.get(&layers.physical.water, h) else {
@@ -85,6 +86,7 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
                 let message = unknown_in("kind", kind, "kinds of water", "settlements.json");
                 findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
             }
+            works::attached(context, ruleset, &row.works, WorkForm::Water {}, findings);
         }
         FeatureHandle::Beneath(Named::Channel(h)) => {
             let Some((_, row)) = context.get(&layers.region.channels, h) else {
@@ -123,6 +125,11 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
                 }
             }
         }
+        FeatureHandle::Beneath(Named::Tract(h)) => {
+            if let Some((_, row)) = context.get(&layers.region.tracts, h) {
+                works::tract(context, &row, findings);
+            }
+        }
         FeatureHandle::Beneath(Named::Parcel(h)) => {
             let Some((_, row)) = context.get(&layers.physical.cadastre.parcels, h) else {
                 return;
@@ -139,6 +146,7 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
             if let Some(message) = leg_kind(ruleset, row.kind.as_str()) {
                 findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
             }
+            works::attached(context, ruleset, &row.works, WorkForm::Leg {}, findings);
         }
         FeatureHandle::Beneath(Named::RuralUnit(h)) => {
             let Some((_, row)) = layers.region.rural_units.get(h) else {

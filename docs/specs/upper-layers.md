@@ -7,7 +7,7 @@ The upper layers lie above [the physical layers](layers.md): the region, dwellin
 Every layer of the document, from the bottom, with the physical layers first:
 
 - the physical layers, in [their order](layers.md#layers);
-- `rural-units`, `gateways`, `route-legs`, `routes` and `channels`, the region;
+- `rural-units`, `gateways`, `route-legs`, `routes`, `channels` and `tracts`, the region;
 - `dwellings`;
 - `actors`, `households` and `persons`, the actors and authored households;
 - `holdings`;
@@ -49,6 +49,7 @@ The modes that reach a gateway, its capacity, the goods open to pass it, and the
 A route leg is one stretch of a route ([M22](mechanisms.md#m22-route-leg)). Legs are shared: a river that the routes of several units follow is one leg, whose capacity they share.
 
 - `kind`: a ruleset key, the kind of leg, such as a road, a footpath, a river or the sea, declared among the kinds of leg of the ruleset's `markets.json` ([ruleset](ruleset.md#kinds-of-leg)). Street segments carry the same kinds.
+- `works`: default empty, the [kinds of work](ruleset.md#kinds-of-work) that stand on the leg. Each is a ruleset key of the `leg` form, given at most once.
 - `length`: its length, in metres.
 - `flow`: optional, `inward` or `outward`, the way water flows along it relative to the city, for a leg with a current. Every route runs towards the city, so a leg whose water flows towards the city is downstream for the goods the city is sent.
 
@@ -73,6 +74,19 @@ A channel carries water beyond the plane, from a source, a river or another chan
 - `feeds`: default empty, water, the features of the plane this one feeds, as an aqueduct feeds a town's conduit.
 
 Water of the plane cannot name a channel, which lies above it, so a channel says both what feeds it from the plane and what it feeds there.
+
+### tracts
+
+A tract groups rural units, districts or parcels struck together by a flood or the failure of a work ([M58](mechanisms.md#m58-hazard)). The ruleset gives each flood's baseline yearly chance per tract and the damage each event does. In each listed rural unit, district or parcel, a flood destroys any standing crop, puts land out of use temporarily or permanently or lets it recover according to its land kind, and displaces a share of its households. The tract's listed legs close.
+
+- `rural_units`: default empty, references to the rural units struck together.
+- `districts`: default empty, references to the districts struck together.
+- `parcels`: default empty, references to the parcels struck together.
+- `route_legs`: default empty, the route legs that close when the tract floods.
+- `protected_by`: default empty, the works that reduce the chance of a flood in the tract.
+- `flooded_by`: default empty, the works that increase the chance of a flood in the tract.
+
+At least one of `rural_units`, `districts` and `parcels` must have a member. Each feature is given at most once per list. The two lists of works give identifiers of route legs, street segments, water features, fortifications or structures. A fortification or structure supplies its work through its `kind`. A route leg, street segment or water feature supplies its works through its `works` list. A feature in `protected_by` must have at least one kind of work of the required form with a [`protection` effect](ruleset.md#effects). A feature in `flooded_by` must have one with a `flooding` effect. A feature with both effects can occur in both lists.
 
 ## Dwellings
 
@@ -189,10 +203,12 @@ An entry's identifier is its own, distinct from those of the features it names, 
 The upper layers are loaded after the physical layers, from the bottom, as the physical layers are. Loading reports the first of these it finds, naming the feature and its line:
 
 - a record that does not match its layer's schema;
-- a reference that does not resolve to a feature of the layer its field names, or for an entry of the gazetteer, to a feature of any layer beneath it;
+- a reference that does not resolve to a feature of a layer its field names, or for an entry of the gazetteer, to a feature of any layer beneath it;
 - a channel that names itself in `fed_by`;
 - a rural unit that gives a kind of land twice;
+- a route leg that gives a kind twice in `works`;
 - a route with no legs;
+- a tract with no rural units, districts or parcels, or a feature given twice in one of its lists;
 - an actor that names itself as its `overlord`, gives a place of its jurisdiction twice, or is `authorised` without an `overlord`;
 - a household with a `keeper` and no `kind`, or with a `kind` and a `class` or a `family_of`, or with a `size` of 0;
 - a person who gives a dimension of status twice, or a second head of a household;

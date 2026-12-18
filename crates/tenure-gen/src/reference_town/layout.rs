@@ -261,6 +261,7 @@ fn street_segments(
             from: id(&pair[0])?,
             to: id(&pair[1])?,
             kind: kind.clone(),
+            works: Vec::new(),
             rank: rank.clone(),
             width: street.width,
             via: Vec::new(),
