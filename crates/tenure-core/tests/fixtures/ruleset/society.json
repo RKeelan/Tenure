@@ -30,7 +30,7 @@
       "passes_to_children": false,
       "body": "church"
     },
-    { "id": "inhabitant", "dimension": "town", "keys": [{ "id": "watch", "rate": { "value": 500, "note": "illustrative: half the turns of a burgess" } }] },
+    { "id": "inhabitant", "dimension": "town", "keys": [{ "id": "watch", "rate": { "value": 500, "note": "illustrative: half the turns of a burgess" } }], "quarters": ["inhabitants-quarter"] },
     {
       "id": "burgess",
       "dimension": "town",

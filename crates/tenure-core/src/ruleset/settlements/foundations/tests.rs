@@ -522,6 +522,7 @@ fn a_kind_that_grants_at_a_foundation_founds_with_a_template() {
                 .unwrap()
                 .remove("foundations");
             files.get_mut("settlements.json").unwrap()["standings"][2]["gained"] = json!([]);
+            files.insert("generation.json".into(), json!({}));
         }),
         Err(
             "holdings.json: grants[burgesses-lots].occasion: it is made at a foundation by `lord`, \

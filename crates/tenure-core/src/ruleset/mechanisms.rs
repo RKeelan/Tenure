@@ -29,6 +29,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use super::actors::ActorsSection;
 use super::calendar::{Calendar, DateRef};
 use super::credit::{self, CreditSection};
+use super::generation::GenerationSection;
 use super::goods::GoodsSection;
 use super::holdings::HoldingsSection;
 use super::levies::{self, LeviesSection};
@@ -61,6 +62,7 @@ pub const FILES: &[&str] = &[
     CREDIT_FILE,
     SETTLEMENTS_FILE,
     POPULATION_FILE,
+    GENERATION_FILE,
 ];
 
 /// The file of the time section.
@@ -101,6 +103,9 @@ pub const SETTLEMENTS_FILE: &str = "settlements.json";
 
 /// The file of the section of population.
 pub const POPULATION_FILE: &str = "population.json";
+
+/// The file of the section of generation and findings.
+pub const GENERATION_FILE: &str = "generation.json";
 
 /// Every section of the mechanisms, in its files.
 #[derive(Clone, Debug, PartialEq, Eq, JsonSchema)]
@@ -150,6 +155,9 @@ pub struct Mechanisms {
     /// Population: vital rates.
     #[schemars(rename = "population.json")]
     pub population: PopulationSection,
+    /// Generation and findings: priors for settlements and their countryside.
+    #[schemars(rename = "generation.json")]
+    pub generation: GenerationSection,
 }
 
 impl Mechanisms {
@@ -169,6 +177,7 @@ impl Mechanisms {
             credit: files.required(CREDIT_FILE)?,
             settlements: files.required(SETTLEMENTS_FILE)?,
             population: files.required(POPULATION_FILE)?,
+            generation: files.required(GENERATION_FILE)?,
         })
     }
 
@@ -262,6 +271,9 @@ impl Mechanisms {
         self.population
             .validate(self)
             .map_err(|error| error.in_file(POPULATION_FILE))?;
+        self.generation
+            .validate(self)
+            .map_err(|error| error.in_file(GENERATION_FILE))?;
         self.resolve()
     }
 
@@ -694,7 +706,10 @@ impl Mechanisms {
         self.population
             .resolve_time(&self.time.switches)
             .map_err(|error| error.in_file(TIME_FILE))?;
-        self.population.movement.resolve_earlier_sections(self)
+        self.population.movement.resolve_earlier_sections(self)?;
+        self.generation
+            .resolve_society(&self.society)
+            .map_err(|error| error.in_file(SOCIETY_FILE))
     }
 }
 

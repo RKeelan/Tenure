@@ -139,7 +139,8 @@ fn load(files: &[(&str, Value)]) -> Result<Ruleset, LoadError> {
     Ruleset::from_files(
         files
             .iter()
-            .map(|(name, json)| ((*name).to_owned(), json.to_string().into_bytes())),
+            .map(|(name, json)| ((*name).to_owned(), json.to_string().into_bytes()))
+            .chain([("generation.json".to_owned(), b"{}".to_vec())]),
     )
 }
 

@@ -43,6 +43,7 @@ pub mod actors;
 pub mod calendar;
 pub mod credit;
 pub mod exemption;
+pub mod generation;
 pub mod goods;
 pub mod holdings;
 pub mod levies;

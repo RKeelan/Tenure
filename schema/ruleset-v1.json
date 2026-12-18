@@ -2348,6 +2348,56 @@
       ],
       "type": "object"
     },
+    "Building": {
+      "additionalProperties": false,
+      "description": "The prevalence and typical form of a building type.",
+      "properties": {
+        "dwellings": {
+          "description": "Shares of dwellings in this type by dwelling share, in thousandths.",
+          "items": {
+            "$ref": "#/$defs/KindRange"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The building type."
+        },
+        "roofs": {
+          "description": "Shares of this type by roof material, in thousandths.",
+          "items": {
+            "$ref": "#/$defs/KindRange"
+          },
+          "type": "array"
+        },
+        "share": {
+          "$ref": "#/$defs/Range",
+          "description": "Share of buildings, in thousandths."
+        },
+        "storeys": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "walls": {
+          "description": "Shares of this type by wall material, in thousandths.",
+          "items": {
+            "$ref": "#/$defs/KindRange"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "share"
+      ],
+      "type": "object"
+    },
     "BuildingRule": {
       "additionalProperties": false,
       "description": "A building rule (M54) of an actor's jurisdiction or of the places that hold a standing.",
@@ -5372,6 +5422,58 @@
       ],
       "description": "A whole number from 0. It is the integer, or an object with the integer as `value` and an optional `note` and `source` that reports can cite."
     },
+    "Country": {
+      "additionalProperties": false,
+      "description": "The settlement's countryside.",
+      "properties": {
+        "animals_per_thousand_households": {
+          "description": "Head of animal per thousand households by kind of herd.",
+          "items": {
+            "$ref": "#/$defs/KindRange"
+          },
+          "type": "array"
+        },
+        "field_aspect": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Field length as a percentage of width, at least 100."
+        },
+        "households_per_village": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "land_per_household": {
+          "description": "Square metres per household by kind of land.",
+          "items": {
+            "$ref": "#/$defs/KindRange"
+          },
+          "type": "array"
+        },
+        "people_per_square_kilometre": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
     "Course": {
       "description": "A course: what a share of a kind's area carries in a year.",
       "oneOf": [
@@ -8334,6 +8436,27 @@
       ],
       "type": "object"
     },
+    "DwellingHoldings": {
+      "additionalProperties": false,
+      "description": "Shares of dwellings, in thousandths.",
+      "properties": {
+        "institutionally_held": {
+          "$ref": "#/$defs/Range"
+        },
+        "owner_occupied": {
+          "$ref": "#/$defs/Range"
+        },
+        "privately_let": {
+          "$ref": "#/$defs/Range"
+        }
+      },
+      "required": [
+        "owner_occupied",
+        "privately_let",
+        "institutionally_held"
+      ],
+      "type": "object"
+    },
     "DwellingShare": {
       "additionalProperties": false,
       "description": "A share of a structure that a dwelling may be, such as a whole house, a floor, a room or a bed.",
@@ -8680,6 +8803,23 @@
           "type": "array"
         }
       },
+      "type": "object"
+    },
+    "Enclosure": {
+      "additionalProperties": false,
+      "description": "A side of a named kind of enclosing work.",
+      "properties": {
+        "inside": {
+          "type": "boolean"
+        },
+        "work": {
+          "$ref": "#/$defs/Id"
+        }
+      },
+      "required": [
+        "work",
+        "inside"
+      ],
       "type": "object"
     },
     "Encroachment": {
@@ -9848,6 +9988,42 @@
       },
       "required": [
         "establishment_kind"
+      ],
+      "type": "object"
+    },
+    "Facility2": {
+      "additionalProperties": false,
+      "description": "The prevalence of a facility given by count, spacing, or both.",
+      "properties": {
+        "count": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Facilities per thousand residents."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of work."
+        },
+        "spacing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Distance between facilities in metres."
+        }
+      },
+      "required": [
+        "id"
       ],
       "type": "object"
     },
@@ -11500,6 +11676,27 @@
         "id",
         "modes"
       ],
+      "type": "object"
+    },
+    "GenerationSection": {
+      "additionalProperties": false,
+      "description": "Generation and findings.",
+      "properties": {
+        "priors": {
+          "description": "The rows of the prior table, each with a distinct selector.",
+          "items": {
+            "$ref": "#/$defs/Prior"
+          },
+          "type": "array"
+        },
+        "quarters": {
+          "description": "Named kinds of quarter.",
+          "items": {
+            "$ref": "#/$defs/Quarter2"
+          },
+          "type": "array"
+        }
+      },
       "type": "object"
     },
     "Gift": {
@@ -14179,6 +14376,23 @@
           "type": "string"
         }
       ]
+    },
+    "KindRange": {
+      "additionalProperties": false,
+      "description": "A range for a named kind, whose declaration is in the section appropriate to the field.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "range": {
+          "$ref": "#/$defs/Range"
+        }
+      },
+      "required": [
+        "id",
+        "range"
+      ],
+      "type": "object"
     },
     "Labour": {
       "additionalProperties": false,
@@ -17731,6 +17945,72 @@
           "type": "object"
         }
       ]
+    },
+    "Location": {
+      "additionalProperties": false,
+      "description": "Each supplied field narrows the row to locations with that property.",
+      "properties": {
+        "centre_distance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Distance in metres to the settlement centre."
+        },
+        "enclosure": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Enclosure"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "frontage": {
+          "description": "Whether the location fronts the street.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "market_distance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Distance in metres to the nearest market."
+        },
+        "quarter": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "street_rank": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
     },
     "Lodging": {
       "description": "How an institutional household lodges while here.",
@@ -22318,6 +22598,66 @@
         }
       ]
     },
+    "People": {
+      "additionalProperties": false,
+      "description": "Typical households and their holdings.",
+      "properties": {
+        "classes": {
+          "description": "Shares of households by class, in thousandths.",
+          "items": {
+            "$ref": "#/$defs/KindRange"
+          },
+          "type": "array"
+        },
+        "dwelling_holdings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DwellingHoldings"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Shares of dwellings by how they are held."
+        },
+        "household_size": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "People per household."
+        },
+        "land_in_hand": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Share of a superior's land held in hand, in thousandths."
+        },
+        "statuses": {
+          "description": "Shares of residents by status, within each status dimension, in thousandths.",
+          "items": {
+            "$ref": "#/$defs/KindRange"
+          },
+          "type": "array"
+        },
+        "tenures": {
+          "items": {
+            "$ref": "#/$defs/TenureShare"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "Per": {
       "description": "Whom a distribution's quantity is for.",
       "oneOf": [
@@ -22332,6 +22672,41 @@
           "type": "string"
         }
       ]
+    },
+    "PerThousandResidents": {
+      "additionalProperties": false,
+      "description": "Counts relative to the resident population.",
+      "properties": {
+        "actors": {
+          "description": "A list of declarations, each with an `id` that no other in the list has.",
+          "items": {
+            "$ref": "#/$defs/KindRange"
+          },
+          "type": "array"
+        },
+        "establishments": {
+          "description": "A list of declarations, each with an `id` that no other in the list has.",
+          "items": {
+            "$ref": "#/$defs/SizedCount"
+          },
+          "type": "array"
+        },
+        "facilities": {
+          "description": "A list of declarations, each with an `id` that no other in the list has.",
+          "items": {
+            "$ref": "#/$defs/Facility2"
+          },
+          "type": "array"
+        },
+        "institutional_households": {
+          "description": "A list of declarations, each with an `id` that no other in the list has.",
+          "items": {
+            "$ref": "#/$defs/SizedCount"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
     },
     "Period": {
       "description": "How long a worker is hired for, and how the work is reckoned.",
@@ -22633,6 +23008,94 @@
           "type": "object"
         }
       ]
+    },
+    "Plan2": {
+      "additionalProperties": false,
+      "description": "The built plan.",
+      "properties": {
+        "block_area": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Block area in square metres."
+        },
+        "buildings": {
+          "description": "A list of declarations, each with an `id` that no other in the list has.",
+          "items": {
+            "$ref": "#/$defs/Building"
+          },
+          "type": "array"
+        },
+        "households_per_building": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "land_by_status": {
+          "description": "Shares of area by status of holder, in thousandths.",
+          "items": {
+            "$ref": "#/$defs/KindRange"
+          },
+          "type": "array"
+        },
+        "land_use": {
+          "description": "Shares of area by land kind, in thousandths.",
+          "items": {
+            "$ref": "#/$defs/KindRange"
+          },
+          "type": "array"
+        },
+        "people_per_hectare": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "plot_depth": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Plot depth in decimetres."
+        },
+        "plot_frontage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Plot frontage in decimetres."
+        },
+        "street_widths": {
+          "description": "Street width by rank, in decimetres.",
+          "items": {
+            "$ref": "#/$defs/KindRange"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
     },
     "PlayerRole": {
       "description": "What the player may do with a standing in Scenario mode.",
@@ -23238,6 +23701,70 @@
           "description": "The person's sex. Absent, either."
         }
       },
+      "type": "object"
+    },
+    "Prior": {
+      "additionalProperties": false,
+      "description": "Priors for a kind of settlement at locations matching the selector.",
+      "properties": {
+        "country": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Country"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Location"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Absent, the row applies throughout the settlement."
+        },
+        "people": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/People"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "per_thousand_residents": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PerThousandResidents"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "plan": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Plan2"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "settlement_kind": {
+          "$ref": "#/$defs/Id"
+        }
+      },
+      "required": [
+        "settlement_kind"
+      ],
       "type": "object"
     },
     "PrivateBuilding": {
@@ -24349,6 +24876,57 @@
       "required": [
         "status",
         "area"
+      ],
+      "type": "object"
+    },
+    "Quarter2": {
+      "additionalProperties": false,
+      "description": "A named kind of quarter, optionally tied to a foundation template's lot quarter for a status.",
+      "properties": {
+        "foundation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Give both foundation and status, or omit both."
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "Range": {
+      "additionalProperties": false,
+      "description": "An inclusive range of whole numbers in the units of its field.",
+      "properties": {
+        "least": {
+          "$ref": "#/$defs/Count"
+        },
+        "most": {
+          "$ref": "#/$defs/Count"
+        }
+      },
+      "required": [
+        "least",
+        "most"
       ],
       "type": "object"
     },
@@ -28333,6 +28911,28 @@
         }
       ]
     },
+    "SizedCount": {
+      "additionalProperties": false,
+      "description": "The count of a kind per thousand residents and the number of people in each instance.",
+      "properties": {
+        "count": {
+          "$ref": "#/$defs/Range"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "size": {
+          "$ref": "#/$defs/Range",
+          "description": "Workers in an establishment or members of an institutional household."
+        }
+      },
+      "required": [
+        "id",
+        "count",
+        "size"
+      ],
+      "type": "object"
+    },
     "SocietySection": {
       "additionalProperties": false,
       "description": "The section's dimensions of status, statuses and transitions (M25), bonds (M26), classes (M27) with their ladders of wants (M28), the scale of household consumption (M29), and the shares of a structure that a dwelling may be.",
@@ -31107,6 +31707,27 @@
       ],
       "type": "object"
     },
+    "TenureShare": {
+      "additionalProperties": false,
+      "description": "Share of an object kind held under a tenure, in thousandths.",
+      "properties": {
+        "object": {
+          "$ref": "#/$defs/ObjectKind"
+        },
+        "share": {
+          "$ref": "#/$defs/Range"
+        },
+        "tenure": {
+          "$ref": "#/$defs/Id"
+        }
+      },
+      "required": [
+        "tenure",
+        "object",
+        "share"
+      ],
+      "type": "object"
+    },
     "TenureTerm": {
       "description": "How long a holding under a tenure lasts.",
       "oneOf": [
@@ -33758,6 +34379,10 @@
       "$ref": "#/$defs/CreditSection",
       "description": "Credit and deficit: rules of security and default, kinds of loan, recourse lists, deficit rules and acts of remission."
     },
+    "generation.json": {
+      "$ref": "#/$defs/GenerationSection",
+      "description": "Generation and findings: priors for settlements and their countryside."
+    },
     "goods.json": {
       "$ref": "#/$defs/GoodsSection",
       "description": "Goods, needs and restrictions."
@@ -33821,7 +34446,8 @@
     "levies.json",
     "credit.json",
     "settlements.json",
-    "population.json"
+    "population.json",
+    "generation.json"
   ],
   "title": "Tenure ruleset, format 1",
   "type": "object"
