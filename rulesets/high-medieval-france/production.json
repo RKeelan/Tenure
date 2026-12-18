@@ -1,0 +1,420 @@
+{
+  "recipes": [
+    {
+      "id": "thresh-wheat",
+      "venue": { "kind": "household" },
+      "inputs": [{ "good": "wheat-sheaves", "quantity": 10000 }],
+      "outputs": [{ "good": "wheat", "quantity": 10000 }],
+      "labour": [{ "group": "adult", "minutes": { "value": 55, "note": "Placeholder: about eleven kilograms of grain-equivalent sheaves threshed per hour." } }]
+    },
+    {
+      "id": "thresh-rye",
+      "venue": { "kind": "household" },
+      "inputs": [{ "good": "rye-sheaves", "quantity": 10000 }],
+      "outputs": [{ "good": "rye", "quantity": 10000 }],
+      "labour": [{ "group": "adult", "minutes": { "value": 55, "note": "Placeholder: about eleven kilograms of grain-equivalent sheaves threshed per hour." } }]
+    },
+    {
+      "id": "thresh-barley",
+      "venue": { "kind": "household" },
+      "inputs": [{ "good": "barley-sheaves", "quantity": 10000 }],
+      "outputs": [{ "good": "barley", "quantity": 10000 }],
+      "labour": [{ "group": "adult", "minutes": { "value": 55, "note": "Placeholder: about eleven kilograms of grain-equivalent sheaves threshed per hour." } }]
+    },
+    {
+      "id": "thresh-oats",
+      "venue": { "kind": "household" },
+      "inputs": [{ "good": "oat-sheaves", "quantity": 10000 }],
+      "outputs": [{ "good": "oats", "quantity": 10000 }],
+      "labour": [{ "group": "adult", "minutes": { "value": 55, "note": "Placeholder: about eleven kilograms of grain-equivalent sheaves threshed per hour." } }]
+    },
+    {
+      "id": "mill-wheat",
+      "venue": { "kind": "establishment", "establishment_kind": "mill" },
+      "inputs": [{ "good": "wheat", "quantity": 1000 }],
+      "outputs": [{ "good": "wheat-flour", "quantity": { "value": 850, "source": "High Medieval France sketch, Consumption per head", "note": "Sketch flour extraction from one kilogram of grain." } }],
+      "labour": [{ "occupation": "miller", "minutes": { "value": 2, "note": "Placeholder: a miller tends the stones and handles about 30 kg an hour." } }]
+    },
+    {
+      "id": "bake-wheat",
+      "venue": { "kind": "establishment", "establishment_kind": "bakery" },
+      "inputs": [
+        { "good": "wheat-flour", "quantity": 10000 },
+        { "good": "water", "quantity": { "value": 5500, "note": "Placeholder: hydration for ten kilograms of flour." } },
+        { "good": "firewood", "quantity": { "value": 3800, "note": "Placeholder: wood to heat a shared oven per batch." } }
+      ],
+      "outputs": [{ "good": "wheat-bread", "quantity": { "value": 13000, "source": "High Medieval France sketch, Consumption per head", "note": "Sketch bread yield from ten kilograms of flour." } }],
+      "labour": [{ "occupation": "baker", "minutes": { "value": 95, "note": "Placeholder: active labour for a batch in a communal oven." } }]
+    },
+    {
+      "id": "mill-rye",
+      "venue": { "kind": "establishment", "establishment_kind": "mill" },
+      "inputs": [{ "good": "rye", "quantity": 1000 }],
+      "outputs": [{ "good": "rye-flour", "quantity": { "value": 850, "source": "High Medieval France sketch, Consumption per head", "note": "Sketch flour extraction from one kilogram of grain." } }],
+      "labour": [{ "occupation": "miller", "minutes": { "value": 2, "note": "Placeholder: a miller tends the stones and handles about 30 kg an hour." } }]
+    },
+    {
+      "id": "bake-rye",
+      "venue": { "kind": "establishment", "establishment_kind": "bakery" },
+      "inputs": [
+        { "good": "rye-flour", "quantity": 10000 },
+        { "good": "water", "quantity": { "value": 5500, "note": "Placeholder: hydration for ten kilograms of flour." } },
+        { "good": "firewood", "quantity": { "value": 3800, "note": "Placeholder: wood to heat a shared oven per batch." } }
+      ],
+      "outputs": [{ "good": "rye-bread", "quantity": { "value": 13000, "source": "High Medieval France sketch, Consumption per head", "note": "Sketch bread yield from ten kilograms of flour." } }],
+      "labour": [{ "occupation": "baker", "minutes": { "value": 95, "note": "Placeholder: active labour for a batch in a communal oven." } }]
+    },
+    {
+      "id": "brew-ale",
+      "venue": { "kind": "establishment", "establishment_kind": "brewery" },
+      "inputs": [
+        { "good": "barley", "quantity": { "value": 5500, "note": "Placeholder: malt needed for a modest twenty-litre brew." } },
+        { "good": "water", "quantity": { "value": 24000, "note": "Placeholder: allow four litres for evaporation and losses." } },
+        { "good": "firewood", "quantity": { "value": 3100, "note": "Placeholder: wood to heat and boil a small batch." } }
+      ],
+      "outputs": [{ "good": "ale", "quantity": 20000 }],
+      "labour": [{ "occupation": "brewer", "minutes": { "value": 125, "note": "Placeholder: active labour mashing, boiling and drawing off a small brew." } }]
+    },
+    {
+      "id": "slaughter-cow",
+      "venue": { "kind": "establishment", "establishment_kind": "butchery" },
+      "inputs": [{ "good": "cow", "quantity": 1 }],
+      "outputs": [{ "good": "meat", "quantity": { "value": 110000, "note": "Placeholder: usable meat from a small pre-modern animal." } }],
+      "labour": [{ "occupation": "butcher", "minutes": { "value": 200, "note": "Placeholder: allow time for killing, dressing and cutting." } }]
+    },
+    {
+      "id": "slaughter-sheep",
+      "venue": { "kind": "establishment", "establishment_kind": "butchery" },
+      "inputs": [{ "good": "sheep", "quantity": 1 }],
+      "outputs": [{ "good": "meat", "quantity": { "value": 14000, "note": "Placeholder: usable meat from a small pre-modern animal." } }],
+      "labour": [{ "occupation": "butcher", "minutes": { "value": 85, "note": "Placeholder: allow time for killing, dressing and cutting." } }]
+    },
+    {
+      "id": "slaughter-pig",
+      "venue": { "kind": "establishment", "establishment_kind": "butchery" },
+      "inputs": [{ "good": "pig", "quantity": 1 }],
+      "outputs": [{ "good": "meat", "quantity": { "value": 30000, "note": "Placeholder: usable meat from a small pre-modern animal." } }],
+      "labour": [{ "occupation": "butcher", "minutes": { "value": 85, "note": "Placeholder: allow time for killing, dressing and cutting." } }],
+      "season": "pig-slaughter"
+    },
+    {
+      "id": "salt-pork",
+      "venue": { "kind": "establishment", "establishment_kind": "butchery" },
+      "inputs": [{ "good": "pig", "quantity": 1 }, { "good": "salt", "quantity": { "value": 2700, "note": "Placeholder: about a tenth of the dressed meat's weight." } }],
+      "outputs": [{ "good": "salt-pork", "quantity": { "value": 27500, "note": "Placeholder: dressed pork loses some mass during curing." } }],
+      "labour": [{ "occupation": "butcher", "minutes": { "value": 115, "note": "Placeholder: active labour for slaughter, cutting and salting." } }],
+      "season": "pig-slaughter"
+    },
+    {
+      "id": "catch-fish",
+      "venue": {
+        "kind": "site",
+        "site_kind": "river-fishery",
+        "capacity": { "value": 5, "note": "Placeholder: room for five independent fishers at a landing." }
+      },
+      "inputs": [],
+      "outputs": [{ "good": "fresh-fish", "quantity": { "value": 3500, "note": "Placeholder: a modest daily river catch." } }],
+      "labour": [{ "occupation": "fisher", "minutes": { "value": 450, "note": "Placeholder: one day's fishing and sorting." } }]
+    },
+    {
+      "id": "gather-firewood",
+      "venue": {
+        "kind": "site",
+        "site_kind": "woodland",
+        "capacity": { "value": 12, "note": "Placeholder: room for several gatherers per woodland site." }
+      },
+      "inputs": [],
+      "outputs": [{ "good": "firewood", "quantity": { "value": 42000, "note": "Placeholder: a bundle of gathered and split fuel per half day." } }],
+      "labour": [{ "minutes": { "value": 240, "note": "Placeholder: half a day to gather and cut a bundle." }, "occupation": "labourer" }]
+    },
+    {
+      "id": "make-bread-at-home",
+      "venue": { "kind": "household" },
+      "inputs": [
+        { "good": "rye", "quantity": 1000 },
+        { "good": "water", "quantity": { "value": 480, "note": "Placeholder: hydration for flour from one kilogram of grain." } },
+        { "good": "firewood", "quantity": { "value": 520, "note": "Placeholder: wood per kilogram of grain baked in a small batch." } }
+      ],
+      "outputs": [{ "good": "rye-bread", "quantity": { "value": 1105, "source": "High Medieval France sketch, Consumption per head", "note": "Sketch milling and baking yields combined." } }],
+      "labour": [{ "group": "adult", "minutes": { "value": 68, "note": "Placeholder: active household labour for grinding, mixing and baking one batch." } }]
+    }
+  ],
+  "crops": [
+    {
+      "id": "wheat",
+      "land_kind": "wheat-arable",
+      "group": "grain",
+      "seed": { "good": "wheat", "quantity": { "value": 200000, "source": "Campbell 2000", "note": "Borrowed English seed rate." } },
+      "outputs": [{ "good": "wheat-sheaves", "quantity": { "value": 900000, "source": "Slicher van Bath 1963; Campbell 2000", "note": "Gross grain-equivalent yield held in sheaves." } }],
+      "sowing": { "kind": "mark", "mark": "winter-sowing" },
+      "harvest": { "kind": "mark", "mark": "grain-harvest" },
+      "tasks": [
+        {
+          "id": "sow",
+          "dates": { "kind": "mark", "mark": "winter-sowing" },
+          "labour": [{ "group": "adult", "minutes": { "value": 960, "note": "Placeholder: two short days to prepare and sow a hectare." } }],
+          "capital": [
+            {
+              "good": "ox",
+              "quantity": { "value": 2, "note": "Placeholder: a paired draught team." },
+              "hectares": { "value": 10, "note": "Placeholder: one team shared across a small set of fields." },
+              "hire": { "value": 280, "note": "Placeholder: more than half an unskilled day's wage for ox hire." }
+            },
+            { "good": "plough", "quantity": 1, "hectares": { "value": 10, "note": "Placeholder: one implement per draught team." }, "hire": { "value": 70, "note": "Placeholder: a modest charge for the implement itself." } }
+          ]
+        },
+        { "id": "reap", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "group": "adult", "minutes": { "value": 2700, "note": "Placeholder: roughly five days to reap and bind each hectare by hand." } }] }
+      ],
+      "grades": [
+        {
+          "grade": "poor",
+          "factor": { "value": 667, "source": "Slicher van Bath 1963; Campbell 2000", "note": "Threefold yield against the 4.5-fold baseline." }
+        },
+        {
+          "grade": "rich",
+          "factor": { "value": 1556, "source": "Duby 1968", "note": "Sevenfold upper starting yield against the 4.5-fold baseline." }
+        }
+      ]
+    },
+    {
+      "id": "rye",
+      "land_kind": "maslin-arable",
+      "group": "grain",
+      "seed": { "good": "rye", "quantity": { "value": 200000, "note": "Placeholder: use the wheat seed rate for maslin." } },
+      "outputs": [{ "good": "rye-sheaves", "quantity": { "value": 900000, "source": "Slicher van Bath 1963; Campbell 2000", "note": "Gross grain-equivalent yield held in sheaves." } }],
+      "sowing": { "kind": "mark", "mark": "winter-sowing" },
+      "harvest": { "kind": "mark", "mark": "grain-harvest" },
+      "tasks": [
+        {
+          "id": "sow",
+          "dates": { "kind": "mark", "mark": "winter-sowing" },
+          "labour": [{ "group": "adult", "minutes": { "value": 960, "note": "Placeholder: two short days to prepare and sow a hectare." } }],
+          "capital": [
+            {
+              "good": "ox",
+              "quantity": { "value": 2, "note": "Placeholder: a paired draught team." },
+              "hectares": { "value": 10, "note": "Placeholder: one team shared across a small set of fields." },
+              "hire": { "value": 280, "note": "Placeholder: more than half an unskilled day's wage for ox hire." }
+            },
+            { "good": "plough", "quantity": 1, "hectares": { "value": 10, "note": "Placeholder: one implement per draught team." }, "hire": { "value": 70, "note": "Placeholder: a modest charge for the implement itself." } }
+          ]
+        },
+        { "id": "reap", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "group": "adult", "minutes": { "value": 2700, "note": "Placeholder: roughly five days to reap and bind each hectare by hand." } }] }
+      ]
+    },
+    {
+      "id": "barley",
+      "land_kind": "barley-arable",
+      "group": "grain",
+      "seed": { "good": "barley", "quantity": { "value": 170000, "note": "Placeholder: a lighter sowing than wheat." } },
+      "outputs": [{ "good": "barley-sheaves", "quantity": { "value": 680000, "note": "Placeholder: fourfold barley yield, between those of oats and wheat." } }],
+      "sowing": { "kind": "mark", "mark": "spring-sowing" },
+      "harvest": { "kind": "mark", "mark": "grain-harvest" },
+      "tasks": [
+        {
+          "id": "sow",
+          "dates": { "kind": "mark", "mark": "spring-sowing" },
+          "labour": [{ "group": "adult", "minutes": { "value": 960, "note": "Placeholder: two short days to prepare and sow a hectare." } }],
+          "capital": [
+            {
+              "good": "ox",
+              "quantity": { "value": 2, "note": "Placeholder: a paired draught team." },
+              "hectares": { "value": 10, "note": "Placeholder: one team shared across a small set of fields." },
+              "hire": { "value": 280, "note": "Placeholder: more than half an unskilled day's wage for ox hire." }
+            },
+            { "good": "plough", "quantity": 1, "hectares": { "value": 10, "note": "Placeholder: one implement per draught team." }, "hire": { "value": 70, "note": "Placeholder: a modest charge for the implement itself." } }
+          ]
+        },
+        { "id": "reap", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "group": "adult", "minutes": { "value": 2700, "note": "Placeholder: roughly five days to reap and bind each hectare by hand." } }] }
+      ]
+    },
+    {
+      "id": "oats",
+      "land_kind": "wheat-arable",
+      "group": "grain",
+      "seed": { "good": "oats", "quantity": { "value": 220000, "note": "Placeholder: a little more seed than wheat." } },
+      "outputs": [{ "good": "oat-sheaves", "quantity": { "value": 770000, "source": "High Medieval France sketch, Seed and yields", "note": "Gross grain-equivalent yield held in sheaves." } }],
+      "sowing": { "kind": "mark", "mark": "spring-sowing" },
+      "harvest": { "kind": "mark", "mark": "grain-harvest" },
+      "tasks": [
+        {
+          "id": "sow",
+          "dates": { "kind": "mark", "mark": "spring-sowing" },
+          "labour": [{ "group": "adult", "minutes": { "value": 960, "note": "Placeholder: two short days to prepare and sow a hectare." } }],
+          "capital": [
+            {
+              "good": "ox",
+              "quantity": { "value": 2, "note": "Placeholder: a paired draught team." },
+              "hectares": { "value": 10, "note": "Placeholder: one team shared across a small set of fields." },
+              "hire": { "value": 280, "note": "Placeholder: more than half an unskilled day's wage for ox hire." }
+            },
+            { "good": "plough", "quantity": 1, "hectares": { "value": 10, "note": "Placeholder: one implement per draught team." }, "hire": { "value": 70, "note": "Placeholder: a modest charge for the implement itself." } }
+          ]
+        },
+        { "id": "reap", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "group": "adult", "minutes": { "value": 2700, "note": "Placeholder: roughly five days to reap and bind each hectare by hand." } }] }
+      ]
+    },
+    {
+      "id": "peas-and-beans",
+      "land_kind": "maslin-arable",
+      "group": "grain",
+      "seed": { "good": "pulses", "quantity": { "value": 135000, "note": "Placeholder: use a lower dry seed mass than wheat." } },
+      "outputs": [{ "good": "pulses", "quantity": { "value": 540000, "note": "Placeholder: fourfold yield at the provisional seed rate." } }],
+      "sowing": { "kind": "mark", "mark": "spring-sowing" },
+      "harvest": { "kind": "mark", "mark": "grain-harvest" },
+      "tasks": [
+        { "id": "sow", "dates": { "kind": "mark", "mark": "spring-sowing" }, "labour": [{ "group": "adult", "minutes": { "value": 800, "note": "Placeholder: less ground preparation than the grain crops." } }] },
+        { "id": "gather", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "group": "adult", "minutes": { "value": 2650, "note": "Placeholder: hand harvest comparable to grain." } }] }
+      ]
+    },
+    {
+      "id": "garden-vegetables",
+      "land_kind": "garden",
+      "group": "grain",
+      "outputs": [{ "good": "garden-produce", "quantity": { "value": 4200000, "note": "Placeholder: fresh mixed crop heavier than dry grain at harvest." } }],
+      "sowing": { "kind": "mark", "mark": "spring-sowing" },
+      "harvest": { "kind": "mark", "mark": "summer" },
+      "tasks": [
+        { "id": "tend", "dates": { "kind": "mark", "mark": "spring-sowing" }, "labour": [{ "group": "adult", "minutes": { "value": 9600, "note": "Placeholder: twenty short days of garden work per hectare." } }] },
+        { "id": "gather", "dates": { "kind": "mark", "mark": "summer" }, "labour": [{ "group": "adult", "minutes": { "value": 6000, "note": "Placeholder: ten summer days gathering a hectare's produce." } }] }
+      ]
+    },
+    {
+      "id": "hay",
+      "land_kind": "meadow",
+      "group": "grain",
+      "outputs": [{ "good": "hay", "quantity": { "value": 1250000, "note": "Placeholder: a modest single cut of an unimproved meadow." } }],
+      "sowing": { "kind": "mark", "mark": "spring-sowing" },
+      "harvest": { "kind": "mark", "mark": "haymaking" },
+      "tasks": [{ "id": "mow", "dates": { "kind": "mark", "mark": "haymaking" }, "labour": [{ "group": "adult", "minutes": { "value": 2100, "note": "Placeholder: several long days for mowing, drying and gathering." } }] }]
+    },
+    {
+      "id": "vines",
+      "land_kind": "vineyard",
+      "group": "wine",
+      "outputs": [{ "good": "wine", "quantity": { "value": 2100000, "note": "Placeholder: wine-equivalent output of 21 hectolitres per hectare." } }],
+      "years_to_bearing": { "value": 3, "note": "Placeholder: allow three growing seasons for new vines to bear." },
+      "harvest": { "kind": "mark", "mark": "vintage" },
+      "tasks": [
+        { "id": "prune", "dates": { "kind": "mark", "mark": "winter" }, "labour": [{ "group": "adult", "minutes": { "value": 4800, "note": "Placeholder: ten winter days to prune a hectare." } }] },
+        { "id": "pick", "dates": { "kind": "mark", "mark": "vintage" }, "labour": [{ "group": "adult", "minutes": { "value": 7200, "note": "Placeholder: about twelve days to pick and process a hectare." } }] }
+      ]
+    }
+  ],
+  "herds": [
+    {
+      "id": "cattle",
+      "land_kind": "pasture",
+      "livestock": "cow",
+      "stocking": { "head": { "value": 2, "note": "Placeholder: modest stocking density for unimproved grazings." }, "hectares": 1 },
+      "outputs": [
+        { "good": "cow", "quantity": { "value": 4, "note": "Placeholder: surviving young per ten head over a year." } },
+        { "good": "milk-butter-eggs", "quantity": { "value": 2200000, "note": "Placeholder: low annual output from ten animals on rough grazing." } }
+      ],
+      "labour": [{ "group": "adult", "minutes": { "value": 15500, "note": "Placeholder: shared routine care and seasonal handling of ten animals." } }],
+      "per": 10,
+      "grazing": "grazing"
+    },
+    {
+      "id": "sheepfold",
+      "land_kind": "pasture",
+      "livestock": "sheep",
+      "stocking": { "head": { "value": 5, "note": "Placeholder: modest stocking density for unimproved grazings." }, "hectares": 1 },
+      "outputs": [
+        { "good": "sheep", "quantity": { "value": 7, "note": "Placeholder: surviving young per ten head over a year." } },
+        { "good": "wool", "quantity": { "value": 11500, "note": "Placeholder: low annual output from ten animals on rough grazing." } }
+      ],
+      "labour": [{ "group": "adult", "minutes": { "value": 12800, "note": "Placeholder: shared routine care and seasonal handling of ten animals." } }],
+      "per": 10,
+      "grazing": "grazing"
+    },
+    {
+      "id": "swine",
+      "land_kind": "wood-pasture",
+      "livestock": "pig",
+      "stocking": { "head": { "value": 3, "note": "Placeholder: modest stocking density for unimproved grazings." }, "hectares": 1 },
+      "outputs": [{ "good": "pig", "quantity": { "value": 18, "note": "Placeholder: surviving young per ten head over a year." } }],
+      "labour": [{ "group": "adult", "minutes": { "value": 9200, "note": "Placeholder: shared routine care and seasonal handling of ten animals." } }],
+      "per": 10,
+      "grazing": "grazing"
+    }
+  ],
+  "harvest_variation": {
+    "regions": [{ "id": "paris-basin" }],
+    "groups": [
+      {
+        "id": "grain",
+        "variation": { "value": 225, "source": "Campbell 2000; Campbell and Ó Gráda 2011", "note": "Midpoint of the English estimates." },
+        "floor": { "value": 150, "note": "Placeholder: retain some harvest in an exceptionally bad year." },
+        "persistence": { "value": 150, "source": "High Medieval France sketch, Year-to-year variation", "note": "Midpoint of the sketch's estimate." }
+      },
+      {
+        "id": "wine",
+        "variation": { "value": 425, "source": "High Medieval France sketch, Year-to-year variation", "note": "Midpoint of the sketch's estimate." },
+        "floor": { "value": 100, "note": "Placeholder: allow a worse minimum for wine than for grain." }
+      }
+    ],
+    "distance": [
+      {
+        "km": { "value": 50, "source": "High Medieval France sketch, Year-to-year variation" },
+        "correlation": { "value": 700, "source": "High Medieval France sketch, Year-to-year variation" }
+      },
+      {
+        "km": { "value": 200, "source": "High Medieval France sketch, Year-to-year variation" },
+        "correlation": { "value": 400, "source": "High Medieval France sketch, Year-to-year variation" }
+      }
+    ]
+  },
+  "land_use": {
+    "kinds": [
+      {
+        "id": "wheat-arable",
+        "rotate": true,
+        "courses": [
+          { "kind": "crop", "crop": "wheat", "share": { "value": 334, "source": "High Medieval France sketch, Rotation and land", "note": "One third, rounded up so the course shares sum to one." } },
+          { "kind": "crop", "crop": "oats", "share": { "value": 333, "source": "High Medieval France sketch, Rotation and land", "note": "One third of the rotation." } },
+          { "kind": "fallow", "share": { "value": 333, "source": "High Medieval France sketch, Rotation and land", "note": "One third of the rotation." } }
+        ]
+      },
+      {
+        "id": "maslin-arable",
+        "rotate": true,
+        "courses": [
+          { "kind": "crop", "crop": "rye", "share": { "value": 334, "source": "High Medieval France sketch, Rotation and land", "note": "One third, rounded up so the course shares sum to one." } },
+          { "kind": "crop", "crop": "peas-and-beans", "share": { "value": 333, "source": "High Medieval France sketch, Rotation and land", "note": "One third of the rotation." } },
+          { "kind": "fallow", "share": { "value": 333, "source": "High Medieval France sketch, Rotation and land", "note": "One third of the rotation." } }
+        ]
+      },
+      { "id": "barley-arable", "courses": [{ "kind": "crop", "crop": "barley", "share": 1000 }] },
+      { "id": "garden", "courses": [{ "kind": "crop", "crop": "garden-vegetables", "share": 1000 }] },
+      { "id": "meadow", "courses": [{ "kind": "crop", "crop": "hay", "share": 1000 }] },
+      { "id": "vineyard", "courses": [{ "kind": "crop", "crop": "vines", "share": 1000 }] },
+      { "id": "pasture", "courses": [{ "kind": "grazing", "share": 1000 }] },
+      { "id": "wood-pasture", "courses": [{ "kind": "grazing", "share": 1000 }] }
+    ],
+    "conversions": [
+      {
+        "id": "plant-vines",
+        "from": "wheat-arable",
+        "to": "vineyard",
+        "labour": [{ "group": "adult", "minutes": { "value": 24000, "note": "Placeholder: roughly forty days to prepare and plant a hectare." } }],
+        "years": { "value": 3, "note": "Placeholder: match the vines' first bearing year." }
+      }
+    ],
+    "grades": [{ "id": "poor" }, { "id": "ordinary" }, { "id": "rich" }]
+  },
+  "common_rights": [
+    {
+      "id": "fallow-grazing",
+      "land_kind": "wheat-arable",
+      "holders": { "kind": "households" },
+      "season": "grazing",
+      "takes": {
+        "kind": "grazing",
+        "livestock": "sheep",
+        "head": { "value": 2, "note": "Placeholder: light grazing on fallow ground." },
+        "hectares": 1
+      }
+    }
+  ]
+}

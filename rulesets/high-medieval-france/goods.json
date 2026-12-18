@@ -1,0 +1,243 @@
+{
+  "goods": [
+    {
+      "id": "wheat",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 120, "source": "High Medieval France sketch, Storage and loss", "note": "Sketch estimate for poor grain storage." }, "days": 365 },
+      "measures": [
+        { "id": "setier", "quantity": { "value": 117000, "source": "High Medieval France sketch, Units of measure", "note": "Approximation using the later Paris measure." } },
+        { "id": "boisseau", "quantity": { "value": 9750, "source": "High Medieval France sketch, Units of measure", "note": "Approximation using the later Paris measure." } }
+      ]
+    },
+    {
+      "id": "rye",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 120, "source": "High Medieval France sketch, Storage and loss", "note": "Sketch estimate for poor grain storage." }, "days": 365 }
+    },
+    {
+      "id": "barley",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 120, "source": "High Medieval France sketch, Storage and loss", "note": "Sketch estimate for poor grain storage." }, "days": 365 }
+    },
+    {
+      "id": "oats",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 120, "source": "High Medieval France sketch, Storage and loss", "note": "Sketch estimate for poor grain storage." }, "days": 365 }
+    },
+    {
+      "id": "wheat-flour",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 80, "source": "High Medieval France sketch, Storage and loss", "note": "Sketch estimate for flour spoilage." }, "days": 7 }
+    },
+    {
+      "id": "rye-flour",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 80, "source": "High Medieval France sketch, Storage and loss", "note": "Sketch estimate for flour spoilage." }, "days": 7 }
+    },
+    {
+      "id": "wheat-bread",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 200, "source": "High Medieval France sketch, Storage and loss", "note": "Three-day average of the sketch's one-day loss after two days." }, "days": 3 }
+    },
+    {
+      "id": "rye-bread",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 200, "source": "High Medieval France sketch, Storage and loss", "note": "Three-day average of the sketch's one-day loss after two days." }, "days": 3 }
+    },
+    { "id": "pulses", "unit": "kilogram", "mass": 1000 },
+    { "id": "garden-produce", "unit": "kilogram", "mass": 1000 },
+    {
+      "id": "meat",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 500, "note": "Placeholder: half the fresh meat spoils in three days." }, "days": 3 }
+    },
+    { "id": "salt-pork", "unit": "kilogram", "mass": 1000 },
+    {
+      "id": "fresh-fish",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 500, "note": "Placeholder: half the fish spoils after two days." }, "days": 2 }
+    },
+    { "id": "preserved-fish", "unit": "kilogram", "mass": 1000 },
+    {
+      "id": "cheese",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 100, "note": "Placeholder: a tenth of the cheese spoils in a month." }, "days": 30 }
+    },
+    {
+      "id": "milk-butter-eggs",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 500, "note": "Placeholder: half the mixed dairy and egg stock spoils in five days." }, "days": 5 }
+    },
+    {
+      "id": "salt",
+      "unit": "kilogram",
+      "mass": 1000,
+      "measures": [{ "id": "minot", "quantity": { "value": 49000, "source": "High Medieval France sketch, Units of measure", "note": "Approximation using the later Paris measure." } }]
+    },
+    { "id": "firewood", "unit": "kilogram", "mass": 1000 },
+    { "id": "hay", "unit": "kilogram", "mass": 1000 },
+    { "id": "wheat-sheaves", "unit": "kilogram", "mass": { "value": 2000, "note": "Placeholder: bulky sheaves occupy twice the load of threshed grain per kilogram." } },
+    { "id": "rye-sheaves", "unit": "kilogram", "mass": { "value": 2000, "note": "Placeholder: bulky sheaves occupy twice the load of threshed grain per kilogram." } },
+    { "id": "barley-sheaves", "unit": "kilogram", "mass": { "value": 2000, "note": "Placeholder: bulky sheaves occupy twice the load of threshed grain per kilogram." } },
+    { "id": "oat-sheaves", "unit": "kilogram", "mass": { "value": 2000, "note": "Placeholder: bulky sheaves occupy twice the load of threshed grain per kilogram." } },
+    { "id": "wool", "unit": "kilogram", "mass": 1000 },
+    {
+      "id": "wine",
+      "unit": "litre",
+      "mass": { "value": 1000, "note": "Placeholder: use water density for the drink's chargeable mass." },
+      "keeping": { "share": { "value": 100, "source": "High Medieval France sketch, Storage and loss", "note": "Sketch estimate for wine." }, "days": 365 },
+      "measures": [
+        { "id": "muid", "quantity": { "value": 268000, "source": "High Medieval France sketch, Units of measure", "note": "Approximation using the later Paris measure." } },
+        { "id": "pinte", "quantity": { "value": 930, "source": "High Medieval France sketch, Units of measure", "note": "Approximation using the later Paris measure." } }
+      ]
+    },
+    { "id": "ale", "unit": "litre", "mass": { "value": 1000, "note": "Placeholder: use water density for the drink's chargeable mass." } },
+    { "id": "water", "unit": "litre", "mass": 1000, "flow": { "carried": true } },
+    {
+      "id": "horse",
+      "unit": { "count": "head" },
+      "mass": { "value": 420000, "note": "Placeholder: working live weight of a small pre-modern animal." },
+      "capital": true,
+      "livestock": { "fodder": { "need": "fodder", "per_day": { "value": 9000, "note": "Placeholder: daily dry feed based on body size." } } }
+    },
+    {
+      "id": "ox",
+      "unit": { "count": "head" },
+      "mass": { "value": 470000, "note": "Placeholder: working live weight of a small pre-modern animal." },
+      "capital": true,
+      "livestock": { "fodder": { "need": "fodder", "per_day": { "value": 9500, "note": "Placeholder: daily dry feed based on body size." } } }
+    },
+    {
+      "id": "cow",
+      "unit": { "count": "head" },
+      "mass": { "value": 300000, "note": "Placeholder: working live weight of a small pre-modern animal." },
+      "capital": true,
+      "livestock": { "fodder": { "need": "fodder", "per_day": { "value": 6500, "note": "Placeholder: daily dry feed based on body size." } } }
+    },
+    {
+      "id": "sheep",
+      "unit": { "count": "head" },
+      "mass": { "value": 32000, "note": "Placeholder: working live weight of a small pre-modern animal." },
+      "capital": true,
+      "livestock": { "fodder": { "need": "fodder", "per_day": { "value": 1300, "note": "Placeholder: daily dry feed based on body size." } } }
+    },
+    {
+      "id": "pig",
+      "unit": { "count": "head" },
+      "mass": { "value": 65000, "note": "Placeholder: working live weight of a small pre-modern animal." },
+      "capital": true,
+      "livestock": { "fodder": { "need": "pig-fodder", "per_day": { "value": 1800, "note": "Placeholder: daily dry feed based on body size." } } }
+    },
+    {
+      "id": "plough",
+      "unit": { "count": "piece" },
+      "mass": { "value": 55000, "note": "Placeholder: weight of a wood-framed plough with iron fittings." },
+      "capital": true
+    }
+  ],
+  "needs": [
+    {
+      "id": "bread-grain",
+      "members": [
+        {
+          "good": "wheat-bread",
+          "quantity": { "value": 1105, "source": "High Medieval France sketch, Consumption per head", "note": "Bread mass from one kilogram of wheat at the sketch's milling and baking yields." }
+        },
+        {
+          "good": "rye-bread",
+          "quantity": { "value": 1105, "source": "High Medieval France sketch, Consumption per head", "note": "Bread mass from one kilogram of maslin at the sketch's milling and baking yields." }
+        }
+      ],
+      "preferences": [{ "classes": ["labourers", "destitute"], "order": ["rye-bread", "wheat-bread"] }]
+    },
+    {
+      "id": "household-bread-grain",
+      "members": [
+        { "good": "rye", "quantity": 1000 },
+        {
+          "good": "wheat-bread",
+          "quantity": { "value": 1105, "source": "High Medieval France sketch, Consumption per head", "note": "Bread mass from one kilogram of wheat at the sketch's milling and baking yields." }
+        },
+        {
+          "good": "rye-bread",
+          "quantity": { "value": 1105, "source": "High Medieval France sketch, Consumption per head", "note": "Bread mass from one kilogram of maslin at the sketch's milling and baking yields." }
+        }
+      ]
+    },
+    { "id": "water", "members": [{ "good": "water", "quantity": 1000 }] },
+    { "id": "fuel", "members": [{ "good": "firewood", "quantity": 1000 }] },
+    { "id": "salt", "members": [{ "good": "salt", "quantity": 1000 }] },
+    { "id": "drink", "members": [{ "good": "wine", "quantity": 1000 }, { "good": "ale", "quantity": 1000 }] },
+    {
+      "id": "relish",
+      "members": [
+        {
+          "good": "meat",
+          "quantity": 1000,
+          "forbidden": [
+            { "mark": "friday" },
+            { "mark": "lent" },
+            { "mark": "ember-lent-wednesday" },
+            { "mark": "ember-lent-friday" },
+            { "mark": "ember-lent-saturday" },
+            { "mark": "ember-pentecost-wednesday" },
+            { "mark": "ember-pentecost-friday" },
+            { "mark": "ember-pentecost-saturday" },
+            { "mark": "ember-september-wednesday" },
+            { "mark": "ember-september-friday" },
+            { "mark": "ember-september-saturday" },
+            { "mark": "ember-december-wednesday" },
+            { "mark": "ember-december-friday" },
+            { "mark": "ember-december-saturday" }
+          ]
+        },
+        {
+          "good": "salt-pork",
+          "quantity": 1000,
+          "forbidden": [
+            { "mark": "friday" },
+            { "mark": "lent" },
+            { "mark": "ember-lent-wednesday" },
+            { "mark": "ember-lent-friday" },
+            { "mark": "ember-lent-saturday" },
+            { "mark": "ember-pentecost-wednesday" },
+            { "mark": "ember-pentecost-friday" },
+            { "mark": "ember-pentecost-saturday" },
+            { "mark": "ember-september-wednesday" },
+            { "mark": "ember-september-friday" },
+            { "mark": "ember-september-saturday" },
+            { "mark": "ember-december-wednesday" },
+            { "mark": "ember-december-friday" },
+            { "mark": "ember-december-saturday" }
+          ]
+        },
+        { "good": "fresh-fish", "quantity": 1000 },
+        { "good": "preserved-fish", "quantity": 1000 },
+        { "good": "cheese", "quantity": { "value": 550, "note": "Placeholder: lower cheese mass for a relish portion." }, "forbidden": [{ "mark": "lent" }] },
+        { "good": "milk-butter-eggs", "quantity": 1000, "forbidden": [{ "mark": "lent" }] },
+        { "good": "pulses", "quantity": { "value": 450, "note": "Placeholder: dry pulse mass enough for a cooked portion." } },
+        { "good": "garden-produce", "quantity": { "value": 1600, "note": "Placeholder: larger portion for low-energy fresh vegetables." } }
+      ]
+    },
+    {
+      "id": "fodder",
+      "members": [{ "good": "hay", "quantity": 1000 }, { "good": "oats", "quantity": { "value": 650, "note": "Placeholder: less oats for the energy in one kilogram of hay." } }]
+    },
+    {
+      "id": "pig-fodder",
+      "members": [{ "good": "barley", "quantity": 1000 }, { "good": "pulses", "quantity": { "value": 1000, "note": "Placeholder: equal dry ration mass for peas and barley." } }]
+    }
+  ]
+}

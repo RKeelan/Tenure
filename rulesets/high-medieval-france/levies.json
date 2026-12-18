@@ -1,0 +1,217 @@
+{
+  "levies": [
+    {
+      "id": "wheat-tithe",
+      "actor_kind": "parish",
+      "base": {
+        "kind": "due",
+        "amount": {
+          "kind": "harvest",
+          "shares": [
+            {
+              "crop": "wheat",
+              "share": { "value": 83, "source": "Duby 1968; Fourquin 1964", "note": "One twelfth, rounded to thousandths." }
+            }
+          ]
+        }
+      },
+      "terms": {
+        "denomination": { "kind": "good", "good": "wheat-sheaves" },
+        "delivery": { "place": { "kind": "payer" }, "carriage": "payee" }
+      },
+      "dates": [{ "kind": "mark", "mark": "grain-harvest" }]
+    },
+    {
+      "id": "rye-tithe",
+      "actor_kind": "parish",
+      "base": {
+        "kind": "due",
+        "amount": {
+          "kind": "harvest",
+          "shares": [
+            {
+              "crop": "rye",
+              "share": { "value": 83, "source": "Duby 1968; Fourquin 1964", "note": "One twelfth, rounded to thousandths." }
+            }
+          ]
+        }
+      },
+      "terms": { "denomination": { "kind": "good", "good": "rye-sheaves" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "grain-harvest" }]
+    },
+    {
+      "id": "barley-tithe",
+      "actor_kind": "parish",
+      "base": {
+        "kind": "due",
+        "amount": {
+          "kind": "harvest",
+          "shares": [
+            {
+              "crop": "barley",
+              "share": { "value": 83, "source": "Duby 1968; Fourquin 1964", "note": "One twelfth, rounded to thousandths." }
+            }
+          ]
+        }
+      },
+      "terms": {
+        "denomination": { "kind": "good", "good": "barley-sheaves" },
+        "delivery": { "place": { "kind": "payer" }, "carriage": "payee" }
+      },
+      "dates": [{ "kind": "mark", "mark": "grain-harvest" }]
+    },
+    {
+      "id": "oat-tithe",
+      "actor_kind": "parish",
+      "base": {
+        "kind": "due",
+        "amount": {
+          "kind": "harvest",
+          "shares": [
+            {
+              "crop": "oats",
+              "share": { "value": 83, "source": "Duby 1968; Fourquin 1964", "note": "One twelfth, rounded to thousandths." }
+            }
+          ]
+        }
+      },
+      "terms": { "denomination": { "kind": "good", "good": "oat-sheaves" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "grain-harvest" }]
+    },
+    {
+      "id": "wine-tithe",
+      "actor_kind": "parish",
+      "base": {
+        "kind": "due",
+        "amount": {
+          "kind": "harvest",
+          "shares": [
+            {
+              "crop": "vines",
+              "share": { "value": 83, "source": "Duby 1968; Fourquin 1964", "note": "One twelfth, rounded to thousandths." }
+            }
+          ]
+        }
+      },
+      "terms": { "denomination": { "kind": "good", "good": "wine" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "vintage" }]
+    },
+    {
+      "id": "gate-toll",
+      "actor_kind": "crown",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "passage", "point": { "kind": "work", "work": "gate" } },
+        "rate": {
+          "kind": "load",
+          "rates": [
+            { "mode": "horse-cart", "amount": { "value": 200, "source": "Millett 1915", "note": "Paris tonlieu, per load." } },
+            { "mode": "ox-cart", "amount": { "value": 200, "source": "Millett 1915", "note": "Paris tonlieu, per load." } },
+            { "mode": "pack-horse", "amount": { "value": 100, "source": "Millett 1915", "note": "Paris tonlieu, per load." } },
+            { "mode": "porter", "amount": { "value": 50, "source": "Millett 1915", "note": "Paris tonlieu, per load." } }
+          ]
+        }
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "bridge-toll",
+      "actor_kind": "crown",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "passage", "point": { "kind": "work", "work": "bridge" } },
+        "rate": {
+          "kind": "load",
+          "rates": [
+            { "mode": "horse-cart", "amount": { "value": 200, "source": "Millett 1915", "note": "Paris tonlieu, per load." } },
+            { "mode": "ox-cart", "amount": { "value": 200, "source": "Millett 1915", "note": "Paris tonlieu, per load." } },
+            { "mode": "pack-horse", "amount": { "value": 100, "source": "Millett 1915", "note": "Paris tonlieu, per load." } },
+            { "mode": "porter", "amount": { "value": 50, "source": "Millett 1915", "note": "Paris tonlieu, per load." } }
+          ]
+        }
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "house-rent",
+      "base": {
+        "kind": "due",
+        "tenure": "house-lease",
+        "amount": {
+          "kind": "dwelling",
+          "rates": [
+            {
+              "building_type": "house",
+              "share": "room",
+              "amount": { "value": 2400, "source": "Roux 2003", "note": "Reference-town estimate: two fifths of twenty sous a year. The annual rent is divided into four equal terms." }
+            },
+            {
+              "building_type": "house",
+              "share": "floor",
+              "amount": { "value": 3600, "source": "Roux 2003", "note": "Reference-town estimate: two fifths of a livre and a half a year. The annual rent is divided into four equal terms." }
+            },
+            {
+              "building_type": "small-house",
+              "share": "whole",
+              "amount": { "value": 9600, "source": "Roux 2003", "note": "Reference-town estimate: two fifths of four livres a year. The annual rent is divided into four equal terms." }
+            },
+            {
+              "building_type": "house",
+              "share": "whole",
+              "amount": { "value": 60000, "source": "Roux 2003", "note": "Reference-town estimate: two fifths of twenty-five livres a year. The annual rent is divided into four equal terms." }
+            },
+            {
+              "building_type": "cottage",
+              "share": "whole",
+              "amount": { "value": 2100, "note": "Placeholder: slightly below a town room, allowing for location. The annual rent is divided into four equal terms." }
+            },
+            {
+              "building_type": "farmhouse",
+              "share": "whole",
+              "amount": { "value": 7875, "note": "Placeholder: less than a small town house for the dwelling alone. The annual rent is divided into four equal terms." }
+            },
+            { "amount": { "value": 2400, "note": "Placeholder: a room's quarterly rent for dwellings without a listed rate." } }
+          ]
+        }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [
+        { "kind": "mark", "mark": "christmas" },
+        { "kind": "mark", "mark": "easter" },
+        { "kind": "mark", "mark": "st-john" },
+        { "kind": "mark", "mark": "st-remi" }
+      ]
+    },
+    {
+      "id": "bed-rent",
+      "base": {
+        "kind": "due",
+        "tenure": "night-lodging",
+        "amount": {
+          "kind": "dwelling",
+          "rates": [{ "amount": { "value": 75, "source": "High Medieval France sketch, Dwellings and rents", "note": "Midpoint of the Paris nightly range." } }]
+        }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "lodging-night" }]
+    },
+    {
+      "id": "farm-rent",
+      "base": {
+        "kind": "due",
+        "tenure": "farm-lease",
+        "amount": {
+          "kind": "area",
+          "rates": [
+            { "land": "wheat-arable", "amount": { "value": 17500, "note": "Placeholder annual cash rent per hectare: one quarter of the sketch's 700 kg wheat harvest net of seed, at 1 denier per kg." } },
+            { "land": "maslin-arable", "amount": { "value": 15400, "note": "Placeholder annual cash rent per hectare: one quarter of 700 kg net, using equal shares of wheat and rye at their reference prices." } },
+            { "land": "barley-arable", "amount": { "value": 7500, "note": "Placeholder annual cash rent per hectare: about one quarter of 510 kg of barley net of seed at its reference price." } },
+            { "land": "pasture", "amount": { "value": 2500, "note": "Placeholder annual cash rent per hectare: about one quarter of the fodder value, assuming rough grazing yields half the fodder of the ruleset's hay meadow." } }
+          ]
+        }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "st-martin" }]
+    }
+  ]
+}

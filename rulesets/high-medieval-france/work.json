@@ -1,0 +1,136 @@
+{
+  "labour_groups": [
+    {
+      "id": "adult",
+      "age": { "at_least": { "value": 15, "note": "Placeholder: young people enter the general work pool at fifteen." } },
+      "share": 1000,
+      "day_wage": { "value": 500, "source": "Farmer 1988", "note": "Sketch unskilled wage, estimated from England." }
+    }
+  ],
+  "occupations": [
+    { "id": "farmer" },
+    { "id": "farm-labourer" },
+    { "id": "labourer" },
+    { "id": "baker" },
+    { "id": "miller" },
+    { "id": "butcher" },
+    { "id": "brewer" },
+    { "id": "fisher" },
+    { "id": "carter" },
+    { "id": "boatman" },
+    { "id": "porter" },
+    { "id": "mason" },
+    { "id": "carpenter" },
+    { "id": "priest" },
+    { "id": "servant" },
+    { "id": "grain-merchant" }
+  ],
+  "terms_of_hire": [
+    {
+      "id": "farm-labourer-by-day",
+      "occupation": "farm-labourer",
+      "period": { "kind": "day" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 500, "source": "Farmer 1988", "note": "Sketch day wage estimated from England and converted to parisis." } }] }
+    },
+    {
+      "id": "labourer-by-day",
+      "occupation": "labourer",
+      "period": { "kind": "day" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 500, "source": "Farmer 1988", "note": "Sketch day wage estimated from England and converted to parisis." } }] }
+    },
+    {
+      "id": "baker-by-day",
+      "occupation": "baker",
+      "period": { "kind": "day" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch day wage estimated from England and converted to parisis." } }] }
+    },
+    {
+      "id": "miller-by-day",
+      "occupation": "miller",
+      "period": { "kind": "day" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch day wage estimated from England and converted to parisis." } }] }
+    },
+    {
+      "id": "butcher-by-day",
+      "occupation": "butcher",
+      "period": { "kind": "day" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch day wage estimated from England and converted to parisis." } }] }
+    },
+    {
+      "id": "brewer-by-day",
+      "occupation": "brewer",
+      "period": { "kind": "day" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch day wage estimated from England and converted to parisis." } }] }
+    },
+    {
+      "id": "fisher-by-day",
+      "occupation": "fisher",
+      "period": { "kind": "day" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 500, "source": "Farmer 1988", "note": "Sketch day wage estimated from England and converted to parisis." } }] }
+    },
+    {
+      "id": "carter-by-day",
+      "occupation": "carter",
+      "period": { "kind": "day" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 500, "source": "Farmer 1988", "note": "Sketch day wage estimated from England and converted to parisis." } }] }
+    },
+    {
+      "id": "boatman-by-day",
+      "occupation": "boatman",
+      "period": { "kind": "day" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 500, "source": "Farmer 1988", "note": "Sketch day wage estimated from England and converted to parisis." } }] }
+    },
+    {
+      "id": "porter-by-day",
+      "occupation": "porter",
+      "period": { "kind": "day" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 500, "source": "Farmer 1988", "note": "Sketch day wage estimated from England and converted to parisis." } }] }
+    },
+    {
+      "id": "mason-by-day",
+      "occupation": "mason",
+      "period": { "kind": "day" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 1200, "source": "Farmer 1988", "note": "Sketch day wage estimated from England and converted to parisis." } }] }
+    },
+    {
+      "id": "carpenter-by-day",
+      "occupation": "carpenter",
+      "period": { "kind": "day" },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 1200, "source": "Farmer 1988", "note": "Sketch day wage estimated from England and converted to parisis." } }] }
+    },
+    {
+      "id": "resident-service",
+      "occupation": "servant",
+      "period": { "kind": "term", "length": { "kind": "marks", "from": "st-martin", "to": "st-martin" } },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 18000, "source": "High Medieval France sketch, Wages", "note": "Fifteen sous per year with board and lodging." } }], "paid": { "kind": "mark", "mark": "st-martin" } },
+      "keep": "resident"
+    }
+  ],
+  "establishments": [
+    {
+      "id": "bakery",
+      "working_capital": { "value": 3, "note": "Placeholder: initial operating cash as weeks of wages and supplies." },
+      "posts": [{ "occupation": "baker", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "mill",
+      "working_capital": { "value": 2, "note": "Placeholder: initial operating cash as weeks of wages and supplies." },
+      "posts": [{ "occupation": "miller", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "brewery",
+      "working_capital": { "value": 4, "note": "Placeholder: initial operating cash as weeks of wages and supplies." },
+      "posts": [{ "occupation": "brewer", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "butchery",
+      "working_capital": { "value": 2, "note": "Placeholder: initial operating cash as weeks of wages and supplies." },
+      "posts": [{ "occupation": "butcher", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "grain-shop",
+      "working_capital": { "value": 7, "note": "Placeholder: initial operating cash as weeks of wages and supplies." },
+      "posts": [{ "occupation": "grain-merchant", "number": { "kind": "fixed", "count": 1 }, "sources": ["household"] }]
+    }
+  ]
+}

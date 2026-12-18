@@ -60,6 +60,70 @@ fn manifest_dir() -> &'static Path {
 }
 
 #[test]
+fn historical_rulesets_declare_their_tileset_works() {
+    // Keep these lists in step with docs/rulesets/building-types.md.
+    let france: &[(&str, &[&str])] = &[
+        (
+            "building",
+            &[
+                "house",
+                "small-house",
+                "great-house",
+                "lodging-house",
+                "cottage",
+                "farmhouse",
+                "barn",
+                "granary",
+                "bakehouse",
+                "mill",
+                "market-hall",
+                "parish-church",
+                "religious-house",
+                "hospital",
+                "town-hall",
+                "press-house",
+                "cathedral",
+                "college",
+                "castle",
+                "palace",
+            ],
+        ),
+        ("ground", &["cemetery", "market-place"]),
+        ("fortification", &["town-wall", "tower", "gate"]),
+        ("segment", &["bridge", "paving"]),
+        ("water", &["well", "fountain", "aqueduct"]),
+        ("leg", &["quay"]),
+    ];
+
+    let root = manifest_dir().join("../../rulesets");
+    for (directory, name, works) in [("high-medieval-france", "High Medieval France", france)] {
+        let ruleset = Ruleset::read_dir(&root.join(directory))
+            .unwrap_or_else(|error| panic!("{directory}: {error}"));
+        assert_eq!(ruleset.manifest.name.as_str(), name);
+        for &(expected_form, ids) in works {
+            for id in ids {
+                let work = ruleset
+                    .mechanisms
+                    .settlements
+                    .works
+                    .get(id)
+                    .unwrap_or_else(|| panic!("{directory}: missing work {id}"));
+                let form = match work.form {
+                    WorkForm::Building(_) => "building",
+                    WorkForm::Ground { .. } => "ground",
+                    WorkForm::Segment {} => "segment",
+                    WorkForm::Leg {} => "leg",
+                    WorkForm::Fortification {} => "fortification",
+                    WorkForm::Water {} => "water",
+                    WorkForm::Point {} => "point",
+                };
+                assert_eq!(form, expected_form, "{directory}: {id}");
+            }
+        }
+    }
+}
+
+#[test]
 fn a_ruleset_directory_loads() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     assert_eq!(ruleset.manifest.name.as_str(), "Test ruleset");
