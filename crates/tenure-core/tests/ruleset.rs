@@ -524,7 +524,7 @@ fn the_fixture_has_statuses_bonds_transitions_classes_ladders_and_dwelling_share
         &enfranchisement.payment.as_ref().unwrap().payee,
         Payee::Fund { fund, .. } if fund.as_str() == "chamber"
     ));
-    assert_eq!(society.transitions.len(), 10);
+    assert_eq!(society.transitions.len(), 11);
     let ennoblement = society.transitions.get("ennoblement").unwrap();
     assert_eq!(ennoblement.grant.as_ref().unwrap().as_str(), "knights-fee");
     assert!(matches!(
@@ -1196,7 +1196,7 @@ fn the_fixture_has_compulsory_purchases_and_sales() {
     let id = |text: &str| Id::new(text).unwrap();
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let levies = &ruleset.mechanisms.levies;
-    assert_eq!(levies.compulsions.len(), 7);
+    assert_eq!(levies.compulsions.len(), 8);
     let purveyance = levies.compulsions.get("purveyance").unwrap();
     assert_eq!(purveyance.direction, CompulsionDirection::Purchase);
     assert_eq!(purveyance.quantity, CompulsoryQuantity::Need {});

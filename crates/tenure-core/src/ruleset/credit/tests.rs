@@ -1022,7 +1022,10 @@ fn what_an_act_of_remission_reaches_is_resolved() {
         let transitions = files.get_mut("society.json").unwrap()["transitions"]
             .as_array_mut()
             .unwrap();
-        transitions.last_mut().unwrap()["prompt"]["remission"] = json!(act);
+        transitions
+            .iter_mut()
+            .find(|transition| transition["id"] == "release-from-debt")
+            .unwrap()["prompt"]["remission"] = json!(act);
     };
     release(&mut files, "nowhere");
     assert_eq!(

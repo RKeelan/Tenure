@@ -670,5 +670,33 @@
         "remedies": "damages"
       }
     }
+  ],
+  "campaigns": [
+    {
+      "id": "siege",
+      "actor_kind": "crown",
+      "season": "spring",
+      "chance": 100,
+      "command": true,
+      "days": { "value": 40, "note": "illustrative: forty days of service from a fief" },
+      "service": [{ "obligation": "host", "group": "man", "status": "noble", "share": 1000 }],
+      "units": ["garrison"],
+      "capital": [{ "good": "ox", "quantity": 2 }],
+      "porters": 10,
+      "rations": [
+        { "good": "wheat", "quantity": 1000, "source": { "kind": "creditor" } },
+        { "good": "rye", "quantity": 200, "source": { "kind": "compulsory", "purchase": "host-rye" } }
+      ],
+      "deaths": 20,
+      "defeat": { "chance": 100, "death_multiplier": 3000, "returns": 0 },
+      "captured": 10,
+      "returns": {
+        "captives": { "per_hundred": 2, "bond": "slavery" },
+        "actor_plunder": [{ "kind": "money", "amount": 24000 }],
+        "service_plunder": [{ "kind": "good", "good": "wheat", "quantity": 5000 }],
+        "transitions": ["valour"],
+        "grants": ["knights-fee"]
+      }
+    }
   ]
 }

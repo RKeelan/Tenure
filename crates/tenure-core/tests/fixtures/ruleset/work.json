@@ -236,8 +236,8 @@
     },
     {
       "id": "host",
-      "source": { "kind": "status", "key": "host-service" },
-      "base": { "kind": "person" },
+      "source": { "kind": "holding", "tenure": "fief" },
+      "base": { "kind": "household" },
       "creditor": { "kind": "actor", "actor_kind": "crown" },
       "use": { "kind": "armed-service" },
       "amount": { "kind": "extraordinary", "chance": { "value": 100, "note": "illustrative" }, "days": 40000 },

@@ -20,7 +20,6 @@ use crate::ruleset::ordered::covers;
 use crate::ruleset::production::ProductionSection;
 use crate::ruleset::society::{Access, SocietySection};
 use crate::ruleset::switch::{Switched, Switches, at_most};
-use crate::ruleset::work::WorkSection;
 
 /// The conditions on a sale of a holding under a tenure, at least one.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -71,8 +70,8 @@ pub struct Grant {
     /// The tenure (M38) under which the grantee holds it: a tenure of land open to households,
     /// held of no one, of any holder or of the kind of actor that grants it.
     pub tenure: Id,
-    /// When the grant is made. Absent, on the occasion of the transition or the exit from a kind
-    /// of institutional household that names it.
+    /// When the grant is made. Absent, the grant is named by a transition, the exit of a kind
+    /// of institutional household or a campaign's returns, and is made on that occasion.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub occasion: Option<Occasion>,
 }
@@ -221,7 +220,6 @@ pub(super) struct GrantSections<'a> {
     pub(super) holdings: &'a HoldingsSection,
     pub(super) production: &'a ProductionSection,
     pub(super) society: &'a SocietySection,
-    pub(super) work: &'a WorkSection,
     pub(super) actors: &'a ActorsSection,
 }
 
@@ -305,25 +303,7 @@ impl Grant {
                     ))
                 }
             }
-            None => {
-                let named = sections
-                    .society
-                    .transitions
-                    .iter()
-                    .any(|transition| transition.grant.as_ref() == Some(&self.id))
-                    || sections.work.institutional_households.iter().any(|kind| {
-                        kind.exit.as_ref().and_then(|exit| exit.grant.as_ref()) == Some(&self.id)
-                    });
-                if named {
-                    Ok(())
-                } else {
-                    Err(FieldError::new(
-                        "",
-                        "it has no occasion, and no transition or kind of institutional household \
-                         names it, so it is never made",
-                    ))
-                }
-            }
+            None => Ok(()),
         }
     }
 
@@ -435,7 +415,7 @@ fn office_open_to(office: &Id, offices: Option<&Access>) -> bool {
 impl HoldingsSection {
     /// The declared grant `id`, named in the field `field` by what gives it on its own occasion,
     /// with its tenure.
-    pub(super) fn named_grant(
+    pub(in crate::ruleset) fn named_grant(
         &self,
         id: &Id,
         field: &str,
