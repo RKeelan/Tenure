@@ -2371,6 +2371,25 @@
       ],
       "type": "object"
     },
+    "BySex": {
+      "additionalProperties": false,
+      "description": "Values for both sexes.",
+      "properties": {
+        "female": {
+          "$ref": "#/$defs/Count",
+          "description": "The value for females."
+        },
+        "male": {
+          "$ref": "#/$defs/Count",
+          "description": "The value for males."
+        }
+      },
+      "required": [
+        "female",
+        "male"
+      ],
+      "type": "object"
+    },
     "Calendar": {
       "additionalProperties": false,
       "description": "The calendar: one per ruleset.",
@@ -3119,6 +3138,30 @@
       "required": [
         "good",
         "quantity"
+      ],
+      "type": "object"
+    },
+    "Care": {
+      "additionalProperties": false,
+      "description": "A reduction in deaths when a household obtains a flow good (M10).",
+      "properties": {
+        "cause": {
+          "$ref": "#/$defs/DeathCause",
+          "description": "Which deaths the care reduces."
+        },
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "The flow good providing care."
+        },
+        "reduction": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of those deaths averted, in thousandths."
+        }
+      },
+      "required": [
+        "good",
+        "cause",
+        "reduction"
       ],
       "type": "object"
     },
@@ -6140,6 +6183,58 @@
           "required": [
             "kind",
             "months"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "DeathCause": {
+      "description": "A cause of death targeted by care.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Deaths under the life table and its multipliers.",
+          "properties": {
+            "kind": {
+              "const": "baseline",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Maternal deaths in childbirth.",
+          "properties": {
+            "kind": {
+              "const": "childbirth",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Deaths from a disease (M61).",
+          "properties": {
+            "disease": {
+              "$ref": "#/$defs/Id",
+              "description": "The disease identifier, held unresolved."
+            },
+            "kind": {
+              "const": "disease",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "disease"
           ],
           "type": "object"
         }
@@ -9461,6 +9556,25 @@
       ],
       "type": "object"
     },
+    "FactorBand": {
+      "additionalProperties": false,
+      "description": "A factor that applies from its threshold up to the next threshold, if any.",
+      "properties": {
+        "at_least": {
+          "$ref": "#/$defs/Count",
+          "description": "Lower threshold, inclusive."
+        },
+        "factor": {
+          "$ref": "#/$defs/Count",
+          "description": "Mortality multiplier in thousandths."
+        }
+      },
+      "required": [
+        "at_least",
+        "factor"
+      ],
+      "type": "object"
+    },
     "FarmDebt": {
       "additionalProperties": false,
       "description": "The debt by which a farmer owes a shortfall it cannot meet.",
@@ -9623,6 +9737,85 @@
       },
       "type": "object"
     },
+    "Fertility": {
+      "additionalProperties": false,
+      "description": "Birth rates, status multipliers and limits on children.",
+      "properties": {
+        "bands": {
+          "description": "Annual birth probabilities for married women, by ascending age.",
+          "items": {
+            "$ref": "#/$defs/FertilityBand"
+          },
+          "type": "array"
+        },
+        "limits": {
+          "description": "Limits below particular rungs, at most one per class.",
+          "items": {
+            "$ref": "#/$defs/FertilityLimit"
+          },
+          "type": "array"
+        },
+        "statuses": {
+          "description": "Multipliers for statuses a woman holds. Absent, all factors are 1000.",
+          "items": {
+            "$ref": "#/$defs/StatusFactor"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "bands"
+      ],
+      "type": "object"
+    },
+    "FertilityBand": {
+      "additionalProperties": false,
+      "description": "The annual probability of a birth from this age up to the next band's age.",
+      "properties": {
+        "age": {
+          "$ref": "#/$defs/Count",
+          "description": "First age in this band, in completed years."
+        },
+        "births": {
+          "$ref": "#/$defs/Count",
+          "description": "Birth probability in thousandths."
+        }
+      },
+      "required": [
+        "age",
+        "births"
+      ],
+      "type": "object"
+    },
+    "FertilityLimit": {
+      "additionalProperties": false,
+      "description": "A limit on the children a household raises below a rung of its ladder (M28).",
+      "properties": {
+        "children": {
+          "$ref": "#/$defs/Count",
+          "description": "Maximum weighted number of children below the rung."
+        },
+        "class": {
+          "$ref": "#/$defs/Id",
+          "description": "The household's class."
+        },
+        "rung": {
+          "$ref": "#/$defs/Id",
+          "description": "The threshold rung, in every ladder used by the class."
+        },
+        "weights": {
+          "$ref": "#/$defs/BySex",
+          "description": "Contribution of a child of each sex to the limit, in thousandths of a child."
+        }
+      },
+      "required": [
+        "class",
+        "rung",
+        "children",
+        "weights"
+      ],
+      "type": "object"
+    },
     "FieldCapital": {
       "additionalProperties": false,
       "description": "Capital that a crop's task uses: so much of a good to so many hectares, as a plough team.",
@@ -9657,6 +9850,48 @@
         "hectares"
       ],
       "type": "object"
+    },
+    "FieldFactors": {
+      "additionalProperties": false,
+      "description": "A table read at one location from a ground field (M57).",
+      "properties": {
+        "at": {
+          "$ref": "#/$defs/FieldLocation",
+          "description": "Where to sample the field."
+        },
+        "bands": {
+          "description": "Bands in the ground field's units.",
+          "items": {
+            "$ref": "#/$defs/FactorBand"
+          },
+          "type": "array"
+        },
+        "field": {
+          "$ref": "#/$defs/Id",
+          "description": "The ground field."
+        }
+      },
+      "required": [
+        "field",
+        "at",
+        "bands"
+      ],
+      "type": "object"
+    },
+    "FieldLocation": {
+      "description": "A household location at which mortality reads a ground field.",
+      "oneOf": [
+        {
+          "const": "dwelling",
+          "description": "The dwelling.",
+          "type": "string"
+        },
+        {
+          "const": "water",
+          "description": "The facility from which the household draws water.",
+          "type": "string"
+        }
+      ]
     },
     "FieldMitigation": {
       "additionalProperties": false,
@@ -12779,6 +13014,26 @@
         {
           "const": "dark",
           "description": "After dark.",
+          "type": "string"
+        }
+      ]
+    },
+    "HouseholdFormation": {
+      "description": "Where a couple lives on marrying, with heirship and property division governed by M41.",
+      "oneOf": [
+        {
+          "const": "new-household",
+          "description": "The couple founds a household of its own.",
+          "type": "string"
+        },
+        {
+          "const": "until-division",
+          "description": "The couple joins the husband's parents until the property is divided.",
+          "type": "string"
+        },
+        {
+          "const": "heir-only",
+          "description": "The couple joins the husband's parents only if he is an heir.",
           "type": "string"
         }
       ]
@@ -17590,6 +17845,77 @@
       ],
       "type": "object"
     },
+    "Marriage": {
+      "additionalProperties": false,
+      "description": "Ages of first marriage and conditions for marrying.",
+      "properties": {
+        "age": {
+          "$ref": "#/$defs/BySex",
+          "description": "Default mean age at first marriage in years."
+        },
+        "ages": {
+          "description": "Mean ages for particular classes, weather regions or both.",
+          "items": {
+            "$ref": "#/$defs/MarriageAge"
+          },
+          "type": "array"
+        },
+        "never": {
+          "description": "Shares who never marry, by class and heirship. Absent, zero for that class.",
+          "items": {
+            "$ref": "#/$defs/NeverMarry"
+          },
+          "type": "array"
+        },
+        "service": {
+          "description": "Service required before first marriage for those who leave home for it under M32.",
+          "items": {
+            "$ref": "#/$defs/MarriageService"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "age"
+      ],
+      "type": "object"
+    },
+    "MarriageAge": {
+      "additionalProperties": false,
+      "description": "A first marriage age override for a class, weather region or both.",
+      "properties": {
+        "age": {
+          "$ref": "#/$defs/BySex",
+          "description": "Mean ages in years."
+        },
+        "class": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Household class. Absent, the age applies to every class."
+        },
+        "region": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Weather region of harvest variation (M15). Absent, the age applies in every region."
+        }
+      },
+      "required": [
+        "age"
+      ],
+      "type": "object"
+    },
     "MarriagePayment": {
       "additionalProperties": false,
       "description": "The payment a groom's household makes to the bride's at a marriage.",
@@ -17628,6 +17954,30 @@
       "required": [
         "to",
         "share"
+      ],
+      "type": "object"
+    },
+    "MarriageService": {
+      "additionalProperties": false,
+      "description": "A prerequisite for marriage for a person in service.",
+      "properties": {
+        "class": {
+          "$ref": "#/$defs/Id",
+          "description": "Class of the household the person left."
+        },
+        "sex": {
+          "$ref": "#/$defs/Sex",
+          "description": "Sex of the person."
+        },
+        "years": {
+          "$ref": "#/$defs/Count",
+          "description": "Years of service required, at least one."
+        }
+      },
+      "required": [
+        "class",
+        "sex",
+        "years"
       ],
       "type": "object"
     },
@@ -18525,6 +18875,112 @@
       ],
       "type": "object"
     },
+    "MonthFactor": {
+      "additionalProperties": false,
+      "description": "A cell of the monthly mortality schedule.",
+      "properties": {
+        "factor": {
+          "$ref": "#/$defs/Count",
+          "description": "Mortality multiplier in thousandths."
+        },
+        "month": {
+          "$ref": "#/$defs/Count",
+          "description": "Solar month, from 1 to 12."
+        },
+        "region": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Weather region of harvest variation (M15). Absent, the factor applies in every region."
+        }
+      },
+      "required": [
+        "month",
+        "factor"
+      ],
+      "type": "object"
+    },
+    "MortalityBand": {
+      "additionalProperties": false,
+      "description": "Annual probabilities of death, in thousandths.",
+      "properties": {
+        "age": {
+          "$ref": "#/$defs/Count",
+          "description": "First age in this band, in completed years. The band ends at the next band's first age."
+        },
+        "deaths": {
+          "$ref": "#/$defs/BySex",
+          "description": "Annual probabilities by sex."
+        }
+      },
+      "required": [
+        "age",
+        "deaths"
+      ],
+      "type": "object"
+    },
+    "MortalityFactors": {
+      "additionalProperties": false,
+      "description": "Mortality multipliers, in thousandths. Where a factor has no matching entry, it is 1000.",
+      "properties": {
+        "cold": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ShortfallFactors"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Factors based on recorded cold."
+        },
+        "fields": {
+          "description": "Factors based on ground fields sampled at a household's dwelling or water.",
+          "items": {
+            "$ref": "#/$defs/FieldFactors"
+          },
+          "type": "array"
+        },
+        "hunger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ShortfallFactors"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Factors based on recorded hunger."
+        },
+        "months": {
+          "description": "Factors by month and weather region.",
+          "items": {
+            "$ref": "#/$defs/MonthFactor"
+          },
+          "type": "array"
+        },
+        "settlement_kinds": {
+          "description": "Residual factors by kind of settlement.",
+          "items": {
+            "$ref": "#/$defs/SettlementFactor"
+          },
+          "type": "array"
+        },
+        "statuses": {
+          "description": "Factors for statuses a person holds.",
+          "items": {
+            "$ref": "#/$defs/StatusFactor"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "Move": {
       "additionalProperties": false,
       "description": "The move of an anchored day to a named day of a cycle.",
@@ -18643,6 +19099,30 @@
       "required": [
         "id",
         "members"
+      ],
+      "type": "object"
+    },
+    "NeverMarry": {
+      "additionalProperties": false,
+      "description": "The shares of heirs and other people of a class who never marry.",
+      "properties": {
+        "class": {
+          "$ref": "#/$defs/Id",
+          "description": "Household class."
+        },
+        "heir": {
+          "$ref": "#/$defs/Count",
+          "description": "Share among heirs, in thousandths."
+        },
+        "other": {
+          "$ref": "#/$defs/Count",
+          "description": "Share among people who are not heirs, in thousandths."
+        }
+      },
+      "required": [
+        "class",
+        "heir",
+        "other"
       ],
       "type": "object"
     },
@@ -21187,6 +21667,20 @@
       },
       "required": [
         "change"
+      ],
+      "type": "object"
+    },
+    "PopulationSection": {
+      "additionalProperties": false,
+      "description": "Population schedules.",
+      "properties": {
+        "vital_rates": {
+          "$ref": "#/$defs/VitalRates",
+          "description": "Births, marriages, deaths and household formation (M60)."
+        }
+      },
+      "required": [
+        "vital_rates"
       ],
       "type": "object"
     },
@@ -26179,6 +26673,25 @@
       ],
       "type": "object"
     },
+    "SettlementFactor": {
+      "additionalProperties": false,
+      "description": "A residual mortality multiplier for one kind of settlement.",
+      "properties": {
+        "factor": {
+          "$ref": "#/$defs/Count",
+          "description": "Mortality multiplier in thousandths."
+        },
+        "settlement_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of settlement."
+        }
+      },
+      "required": [
+        "settlement_kind",
+        "factor"
+      ],
+      "type": "object"
+    },
     "SettlementKind": {
       "additionalProperties": false,
       "description": "A kind of settlement (M52): a named set of standings. A place is of the first kind, in the order of the list, whose standings it holds every one of.",
@@ -26474,6 +26987,28 @@
           "type": "string"
         }
       ]
+    },
+    "ShortfallFactors": {
+      "additionalProperties": false,
+      "description": "Factors on the sum of one of the shortfalls of household consumption (M29).",
+      "properties": {
+        "bands": {
+          "description": "Bands in thousandths of an adult-equivalent day.",
+          "items": {
+            "$ref": "#/$defs/FactorBand"
+          },
+          "type": "array"
+        },
+        "days": {
+          "$ref": "#/$defs/Count",
+          "description": "Trailing window in days, at least one."
+        }
+      },
+      "required": [
+        "days",
+        "bands"
+      ],
+      "type": "object"
     },
     "Site": {
       "description": "Where a holder builds, each only where the building rule allows it (M54).",
@@ -27128,6 +27663,25 @@
       "required": [
         "id",
         "dimension"
+      ],
+      "type": "object"
+    },
+    "StatusFactor": {
+      "additionalProperties": false,
+      "description": "A multiplier for a status (M25).",
+      "properties": {
+        "factor": {
+          "$ref": "#/$defs/Count",
+          "description": "Multiplier in thousandths."
+        },
+        "status": {
+          "$ref": "#/$defs/Id",
+          "description": "The status."
+        }
+      },
+      "required": [
+        "status",
+        "factor"
       ],
       "type": "object"
     },
@@ -30623,6 +31177,54 @@
         }
       ]
     },
+    "VitalRates": {
+      "additionalProperties": false,
+      "description": "Vital rates for people in town and in rural units.",
+      "properties": {
+        "care": {
+          "description": "Care that reduces deaths from particular causes. Absent, no reduction.",
+          "items": {
+            "$ref": "#/$defs/Care"
+          },
+          "type": "array"
+        },
+        "childbirth": {
+          "$ref": "#/$defs/Count",
+          "description": "Maternal deaths per thousand births."
+        },
+        "fertility": {
+          "$ref": "#/$defs/Fertility",
+          "description": "Birth rates for married women and their modifiers."
+        },
+        "household_formation": {
+          "$ref": "#/$defs/HouseholdFormation",
+          "description": "Where a couple lives on marrying."
+        },
+        "marriage": {
+          "$ref": "#/$defs/Marriage",
+          "description": "The first marriage schedule."
+        },
+        "mortality": {
+          "description": "The ruleset's own life table, in ascending age bands starting at birth.",
+          "items": {
+            "$ref": "#/$defs/MortalityBand"
+          },
+          "type": "array"
+        },
+        "mortality_factors": {
+          "$ref": "#/$defs/MortalityFactors",
+          "description": "Factors applied to baseline mortality."
+        }
+      },
+      "required": [
+        "mortality",
+        "childbirth",
+        "fertility",
+        "marriage",
+        "household_formation"
+      ],
+      "type": "object"
+    },
     "VoidedLoans": {
       "additionalProperties": false,
       "description": "The loans an act voids: those of the kinds named and those of the classes named.",
@@ -31884,6 +32486,10 @@
       "$ref": "#/$defs/MoneySection",
       "description": "Money and obligations."
     },
+    "population.json": {
+      "$ref": "#/$defs/PopulationSection",
+      "description": "Population: vital rates."
+    },
     "production.json": {
       "$ref": "#/$defs/ProductionSection",
       "description": "Recipes, cuts, crops, herds, harvest variation, land use and common rights."
@@ -31922,7 +32528,8 @@
     "holdings.json",
     "levies.json",
     "credit.json",
-    "settlements.json"
+    "settlements.json",
+    "population.json"
   ],
   "title": "Tenure ruleset, format 1",
   "type": "object"

@@ -53,6 +53,7 @@ pub mod money;
 pub mod number;
 pub mod obligation;
 mod ordered;
+pub mod population;
 pub mod production;
 pub mod settlements;
 pub mod society;

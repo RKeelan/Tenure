@@ -192,6 +192,18 @@ impl Surplus {
     }
 }
 
+impl Class {
+    /// Whether a household of this class can fall back to the class ladder.
+    pub(in crate::ruleset) fn needs_class_ladder(&self) -> bool {
+        !self
+            .grades
+            .iter()
+            .last()
+            .is_some_and(|last| last.by.is_none())
+            || self.grades.iter().any(|grade| grade.ladder.is_none())
+    }
+}
+
 impl SocietySection {
     /// Every ladder of wants: each class's, then those of its grades.
     pub fn ladders(&self) -> impl Iterator<Item = &Ladder> {
@@ -222,13 +234,7 @@ impl SocietySection {
                     .map_err(|error| error.within(&format!("grades[{}].ladder", grade.id)))?;
             }
         }
-        let graded = class
-            .grades
-            .iter()
-            .last()
-            .is_some_and(|last| last.by.is_none())
-            && class.grades.iter().all(|grade| grade.ladder.is_some());
-        if class.ladder.is_none() && !graded {
+        if class.ladder.is_none() && class.needs_class_ladder() {
             return Err(FieldError::new(
                 "ladder",
                 "the class has no ladder of wants, and not every household of it is in a grade \

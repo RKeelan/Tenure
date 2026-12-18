@@ -40,6 +40,7 @@
     },
     { "id": "wool", "unit": "kilogram", "mass": 2000 },
     { "id": "well-water", "unit": "litre", "mass": 1000, "flow": { "carried": true } },
+    { "id": "midwifery", "unit": { "count": "attendance" }, "flow": {} },
     {
       "id": "bath",
       "unit": { "count": "attendance" },
