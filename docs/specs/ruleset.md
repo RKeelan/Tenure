@@ -1230,7 +1230,7 @@ No field of a herd depends on a switch.
 
   A flood or the failure of a work is a hazard ([M58](mechanisms.md#m58-hazard)), drawn there and not here.
 - `sources`: optional. Yearly factors on the capacity of water sources ([M56](mechanisms.md#m56-water-network)), so that in a low year the outlets served last go short first, each with:
-    - `source`: the water source, given once among the sources;
+    - `source`: the water source, a [kind of water](#water-networks) that is a source, given once among the sources;
     - `variation`, `floor` and `persistence`: as for a crop group;
     - `region`: the region whose weather feeds the source;
     - `correlation`: the correlation of the source's factor with the region's harvest, in thousandths, at most 1000.
@@ -1262,7 +1262,7 @@ A kind of land is cropped or grazed by its courses, a site of extraction by its 
   While the condition of a course's crop does not hold, its share lies fallow. Absent, the land is neither cropped nor grazed.
 - `rotate`: optional, false if absent. Whether the courses rotate over the land, so that each part of it passes through each course in turn, in the order given, as in a two- or three-field rotation. Only a kind with two or more courses rotates, and not one with a tree crop, which stands for years.
 - `site`: optional. The site of extraction that the land is ([M13](mechanisms.md#m13-recipe)): `site_kind`, a kind of site at which some recipe is worked, and `hectares`, at least 1. Every `hectares` of the kind's land in a rural unit or district is one site of that kind, which yields each recipe worked at sites of the kind up to the recipe's capacity, and from which [common rights](#common-rights) take goods. Land that is a site may also have courses, as a wood that is grazed does.
-- `depends_on`: optional. What the kind depends on, an object whose `kind` is `work`, with `work_kind`, a [kind of work](#kinds-of-work) that protects or drains the land, such as a dyke, or `water`, with `source`, a water source ([M56](mechanisms.md#m56-water-network)) that waters it, as irrigated land has; and `reverts_to`, the kind of land it becomes when the work has failed or the land receives none of its water. Kinds do not revert to one another in a cycle; a cycle is reported at its first kind in the order the kinds are declared.
+- `depends_on`: optional. What the kind depends on, an object whose `kind` is `work`, with `work_kind`, a [kind of work](#kinds-of-work) that protects or drains the land, such as a dyke, or `water`, with `source`, a water source ([M56](mechanisms.md#m56-water-network)), a [kind of water](#water-networks) that is a source, that waters it, as irrigated land has; and `reverts_to`, the kind of land it becomes when the work has failed or the land receives none of its water. Kinds do not revert to one another in a cycle; a cycle is reported at its first kind in the order the kinds are declared.
 - `condition`: optional. For a kind with a crop among its courses, the land's condition: a number in thousandths, at most 1000, held for each rural unit's land of the kind, by which the yield of every crop on it is multiplied, as salt in irrigated soil lowers it. It has:
     - `fall`: the fall for each crop taken on land that was not fallow the year before, a second crop included, from 1 to 1000;
     - `fallow`: the recovery for each fallow year, at most 1000;
@@ -1285,7 +1285,7 @@ A conversion moves land from one kind to another, as reclamation, drainage, encl
 - `work_kind`: optional. The [kind of work](#kinds-of-work) without which the conversion cannot be made, such as the dyke that drains a marsh.
 - `holder_share`: optional. The least share of the rural unit's cropped land, the land of its kinds with a crop among their courses, that the holder who converts must hold, in thousandths from 1 to 1000, as an enclosure that needs the holders of three quarters of the open fields does. Absent, any holder may convert.
 - `ends`: optional. The [common rights](#common-rights) that the conversion ends, each given once and each a right on the land it converts.
-- `water`: optional. The share of a water source ([M56](mechanisms.md#m56-water-network)) that the new land takes from the outlets below it: `source` and `share`, in thousandths from 1 to 1000.
+- `water`: optional. The share of a water source ([M56](mechanisms.md#m56-water-network)) that the new land takes from the outlets below it: `source`, a [kind of water](#water-networks) that is a source, and `share`, in thousandths from 1 to 1000.
 
 No field of land use depends on a switch. What changes under a switch is whether a crop may be grown and whether a conversion may be made, by their conditions.
 
@@ -1685,7 +1685,7 @@ A kind has:
 - `depot`: optional. A kind of store attached to depots ([Kinds of store](#kinds-of-store)) that lies at each point where cargo changes mode onto or off a leg of the kind, as a granary at a landing. Absent, there is none.
 - `serve`: optional. The order in which shipments are served when a leg of the kind is full: `arrival`, in order of arrival; `official-first`, an actor's official traffic first and the rest in order of arrival; or `proportion`, each shipment in proportion to what it sought. Absent, `arrival`.
 
-No field of a kind of leg depends on a switch. A work whose condition scales or closes a leg is a kind of work of the `leg` form with an [effect](#effects) on the route ([M55](mechanisms.md#m55-work)). The flow that a channel needs to be navigable ([M56](mechanisms.md#m56-water-network)), and the capacity that an actor's own fleet adds to a leg, belong to the sections of those mechanisms, which are not yet part of the format. The capacity that labour owed for carriage adds to a leg comes from the [labour obligations](#labour-obligations) used on legs of its kind. The fixed capacity of a leg beyond the map is the scenario's.
+No field of a kind of leg depends on a switch. A work whose condition scales or closes a leg is a kind of work of the `leg` form with an [effect](#effects) on the route ([M55](mechanisms.md#m55-work)). A channel that is also a leg for boats gives its kind of leg and the flow it needs to be navigable among the [kinds of water](#water-networks) ([M56](mechanisms.md#m56-water-network)). The capacity that an actor's own fleet adds to a leg belongs to a section not yet part of the format. The capacity that labour owed for carriage adds to a leg comes from the [labour obligations](#labour-obligations) used on legs of its kind. The fixed capacity of a leg beyond the map is the scenario's.
 
 ### Kinds of gateway
 
@@ -3911,8 +3911,9 @@ The kinds of loan, rules of security, default and deficit, acts of remission and
 - `building_rules`: optional. The [building rules](#building-rules) of jurisdictions and standings ([M54](mechanisms.md#m54-building-rule)).
 - `foundations`: optional. The [foundation templates](#foundations) by which actors found places ([M53](mechanisms.md#m53-foundation)).
 - `private_building`: optional. The [private building rule](#private-building) by which holders build without commands ([M65](mechanisms.md#m65-private-building)). Absent, no one does.
+- `water`: optional. The [kinds of water and the rules of water networks](#water-networks) ([M56](mechanisms.md#m56-water-network)). Absent, no kind of water is declared.
 
-Loading checks the section after the section of credit and deficit: materials, then kinds of work, which name the materials, the marks and switches of `time.json`, the money good of `money.json`, the goods of `goods.json`, the kinds of store and kinds of leg of `markets.json`, the dwelling shares of `society.json`, the occupations, terms of hire, kinds of establishment, labour obligations and kinds of institutional household of `work.json`, the kinds of actor and funds of `actors.json`, and the levies, compulsory purchases, remittances and gifts of `levies.json`; then standings, which name the switches of `time.json`, the kinds of actor and funds of `actors.json`, the levies and remittances of `levies.json` and the kinds of work; then kinds of settlement, which name the standings; and then building rules, which name the switches of `time.json`, the goods of `goods.json`, the statuses of `society.json`, the kinds of actor of `actors.json`, the levies of `levies.json`, and the standings, street ranks, materials and kinds of work; and then foundation templates, which name the switches of `time.json`, the conversions of land of `production.json`, the statuses of `society.json`, the occupations and kinds of institutional household of `work.json`, the kinds of actor, offices and funds of `actors.json`, the grants of `holdings.json`, and the standings and kinds of work; and then the private building rule, which names the classes of `society.json`, the kinds of actor and funds of `actors.json`, the kinds of loan of `credit.json` and the dues of `levies.json`, and the kinds of work. No field of the section depends on a switch, and only a building rule and a foundation template have a condition. The code is in `crates/tenure-core/src/ruleset/settlements.rs`.
+Loading checks the section after the section of credit and deficit: materials, then kinds of work, which name the materials, the marks and switches of `time.json`, the money good of `money.json`, the goods of `goods.json`, the kinds of store and kinds of leg of `markets.json`, the dwelling shares of `society.json`, the occupations, terms of hire, kinds of establishment, labour obligations and kinds of institutional household of `work.json`, the kinds of actor and funds of `actors.json`, and the levies, compulsory purchases, remittances and gifts of `levies.json`; then standings, which name the switches of `time.json`, the kinds of actor and funds of `actors.json`, the levies and remittances of `levies.json` and the kinds of work; then kinds of settlement, which name the standings; and then building rules, which name the switches of `time.json`, the goods of `goods.json`, the statuses of `society.json`, the kinds of actor of `actors.json`, the levies of `levies.json`, and the standings, street ranks, materials and kinds of work; and then foundation templates, which name the switches of `time.json`, the conversions of land of `production.json`, the statuses of `society.json`, the occupations and kinds of institutional household of `work.json`, the kinds of actor, offices and funds of `actors.json`, the grants of `holdings.json`, and the standings and kinds of work; and then the private building rule, which names the classes of `society.json`, the kinds of actor and funds of `actors.json`, the kinds of loan of `credit.json` and the dues of `levies.json`, and the kinds of work; and then the water networks' rules, which name the goods of `goods.json`, the kinds of leg of `markets.json`, the occupations of `work.json` and the levies of `levies.json`. The effects of kinds of work are checked against the kinds of water last. No field of the section depends on a switch, and only a building rule and a foundation template have a condition. The code is in `crates/tenure-core/src/ruleset/settlements.rs`.
 
 ```json
 {
@@ -4089,6 +4090,22 @@ Loading checks the section after the section of credit and deficit: materials, t
     "sites": ["divide-building", "vacant", "back", "storey", "outside"],
     "surplus": { "share": 100, "months": 24, "responses": [{ "response": "decay", "share": 500 }] },
     "establishments": { "distance": 400 }
+  },
+  "water": {
+    "kinds": [
+      { "id": "well", "role": { "kind": "source", "drinkable": true, "well": true } },
+      { "id": "spring", "role": { "kind": "source", "drinkable": true } },
+      { "id": "river", "role": { "kind": "source" } },
+      { "id": "aqueduct", "role": { "kind": "channel", "loss": 100 } },
+      { "id": "canal", "role": { "kind": "channel", "navigation": { "leg_kind": "river", "flow": 50000 } } },
+      { "id": "fountain", "role": { "kind": "outlet", "serves": { "kind": "facility", "good": "well-water" }, "class": "public" } },
+      { "id": "irrigation", "role": { "kind": "outlet", "serves": { "kind": "land" }, "class": "grant" } },
+      { "id": "pond", "role": { "kind": "body" } }
+    ],
+    "allotment": { "kind": "priority", "classes": ["public", "grant"] },
+    "turns": true,
+    "grants": { "lapses": ["death", "sale"] },
+    "cut": ["command", "scenario"]
   }
 }
 ```
@@ -4181,14 +4198,14 @@ Some of what a work does is declared where it is read, not as an effect. A build
     - `time`: the multiple of a mode's travel time along it, in thousandths, from 1 to 1,000,000, as a paved street is quicker than a muddy one.
     - `closes`: true if the segment or leg is closed once the work has failed, as a fallen bridge closes its crossing. Absent, false, and a failed work's segment or leg has its own kind and nothing of the effect.
 - `gateway`: for a kind that stands neither on a parcel nor at a point, the `tonnes` of chargeable mass a day, at least 1, that the work adds to the capacity of the gateway it stands at ([Kinds of gateway](#kinds-of-gateway)), as a quay does.
-- `source` and `channel`: for a kind of the `water` form, a source or channel of the water network ([M56](mechanisms.md#m56-water-network)), whose capacity follows the work's condition: `source`, the kind of source, or `channel`, the kind of channel.
+- `source` and `channel`: for a kind of the `water` form, a source or channel of the water network ([M56](mechanisms.md#m56-water-network)), whose capacity follows the work's condition: `source`, a [kind of water](#water-networks) that is a source, or `channel`, a kind of water that is a channel.
 - `mitigation`: mitigation of the ground field `field` ([M57](mechanisms.md#m57-ground-field)) where the work stands, as a drain or a pavement lessens contamination, with `share`, the share of the field's strength it takes away, in thousandths from 1 to 1000.
 - `protection`: protection of the tract behind the work from the hazard `hazard` ([M58](mechanisms.md#m58-hazard)), as a dyke protects from flood, with `share`, the share of the tract's yearly chance of the hazard it takes away, in thousandths from 1 to 1000. The chance rises as the work loses condition.
 - `enclosure`: for a kind of the `fortification` form, the work sets what is inside and what is outside it, which the priors read ([M63](mechanisms.md#m63-prior)), and places the gates at which tolls are taken.
 - `diversion`: for a kind of the `water` form, a harm to the outlets below the work: the `share` of the capacity of the source or channel it stands on that they lose, in thousandths from 1 to 1000, as a mill weir takes water from those downstream.
 - `flooding`: a harm to the tract the work floods: a `rise` in its yearly chance of the hazard `hazard`, in thousandths from 1 to 1000, as a causeway that dams a marsh floods the land above it.
 
-Absent, the work has none of these effects. The kinds of source and channel, the ground fields and the hazards that effects name are references to sections not yet part of the format, and the tracts that a work protects or floods are features of the city document not yet part of its format.
+Absent, the work has none of these effects. The ground fields and the hazards that effects name are references to sections not yet part of the format, and the tracts that a work protects or floods are features of the city document not yet part of its format.
 
 ### Street ranks
 
@@ -4294,6 +4311,21 @@ A foundation template is the way an actor of a kind founds a new settlement, dis
     - `movement`: a dated movement the scenario gives.
 - `allotment`: optional. The order in which lots are allotted, as grants: `lot`, by lot; `rank`, by rank; or `arrival`, in order of arrival. Absent, in order of arrival.
 
+### Water networks
+
+A water network is the sources, channels and outlets through which a daily flow of water is allotted ([M56](mechanisms.md#m56-water-network)). An outlet is a facility, whose capacity in a [flow good](#flow-goods) the network sets, or an area of irrigated land, whose crop reads the water it received. A network is features of the city document's water and of the region's channels, each of a kind of water, with an owner. A source's capacity by month, and a well's depth to water, are facts of the town; the year's factor on a source's capacity is [harvest variation](#harvest-variation)'s. Water drawn at an outlet is the flow good's first transfer, with its fee ([Flow goods](#flow-goods)), and the upkeep of a channel is laid on its users by its [keeper](#costs-and-keepers). `water` has:
+
+- `kinds`: the kinds of water, each with an `id` and a `role`, what it is in a network, an object whose `kind` is one of:
+    - `source`: a source, such as a spring, a well or a river's headworks, with `drinkable`, optional, false if absent, true if its water is fit to drink, and `well`, optional, false if absent, true for a well, whose depth to water is a fact of the town. A cistern is a [store](#kinds-of-store), not a source.
+    - `channel`: a channel, such as a canal, an aqueduct or a conduit, whose capacity follows the condition of the work that it is ([M55](mechanisms.md#m55-work)), with, each optional: `loss`, the share of its flow lost whatever the staff, in thousandths from 1 to 1000; `staffed`, the further loss that falls with the staff posted to the network: its `share` with no staff, in thousandths from 1 to 1000, the `posts` for each thousand cubic metres a day that remove it, at least 1, and their `occupation`; and `navigation`, for a channel that is also a leg for boats ([M22](mechanisms.md#m22-route-leg)): its `leg_kind`, a [kind of leg](#kinds-of-leg) on water, and the least `flow` at which boats pass, in cubic metres a day, at least 1. The two losses come to at most 1000.
+    - `outlet`: an outlet, with `serves`, an object whose `kind` is `facility`, with `good`, a flow good, such as a fountain or a bath, or `land`, an area of irrigated land; and `class`, its class of priority: `public`, public basins and baths; `institution`, institutions; or `grant`, private grants.
+    - `body`: a body of water that is neither source, channel nor outlet, such as a river, a harbour or a pond.
+- `allotment`: optional. How a network's flow is allotted among its outlets, an object whose `kind` is `priority`, by the `classes` given, highest first, each given once, and every class some kind of outlet is of among them, and from the head within a class; `head`, in order from the head; or `shares`, by fixed shares, which the city document gives each outlet. Absent, in order from the head.
+- `turns`: optional, false if absent. True if in a short year the outlets take the flow by turns, rather than in the allotment's order.
+- `grants`: optional. Private grants of water to a holding: `fee`, optional, the [levy](#levies) paid for one, a [due](#dues) with no `tenure`, which is charged on the holdings the city document names, here those with grants, and owed by whoever holds each, free if absent; and `lapses`, optional, what ends one, each given once, `death`, its holder's death, or `sale`, the sale of its holding, standing if absent. Absent, none are made.
+- `fees`: optional. The fees laid on the kinds of establishment that draw heavily, each a [direct levy](#direct-levies) whose payer is the establishments of a [kind](#kinds-of-establishment), which it marks as drawing heavily. Each levy, and each kind, is given once. Absent, none.
+- `cut`: optional. Who may cut a network at its head, each given once: `command`, `scenario` or `hazard` ([M58](mechanisms.md#m58-hazard)). Absent, no one.
+
 ### Private building
 
 The private building rule is how a town grows and shrinks without commands ([M65](mechanisms.md#m65-private-building)). At each monthly pass, for each district and building type started by the rule, holders build, divide, join or let decay ordinary buildings by whether the type's dwellings are short or in surplus there. It does not run in an assessment. A holder builds a type when its rent, the rent by dwelling of the [dues](#dues) at the occupancy the district's shortage leads the holder to expect, repays its build cost ([Costs and keepers](#costs-and-keepers)) within the payback years, so a type whose rent can never repay its cost is never built privately. Each site, change of plot and encroachment is made only where the [building rules](#building-rules) allow it, and pays the fee or fine they give; the generator places the building by the priors for its district ([M63](mechanisms.md#m63-prior)). The rule has:
@@ -4384,6 +4416,18 @@ Loading checks the private building rule after the foundation templates, in the 
 - Its new establishments: a distance of at least 1.
 
 Then each kind of work started by the rule needs the rule, is a building type with at least one dwelling share, since the payback test reads rent from dwellings, and needs a due that charges rent by dwelling; and the rule, where declared, starts some kind.
+
+Loading checks the water networks' rules after the private building rule, in the order of their fields, and reports the first failure, naming the field:
+
+- Each kind of water: a channel's losses are each from 1 to 1000 and come to at most 1000, its posts are at least 1 and its occupation is declared, and a navigable channel's kind of leg is declared and on water, with a flow of at least 1; and a facility outlet's good is a declared flow good.
+- The allotment by priority: its classes at least one, each given once, and every class some kind of outlet is of among them.
+- Grants: the fee a declared due with no tenure, and lapses each given once.
+- Fees: each a declared direct levy whose payer is the establishments of a kind, each given once, and no two on the same kind.
+- Cuts: each given once.
+
+Then each kind of work's effects on a source or a channel name a declared kind of water of that role.
+
+The water sources that `production.json` names, in the yearly factors of harvest variation, the kinds of land that depend on water and the conversions that take a share of it, are resolved against this section by the final pass described under [References between sections](#references-between-sections): each is a kind of water that is a source.
 
 The kinds of actor that make grants at a foundation in `holdings.json` are resolved against this section by the final pass described under [References between sections](#references-between-sections): each founds with some foundation template.
 

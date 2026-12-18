@@ -42,7 +42,7 @@ use tenure_core::ruleset::production::{Course, Take, Venue};
 use tenure_core::ruleset::settlements::{
     AfterHazard, Agent, Allotment, Change, Effect, FoundingLand, Gain, Grantee, Keeper, KeptBy,
     LabourSupply, Loss, LotUnit, Outlay, Part, PlayerRole, Response, RuleScope, Separation,
-    Settlers, Site, StandingScope, Starter, WorkForm, WorkUnit,
+    Settlers, Site, StandingScope, Starter, WaterAllotment, WaterRole, WorkForm, WorkUnit,
 };
 use tenure_core::ruleset::society::{
     Access, Birth, Entry, GradeBy, Payee, Power, Prompt, Service, Sex, Surplus, Want,
@@ -1032,7 +1032,7 @@ fn the_fixture_has_tenures_kinds_of_owner_an_assessment_a_price_rule_grants_and_
 fn the_fixture_has_levies() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let levies = &ruleset.mechanisms.levies.levies;
-    assert_eq!(levies.len(), 40);
+    assert_eq!(levies.len(), 42);
     let holdings = &ruleset.mechanisms.holdings;
     let tithe = levies.get("tithe").unwrap();
     assert!(tithe.due().is_some_and(|due| due.tenure.is_none()));
@@ -2002,4 +2002,44 @@ fn the_fixture_has_a_private_building_rule() {
     let establishments = rule.establishments.as_ref().unwrap();
     assert_eq!(establishments.distance.get(), 400);
     assert!(establishments.markets);
+}
+
+#[test]
+fn the_fixture_has_water_networks() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
+    let water = ruleset.mechanisms.settlements.water.as_ref().unwrap();
+    assert_eq!(water.kinds.len(), 11);
+    assert_eq!(
+        water.kinds.get("well").unwrap().role,
+        WaterRole::Source {
+            drinkable: true,
+            well: true
+        }
+    );
+    let WaterRole::Channel {
+        loss,
+        staffed,
+        navigation,
+    } = &water.kinds.get("aqueduct").unwrap().role
+    else {
+        panic!("the aqueduct is a channel");
+    };
+    assert_eq!(loss.as_ref().map(|loss| loss.get()), Some(100));
+    assert_eq!(staffed.as_ref().unwrap().occupation, id("labourer"));
+    assert!(navigation.is_none());
+    assert!(matches!(
+        &water.kinds.get("canal").unwrap().role,
+        WaterRole::Channel { navigation: Some(navigation), .. } if navigation.leg_kind == id("canal")
+    ));
+    assert!(matches!(
+        water.allotment,
+        Some(WaterAllotment::Priority { ref classes }) if classes.len() == 3
+    ));
+    assert!(water.turns);
+    let grants = water.grants.as_ref().unwrap();
+    assert_eq!(grants.fee, Some(id("water-grant")));
+    assert_eq!(grants.lapses.len(), 2);
+    assert_eq!(water.fees, [id("water-rate")]);
+    assert_eq!(water.cut.len(), 3);
 }

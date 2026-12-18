@@ -4,7 +4,8 @@
 //! starts it, and what it does; the street ranks (M54); the standings (M52) that places hold and
 //! the kinds of settlement made of them; the building rules (M54) of jurisdictions and
 //! standings; the foundation templates (M53) by which actors found places; and the private
-//! building rule (M65) by which holders build without commands.
+//! building rule (M65) by which holders build without commands; and the kinds of water and
+//! rules of water networks (M56).
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of credit and deficit, so the kinds of work and
@@ -36,6 +37,7 @@ mod building_rules;
 mod foundations;
 mod private;
 mod standings;
+mod water;
 mod works;
 
 pub use building_rules::{
@@ -47,6 +49,11 @@ pub use building_rules::{
 pub use foundations::{
     Agent, Allotment, Clearance, Foundation, FoundingLand, FoundingOutlay, FoundingWork, Layout,
     LotUnit, Lots, Package, Partner, Quarter, Settlers,
+};
+
+pub use water::{
+    Cutter, Lapse, Navigation, OutletClass, OutletServes, StaffedLoss, WaterAllotment, WaterGrants,
+    WaterKind, WaterRole, WaterRules,
 };
 
 pub use private::{NewEstablishments, PrivateBuilding, Response, Site, Surplus, SurplusResponse};
@@ -63,8 +70,8 @@ pub use works::{
 };
 
 /// The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of
-/// settlement (M52), building rules (M54), foundation templates (M53) and private building rule
-/// (M65).
+/// settlement (M52), building rules (M54), foundation templates (M53), private building rule
+/// (M65) and water networks' rules (M56).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SettlementsSection {
@@ -92,6 +99,10 @@ pub struct SettlementsSection {
     /// The private building rule (M65). Absent, no one builds without a command.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub private_building: Option<PrivateBuilding>,
+    /// The kinds of water and the rules of water networks (M56). Absent, no kind of water is
+    /// declared.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub water: Option<WaterRules>,
 }
 
 /// A street rank (M54), such as a high street or a lane, which priors and building rules read.
@@ -195,15 +206,18 @@ impl SettlementsSection {
     /// occupations, kinds of institutional household and conversions of land; and last that
     /// each standing gained by foundation is one a foundation template's package begins with;
     /// then the private building rule, which names the classes, kinds of actor, funds and kinds
-    /// of loan; and last that the private building rule and the kinds of work it starts name
-    /// each other, each such kind charged a rent by dwelling.
+    /// of loan; then that the private building rule and the kinds of work it starts name each
+    /// other, each such kind charged a rent by dwelling; then the kinds of water and the rules
+    /// of water networks, which name the occupations, kinds of establishment, kinds of leg, goods
+    /// and levies; and last that the kinds of source and channel that the kinds of work's
+    /// effects name are kinds of water of those roles.
     ///
     /// # Errors
     ///
     /// The first field, in the order materials, kinds of work, standings, kinds of settlement,
     /// building rules, foundation templates, the standings they begin with, the private building
-    /// rule, the kinds of work it starts, that breaks a rule, with its path from the top of the
-    /// file.
+    /// rule, the kinds of work it starts, the water networks' rules, the effects that name kinds
+    /// of water, that breaks a rule, with its path from the top of the file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for material in &self.materials {
             works::check_material(material)
@@ -235,7 +249,11 @@ impl SettlementsSection {
             private::check_private(rule, self, sections)
                 .map_err(|error| error.within("private_building"))?;
         }
-        private::check_private_starts(self, sections)
+        private::check_private_starts(self, sections)?;
+        if let Some(water) = &self.water {
+            water::check_water(water, sections).map_err(|error| error.within("water"))?;
+        }
+        self.check_water_effects()
     }
 
     /// Resolves the kinds of settlement that the marks of `time.json` apply to, and the kinds of
@@ -269,13 +287,15 @@ impl SettlementsSection {
     }
 
     /// Resolves the kinds of work on which the kinds of land of `production.json` depend, and
-    /// without which its conversions of land cannot be made.
+    /// without which its conversions of land cannot be made; and the water sources that it
+    /// names, each a kind of water that is a source.
     ///
     /// # Errors
     ///
-    /// The first kind of work that is not declared, with its path from the top of
-    /// `production.json`.
+    /// The first kind of work, or of water, that is not declared or is not a source, with its
+    /// path from the top of `production.json`.
     pub fn resolve_production(&self, production: &ProductionSection) -> Result<(), FieldError> {
+        self.resolve_water_sources(production)?;
         let Some(land_use) = &production.land_use else {
             return Ok(());
         };

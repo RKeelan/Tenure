@@ -203,6 +203,24 @@
       "dates": [{ "kind": "mark", "mark": "michaelmas" }]
     },
     {
+      "id": "water-rate",
+      "actor_kind": "commune",
+      "base": {
+        "kind": "direct",
+        "payer": { "kind": "establishment", "establishment_kind": "bathhouse" },
+        "rate": { "kind": "establishment", "amount": { "value": 20, "note": "illustrative" } }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "michaelmas" }]
+    },
+    {
+      "id": "water-grant",
+      "actor_kind": "commune",
+      "base": { "kind": "due", "amount": { "kind": "fixed", "amount": { "value": 30, "note": "illustrative" } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "michaelmas" }]
+    },
+    {
       "id": "aid",
       "actor_kind": "crown",
       "base": {

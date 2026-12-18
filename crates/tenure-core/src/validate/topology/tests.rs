@@ -704,8 +704,8 @@ fn kinds_of_leg_do_not_resolve_against_a_ruleset_that_declares_none() {
 
 #[test]
 fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
-    // Every street segment, fortification and structure has a kind to resolve, so the city has
-    // none. A rural unit without land, a household without a class or a kind, and a person
+    // Every street segment, fortification, structure and feature of water has a kind to
+    // resolve, so the city has none. A rural unit without land, a household without a class or a kind, and a person
     // without statuses, have no key to resolve.
     assert!(Validation::new(&with_files(&VALID), None).reads_ruleset());
     assert!(!Validation::new(&with_files(&NO_KEYS), None).reads_ruleset());
@@ -717,6 +717,7 @@ fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
         NO_KEYS[0],
         NO_KEYS[1],
         NO_KEYS[2],
+        NO_KEYS[3],
         (
             "authored/rural-units.jsonl",
             "{\"id\":\"vale\",\"status\":\"canon\",\"households\":10}\n",
@@ -747,6 +748,7 @@ fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
         NO_KEYS[0],
         NO_KEYS[1],
         NO_KEYS[2],
+        NO_KEYS[3],
         (
             "authored/establishments.jsonl",
             "{\"id\":\"stall\",\"status\":\"canon\",\"kind\":\"market\",\"parcel\":\"plot\",\"tenure\":\"at-will\",\"owner_kind\":\"owner-occupied\"}\n",
@@ -758,6 +760,7 @@ fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
         NO_KEYS[0],
         NO_KEYS[1],
         NO_KEYS[2],
+        NO_KEYS[3],
         (
             "authored/actors.jsonl",
             "{\"id\":\"lord\",\"status\":\"canon\",\"kind\":\"lord\"}\n",
@@ -2533,6 +2536,34 @@ fn a_street_segments_rank_is_a_declared_street_rank() {
         found[0].message,
         "The street segment `lane` gives `alley` in `rank`, which the ruleset does not declare \
          among its street ranks in settlements.json. Use a declared key, or declare it."
+    );
+}
+
+#[test]
+fn a_waters_kind_is_a_declared_kind_of_water() {
+    let mut layers = upper();
+    edit(&mut layers.physical.water, "brook", |_, row| {
+        row.kind = id("sluice");
+    });
+    let found = validate(&layers, Some(&fixture_ruleset()));
+    assert_eq!(summary(&found), [(UNKNOWN_RULESET_KEY, vec!["brook"])]);
+    assert_eq!(
+        found[0].message,
+        "The water `brook` gives `sluice` in `kind`, which the ruleset does not declare among \
+         its kinds of water in settlements.json. Use a declared key, or declare it."
+    );
+    // A ruleset without water networks declares no kind of water.
+    let mut ruleset = fixture_ruleset();
+    ruleset.mechanisms.settlements.water = None;
+    let found = validate(&upper(), Some(&ruleset));
+    assert_eq!(
+        summary(&found),
+        [
+            (UNKNOWN_RULESET_KEY, vec!["brook"]),
+            (UNKNOWN_RULESET_KEY, vec!["pond"]),
+            (UNKNOWN_RULESET_KEY, vec!["river-g1-0"]),
+            (UNKNOWN_RULESET_KEY, vec!["well"]),
+        ]
     );
 }
 
