@@ -1,4 +1,4 @@
-//! Priors for settlements and their countryside (M63).
+//! Generation priors (M63), thresholds and reference ranges (M64).
 
 use std::collections::BTreeSet;
 
@@ -12,6 +12,8 @@ use crate::document::Id;
 
 mod parameters;
 pub use parameters::*;
+mod thresholds;
+pub use thresholds::*;
 
 #[cfg(test)]
 mod tests;
@@ -26,6 +28,12 @@ pub struct GenerationSection {
     /// The rows of the prior table, each with a distinct selector.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub priors: Vec<Prior>,
+    /// Bounds outside which a metric produces a finding.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub thresholds: Vec<Threshold>,
+    /// Expected metric values for named reference cities or regions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reference_ranges: Vec<ReferenceRange>,
 }
 
 /// Priors for a kind of settlement at locations matching the selector.
@@ -158,6 +166,16 @@ impl GenerationSection {
             prior
                 .check(sections)
                 .map_err(|error| error.within(&field))?;
+        }
+        for (index, threshold) in self.thresholds.iter().enumerate() {
+            threshold
+                .check(sections)
+                .map_err(|error| error.within(&format!("thresholds[{index}]")))?;
+        }
+        for (index, range) in self.reference_ranges.iter().enumerate() {
+            range
+                .check(sections)
+                .map_err(|error| error.within(&format!("reference_ranges[{index}]")))?;
         }
         Ok(())
     }

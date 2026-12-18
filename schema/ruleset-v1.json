@@ -11695,6 +11695,20 @@
             "$ref": "#/$defs/Quarter2"
           },
           "type": "array"
+        },
+        "reference_ranges": {
+          "description": "Expected metric values for named reference cities or regions.",
+          "items": {
+            "$ref": "#/$defs/ReferenceRange"
+          },
+          "type": "array"
+        },
+        "thresholds": {
+          "description": "Bounds outside which a metric produces a finding.",
+          "items": {
+            "$ref": "#/$defs/Threshold"
+          },
+          "type": "array"
         }
       },
       "type": "object"
@@ -19323,6 +19337,413 @@
         }
       ]
     },
+    "Metric": {
+      "description": "A metric the simulation publishes.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Annual consumption per person, in the good's quantity units.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id"
+            },
+            "kind": {
+              "const": "consumption-per-head",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "good"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Cost of the staple ration as a share of a wage, in thousandths.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id"
+            },
+            "kind": {
+              "const": "staple-wage-share",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "good"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Price divided by the reference price, in thousandths.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id"
+            },
+            "kind": {
+              "const": "price-against-reference",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "good"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Stock of the good, in days of supply.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id"
+            },
+            "kind": {
+              "const": "stock-days",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "good"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Share of the good's supply brought in by outside trade, in thousandths.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id"
+            },
+            "kind": {
+              "const": "outside-trade-dependence",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "good"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Annual net money received from the outside world, in base units of money.",
+          "properties": {
+            "kind": {
+              "const": "fiscal-balance",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Number of obligations in arrears.",
+          "properties": {
+            "kind": {
+              "const": "arrears",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Number of households of the class at a step of its recourse.",
+          "properties": {
+            "class": {
+              "$ref": "#/$defs/Id"
+            },
+            "kind": {
+              "const": "households-at-recourse-step",
+              "type": "string"
+            },
+            "step": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "required": [
+            "kind",
+            "class",
+            "step"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Share of land held by the class, in thousandths.",
+          "properties": {
+            "class": {
+              "$ref": "#/$defs/Id"
+            },
+            "kind": {
+              "const": "land-share",
+              "type": "string"
+            },
+            "land_kind": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Restrict the share to land of this kind if given."
+            }
+          },
+          "required": [
+            "kind",
+            "class"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Residents per hectare of the settlement or region.",
+          "properties": {
+            "kind": {
+              "const": "density",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Annual deaths at the given age in completed years.",
+          "properties": {
+            "age": {
+              "$ref": "#/$defs/Count"
+            },
+            "kind": {
+              "const": "deaths-by-age",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "age"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Annual deaths from the given cause.",
+          "properties": {
+            "cause": {
+              "$ref": "#/$defs/DeathCause"
+            },
+            "kind": {
+              "const": "deaths-by-cause",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "cause"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Life expectancy at birth, in years.",
+          "properties": {
+            "kind": {
+              "const": "life-expectancy",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Town death rate less country death rate, per thousand residents per year.",
+          "properties": {
+            "kind": {
+              "const": "town-excess-death-rate",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Births less deaths, per thousand residents per year.",
+          "properties": {
+            "kind": {
+              "const": "natural-increase",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Arrivals less departures, per thousand residents per year.",
+          "properties": {
+            "kind": {
+              "const": "net-migration",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Litres of water delivered per person per day.",
+          "properties": {
+            "kind": {
+              "const": "water-delivered-per-head",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Mean exposure per resident, in the ground field's units.",
+          "properties": {
+            "field": {
+              "$ref": "#/$defs/Id"
+            },
+            "kind": {
+              "const": "ground-field-exposure",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "field"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Number of buildings burnt per year.",
+          "properties": {
+            "kind": {
+              "const": "buildings-burnt",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Number of impaired works of the given kind.",
+          "properties": {
+            "kind": {
+              "const": "works-impaired",
+              "type": "string"
+            },
+            "work": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "required": [
+            "kind",
+            "work"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Number of failed works of the given kind.",
+          "properties": {
+            "kind": {
+              "const": "works-failed",
+              "type": "string"
+            },
+            "work": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "required": [
+            "kind",
+            "work"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Number of unfinished works of the given kind.",
+          "properties": {
+            "kind": {
+              "const": "works-unfinished",
+              "type": "string"
+            },
+            "work": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "required": [
+            "kind",
+            "work"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "MetricBounds": {
+      "additionalProperties": false,
+      "description": "Inclusive bounds in the units of the metric. Give at least one.",
+      "properties": {
+        "least": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LargeInteger"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "most": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LargeInteger"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
     "Minority": {
       "description": "How a holding is held while its heir is under age.",
       "oneOf": [
@@ -25783,6 +26204,42 @@
       ],
       "type": "object"
     },
+    "ReferenceRange": {
+      "additionalProperties": false,
+      "description": "An expected range in a named city or region.",
+      "properties": {
+        "bounds": {
+          "$ref": "#/$defs/MetricBounds"
+        },
+        "metric": {
+          "$ref": "#/$defs/Metric"
+        },
+        "place": {
+          "$ref": "#/$defs/Text",
+          "description": "The name of the reference city or region."
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "source": {
+          "$ref": "#/$defs/Text",
+          "description": "A citation for the range."
+        },
+        "years": {
+          "$ref": "#/$defs/Count",
+          "description": "Number of years over which to measure the metric, at least one."
+        }
+      },
+      "required": [
+        "metric",
+        "bounds",
+        "severity",
+        "years",
+        "place",
+        "source"
+      ],
+      "type": "object"
+    },
     "RefugeeRisk": {
       "additionalProperties": false,
       "description": "A local gathering that raises the chance of an outbreak.",
@@ -28769,6 +29226,21 @@
             "kind"
           ],
           "type": "object"
+        }
+      ]
+    },
+    "Severity": {
+      "description": "How serious a finding is.",
+      "oneOf": [
+        {
+          "const": "error",
+          "description": "The city is wrong: it breaks a rule of the document, or something that reads the document cannot use the features concerned.",
+          "type": "string"
+        },
+        {
+          "const": "warning",
+          "description": "The city may be wrong, or is unlikely, and should be looked at.",
+          "type": "string"
         }
       ]
     },
@@ -32042,6 +32514,32 @@
       "description": "A string that is not empty.",
       "minLength": 1,
       "type": "string"
+    },
+    "Threshold": {
+      "additionalProperties": false,
+      "description": "A finding to report when a metric is outside the bounds.",
+      "properties": {
+        "bounds": {
+          "$ref": "#/$defs/MetricBounds"
+        },
+        "metric": {
+          "$ref": "#/$defs/Metric"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "years": {
+          "$ref": "#/$defs/Count",
+          "description": "Number of years over which to measure the metric, at least one."
+        }
+      },
+      "required": [
+        "metric",
+        "bounds",
+        "severity",
+        "years"
+      ],
+      "type": "object"
     },
     "Threshold_Count": {
       "description": "A threshold: `above` or `below` a number.",

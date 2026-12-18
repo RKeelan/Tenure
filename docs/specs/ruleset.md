@@ -39,7 +39,7 @@ A ruleset directory holds one manifest and one file for each section of the mech
 - `credit.json` holds the section of credit and deficit.
 - `settlements.json` holds the section of settlements and works.
 - `population.json` holds vital rates, diseases and rules of movement.
-- `generation.json` holds priors for settlements and their countryside.
+- `generation.json` holds generation priors, thresholds and reference ranges.
 
 Each section of [mechanisms.md](mechanisms.md) is one file, named for the section, except the section of goods and production, which is two: one for its goods and one for its production. Each file holds a JSON object with one key for each of its mechanisms that has parameters. A section's mechanisms are specified below under the section's own heading, and goods and production under one heading each.
 
@@ -196,7 +196,7 @@ Sections are checked in the order of this document. Each section's checks resolv
 
 The population section checks the references of diseases and movement to earlier sections, the diseases named by vital-rates care, and the movement rules used by epidemic measures and refugee risk. At the end of the final pass, each outbreak trigger in `time.json` is checked against the diseases in `population.json`. The pass also checks that recourse that can end in leaving, evictions, appointments from outside, visiting institutional households, standing removals, hazards that displace households, building rules that expressly allow demolition, foundations' offers and quotas and dated movement, and campaigns' captives have the corresponding movement rules.
 
-The generation section checks priors against the land uses and herds in `production.json`, the statuses, classes and dwelling shares in `society.json`, the kinds of establishment and institutional household in `work.json`, the kinds of actor in `actors.json`, the tenures in `holdings.json`, and the kinds of settlement, street ranks, foundations, kinds of work, building types and materials in `settlements.json`. The final pass resolves the kinds of quarter named by statuses in `society.json` against `generation.json`.
+The generation section checks priors against the land uses and herds in `production.json`, the statuses, classes and dwelling shares in `society.json`, the kinds of establishment and institutional household in `work.json`, the kinds of actor in `actors.json`, the tenures in `holdings.json`, and the kinds of settlement, street ranks, foundations, kinds of work, building types and materials in `settlements.json`. It checks the metrics of thresholds and reference ranges against the declarations of goods, prices, recourse, classes, land kinds, diseases, ground fields and kinds of work. The final pass resolves the kinds of quarter named by statuses in `society.json` against `generation.json`.
 
 ## Time and changing rules
 
@@ -4588,7 +4588,7 @@ Named distributions, floods and tenures are distinct within each list. Loading r
 
 ## Generation and findings
 
-`generation.json` holds the `priors` table ([M63](mechanisms.md#m63-prior)), which supplies typical ranges for generation and plausibility checks, and the named `quarters` that it and society can refer to. Loading checks this section after population. The code is in `crates/tenure-core/src/ruleset/generation.rs` and its submodules. Both lists are optional.
+`generation.json` holds the `priors` table ([M63](mechanisms.md#m63-prior)), which supplies typical ranges for generation and plausibility checks, and the named `quarters` that it and society can refer to. It also holds `thresholds` and `reference_ranges` ([M64](mechanisms.md#m64-threshold-and-reference-range)). All four lists are optional. Loading checks this section after population. The code is in `crates/tenure-core/src/ruleset/generation.rs` and its submodules.
 
 Each quarter has an `id`. A standalone quarter gives only its `id`. A quarter of a [foundation](#foundations) template also gives its `foundation` and the `status` of one of the template's lot quarters. Give both fields or omit both. Each foundation and status pair is given once. The template supplies the lot area for its quarter.
 
@@ -4629,3 +4629,30 @@ Each row may give a `plan`, `per_thousand_residents`, `people` and `country`. Wi
 - `land_per_household` gives square metres per household by land kind.
 - `field_aspect` gives the longer side of a typical field as a percentage of the shorter side, at least 100.
 - `animals_per_thousand_households` gives head of animal per thousand households by [kind of herd](#herds), so it can represent fractions of an animal per household.
+
+### Thresholds and reference ranges
+
+A threshold reports a finding when a run's metric falls outside its bounds. A reference range gives the bounds expected for a city or region in a ruleset test. Both give a `metric`, `bounds`, a finding `severity` of `warning` or `error`, and `years`, the number of years over which to measure the metric, at least one. A reference range also gives the `place` and `source` as non-empty text. The source cites the basis for the bounds.
+
+Give `least`, `most` or both in `bounds`. Each is an inclusive [number](#numbers) in the metric's units. When both are present, `least` is at most `most`. Fiscal balance, the town's excess death rate, natural increase and net migration allow negative bounds. All other bounds are non-negative.
+
+The simulation publishes the following metrics. The metric object gives its `kind` and the fields listed for that kind.
+
+- `consumption-per-head` names a `good` and measures annual consumption per person in the good's quantity units.
+- `staple-wage-share` names a `good` with a reference price that appears as the `good` in at least one class's `staple` in `society.json`. It measures the cost of its ration as a share of a wage, in thousandths.
+- `price-against-reference` names a `good` with a reference price and measures the price as a multiple of that reference, in thousandths.
+- `stock-days` names a `good` that can be stocked, excluding all flow goods, and measures its stock in days of supply.
+- `outside-trade-dependence` names a `good` that carriers can take and measures the share of its supply brought in by outside trade, from 0 to 1000.
+- `fiscal-balance` measures annual receipts from the outside world less payments to the outside world, in base units of money. `arrears` counts obligations in arrears.
+- `households-at-recourse-step` counts households of the named `class` at the named `step` of its recourse. The step is written by kind, as on the class's recourse list.
+- `land-share` measures the share held by the named `class`, from 0 to 1000. An optional `land_kind` restricts the share to that kind of land.
+- `density` measures residents per hectare of the settlement or region.
+- `deaths-by-age` counts deaths in a year at the given `age` in completed years. `deaths-by-cause` counts deaths in a year from a `cause` written as for care in vital rates.
+- `life-expectancy` measures life expectancy at birth in years.
+- `town-excess-death-rate` measures the town death rate less the country death rate. `natural-increase` measures births less deaths and `net-migration` measures arrivals less departures. All three are per thousand residents per year.
+- `water-delivered-per-head` measures litres delivered per person per day.
+- `ground-field-exposure` names a ground `field` and measures mean exposure per resident in the field's units.
+- `buildings-burnt` counts buildings burnt in a year.
+- `works-impaired`, `works-failed` and `works-unfinished` count works of the named kind of `work` in each condition.
+
+The balance tier computes its bounds from capacities, revenues, obligations and other figures declared by the mechanisms.
