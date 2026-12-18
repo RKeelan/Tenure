@@ -1,0 +1,52 @@
+{
+  "vital_rates": {
+    "mortality": [
+      { "age": 0, "deaths": { "female": { "value": 210, "note": "Illustrative life table for a late-medieval French town" }, "male": 230 } },
+      { "age": 1, "deaths": { "female": 40, "male": 40 } },
+      { "age": 5, "deaths": { "female": 9, "male": 10 } },
+      { "age": 15, "deaths": { "female": 11, "male": 9 } },
+      { "age": 25, "deaths": { "female": 17, "male": 13 } },
+      { "age": 40, "deaths": { "female": 24, "male": 28 } },
+      { "age": 55, "deaths": { "female": 50, "male": 65 } },
+      { "age": 65, "deaths": { "female": 95, "male": 120 } },
+      { "age": 75, "deaths": { "female": 205, "male": 250 } },
+      { "age": 85, "deaths": { "female": 380, "male": 440 } },
+      { "age": 100, "deaths": { "female": 1000, "male": 1000 } }
+    ],
+    "mortality_factors": {
+      "months": [
+        { "region": "paris-basin", "month": 1, "factor": 1120 },
+        { "region": "paris-basin", "month": 8, "factor": 1070 }
+      ],
+      "hunger": { "days": 30, "bands": [{ "at_least": 7000, "factor": 1250 }, { "at_least": 15000, "factor": 1700 }] },
+      "cold": { "days": 14, "bands": [{ "at_least": 5000, "factor": 1200 }] },
+      "fields": [
+        { "field": "crowding", "at": "dwelling", "bands": [{ "at_least": 20, "factor": 1100 }] },
+        { "field": "contamination", "at": "water", "bands": [{ "at_least": 10, "factor": 1150 }] }
+      ],
+      "statuses": [{ "status": "noble", "factor": 900 }],
+      "settlement_kinds": [{ "settlement_kind": "town", "factor": 1050 }]
+    },
+    "childbirth": 10,
+    "care": [{ "good": "midwifery", "cause": { "kind": "childbirth" }, "reduction": 150 }],
+    "fertility": {
+      "bands": [
+        { "age": 15, "births": 310 },
+        { "age": 25, "births": 360 },
+        { "age": 30, "births": 300 },
+        { "age": 35, "births": 225 },
+        { "age": 40, "births": 100 },
+        { "age": 48, "births": 0 }
+      ],
+      "statuses": [{ "status": "serf", "factor": 950 }],
+      "limits": [{ "class": "smallholder", "rung": "cottage", "children": 4, "weights": { "female": 1000, "male": 1000 } }]
+    },
+    "marriage": {
+      "age": { "female": 23, "male": 27 },
+      "ages": [{ "class": "smallholder", "region": "paris-basin", "age": { "female": 24, "male": 28 } }],
+      "never": [{ "class": "smallholder", "heir": 60, "other": 120 }],
+      "service": [{ "class": "smallholder", "sex": "female", "years": 3 }]
+    },
+    "household_formation": "new-household"
+  }
+}

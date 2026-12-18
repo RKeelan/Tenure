@@ -100,6 +100,18 @@ fn holdings() -> Value {
     json!({"succession": [{"children": {"kind": "all"}, "no_heir": {"kind": "actor", "actor_kind": "crown"}}]})
 }
 
+fn population() -> Value {
+    json!({
+        "vital_rates": {
+            "mortality": [{"age": 0, "deaths": {"female": 30, "male": 30}}],
+            "childbirth": 10,
+            "fertility": {"bands": [{"age": 20, "births": 300}, {"age": 45, "births": 0}]},
+            "marriage": {"age": {"female": 23, "male": 27}},
+            "household_formation": "new-household",
+        }
+    })
+}
+
 /// The section of [`actors`] with `parish`, a body that households join by choice, for sections of
 /// society whose ladders of wants pay its dues.
 fn with_parish() -> Value {
@@ -139,6 +151,7 @@ fn a_ruleset_loads_from_its_files() {
         ("levies.json", json!({})),
         ("credit.json", json!({})),
         ("settlements.json", json!({})),
+        ("population.json", population()),
     ])
     .unwrap();
     assert_eq!(ruleset.manifest.name.as_str(), "Test");
@@ -153,6 +166,38 @@ fn a_ruleset_loads_from_its_files() {
             .get("lady-day")
             .is_some()
     );
+}
+
+#[test]
+fn class_marriage_ages_and_monthly_mortality_load_without_harvest_variation() {
+    let mut society = society();
+    society["classes"] = json!([{
+        "id": "labourer",
+        "by_birth": true,
+        "ladder": {"rungs": [{"id": "dues", "want": {"kind": "dues", "actor": "parish", "amount": 12}}]},
+    }]);
+    let mut population = population();
+    population["vital_rates"]["marriage"]["ages"] =
+        json!([{"class": "labourer", "age": {"female": 24, "male": 28}}]);
+    population["vital_rates"]["mortality_factors"] =
+        json!({"months": [{"month": 1, "factor": 1120}]});
+    load(&[
+        ("ruleset.json", manifest()),
+        ("time.json", time()),
+        ("money.json", money()),
+        ("goods.json", goods()),
+        ("production.json", production()),
+        ("markets.json", markets()),
+        ("society.json", society),
+        ("work.json", work()),
+        ("actors.json", with_parish()),
+        ("holdings.json", holdings()),
+        ("levies.json", json!({})),
+        ("credit.json", json!({})),
+        ("settlements.json", json!({})),
+        ("population.json", population),
+    ])
+    .unwrap();
 }
 
 #[test]
@@ -249,6 +294,7 @@ fn missing_unexpected_and_malformed_files_are_named() {
         ("levies.json", json!({})),
         ("credit.json", json!({})),
         ("settlements.json", json!({})),
+        ("population.json", population()),
     ]);
     assert!(
         error.starts_with("ruleset.json: unknown field `author`"),
@@ -291,6 +337,7 @@ fn a_field_that_breaks_a_rule_is_named_with_its_file() {
         ("levies.json", json!({})),
         ("credit.json", json!({})),
         ("settlements.json", json!({})),
+        ("population.json", population()),
     ])
     .unwrap_err();
     assert_eq!(
@@ -332,6 +379,7 @@ fn switches_are_checked_before_the_working_time_that_names_them() {
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
+            ("population.json", population()),
         ]),
         "time.json: working_time.allowance.values.new: 1441 is too large for a number of minutes \
          in a day, which is at most 1440"
@@ -352,6 +400,7 @@ fn switches_are_checked_before_the_working_time_that_names_them() {
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
+            ("population.json", population()),
         ]),
         "time.json: switches[reform].default: `newer` is not one of the switch's values"
     );
@@ -378,6 +427,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
         ("levies.json", json!({})),
         ("credit.json", json!({})),
         ("settlements.json", json!({})),
+        ("population.json", population()),
     ])
     .unwrap();
     let lady_day = ruleset
@@ -404,6 +454,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
+            ("population.json", population()),
         ]),
         "time.json: calendar.marks[lady-day].when.values[0]: `abolished` is not a value of the \
          switch `reform`"
@@ -424,6 +475,7 @@ fn a_mark_may_hold_only_under_some_values_of_a_switch() {
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
+            ("population.json", population()),
         ]),
         "time.json: calendar.marks[lady-day].when.switch: there is no switch `reformation`"
     );
@@ -461,6 +513,7 @@ fn the_section_of_money_is_read_after_time_and_checked_against_its_switches() {
         ("levies.json", json!({})),
         ("credit.json", json!({})),
         ("settlements.json", json!({})),
+        ("population.json", population()),
     ])
     .unwrap_err();
     assert_eq!(
@@ -482,6 +535,7 @@ fn the_section_of_money_is_read_after_time_and_checked_against_its_switches() {
         ("levies.json", json!({})),
         ("credit.json", json!({})),
         ("settlements.json", json!({})),
+        ("population.json", population()),
     ])
     .unwrap();
     assert_eq!(ruleset.mechanisms.money.mints.len(), 1);
@@ -518,6 +572,7 @@ fn the_section_of_production_is_read_after_goods_and_checked_against_them() {
             files.push(("levies.json", json!({})));
             files.push(("credit.json", json!({})));
             files.push(("settlements.json", json!({})));
+            files.push(("population.json", population()));
         }
         load(&files).map(|_| ()).map_err(|error| error.to_string())
     };
@@ -572,6 +627,7 @@ fn the_recipes_of_mints_are_resolved_after_every_section_is_checked() {
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
+            ("population.json", population()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -659,6 +715,7 @@ fn the_crops_that_the_calendar_and_triggers_name_are_resolved_against_production
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
+            ("population.json", population()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -730,6 +787,7 @@ fn the_section_of_goods_is_read_after_money_and_checked_against_marks_and_switch
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
+            ("population.json", population()),
         ])
     };
     assert_eq!(
@@ -751,6 +809,7 @@ fn the_section_of_goods_is_read_after_money_and_checked_against_marks_and_switch
         ("levies.json", json!({})),
         ("credit.json", json!({})),
         ("settlements.json", json!({})),
+        ("population.json", population()),
     ])
     .unwrap();
     assert!(ruleset.mechanisms.goods.needs.get("fish").is_some());
@@ -800,6 +859,7 @@ fn the_goods_that_earlier_sections_name_are_resolved_after_every_section_is_chec
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
+            ("population.json", population()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -923,6 +983,7 @@ fn the_section_of_markets_is_checked_after_production_and_resolves_the_forms_goo
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
+            ("population.json", population()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -975,6 +1036,7 @@ fn the_kinds_of_leg_that_goods_name_are_resolved_against_markets() {
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
+            ("population.json", population()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -1040,6 +1102,7 @@ fn the_classes_and_statuses_that_goods_name_are_resolved_against_society() {
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
+            ("population.json", population()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -1124,6 +1187,7 @@ fn the_classes_and_kinds_of_store_that_markets_and_society_name_are_resolved() {
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
+            ("population.json", population()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -1226,6 +1290,7 @@ fn the_classes_and_kinds_of_store_that_markets_and_society_name_are_resolved() {
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
+            ("population.json", population()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -1262,6 +1327,7 @@ fn the_occupations_groups_and_kinds_of_establishment_are_resolved_against_work()
         files.push(("levies.json", json!({})));
         files.push(("credit.json", json!({})));
         files.push(("settlements.json", json!({})));
+        files.push(("population.json", population()));
         load(&files).map(|_| ()).map_err(|error| error.to_string())
     };
     let production = json!({
@@ -1384,6 +1450,7 @@ fn the_labour_obligations_that_goods_name_and_the_legs_they_use_are_resolved() {
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
+            ("population.json", population()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -1453,6 +1520,7 @@ fn the_kinds_of_gateway_that_goods_and_bonds_name_are_resolved_against_markets()
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
+            ("population.json", population()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())

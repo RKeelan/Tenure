@@ -35,6 +35,7 @@ use super::levies::{self, LeviesSection};
 use super::markets::MarketsSection;
 use super::money::MoneySection;
 use super::obligation::TermsContext;
+use super::population::PopulationSection;
 use super::production::{ProductionSection, Venue};
 use super::settlements::{self, SettlementsSection};
 use super::society::{Entry, SocietySection};
@@ -59,6 +60,7 @@ pub const FILES: &[&str] = &[
     LEVIES_FILE,
     CREDIT_FILE,
     SETTLEMENTS_FILE,
+    POPULATION_FILE,
 ];
 
 /// The file of the time section.
@@ -96,6 +98,9 @@ pub const CREDIT_FILE: &str = "credit.json";
 
 /// The file of the section of settlements and works.
 pub const SETTLEMENTS_FILE: &str = "settlements.json";
+
+/// The file of the section of population.
+pub const POPULATION_FILE: &str = "population.json";
 
 /// Every section of the mechanisms, in its files.
 #[derive(Clone, Debug, PartialEq, Eq, JsonSchema)]
@@ -142,6 +147,9 @@ pub struct Mechanisms {
     /// Settlements and works: materials and kinds of work.
     #[schemars(rename = "settlements.json")]
     pub settlements: SettlementsSection,
+    /// Population: vital rates.
+    #[schemars(rename = "population.json")]
+    pub population: PopulationSection,
 }
 
 impl Mechanisms {
@@ -160,6 +168,7 @@ impl Mechanisms {
             levies: files.required(LEVIES_FILE)?,
             credit: files.required(CREDIT_FILE)?,
             settlements: files.required(SETTLEMENTS_FILE)?,
+            population: files.required(POPULATION_FILE)?,
         })
     }
 
@@ -250,6 +259,9 @@ impl Mechanisms {
                 credit: &self.credit,
             })
             .map_err(|error| error.in_file(SETTLEMENTS_FILE))?;
+        self.population
+            .validate(self)
+            .map_err(|error| error.in_file(POPULATION_FILE))?;
         self.resolve()
     }
 
