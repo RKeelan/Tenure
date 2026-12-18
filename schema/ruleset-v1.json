@@ -1383,6 +1383,30 @@
         }
       ]
     },
+    "AttackBand": {
+      "additionalProperties": false,
+      "description": "Shares of people affected in one age band, in thousandths.",
+      "properties": {
+        "age": {
+          "$ref": "#/$defs/Count",
+          "description": "First age in completed years, up to the next band's first age."
+        },
+        "deaths": {
+          "$ref": "#/$defs/Count",
+          "description": "Share of people who die."
+        },
+        "sick": {
+          "$ref": "#/$defs/Count",
+          "description": "Share of people who fall sick."
+        }
+      },
+      "required": [
+        "age",
+        "sick",
+        "deaths"
+      ],
+      "type": "object"
+    },
     "Authorisation": {
       "additionalProperties": false,
       "description": "The authorisation that an actor of a kind needs from its overlord.",
@@ -5392,6 +5416,55 @@
         }
       ]
     },
+    "Course2": {
+      "additionalProperties": false,
+      "description": "The course of an epidemic through the settlement.",
+      "properties": {
+        "ages": {
+          "description": "The shares who fall sick and die, by ascending age band starting at birth.",
+          "items": {
+            "$ref": "#/$defs/AttackBand"
+          },
+          "type": "array"
+        },
+        "crowding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Crowding"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Multipliers on the shares, read by ascending threshold in the crowding field."
+        },
+        "immunity": {
+          "description": "Whether people alive here at the last outbreak are spared.",
+          "type": "boolean"
+        },
+        "months": {
+          "$ref": "#/$defs/Count",
+          "description": "Length in months, at least one."
+        },
+        "peak": {
+          "$ref": "#/$defs/Id",
+          "description": "The mark whose days are the season of peak sickness."
+        },
+        "settlement_kinds": {
+          "description": "Multipliers on the shares by kind of settlement.",
+          "items": {
+            "$ref": "#/$defs/SettlementFactor"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "months",
+        "peak",
+        "ages"
+      ],
+      "type": "object"
+    },
     "CreditSection": {
       "additionalProperties": false,
       "description": "The section's rules of security and default (M49), kinds of loan (M48), households' recourse lists and funds' deficit rules (M50), and acts of remission (M51).",
@@ -5686,6 +5759,28 @@
         "id",
         "variation",
         "floor"
+      ],
+      "type": "object"
+    },
+    "Crowding": {
+      "additionalProperties": false,
+      "description": "Multipliers based on crowding at the dwelling.",
+      "properties": {
+        "bands": {
+          "description": "The multipliers, in thousandths, from each threshold up to the next.",
+          "items": {
+            "$ref": "#/$defs/FactorBand"
+          },
+          "type": "array"
+        },
+        "field": {
+          "$ref": "#/$defs/Id",
+          "description": "The ground field that measures crowding."
+        }
+      },
+      "required": [
+        "field",
+        "bands"
       ],
       "type": "object"
     },
@@ -6225,7 +6320,7 @@
           "properties": {
             "disease": {
               "$ref": "#/$defs/Id",
-              "description": "The disease identifier, held unresolved."
+              "description": "The declared disease."
             },
             "kind": {
               "const": "disease",
@@ -6907,6 +7002,30 @@
       ],
       "type": "object"
     },
+    "DelayedCare": {
+      "additionalProperties": false,
+      "description": "Care becomes effective once an overlord's officers have been present long enough.",
+      "properties": {
+        "days": {
+          "$ref": "#/$defs/Count",
+          "description": "Days the officers must be present, at least one."
+        },
+        "household": {
+          "$ref": "#/$defs/Id",
+          "description": "The officers' kind of institutional household."
+        },
+        "overlord": {
+          "$ref": "#/$defs/Id",
+          "description": "The overlord's kind of actor."
+        }
+      },
+      "required": [
+        "overlord",
+        "household",
+        "days"
+      ],
+      "type": "object"
+    },
     "Delivery": {
       "additionalProperties": false,
       "description": "Where goods owed are delivered, and who carries them.",
@@ -7505,6 +7624,25 @@
           "description": "The tariff. Absent, the mode's."
         }
       },
+      "type": "object"
+    },
+    "Disease": {
+      "additionalProperties": false,
+      "description": "A named cause of sickness and death.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The disease identifier."
+        },
+        "occurrence": {
+          "$ref": "#/$defs/Occurrence",
+          "description": "How the disease occurs."
+        }
+      },
+      "required": [
+        "id",
+        "occurrence"
+      ],
       "type": "object"
     },
     "Distance": {
@@ -8515,6 +8653,25 @@
       },
       "type": "object"
     },
+    "EndemicSeason": {
+      "additionalProperties": false,
+      "description": "The hazard during one season.",
+      "properties": {
+        "exposure": {
+          "$ref": "#/$defs/Exposure",
+          "description": "How to read the hazard."
+        },
+        "season": {
+          "$ref": "#/$defs/Id",
+          "description": "The calendar mark whose days make up the season."
+        }
+      },
+      "required": [
+        "season",
+        "exposure"
+      ],
+      "type": "object"
+    },
     "EndowmentPurpose": {
       "description": "What the restricted fund that an endowment founds pays for.",
       "oneOf": [
@@ -8763,6 +8920,38 @@
         "purchase": {
           "description": "For a body of the practitioners of occupations, whether a household may enter by purchase; false if absent.",
           "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "Entry3": {
+      "additionalProperties": false,
+      "description": "Ways an epidemic can start in the settlement.",
+      "properties": {
+        "gateways": {
+          "description": "Entry from outside through gateways.",
+          "items": {
+            "$ref": "#/$defs/GatewayEntry"
+          },
+          "type": "array"
+        },
+        "refugees": {
+          "description": "Multipliers on the yearly chance while refugees gather at particular distributions.",
+          "items": {
+            "$ref": "#/$defs/RefugeeRisk"
+          },
+          "type": "array"
+        },
+        "yearly_chance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The chance of an outbreak in a year, in thousandths."
         }
       },
       "type": "object"
@@ -9484,6 +9673,67 @@
         }
       ]
     },
+    "Exposure": {
+      "description": "A yearly chance of falling sick in millionths, read at the affected household.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A hazard read in ascending bands of a ground field.",
+          "properties": {
+            "at": {
+              "$ref": "#/$defs/FieldLocation",
+              "description": "Where to sample it."
+            },
+            "bands": {
+              "description": "Thresholds in field units and hazards in millionths, zero below the first band.",
+              "items": {
+                "$ref": "#/$defs/FactorBand"
+              },
+              "type": "array"
+            },
+            "field": {
+              "$ref": "#/$defs/Id",
+              "description": "The ground field."
+            },
+            "kind": {
+              "const": "field",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "field",
+            "at",
+            "bands"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A hazard for households drawing water of a particular source kind.",
+          "properties": {
+            "hazard": {
+              "$ref": "#/$defs/Count",
+              "description": "The hazard in millionths."
+            },
+            "kind": {
+              "const": "water",
+              "type": "string"
+            },
+            "source": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of water source."
+            }
+          },
+          "required": [
+            "kind",
+            "source",
+            "hazard"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "ExtraDays": {
       "additionalProperties": false,
       "description": "Days at the end of a declared or world year that belong to no month, such as the five nemontemi of the Mexica year. Dates name them as they name a month, but they are not a month, so a rule that falls each month does not fall in them.",
@@ -9558,7 +9808,7 @@
     },
     "FactorBand": {
       "additionalProperties": false,
-      "description": "A factor that applies from its threshold up to the next threshold, if any.",
+      "description": "A value that applies from its threshold up to the next threshold, if any.",
       "properties": {
         "at_least": {
           "$ref": "#/$defs/Count",
@@ -9566,7 +9816,7 @@
         },
         "factor": {
           "$ref": "#/$defs/Count",
-          "description": "Mortality multiplier in thousandths."
+          "description": "The value in the enclosing table's units."
         }
       },
       "required": [
@@ -11056,6 +11306,40 @@
         }
       ]
     },
+    "GatewayEntry": {
+      "additionalProperties": false,
+      "description": "Exposure to one outside outbreak through one kind of gateway.",
+      "properties": {
+        "gateway": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of gateway where arrivals can start an outbreak."
+        },
+        "goods_chance": {
+          "$ref": "#/$defs/Count",
+          "description": "Chance in thousandths per arriving tonne of goods during an outside outbreak."
+        },
+        "outbreaks": {
+          "$ref": "#/$defs/OutsideOutbreaks",
+          "description": "When outbreaks start at the outside market."
+        },
+        "outside_market": {
+          "$ref": "#/$defs/Id",
+          "description": "The outside market from which the arrivals come."
+        },
+        "person_chance": {
+          "$ref": "#/$defs/Count",
+          "description": "Chance in thousandths per arriving person during an outside outbreak."
+        }
+      },
+      "required": [
+        "gateway",
+        "outside_market",
+        "person_chance",
+        "goods_chance",
+        "outbreaks"
+      ],
+      "type": "object"
+    },
     "GatewayKind": {
       "additionalProperties": false,
       "description": "A kind of gateway (M23): what every gateway of the kind in the city document shares.",
@@ -12383,6 +12667,68 @@
         "minutes"
       ],
       "type": "object"
+    },
+    "HarvestRisk": {
+      "additionalProperties": false,
+      "description": "A diet-linked hazard's dependence on a crop's harvest.",
+      "properties": {
+        "by": {
+          "$ref": "#/$defs/HarvestRiskKind",
+          "description": "How the harvest changes the hazard."
+        },
+        "crop": {
+          "$ref": "#/$defs/Id",
+          "description": "The crop that supplies the consumed good."
+        }
+      },
+      "required": [
+        "crop",
+        "by"
+      ],
+      "type": "object"
+    },
+    "HarvestRiskKind": {
+      "description": "The harvest signal used to scale a hazard.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Multiply the hazard by the crop's harvest factor.",
+          "properties": {
+            "kind": {
+              "const": "factor",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Multiply the hazard when a weather event marks the harvest.",
+          "properties": {
+            "event": {
+              "$ref": "#/$defs/Id",
+              "description": "The weather event."
+            },
+            "factor": {
+              "$ref": "#/$defs/Count",
+              "description": "Hazard multiplier in thousandths."
+            },
+            "kind": {
+              "const": "weather",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "event",
+            "factor"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "HarvestShare": {
       "additionalProperties": false,
@@ -18094,6 +18440,298 @@
         }
       ]
     },
+    "Measure3": {
+      "additionalProperties": false,
+      "description": "A switched response to an outbreak.",
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/MeasureAction",
+          "description": "The response taken."
+        },
+        "effect": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeasureEffect"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Optional multipliers on entry, sickness or length, in thousandths."
+        },
+        "payer": {
+          "$ref": "#/$defs/MeasurePayer",
+          "description": "The fund that bears the cost and any rent."
+        },
+        "when": {
+          "$ref": "#/$defs/SwitchCondition",
+          "description": "The switch and its values under which the measure operates."
+        }
+      },
+      "required": [
+        "when",
+        "action",
+        "payer"
+      ],
+      "type": "object"
+    },
+    "MeasureAction": {
+      "description": "The response enacted by a measure.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Close a gateway to arrivals of persons and goods from an outside market.",
+          "properties": {
+            "gateway": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of gateway."
+            },
+            "kind": {
+              "const": "close-gateway",
+              "type": "string"
+            },
+            "outside_market": {
+              "$ref": "#/$defs/Id",
+              "description": "The affected origin."
+            }
+          },
+          "required": [
+            "kind",
+            "gateway",
+            "outside_market"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Delay arrivals of persons and goods from an outside market.",
+          "properties": {
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "Delay in days, at least one."
+            },
+            "gateway": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of gateway."
+            },
+            "kind": {
+              "const": "delay-gateway",
+              "type": "string"
+            },
+            "outside_market": {
+              "$ref": "#/$defs/Id",
+              "description": "The affected origin."
+            }
+          },
+          "required": [
+            "kind",
+            "gateway",
+            "outside_market",
+            "days"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Seal the settlement and suspend its markets.",
+          "properties": {
+            "kind": {
+              "const": "seal-settlement",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Take a building to house the sick.",
+          "properties": {
+            "building_type": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of building to take."
+            },
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "The term in days, at least one."
+            },
+            "kind": {
+              "const": "take-building",
+              "type": "string"
+            },
+            "rent": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Money"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Rent paid to its holder for the term, absent if none."
+            }
+          },
+          "required": [
+            "kind",
+            "building_type",
+            "days"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Stop movement between districts.",
+          "properties": {
+            "kind": {
+              "const": "stop-district-movement",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A share of households of named classes flee.",
+          "properties": {
+            "classes": {
+              "description": "The classes that flee, each given once.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "type": "array"
+            },
+            "days": {
+              "$ref": "#/$defs/Count",
+              "description": "Term of flight in days, at least one."
+            },
+            "kind": {
+              "const": "flight",
+              "type": "string"
+            },
+            "share": {
+              "$ref": "#/$defs/Count",
+              "description": "Share of those households that flee, in thousandths."
+            }
+          },
+          "required": [
+            "kind",
+            "classes",
+            "share",
+            "days"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An overlord sends officers or troops to shorten the outbreak.",
+          "properties": {
+            "household": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of institutional household that arrives."
+            },
+            "kind": {
+              "const": "send-household",
+              "type": "string"
+            },
+            "overlord": {
+              "$ref": "#/$defs/Id",
+              "description": "The overlord's kind of actor."
+            },
+            "shortening": {
+              "$ref": "#/$defs/Count",
+              "description": "Share of the remaining outbreak length removed on arrival, in thousandths."
+            },
+            "travel_days": {
+              "$ref": "#/$defs/Count",
+              "description": "Travel time in days."
+            }
+          },
+          "required": [
+            "kind",
+            "overlord",
+            "household",
+            "travel_days",
+            "shortening"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "MeasureEffect": {
+      "additionalProperties": false,
+      "description": "A measure's effect relative to the unmodified outbreak.",
+      "properties": {
+        "entry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Multiplier on chance of entry."
+        },
+        "length": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Multiplier on length."
+        },
+        "sickness": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Multiplier on the shares falling sick and dying."
+        }
+      },
+      "type": "object"
+    },
+    "MeasurePayer": {
+      "additionalProperties": false,
+      "description": "The source of payment for an outbreak measure.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor bearing the cost."
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A fixed charge in the money of account, absent if none."
+        },
+        "fund": {
+          "$ref": "#/$defs/Id",
+          "description": "Its fund that pays for the measure."
+        }
+      },
+      "required": [
+        "actor_kind",
+        "fund"
+      ],
+      "type": "object"
+    },
     "Medium": {
       "additionalProperties": false,
       "description": "A medium of settlement: a denomination a part may be settled in, at a rate.",
@@ -19524,6 +20162,131 @@
       ],
       "type": "object"
     },
+    "Occurrence": {
+      "description": "The circumstances that give rise to disease.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A hazard read from the local environment.",
+          "properties": {
+            "case_fatality": {
+              "$ref": "#/$defs/Count",
+              "description": "Share of the sick who die, in thousandths."
+            },
+            "kind": {
+              "const": "endemic",
+              "type": "string"
+            },
+            "seasons": {
+              "description": "Seasonal hazards, at least one, with each season given once.",
+              "items": {
+                "$ref": "#/$defs/EndemicSeason"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "seasons",
+            "case_fatality"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A hazard that rises with the share of a good in consumption.",
+          "properties": {
+            "case_fatality": {
+              "$ref": "#/$defs/Count",
+              "description": "Share of the sick who die, in thousandths."
+            },
+            "good": {
+              "$ref": "#/$defs/Id",
+              "description": "The consumed good."
+            },
+            "harvest": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/HarvestRisk"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "An optional modifier based on the crop's harvest."
+            },
+            "hazard": {
+              "$ref": "#/$defs/Count",
+              "description": "Yearly chance of falling sick in millionths at full consumption share."
+            },
+            "kind": {
+              "const": "diet-linked",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "good",
+            "hazard",
+            "case_fatality"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A disease with separate outbreaks.",
+          "properties": {
+            "care_after": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/DelayedCare"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When care becomes effective. Absent, care is effective immediately."
+            },
+            "course": {
+              "$ref": "#/$defs/Course2",
+              "description": "How an outbreak runs."
+            },
+            "entry": {
+              "$ref": "#/$defs/Entry3",
+              "description": "How an outbreak starts."
+            },
+            "kind": {
+              "const": "epidemic",
+              "type": "string"
+            },
+            "measures": {
+              "description": "Measures that operate during the outbreak.",
+              "items": {
+                "$ref": "#/$defs/Measure3"
+              },
+              "type": "array"
+            },
+            "removal": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Removal"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A share of the sick sent to an institutional household."
+            }
+          },
+          "required": [
+            "kind",
+            "entry",
+            "course"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Offer": {
       "additionalProperties": false,
       "description": "The price at which an outside market sells or buys a good, and how much.",
@@ -20595,6 +21358,51 @@
         "goods"
       ],
       "type": "object"
+    },
+    "OutsideOutbreaks": {
+      "description": "Timing of outbreaks outside the settlement.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Outbreaks dated by the scenario.",
+          "properties": {
+            "dates": {
+              "description": "Scenario dates for this origin. Absent, the scenario supplies the dates.",
+              "items": {
+                "$ref": "#/$defs/Date"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "scenario",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Outbreaks recurring at a mean interval.",
+          "properties": {
+            "kind": {
+              "const": "interval",
+              "type": "string"
+            },
+            "years": {
+              "$ref": "#/$defs/Count",
+              "description": "Mean years between outbreaks, at least one."
+            }
+          },
+          "required": [
+            "kind",
+            "years"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "OutsidePrice": {
       "description": "How an outside market's price for a good is set.",
@@ -21674,6 +22482,13 @@
       "additionalProperties": false,
       "description": "Population schedules.",
       "properties": {
+        "diseases": {
+          "description": "The named causes of sickness and death (M61).",
+          "items": {
+            "$ref": "#/$defs/Disease"
+          },
+          "type": "array"
+        },
         "vital_rates": {
           "$ref": "#/$defs/VitalRates",
           "description": "Births, marriages, deaths and household formation (M60)."
@@ -24085,6 +24900,25 @@
       ],
       "type": "object"
     },
+    "RefugeeRisk": {
+      "additionalProperties": false,
+      "description": "A local gathering that raises the chance of an outbreak.",
+      "properties": {
+        "distribution": {
+          "$ref": "#/$defs/Id",
+          "description": "The distribution where refugees gather."
+        },
+        "factor": {
+          "$ref": "#/$defs/Count",
+          "description": "Multiplier in thousandths, at least 1000."
+        }
+      },
+      "required": [
+        "distribution",
+        "factor"
+      ],
+      "type": "object"
+    },
     "Refusal": {
       "description": "Those who have first refusal of a holding for sale.",
       "oneOf": [
@@ -24956,6 +25790,25 @@
           "type": "object"
         }
       ]
+    },
+    "Removal": {
+      "additionalProperties": false,
+      "description": "Removal of sick people to an institution.",
+      "properties": {
+        "household": {
+          "$ref": "#/$defs/Id",
+          "description": "The receiving kind of institutional household."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "Share of sick people removed, in thousandths."
+        }
+      },
+      "required": [
+        "household",
+        "share"
+      ],
+      "type": "object"
     },
     "Renewal": {
       "additionalProperties": false,
@@ -30929,6 +31782,20 @@
           "properties": {
             "kind": {
               "const": "next-harvest",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The outbreak named by the trigger ends.",
+          "properties": {
+            "kind": {
+              "const": "outbreak",
               "type": "string"
             }
           },

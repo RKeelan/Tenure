@@ -99,12 +99,18 @@ fn vital_rates_check_schedule_bounds_and_references() {
 }
 
 #[test]
-fn care_defers_diseases_and_disallows_duplicate_selectors() {
+fn care_resolves_diseases_and_disallows_duplicate_selectors() {
     let pointer = "/vital_rates/care";
-    let care = json!({
+    let mut care = json!({
         "good": "midwifery", "cause": { "kind": "disease", "disease": "smallpox" }, "reduction": 200
     });
-    assert_eq!(with_more(POPULATION_FILE, pointer, care.clone()), Ok(()));
+    assert!(
+        with_more(POPULATION_FILE, pointer, care.clone())
+            .unwrap_err()
+            .starts_with("population.json: vital_rates.care[1].cause.disease:")
+    );
+    care["cause"]["disease"] = json!("plague");
+    assert_eq!(with_more(POPULATION_FILE, pointer, care), Ok(()));
     let files = fixture();
     let existing = files[POPULATION_FILE].pointer(pointer).unwrap()[0].clone();
     assert_eq!(

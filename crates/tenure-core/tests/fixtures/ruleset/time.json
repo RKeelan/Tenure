@@ -179,6 +179,21 @@
           "value": "emergency"
         }
       ]
+    },
+    {
+      "id": "quarantine",
+      "values": ["ordinary", "in-force"],
+      "default": "ordinary",
+      "scope": "jurisdiction",
+      "triggers": [
+        {
+          "id": "plague-at-rouen",
+          "actor_kind": "commune",
+          "condition": { "kind": "outbreak", "disease": "plague", "at": "behind-gateway" },
+          "ends": { "kind": "outbreak" },
+          "value": "in-force"
+        }
+      ]
     }
   ]
 }

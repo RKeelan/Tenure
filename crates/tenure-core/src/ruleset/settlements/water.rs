@@ -407,7 +407,7 @@ fn share(number: &Number<u32>, field: &str) -> Result<(), FieldError> {
 impl SettlementsSection {
     /// The declared kind of water `id`, which is of the role `role`, or an error in the field
     /// `field`.
-    pub(super) fn water_kind(
+    pub(in crate::ruleset) fn water_kind(
         &self,
         id: &Id,
         role: &str,
