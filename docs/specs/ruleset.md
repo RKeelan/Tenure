@@ -4133,7 +4133,7 @@ A kind of work is a built thing with a cost to build, a cost to keep, a conditio
 - the fields of its [costs and keepers](#costs-and-keepers), which every kind has, whatever its form;
 - `effects`: optional. Its [effects](#effects).
 
-A building or open ground is a [structure](layers.md#structures) of the city document, and a fortification a [fortification](layers.md#fortifications). A work at a point, such as a cesspit, has no feature of the city document. A structure's kind and materials, the shares of the dwellings and the kinds of the establishments in it, and a fortification's kind are checked against this section when a city is validated against the ruleset ([validation.md](validation.md#ruleset-keys)).
+A building or open ground is a [structure](layers.md#structures) of the city document, and a fortification a [fortification](layers.md#fortifications). A work at a point, such as a cesspit, is an entry in its [parcel's](layers.md#city-blocks-and-parcels) `points`. A structure's kind and materials, the shares of the dwellings and the kinds of the establishments in it, a fortification's kind and each point work's kind are checked against this section when a city is validated against the ruleset ([validation.md](validation.md#ruleset-keys)).
 
 A building type has:
 

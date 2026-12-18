@@ -6,19 +6,20 @@
 //! declared in `work.json`; an actor's kind, declared in `actors.json`, which needs
 //! authorisation if the actor is authorised; and the tenure of a holding or an open operator and
 //! the kind of owner of an open holding or operator, declared in `holdings.json`; and a
-//! structure's kind and materials, a fortification's kind, a street segment's rank and a feature
-//! of water's kind, declared in `settlements.json`, of which [`works`] checks a structure's kind with what it houses. The other keys of the document name
-//! sections not yet in the ruleset format, so they are not checked.
+//! structure's kind and materials, a fortification's kind, a street segment's rank, the kinds of
+//! water features and region channels, and the kinds of point works on parcels, declared in
+//! `settlements.json`. [`works`] also checks a structure's kind with what it houses.
 
 use super::works;
 use super::{
-    AUTHORISATION_NOT_NEEDED, Context, STATUS_NOT_IN_DIMENSION, UNKNOWN_RULESET_KEY, count, error,
-    subject_capitalised,
+    AUTHORISATION_NOT_NEEDED, Context, STATUS_NOT_IN_DIMENSION, UNKNOWN_RULESET_KEY,
+    WATER_KIND_NOT_CHANNEL, count, error, subject_capitalised,
 };
 use crate::finding::Finding;
 use crate::layers::establishments::{Operator, Premises};
 use crate::layers::gazetteer::Named;
 use crate::layers::holdings::{Holder, HoldingObject};
+use crate::ruleset::settlements::WaterRole;
 use crate::validate::features::FeatureHandle;
 
 /// Reports each ruleset key of the subject that the ruleset does not declare, and a status given
@@ -67,7 +68,7 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
             }
         }
         FeatureHandle::Beneath(Named::Water(h)) => {
-            let Some((_, row)) = layers.physical.water.get(h) else {
+            let Some((_, row)) = context.get(&layers.physical.water, h) else {
                 return;
             };
             let Some(ruleset) = context.ruleset() else {
@@ -84,6 +85,49 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
                 let message = unknown_in("kind", kind, "kinds of water", "settlements.json");
                 findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
             }
+        }
+        FeatureHandle::Beneath(Named::Channel(h)) => {
+            let Some((_, row)) = context.get(&layers.region.channels, h) else {
+                return;
+            };
+            let Some(ruleset) = context.ruleset() else {
+                return;
+            };
+            let kind = row.kind.as_str();
+            let unfed = row.fed_by.is_empty() && row.fed_by_water.is_empty();
+            match ruleset
+                .mechanisms
+                .settlements
+                .water
+                .as_ref()
+                .and_then(|water| water.kinds.get(kind))
+            {
+                None => {
+                    let message = unknown_in("kind", kind, "kinds of water", "settlements.json");
+                    findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+                }
+                Some(water) if matches!(water.role, WaterRole::Channel { .. }) => {}
+                Some(water) if unfed && matches!(water.role, WaterRole::Source { .. }) => {}
+                Some(water) => {
+                    let role = water.role.name();
+                    let allowed = if unfed {
+                        "`channel` or `source`"
+                    } else {
+                        "`channel`"
+                    };
+                    let message = format!(
+                        "{subject} gives `{kind}` in `kind`, which has the role `{role}` in \
+                         settlements.json. Give a kind of water with the role {allowed}."
+                    );
+                    findings.push(error(context, WATER_KIND_NOT_CHANNEL, [], message));
+                }
+            }
+        }
+        FeatureHandle::Beneath(Named::Parcel(h)) => {
+            let Some((_, row)) = context.get(&layers.physical.cadastre.parcels, h) else {
+                return;
+            };
+            works::points(context, &row.points, findings);
         }
         FeatureHandle::Beneath(Named::RouteLeg(h)) => {
             let Some((_, row)) = layers.region.route_legs.get(h) else {

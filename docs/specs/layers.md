@@ -80,7 +80,7 @@ Baking takes each kind of feature in identifier order, so that the bake's index 
 
 A feature of water is a river, canal, channel, harbour, pond, well, spring or any other body or source of water.
 
-- `kind`: a ruleset key, the kind of water.
+- `kind`: a ruleset key, a [kind of water](ruleset.md#water-networks).
 - `fed_by`: default empty, water, the features that feed this one, so that the channels of a water network can be followed from their sources.
 - the shape: a point, such as a well; a line with a width, such as a river or a channel; or an area, such as a pond or a harbour.
 
@@ -126,6 +126,7 @@ A parcel lies inside city blocks:
 - `city_block`: a city block, the one it lies in.
 - `frontage`: default empty, spans of street segments, the stretches of street the parcel faces. The frontage is stored rather than derived from geometry, since a street's edge lies half its width from its centreline and is not, in general, at whole decimetres.
 - `ring`: its edge.
+- `points`: default empty, works placed at points on the parcel, such as cesspits. Each gives a `kind`, a ruleset key for a [kind of work](ruleset.md#kinds-of-work) of the `point` form, and `at`, a point within or on the parcel's ring.
 
 ## structures
 
@@ -146,7 +147,7 @@ The physical layers are loaded from the bottom, each layer's features in identif
 - a record that does not match its layer's schema: a missing or unknown field, or a value of the wrong type, such as a number that is not an integer or is out of range;
 - a reference that does not resolve to a feature of the layer its field names;
 - a feature that names itself in `within`, `fed_by` or `on`;
-- a point more than 2<sup>24</sup> dm from the origin on either axis, the geometry module's coordinate limit;
+- a point more than 2<sup>24</sup> dm from the origin on either axis, the geometry module's coordinate limit, including the `at` of a parcel's point work;
 - a shape given by none or more than one of its forms, or a fortification with both `on` and a shape.
 
 The city blocks are read before the other layers, so that the generated features of every layer can be checked against them:
@@ -161,7 +162,7 @@ Loading checks nothing else of the geometry or the graph. These are static valid
 
 - whether rings are valid and lines have at least two vertices;
 - whether positions and spans lie within the features they lie along, and a gate is placed on a wall;
-- whether the parcels of a city block tile it, structures stand on their parcels and frontages lie along their parcels' edges;
+- whether the parcels of a city block tile it, structures and point works lie within their parcels, and frontages lie along their parcels' edges;
 - whether districts lie within the districts they name, geometrically;
 - cycles of references within a layer longer than one feature: districts within one another, water fed by one another, and fortifications placed on one another.
 

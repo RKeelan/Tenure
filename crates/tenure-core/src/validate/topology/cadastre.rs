@@ -4,13 +4,14 @@
 
 use super::{
     BLOCK_NOT_TILED, Context, DWELLINGS_EXCEED_STRUCTURE, FRONTAGE_OFF_PARCEL_EDGE,
-    PARCEL_OUTSIDE_BLOCK, PARCELS_OVERLAP, STRUCTURE_OFF_PARCEL, count, error, measure,
-    segment_line, subject_capitalised, usable_ring,
+    PARCEL_OUTSIDE_BLOCK, PARCELS_OVERLAP, POINT_WORK_OFF_PARCEL, STRUCTURE_OFF_PARCEL, count,
+    error, measure, segment_line, subject_capitalised, usable_ring,
 };
 use crate::document::Id;
 use crate::finding::Finding;
 use crate::geom::{
-    Point, centroid, ring_contains, rings_overlap, squared_distance_to_segment, twice_area,
+    Location, Point, centroid, locate, ring_contains, rings_overlap, squared_distance_to_segment,
+    twice_area,
 };
 use crate::layers::cadastre::{CityBlock, Parcel};
 use crate::layers::dwellings::Dwelling;
@@ -35,12 +36,35 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
         FeatureHandle::Beneath(Named::Parcel(h)) => {
             outside_block(context, h, findings);
             frontage(context, h, findings);
+            point_works(context, h, findings);
         }
         FeatureHandle::Beneath(Named::Structure(h)) => {
             off_parcel(context, h, findings);
             dwellings(context, h, findings);
         }
         _ => {}
+    }
+}
+
+/// Reports point works outside their parcel's ring.
+fn point_works(context: &mut Context<'_>, h: Handle<Parcel>, findings: &mut Vec<Finding>) {
+    let parcels = &context.layers().physical.cadastre.parcels;
+    let Some((_, row)) = context.get(parcels, h) else {
+        return;
+    };
+    if row.points.is_empty() || !usable_ring(&row.ring) {
+        return;
+    }
+    for (i, point) in row.points.iter().enumerate() {
+        if point.at.is_within_limit() && locate(point.at, &row.ring) == Location::Outside {
+            let message = format!(
+                "{} has a point work outside its ring at index {i} in `points`. Move its `at` \
+                 within the parcel.",
+                subject_capitalised(context)
+            );
+            findings
+                .push(error(context, POINT_WORK_OFF_PARCEL, [], message).with("index", count(i)));
+        }
     }
 }
 

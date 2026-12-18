@@ -7,7 +7,7 @@ use crate::document::{FeatureTable, Frame, Status};
 use crate::geom::Point;
 use crate::layers::Layers;
 use crate::layers::actors::{PersonRow, PersonStatus, Sex};
-use crate::layers::cadastre::{CityBlockRow, ParcelRow};
+use crate::layers::cadastre::{CityBlockRow, ParcelRow, PointWork};
 use crate::layers::dwellings::DwellingRow;
 use crate::layers::establishments::{OpenOperator, Operator, Premises};
 use crate::layers::fortifications::FortificationShape;
@@ -718,6 +718,7 @@ fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
         NO_KEYS[1],
         NO_KEYS[2],
         NO_KEYS[3],
+        NO_KEYS[4],
         (
             "authored/rural-units.jsonl",
             "{\"id\":\"vale\",\"status\":\"canon\",\"households\":10}\n",
@@ -749,6 +750,7 @@ fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
         NO_KEYS[1],
         NO_KEYS[2],
         NO_KEYS[3],
+        NO_KEYS[4],
         (
             "authored/establishments.jsonl",
             "{\"id\":\"stall\",\"status\":\"canon\",\"kind\":\"market\",\"parcel\":\"plot\",\"tenure\":\"at-will\",\"owner_kind\":\"owner-occupied\"}\n",
@@ -761,12 +763,19 @@ fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
         NO_KEYS[1],
         NO_KEYS[2],
         NO_KEYS[3],
+        NO_KEYS[4],
         (
             "authored/actors.jsonl",
             "{\"id\":\"lord\",\"status\":\"canon\",\"kind\":\"lord\"}\n",
         ),
     ];
     assert!(Validation::new(&with_files(&with_actor), None).reads_ruleset());
+    let mut with_channel = NO_KEYS.to_vec();
+    with_channel.push((
+        "authored/channels.jsonl",
+        "{\"id\":\"cut\",\"status\":\"canon\",\"kind\":\"canal\"}\n",
+    ));
+    assert!(Validation::new(&with_files(&with_channel), None).reads_ruleset());
 }
 
 #[test]
@@ -1972,6 +1981,7 @@ fn a_frontage_lies_along_its_parcels_edge_on_its_side_of_the_street() {
                 to: 100,
             }],
             ring,
+            points: Vec::new(),
         };
         let parcels = &mut layers.physical.cadastre.parcels;
         parcels.insert(id("head-plot"), (canon(), row)).unwrap();
@@ -2563,7 +2573,97 @@ fn a_waters_kind_is_a_declared_kind_of_water() {
             (UNKNOWN_RULESET_KEY, vec!["pond"]),
             (UNKNOWN_RULESET_KEY, vec!["river-g1-0"]),
             (UNKNOWN_RULESET_KEY, vec!["well"]),
+            (UNKNOWN_RULESET_KEY, vec!["leat"]),
+            (UNKNOWN_RULESET_KEY, vec!["spring"]),
         ]
+    );
+}
+
+#[test]
+fn point_works_are_checked_on_their_parcel_and_against_the_ruleset() {
+    let mut layers = upper();
+    let ruleset = fixture_ruleset();
+    edit(&mut layers.physical.cadastre.parcels, "plot", |_, row| {
+        row.points.push(PointWork {
+            kind: id("cesspit"),
+            at: Point::new(60, 5),
+        });
+    });
+    assert!(validate(&layers, Some(&ruleset)).is_empty());
+    edit(&mut layers.physical.cadastre.parcels, "plot", |_, row| {
+        row.points[0].kind = id("house");
+        row.points[0].at = Point::new(70, 10);
+        row.points.push(PointWork {
+            kind: id("unknown"),
+            at: Point::new(60, 15),
+        });
+    });
+    let found = validate(&layers, Some(&ruleset));
+    assert_eq!(
+        summary(&found),
+        [
+            (UNKNOWN_RULESET_KEY, vec!["plot"]),
+            (KIND_OF_WORK_MISPLACED, vec!["plot"]),
+            (POINT_WORK_OFF_PARCEL, vec!["plot"]),
+        ]
+    );
+    assert_eq!(found[2].numbers["index"], 1);
+    assert_eq!(
+        summary(&validate(&layers, None)),
+        [(POINT_WORK_OFF_PARCEL, vec!["plot"])]
+    );
+    edit(&mut layers.physical.cadastre.parcels, "plot", |_, row| {
+        row.points[1].at = Point::new(crate::geom::COORD_LIMIT + 1, 0);
+    });
+    assert_eq!(
+        summary(&validate(&layers, None)),
+        [(
+            crate::validate::geometry::COORDINATE_BEYOND_LIMIT,
+            vec!["plot"]
+        )]
+    );
+}
+
+#[test]
+fn region_channels_allow_source_kinds_only_when_unfed() {
+    let mut layers = upper();
+    let ruleset = fixture_ruleset();
+    assert!(validate(&layers, Some(&ruleset)).is_empty());
+
+    let mut validation = Validation::new(&layers, None);
+    edit(&mut layers.region.channels, "leat", |_, row| {
+        row.kind = id("sluice");
+    });
+    validation.revalidate(
+        &layers,
+        Some(&ruleset),
+        &Change {
+            ruleset: true,
+            ..Change::default()
+        },
+    );
+    assert_eq!(
+        summary(&validation.findings()),
+        [(UNKNOWN_RULESET_KEY, vec!["leat"])]
+    );
+
+    edit(&mut layers.region.channels, "leat", |_, row| {
+        row.kind = id("spring");
+    });
+    assert_eq!(
+        summary(&validate(&layers, Some(&ruleset))),
+        [(WATER_KIND_NOT_CHANNEL, vec!["leat"])]
+    );
+
+    edit(&mut layers.region.channels, "leat", |_, row| {
+        row.kind = id("canal");
+    });
+    edit(&mut layers.region.channels, "spring", |_, row| {
+        row.kind = id("pond");
+    });
+    assert_eq!(
+        summary(&validate(&layers, Some(&ruleset))),
+        [(WATER_KIND_NOT_CHANNEL, vec!["spring"])]
     );
 }
 
