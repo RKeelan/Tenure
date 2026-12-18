@@ -5,7 +5,7 @@
 //! the kinds of settlement made of them; the building rules (M54) of jurisdictions and
 //! standings; the foundation templates (M53) by which actors found places; and the private
 //! building rule (M65) by which holders build without commands; and the kinds of water and
-//! rules of water networks (M56).
+//! rules of water networks (M56), ground fields (M57) and hazards (M58).
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of credit and deficit, so the kinds of work and
@@ -36,6 +36,7 @@ use crate::document::Id;
 mod building_rules;
 mod fields;
 mod foundations;
+mod hazards;
 mod private;
 mod standings;
 mod water;
@@ -52,6 +53,11 @@ pub use fields::{FieldMitigation, FieldMitigationKind, FieldSource, FieldSourceK
 pub use foundations::{
     Agent, Allotment, Clearance, Foundation, FoundingLand, FoundingOutlay, FoundingWork, Layout,
     LotUnit, Lots, Package, Partner, Quarter, Settlers,
+};
+
+pub use hazards::{
+    Fire, FireResponse, Hazard, HazardEvent, Ignition, LandDamage, Responders, Spread, Suppression,
+    TractDamage,
 };
 
 pub use water::{
@@ -74,7 +80,7 @@ pub use works::{
 
 /// The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of
 /// settlement (M52), building rules (M54), foundation templates (M53), private building rule
-/// (M65), water networks' rules (M56) and ground fields (M57).
+/// (M65), water networks' rules (M56), ground fields (M57) and hazards (M58).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SettlementsSection {
@@ -109,6 +115,9 @@ pub struct SettlementsSection {
     /// The ground fields (M57), each with its sources and what lessens it.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub fields: Declarations<GroundField>,
+    /// The kinds of hazard (M58).
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub hazards: Declarations<Hazard>,
 }
 
 /// A street rank (M54), such as a high street or a lane, which priors and building rules read.
@@ -139,6 +148,17 @@ pub(super) struct Sections<'a> {
 }
 
 impl SettlementsSection {
+    /// The declared hazard `id`, or an error in the field `field` if there is none.
+    ///
+    /// # Errors
+    ///
+    /// No hazard is declared with the identifier `id`.
+    pub fn hazard(&self, id: &Id, field: &str) -> Result<&Hazard, FieldError> {
+        self.hazards
+            .get(id.as_str())
+            .ok_or_else(|| FieldError::new(field, format!("there is no hazard `{id}`")))
+    }
+
     /// The declared material `id`, or an error in the field `field` if there is none.
     ///
     /// # Errors
@@ -216,16 +236,19 @@ impl SettlementsSection {
     /// other, each such kind charged a rent by dwelling; then the kinds of water and the rules
     /// of water networks, which name the occupations, kinds of establishment, kinds of leg, goods
     /// and levies; then that the kinds of source and channel that the kinds of work's
-    /// effects name are kinds of water of those roles; and last the ground fields, which name
+    /// effects name are kinds of water of those roles; then the ground fields, which name
     /// kinds of work, kinds of establishment, goods, kinds of water, kinds of land, materials,
-    /// marks, occupations and building rules.
+    /// marks, occupations and building rules; then the hazards, which name ground fields,
+    /// building types, marks, materials, kinds of institutional household, labour obligations,
+    /// building rules, kinds of work and rules of default.
     ///
     /// # Errors
     ///
     /// The first field, in the order materials, kinds of work, standings, kinds of settlement,
     /// building rules, foundation templates, the standings they begin with, the private building
     /// rule, the kinds of work it starts, the water networks' rules, the effects that name kinds
-    /// of water and ground fields, that breaks a rule, with its path from the top of the file.
+    /// of water, ground fields and hazards, that breaks a rule, with its path from the top of the
+    /// file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for material in &self.materials {
             works::check_material(material)
@@ -266,16 +289,20 @@ impl SettlementsSection {
             fields::check_field(field, self, sections)
                 .map_err(|error| error.within(&format!("fields[{}]", field.id)))?;
         }
+        for hazard in &self.hazards {
+            hazards::check_hazard(hazard, self, sections)
+                .map_err(|error| error.within(&format!("hazards[{}]", hazard.id)))?;
+        }
         Ok(())
     }
 
     /// Resolves the kinds of settlement that the marks of `time.json` apply to, and the kinds of
-    /// work whose condition its triggers read.
+    /// work and hazards its triggers read.
     ///
     /// # Errors
     ///
-    /// The first kind of settlement or kind of work that is not declared, with its path from the
-    /// top of `time.json`.
+    /// The first kind of settlement, kind of work or hazard that is not declared, with its
+    /// path from the top of `time.json`.
     pub fn resolve_time(&self, calendar: &Calendar, switches: &Switches) -> Result<(), FieldError> {
         for mark in &calendar.marks {
             self.settlement_kinds(
@@ -285,14 +312,20 @@ impl SettlementsSection {
         }
         for switch in switches {
             for trigger in &switch.triggers {
-                if let TriggerCondition::Work { work_kind, .. } = &trigger.condition {
-                    self.work(
-                        work_kind,
-                        &format!(
-                            "switches[{}].triggers[{}].condition.work_kind",
-                            switch.id, trigger.id
-                        ),
-                    )?;
+                let path = |field| {
+                    format!(
+                        "switches[{}].triggers[{}].condition.{field}",
+                        switch.id, trigger.id
+                    )
+                };
+                match &trigger.condition {
+                    TriggerCondition::Work { work_kind, .. } => {
+                        self.work(work_kind, &path("work_kind"))?;
+                    }
+                    TriggerCondition::Hazard { hazard, .. } => {
+                        self.hazard(hazard, &path("hazard"))?;
+                    }
+                    _ => {}
                 }
             }
         }

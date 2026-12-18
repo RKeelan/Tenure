@@ -833,22 +833,14 @@ impl CreditSection {
         let Some(id) = &debt.on_default else {
             return Ok(());
         };
-        let rule = self.default_rule(id)?;
-        if matches!(rule.after, DefaultAfter::Terms { .. }) {
-            return Err(FieldError::new(
-                "default",
-                format!("`{id}` counts terms left unpaid, and a farmer's debt is one sum"),
-            ));
-        }
-        if let Some((at, _)) = rule.step_of(&["service", "eviction"]) {
-            return Err(FieldError::new(
-                "default",
-                format!(
-                    "`{id}` takes a person into service or evicts at `steps[{at}]`, and a farmer \
-                     may be an actor and owes no rent"
-                ),
-            ));
-        }
+        let rule = self
+            .default_rule(id)
+            .map_err(|error| error.within("default"))?;
+        rule.check_single_sum("a farmer's debt")
+            .and_then(|()| {
+                rule.check_no_service_or_eviction("a farmer may be an actor and owes no rent")
+            })
+            .map_err(|error| error.within("default"))?;
         if let Some((at, _)) = rule.step_of(&["keep"])
             && !security.offers_pledge()
         {
@@ -873,11 +865,19 @@ impl CreditSection {
         Ok(())
     }
 
-    /// The declared rule of default `id`, or an error in the field `default` if there is none.
+    /// The declared rule of default `id`, or an error if there is none.
     fn default_rule(&self, id: &Id) -> Result<&DefaultRule, FieldError> {
-        self.defaults.get(id.as_str()).ok_or_else(|| {
-            FieldError::new("default", format!("there is no rule of default `{id}`"))
-        })
+        self.defaults
+            .get(id.as_str())
+            .ok_or_else(|| FieldError::new("", format!("there is no rule of default `{id}`")))
+    }
+
+    /// Resolves the rule of default on the unsecured, one-off debt for damages.
+    pub(super) fn resolve_damages_remedies(&self, id: &Id) -> Result<(), FieldError> {
+        let rule = self.default_rule(id)?;
+        rule.check_single_sum("a damages debt")?;
+        rule.check_unsecured("a damages debt")?;
+        rule.check_no_service_or_eviction("the keeper may be an actor and the debt is for damages")
     }
 
     /// Resolves the rule of default whose steps the payee of the due `due` takes against its
@@ -888,19 +888,8 @@ impl CreditSection {
         due: &LevyDue,
         holdings: &HoldingsSection,
     ) -> Result<(), FieldError> {
-        let rule = self
-            .defaults
-            .get(id.as_str())
-            .ok_or_else(|| FieldError::new("", format!("there is no rule of default `{id}`")))?;
-        if let Some((at, _)) = rule.step_of(&["guarantors", "keep"]) {
-            return Err(FieldError::new(
-                "",
-                format!(
-                    "`{id}` calls on guarantors or keeps a pledge at `steps[{at}]`, and a due has \
-                     no security"
-                ),
-            ));
-        }
+        let rule = self.default_rule(id)?;
+        rule.check_unsecured("a due")?;
         let tenure = due
             .tenure
             .as_ref()

@@ -164,6 +164,21 @@
       "values": ["tolerated", "suppressed"],
       "default": "tolerated",
       "set_by": ["scenario-schedule", "command"]
+    },
+    {
+      "id": "rebuilding",
+      "values": ["ordinary", "emergency"],
+      "default": "ordinary",
+      "scope": "jurisdiction",
+      "triggers": [
+        {
+          "id": "great-fire",
+          "actor_kind": "commune",
+          "condition": { "kind": "hazard", "hazard": "fire", "of": "buildings", "share": { "above": 200 } },
+          "ends": { "kind": "term", "days": 180 },
+          "value": "emergency"
+        }
+      ]
     }
   ]
 }
