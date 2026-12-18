@@ -690,7 +690,10 @@ impl Mechanisms {
             .map_err(|error| error.in_file(LEVIES_FILE))?;
         settlements
             .resolve_credit(&self.credit)
-            .map_err(|error| error.in_file(CREDIT_FILE))
+            .map_err(|error| error.in_file(CREDIT_FILE))?;
+        self.population
+            .resolve_time(&self.time.switches)
+            .map_err(|error| error.in_file(TIME_FILE))
     }
 }
 

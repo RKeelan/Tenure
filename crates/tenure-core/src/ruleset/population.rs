@@ -1,4 +1,4 @@
-//! Vital rates (M60). See `docs/specs/ruleset.md` for the encoding.
+//! Vital rates (M60) and diseases (M61). See `docs/specs/ruleset.md` for the encoding.
 
 use std::collections::BTreeSet;
 
@@ -7,11 +7,14 @@ use serde::{Deserialize, Serialize};
 
 use super::FieldError;
 use super::goods::at_least_one;
-use super::mechanisms::Mechanisms;
+use super::mechanisms::{Declarations, Mechanisms};
 use super::number::Number;
 use super::society::Sex;
-use super::switch::at_most;
+use super::switch::{OutbreakPlace, Switches, TriggerCondition, at_most};
 use crate::document::Id;
+
+pub mod disease;
+use disease::{Disease, Occurrence};
 
 #[cfg(test)]
 mod tests;
@@ -22,6 +25,9 @@ mod tests;
 pub struct PopulationSection {
     /// Births, marriages, deaths and household formation (M60).
     pub vital_rates: VitalRates,
+    /// The named causes of sickness and death (M61).
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub diseases: Declarations<Disease>,
 }
 
 /// Vital rates for people in town and in rural units.
@@ -119,13 +125,13 @@ pub struct ShortfallFactors {
     pub bands: Vec<FactorBand>,
 }
 
-/// A factor that applies from its threshold up to the next threshold, if any.
+/// A value that applies from its threshold up to the next threshold, if any.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct FactorBand {
     /// Lower threshold, inclusive.
     pub at_least: Number<u32>,
-    /// Mortality multiplier in thousandths.
+    /// The value in the enclosing table's units.
     pub factor: Number<u32>,
 }
 
@@ -195,7 +201,7 @@ pub enum DeathCause {
     Childbirth {},
     /// Deaths from a disease (M61).
     Disease {
-        /// The disease identifier, held unresolved.
+        /// The declared disease.
         disease: Id,
     },
 }
@@ -308,13 +314,54 @@ pub enum HouseholdFormation {
 impl PopulationSection {
     pub(super) fn validate(&self, sections: &Mechanisms) -> Result<(), FieldError> {
         self.vital_rates
-            .validate(sections)
-            .map_err(|error| error.within("vital_rates"))
+            .validate(sections, self)
+            .map_err(|error| error.within("vital_rates"))?;
+        for disease in &self.diseases {
+            disease
+                .validate(sections)
+                .map_err(|error| error.within(&format!("diseases[{}]", disease.id)))?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn resolve_time(&self, switches: &Switches) -> Result<(), FieldError> {
+        for switch in switches {
+            for trigger in &switch.triggers {
+                if let TriggerCondition::Outbreak { disease, at } = &trigger.condition {
+                    let field =
+                        format!("switches[{}].triggers[{}].condition", switch.id, trigger.id);
+                    let declared = self.check_disease(disease, &format!("{field}.disease"))?;
+                    let Occurrence::Epidemic { entry, .. } = &declared.occurrence else {
+                        return Err(FieldError::new(
+                            format!("{field}.disease"),
+                            format!("`{disease}` is not an epidemic disease"),
+                        ));
+                    };
+                    if matches!(at, OutbreakPlace::BehindGateway) && entry.gateways.is_empty() {
+                        return Err(FieldError::new(
+                            format!("{field}.at"),
+                            format!("`{disease}` has no gateway entries"),
+                        ));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn check_disease(&self, id: &Id, field: &str) -> Result<&Disease, FieldError> {
+        self.diseases
+            .get(id.as_str())
+            .ok_or_else(|| FieldError::new(field, format!("there is no disease `{id}`")))
     }
 }
 
 impl VitalRates {
-    fn validate(&self, sections: &Mechanisms) -> Result<(), FieldError> {
+    fn validate(
+        &self,
+        sections: &Mechanisms,
+        population: &PopulationSection,
+    ) -> Result<(), FieldError> {
         increasing(&self.mortality, "mortality", "age", |band| band.age.get())?;
         if self.mortality[0].age.get() != 0 {
             return Err(FieldError::new(
@@ -338,6 +385,9 @@ impl VitalRates {
                 return Err(FieldError::new(good, "care requires a flow good"));
             }
             share(&care.reduction, &format!("{field}.reduction"))?;
+            if let DeathCause::Disease { disease } = &care.cause {
+                population.check_disease(disease, &format!("{field}.cause.disease"))?;
+            }
         }
         self.fertility
             .validate(sections)

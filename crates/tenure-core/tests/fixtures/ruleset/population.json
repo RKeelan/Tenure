@@ -48,5 +48,67 @@
       "service": [{ "class": "smallholder", "sex": "female", "years": 3 }]
     },
     "household_formation": "new-household"
-  }
+  },
+  "diseases": [
+    {
+      "id": "dysentery",
+      "occurrence": {
+        "kind": "endemic",
+        "case_fatality": 100,
+        "seasons": [
+          {
+            "season": "harvest-time",
+            "exposure": {
+              "kind": "field",
+              "field": "contamination",
+              "at": "water",
+              "bands": [{ "at_least": 40, "factor": { "value": 24000, "note": "Illustrative yearly chance for households drawing contaminated water" } }]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ergotism",
+      "occurrence": {
+        "kind": "diet-linked",
+        "good": "wheat",
+        "hazard": { "value": 1000, "note": "Illustrative yearly chance at full consumption share" },
+        "case_fatality": 50,
+        "harvest": { "crop": "wheat", "by": { "kind": "weather", "event": "wet-harvest", "factor": 4000 } }
+      }
+    },
+    {
+      "id": "plague",
+      "occurrence": {
+        "kind": "epidemic",
+        "entry": {
+          "gateways": [
+            {
+              "gateway": "river-port",
+              "outside_market": "rouen",
+              "person_chance": { "value": 4, "note": "illustrative" },
+              "goods_chance": { "value": 1, "note": "illustrative" },
+              "outbreaks": { "kind": "scenario" }
+            }
+          ]
+        },
+        "course": {
+          "months": 5,
+          "peak": "harvest-time",
+          "ages": [{ "age": 0, "sick": 450, "deaths": 260 }, { "age": 60, "sick": 500, "deaths": 350 }],
+          "crowding": { "field": "crowding", "bands": [{ "at_least": 20, "factor": 1200 }] },
+          "settlement_kinds": [{ "settlement_kind": "town", "factor": 1100 }]
+        },
+        "measures": [
+          {
+            "when": { "switch": "quarantine", "values": ["in-force"] },
+            "action": { "kind": "delay-gateway", "gateway": "river-port", "outside_market": "rouen", "days": 40 },
+            "effect": { "entry": 500 },
+            "payer": { "actor_kind": "crown", "fund": "treasury" }
+          }
+        ]
+      }
+    }
+  ]
 }

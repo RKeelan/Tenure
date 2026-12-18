@@ -305,6 +305,8 @@ pub enum OutbreakPlace {
 pub enum TriggerEnd {
     /// The jurisdiction's next harvest.
     NextHarvest {},
+    /// The outbreak named by the trigger ends.
+    Outbreak {},
     /// The condition's measure back on the other side of its threshold by a margin.
     Margin {
         /// The margin in thousandths of the threshold, at most 1000.
@@ -589,6 +591,14 @@ impl Switch {
         }
         match &trigger.ends {
             TriggerEnd::NextHarvest {} => {}
+            TriggerEnd::Outbreak {} => {
+                if !matches!(&trigger.condition, TriggerCondition::Outbreak { .. }) {
+                    return Err(FieldError::new(
+                        "ends",
+                        "this end requires an outbreak condition",
+                    ));
+                }
+            }
             TriggerEnd::Margin { .. } if !trigger.condition.has_threshold() => {
                 return Err(FieldError::new(
                     "ends",
