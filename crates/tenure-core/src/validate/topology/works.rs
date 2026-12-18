@@ -1,16 +1,18 @@
 //! The document's kinds of work, resolved against the ruleset's `settlements.json`: a
 //! structure's kind, a kind of work that stands on a parcel, with the materials of its roof and
-//! walls, which its building type allows; a fortification's kind, a fortification; and the
+//! walls, which its building type allows; a fortification's kind, a fortification; the kinds
+//! of point works on a parcel; and the
 //! shares of the dwellings and the kinds of the establishments in a structure, which its kind of
 //! work lists.
 
 use super::{
     Context, ESTABLISHMENT_NOT_HOUSED, KIND_OF_WORK_MISPLACED, MATERIAL_NOT_ALLOWED,
-    SHARE_NOT_IN_BUILDING_TYPE, UNKNOWN_RULESET_KEY, error, subject_capitalised,
+    SHARE_NOT_IN_BUILDING_TYPE, UNKNOWN_RULESET_KEY, count, error, subject_capitalised,
 };
 use crate::document::Id;
 use crate::finding::Finding;
 use crate::layers::RulesetKey;
+use crate::layers::cadastre::PointWork;
 use crate::layers::structures::{Structure, StructureRow};
 use crate::ruleset::Ruleset;
 use crate::ruleset::settlements::{Part, WorkForm, WorkKind};
@@ -35,6 +37,43 @@ fn unknown(subject: &str, field: &str, key: &str, what: &str) -> String {
         "{subject} gives `{key}` in `{field}`, which the ruleset does not declare among its {what} \
          in settlements.json. Use a declared key, or declare it."
     )
+}
+
+/// Reports a point work whose kind is undeclared or of a form other than point.
+pub(super) fn points(context: &mut Context<'_>, points: &[PointWork], findings: &mut Vec<Finding>) {
+    if points.is_empty() {
+        return;
+    }
+    let Some(ruleset) = context.ruleset() else {
+        return;
+    };
+    let subject = subject_capitalised(context);
+    let mut misplaced = Vec::new();
+    for (i, point) in points.iter().enumerate() {
+        let kind = point.kind.as_str();
+        let field = format!("points[{i}].kind");
+        let (code, message) = match ruleset.mechanisms.settlements.works.get(kind) {
+            None => (
+                UNKNOWN_RULESET_KEY,
+                unknown(&subject, &field, kind, "kinds of work"),
+            ),
+            Some(work) if !matches!(work.form, WorkForm::Point {}) => (
+                KIND_OF_WORK_MISPLACED,
+                format!(
+                    "{subject} gives `{kind}` in `{field}`, which is {}. Give a kind of work at a point.",
+                    form_name(&work.form)
+                ),
+            ),
+            Some(_) => continue,
+        };
+        let finding = error(context, code, [], message).with("index", count(i));
+        if code == UNKNOWN_RULESET_KEY {
+            findings.push(finding);
+        } else {
+            misplaced.push(finding);
+        }
+    }
+    findings.extend(misplaced);
 }
 
 /// Reports a structure whose kind is not a declared kind of work that stands on a parcel, and,

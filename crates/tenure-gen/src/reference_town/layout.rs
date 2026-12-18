@@ -518,6 +518,7 @@ fn lot_features(
             to: row.offset(b),
         }],
         ring: row.ring(a, b, place.depth),
+        points: Vec::new(),
     };
     builder.add::<Parcel>(
         parcel.clone(),

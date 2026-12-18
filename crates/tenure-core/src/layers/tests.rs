@@ -67,7 +67,7 @@ const CANONICAL: [(&str, &str); 12] = [
     ),
     (
         "authored/parcels.jsonl",
-        "{\"id\":\"plot\",\"status\":\"canon\",\"city_block\":\"block\",\"frontage\":[{\"along\":\"lane\",\"side\":\"right\",\"from\":0,\"to\":40},{\"along\":\"canal\",\"side\":\"left\",\"from\":10,\"to\":20}],\"ring\":[[50,0],[70,0],[70,40]]}\n",
+        "{\"id\":\"plot\",\"status\":\"canon\",\"city_block\":\"block\",\"frontage\":[{\"along\":\"lane\",\"side\":\"right\",\"from\":0,\"to\":40},{\"along\":\"canal\",\"side\":\"left\",\"from\":10,\"to\":20}],\"ring\":[[50,0],[70,0],[70,40]],\"points\":[{\"kind\":\"cesspit\",\"at\":[60,5]}]}\n",
     ),
     (
         "authored/structures.jsonl",
@@ -293,6 +293,12 @@ fn points_beyond_the_coordinate_limit_are_rejected() {
             "authored/structures.jsonl",
             format!(
                 "{{\"id\":\"house\",\"status\":\"canon\",\"parcel\":\"plot\",\"kind\":\"house\",\"height\":1,\"footprint\":[[{beyond},0]]}}\n"
+            ),
+        ),
+        (
+            "authored/parcels.jsonl",
+            format!(
+                "{{\"id\":\"plot\",\"status\":\"canon\",\"city_block\":\"block\",\"ring\":[[50,0],[70,0],[70,40]],\"points\":[{{\"kind\":\"cesspit\",\"at\":[{beyond},0]}}]}}\n"
             ),
         ),
     ];
@@ -590,7 +596,7 @@ fn reordering_rewrites_every_reference() {
     );
     expected.insert(
         "authored/parcels.jsonl".to_owned(),
-        b"{\"id\":\"plot\",\"status\":\"canon\",\"city_block\":\"block\",\"frontage\":[{\"along\":\"lane\",\"side\":\"right\",\"from\":0,\"to\":40}],\"ring\":[[50,0],[70,0],[70,40]]}\n".to_vec(),
+        b"{\"id\":\"plot\",\"status\":\"canon\",\"city_block\":\"block\",\"frontage\":[{\"along\":\"lane\",\"side\":\"right\",\"from\":0,\"to\":40}],\"ring\":[[50,0],[70,0],[70,40]],\"points\":[{\"kind\":\"cesspit\",\"at\":[60,5]}]}\n".to_vec(),
     );
     assert_eq!(
         saved.keys().collect::<Vec<_>>(),

@@ -66,7 +66,7 @@ A rural unit may have more than one route.
 
 A channel carries water beyond the plane, from a source, a river or another channel, to the rural units it waters and to the water of the plane it feeds ([M56](mechanisms.md#m56-water-network)). A channel that nothing feeds is a source or headworks.
 
-- `kind`: a ruleset key, the kind of channel, such as a canal, an aqueduct or a spring.
+- `kind`: a ruleset key, a [kind of water](ruleset.md#water-networks) of the `channel` role, such as a canal or an aqueduct, or, for a channel nothing feeds, of the `source` role, such as a spring.
 - `fed_by`: default empty, channels, those that feed this one.
 - `fed_by_water`: default empty, water, the features of the plane that feed this one, as a river is diverted at a weir.
 - `waters`: default empty, rural units, those this channel waters, in the order in which they are served.

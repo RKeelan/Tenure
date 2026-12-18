@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::position::Span;
 use super::streets::{StreetSegment, Streets};
-use super::{Generations, check_points, columns, id_of, is_default, resolve};
+use super::{Generations, RulesetKey, check_points, columns, id_of, is_default, resolve};
 use crate::document::{
     DocumentWriter, FeatureTable, Id, Layer, LayerFeatures, LayerSpec, LoadError, ParsedDocument,
     Placement, SaveError, Status, build_table,
@@ -44,6 +44,19 @@ pub struct ParcelRecord {
     pub frontage: Vec<Span<Id>>,
     /// The parcel's edge.
     pub ring: Vec<Point>,
+    /// The works placed at points on the parcel.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub points: Vec<PointWork>,
+}
+
+/// A work placed at a point on a parcel.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PointWork {
+    /// A kind of work of the point form.
+    pub kind: RulesetKey,
+    /// Its position on the parcel.
+    pub at: Point,
 }
 
 impl Layer for CityBlock {
@@ -81,6 +94,8 @@ columns! {
         pub frontage: Vec<Span<Handle<StreetSegment>>>,
         /// Its edge.
         pub ring: Vec<Point>,
+        /// The works placed at points on the parcel.
+        pub points: Vec<PointWork>,
     }
 }
 
@@ -135,6 +150,9 @@ impl Cadastre {
         }
         let parcels = build_table(parcels, |_, record, _| {
             check_points(&record.ring)?;
+            for point in &record.points {
+                check_points(std::slice::from_ref(&point.at))?;
+            }
             let frontage = record
                 .frontage
                 .into_iter()
@@ -144,6 +162,7 @@ impl Cadastre {
                 city_block: resolve(&city_blocks, &record.city_block, "city block")?,
                 frontage,
                 ring: record.ring,
+                points: record.points,
             })
         })?;
         Ok(Self {
@@ -183,6 +202,7 @@ impl Cadastre {
                     })
                     .collect::<Result<_, _>>()?,
                 ring: row.ring,
+                points: row.points,
             })
         })
     }

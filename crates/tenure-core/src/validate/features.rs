@@ -436,6 +436,7 @@ pub(crate) fn shape(context: &mut Context<'_>) -> Option<Shape> {
         return None;
     };
     let physical = &context.layers().physical;
+    let mut point_works = Vec::new();
     let (kind, field, geometry) = match named {
         Named::District(h) => (
             "district",
@@ -483,11 +484,11 @@ pub(crate) fn shape(context: &mut Context<'_>) -> Option<Shape> {
             "ring",
             ring(row(physical.cadastre.city_blocks.get(h))?.ring),
         ),
-        Named::Parcel(h) => (
-            "parcel",
-            "ring",
-            ring(row(physical.cadastre.parcels.get(h))?.ring),
-        ),
+        Named::Parcel(h) => {
+            let parcel = row(context.get(&physical.cadastre.parcels, h))?;
+            point_works = parcel.points;
+            ("parcel", "ring", ring(parcel.ring))
+        }
         Named::Structure(h) => (
             "structure",
             "footprint",
@@ -495,11 +496,13 @@ pub(crate) fn shape(context: &mut Context<'_>) -> Option<Shape> {
         ),
         _ => return None,
     };
+    let mut own = geometry.points().to_vec();
+    own.extend(point_works.into_iter().map(|point| point.at));
     Some(Shape {
         id: context.id()?.clone(),
         kind,
         field,
-        own: geometry.points().to_vec(),
+        own,
         bounds: geometry.bounds(),
         geometry,
     })

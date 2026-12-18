@@ -99,7 +99,7 @@ pub enum WaterRole {
 
 impl WaterRole {
     /// The role's name, as the ruleset writes it.
-    fn name(&self) -> &'static str {
+    pub(crate) fn name(&self) -> &'static str {
         match self {
             Self::Source { .. } => "source",
             Self::Channel { .. } => "channel",
