@@ -1113,6 +1113,40 @@
       ],
       "type": "object"
     },
+    "Arrival": {
+      "additionalProperties": false,
+      "description": "Outcomes for households that find neither a dwelling nor a post.",
+      "properties": {
+        "days": {
+          "$ref": "#/$defs/Count",
+          "description": "Days to search."
+        },
+        "idle_class": {
+          "$ref": "#/$defs/Id",
+          "description": "The class whose test admits households with no occupation or holdings."
+        },
+        "join": {
+          "$ref": "#/$defs/Count",
+          "description": "Share who join that class, in thousandths."
+        },
+        "send_home": {
+          "$ref": "#/$defs/Count",
+          "description": "Share sent back to their place of origin, in thousandths."
+        },
+        "turn_away": {
+          "$ref": "#/$defs/Count",
+          "description": "Share turned away, in thousandths."
+        }
+      },
+      "required": [
+        "days",
+        "idle_class",
+        "join",
+        "turn_away",
+        "send_home"
+      ],
+      "type": "object"
+    },
     "Assessment": {
       "additionalProperties": false,
       "description": "The assessment (M39): a number attached to a holding or a household, set by a survey and unchanged until the next.",
@@ -6638,6 +6672,26 @@
         }
       ]
     },
+    "DeficitDestination": {
+      "description": "A destination for households leaving at recourse.",
+      "oneOf": [
+        {
+          "const": "origin",
+          "description": "The household's place of origin.",
+          "type": "string"
+        },
+        {
+          "const": "rural-unit",
+          "description": "The nearest rural unit with holdings open to takers under the rural movement rule.",
+          "type": "string"
+        },
+        {
+          "const": "outside",
+          "description": "The outside world.",
+          "type": "string"
+        }
+      ]
+    },
     "DeficitRule": {
       "additionalProperties": false,
       "description": "A deficit rule (M50): the steps that a fund of a kind of actor takes, in order, when it cannot meet its charges.",
@@ -8752,6 +8806,25 @@
           "type": "object"
         }
       ]
+    },
+    "Enlistment": {
+      "additionalProperties": false,
+      "description": "Enlistment of refugees in an institutional household.",
+      "properties": {
+        "household": {
+          "$ref": "#/$defs/Id",
+          "description": "Kind of institutional household."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share that enlists, in thousandths."
+        }
+      },
+      "required": [
+        "household",
+        "share"
+      ],
+      "type": "object"
     },
     "Entry": {
       "description": "A way a person enters a bond.",
@@ -11305,6 +11378,25 @@
           "type": "object"
         }
       ]
+    },
+    "GatewayArrivals": {
+      "additionalProperties": false,
+      "description": "Arrivals from outside for a settlement with a kind of gateway.",
+      "properties": {
+        "gateway": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of gateway."
+        },
+        "rate": {
+          "$ref": "#/$defs/Count",
+          "description": "Expected arrivals per month, in thousandths of a person."
+        }
+      },
+      "required": [
+        "gateway",
+        "rate"
+      ],
+      "type": "object"
     },
     "GatewayEntry": {
       "additionalProperties": false,
@@ -15454,6 +15546,40 @@
         "share",
         "age",
         "hire"
+      ],
+      "type": "object"
+    },
+    "LeavingInDeficit": {
+      "additionalProperties": false,
+      "description": "What a household does when its last step of recourse is to leave.",
+      "properties": {
+        "destination": {
+          "$ref": "#/$defs/DeficitDestination",
+          "description": "Where the household goes."
+        },
+        "goods": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of its movable goods it carries, in thousandths."
+        },
+        "money": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of its money it carries, in thousandths."
+        },
+        "return_share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share that returns once the cause has passed, in thousandths."
+        },
+        "return_years": {
+          "$ref": "#/$defs/Count",
+          "description": "The limit in years for that return."
+        }
+      },
+      "required": [
+        "destination",
+        "money",
+        "goods",
+        "return_share",
+        "return_years"
       ],
       "type": "object"
     },
@@ -19692,6 +19818,117 @@
         }
       ]
     },
+    "Movement": {
+      "additionalProperties": false,
+      "description": "The movement rules available in a settlement.",
+      "properties": {
+        "arrival": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Arrival"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What happens if an arriving household finds no dwelling or post."
+        },
+        "attached": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MovementRule"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Households move with their actor, office or institutional household."
+        },
+        "between_rural_units": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuralMovement"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A search for vacant holdings in other rural units."
+        },
+        "directed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MovementRule"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Movement directed by foundations, campaigns and scenarios."
+        },
+        "displacement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MovementRule"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A displaced household seeks another dwelling as its class does, then uses arrival."
+        },
+        "flight": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MovementRule"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Flight under an epidemic measure, which supplies the classes, share and term."
+        },
+        "leaving_in_deficit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LeavingInDeficit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The last step of household recourse."
+        },
+        "pull": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pull"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Migration into the settlement."
+        },
+        "refugees": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Refugees"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Flight from harvest failure or flooding in the countryside."
+        }
+      },
+      "type": "object"
+    },
+    "MovementRule": {
+      "additionalProperties": false,
+      "description": "A movement rule whose parameters come from the declarations that invoke it.",
+      "type": "object"
+    },
     "Navigation": {
       "additionalProperties": false,
       "description": "The boats a channel carries.",
@@ -22489,6 +22726,10 @@
           },
           "type": "array"
         },
+        "movement": {
+          "$ref": "#/$defs/Movement",
+          "description": "Rules for persons and households moving between places (M62)."
+        },
         "vital_rates": {
           "$ref": "#/$defs/VitalRates",
           "description": "Births, marriages, deaths and household formation (M60)."
@@ -23710,6 +23951,70 @@
       ],
       "type": "object"
     },
+    "Pull": {
+      "additionalProperties": false,
+      "description": "Monthly pull from rural units and through gateways.",
+      "properties": {
+        "base_rate": {
+          "$ref": "#/$defs/Count",
+          "description": "Monthly share of a rural unit's population before scaling, in thousandths."
+        },
+        "distributions": {
+          "description": "Distributions that contribute to pull.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "food_shortage": {
+          "$ref": "#/$defs/Count",
+          "description": "Weight of the rural unit's shortage of food."
+        },
+        "gateways": {
+          "description": "Monthly arrivals from outside by gateway kind.",
+          "items": {
+            "$ref": "#/$defs/GatewayArrivals"
+          },
+          "type": "array"
+        },
+        "land_shortage": {
+          "$ref": "#/$defs/Count",
+          "description": "Weight of the rural unit's shortage of land."
+        },
+        "open_places": {
+          "$ref": "#/$defs/Count",
+          "description": "Weight of open places on the named distributions."
+        },
+        "singles": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SingleMigrants"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The share and terms for migrants who move singly into service."
+        },
+        "unfree_share": {
+          "$ref": "#/$defs/Count",
+          "description": "Share of people barred by their statuses who can leave regardless, in thousandths."
+        },
+        "wage_gap": {
+          "$ref": "#/$defs/Count",
+          "description": "Weight of the gap between town day wages and rural income per head."
+        }
+      },
+      "required": [
+        "base_rate",
+        "wage_gap",
+        "open_places",
+        "land_shortage",
+        "food_shortage",
+        "unfree_share"
+      ],
+      "type": "object"
+    },
     "Purchase": {
       "description": "A way an owner buys stock.",
       "oneOf": [
@@ -24916,6 +25221,72 @@
       "required": [
         "distribution",
         "factor"
+      ],
+      "type": "object"
+    },
+    "Refugees": {
+      "additionalProperties": false,
+      "description": "Refugees from rural units and their outcomes.",
+      "properties": {
+        "die": {
+          "$ref": "#/$defs/Count",
+          "description": "The share who die, in thousandths."
+        },
+        "distributions": {
+          "description": "Distributions they seek, at the nearest settlement with one open.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "enlist": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Enlistment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Any share enlisted and the kind of household they enter."
+        },
+        "floods": {
+          "description": "Flood hazards that trigger flight.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "go_home": {
+          "$ref": "#/$defs/Count",
+          "description": "The share who go home, in thousandths."
+        },
+        "harvest_below": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Trigger below this share of the assessed yield, in thousandths."
+        },
+        "settle": {
+          "$ref": "#/$defs/Count",
+          "description": "The share who settle, in thousandths."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the unit's households that flee, in thousandths."
+        }
+      },
+      "required": [
+        "share",
+        "distributions",
+        "go_home",
+        "settle",
+        "die"
       ],
       "type": "object"
     },
@@ -26950,6 +27321,33 @@
         }
       ]
     },
+    "RuralMovement": {
+      "additionalProperties": false,
+      "description": "Movement by households leaving a rural unit or forming where there is no vacant land.",
+      "properties": {
+        "distance": {
+          "$ref": "#/$defs/Count",
+          "description": "Maximum distance in metres to another rural unit."
+        },
+        "due_weight": {
+          "$ref": "#/$defs/Count",
+          "description": "Weight of the due asked when choosing between holdings."
+        },
+        "tenures": {
+          "description": "Tenures that can regrant land to takers.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "distance",
+        "tenures",
+        "due_weight"
+      ],
+      "type": "object"
+    },
     "Sale": {
       "additionalProperties": false,
       "description": "The conditions on a sale of a holding under a tenure, at least one.",
@@ -27860,6 +28258,33 @@
       "required": [
         "days",
         "bands"
+      ],
+      "type": "object"
+    },
+    "SingleMigrants": {
+      "additionalProperties": false,
+      "description": "Single young migrants taking posts with keep.",
+      "properties": {
+        "hire": {
+          "description": "Terms of hire with keep, in preference order.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "marriage_return": {
+          "$ref": "#/$defs/Count",
+          "description": "Annual share who return home to marry, in thousandths."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "Share of arrivals who move singly, in thousandths. The rest are in whole households."
+        }
+      },
+      "required": [
+        "share",
+        "hire",
+        "marriage_return"
       ],
       "type": "object"
     },

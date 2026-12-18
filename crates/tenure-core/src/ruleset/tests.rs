@@ -112,6 +112,18 @@ fn population() -> Value {
     })
 }
 
+fn population_with_deficit_leaving() -> Value {
+    let mut population = population();
+    population["movement"]["leaving_in_deficit"] = json!({
+        "destination": "outside",
+        "money": 1000,
+        "goods": 1000,
+        "return_share": 0,
+        "return_years": 1,
+    });
+    population
+}
+
 /// The section of [`actors`] with `parish`, a body that households join by choice, for sections of
 /// society whose ladders of wants pay its dues.
 fn with_parish() -> Value {
@@ -176,7 +188,7 @@ fn class_marriage_ages_and_monthly_mortality_load_without_harvest_variation() {
         "by_birth": true,
         "ladder": {"rungs": [{"id": "dues", "want": {"kind": "dues", "actor": "parish", "amount": 12}}]},
     }]);
-    let mut population = population();
+    let mut population = population_with_deficit_leaving();
     population["vital_rates"]["marriage"]["ages"] =
         json!([{"class": "labourer", "age": {"female": 24, "male": 28}}]);
     population["vital_rates"]["mortality_factors"] =
@@ -1102,7 +1114,7 @@ fn the_classes_and_statuses_that_goods_name_are_resolved_against_society() {
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
-            ("population.json", population()),
+            ("population.json", population_with_deficit_leaving()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -1187,7 +1199,7 @@ fn the_classes_and_kinds_of_store_that_markets_and_society_name_are_resolved() {
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
-            ("population.json", population()),
+            ("population.json", population_with_deficit_leaving()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -1290,7 +1302,7 @@ fn the_classes_and_kinds_of_store_that_markets_and_society_name_are_resolved() {
             ("levies.json", json!({})),
             ("credit.json", json!({})),
             ("settlements.json", json!({})),
-            ("population.json", population()),
+            ("population.json", population_with_deficit_leaving()),
         ])
         .map(|_| ())
         .map_err(|error| error.to_string())
