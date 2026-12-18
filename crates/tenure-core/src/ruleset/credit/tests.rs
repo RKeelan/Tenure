@@ -201,6 +201,10 @@ fn the_fixture_loads_and_needs_the_section() {
 fn the_lenders_that_buy_claims_need_a_kind_of_loan() {
     let mut files = fixture();
     files.insert("credit.json".to_owned(), json!({}));
+    files.get_mut("settlements.json").unwrap()["hazards"][2]["event"]
+        .as_object_mut()
+        .unwrap()
+        .remove("remedies");
     files.get_mut("time.json").unwrap()["switches"][0]["triggers"]
         .as_array_mut()
         .unwrap()

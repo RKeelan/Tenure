@@ -55,6 +55,11 @@
       "id": "no-remedy",
       "after": { "kind": "terms", "terms": 1 },
       "steps": [{ "kind": "nothing" }]
+    },
+    {
+      "id": "damages",
+      "after": { "kind": "days", "days": 30 },
+      "steps": [{ "kind": "seizure" }]
     }
   ],
   "loans": [

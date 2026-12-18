@@ -1460,7 +1460,7 @@ fn the_fixture_has_rules_of_default() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let id = |text: &str| Id::new(text).unwrap();
     let credit = &ruleset.mechanisms.credit;
-    assert_eq!(credit.defaults.len(), 4);
+    assert_eq!(credit.defaults.len(), 5);
     // The lord distrains on a tenant two terms in arrears, and may sell the holding.
     let distraint = credit.defaults.get("distraint").unwrap();
     assert!(matches!(&distraint.after, DefaultAfter::Terms { terms } if terms.get() == 2));

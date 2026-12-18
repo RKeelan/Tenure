@@ -110,6 +110,45 @@ impl DefaultStep {
 }
 
 impl DefaultRule {
+    pub(super) fn check_single_sum(&self, debt: &str) -> Result<(), FieldError> {
+        if matches!(self.after, DefaultAfter::Terms { .. }) {
+            return Err(FieldError::new(
+                "",
+                format!(
+                    "`{}` counts terms left unpaid, and {debt} is one sum",
+                    self.id
+                ),
+            ));
+        }
+        Ok(())
+    }
+
+    pub(super) fn check_unsecured(&self, debt: &str) -> Result<(), FieldError> {
+        if let Some((at, _)) = self.step_of(&["guarantors", "keep"]) {
+            return Err(FieldError::new(
+                "",
+                format!(
+                    "`{}` calls on guarantors or keeps a pledge at `steps[{at}]`, and {debt} has no security",
+                    self.id
+                ),
+            ));
+        }
+        Ok(())
+    }
+
+    pub(super) fn check_no_service_or_eviction(&self, reason: &str) -> Result<(), FieldError> {
+        if let Some((at, _)) = self.step_of(&["service", "eviction"]) {
+            return Err(FieldError::new(
+                "",
+                format!(
+                    "`{}` takes a person into service or evicts at `steps[{at}]`, and {reason}",
+                    self.id
+                ),
+            ));
+        }
+        Ok(())
+    }
+
     /// The first step, with its index, that is of one of the kinds `kinds`.
     pub(super) fn step_of(&self, kinds: &[&str]) -> Option<(usize, &DefaultStep)> {
         self.steps

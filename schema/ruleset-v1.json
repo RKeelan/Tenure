@@ -9598,6 +9598,35 @@
         }
       ]
     },
+    "FireResponse": {
+      "additionalProperties": false,
+      "description": "One group turning out to fight a fire.",
+      "properties": {
+        "delay": {
+          "$ref": "#/$defs/Count",
+          "description": "The delay in hours after ignition, zero for an immediate response."
+        },
+        "from": {
+          "$ref": "#/$defs/Responders",
+          "description": "Who turns out."
+        },
+        "method": {
+          "$ref": "#/$defs/Suppression",
+          "description": "How they suppress the fire."
+        },
+        "reduction": {
+          "$ref": "#/$defs/Count",
+          "description": "The reduction of the hourly spread chance per responder-hour, in thousandths."
+        }
+      },
+      "required": [
+        "from",
+        "delay",
+        "method",
+        "reduction"
+      ],
+      "type": "object"
+    },
     "Floor": {
       "description": "The size below which a part of a divided holding may not fall.",
       "oneOf": [
@@ -11774,6 +11803,156 @@
       ],
       "type": "object"
     },
+    "Hazard": {
+      "additionalProperties": false,
+      "description": "A kind of hazard, with its start, spread, response and damage.",
+      "properties": {
+        "dates": {
+          "description": "Dates fixed by the scenario. Absent, none are fixed.",
+          "items": {
+            "$ref": "#/$defs/Date"
+          },
+          "type": "array"
+        },
+        "event": {
+          "$ref": "#/$defs/HazardEvent",
+          "description": "How the hazard starts and what it does."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The hazard's identifier."
+        }
+      },
+      "required": [
+        "id",
+        "event"
+      ],
+      "type": "object"
+    },
+    "HazardEvent": {
+      "description": "The rules for one of the three kinds of event.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A building ignites and the fire can spread to adjoining buildings.",
+          "properties": {
+            "deaths": {
+              "$ref": "#/$defs/Count",
+              "description": "The share of occupants who die in affected buildings, in thousandths. The buildings become ruins, surviving households are displaced and stocks outside fireproof stores are lost."
+            },
+            "field": {
+              "$ref": "#/$defs/Id",
+              "description": "The ground field measuring fire risk."
+            },
+            "ignition": {
+              "$ref": "#/$defs/Count",
+              "description": "The yearly ignition chance per building before adding the field, in millionths."
+            },
+            "ignition_by": {
+              "description": "Overrides of the baseline ignition chance, first match wins.",
+              "items": {
+                "$ref": "#/$defs/Ignition"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "fire",
+              "type": "string"
+            },
+            "per_field_unit": {
+              "$ref": "#/$defs/Count",
+              "description": "The rise in the yearly ignition chance per unit of the field, in millionths."
+            },
+            "response": {
+              "description": "Who turns out and how they suppress the fire. Absent, no one turns out.",
+              "items": {
+                "$ref": "#/$defs/FireResponse"
+              },
+              "type": "array"
+            },
+            "spread": {
+              "$ref": "#/$defs/Count",
+              "description": "The baseline hourly chance of spread to an adjoining building, in thousandths."
+            },
+            "spread_by": {
+              "description": "Overrides of the baseline spread chance, first match wins.",
+              "items": {
+                "$ref": "#/$defs/Spread"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "field",
+            "per_field_unit",
+            "ignition",
+            "spread",
+            "deaths"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A tract floods. The effects of works can alter its yearly chance.",
+          "properties": {
+            "chance": {
+              "$ref": "#/$defs/Count",
+              "description": "The baseline yearly chance per tract, in thousandths."
+            },
+            "damage": {
+              "$ref": "#/$defs/TractDamage",
+              "description": "What happens to the tract."
+            },
+            "kind": {
+              "const": "flood",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "chance",
+            "damage"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A work reaches the failure level of its kind and the rupture strikes a tract.",
+          "properties": {
+            "damage": {
+              "$ref": "#/$defs/TractDamage",
+              "description": "What happens to the tract."
+            },
+            "kind": {
+              "const": "work-failure",
+              "type": "string"
+            },
+            "remedies": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The rule of default on the keeper's debt for crops and goods destroyed. Absent, the keeper incurs no liability."
+            },
+            "work": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of work whose condition is read."
+            }
+          },
+          "required": [
+            "kind",
+            "work",
+            "damage"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "HazardShare": {
       "description": "What a hazard's share is of.",
       "oneOf": [
@@ -12121,6 +12300,42 @@
       "maxLength": 128,
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
       "type": "string"
+    },
+    "Ignition": {
+      "additionalProperties": false,
+      "description": "An ignition chance for a building type, a season or both.",
+      "properties": {
+        "building": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The building type, if the chance is limited to one."
+        },
+        "chance": {
+          "$ref": "#/$defs/Count",
+          "description": "The yearly ignition chance per building before adding the field, in millionths."
+        },
+        "season": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The calendar mark, if the chance is limited to one."
+        }
+      },
+      "required": [
+        "chance"
+      ],
+      "type": "object"
     },
     "IncomeStep": {
       "additionalProperties": false,
@@ -13745,6 +13960,58 @@
         "floor"
       ],
       "type": "object"
+    },
+    "LandDamage": {
+      "description": "What becomes of the land struck.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The land goes out of use temporarily.",
+          "properties": {
+            "kind": {
+              "const": "out-of-use",
+              "type": "string"
+            },
+            "years": {
+              "$ref": "#/$defs/Count",
+              "description": "The number of years out of use, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "years"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The land goes out of use permanently.",
+          "properties": {
+            "kind": {
+              "const": "lost",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The land's condition recovers by its kind's flood recovery.",
+          "properties": {
+            "kind": {
+              "const": "restore",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "LandKind": {
       "additionalProperties": false,
@@ -23986,6 +24253,68 @@
         }
       ]
     },
+    "Responders": {
+      "description": "Where the hours used to fight a fire come from.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The posts of a fire service.",
+          "properties": {
+            "institution": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of institutional household."
+            },
+            "kind": {
+              "const": "institution",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "institution"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A brigade or watch owed as a duty.",
+          "properties": {
+            "kind": {
+              "const": "duty",
+              "type": "string"
+            },
+            "obligation": {
+              "$ref": "#/$defs/Id",
+              "description": "The labour obligation that owes the hours."
+            }
+          },
+          "required": [
+            "kind",
+            "obligation"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Householders with the equipment that a building rule requires.",
+          "properties": {
+            "kind": {
+              "const": "householders",
+              "type": "string"
+            },
+            "rule": {
+              "$ref": "#/$defs/Id",
+              "description": "The rule that lists the equipment."
+            }
+          },
+          "required": [
+            "kind",
+            "rule"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Response": {
       "additionalProperties": false,
       "description": "An input whose effect on a crop's yield is given by level.",
@@ -25385,7 +25714,7 @@
     },
     "SettlementsSection": {
       "additionalProperties": false,
-      "description": "The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of settlement (M52), building rules (M54), foundation templates (M53), private building rule (M65), water networks' rules (M56) and ground fields (M57).",
+      "description": "The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of settlement (M52), building rules (M54), foundation templates (M53), private building rule (M65), water networks' rules (M56), ground fields (M57) and hazards (M58).",
       "properties": {
         "building_rules": {
           "description": "The building rules (M54).",
@@ -25405,6 +25734,13 @@
           "description": "The foundation templates (M53).",
           "items": {
             "$ref": "#/$defs/Foundation"
+          },
+          "type": "array"
+        },
+        "hazards": {
+          "description": "The kinds of hazard (M58).",
+          "items": {
+            "$ref": "#/$defs/Hazard"
           },
           "type": "array"
         },
@@ -25851,6 +26187,64 @@
       "required": [
         "amount",
         "goods"
+      ],
+      "type": "object"
+    },
+    "Spread": {
+      "additionalProperties": false,
+      "description": "An hourly spread chance that applies when all the selectors given match.",
+      "properties": {
+        "chance": {
+          "$ref": "#/$defs/Count",
+          "description": "The hourly chance of spread, in thousandths."
+        },
+        "max_gap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The greatest width of the gap or street between the buildings, in decimetres."
+        },
+        "roof": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The receiving building's roof material."
+        },
+        "wall": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The receiving building's wall material."
+        },
+        "wind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The calendar mark for a season with these wind conditions."
+        }
+      },
+      "required": [
+        "chance"
       ],
       "type": "object"
     },
@@ -27041,6 +27435,44 @@
         }
       },
       "type": "object"
+    },
+    "Suppression": {
+      "description": "The method a group uses to suppress fire.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Draw water from the remaining capacity of outlets within reach.",
+          "properties": {
+            "kind": {
+              "const": "water",
+              "type": "string"
+            },
+            "reach": {
+              "$ref": "#/$defs/Count",
+              "description": "The reach in metres, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "reach"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Pull down buildings in the fire's path.",
+          "properties": {
+            "kind": {
+              "const": "pull-down",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Surcharge": {
       "additionalProperties": false,
@@ -28851,6 +29283,25 @@
           "type": "object"
         }
       ]
+    },
+    "TractDamage": {
+      "additionalProperties": false,
+      "description": "Damage to a tract. The standing crop is lost and legs through it close.",
+      "properties": {
+        "displaced": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the tract's households displaced, in thousandths."
+        },
+        "land": {
+          "$ref": "#/$defs/LandDamage",
+          "description": "What happens to the land."
+        }
+      },
+      "required": [
+        "land",
+        "displaced"
+      ],
+      "type": "object"
     },
     "TradeCap": {
       "additionalProperties": false,

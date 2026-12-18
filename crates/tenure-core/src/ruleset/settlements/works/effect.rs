@@ -6,7 +6,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::super::{Sections, SettlementsSection};
+use super::super::{HazardEvent, Sections, SettlementsSection};
 use super::cost::share;
 use super::{WorkForm, WorkKind};
 use crate::document::Id;
@@ -131,8 +131,8 @@ pub(super) fn check_effects(
     Ok(())
 }
 
-/// Checks one effect against the form of its kind of work, the ground fields and the kinds of
-/// leg of the section of markets.
+/// Checks one effect against the form of its kind of work, the ground fields, the hazards and
+/// the kinds of leg of the section of markets.
 fn check_effect(
     effect: &Effect,
     form: &WorkForm,
@@ -196,7 +196,13 @@ fn check_effect(
             settlements.ground_field(field, "field")?;
             share(value, 1000, "a share", "share")
         }
-        Effect::Protection { share: value, .. } => share(value, 1000, "a share", "share"),
+        Effect::Protection {
+            hazard,
+            share: value,
+        } => {
+            check_flood(settlements, hazard)?;
+            share(value, 1000, "a share", "share")
+        }
         Effect::Enclosure {} => {
             if *form == (WorkForm::Fortification {}) {
                 Ok(())
@@ -204,8 +210,19 @@ fn check_effect(
                 Err(FieldError::new("", "only a fortification encloses"))
             }
         }
-        Effect::Flooding { rise, .. } => share(rise, 1000, "a rise in a yearly chance", "rise"),
+        Effect::Flooding { hazard, rise } => {
+            check_flood(settlements, hazard)?;
+            share(rise, 1000, "a rise in a yearly chance", "rise")
+        }
     }
+}
+
+fn check_flood(settlements: &SettlementsSection, id: &Id) -> Result<(), FieldError> {
+    let hazard = settlements.hazard(id, "hazard")?;
+    if !matches!(hazard.event, HazardEvent::Flood { .. }) {
+        return Err(FieldError::new("hazard", format!("`{id}` is not a flood")));
+    }
+    Ok(())
 }
 
 /// Checks that an effect on the water network is of a water feature.

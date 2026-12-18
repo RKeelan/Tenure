@@ -290,7 +290,11 @@
       "keeper": { "kind": "frontage" },
       "labour_sources": [{ "kind": "hire" }],
       "started_by": ["command"],
-      "effects": [{ "kind": "route", "leg_kind": "road", "capacity": 60 }, { "kind": "protection", "hazard": "flood", "share": 700 }]
+      "effects": [
+        { "kind": "route", "leg_kind": "road", "capacity": 60 },
+        { "kind": "protection", "hazard": "flood", "share": 700 },
+        { "kind": "flooding", "hazard": "flood", "rise": 20 }
+      ]
     },
     {
       "id": "well",
@@ -628,6 +632,43 @@
         { "source": { "kind": "standing-water", "body": "pond" }, "strength": 50, "reach": 200 }
       ],
       "recompute_days": 28
+    }
+  ],
+  "hazards": [
+    {
+      "id": "fire",
+      "dates": [{ "reckoning": "julian", "year": 1425, "month": 8, "day": 15 }],
+      "event": {
+        "kind": "fire",
+        "field": "fire-risk",
+        "per_field_unit": 5,
+        "ignition": 200,
+        "ignition_by": [{ "building": "cottage", "season": "grazing", "chance": 700 }],
+        "spread": 100,
+        "spread_by": [
+          { "roof": "thatch", "wall": "timber", "max_gap": 30, "wind": "grazing", "chance": 550 },
+          { "max_gap": 0, "chance": 350 }
+        ],
+        "response": [
+          { "from": { "kind": "institution", "institution": "garrison" }, "delay": 1, "method": { "kind": "pull-down" }, "reduction": 25 },
+          { "from": { "kind": "duty", "obligation": "watch" }, "delay": 1, "method": { "kind": "water", "reach": 150 }, "reduction": 20 },
+          { "from": { "kind": "householders", "rule": "town-ordinance" }, "delay": 0, "method": { "kind": "water", "reach": 75 }, "reduction": 10 }
+        ],
+        "deaths": 25
+      }
+    },
+    {
+      "id": "flood",
+      "event": { "kind": "flood", "chance": 60, "damage": { "land": { "kind": "restore" }, "displaced": 50 } }
+    },
+    {
+      "id": "causeway-failure",
+      "event": {
+        "kind": "work-failure",
+        "work": "causeway",
+        "damage": { "land": { "kind": "out-of-use", "years": 2 }, "displaced": 400 },
+        "remedies": "damages"
+      }
     }
   ]
 }

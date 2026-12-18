@@ -638,8 +638,8 @@ impl Mechanisms {
         self.resolve_settlements()
     }
 
-    /// Resolves the kinds of settlement that marks apply to and the kinds of work whose condition
-    /// triggers read in `time.json`, the kinds of work on which kinds of land depend and
+    /// Resolves the kinds of settlement that marks apply to and the kinds of work and hazards
+    /// that triggers read in `time.json`, the kinds of work on which kinds of land depend and
     /// conversions of land need in `production.json`, the kinds of store of `markets.json` that
     /// lie in buildings, the dwellings that the classes of `society.json` seek, the kinds of
     /// settlement of rates of hire, the building types that house kinds of institutional

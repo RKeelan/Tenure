@@ -33,6 +33,28 @@ fn mitigation_names_a_declared_ground_field() {
 }
 
 #[test]
+fn protection_and_flooding_name_declared_floods() {
+    for mut effect in [
+        json!({"kind": "protection", "hazard": "flood", "share": 400}),
+        json!({"kind": "flooding", "hazard": "flood", "rise": 20}),
+    ] {
+        assert_eq!(effects("segment", json!([effect])), Ok(()));
+        for hazard in ["fire", "causeway-failure"] {
+            effect["hazard"] = json!(hazard);
+            assert_eq!(
+                effects("segment", json!([effect])),
+                failure("0].hazard", &format!("`{hazard}` is not a flood"))
+            );
+        }
+        effect["hazard"] = json!("missing");
+        assert_eq!(
+            effects("segment", json!([effect])),
+            failure("0].hazard", "there is no hazard `missing`")
+        );
+    }
+}
+
+#[test]
 fn an_effect_reads_and_writes_every_field() {
     let json = json!([
         {"kind": "route", "leg_kind": "road", "capacity": 40, "time": 800, "closes": true},
@@ -160,7 +182,7 @@ fn a_share_or_a_rise_is_from_1_to_1000() {
         failure("0].share", "a share is at least 1")
     );
     assert_eq!(
-        one(json!({"kind": "protection", "hazard": "fire", "share": 1001})),
+        one(json!({"kind": "protection", "hazard": "flood", "share": 1001})),
         failure(
             "0].share",
             "1001 is too large for a share, which is at most 1000"

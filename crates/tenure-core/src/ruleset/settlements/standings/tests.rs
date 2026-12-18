@@ -211,6 +211,10 @@ fn its_scope_radius_grantor_and_grantee_are_checked() {
                 .as_object_mut()
                 .unwrap()
                 .remove("building_rules");
+            settlements["hazards"][0]["event"]["response"]
+                .as_array_mut()
+                .unwrap()
+                .retain(|response| response["from"]["kind"] != "householders");
         }),
         Ok(())
     );
