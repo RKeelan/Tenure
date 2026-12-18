@@ -42,7 +42,7 @@
     {
       "id": "slavery",
       "status": "slave",
-      "entry": [{ "kind": "purchase", "gateways": ["river-port"] }, { "kind": "pledge", "who": ["child"] }, { "kind": "default", "who": ["child"] }, { "kind": "sale", "who": ["child", "head"] }],
+      "entry": [{ "kind": "purchase", "gateways": ["river-port"] }, { "kind": "pledge", "who": ["child"] }, { "kind": "default", "who": ["child"] }, { "kind": "sale", "who": ["child", "head"] }, { "kind": "captives" }],
       "price": {
         "terms": { "denomination": { "kind": "money" } },
         "sums": [
@@ -141,6 +141,12 @@
       "from": "slave",
       "to": "free",
       "prompt": { "kind": "act", "remission": "jubilee" }
+    },
+    {
+      "id": "valour",
+      "from": "commoner",
+      "to": "noble",
+      "prompt": { "kind": "campaign", "share": 50, "captives": 2 }
     }
   ],
   "dwelling_shares": [{ "id": "house" }, { "id": "floor" }, { "id": "room" }, { "id": "bed" }],

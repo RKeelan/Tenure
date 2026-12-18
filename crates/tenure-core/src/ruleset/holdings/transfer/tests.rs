@@ -434,17 +434,24 @@ fn the_occasion_of_a_grant_is_checked() {
             "no conversion of land makes `arable`, so no one makes land of the kind"
         )
     );
+}
+
+#[test]
+fn a_grant_without_an_occasion_can_be_named_only_by_a_campaign() {
+    let mut files = fixture();
+    item(&mut files, "society.json", "transitions", "ennoblement")
+        .as_object_mut()
+        .unwrap()
+        .remove("grant");
+    assert_eq!(load(&files), Ok(()));
+
+    item(&mut files, "settlements.json", "campaigns", "siege")["returns"]["grants"] = json!([]);
     assert_eq!(
-        changed(|files| {
-            item(files, "society.json", "transitions", "ennoblement")
-                .as_object_mut()
-                .unwrap()
-                .remove("grant");
-        }),
+        load(&files),
         failure(
             "grants[knights-fee]",
-            "it has no occasion, and no transition or kind of institutional household names it, \
-             so it is never made"
+            "it has no occasion, and no transition, kind of institutional household or campaign \
+             names it, so it is never made"
         )
     );
 }

@@ -5,7 +5,7 @@
 //! the kinds of settlement made of them; the building rules (M54) of jurisdictions and
 //! standings; the foundation templates (M53) by which actors found places; and the private
 //! building rule (M65) by which holders build without commands; and the kinds of water and
-//! rules of water networks (M56), ground fields (M57) and hazards (M58).
+//! rules of water networks (M56), ground fields (M57), hazards (M58) and campaigns (M59).
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of credit and deficit, so the kinds of work and
@@ -21,19 +21,20 @@ use super::calendar::Calendar;
 use super::credit::CreditSection;
 use super::holdings::{HoldingsSection, PriceRule, Surveys};
 use super::levies::{
-    Benefit, DueAmount, EndowmentPurpose, GiftKind, LeviesSection, LevyBase, LevyEvent, StandsFor,
-    TollPoint,
+    Benefit, CompulsionPeriod, CompulsoryQuantity, DueAmount, EndowmentPurpose, GiftKind,
+    LeviesSection, LevyBase, LevyEvent, StandsFor, TollPoint,
 };
 use super::markets::{Attachment, MarketsSection};
 use super::mechanisms::{Declarations, Declared};
 use super::obligation::TermsContext;
 use super::production::{Dependence, ProductionSection};
-use super::society::SocietySection;
+use super::society::{Entry, Prompt, SocietySection};
 use super::switch::{Switches, TriggerCondition};
 use super::work::{LabourUse, WorkSection};
 use crate::document::Id;
 
 mod building_rules;
+mod campaigns;
 mod fields;
 mod foundations;
 mod hazards;
@@ -46,6 +47,11 @@ pub use building_rules::{
     AfterHazard, BuildingRule, Change, Distance, Encroachment, Equipment, Front,
     GroundEncroachment, Height, KeptBy, Limits, PlotChange, RuleScope, Separation, StatusForms,
     StreetEncroachment, Widening,
+};
+
+pub use campaigns::{
+    Campaign, CampaignCapital, CampaignCaptives, CampaignDefeat, CampaignPlunder, CampaignRation,
+    CampaignRemittance, CampaignReturns, CampaignService, CampaignSupply,
 };
 
 pub use fields::{FieldMitigation, FieldMitigationKind, FieldSource, FieldSourceKind, GroundField};
@@ -80,7 +86,7 @@ pub use works::{
 
 /// The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of
 /// settlement (M52), building rules (M54), foundation templates (M53), private building rule
-/// (M65), water networks' rules (M56), ground fields (M57) and hazards (M58).
+/// (M65), water networks' rules (M56), ground fields (M57), hazards (M58) and campaigns (M59).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SettlementsSection {
@@ -118,6 +124,9 @@ pub struct SettlementsSection {
     /// The kinds of hazard (M58).
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub hazards: Declarations<Hazard>,
+    /// The campaigns (M59) that actors call.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub campaigns: Declarations<Campaign>,
 }
 
 /// A street rank (M54), such as a high street or a lane, which priors and building rules read.
@@ -240,14 +249,17 @@ impl SettlementsSection {
     /// kinds of work, kinds of establishment, goods, kinds of water, kinds of land, materials,
     /// marks, occupations and building rules; then the hazards, which name ground fields,
     /// building types, marks, materials, kinds of institutional household, labour obligations,
-    /// building rules, kinds of work and rules of default.
+    /// building rules, kinds of work and rules of default; then the campaigns, which name
+    /// actors, marks, labour obligations, labour groups, statuses, terms of hire, institutional
+    /// households, goods, occupations, compulsory purchases, bonds, transitions, remittances
+    /// and grants.
     ///
     /// # Errors
     ///
     /// The first field, in the order materials, kinds of work, standings, kinds of settlement,
     /// building rules, foundation templates, the standings they begin with, the private building
     /// rule, the kinds of work it starts, the water networks' rules, the effects that name kinds
-    /// of water, ground fields and hazards, that breaks a rule, with its path from the top of the
+    /// of water, ground fields, hazards and campaigns, that breaks a rule, with its path from the top of the
     /// file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for material in &self.materials {
@@ -292,6 +304,10 @@ impl SettlementsSection {
         for hazard in &self.hazards {
             hazards::check_hazard(hazard, self, sections)
                 .map_err(|error| error.within(&format!("hazards[{}]", hazard.id)))?;
+        }
+        for campaign in &self.campaigns {
+            campaigns::check_campaign(campaign, sections)
+                .map_err(|error| error.within(&format!("campaigns[{}]", campaign.id)))?;
         }
         Ok(())
     }
@@ -399,12 +415,13 @@ impl SettlementsSection {
     }
 
     /// Resolves the dwellings that the classes of `society.json` seek: each is a share of a
-    /// building type that the type may be divided into.
+    /// building type that the type may be divided into. Captive bonds and campaign prompts
+    /// each need a campaign that uses them.
     ///
     /// # Errors
     ///
-    /// The first dwelling whose building type is not declared, or that its type is not divided
-    /// into, with its path from the top of `society.json`.
+    /// The first incompatible dwelling, captive bond or campaign prompt, with its path from
+    /// the top of `society.json`.
     pub fn resolve_society(&self, society: &SocietySection) -> Result<(), FieldError> {
         for class in &society.classes {
             for (at, dwelling) in class.dwellings.iter().enumerate() {
@@ -422,18 +439,57 @@ impl SettlementsSection {
                 }
             }
         }
+        for bond in &society.bonds {
+            if bond.entry.contains(&Entry::Captives {})
+                && !self.campaigns.iter().any(|campaign| {
+                    campaign
+                        .returns
+                        .as_ref()
+                        .and_then(|returns| returns.captives.as_ref())
+                        .is_some_and(|captives| captives.bond == bond.id)
+                })
+            {
+                return Err(FieldError::new(
+                    format!("bonds[{}].entry", bond.id),
+                    "no campaign returns captives under this bond",
+                ));
+            }
+        }
+        for transition in &society.transitions {
+            if let Prompt::Campaign { captives, .. } = &transition.prompt {
+                let returns = self
+                    .campaigns
+                    .iter()
+                    .filter_map(|campaign| campaign.returns.as_ref())
+                    .filter(|returns| returns.transitions.contains(&transition.id));
+                let field = format!("transitions[{}].prompt", transition.id);
+                if returns.clone().next().is_none() {
+                    return Err(FieldError::new(field, "no campaign gives this transition"));
+                }
+                if captives.is_some()
+                    && !returns
+                        .into_iter()
+                        .any(|returns| returns.captives.is_some())
+                {
+                    return Err(FieldError::new(
+                        format!("{field}.captives"),
+                        "no campaign giving this transition returns captives",
+                    ));
+                }
+            }
+        }
         Ok(())
     }
 
     /// Resolves the kinds of settlement in which the rates of the terms of hire of `work.json` are
     /// paid, the building types that house its kinds of institutional household, and the kinds of
-    /// work on which its labour obligations are used.
+    /// work and campaigns in which its labour obligations are used.
     ///
     /// # Errors
     ///
     /// The first kind of settlement, building type or kind of work that is not declared, or a
     /// kind of work named as a building that is not a building type, with its path from the top
-    /// of `work.json`.
+    /// of `work.json`, or an armed-service obligation owing days that no campaign calls on.
     pub fn resolve_work(&self, work: &WorkSection) -> Result<(), FieldError> {
         for term in &work.terms_of_hire {
             let Some(pay) = &term.pay else { continue };
@@ -453,6 +509,20 @@ impl SettlementsSection {
                     kind,
                     &format!("labour_obligations[{}].use.work", obligation.id),
                 )?;
+            }
+            if matches!(obligation.use_, LabourUse::ArmedService {})
+                && obligation.keep.is_none()
+                && !self.campaigns.iter().any(|campaign| {
+                    campaign
+                        .service
+                        .iter()
+                        .any(|call| call.obligation == obligation.id)
+                })
+            {
+                return Err(FieldError::new(
+                    format!("labour_obligations[{}].use", obligation.id),
+                    "no campaign calls on this armed-service obligation",
+                ));
             }
         }
         for kind in &work.institutional_households {
@@ -579,6 +649,24 @@ impl SettlementsSection {
                 )?;
             }
         }
+        for compulsion in &levies.compulsions {
+            if let Some(CompulsionPeriod::Campaign { campaign }) = &compulsion.during {
+                let campaign = self.campaign(
+                    campaign,
+                    &format!("compulsions[{}].during.campaign", compulsion.id),
+                )?;
+                if matches!(compulsion.quantity, CompulsoryQuantity::Need {})
+                    && !campaign.rations.iter().any(|ration| {
+                        matches!(&ration.source, CampaignSupply::Compulsory { purchase } if *purchase == compulsion.id)
+                    })
+                {
+                    return Err(FieldError::new(
+                        format!("compulsions[{}].quantity.kind", compulsion.id),
+                        "the campaign names no ration supplied by this purchase",
+                    ));
+                }
+            }
+        }
         for gift in &levies.gifts {
             let field = format!("gifts[{}].kind", gift.id);
             match &gift.kind {
@@ -608,14 +696,41 @@ impl SettlementsSection {
     /// Resolves the kinds of settlement to which the intervals of survey and the scales of bands of
     /// the assessment of `holdings.json` apply, and those of the rates of its price rule; and
     /// checks that each kind of actor that grants holdings at a foundation founds with some
-    /// foundation template.
+    /// foundation template, and that each grant without an occasion is named.
     ///
     /// # Errors
     ///
-    /// The first kind of settlement that is not declared, or the first grant at a foundation by
-    /// a kind of actor that founds with no template, with its path from the top of
+    /// The first unnamed grant without an occasion, undeclared kind of settlement or grant at
+    /// a foundation by an actor kind with no template, with its path from the top of
     /// `holdings.json`.
-    pub fn resolve_holdings(&self, holdings: &HoldingsSection) -> Result<(), FieldError> {
+    pub fn resolve_holdings(
+        &self,
+        holdings: &HoldingsSection,
+        society: &SocietySection,
+        work: &WorkSection,
+    ) -> Result<(), FieldError> {
+        for grant in &holdings.grants {
+            if grant.occasion.is_none()
+                && !society
+                    .transitions
+                    .iter()
+                    .any(|transition| transition.grant.as_ref() == Some(&grant.id))
+                && !work.institutional_households.iter().any(|kind| {
+                    kind.exit.as_ref().and_then(|exit| exit.grant.as_ref()) == Some(&grant.id)
+                })
+                && !self
+                    .campaigns
+                    .iter()
+                    .filter_map(|campaign| campaign.returns.as_ref())
+                    .any(|returns| returns.grants.contains(&grant.id))
+            {
+                return Err(FieldError::new(
+                    format!("grants[{}]", grant.id),
+                    "it has no occasion, and no transition, kind of institutional household or \
+                     campaign names it, so it is never made",
+                ));
+            }
+        }
         if let Some(assessment) = &holdings.assessment {
             if let Some(Surveys::Every { intervals }) = &assessment.surveys {
                 for (at, interval) in intervals.iter().enumerate() {

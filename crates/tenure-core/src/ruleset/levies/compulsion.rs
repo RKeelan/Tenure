@@ -190,8 +190,8 @@ pub enum CompulsoryPrice {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         share: Option<Number<u32>>,
     },
-    /// Nothing, for hospitality owed in kind for a number of persons and days a year, for a
-    /// purchase that meets an institutional household's need.
+    /// Nothing, for provisions owed in kind for a number of persons and days a year, for a
+    /// purchase that meets an institutional household's or a campaign's need.
     Nothing {
         /// The persons each party feeds, at least 1.
         persons: Number<u32>,
@@ -291,7 +291,7 @@ pub enum CompulsionPeriod {
         /// The kind of institutional household.
         institution_kind: Id,
     },
-    /// During a campaign (M59), which a section not yet part of the format declares.
+    /// During a campaign (M59) declared in `settlements.json`.
     Campaign {
         /// The campaign.
         campaign: Id,
@@ -334,15 +334,22 @@ pub(super) fn check_compulsion(
         .actor_kind(&compulsion.actor_kind, "actor_kind")?;
     check_good(&compulsion.good, sections, "good")?;
     check_party(compulsion, sections).map_err(|error| error.within("parties"))?;
-    check_quantity(compulsion, sections).map_err(|error| error.within("quantity"))?;
+    let supplies_institution = compulsion.quantity == (CompulsoryQuantity::Need {})
+        && sections.work.institutional_households.iter().any(|kind| {
+            kind.support.as_ref().is_some_and(|support| {
+                support.supply.iter().any(|supply| {
+                    matches!(supply, Supply::Compulsory { purchase } if *purchase == compulsion.id)
+                })
+            })
+        });
+    check_quantity(compulsion, sections, supplies_institution)
+        .map_err(|error| error.within("quantity"))?;
     check_price(compulsion, sections).map_err(|error| error.within("price"))?;
     if let Some(payment) = &compulsion.payment {
         check_payment(compulsion, payment, sections).map_err(|error| error.within("payment"))?;
     }
     if let Some(delivery) = &compulsion.delivery {
-        if delivery.place == (CompulsoryPlace::Institution {})
-            && compulsion.quantity != (CompulsoryQuantity::Need {})
-        {
+        if delivery.place == (CompulsoryPlace::Institution {}) && !supplies_institution {
             return Err(FieldError::new(
                 "delivery.place.kind",
                 "only goods bought for an institutional household's need are delivered to it",
@@ -559,7 +566,11 @@ fn check_place(place: &CompulsoryPlace, sections: &Sections<'_>) -> Result<(), F
 /// Checks the quantity: a sale and the rural units by a quota, importers by a share of each
 /// cargo, a need of an institutional household that names the purchase, and a declared kind of
 /// store.
-fn check_quantity(compulsion: &Compulsion, sections: &Sections<'_>) -> Result<(), FieldError> {
+fn check_quantity(
+    compulsion: &Compulsion,
+    sections: &Sections<'_>,
+    supplies_institution: bool,
+) -> Result<(), FieldError> {
     let quantity = &compulsion.quantity;
     let quota = matches!(quantity, CompulsoryQuantity::Quota { .. });
     if compulsion.direction == CompulsionDirection::Sale && !quota {
@@ -587,14 +598,9 @@ fn check_quantity(compulsion: &Compulsion, sections: &Sections<'_>) -> Result<()
             at_least_one(amount, "a quota").map_err(|error| error.within("amount"))?;
         }
         CompulsoryQuantity::Need {} => {
-            let supplied = sections.work.institutional_households.iter().any(|kind| {
-                kind.support.as_ref().is_some_and(|support| {
-                    support.supply.iter().any(|supply| {
-                        matches!(supply, Supply::Compulsory { purchase } if *purchase == compulsion.id)
-                    })
-                })
-            });
-            if !supplied {
+            if !supplies_institution
+                && !matches!(compulsion.during, Some(CompulsionPeriod::Campaign { .. }))
+            {
                 return Err(FieldError::new(
                     "kind",
                     format!(
@@ -616,7 +622,7 @@ fn check_quantity(compulsion: &Compulsion, sections: &Sections<'_>) -> Result<()
 }
 
 /// Checks the price: a share of the market price within its bounds, a rate table with a rate for
-/// the good, a posted price of the good, and nothing only for hospitality.
+/// the good, a posted price of the good, and nothing only for provisions owed in kind.
 fn check_price(compulsion: &Compulsion, sections: &Sections<'_>) -> Result<(), FieldError> {
     let good = &compulsion.good;
     let sale = compulsion.direction == CompulsionDirection::Sale;
@@ -673,8 +679,11 @@ fn check_price(compulsion: &Compulsion, sections: &Sections<'_>) -> Result<(), F
             if compulsion.quantity != (CompulsoryQuantity::Need {}) {
                 return Err(FieldError::new(
                     "kind",
-                    "hospitality is owed in kind to an institutional household, so the quantity \
-                     is its need",
+                    if matches!(compulsion.during, Some(CompulsionPeriod::Campaign { .. })) {
+                        "provisions are owed in kind to the campaign, so the quantity is its need"
+                    } else {
+                        "hospitality is owed in kind to an institutional household, so the quantity is its need"
+                    },
                 ));
             }
             at_least_one(persons, "a number of persons")

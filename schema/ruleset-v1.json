@@ -2439,6 +2439,494 @@
       },
       "type": "object"
     },
+    "Campaign": {
+      "additionalProperties": false,
+      "description": "A kind of campaign called by an actor, possibly seated outside the settlement.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor that calls it."
+        },
+        "capital": {
+          "description": "The capital goods taken along.",
+          "items": {
+            "$ref": "#/$defs/CampaignCapital"
+          },
+          "type": "array"
+        },
+        "captured": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of survivors captured, in thousandths."
+        },
+        "chance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The yearly chance in that season, in thousandths. Absent, there is no yearly draw."
+        },
+        "command": {
+          "description": "Whether a command can call it.",
+          "type": "boolean"
+        },
+        "companies": {
+          "description": "The terms under which companies are hired.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "dates": {
+          "description": "Dates fixed by the scenario.",
+          "items": {
+            "$ref": "#/$defs/Date"
+          },
+          "type": "array"
+        },
+        "days": {
+          "$ref": "#/$defs/Count",
+          "description": "The term of service, in days."
+        },
+        "deaths": {
+          "$ref": "#/$defs/Count",
+          "description": "Deaths, in thousandths of those serving, before the defeat multiplier."
+        },
+        "defeat": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CampaignDefeat"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The chance and effects of defeat. Absent, there is no defeat."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The campaign's identifier."
+        },
+        "porters": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Porters per hundred people serving. Absent, none."
+        },
+        "rations": {
+          "description": "Provisions per person per day.",
+          "items": {
+            "$ref": "#/$defs/CampaignRation"
+          },
+          "type": "array"
+        },
+        "returns": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CampaignReturns"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What comes back from the campaign."
+        },
+        "season": {
+          "$ref": "#/$defs/Id",
+          "description": "The calendar mark for the season of service."
+        },
+        "service": {
+          "description": "The shares of people who owe service called up. The first matching call per obligation applies.",
+          "items": {
+            "$ref": "#/$defs/CampaignService"
+          },
+          "type": "array"
+        },
+        "units": {
+          "description": "The kinds of institutional household serving as standing units.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "actor_kind",
+        "season",
+        "days",
+        "rations",
+        "deaths",
+        "captured"
+      ],
+      "type": "object"
+    },
+    "CampaignCapital": {
+      "additionalProperties": false,
+      "description": "Capital goods accompanying the campaign.",
+      "properties": {
+        "crew": {
+          "description": "Crew per unit, by occupation. Absent, none.",
+          "items": {
+            "$ref": "#/$defs/Crew"
+          },
+          "type": "array"
+        },
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "A good that can serve as capital."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "Amount in thousandths of the good's SI unit or in items."
+        }
+      },
+      "required": [
+        "good",
+        "quantity"
+      ],
+      "type": "object"
+    },
+    "CampaignCaptives": {
+      "additionalProperties": false,
+      "description": "Captives brought home at full outcome.",
+      "properties": {
+        "bond": {
+          "$ref": "#/$defs/Id",
+          "description": "The bond they enter under."
+        },
+        "per_hundred": {
+          "$ref": "#/$defs/Count",
+          "description": "Persons returned per hundred people serving."
+        }
+      },
+      "required": [
+        "per_hundred",
+        "bond"
+      ],
+      "type": "object"
+    },
+    "CampaignDefeat": {
+      "additionalProperties": false,
+      "description": "The chance and effects of defeat.",
+      "properties": {
+        "chance": {
+          "$ref": "#/$defs/Count",
+          "description": "The chance of defeat, in thousandths."
+        },
+        "death_multiplier": {
+          "$ref": "#/$defs/Count",
+          "description": "The multiplier on deaths, in thousandths, from 1000 upwards."
+        },
+        "returns": {
+          "$ref": "#/$defs/Count",
+          "description": "The fraction of usual returns on defeat, in thousandths."
+        }
+      },
+      "required": [
+        "chance",
+        "death_multiplier",
+        "returns"
+      ],
+      "type": "object"
+    },
+    "CampaignPlunder": {
+      "description": "A portion of the plunder, in goods or money.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A stocked good.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id",
+              "description": "The good plundered."
+            },
+            "kind": {
+              "const": "good",
+              "type": "string"
+            },
+            "quantity": {
+              "$ref": "#/$defs/Quantity",
+              "description": "Amount in thousandths of its SI unit or in items."
+            }
+          },
+          "required": [
+            "kind",
+            "good",
+            "quantity"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Money.",
+          "properties": {
+            "amount": {
+              "$ref": "#/$defs/Money",
+              "description": "Amount in base units."
+            },
+            "kind": {
+              "const": "money",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "amount"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "CampaignRation": {
+      "additionalProperties": false,
+      "description": "The daily ration of one good and where it comes from.",
+      "properties": {
+        "good": {
+          "$ref": "#/$defs/Id",
+          "description": "A stocked good."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "Amount in thousandths of the good's SI unit or in items."
+        },
+        "source": {
+          "$ref": "#/$defs/CampaignSupply",
+          "description": "Where the ration comes from."
+        }
+      },
+      "required": [
+        "good",
+        "quantity",
+        "source"
+      ],
+      "type": "object"
+    },
+    "CampaignRemittance": {
+      "description": "The change to a remittance owed by the outside world.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Begin a standing remittance.",
+          "properties": {
+            "kind": {
+              "const": "begin",
+              "type": "string"
+            },
+            "remittance": {
+              "$ref": "#/$defs/Id",
+              "description": "The remittance to begin."
+            }
+          },
+          "required": [
+            "kind",
+            "remittance"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Raise a standing remittance.",
+          "properties": {
+            "increase": {
+              "$ref": "#/$defs/Count",
+              "description": "The increase as a share of the remittance, in thousandths."
+            },
+            "kind": {
+              "const": "raise",
+              "type": "string"
+            },
+            "remittance": {
+              "$ref": "#/$defs/Id",
+              "description": "The remittance to raise."
+            }
+          },
+          "required": [
+            "kind",
+            "remittance",
+            "increase"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "CampaignReturns": {
+      "additionalProperties": false,
+      "description": "The campaign's returns at full outcome.",
+      "properties": {
+        "actor_plunder": {
+          "description": "Plunder delivered to the actor.",
+          "items": {
+            "$ref": "#/$defs/CampaignPlunder"
+          },
+          "type": "array"
+        },
+        "captives": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CampaignCaptives"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Captives brought home and the bond they enter. Absent, none are brought home."
+        },
+        "grants": {
+          "description": "Grants of land made on return.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "remittance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CampaignRemittance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A remittance from outside begun or raised."
+        },
+        "service_plunder": {
+          "description": "Plunder per person who served.",
+          "items": {
+            "$ref": "#/$defs/CampaignPlunder"
+          },
+          "type": "array"
+        },
+        "transitions": {
+          "description": "Status transitions for those who served, whose prompts give the shares.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "CampaignService": {
+      "additionalProperties": false,
+      "description": "A call on people who owe an armed-service obligation and match the given selectors.",
+      "properties": {
+        "group": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The labour group called, if restricted to one."
+        },
+        "obligation": {
+          "$ref": "#/$defs/Id",
+          "description": "The labour obligation called on."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share called, in thousandths."
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The status called, if restricted to one."
+        }
+      },
+      "required": [
+        "obligation",
+        "share"
+      ],
+      "type": "object"
+    },
+    "CampaignSupply": {
+      "description": "The source of a campaign ration.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The household's own stock.",
+          "properties": {
+            "kind": {
+              "const": "household",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The creditor's stores.",
+          "properties": {
+            "kind": {
+              "const": "creditor",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The household's stock for a customary term, then purchases out of pay.",
+          "properties": {
+            "after_days": {
+              "$ref": "#/$defs/Count",
+              "description": "The days of the customary term."
+            },
+            "kind": {
+              "const": "pay",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "after_days"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A compulsory purchase on the road, at no price.",
+          "properties": {
+            "kind": {
+              "const": "compulsory",
+              "type": "string"
+            },
+            "purchase": {
+              "$ref": "#/$defs/Id",
+              "description": "The compulsory purchase of the ration good."
+            }
+          },
+          "required": [
+            "kind",
+            "purchase"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Cap": {
       "additionalProperties": false,
       "description": "The most persons one master may free at death: at least one of bands and a most.",
@@ -3938,7 +4426,7 @@
         },
         {
           "additionalProperties": false,
-          "description": "During a campaign (M59), which a section not yet part of the format declares.",
+          "description": "During a campaign (M59) declared in `settlements.json`.",
           "properties": {
             "campaign": {
               "$ref": "#/$defs/Id",
@@ -4293,7 +4781,7 @@
         },
         {
           "additionalProperties": false,
-          "description": "Nothing, for hospitality owed in kind for a number of persons and days a year, for a purchase that meets an institutional household's need.",
+          "description": "Nothing, for provisions owed in kind for a number of persons and days a year, for a purchase that meets an institutional household's or a campaign's need.",
           "properties": {
             "days": {
               "$ref": "#/$defs/Count",
@@ -11431,7 +11919,7 @@
               "type": "null"
             }
           ],
-          "description": "When the grant is made. Absent, on the occasion of the transition or the exit from a kind of institutional household that names it."
+          "description": "When the grant is made. Absent, the grant is named by a transition, the exit of a kind of institutional household or a campaign's returns, and is made on that occasion."
         },
         "tenure": {
           "$ref": "#/$defs/Id",
@@ -25714,12 +26202,19 @@
     },
     "SettlementsSection": {
       "additionalProperties": false,
-      "description": "The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of settlement (M52), building rules (M54), foundation templates (M53), private building rule (M65), water networks' rules (M56), ground fields (M57) and hazards (M58).",
+      "description": "The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of settlement (M52), building rules (M54), foundation templates (M53), private building rule (M65), water networks' rules (M56), ground fields (M57), hazards (M58) and campaigns (M59).",
       "properties": {
         "building_rules": {
           "description": "The building rules (M54).",
           "items": {
             "$ref": "#/$defs/BuildingRule"
+          },
+          "type": "array"
+        },
+        "campaigns": {
+          "description": "The campaigns (M59) that actors call.",
+          "items": {
+            "$ref": "#/$defs/Campaign"
           },
           "type": "array"
         },

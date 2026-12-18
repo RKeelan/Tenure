@@ -671,7 +671,7 @@ impl Mechanisms {
             .resolve_actors(&self.actors)
             .map_err(|error| error.in_file(ACTORS_FILE))?;
         settlements
-            .resolve_holdings(&self.holdings)
+            .resolve_holdings(&self.holdings, &self.society, &self.work)
             .map_err(|error| error.in_file(HOLDINGS_FILE))?;
         settlements
             .resolve_levies(&self.levies, &self.time.switches)

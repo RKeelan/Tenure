@@ -226,7 +226,10 @@ fn a_bond_is_released_for_a_debt_by_a_transition_the_act_prompts() {
     let transitions = files.get_mut("society.json").unwrap()["transitions"]
         .as_array_mut()
         .unwrap();
-    transitions.last_mut().unwrap()["age"] = json!({"at_least": 15});
+    transitions
+        .iter_mut()
+        .find(|transition| transition["id"] == "release-from-debt")
+        .unwrap()["age"] = json!({"at_least": 15});
     assert_eq!(
         load(&files),
         Err(

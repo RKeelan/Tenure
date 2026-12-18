@@ -788,7 +788,6 @@ impl HoldingsSection {
             holdings: self,
             production,
             society,
-            work,
             actors,
         };
         for (at, grant) in self.grants.iter().enumerate() {

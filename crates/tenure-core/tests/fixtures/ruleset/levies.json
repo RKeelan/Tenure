@@ -537,6 +537,16 @@
       "quantity": { "kind": "quota", "amount": { "value": 2000, "note": "illustrative: two thousand herring a fisher" } },
       "price": { "kind": "posted", "share": { "value": 800, "note": "illustrative" } },
       "payment": { "medium": { "kind": "claim", "at": { "kind": "store", "store_kind": "granary" }, "good": "wheat" } }
+    },
+    {
+      "id": "host-rye",
+      "actor_kind": "crown",
+      "direction": "purchase",
+      "good": "rye",
+      "parties": { "kind": "stock", "place": { "kind": "market", "form": "market-place" }, "kilometres": 1 },
+      "quantity": { "kind": "need" },
+      "price": { "kind": "nothing", "persons": 2, "days": 1 },
+      "during": { "kind": "campaign", "campaign": "siege" }
     }
   ],
   "monopolies": [
