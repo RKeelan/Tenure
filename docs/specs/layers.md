@@ -81,6 +81,7 @@ Baking takes each kind of feature in identifier order, so that the bake's index 
 A feature of water is a river, canal, channel, harbour, pond, well, spring or any other body or source of water.
 
 - `kind`: a ruleset key, a [kind of water](ruleset.md#water-networks).
+- `works`: default empty, the [kinds of work](ruleset.md#kinds-of-work) that stand on the water feature. Each is a ruleset key of the `water` form, given at most once.
 - `fed_by`: default empty, water, the features that feed this one, so that the channels of a water network can be followed from their sources.
 - the shape: a point, such as a well; a line with a width, such as a river or a channel; or an area, such as a pond or a harbour.
 
@@ -108,6 +109,7 @@ A street segment:
 - `from`: a street node, where the segment starts.
 - `to`: a street node, where it ends.
 - `kind`: a ruleset key, the kind of segment, such as a road, a footpath or a canal. Segments carry the same kinds as the region's route legs, declared among the kinds of leg of the ruleset's `markets.json` ([ruleset](ruleset.md#kinds-of-leg)), so that a canal through a town is a segment for boats.
+- `works`: default empty, the [kinds of work](ruleset.md#kinds-of-work) that stand on the segment. Each is a ruleset key of the `segment` form, given at most once.
 - `rank`: optional, a ruleset key, the street's rank, declared among the street ranks of the ruleset's `settlements.json` ([ruleset](ruleset.md#street-ranks)), which the ruleset's priors and building rules read.
 - `width`: the width, in decimetres.
 - `via`: default empty, the vertices of the segment's line between its nodes, in order from `from`.
@@ -147,6 +149,7 @@ The physical layers are loaded from the bottom, each layer's features in identif
 - a record that does not match its layer's schema: a missing or unknown field, or a value of the wrong type, such as a number that is not an integer or is out of range;
 - a reference that does not resolve to a feature of the layer its field names;
 - a feature that names itself in `within`, `fed_by` or `on`;
+- a water feature or street segment that gives a kind twice in `works`;
 - a point more than 2<sup>24</sup> dm from the origin on either axis, the geometry module's coordinate limit, including the `at` of a parcel's point work;
 - a shape given by none or more than one of its forms, or a fortification with both `on` and a shape.
 

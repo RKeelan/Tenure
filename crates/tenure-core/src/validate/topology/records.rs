@@ -1,5 +1,5 @@
 //! The rules of loading that an edit to the place can break: of the envelope and generated
-//! features, and of the records of the region, the actors and authored households, and the
+//! features, and of the records of works, the region, the actors and authored households, and the
 //! gazetteer.
 
 use super::{
@@ -8,8 +8,9 @@ use super::{
     HOUSEHOLD_MORE_PERSONS_THAN_SIZE, HOUSEHOLD_SIZE_ZERO, HOUSEHOLD_TWO_HEADS,
     IDENTIFIER_NOT_GENERATED_FORM, INSTITUTIONAL_HOUSEHOLD_WITH_CLASS,
     INSTITUTIONAL_HOUSEHOLD_WITH_FAMILY_OF, JURISDICTION_PLACE_TWICE, LAND_KIND_TWICE, NAME_EMPTY,
-    NAME_NAMES_NOTHING, ROUTE_WITHOUT_LEGS, SCOPE_NOT_A_CITY_BLOCK, STATUS_DIMENSION_TWICE, count,
-    error, subject_capitalised,
+    NAME_NAMES_NOTHING, ROUTE_WITHOUT_LEGS, SCOPE_NOT_A_CITY_BLOCK, STATUS_DIMENSION_TWICE,
+    TRACT_REFERENCE_TWICE, TRACT_WITHOUT_MEMBERS, WORK_KIND_TWICE, count, error,
+    subject_capitalised,
 };
 use crate::document::{FeatureTable, Frame, Id, Placement, Status};
 use crate::finding::Finding;
@@ -18,7 +19,7 @@ use crate::layers::cadastre::{CityBlock, Parcel};
 use crate::layers::establishments::Premises;
 use crate::layers::gazetteer::Named;
 use crate::layers::structures::Structure;
-use crate::layers::{LAYERS, Layers};
+use crate::layers::{LAYERS, Layers, RulesetKey, repeated_work};
 use crate::table::{Columns, Handle};
 use crate::validate::Subject;
 use crate::validate::features::{FeatureHandle, NAMES, layer_of};
@@ -52,6 +53,7 @@ fn frame(layers: &Layers, handle: FeatureHandle) -> Option<Frame> {
         Named::RouteLeg(h) => of(&region.route_legs, h),
         Named::Route(h) => of(&region.routes, h),
         Named::Channel(h) => of(&region.channels, h),
+        Named::Tract(h) => of(&region.tracts, h),
         Named::Dwelling(h) => of(&layers.dwellings, h),
         Named::Actor(h) => of(&actors.actors, h),
         Named::Household(h) => of(&actors.households, h),
@@ -196,7 +198,7 @@ fn repeated<T: PartialEq>(items: &[T]) -> Option<(usize, usize)> {
     (1..items.len()).find_map(|j| (0..j).find(|&i| items[i] == items[j]).map(|i| (i, j)))
 }
 
-/// Reports what loading refuses of the subject's record: a kind of land, a place of a
+/// Reports what loading refuses of the subject's record: a kind of work or land, a place of a
 /// jurisdiction or a dimension of status given twice; a route with no legs; a household with
 /// fields of both kinds of household, a size of 0, two heads or more persons than its size; an
 /// entry of the gazetteer with an empty name or naming nothing; and a feature named twice.
@@ -204,6 +206,21 @@ pub(super) fn rules(context: &mut Context<'_>, handle: FeatureHandle, findings: 
     let layers = context.layers();
     let subject = subject_capitalised(context);
     match handle {
+        FeatureHandle::Beneath(Named::StreetSegment(h)) => {
+            if let Some((_, row)) = layers.physical.streets.segments.get(h) {
+                work_kind_twice(context, &row.works, findings);
+            }
+        }
+        FeatureHandle::Beneath(Named::Water(h)) => {
+            if let Some((_, row)) = layers.physical.water.get(h) {
+                work_kind_twice(context, &row.works, findings);
+            }
+        }
+        FeatureHandle::Beneath(Named::RouteLeg(h)) => {
+            if let Some((_, row)) = layers.region.route_legs.get(h) {
+                work_kind_twice(context, &row.works, findings);
+            }
+        }
         FeatureHandle::Beneath(Named::RuralUnit(h)) => {
             let Some((_, row)) = layers.region.rural_units.get(h) else {
                 return;
@@ -239,6 +256,43 @@ pub(super) fn rules(context: &mut Context<'_>, handle: FeatureHandle, findings: 
                     [],
                     format!("{subject} has no `legs`. Give it at least one route leg."),
                 ));
+            }
+        }
+        FeatureHandle::Beneath(Named::Tract(h)) => {
+            let Some((_, row)) = context.get(&layers.region.tracts, h) else {
+                return;
+            };
+            if row.rural_units.is_empty() && row.districts.is_empty() && row.parcels.is_empty() {
+                findings.push(error(
+                    context,
+                    TRACT_WITHOUT_MEMBERS,
+                    [],
+                    format!("{subject} has no rural units, districts or parcels. Give it at least one member."),
+                ));
+            }
+            for (field, pair) in [
+                ("rural_units", repeated(&row.rural_units)),
+                ("districts", repeated(&row.districts)),
+                ("parcels", repeated(&row.parcels)),
+                ("route_legs", repeated(&row.route_legs)),
+                ("protected_by", repeated(&row.protected_by)),
+                ("flooded_by", repeated(&row.flooded_by)),
+            ] {
+                if let Some((first, second)) = pair {
+                    findings.push(
+                        error(
+                            context,
+                            TRACT_REFERENCE_TWICE,
+                            [],
+                            format!(
+                                "{subject} gives one feature twice in `{field}`, at {first} and \
+                                 {second}. Remove one of them."
+                            ),
+                        )
+                        .with("first", count(first))
+                        .with("second", count(second)),
+                    );
+                }
             }
         }
         FeatureHandle::Beneath(Named::Actor(h)) => {
@@ -323,6 +377,26 @@ pub(super) fn rules(context: &mut Context<'_>, handle: FeatureHandle, findings: 
     }
     if let FeatureHandle::Beneath(named) = handle {
         named_twice(context, named, findings);
+    }
+}
+
+/// Reports the first repeated kind in a feature's list of works.
+fn work_kind_twice(context: &Context<'_>, works: &[RulesetKey], findings: &mut Vec<Finding>) {
+    if let Some((first, second)) = repeated_work(works) {
+        let subject = subject_capitalised(context);
+        let kind = &works[first];
+        findings.push(
+            error(
+                context,
+                WORK_KIND_TWICE,
+                [],
+                format!(
+                    "{subject} gives `{kind}` twice in `works`, at {first} and {second}. +                     Give each kind of work once."
+                ),
+            )
+            .with("first", count(first))
+            .with("second", count(second)),
+        );
     }
 }
 

@@ -46,6 +46,23 @@ use crate::table::{Columns, Handle, Remap, StaleReference};
 /// it unresolved; resolving it against a ruleset is the ruleset's concern.
 pub type RulesetKey = Id;
 
+/// Positions of the first repeated kind in a feature's list of works.
+pub(crate) fn repeated_work(works: &[RulesetKey]) -> Option<(usize, usize)> {
+    let mut seen = std::collections::BTreeMap::new();
+    works
+        .iter()
+        .enumerate()
+        .find_map(|(index, kind)| seen.insert(kind, index).map(|first| (first, index)))
+}
+
+/// Checks the list of works without resolving its keys.
+fn check_works(works: &[RulesetKey]) -> Result<(), String> {
+    if let Some((first, _)) = repeated_work(works) {
+        return Err(format!("it gives `{}` twice in `works`", works[first]));
+    }
+    Ok(())
+}
+
 /// Defines a row struct and the columns of a layer's table, one `Vec` for each field of the row.
 macro_rules! columns {
     (
@@ -439,10 +456,11 @@ impl PhysicalLayers {
     ///
     /// The first error found, layer by layer from the bottom: a record that does not match its
     /// layer's schema, a reference that does not resolve or that a feature makes to itself, a
-    /// point beyond the coordinate limit, a shape given wrongly, a city block's generated file
-    /// for a city block the document does not have, a generated feature from a generation its
-    /// city block has not reached, or a generated parcel or structure that lies in a city block
-    /// other than the one that generated it. Each names the feature or file.
+    /// point beyond the coordinate limit, a shape given wrongly, a kind given twice in `works`,
+    /// a city block's generated file for a city block the document does not have, a generated
+    /// feature from a generation its city block has not reached, or a generated parcel or
+    /// structure that lies in a city block other than the one that generated it. Each names the
+    /// feature or file.
     pub fn load(document: &mut ParsedDocument) -> Result<Self, LoadError> {
         let city_blocks = document.take::<cadastre::CityBlock>()?;
         let generations = Generations::of_features(&city_blocks);
@@ -612,7 +630,7 @@ pub(crate) struct PhysicalRemaps {
 
 /// Every layer of the document, from the bottom, as the frame needs to know them: the physical
 /// layers of [`PHYSICAL_LAYERS`], then the upper layers.
-pub const LAYERS: [LayerSpec; 23] = [
+pub const LAYERS: [LayerSpec; 24] = [
     districts::District::SPEC,
     terrain::TerraceLayer::SPEC,
     terrain::SpotHeightLayer::SPEC,
@@ -629,6 +647,7 @@ pub const LAYERS: [LayerSpec; 23] = [
     region::RouteLeg::SPEC,
     region::Route::SPEC,
     region::Channel::SPEC,
+    region::Tract::SPEC,
     dwellings::Dwelling::SPEC,
     actors::Actor::SPEC,
     actors::Household::SPEC,
@@ -666,9 +685,11 @@ impl Layers {
     /// The first error found, layer by layer from the bottom: those of [`PhysicalLayers::load`],
     /// and for the upper layers a record that does not match its layer's schema, a reference that
     /// does not resolve or that a feature makes to itself, a rural unit that gives a kind of land
-    /// twice, a route with no legs, an actor that gives a place twice or is authorised without an
-    /// overlord, a household with the fields of both an institutional and an ordinary household
-    /// or a size of 0, a person who gives a dimension of status twice, a household with two heads, a holding or an establishment that
+    /// twice, a route leg with a kind given twice in `works`, a route with no legs, a tract with
+    /// no members or a repeated reference in a field, an actor that gives a place twice or is
+    /// authorised without an overlord, a household with the fields of both an institutional and
+    /// an ordinary household or a size of 0, a person who gives a dimension of status twice, a
+    /// household with two heads, a holding or an establishment that
     /// gives its object, place, holder or operator wrongly, an entry of the gazetteer with an
     /// empty name or naming no feature, a feature named twice, or a generated feature from a
     /// generation its city block has not reached, or a generated dwelling or establishment in a
@@ -676,8 +697,7 @@ impl Layers {
     pub fn load(document: &mut ParsedDocument) -> Result<Self, LoadError> {
         let physical = PhysicalLayers::load(document)?;
         let generations = Generations::of_table(&physical.cadastre.city_blocks);
-        let region =
-            region::Region::load(document, &generations, &physical.water, &physical.streets)?;
+        let region = region::Region::load(document, &generations, &physical)?;
         let dwellings = dwellings::load(
             document,
             &generations,
@@ -737,12 +757,7 @@ impl Layers {
     pub fn save(&self, writer: &mut DocumentWriter) -> Result<(), SaveError> {
         self.physical.save(writer)?;
         let generations = Generations::of_table(&self.physical.cadastre.city_blocks);
-        self.region.save(
-            &generations,
-            writer,
-            &self.physical.water,
-            &self.physical.streets,
-        )?;
+        self.region.save(&generations, writer, &self.physical)?;
         dwellings::save(
             &self.dwellings,
             &generations,
@@ -764,9 +779,7 @@ impl Layers {
     /// As [`PhysicalLayers::reorder`]. The place should then be discarded.
     pub fn reorder(&mut self) -> Result<(), StaleReference> {
         let physical = self.physical.reorder_tables()?;
-        let region = self
-            .region
-            .reorder(&physical.water, &physical.street_nodes)?;
+        let region = self.region.reorder(&physical)?;
         let dwellings = dwellings::reorder(&mut self.dwellings, &physical.structures)?;
         let actors = self.actors.reorder(&physical, &region)?;
         let holdings =

@@ -1,22 +1,107 @@
 //! The document's kinds of work, resolved against the ruleset's `settlements.json`: a
 //! structure's kind, a kind of work that stands on a parcel, with the materials of its roof and
 //! walls, which its building type allows; a fortification's kind, a fortification; the kinds
-//! of point works on a parcel; and the
+//! of point works on a parcel and works on route legs, street segments and water; and the
 //! shares of the dwellings and the kinds of the establishments in a structure, which its kind of
 //! work lists.
 
 use super::{
     Context, ESTABLISHMENT_NOT_HOUSED, KIND_OF_WORK_MISPLACED, MATERIAL_NOT_ALLOWED,
-    SHARE_NOT_IN_BUILDING_TYPE, UNKNOWN_RULESET_KEY, count, error, subject_capitalised,
+    SHARE_NOT_IN_BUILDING_TYPE, TRACT_WORK_WITHOUT_FLOODING, TRACT_WORK_WITHOUT_PROTECTION,
+    UNKNOWN_RULESET_KEY, count, error, subject_capitalised,
 };
 use crate::document::Id;
 use crate::finding::Finding;
 use crate::layers::RulesetKey;
 use crate::layers::cadastre::PointWork;
+use crate::layers::region::{TractRow, TractWork};
 use crate::layers::structures::{Structure, StructureRow};
 use crate::ruleset::Ruleset;
-use crate::ruleset::settlements::{Part, WorkForm, WorkKind};
+use crate::ruleset::settlements::{Effect, Part, WorkForm, WorkKind};
 use crate::table::Handle;
+
+type FitsFeature = fn(&WorkKind) -> bool;
+type FitsEffect = fn(&Effect) -> bool;
+
+/// Reads the kinds of work on a feature and the form they must have there.
+fn tract_work_kinds(
+    context: &mut Context<'_>,
+    work: TractWork,
+) -> Option<(Vec<RulesetKey>, FitsFeature)> {
+    let layers = context.layers();
+    let physical = &layers.physical;
+    Some(match work {
+        TractWork::RouteLeg(h) => (context.get(&layers.region.route_legs, h)?.1.works, |work| {
+            matches!(work.form, WorkForm::Leg {})
+        }),
+        TractWork::StreetSegment(h) => (
+            context.get(&physical.streets.segments, h)?.1.works,
+            |work| matches!(work.form, WorkForm::Segment {}),
+        ),
+        TractWork::Water(h) => (context.get(&physical.water, h)?.1.works, |work| {
+            matches!(work.form, WorkForm::Water {})
+        }),
+        TractWork::Fortification(h) => (
+            vec![context.get(&physical.fortifications, h)?.1.kind],
+            |work| matches!(work.form, WorkForm::Fortification {}),
+        ),
+        TractWork::Structure(h) => (
+            vec![context.get(&physical.structures, h)?.1.kind],
+            WorkKind::stands_on_parcel,
+        ),
+    })
+}
+
+/// Reports works that lack the effect for which the tract names them.
+pub(super) fn tract(context: &mut Context<'_>, row: &TractRow, findings: &mut Vec<Finding>) {
+    if row.protected_by.is_empty() && row.flooded_by.is_empty() {
+        return;
+    }
+    let layers = context.layers();
+    let Some(ruleset) = context.ruleset() else {
+        return;
+    };
+    let checks: [(_, _, _, _, FitsEffect); 2] = [
+        (
+            "protected_by",
+            &row.protected_by,
+            "protection",
+            TRACT_WORK_WITHOUT_PROTECTION,
+            |effect| matches!(effect, Effect::Protection { .. }),
+        ),
+        (
+            "flooded_by",
+            &row.flooded_by,
+            "flooding",
+            TRACT_WORK_WITHOUT_FLOODING,
+            |effect| matches!(effect, Effect::Flooding { .. }),
+        ),
+    ];
+    for (field, works, effect, code, fits_effect) in checks {
+        for (index, &work) in works.iter().enumerate() {
+            let Some((kinds, fits)) = tract_work_kinds(context, work) else {
+                continue;
+            };
+            let declared = &ruleset.mechanisms.settlements.works;
+            if kinds.iter().any(|kind| {
+                declared
+                    .get(kind.as_str())
+                    .is_some_and(|work| fits(work) && work.effects.iter().any(fits_effect))
+            }) {
+                continue;
+            }
+            let id = work
+                .id(&layers.physical, &layers.region.route_legs)
+                .expect("the work's row was found");
+            let message = format!(
+                "{} gives `{id}` in `{field}`, but it has no work of the required form with a \
+                 `{effect}` effect. Name a feature with a work that has that effect.",
+                subject_capitalised(context),
+            );
+            findings.push(error(context, code, [id.clone()], message).with("index", count(index)));
+        }
+    }
+}
 
 /// What a form of work is, as a message says it.
 fn form_name(form: &WorkForm) -> &'static str {
@@ -37,6 +122,46 @@ fn unknown(subject: &str, field: &str, key: &str, what: &str) -> String {
         "{subject} gives `{key}` in `{field}`, which the ruleset does not declare among its {what} \
          in settlements.json. Use a declared key, or declare it."
     )
+}
+
+/// Reports undeclared or misplaced kinds of work attached to a feature.
+pub(super) fn attached(
+    context: &Context<'_>,
+    ruleset: &Ruleset,
+    works: &[RulesetKey],
+    form: WorkForm,
+    findings: &mut Vec<Finding>,
+) {
+    if works.is_empty() {
+        return;
+    }
+    let subject = subject_capitalised(context);
+    let mut misplaced = Vec::new();
+    for (index, kind) in works.iter().enumerate() {
+        let field = format!("works[{index}]");
+        let (code, message) = match ruleset.mechanisms.settlements.works.get(kind.as_str()) {
+            None => (
+                UNKNOWN_RULESET_KEY,
+                unknown(&subject, &field, kind.as_str(), "kinds of work"),
+            ),
+            Some(work) if work.form != form => (
+                KIND_OF_WORK_MISPLACED,
+                format!(
+                    "{subject} gives `{kind}` in `{field}`, which is {}. Give a kind of work that is {}.",
+                    form_name(&work.form),
+                    form_name(&form),
+                ),
+            ),
+            Some(_) => continue,
+        };
+        let finding = error(context, code, [], message).with("index", count(index));
+        if code == UNKNOWN_RULESET_KEY {
+            findings.push(finding);
+        } else {
+            misplaced.push(finding);
+        }
+    }
+    findings.extend(misplaced);
 }
 
 /// Reports a point work whose kind is undeclared or of a form other than point.

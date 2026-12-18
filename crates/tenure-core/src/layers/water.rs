@@ -6,8 +6,8 @@
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Generations, RulesetKey, Shape, ShapeFields, columns, id_of, is_default, not_itself,
-    resolve_within,
+    Generations, RulesetKey, Shape, ShapeFields, check_works, columns, id_of, is_default,
+    not_itself, resolve_within,
 };
 use crate::document::{
     DocumentWriter, FeatureTable, Id, Layer, LayerSpec, LoadError, ParsedDocument, Placement,
@@ -25,6 +25,9 @@ pub struct Water;
 pub struct WaterRecord {
     /// What kind of water it is, as the ruleset declares it.
     pub kind: RulesetKey,
+    /// The kinds of work that stand on this water feature.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub works: Vec<RulesetKey>,
     /// The features of water that feed this one, in no particular order.
     #[serde(default, skip_serializing_if = "is_default")]
     pub fed_by: Vec<Id>,
@@ -55,6 +58,8 @@ columns! {
     pub struct WaterRow in WaterColumns {
         /// What kind of water it is.
         pub kind: RulesetKey,
+        /// The kinds of work that stand on this water feature.
+        pub works: Vec<RulesetKey>,
         /// The features of water that feed this one, in the order of the record.
         pub fed_by: Vec<Handle<Water>>,
         /// Its shape.
@@ -71,7 +76,8 @@ pub type Waters = FeatureTable<Water, WaterColumns>;
 ///
 /// A record that does not match the schema, a shape not given by exactly one of its forms, a
 /// point beyond the coordinate limit, a feature fed by one that does not exist or by itself, or a
-/// generated feature from a generation its city block has not reached.
+/// kind given twice in `works`, or a generated feature from a generation its city block has
+/// not reached.
 pub(crate) fn load(
     document: &mut ParsedDocument,
     generations: &Generations,
@@ -79,6 +85,7 @@ pub(crate) fn load(
     build_table(
         generations.take::<Water>(document)?,
         |id, record, handles| {
+            check_works(&record.works)?;
             let fed_by = record
                 .fed_by
                 .iter()
@@ -96,6 +103,7 @@ pub(crate) fn load(
             .shape()?;
             Ok(WaterRow {
                 kind: record.kind,
+                works: record.works,
                 fed_by,
                 shape,
             })
@@ -122,6 +130,7 @@ pub(crate) fn save(
         } = ShapeFields::of(row.shape);
         Ok(WaterRecord {
             kind: row.kind,
+            works: row.works,
             fed_by: row
                 .fed_by
                 .into_iter()

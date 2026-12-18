@@ -1,3 +1,4 @@
+{"id":"east-causeway","status":"canon","kind":"road","works":["causeway"],"length":500}
 {"id":"east-road","status":"canon","kind":"road","length":6500}
 {"id":"lower-river","status":"canon","kind":"river","length":14000,"flow":"inward"}
 {"id":"northby-track","status":"placeholder","kind":"footpath","length":2200}

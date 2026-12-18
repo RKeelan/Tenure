@@ -1,19 +1,25 @@
 //! The region: the rural units that feed the city, the gateways where their roads and rivers enter
-//! the plane, the routes between them, and the channels that water them.
+//! the plane, the routes between them, the channels that water them, and their flood tracts.
 //!
 //! A rural unit is a village or a group of villages beyond the plane, held as its number of
 //! households and its land by kind. A gateway is a street node of the plane where a route from
 //! outside enters it. A route leg is one stretch of road, river or sea, and a route is the legs
 //! from a rural unit to a gateway, in order. A channel carries water beyond the plane, from other
 //! channels or from water of the plane, to the rural units it waters and the water of the plane it
-//! feeds. None of the region lies inside city blocks.
+//! feeds. A tract groups the rural units, districts and parcels struck together by a flood and
+//! names the legs that close and the works that protect or flood it.
 
 use serde::{Deserialize, Serialize};
 
-use super::streets::{StreetNode, Streets};
-use super::water::{Water, Waters};
+use super::cadastre::Parcel;
+use super::districts::District;
+use super::fortifications::Fortification;
+use super::streets::StreetNode;
+use super::structures::Structure;
+use super::water::Water;
 use super::{
-    Generations, RulesetKey, columns, id_of, is_default, not_itself, resolve, resolve_within,
+    Generations, PhysicalLayers, PhysicalRemaps, RulesetKey, check_works, columns, id_of,
+    is_default, not_itself, resolve, resolve_within,
 };
 use crate::document::{
     DocumentWriter, FeatureTable, Id, Layer, LayerSpec, LoadError, ParsedDocument, Placement,
@@ -35,6 +41,9 @@ pub struct Route;
 
 /// The channels layer, and the kind of its rows.
 pub struct Channel;
+
+/// The tracts layer, and the kind of its rows.
+pub struct Tract;
 
 /// An area of one kind of land in a rural unit.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -84,6 +93,9 @@ pub struct RouteLegRecord {
     /// What kind of leg it is, such as a road, a river or the sea, as the ruleset declares it.
     /// Street segments carry the same kinds.
     pub kind: RulesetKey,
+    /// The kinds of work that stand on this leg.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub works: Vec<RulesetKey>,
     /// Its length, in metres.
     pub length: u32,
     /// Which way water flows along it, for a river or another leg with a current.
@@ -121,6 +133,38 @@ pub struct ChannelRecord {
     /// The water of the plane it feeds, as an aqueduct feeds a town's conduit.
     #[serde(default, skip_serializing_if = "is_default")]
     pub feeds: Vec<Id>,
+}
+
+/// A flood tract as it is written in a layer file.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TractRecord {
+    /// The rural units struck together.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub rural_units: Vec<Id>,
+    /// The districts struck together.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub districts: Vec<Id>,
+    /// The parcels struck together.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub parcels: Vec<Id>,
+    /// The legs that close when the tract floods.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub route_legs: Vec<Id>,
+    /// The works that reduce the chance of flooding.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub protected_by: Vec<Id>,
+    /// The works that increase the chance of flooding.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub flooded_by: Vec<Id>,
+}
+
+impl Layer for Tract {
+    const SPEC: LayerSpec = LayerSpec {
+        name: "tracts",
+        placement: Placement::Plane,
+    };
+    type Record = TractRecord;
 }
 
 impl Layer for RuralUnit {
@@ -188,6 +232,8 @@ columns! {
     pub struct RouteLegRow in RouteLegColumns {
         /// What kind of leg it is.
         pub kind: RulesetKey,
+        /// The kinds of work that stand on this leg.
+        pub works: Vec<RulesetKey>,
         /// Its length, in metres.
         pub length: u32,
         /// Which way water flows along it, if it has a current.
@@ -238,6 +284,87 @@ pub type Routes = FeatureTable<Route, RouteColumns>;
 /// The table of channels.
 pub type Channels = FeatureTable<Channel, ChannelColumns>;
 
+/// A named feature that can carry a work's effects on a tract.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TractWork {
+    /// A work on a regional route leg.
+    RouteLeg(Handle<RouteLeg>),
+    /// A work on a street segment.
+    StreetSegment(Handle<super::streets::StreetSegment>),
+    /// A water feature.
+    Water(Handle<Water>),
+    /// A fortification.
+    Fortification(Handle<Fortification>),
+    /// A building or open ground.
+    Structure(Handle<Structure>),
+}
+
+impl TractWork {
+    fn resolve(physical: &PhysicalLayers, legs: &RouteLegs, id: &Id) -> Result<Self, String> {
+        let key = id.as_str();
+        legs.handle(key)
+            .map(Self::RouteLeg)
+            .or_else(|| {
+                physical
+                    .streets
+                    .segments
+                    .handle(key)
+                    .map(Self::StreetSegment)
+            })
+            .or_else(|| physical.water.handle(key).map(Self::Water))
+            .or_else(|| physical.fortifications.handle(key).map(Self::Fortification))
+            .or_else(|| physical.structures.handle(key).map(Self::Structure))
+            .ok_or_else(|| format!("there is no work `{id}`"))
+    }
+
+    /// The feature identifier, if the work is still in the place.
+    pub(crate) fn id<'a>(
+        self,
+        physical: &'a PhysicalLayers,
+        legs: &'a RouteLegs,
+    ) -> Option<&'a Id> {
+        match self {
+            Self::RouteLeg(h) => legs.id(h),
+            Self::StreetSegment(h) => physical.streets.segments.id(h),
+            Self::Water(h) => physical.water.id(h),
+            Self::Fortification(h) => physical.fortifications.id(h),
+            Self::Structure(h) => physical.structures.id(h),
+        }
+    }
+
+    /// The layer of the work.
+    pub(crate) fn layer(self) -> &'static str {
+        match self {
+            Self::RouteLeg(_) => RouteLeg::SPEC.name,
+            Self::StreetSegment(_) => super::streets::StreetSegment::SPEC.name,
+            Self::Water(_) => Water::SPEC.name,
+            Self::Fortification(_) => Fortification::SPEC.name,
+            Self::Structure(_) => Structure::SPEC.name,
+        }
+    }
+}
+
+columns! {
+    /// A flood tract in the place.
+    pub struct TractRow in TractColumns {
+        /// The rural units struck together.
+        pub rural_units: Vec<Handle<RuralUnit>>,
+        /// The districts struck together.
+        pub districts: Vec<Handle<District>>,
+        /// The parcels struck together.
+        pub parcels: Vec<Handle<Parcel>>,
+        /// The legs that close when the tract floods.
+        pub route_legs: Vec<Handle<RouteLeg>>,
+        /// The works that reduce the chance of flooding.
+        pub protected_by: Vec<TractWork>,
+        /// The works that increase the chance of flooding.
+        pub flooded_by: Vec<TractWork>,
+    }
+}
+
+/// The table of tracts.
+pub type Tracts = FeatureTable<Tract, TractColumns>;
+
 /// The tables of the region.
 #[derive(Clone)]
 pub struct Region {
@@ -251,6 +378,8 @@ pub struct Region {
     pub routes: Routes,
     /// The channels.
     pub channels: Channels,
+    /// The flood tracts.
+    pub tracts: Tracts,
 }
 
 /// The reorders of the region's tables, through which references to them are rewritten.
@@ -260,6 +389,7 @@ pub(crate) struct RegionRemaps {
     pub route_legs: Remap<RouteLeg>,
     pub routes: Remap<Route>,
     pub channels: Remap<Channel>,
+    pub tracts: Remap<Tract>,
 }
 
 /// Resolves every identifier of `ids` by `resolve`.
@@ -268,6 +398,21 @@ fn resolve_each<T>(
     mut resolve: impl FnMut(&Id) -> Result<T, String>,
 ) -> Result<Vec<T>, String> {
     ids.iter().map(&mut resolve).collect()
+}
+
+/// Resolves a tract's field, in which each feature may appear once.
+fn tract_refs<T>(
+    ids: &[Id],
+    field: &str,
+    resolve: impl FnMut(&Id) -> Result<T, String>,
+) -> Result<Vec<T>, String> {
+    let mut seen = std::collections::BTreeSet::new();
+    for id in ids {
+        if !seen.insert(id) {
+            return Err(format!("it gives `{id}` twice in `{field}`"));
+        }
+    }
+    resolve_each(ids, resolve)
 }
 
 /// The identifiers of every handle of `handles`, for saving.
@@ -288,14 +433,17 @@ impl Region {
     /// # Errors
     ///
     /// A record that does not match its layer's schema, a rural unit with a kind of land twice, a
-    /// route with no legs, a reference that does not resolve or that a channel makes to itself, or
-    /// a generated feature from a generation its city block has not reached.
+    /// route leg with a kind given twice in `works`, a route with no legs, a tract with no
+    /// members or a repeated reference in a field, a reference that does not resolve or that a
+    /// channel makes to itself, or a generated feature from a generation its city block has not
+    /// reached.
     pub(crate) fn load(
         document: &mut ParsedDocument,
         generations: &Generations,
-        water: &Waters,
-        streets: &Streets,
+        physical: &PhysicalLayers,
     ) -> Result<Self, LoadError> {
+        let water = &physical.water;
+        let streets = &physical.streets;
         let rural_units: RuralUnits =
             build_table(generations.take::<RuralUnit>(document)?, |_, record, _| {
                 let mut kinds: Vec<&Id> = record.land.iter().map(|land| &land.kind).collect();
@@ -317,8 +465,10 @@ impl Region {
             })?;
         let route_legs: RouteLegs =
             build_table(generations.take::<RouteLeg>(document)?, |_, record, _| {
+                check_works(&record.works)?;
                 Ok(RouteLegRow {
                     kind: record.kind,
+                    works: record.works,
                     length: record.length,
                     flow: record.flow,
                 })
@@ -352,12 +502,38 @@ impl Region {
                 })
             },
         )?;
+        let tracts = build_table(generations.take::<Tract>(document)?, |_, record, _| {
+            if record.rural_units.is_empty()
+                && record.districts.is_empty()
+                && record.parcels.is_empty()
+            {
+                return Err("a tract has no rural units, districts or parcels".to_owned());
+            }
+            let work = |id: &Id| TractWork::resolve(physical, &route_legs, id);
+            Ok(TractRow {
+                rural_units: tract_refs(&record.rural_units, "rural_units", |id| {
+                    resolve(&rural_units, id, "rural unit")
+                })?,
+                districts: tract_refs(&record.districts, "districts", |id| {
+                    resolve(&physical.districts, id, "district")
+                })?,
+                parcels: tract_refs(&record.parcels, "parcels", |id| {
+                    resolve(&physical.cadastre.parcels, id, "parcel")
+                })?,
+                route_legs: tract_refs(&record.route_legs, "route_legs", |id| {
+                    resolve(&route_legs, id, "route leg")
+                })?,
+                protected_by: tract_refs(&record.protected_by, "protected_by", work)?,
+                flooded_by: tract_refs(&record.flooded_by, "flooded_by", work)?,
+            })
+        })?;
         Ok(Self {
             rural_units,
             gateways,
             route_legs,
             routes,
             channels,
+            tracts,
         })
     }
 
@@ -370,9 +546,10 @@ impl Region {
         &self,
         generations: &Generations,
         writer: &mut DocumentWriter,
-        water: &Waters,
-        streets: &Streets,
+        physical: &PhysicalLayers,
     ) -> Result<(), SaveError> {
+        let water = &physical.water;
+        let streets = &physical.streets;
         generations.save(&self.rural_units, writer, |_, _, row| {
             Ok(RuralUnitRecord {
                 households: row.households,
@@ -388,6 +565,7 @@ impl Region {
         generations.save(&self.route_legs, writer, |_, _, row| {
             Ok(RouteLegRecord {
                 kind: row.kind,
+                works: row.works,
                 length: row.length,
                 flow: row.flow,
             })
@@ -407,19 +585,38 @@ impl Region {
                 waters: ids_of(&self.rural_units, row.waters, "rural unit")?,
                 feeds: ids_of(water, row.feeds, "feature of water")?,
             })
+        })?;
+        generations.save(&self.tracts, writer, |_, _, row| {
+            let work_ids = |works: Vec<TractWork>| {
+                works
+                    .into_iter()
+                    .map(|work| {
+                        work.id(physical, &self.route_legs)
+                            .cloned()
+                            .ok_or_else(|| "a work is no longer in the place".to_owned())
+                    })
+                    .collect::<Result<Vec<_>, _>>()
+            };
+            Ok(TractRecord {
+                rural_units: ids_of(&self.rural_units, row.rural_units, "rural unit")?,
+                districts: ids_of(&physical.districts, row.districts, "district")?,
+                parcels: ids_of(&physical.cadastre.parcels, row.parcels, "parcel")?,
+                route_legs: ids_of(&self.route_legs, row.route_legs, "route leg")?,
+                protected_by: work_ids(row.protected_by)?,
+                flooded_by: work_ids(row.flooded_by)?,
+            })
         })
     }
 
     /// Puts every table of the region in identifier order and rewrites the references it makes,
-    /// to its own tables and through `water` and `nodes` to the physical layers.
+    /// to its own tables and through the reorders of the physical layers.
     ///
     /// # Errors
     ///
     /// As [`PhysicalLayers::reorder`](super::PhysicalLayers::reorder).
     pub(crate) fn reorder(
         &mut self,
-        water: &Remap<Water>,
-        nodes: &Remap<StreetNode>,
+        physical: &PhysicalRemaps,
     ) -> Result<RegionRemaps, StaleReference> {
         let remaps = RegionRemaps {
             rural_units: self.rural_units.reorder_by_id(),
@@ -427,18 +624,42 @@ impl Region {
             route_legs: self.route_legs.reorder_by_id(),
             routes: self.routes.reorder_by_id(),
             channels: self.channels.reorder_by_id(),
+            tracts: self.tracts.reorder_by_id(),
         };
         self.gateways
-            .rewrite(nodes, |columns| &mut columns.1.node)?;
+            .rewrite(&physical.street_nodes, |columns| &mut columns.1.node)?;
         let routes = &mut self.routes;
         routes.rewrite(&remaps.rural_units, |columns| &mut columns.1.rural_unit)?;
         routes.rewrite(&remaps.gateways, |columns| &mut columns.1.gateway)?;
         routes.rewrite_nested(&remaps.route_legs, |columns| &mut columns.1.legs, each)?;
         let channels = &mut self.channels;
         channels.rewrite_nested(&remaps.channels, |columns| &mut columns.1.fed_by, each)?;
-        channels.rewrite_nested(water, |columns| &mut columns.1.fed_by_water, each)?;
+        channels.rewrite_nested(&physical.water, |columns| &mut columns.1.fed_by_water, each)?;
         channels.rewrite_nested(&remaps.rural_units, |columns| &mut columns.1.waters, each)?;
-        channels.rewrite_nested(water, |columns| &mut columns.1.feeds, each)?;
+        channels.rewrite_nested(&physical.water, |columns| &mut columns.1.feeds, each)?;
+        let tracts = &mut self.tracts;
+        tracts.rewrite_nested(&remaps.rural_units, |c| &mut c.1.rural_units, each)?;
+        tracts.rewrite_nested(&physical.districts, |c| &mut c.1.districts, each)?;
+        tracts.rewrite_nested(&physical.parcels, |c| &mut c.1.parcels, each)?;
+        tracts.rewrite_nested(&remaps.route_legs, |c| &mut c.1.route_legs, each)?;
+        macro_rules! rewrite_works {
+            ($remap:expr, $variant:ident) => {{
+                let rewrite = |works: &mut Vec<TractWork>, rewrite: &mut dyn FnMut(&mut _)| {
+                    for work in works {
+                        if let TractWork::$variant(h) = work {
+                            rewrite(h);
+                        }
+                    }
+                };
+                tracts.rewrite_nested($remap, |c| &mut c.1.protected_by, rewrite)?;
+                tracts.rewrite_nested($remap, |c| &mut c.1.flooded_by, rewrite)?;
+            }};
+        }
+        rewrite_works!(&remaps.route_legs, RouteLeg);
+        rewrite_works!(&physical.street_segments, StreetSegment);
+        rewrite_works!(&physical.water, Water);
+        rewrite_works!(&physical.fortifications, Fortification);
+        rewrite_works!(&physical.structures, Structure);
         Ok(remaps)
     }
 }

@@ -37,6 +37,8 @@ pub const UNKNOWN_RULESET_KEY: &str = "unknown-ruleset-key";
 pub const STATUS_NOT_IN_DIMENSION: &str = "status-not-in-dimension";
 /// A kind of work whose form does not fit its placement.
 pub const KIND_OF_WORK_MISPLACED: &str = "kind-of-work-misplaced";
+/// A kind of work given twice on the same feature.
+pub const WORK_KIND_TWICE: &str = "work-kind-twice";
 /// A region channel whose kind of water has a role incompatible with its feeds.
 pub const WATER_KIND_NOT_CHANNEL: &str = "water-kind-not-channel";
 /// A structure that gives a material its kind of work does not allow.
@@ -60,6 +62,14 @@ pub const GENERATED_OUTSIDE_SCOPE: &str = "generated-outside-scope";
 pub const LAND_KIND_TWICE: &str = "land-kind-twice";
 /// A route with no legs.
 pub const ROUTE_WITHOUT_LEGS: &str = "route-without-legs";
+/// A tract with no rural units, districts or parcels.
+pub const TRACT_WITHOUT_MEMBERS: &str = "tract-without-members";
+/// A feature given twice in a tract's list.
+pub const TRACT_REFERENCE_TWICE: &str = "tract-reference-twice";
+/// A tract's protecting work lacks a protection effect.
+pub const TRACT_WORK_WITHOUT_PROTECTION: &str = "tract-work-without-protection";
+/// A tract's flooding work lacks a flooding effect.
+pub const TRACT_WORK_WITHOUT_FLOODING: &str = "tract-work-without-flooding";
 /// An actor that gives a place of its jurisdiction twice.
 pub const JURISDICTION_PLACE_TWICE: &str = "jurisdiction-place-twice";
 /// An actor authorised by an overlord it does not have.
@@ -154,6 +164,7 @@ fn kind(layer: usize) -> &'static str {
         "route leg",
         "route",
         "channel",
+        "tract",
         "dwelling",
         "actor",
         "household",

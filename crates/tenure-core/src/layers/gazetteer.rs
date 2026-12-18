@@ -141,6 +141,7 @@ named! {
     RouteLeg(region::RouteLeg), "route-legs", region.route_legs, region.route_legs;
     Route(region::Route), "routes", region.routes, region.routes;
     Channel(region::Channel), "channels", region.channels, region.channels;
+    Tract(region::Tract), "tracts", region.tracts, region.tracts;
     Dwelling(dwellings::Dwelling), "dwellings", dwellings, dwellings;
     Actor(actors::Actor), "actors", actors.actors, actors.actors;
     Household(actors::Household), "households", actors.households, actors.households;

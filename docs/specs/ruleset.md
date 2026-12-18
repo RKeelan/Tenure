@@ -4135,7 +4135,7 @@ A kind of work is a built thing with a cost to build, a cost to keep, a conditio
 - the fields of its [costs and keepers](#costs-and-keepers), which every kind has, whatever its form;
 - `effects`: optional. Its [effects](#effects).
 
-A building or open ground is a [structure](layers.md#structures) of the city document, and a fortification a [fortification](layers.md#fortifications). A work at a point, such as a cesspit, is an entry in its [parcel's](layers.md#city-blocks-and-parcels) `points`. A structure's kind and materials, the shares of the dwellings and the kinds of the establishments in it, a fortification's kind and each point work's kind are checked against this section when a city is validated against the ruleset ([validation.md](validation.md#ruleset-keys)).
+A building or open ground is a [structure](layers.md#structures) of the city document, and a fortification a [fortification](layers.md#fortifications). A work at a point, such as a cesspit, is an entry in its [parcel's](layers.md#city-blocks-and-parcels) `points`. A work on a [street segment](layers.md#street-nodes-and-street-segments), [route leg](upper-layers.md#route-legs) or [water feature](layers.md#water) is an entry in that feature's `works` list. A structure's kind and materials, the shares of the dwellings and the kinds of the establishments in it, a fortification's kind and the kinds of point and attached works are checked against this section when a city is validated against the ruleset ([validation.md](validation.md#ruleset-keys)).
 
 A building type has:
 
@@ -4207,7 +4207,7 @@ Some of what a work does is declared where it is read, not as an effect. A build
 - `diversion`: for a kind of the `water` form, a harm to the outlets below the work: the `share` of the capacity of the source or channel it stands on that they lose, in thousandths from 1 to 1000, as a mill weir takes water from those downstream.
 - `flooding`: a harm to the tract the work floods: a `rise` in its yearly chance of the declared [flood](#hazards) named by `hazard`, in thousandths from 1 to 1000, as a causeway that dams a marsh floods the land above it.
 
-Absent, the work has none of these effects. The tracts that a work protects or floods are features of the city document not yet part of its format.
+Absent, the work has none of these effects. The city document's [tracts](upper-layers.md#tracts) name the works that protect or flood them.
 
 ### Street ranks
 
@@ -4358,7 +4358,7 @@ Each hazard ([M58](mechanisms.md#m58-hazard)) has an `id`, optional `dates` on w
     - `spread` is the hourly chance of passing to an adjoining building, in thousandths from 0 to 1000. Optional `spread_by` overrides it with the `chance` of the first matching entry. An entry gives one or more of the receiving building's `roof` and `wall` materials, `max_gap` (the greatest gap or street width between the buildings, in decimetres, with zero matching buildings that touch) and `wind` (the calendar mark for a season with those wind conditions). All given selectors must match.
     - `response` optionally lists groups that turn out. Each has `from`, an object whose `kind` is `institution`, with the kind of institutional household in `institution`, whose `work` supplies the hours already allotted to posts; `duty`, with a labour `obligation` owing hours for a duty post; or `householders`, with the building `rule` that requires equipment. The `delay` is in hours from ignition, with zero for an immediate response. The `method` is an object whose `kind` is `water`, with the outlet `reach` in metres, at least 1, or `pull-down`. The `reduction` is the fall in the hourly spread chance per responder-hour, in thousandths from 1 to 1000. Absent, no one turns out.
     - `deaths` is the share of occupants who die in affected buildings, in thousandths from 0 to 1000. Buildings burnt or pulled down become ruins, surviving households are displaced and goods outside fireproof stores are lost.
-- `flood`: `chance` is the baseline yearly chance per tract, in thousandths from 0 to 1000. Works alter that chance through their [effects](#effects). `damage` is the damage to the tract.
+- `flood`: `chance` is the baseline yearly chance per [tract](upper-layers.md#tracts), in thousandths from 0 to 1000. Works alter that chance through their [effects](#effects). `damage` is the damage to the tract.
 - `work-failure`: `work` names the kind of work whose condition starts the event when it reaches the failure level of that kind. The kind of work must have a `protection` or `flooding` effect. `damage` is the damage to the tract. Optional `remedies` names a [rule of default](#rules-of-default) for the debt the work's keeper owes those who lost crops and goods. The kind of work must have a keeper if remedies are given. The rule must count days and may use only steps that apply to a one-off unsecured debt for damages owed by a keeper. It cannot use `guarantors`, `keep`, `eviction` or `service`. Absent, no one is liable.
 
 Damage to a tract destroys the standing crop, closes legs through it and displaces the share of households given by `displaced`, in thousandths from 0 to 1000. Its `land` object has a `kind` of `out-of-use`, with `years` of at least 1; `lost`, permanently out of use; or `restore`, recovering by the [kind of land](#kinds-of-land)'s flood recovery.

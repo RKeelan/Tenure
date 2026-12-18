@@ -219,6 +219,36 @@ pub(super) fn dangling(
                     d.list("feeds", "feature of water", water, row.feeds);
                 }
             }
+            Named::Tract(h) => {
+                if let Some((_, row)) = d.context.get(&region.tracts, h) {
+                    d.list(
+                        "rural_units",
+                        "rural unit",
+                        &region.rural_units,
+                        row.rural_units,
+                    );
+                    d.list("districts", "district", &physical.districts, row.districts);
+                    d.list("parcels", "parcel", &physical.cadastre.parcels, row.parcels);
+                    d.list(
+                        "route_legs",
+                        "route leg",
+                        &region.route_legs,
+                        row.route_legs,
+                    );
+                    for (field, works) in [
+                        ("protected_by", row.protected_by),
+                        ("flooded_by", row.flooded_by),
+                    ] {
+                        for (index, work) in works.into_iter().enumerate() {
+                            if let Some(id) = work.id(physical, &region.route_legs) {
+                                d.context.read(layer_index(work.layer()), id);
+                            } else {
+                                d.found.push((field, Some(index), "work"));
+                            }
+                        }
+                    }
+                }
+            }
             Named::Dwelling(h) => {
                 if let Some((_, row)) = layers.dwellings.get(h) {
                     let structures = &physical.structures;
