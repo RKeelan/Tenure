@@ -121,5 +121,35 @@
         ]
       }
     }
+  ],
+  "thresholds": [
+    {
+      "metric": { "kind": "price-against-reference", "good": "wheat" },
+      "bounds": { "most": 1800 },
+      "severity": "warning",
+      "years": 1
+    },
+    {
+      "metric": { "kind": "stock-days", "good": "wheat" },
+      "bounds": { "least": 30 },
+      "severity": "warning",
+      "years": 1
+    },
+    {
+      "metric": { "kind": "natural-increase" },
+      "bounds": { "least": -15, "most": 20 },
+      "severity": "warning",
+      "years": 5
+    }
+  ],
+  "reference_ranges": [
+    {
+      "metric": { "kind": "density" },
+      "bounds": { "least": 110, "most": 130 },
+      "severity": "warning",
+      "years": 1,
+      "place": "Dijon, c. 1450",
+      "source": "Approximate range around 12,000 inhabitants on 97 hectares. The household inventory as urban ‘theatre’ in late medieval Burgundy, Social History 40 (2015), p. 346, https://doi.org/10.1080/03071022.2015.1043179 (population). Ville de Dijon, Quartier centre-ville, https://patrimoine.dijon.fr/le-patrimoine-dijonnais-en-ligne/123-quartiers/quartier-centre-ville/ (walled area)."
+    }
   ]
 }
