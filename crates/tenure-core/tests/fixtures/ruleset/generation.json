@@ -1,0 +1,125 @@
+{
+  "quarters": [
+    { "id": "burgesses-quarter", "foundation": "new-town", "status": "burgess" },
+    { "id": "inhabitants-quarter" }
+  ],
+  "priors": [
+    {
+      "settlement_kind": "town",
+      "plan": {
+        "people_per_hectare": { "least": 90, "most": 180 },
+        "land_use": [
+          { "id": "vineyard", "range": { "least": 0, "most": 80 } },
+          { "id": "pasture", "range": { "least": 0, "most": 45 } }
+        ],
+        "land_by_status": [
+          { "id": "cleric", "range": { "least": 80, "most": 230 } }
+        ],
+        "block_area": { "least": 1800, "most": 7500 },
+        "plot_frontage": { "least": 45, "most": 95 },
+        "plot_depth": { "least": 160, "most": 410 },
+        "street_widths": [
+          { "id": "main", "range": { "least": 55, "most": 90 } },
+          { "id": "street", "range": { "least": 35, "most": 60 } },
+          { "id": "lane", "range": { "least": 18, "most": 35 } }
+        ],
+        "buildings": [
+          {
+            "id": "row-house",
+            "share": { "least": 350, "most": 650 },
+            "storeys": { "least": 1, "most": 3 },
+            "roofs": [
+              { "id": "thatch", "range": { "least": 350, "most": 700 } },
+              { "id": "tile", "range": { "least": 300, "most": 650 } }
+            ],
+            "walls": [
+              { "id": "timber", "range": { "least": 500, "most": 800 } }
+            ],
+            "dwellings": [
+              { "id": "floor", "range": { "least": 450, "most": 750 } }
+            ]
+          }
+        ],
+        "households_per_building": { "least": 1, "most": 3 }
+      },
+      "per_thousand_residents": {
+        "establishments": [
+          { "id": "bakery", "count": { "least": 2, "most": 5 }, "size": { "least": 2, "most": 5 } },
+          { "id": "smithy", "count": { "least": 1, "most": 3 }, "size": { "least": 1, "most": 4 } }
+        ],
+        "facilities": [
+          { "id": "well", "count": { "least": 3, "most": 5 } },
+          { "id": "gate", "spacing": { "least": 300, "most": 650 } }
+        ],
+        "institutional_households": [
+          { "id": "hotel-dieu", "count": { "least": 0, "most": 1 }, "size": { "least": 12, "most": 40 } }
+        ],
+        "actors": [
+          { "id": "commune", "range": { "least": 0, "most": 1 } },
+          { "id": "guild", "range": { "least": 1, "most": 4 } }
+        ]
+      },
+      "people": {
+        "statuses": [
+          { "id": "free", "range": { "least": 940, "most": 1000 } },
+          { "id": "cleric", "range": { "least": 15, "most": 45 } }
+        ],
+        "classes": [
+          { "id": "artisan", "range": { "least": 200, "most": 450 } }
+        ],
+        "household_size": { "least": 3, "most": 6 },
+        "tenures": [
+          { "tenure": "burgage", "object": "parcel", "share": { "least": 350, "most": 650 } },
+          { "tenure": "lodging", "object": "dwelling", "share": { "least": 100, "most": 300 } }
+        ],
+        "dwelling_holdings": {
+          "owner_occupied": { "least": 300, "most": 520 },
+          "privately_let": { "least": 330, "most": 570 },
+          "institutionally_held": { "least": 80, "most": 220 }
+        }
+      }
+    },
+    {
+      "settlement_kind": "town",
+      "location": {
+        "street_rank": "main",
+        "frontage": true,
+        "market_distance": { "least": 0, "most": 180 },
+        "centre_distance": { "least": 0, "most": 250 },
+        "enclosure": { "work": "town-wall", "inside": true },
+        "quarter": "burgesses-quarter"
+      },
+      "plan": {
+        "buildings": [
+          {
+            "id": "town-house",
+            "share": { "least": 450, "most": 750 },
+            "storeys": { "least": 2, "most": 3 },
+            "roofs": [{ "id": "tile", "range": { "least": 500, "most": 850 } }],
+            "walls": [{ "id": "timber", "range": { "least": 550, "most": 800 } }]
+          }
+        ]
+      },
+      "people": {
+        "classes": [{ "id": "notable", "range": { "least": 150, "most": 360 } }]
+      }
+    },
+    {
+      "settlement_kind": "village",
+      "people": {
+        "land_in_hand": { "least": 120, "most": 330 }
+      },
+      "country": {
+        "people_per_square_kilometre": { "least": 20, "most": 55 },
+        "households_per_village": { "least": 18, "most": 85 },
+        "land_per_household": [
+          { "id": "arable", "range": { "least": 18000, "most": 65000 } }
+        ],
+        "field_aspect": { "least": 300, "most": 1200 },
+        "animals_per_thousand_households": [
+          { "id": "sheepfold", "range": { "least": 800, "most": 6000 } }
+        ]
+      }
+    }
+  ]
+}
