@@ -7690,7 +7690,7 @@
           "properties": {
             "field": {
               "$ref": "#/$defs/Id",
-              "description": "The field."
+              "description": "The declared ground field."
             },
             "kind": {
               "const": "mitigation",
@@ -9169,6 +9169,322 @@
         "hectares"
       ],
       "type": "object"
+    },
+    "FieldMitigation": {
+      "additionalProperties": false,
+      "description": "A way of lessening a field, other than a work's mitigation effect.",
+      "properties": {
+        "by": {
+          "$ref": "#/$defs/FieldMitigationKind",
+          "description": "What lessens the field."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the field's strength it takes away at full effect, from 1 to 1000."
+        }
+      },
+      "required": [
+        "by",
+        "share"
+      ],
+      "type": "object"
+    },
+    "FieldMitigationKind": {
+      "description": "What lessens a field.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Filled posts, such as for cleaning streets or emptying pits.",
+          "properties": {
+            "kind": {
+              "const": "posts",
+              "type": "string"
+            },
+            "occupation": {
+              "$ref": "#/$defs/Id",
+              "description": "The occupation of the posts."
+            },
+            "posts": {
+              "$ref": "#/$defs/Count",
+              "description": "The number filled for full effect, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "occupation",
+            "posts"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Waste sold or carried away, with full effect when all of it is removed.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id",
+              "description": "The waste good, an output of a per-head recipe."
+            },
+            "kind": {
+              "const": "waste-removal",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "good"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Compliance with a building rule's distances.",
+          "properties": {
+            "kind": {
+              "const": "distance-rule",
+              "type": "string"
+            },
+            "rule": {
+              "$ref": "#/$defs/Id",
+              "description": "The building rule, which sets at least one distance."
+            }
+          },
+          "required": [
+            "kind",
+            "rule"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "FieldSource": {
+      "additionalProperties": false,
+      "description": "A contribution to a ground field.",
+      "properties": {
+        "reach": {
+          "$ref": "#/$defs/Count",
+          "description": "How far the contribution reaches, in metres. Zero confines it to its source."
+        },
+        "season": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The calendar mark whose days the contribution applies. Absent, it applies all year."
+        },
+        "source": {
+          "$ref": "#/$defs/FieldSourceKind",
+          "description": "What gives rise to the contribution."
+        },
+        "strength": {
+          "$ref": "#/$defs/Count",
+          "description": "The contribution per source, or per unit of excess waste or dwelling density, at least 1."
+        }
+      },
+      "required": [
+        "source",
+        "strength",
+        "reach"
+      ],
+      "type": "object"
+    },
+    "FieldSourceKind": {
+      "description": "What gives rise to a contribution to a ground field.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A work of a kind, including a building, open ground or a point work.",
+          "properties": {
+            "kind": {
+              "const": "work",
+              "type": "string"
+            },
+            "work": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of work."
+            }
+          },
+          "required": [
+            "kind",
+            "work"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An establishment of a kind.",
+          "properties": {
+            "establishment_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of establishment."
+            },
+            "kind": {
+              "const": "establishment",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "establishment_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Household waste held beyond a threshold.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id",
+              "description": "The waste good, an output of a per-head recipe."
+            },
+            "kind": {
+              "const": "household-waste",
+              "type": "string"
+            },
+            "threshold": {
+              "$ref": "#/$defs/Quantity",
+              "description": "The non-negative amount held before it contributes, in thousandths of the good's SI unit or in items."
+            }
+          },
+          "required": [
+            "kind",
+            "good",
+            "threshold"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A street without paving.",
+          "properties": {
+            "kind": {
+              "const": "unpaved-street",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A street without drainage.",
+          "properties": {
+            "kind": {
+              "const": "undrained-street",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A channel with a slow current.",
+          "properties": {
+            "channel": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of water, a channel."
+            },
+            "kind": {
+              "const": "slow-canal",
+              "type": "string"
+            },
+            "max_speed": {
+              "$ref": "#/$defs/Count",
+              "description": "The greatest current speed at which it contributes, in millimetres per second."
+            }
+          },
+          "required": [
+            "kind",
+            "channel",
+            "max_speed"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Standing water of a kind.",
+          "properties": {
+            "body": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of water, a body."
+            },
+            "kind": {
+              "const": "standing-water",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "body"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Land of a kind.",
+          "properties": {
+            "kind": {
+              "const": "land",
+              "type": "string"
+            },
+            "land_kind": {
+              "$ref": "#/$defs/Id",
+              "description": "The kind of land."
+            }
+          },
+          "required": [
+            "kind",
+            "land_kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Persons per square metre of dwelling floor area.",
+          "properties": {
+            "kind": {
+              "const": "crowding",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A building's own material for one of its parts.",
+          "properties": {
+            "kind": {
+              "const": "material",
+              "type": "string"
+            },
+            "material": {
+              "$ref": "#/$defs/Id",
+              "description": "The material."
+            },
+            "part": {
+              "$ref": "#/$defs/Part",
+              "description": "Whether the source is a roof or a wall made of the material."
+            }
+          },
+          "required": [
+            "kind",
+            "material",
+            "part"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "Filling": {
       "description": "How an office is filled.",
@@ -11172,6 +11488,46 @@
       },
       "required": [
         "share"
+      ],
+      "type": "object"
+    },
+    "GroundField": {
+      "additionalProperties": false,
+      "description": "A quantity that varies over the ground.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The field's identifier."
+        },
+        "mitigation": {
+          "description": "What lessens the field besides works' mitigation effects. Absent, nothing else does.",
+          "items": {
+            "$ref": "#/$defs/FieldMitigation"
+          },
+          "type": "array"
+        },
+        "recompute_days": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Days over which changed tiles are scheduled for recomputation, at least 1. Absent, the simulation's schedule applies."
+        },
+        "sources": {
+          "description": "What contributes to the field, at least one source.",
+          "items": {
+            "$ref": "#/$defs/FieldSource"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "sources"
       ],
       "type": "object"
     },
@@ -25029,12 +25385,19 @@
     },
     "SettlementsSection": {
       "additionalProperties": false,
-      "description": "The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of settlement (M52), building rules (M54), foundation templates (M53), private building rule (M65) and water networks' rules (M56).",
+      "description": "The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of settlement (M52), building rules (M54), foundation templates (M53), private building rule (M65), water networks' rules (M56) and ground fields (M57).",
       "properties": {
         "building_rules": {
           "description": "The building rules (M54).",
           "items": {
             "$ref": "#/$defs/BuildingRule"
+          },
+          "type": "array"
+        },
+        "fields": {
+          "description": "The ground fields (M57), each with its sources and what lessens it.",
+          "items": {
+            "$ref": "#/$defs/GroundField"
           },
           "type": "array"
         },

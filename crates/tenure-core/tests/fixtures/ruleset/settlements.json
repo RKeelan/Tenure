@@ -594,5 +594,40 @@
     "grants": { "fee": "water-grant", "lapses": ["death", "sale"] },
     "fees": ["water-rate"],
     "cut": ["command", "scenario", "hazard"]
-  }
+  },
+  "fields": [
+    {
+      "id": "contamination",
+      "sources": [
+        { "source": { "kind": "work", "work": "cesspit" }, "strength": 100, "reach": 15 },
+        { "source": { "kind": "unpaved-street" }, "strength": 20, "reach": 8 },
+        { "source": { "kind": "undrained-street" }, "strength": 30, "reach": 12 },
+        { "source": { "kind": "slow-canal", "channel": "canal", "max_speed": 150 }, "strength": 60, "reach": 25 }
+      ],
+      "mitigation": [
+        { "by": { "kind": "posts", "occupation": "labourer", "posts": 4 }, "share": 250 }
+      ]
+    },
+    {
+      "id": "crowding",
+      "sources": [{ "source": { "kind": "crowding" }, "strength": 1000, "reach": 0 }]
+    },
+    {
+      "id": "fire-risk",
+      "sources": [
+        { "source": { "kind": "material", "material": "thatch", "part": "roof" }, "strength": 80, "reach": 12 },
+        { "source": { "kind": "material", "material": "timber", "part": "wall" }, "strength": 45, "reach": 8 },
+        { "source": { "kind": "establishment", "establishment_kind": "bakery" }, "strength": 60, "reach": 10 },
+        { "source": { "kind": "establishment", "establishment_kind": "bakery" }, "strength": 20, "reach": 10, "season": "winter" }
+      ],
+      "recompute_days": 7
+    },
+    {
+      "id": "endemic-harm",
+      "sources": [
+        { "source": { "kind": "standing-water", "body": "pond" }, "strength": 50, "reach": 200 }
+      ],
+      "recompute_days": 28
+    }
+  ]
 }
