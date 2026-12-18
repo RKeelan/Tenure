@@ -5217,6 +5217,26 @@
       ],
       "type": "object"
     },
+    "Cutter": {
+      "description": "Who may cut a network at its head.",
+      "oneOf": [
+        {
+          "const": "command",
+          "description": "A command.",
+          "type": "string"
+        },
+        {
+          "const": "scenario",
+          "description": "The scenario.",
+          "type": "string"
+        },
+        {
+          "const": "hazard",
+          "description": "A hazard (M58).",
+          "type": "string"
+        }
+      ]
+    },
     "Cycle": {
       "additionalProperties": false,
       "description": "A repeating cycle of days, such as a week, a market cycle or a sixty-day cycle.",
@@ -13537,6 +13557,21 @@
       ],
       "type": "object"
     },
+    "Lapse": {
+      "description": "What ends a private grant of water.",
+      "oneOf": [
+        {
+          "const": "death",
+          "description": "Its holder's death.",
+          "type": "string"
+        },
+        {
+          "const": "sale",
+          "description": "The sale of its holding.",
+          "type": "string"
+        }
+      ]
+    },
     "LargeInteger": {
       "anyOf": [
         {
@@ -17452,6 +17487,25 @@
         }
       ]
     },
+    "Navigation": {
+      "additionalProperties": false,
+      "description": "The boats a channel carries.",
+      "properties": {
+        "flow": {
+          "$ref": "#/$defs/Count",
+          "description": "The least flow, in cubic metres a day, at least 1, at which boats can pass."
+        },
+        "leg_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of leg (M22), a leg on water, that the channel is."
+        }
+      },
+      "required": [
+        "leg_kind",
+        "flow"
+      ],
+      "type": "object"
+    },
     "Need": {
       "additionalProperties": false,
       "description": "A named need that any of several goods can fill, each at an equivalence. Amounts of a need are in thousandths of a unit of the need.",
@@ -18808,6 +18862,64 @@
           "required": [
             "kind",
             "share"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "OutletClass": {
+      "description": "A class of priority among outlets.",
+      "oneOf": [
+        {
+          "const": "public",
+          "description": "Public basins and baths.",
+          "type": "string"
+        },
+        {
+          "const": "institution",
+          "description": "Institutions.",
+          "type": "string"
+        },
+        {
+          "const": "grant",
+          "description": "Private grants.",
+          "type": "string"
+        }
+      ]
+    },
+    "OutletServes": {
+      "description": "What an outlet serves.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A facility, whose capacity in a flow good (M10) the network sets, such as a fountain or a bath.",
+          "properties": {
+            "good": {
+              "$ref": "#/$defs/Id",
+              "description": "The flow good."
+            },
+            "kind": {
+              "const": "facility",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "good"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An area of irrigated land, whose crop reads the water it received.",
+          "properties": {
+            "kind": {
+              "const": "land",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
           ],
           "type": "object"
         }
@@ -24917,7 +25029,7 @@
     },
     "SettlementsSection": {
       "additionalProperties": false,
-      "description": "The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of settlement (M52), building rules (M54), foundation templates (M53) and private building rule (M65).",
+      "description": "The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of settlement (M52), building rules (M54), foundation templates (M53), private building rule (M65) and water networks' rules (M56).",
       "properties": {
         "building_rules": {
           "description": "The building rules (M54).",
@@ -24971,6 +25083,17 @@
             "$ref": "#/$defs/StreetRank"
           },
           "type": "array"
+        },
+        "water": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WaterRules"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kinds of water and the rules of water networks (M56). Absent, no kind of water is declared."
         },
         "works": {
           "description": "The kinds of work (M55), building types among them.",
@@ -25365,6 +25488,30 @@
       "required": [
         "amount",
         "goods"
+      ],
+      "type": "object"
+    },
+    "StaffedLoss": {
+      "additionalProperties": false,
+      "description": "The loss along a channel that falls with the staff posted to the network.",
+      "properties": {
+        "occupation": {
+          "$ref": "#/$defs/Id",
+          "description": "The occupation (M30) of the posts."
+        },
+        "posts": {
+          "$ref": "#/$defs/Count",
+          "description": "The posts for each thousand cubic metres a day that remove the loss, at least 1."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of its flow lost with no staff, in thousandths, at least 1."
+        }
+      },
+      "required": [
+        "share",
+        "posts",
+        "occupation"
       ],
       "type": "object"
     },
@@ -29462,6 +29609,274 @@
       "required": [
         "seasons",
         "loss"
+      ],
+      "type": "object"
+    },
+    "WaterAllotment": {
+      "description": "How a network's flow is allotted among its outlets.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "By classes of priority, in the order given, and from the head within a class.",
+          "properties": {
+            "classes": {
+              "description": "The classes, highest first, each given once, every class some outlet is of among them.",
+              "items": {
+                "$ref": "#/$defs/OutletClass"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "priority",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "classes"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "In order from the head.",
+          "properties": {
+            "kind": {
+              "const": "head",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "By fixed shares, which the city document gives each outlet.",
+          "properties": {
+            "kind": {
+              "const": "shares",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "WaterGrants": {
+      "additionalProperties": false,
+      "description": "Private grants of water to holdings.",
+      "properties": {
+        "fee": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The levy (M42) paid for a grant: a due with no tenure, which is charged on the holdings that the city document names, the holdings with grants, and owed by whoever holds each. Absent, grants are free."
+        },
+        "lapses": {
+          "description": "What ends a grant, each given once. Absent, a grant stands.",
+          "items": {
+            "$ref": "#/$defs/Lapse"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "WaterKind": {
+      "additionalProperties": false,
+      "description": "A kind of water.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind's identifier."
+        },
+        "role": {
+          "$ref": "#/$defs/WaterRole",
+          "description": "What the kind is in a network."
+        }
+      },
+      "required": [
+        "id",
+        "role"
+      ],
+      "type": "object"
+    },
+    "WaterRole": {
+      "description": "What a kind of water is in a network.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A source, such as a spring, a well or a river's headworks, whose capacity by month is a fact of the town. A cistern is a store, not a source.",
+          "properties": {
+            "drinkable": {
+              "description": "Whether its water is fit to drink; false if absent.",
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "source",
+              "type": "string"
+            },
+            "well": {
+              "description": "Whether it is a well, whose depth to water is a fact of the town; false if absent.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A channel, such as a canal, an aqueduct or a conduit, whose capacity follows the condition of the work that it is (M55).",
+          "properties": {
+            "kind": {
+              "const": "channel",
+              "type": "string"
+            },
+            "loss": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The share of its flow lost whatever the staff, in thousandths. Absent, none."
+            },
+            "navigation": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Navigation"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The boats it carries, as a leg (M22). Absent, none."
+            },
+            "staffed": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/StaffedLoss"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The further loss that falls with the staff posted to the network. Absent, none."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An outlet, where water leaves the network.",
+          "properties": {
+            "class": {
+              "$ref": "#/$defs/OutletClass",
+              "description": "Its class of priority."
+            },
+            "kind": {
+              "const": "outlet",
+              "type": "string"
+            },
+            "serves": {
+              "$ref": "#/$defs/OutletServes",
+              "description": "What it serves."
+            }
+          },
+          "required": [
+            "kind",
+            "serves",
+            "class"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A body of water, such as a river, a harbour or a pond, which is neither source, channel nor outlet.",
+          "properties": {
+            "kind": {
+              "const": "body",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "WaterRules": {
+      "additionalProperties": false,
+      "description": "The water networks' rules (M56): the kinds of water and how a network's flow is allotted, granted, charged for and cut. A network itself is features of the city document.",
+      "properties": {
+        "allotment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WaterAllotment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How a network's flow is allotted among its outlets. Absent, in order from the head."
+        },
+        "cut": {
+          "description": "Who may cut a network at its head, each given once. Absent, no one.",
+          "items": {
+            "$ref": "#/$defs/Cutter"
+          },
+          "type": "array"
+        },
+        "fees": {
+          "description": "The fees laid on the kinds of establishment that draw heavily, each a direct levy (M42) on the establishments of one kind, which is the kind it marks as drawing heavily. Each levy and each kind is given once. Absent, none.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "grants": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WaterGrants"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Private grants of water to holdings. Absent, none are made."
+        },
+        "kinds": {
+          "description": "The kinds of water, each a source, a channel, an outlet or a body of water.",
+          "items": {
+            "$ref": "#/$defs/WaterKind"
+          },
+          "type": "array"
+        },
+        "turns": {
+          "description": "Whether in a short year the outlets take the flow by turns rather than in the allotment's order; false if absent.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kinds"
       ],
       "type": "object"
     },

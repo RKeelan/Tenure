@@ -567,5 +567,32 @@
       "responses": [{ "response": "decay", "share": 500 }, { "response": "join", "share": 200 }, { "response": "clear", "share": 100 }]
     },
     "establishments": { "distance": 400, "markets": true }
+  },
+  "water": {
+    "kinds": [
+      { "id": "well", "role": { "kind": "source", "drinkable": true, "well": true } },
+      { "id": "spring", "role": { "kind": "source", "drinkable": true } },
+      { "id": "river", "role": { "kind": "source" } },
+      {
+        "id": "aqueduct",
+        "role": {
+          "kind": "channel",
+          "loss": { "value": 100, "note": "illustrative" },
+          "staffed": { "share": 150, "posts": 2, "occupation": "labourer" }
+        }
+      },
+      { "id": "canal", "role": { "kind": "channel", "navigation": { "leg_kind": "canal", "flow": 50000 } } },
+      { "id": "fountain", "role": { "kind": "outlet", "serves": { "kind": "facility", "good": "well-water" }, "class": "public" } },
+      { "id": "bath-cistern", "role": { "kind": "outlet", "serves": { "kind": "facility", "good": "bath" }, "class": "institution" } },
+      { "id": "irrigation", "role": { "kind": "outlet", "serves": { "kind": "land" }, "class": "grant" } },
+      { "id": "harbour", "role": { "kind": "body" } },
+      { "id": "leat", "role": { "kind": "channel" } },
+      { "id": "pond", "role": { "kind": "body" } }
+    ],
+    "allotment": { "kind": "priority", "classes": ["public", "institution", "grant"] },
+    "turns": true,
+    "grants": { "fee": "water-grant", "lapses": ["death", "sale"] },
+    "fees": ["water-rate"],
+    "cut": ["command", "scenario", "hazard"]
   }
 }

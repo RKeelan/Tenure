@@ -774,7 +774,7 @@ fn a_tenure_that_needs_levies_has_them() {
         if id == "entry-fine" {
             levy["base"]["event"]["tenures"] = json!(["burgage"]);
         }
-        if ["tithe", "rent-charge"].contains(&id.as_str()) {
+        if ["tithe", "rent-charge", "water-grant"].contains(&id.as_str()) {
             levy["base"]["tenure"] = json!("villeinage");
         }
     };
@@ -788,6 +788,12 @@ fn a_tenure_that_needs_levies_has_them() {
     // A charge sold falls on the one holding it is sold on, so the rent charge on every holding
     // of a tenure is sold under no kind of loan.
     remove_loans(&mut files, |loan| loan["id"] == "house-rent");
+    // A grant of water's fee falls on the holdings the city document names, so a fee on every
+    // holding of a tenure is no grant's.
+    files.get_mut("settlements.json").unwrap()["water"]["grants"]
+        .as_object_mut()
+        .unwrap()
+        .remove("fee");
     assert_eq!(
         load(&files),
         Err(
@@ -819,9 +825,10 @@ fn a_tenure_that_needs_levies_has_them() {
     assert_eq!(
         levies_changed(|levy| {
             // The subsidy, laid at a deficit, and the aid, remitted by an act, are laid on
-            // households, not holdings.
+            // households, and the water rate, a fee for drawing heavily, on establishments, not
+            // holdings.
             if ["direct", "apportioned"].contains(&levy["base"]["kind"].as_str().unwrap())
-                && !["subsidy", "aid"].contains(&levy["id"].as_str().unwrap())
+                && !["subsidy", "aid", "water-rate"].contains(&levy["id"].as_str().unwrap())
             {
                 levy["base"] = json!({"kind": "event", "event": {"kind": "default"}, "rate": {"kind": "sum", "amount": 1}});
                 let levy = levy.as_object_mut().unwrap();

@@ -42,7 +42,7 @@ pub(super) const VALID: [(&str, &str); 11] = [
     (
         "authored/water.jsonl",
         concat!(
-            "{\"id\":\"brook\",\"status\":\"canon\",\"kind\":\"channel\",\"line\":[[0,0],[5,5],[5,5],[9,5]],\"width\":3}\n",
+            "{\"id\":\"brook\",\"status\":\"canon\",\"kind\":\"leat\",\"line\":[[0,0],[5,5],[5,5],[9,5]],\"width\":3}\n",
             "{\"id\":\"pond\",\"status\":\"canon\",\"kind\":\"pond\",\"ring\":[[0,0],[4,0],[4,4]]}\n",
             "{\"id\":\"well\",\"status\":\"canon\",\"kind\":\"well\",\"at\":[7,7]}\n",
         ),
@@ -84,10 +84,11 @@ pub(super) const VALID: [(&str, &str); 11] = [
 ];
 
 /// The files that empty the valid city of the features with ruleset keys to resolve.
-pub(super) const NO_KEYS: [(&str, &str); 3] = [
+pub(super) const NO_KEYS: [(&str, &str); 4] = [
     ("authored/fortifications.jsonl", ""),
     ("authored/street-segments.jsonl", ""),
     ("authored/structures.jsonl", ""),
+    ("authored/water.jsonl", ""),
 ];
 
 /// The valid city with `file` replaced by `text`.

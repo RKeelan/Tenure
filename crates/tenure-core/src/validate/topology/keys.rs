@@ -6,8 +6,8 @@
 //! declared in `work.json`; an actor's kind, declared in `actors.json`, which needs
 //! authorisation if the actor is authorised; and the tenure of a holding or an open operator and
 //! the kind of owner of an open holding or operator, declared in `holdings.json`; and a
-//! structure's kind and materials, a fortification's kind and a street segment's rank, declared
-//! in `settlements.json`, of which [`works`] checks a structure's kind with what it houses. The other keys of the document name
+//! structure's kind and materials, a fortification's kind, a street segment's rank and a feature
+//! of water's kind, declared in `settlements.json`, of which [`works`] checks a structure's kind with what it houses. The other keys of the document name
 //! sections not yet in the ruleset format, so they are not checked.
 
 use super::works;
@@ -63,6 +63,25 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
                     .is_none()
             {
                 let message = unknown_in("rank", rank.as_str(), "street ranks", "settlements.json");
+                findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
+            }
+        }
+        FeatureHandle::Beneath(Named::Water(h)) => {
+            let Some((_, row)) = layers.physical.water.get(h) else {
+                return;
+            };
+            let Some(ruleset) = context.ruleset() else {
+                return;
+            };
+            let kind = row.kind.as_str();
+            let declared = ruleset
+                .mechanisms
+                .settlements
+                .water
+                .as_ref()
+                .is_some_and(|water| water.kinds.get(kind).is_some());
+            if !declared {
+                let message = unknown_in("kind", kind, "kinds of water", "settlements.json");
                 findings.push(error(context, UNKNOWN_RULESET_KEY, [], message));
             }
         }
