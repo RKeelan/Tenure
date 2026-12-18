@@ -49,6 +49,33 @@
     },
     "household_formation": "new-household"
   },
+  "movement": {
+    "pull": {
+      "base_rate": { "value": 2, "note": "illustrative monthly migration rate from villages near town" },
+      "wage_gap": 1000,
+      "open_places": 500,
+      "land_shortage": 700,
+      "food_shortage": 800,
+      "distributions": ["lenten-alms"],
+      "unfree_share": 5,
+      "singles": { "share": 700, "hire": ["servant-by-year"], "marriage_return": 100 },
+      "gateways": [{ "gateway": "river-port", "rate": 2500 }]
+    },
+    "arrival": { "days": 30, "idle_class": "poor", "join": 750, "turn_away": 150, "send_home": 100 },
+    "leaving_in_deficit": {
+      "destination": "rural-unit", "money": 1000, "goods": 600, "return_share": 200, "return_years": 3
+    },
+    "refugees": {
+      "floods": ["flood"], "share": 150,
+      "distributions": ["lenten-alms"], "go_home": 650, "settle": 260,
+      "enlist": { "household": "garrison", "share": 30 }, "die": 60
+    },
+    "flight": {},
+    "displacement": {},
+    "between_rural_units": { "distance": 15000, "tenures": ["censive"], "due_weight": 1000 },
+    "attached": {},
+    "directed": {}
+  },
   "diseases": [
     {
       "id": "dysentery",

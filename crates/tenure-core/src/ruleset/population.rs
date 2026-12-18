@@ -1,4 +1,4 @@
-//! Vital rates (M60) and diseases (M61). See `docs/specs/ruleset.md` for the encoding.
+//! Vital rates (M60), diseases (M61) and movement (M62).
 
 use std::collections::BTreeSet;
 
@@ -14,7 +14,9 @@ use super::switch::{OutbreakPlace, Switches, TriggerCondition, at_most};
 use crate::document::Id;
 
 pub mod disease;
-use disease::{Disease, Occurrence};
+pub mod movement;
+use disease::{Disease, MeasureAction, Occurrence};
+use movement::Movement;
 
 #[cfg(test)]
 mod tests;
@@ -28,6 +30,9 @@ pub struct PopulationSection {
     /// The named causes of sickness and death (M61).
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub diseases: Declarations<Disease>,
+    /// Rules for persons and households moving between places (M62).
+    #[serde(default, skip_serializing_if = "Movement::is_empty")]
+    pub movement: Movement,
 }
 
 /// Vital rates for people in town and in rural units.
@@ -320,8 +325,49 @@ impl PopulationSection {
             disease
                 .validate(sections)
                 .map_err(|error| error.within(&format!("diseases[{}]", disease.id)))?;
+            if let Occurrence::Epidemic {
+                entry, measures, ..
+            } = &disease.occurrence
+            {
+                for (index, measure) in measures.iter().enumerate() {
+                    let field = format!(
+                        "diseases[{}].occurrence.measures[{index}].action",
+                        disease.id
+                    );
+                    match measure.action {
+                        MeasureAction::Flight { .. } => {
+                            movement::require(&self.movement.flight, &field, "flight")?
+                        }
+                        MeasureAction::SendHousehold { .. } => {
+                            movement::require(&self.movement.attached, &field, "attached")?
+                        }
+                        _ => {}
+                    }
+                }
+                for (index, risk) in entry.refugees.iter().enumerate() {
+                    if !self
+                        .movement
+                        .refugees
+                        .as_ref()
+                        .is_some_and(|rule| rule.distributions.contains(&risk.distribution))
+                    {
+                        return Err(FieldError::new(
+                            format!(
+                                "diseases[{}].occurrence.entry.refugees[{index}].distribution",
+                                disease.id
+                            ),
+                            format!(
+                                "movement.refugees does not name distribution `{}`",
+                                risk.distribution
+                            ),
+                        ));
+                    }
+                }
+            }
         }
-        Ok(())
+        self.movement
+            .validate(sections)
+            .map_err(|error| error.within("movement"))
     }
 
     pub(super) fn resolve_time(&self, switches: &Switches) -> Result<(), FieldError> {

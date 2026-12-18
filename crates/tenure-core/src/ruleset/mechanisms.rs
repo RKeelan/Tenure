@@ -693,7 +693,8 @@ impl Mechanisms {
             .map_err(|error| error.in_file(CREDIT_FILE))?;
         self.population
             .resolve_time(&self.time.switches)
-            .map_err(|error| error.in_file(TIME_FILE))
+            .map_err(|error| error.in_file(TIME_FILE))?;
+        self.population.movement.resolve_earlier_sections(self)
     }
 }
 
