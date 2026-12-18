@@ -6,7 +6,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::super::Sections;
+use super::super::{Sections, SettlementsSection};
 use super::cost::share;
 use super::{WorkForm, WorkKind};
 use crate::document::Id;
@@ -56,7 +56,7 @@ pub enum Effect {
     },
     /// Mitigation of a ground field (M57) where the work stands.
     Mitigation {
-        /// The field.
+        /// The declared ground field.
         field: Id,
         /// The share of the field's strength it takes away, in thousandths from 1 to 1000.
         share: Number<u32>,
@@ -107,7 +107,11 @@ impl Effect {
 
 /// Checks a kind of work's effects: none given twice, each one that the kind's form can have,
 /// and their numbers within bounds.
-pub(super) fn check_effects(work: &WorkKind, sections: &Sections<'_>) -> Result<(), FieldError> {
+pub(super) fn check_effects(
+    work: &WorkKind,
+    settlements: &SettlementsSection,
+    sections: &Sections<'_>,
+) -> Result<(), FieldError> {
     for (at, effect) in work.effects.iter().enumerate() {
         let field = format!("effects[{at}]");
         let (kind, names) = effect.key();
@@ -121,16 +125,18 @@ pub(super) fn check_effects(work: &WorkKind, sections: &Sections<'_>) -> Result<
             };
             return Err(FieldError::new(field, message));
         }
-        check_effect(effect, &work.form, sections).map_err(|error| error.within(&field))?;
+        check_effect(effect, &work.form, settlements, sections)
+            .map_err(|error| error.within(&field))?;
     }
     Ok(())
 }
 
-/// Checks one effect against the form of its kind of work and the kinds of leg of the section of
-/// markets.
+/// Checks one effect against the form of its kind of work, the ground fields and the kinds of
+/// leg of the section of markets.
 fn check_effect(
     effect: &Effect,
     form: &WorkForm,
+    settlements: &SettlementsSection,
     sections: &Sections<'_>,
 ) -> Result<(), FieldError> {
     match effect {
@@ -183,9 +189,14 @@ fn check_effect(
             water(form)?;
             share(value, 1000, "a share of capacity", "share")
         }
-        Effect::Mitigation { share: value, .. } | Effect::Protection { share: value, .. } => {
+        Effect::Mitigation {
+            field,
+            share: value,
+        } => {
+            settlements.ground_field(field, "field")?;
             share(value, 1000, "a share", "share")
         }
+        Effect::Protection { share: value, .. } => share(value, 1000, "a share", "share"),
         Effect::Enclosure {} => {
             if *form == (WorkForm::Fortification {}) {
                 Ok(())

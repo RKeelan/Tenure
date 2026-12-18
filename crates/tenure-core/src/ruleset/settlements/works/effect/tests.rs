@@ -22,6 +22,17 @@ fn failure(field: &str, message: &str) -> Result<(), String> {
 }
 
 #[test]
+fn mitigation_names_a_declared_ground_field() {
+    assert_eq!(
+        effects(
+            "segment",
+            json!([{"kind": "mitigation", "field": "missing", "share": 400}])
+        ),
+        failure("0].field", "there is no ground field `missing`")
+    );
+}
+
+#[test]
 fn an_effect_reads_and_writes_every_field() {
     let json = json!([
         {"kind": "route", "leg_kind": "road", "capacity": 40, "time": 800, "closes": true},

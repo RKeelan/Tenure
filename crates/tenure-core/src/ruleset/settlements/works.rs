@@ -279,7 +279,7 @@ pub(super) fn check_work(
     }?;
     cost::check_costs(work, sections)?;
     keeping::check_keeping(work, sections)?;
-    effect::check_effects(work, sections)
+    effect::check_effects(work, section, sections)
 }
 
 /// Checks the kinds of establishment that a kind of work may house: each given once and

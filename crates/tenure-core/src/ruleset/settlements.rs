@@ -34,6 +34,7 @@ use super::work::{LabourUse, WorkSection};
 use crate::document::Id;
 
 mod building_rules;
+mod fields;
 mod foundations;
 mod private;
 mod standings;
@@ -45,6 +46,8 @@ pub use building_rules::{
     GroundEncroachment, Height, KeptBy, Limits, PlotChange, RuleScope, Separation, StatusForms,
     StreetEncroachment, Widening,
 };
+
+pub use fields::{FieldMitigation, FieldMitigationKind, FieldSource, FieldSourceKind, GroundField};
 
 pub use foundations::{
     Agent, Allotment, Clearance, Foundation, FoundingLand, FoundingOutlay, FoundingWork, Layout,
@@ -71,7 +74,7 @@ pub use works::{
 
 /// The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of
 /// settlement (M52), building rules (M54), foundation templates (M53), private building rule
-/// (M65) and water networks' rules (M56).
+/// (M65), water networks' rules (M56) and ground fields (M57).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SettlementsSection {
@@ -103,6 +106,9 @@ pub struct SettlementsSection {
     /// declared.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub water: Option<WaterRules>,
+    /// The ground fields (M57), each with its sources and what lessens it.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub fields: Declarations<GroundField>,
 }
 
 /// A street rank (M54), such as a high street or a lane, which priors and building rules read.
@@ -209,15 +215,17 @@ impl SettlementsSection {
     /// of loan; then that the private building rule and the kinds of work it starts name each
     /// other, each such kind charged a rent by dwelling; then the kinds of water and the rules
     /// of water networks, which name the occupations, kinds of establishment, kinds of leg, goods
-    /// and levies; and last that the kinds of source and channel that the kinds of work's
-    /// effects name are kinds of water of those roles.
+    /// and levies; then that the kinds of source and channel that the kinds of work's
+    /// effects name are kinds of water of those roles; and last the ground fields, which name
+    /// kinds of work, kinds of establishment, goods, kinds of water, kinds of land, materials,
+    /// marks, occupations and building rules.
     ///
     /// # Errors
     ///
     /// The first field, in the order materials, kinds of work, standings, kinds of settlement,
     /// building rules, foundation templates, the standings they begin with, the private building
     /// rule, the kinds of work it starts, the water networks' rules, the effects that name kinds
-    /// of water, that breaks a rule, with its path from the top of the file.
+    /// of water and ground fields, that breaks a rule, with its path from the top of the file.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for material in &self.materials {
             works::check_material(material)
@@ -253,7 +261,12 @@ impl SettlementsSection {
         if let Some(water) = &self.water {
             water::check_water(water, sections).map_err(|error| error.within("water"))?;
         }
-        self.check_water_effects()
+        self.check_water_effects()?;
+        for field in &self.fields {
+            fields::check_field(field, self, sections)
+                .map_err(|error| error.within(&format!("fields[{}]", field.id)))?;
+        }
+        Ok(())
     }
 
     /// Resolves the kinds of settlement that the marks of `time.json` apply to, and the kinds of
