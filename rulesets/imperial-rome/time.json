@@ -1,0 +1,208 @@
+{
+  "switches": [
+    { "id": "city-scale", "values": ["reference-town", "rome"], "default": "reference-town", "scope": "place", "set_by": ["scenario-start"] }
+  ],
+  "calendar": {
+    "year": { "kind": "modern" },
+    "cycles": [
+      {
+        "id": "week",
+        "length": { "value": 7, "source": "Imperial Rome sketch, Calendar" },
+        "epoch": { "year": 1970, "month": 1, "day": 4 },
+        "names": ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+      },
+      {
+        "id": "nundinae",
+        "length": { "value": 8, "source": "Laurence 2007" },
+        "epoch": { "year": { "value": 1970, "note": "Placeholder: an arbitrary cycle origin. Settlements choose their phase through the market-day slot." }, "month": 1, "day": 1 }
+      },
+      { "id": "day", "length": 1, "epoch": { "year": 1970, "month": 1, "day": 1 } }
+    ],
+    "marks": [
+      { "id": "market-day", "date": { "kind": "slot", "default": { "kind": "cycle-day", "cycle": "nundinae", "day": 1 } } },
+      { "id": "town-games", "date": { "kind": "slot" } },
+      {
+        "id": "megalenses",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 4, "source": "Scullard 1981" }, "day": { "value": 2, "source": "Scullard 1981" } },
+          "to": { "kind": "date", "month": { "value": 4, "source": "Scullard 1981" }, "day": { "value": 8, "source": "Scullard 1981" } }
+        }
+      },
+      {
+        "id": "cereales",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 4, "source": "Scullard 1981" }, "day": { "value": 10, "source": "Scullard 1981" } },
+          "to": { "kind": "date", "month": { "value": 4, "source": "Scullard 1981" }, "day": { "value": 17, "source": "Scullard 1981" } }
+        }
+      },
+      {
+        "id": "florales",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 4, "source": "Scullard 1981" }, "day": { "value": 26, "source": "Scullard 1981" } },
+          "to": { "kind": "date", "month": { "value": 5, "source": "Scullard 1981" }, "day": { "value": 1, "source": "Scullard 1981" } }
+        }
+      },
+      {
+        "id": "apollinares",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 7, "source": "Scullard 1981" }, "day": { "value": 4, "source": "Scullard 1981" } },
+          "to": { "kind": "date", "month": { "value": 7, "source": "Scullard 1981" }, "day": { "value": 11, "source": "Scullard 1981" } }
+        }
+      },
+      {
+        "id": "romani",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 9, "source": "Scullard 1981" }, "day": { "value": 2, "source": "Scullard 1981" } },
+          "to": { "kind": "date", "month": { "value": 9, "source": "Scullard 1981" }, "day": { "value": 17, "source": "Scullard 1981" } }
+        }
+      },
+      {
+        "id": "plebeii",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 11, "source": "Scullard 1981" }, "day": { "value": 2, "source": "Scullard 1981" } },
+          "to": { "kind": "date", "month": { "value": 11, "source": "Scullard 1981" }, "day": { "value": 15, "source": "Scullard 1981" } }
+        }
+      },
+      { "id": "saturnalia", "date": { "kind": "date", "month": { "value": 12, "source": "Imperial Rome sketch, Calendar" }, "day": { "value": 15, "source": "Imperial Rome sketch, Calendar" } } },
+      { "id": "compitalia", "date": { "kind": "slot" } },
+      {
+        "id": "spring-sowing",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": 3, "day": { "value": 1, "note": "Placeholder: start the spring growing season in March." } },
+          "to": { "kind": "date", "month": 4, "day": { "value": 30, "note": "Placeholder: allow two months for spring sowing." } }
+        }
+      },
+      {
+        "id": "winter-sowing",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 10, "source": "Columella 11; Pliny, Nat. 18" }, "day": { "value": 1, "note": "Placeholder: start of the sketch’s stated window." } },
+          "to": { "kind": "date", "month": { "value": 12, "source": "Columella 11; Pliny, Nat. 18" }, "day": { "value": 31, "note": "Placeholder: end of the sketch’s stated window." } }
+        }
+      },
+      {
+        "id": "grain-harvest",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 6, "source": "Columella 11; Pliny, Nat. 18" }, "day": { "value": 1, "note": "Placeholder: start of the sketch’s stated window." } },
+          "to": { "kind": "date", "month": { "value": 7, "source": "Columella 11; Pliny, Nat. 18" }, "day": { "value": 10, "note": "Placeholder: end of the sketch’s stated window." } }
+        }
+      },
+      {
+        "id": "vintage",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 9, "source": "Columella 11; Pliny, Nat. 18" }, "day": { "value": 1, "note": "Placeholder: start of the sketch’s stated window." } },
+          "to": { "kind": "date", "month": { "value": 10, "source": "Columella 11; Pliny, Nat. 18" }, "day": { "value": 31, "note": "Placeholder: end of the sketch’s stated window." } }
+        }
+      },
+      {
+        "id": "olive-harvest",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 11, "source": "Columella 11; Pliny, Nat. 18" }, "day": { "value": 1, "note": "Placeholder: start of the sketch’s stated window." } },
+          "to": { "kind": "date", "month": { "value": 2, "source": "Columella 11; Pliny, Nat. 18" }, "day": { "value": 28, "note": "Placeholder: end of the sketch’s stated window." } }
+        }
+      },
+      {
+        "id": "egypt-sowing",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 10, "source": "Imperial Rome sketch, Calendar" }, "day": { "value": 1, "note": "Placeholder: start of the sketch’s stated window." } },
+          "to": { "kind": "date", "month": { "value": 11, "source": "Imperial Rome sketch, Calendar" }, "day": { "value": 30, "note": "Placeholder: end of the sketch’s stated window." } }
+        }
+      },
+      {
+        "id": "egypt-harvest",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 3, "source": "Imperial Rome sketch, Calendar" }, "day": { "value": 1, "note": "Placeholder: start of the sketch’s stated window." } },
+          "to": { "kind": "date", "month": { "value": 5, "source": "Imperial Rome sketch, Calendar" }, "day": { "value": 31, "note": "Placeholder: end of the sketch’s stated window." } }
+        }
+      },
+      {
+        "id": "safe-sailing",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 5, "source": "Vegetius 4.39" }, "day": { "value": 25, "source": "Vegetius 4.39" } },
+          "to": { "kind": "date", "month": { "value": 9, "source": "Vegetius 4.39" }, "day": { "value": 12, "source": "Vegetius 4.39" } }
+        }
+      },
+      {
+        "id": "open-sailing",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 3, "source": "Vegetius 4.39" }, "day": { "value": 9, "source": "Vegetius 4.39" } },
+          "to": { "kind": "date", "month": { "value": 11, "source": "Vegetius 4.39" }, "day": { "value": 8, "source": "Vegetius 4.39" } }
+        }
+      },
+      {
+        "id": "annual-rent-day",
+        "date": { "kind": "date", "month": { "value": 12, "note": "Placeholder: collect annual rents after the main harvests." }, "day": { "value": 1, "note": "Placeholder: first day of the chosen month." } }
+      },
+      { "id": "lodging-night", "date": { "kind": "cycle-day", "cycle": "day", "day": 1 } }
+    ]
+  },
+  "working_time": {
+    "daylight": { "kind": "latitude" },
+    "allowance": { "value": 60, "source": "Imperial Rome sketch, Hours, days and seasons" },
+    "stoppages": [
+      {
+        "id": "megalenses",
+        "mark": "megalenses",
+        "when": { "switch": "city-scale", "values": ["rome"] },
+        "area": "town",
+        "share": { "value": 333, "source": "Imperial Rome sketch, Calendar", "note": "One third, rounded to thousandths." }
+      },
+      {
+        "id": "cereales",
+        "mark": "cereales",
+        "when": { "switch": "city-scale", "values": ["rome"] },
+        "area": "town",
+        "share": { "value": 333, "source": "Imperial Rome sketch, Calendar", "note": "One third, rounded to thousandths." }
+      },
+      {
+        "id": "florales",
+        "mark": "florales",
+        "when": { "switch": "city-scale", "values": ["rome"] },
+        "area": "town",
+        "share": { "value": 333, "source": "Imperial Rome sketch, Calendar", "note": "One third, rounded to thousandths." }
+      },
+      {
+        "id": "apollinares",
+        "mark": "apollinares",
+        "when": { "switch": "city-scale", "values": ["rome"] },
+        "area": "town",
+        "share": { "value": 333, "source": "Imperial Rome sketch, Calendar", "note": "One third, rounded to thousandths." }
+      },
+      {
+        "id": "romani",
+        "mark": "romani",
+        "when": { "switch": "city-scale", "values": ["rome"] },
+        "area": "town",
+        "share": { "value": 333, "source": "Imperial Rome sketch, Calendar", "note": "One third, rounded to thousandths." }
+      },
+      {
+        "id": "plebeii",
+        "mark": "plebeii",
+        "when": { "switch": "city-scale", "values": ["rome"] },
+        "area": "town",
+        "share": { "value": 333, "source": "Imperial Rome sketch, Calendar", "note": "One third, rounded to thousandths." }
+      },
+      {
+        "id": "local-games",
+        "mark": "town-games",
+        "when": { "switch": "city-scale", "values": ["reference-town"] },
+        "area": "town",
+        "share": { "value": 333, "source": "Imperial Rome sketch, Calendar", "note": "One third, rounded to thousandths." }
+      }
+    ]
+  }
+}

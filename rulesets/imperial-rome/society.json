@@ -1,0 +1,246 @@
+{
+  "dimensions": [
+    { "id": "legal-status", "birth": { "kind": "mother" }, "default": "citizen" },
+    { "id": "order", "birth": { "kind": "father" }, "default": "no-order" }
+  ],
+  "statuses": [
+    { "id": "citizen", "dimension": "legal-status" },
+    { "id": "freedman", "dimension": "legal-status", "passes_to_children": false, "offices": { "closed": ["councillor", "duumvir"] } },
+    { "id": "slave", "dimension": "legal-status", "holds_property": false, "may_leave": false, "own_wages": false, "offices": { "closed": ["councillor", "duumvir"] } },
+    { "id": "no-order", "dimension": "order" },
+    { "id": "senatorial", "dimension": "order" },
+    { "id": "equestrian", "dimension": "order", "passes_to_children": false },
+    { "id": "decurion", "dimension": "order", "passes_to_children": false },
+    { "id": "imperial", "dimension": "order" }
+  ],
+  "transitions": [
+    {
+      "id": "grant-senatorial",
+      "from": "no-order",
+      "to": "senatorial",
+      "prompt": { "kind": "grant", "actor": "emperor" },
+      "wealth": { "at_least": { "value": 400000000, "source": "Dio 54.17.3; Suetonius, Aug. 41.1" } },
+      "statuses": ["citizen"]
+    },
+    {
+      "id": "promote-equestrian",
+      "from": "equestrian",
+      "to": "senatorial",
+      "prompt": { "kind": "grant", "actor": "emperor" },
+      "wealth": { "at_least": { "value": 400000000, "source": "Dio 54.17.3; Suetonius, Aug. 41.1" } },
+      "statuses": ["citizen"]
+    },
+    {
+      "id": "lose-senatorial",
+      "from": "senatorial",
+      "to": "equestrian",
+      "prompt": { "kind": "wealth-lost", "below": { "value": 400000000, "source": "Dio 54.17.3; Suetonius, Aug. 41.1" } },
+      "wealth": { "at_least": { "value": 160000000, "source": "Pliny, Ep. 1.19" } }
+    },
+    { "id": "lose-senatorial-and-equestrian-census", "from": "senatorial", "to": "no-order", "prompt": { "kind": "wealth-lost", "below": { "value": 160000000, "source": "Pliny, Ep. 1.19" } } },
+    {
+      "id": "grant-equestrian",
+      "from": "no-order",
+      "to": "equestrian",
+      "prompt": { "kind": "grant", "actor": "emperor" },
+      "wealth": { "at_least": { "value": 160000000, "source": "Pliny, Ep. 1.19" } },
+      "statuses": ["citizen"]
+    },
+    {
+      "id": "promote-decurion",
+      "from": "decurion",
+      "to": "equestrian",
+      "prompt": { "kind": "grant", "actor": "emperor" },
+      "wealth": { "at_least": { "value": 160000000, "source": "Pliny, Ep. 1.19" } },
+      "statuses": ["citizen"]
+    },
+    { "id": "lose-equestrian", "from": "equestrian", "to": "no-order", "prompt": { "kind": "wealth-lost", "below": { "value": 160000000, "source": "Pliny, Ep. 1.19" } } },
+    { "id": "lose-decurion", "from": "decurion", "to": "no-order", "prompt": { "kind": "wealth-lost", "below": { "value": 40000000, "source": "Pliny, Ep. 1.19" } } }
+  ],
+  "dwelling_shares": [
+    { "id": "whole" },
+    { "id": "lower-floor" },
+    { "id": "upper-floor" },
+    { "id": "shop" },
+    { "id": "room" },
+    { "id": "bed" }
+  ],
+  "scale": [
+    { "age": { "below": { "value": 5, "source": "Foxhall and Forbes 1982" } }, "share": { "value": 400, "source": "Foxhall and Forbes 1982" } },
+    { "age": { "below": { "value": 10, "source": "Foxhall and Forbes 1982" } }, "share": { "value": 600, "source": "Foxhall and Forbes 1982" } },
+    { "age": { "below": { "value": 15, "source": "Foxhall and Forbes 1982" } }, "sex": "male", "share": { "value": 850, "source": "Foxhall and Forbes 1982" } },
+    { "age": { "below": { "value": 15, "source": "Foxhall and Forbes 1982" } }, "sex": "female", "share": { "value": 750, "source": "Foxhall and Forbes 1982" } },
+    { "age": { "at_least": { "value": 60, "source": "Imperial Rome sketch, Consumption" } }, "sex": "male", "share": { "value": 800, "source": "Imperial Rome sketch, Consumption" } },
+    { "age": { "at_least": { "value": 60, "source": "Imperial Rome sketch, Consumption" } }, "sex": "female", "share": { "value": 600, "source": "Imperial Rome sketch, Consumption", "note": "Eighty per cent of the adult female share of 750." } },
+    { "sex": "female", "share": { "value": 750, "source": "Foxhall and Forbes 1982" } },
+    { "share": 1000 }
+  ],
+  "classes": [
+    {
+      "id": "notables",
+      "statuses": ["citizen"],
+      "grades": [
+        { "id": "imperial", "by": { "kind": "status", "status": "imperial" } },
+        { "id": "senatorial", "by": { "kind": "status", "status": "senatorial" } },
+        { "id": "equestrian", "by": { "kind": "status", "status": "equestrian" } },
+        { "id": "decurion", "by": { "kind": "status", "status": "decurion" } },
+        { "id": "untitled" }
+      ],
+      "tests": [
+        { "statuses": ["senatorial", "equestrian", "decurion", "imperial"] },
+        { "tenure": { "tenure": "private-land" }, "wealth": { "at_least": { "value": 40000000, "source": "Pliny, Ep. 1.19", "note": "The sketch's 100,000 HS council census. The test requires ownership and uses total household wealth because the class test cannot value only landed assets." } } },
+        { "tenure": { "tenure": "urban-ownership" }, "wealth": { "at_least": { "value": 40000000, "source": "Pliny, Ep. 1.19", "note": "Apply the same census to freeborn owners of town property." } } }
+      ],
+      "dwellings": [{ "building_type": "domus", "share": "whole" }, { "building_type": "villa", "share": "whole" }, { "building_type": "palace", "share": "whole" }],
+      "ladder": {
+        "protected": "salt",
+        "rungs": [
+          {
+            "id": "staple",
+            "want": { "kind": "need", "need": "staple", "quantity": { "value": 650, "source": "Foxhall and Forbes 1982; Garnsey 1988", "note": "Adult male daily wheat equivalent at about 70 per cent of calories." } }
+          },
+          { "id": "water", "want": { "kind": "need", "need": "water", "quantity": { "value": 10500, "note": "Placeholder: daily carried water for drinking and cooking." } } },
+          { "id": "fuel", "want": { "kind": "need", "need": "fuel", "quantity": { "value": 750, "note": "Placeholder: share of a small cooking fire with modest winter heating." } } },
+          { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 9, "note": "Placeholder: allow a small amount for the table and cooking." } } },
+          { "id": "domus-whole", "want": { "kind": "dwelling", "building_type": "domus", "share": "whole" } },
+          { "id": "villa-whole", "want": { "kind": "dwelling", "building_type": "villa", "share": "whole" } },
+          { "id": "palace-whole", "want": { "kind": "dwelling", "building_type": "palace", "share": "whole" } },
+          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 8, "note": "Placeholder: replace roughly three kilograms of ordinary cloth per adult equivalent annually." } } },
+          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 115, "note": "Placeholder: a modest daily accompaniment to bread." } } },
+          {
+            "id": "cooking-fat",
+            "want": { "kind": "need", "need": "cooking-fat", "quantity": { "value": 55, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "About twenty litres yearly at a daily ration of 55 millilitres." } }
+          },
+          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 410, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "Within the 100 to 250 litre annual range for an adult man." } } }
+        ]
+      }
+    },
+    {
+      "id": "rich-traders",
+      "statuses": ["citizen", "freedman", "no-order"],
+      "tests": [{ "occupations": ["merchant"], "wealth": { "at_least": { "value": 40000000, "source": "Imperial Rome sketch, Classes" } } }],
+      "dwellings": [{ "building_type": "domus", "share": "whole" }, { "building_type": "insula", "share": "lower-floor" }],
+      "ladder": {
+        "protected": "salt",
+        "rungs": [
+          {
+            "id": "staple",
+            "want": { "kind": "need", "need": "staple", "quantity": { "value": 650, "source": "Foxhall and Forbes 1982; Garnsey 1988", "note": "Adult male daily wheat equivalent at about 70 per cent of calories." } }
+          },
+          { "id": "water", "want": { "kind": "need", "need": "water", "quantity": { "value": 10500, "note": "Placeholder: daily carried water for drinking and cooking." } } },
+          { "id": "fuel", "want": { "kind": "need", "need": "fuel", "quantity": { "value": 750, "note": "Placeholder: share of a small cooking fire with modest winter heating." } } },
+          { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 9, "note": "Placeholder: allow a small amount for the table and cooking." } } },
+          { "id": "insula-lower-floor", "want": { "kind": "dwelling", "building_type": "insula", "share": "lower-floor" } },
+          { "id": "domus-whole", "want": { "kind": "dwelling", "building_type": "domus", "share": "whole" } },
+          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 8, "note": "Placeholder: replace roughly three kilograms of ordinary cloth per adult equivalent annually." } } },
+          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 115, "note": "Placeholder: a modest daily accompaniment to bread." } } },
+          {
+            "id": "cooking-fat",
+            "want": { "kind": "need", "need": "cooking-fat", "quantity": { "value": 55, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "About twenty litres yearly at a daily ration of 55 millilitres." } }
+          },
+          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 410, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "Within the 100 to 250 litre annual range for an adult man." } } }
+        ]
+      }
+    },
+    {
+      "id": "shopkeepers",
+      "tests": [{ "occupations": ["baker", "butcher", "tavern-keeper", "fish-curer", "weaver", "merchant"] }],
+      "dwellings": [{ "building_type": "house", "share": "shop" }, { "building_type": "insula", "share": "shop" }, { "building_type": "insula", "share": "lower-floor" }],
+      "ladder": {
+        "protected": "salt",
+        "rungs": [
+          {
+            "id": "staple",
+            "want": { "kind": "need", "need": "staple", "quantity": { "value": 650, "source": "Foxhall and Forbes 1982; Garnsey 1988", "note": "Adult male daily wheat equivalent at about 70 per cent of calories." } }
+          },
+          { "id": "water", "want": { "kind": "need", "need": "water", "quantity": { "value": 10500, "note": "Placeholder: daily carried water for drinking and cooking." } } },
+          { "id": "fuel", "want": { "kind": "need", "need": "fuel", "quantity": { "value": 750, "note": "Placeholder: share of a small cooking fire with modest winter heating." } } },
+          { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 9, "note": "Placeholder: allow a small amount for the table and cooking." } } },
+          { "id": "house-shop", "want": { "kind": "dwelling", "building_type": "house", "share": "shop" } },
+          { "id": "insula-shop", "want": { "kind": "dwelling", "building_type": "insula", "share": "shop" } },
+          { "id": "insula-lower-floor", "want": { "kind": "dwelling", "building_type": "insula", "share": "lower-floor" } },
+          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 8, "note": "Placeholder: replace roughly three kilograms of ordinary cloth per adult equivalent annually." } } },
+          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 115, "note": "Placeholder: a modest daily accompaniment to bread." } } },
+          {
+            "id": "cooking-fat",
+            "want": { "kind": "need", "need": "cooking-fat", "quantity": { "value": 55, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "About twenty litres yearly at a daily ration of 55 millilitres." } }
+          },
+          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 410, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "Within the 100 to 250 litre annual range for an adult man." } } }
+        ]
+      }
+    },
+    {
+      "id": "smallholders",
+      "staple": { "need": "home-staple", "good": "wheat", "recipe": "grind-and-bake", "fallback": "bread" },
+      "tests": [{ "tenure": { "tenure": "private-land" } }, { "tenure": { "tenure": "cash-lease" } }, { "tenure": { "tenure": "share-lease" } }, { "tenure": { "tenure": "public-land-lease" } }],
+      "dwellings": [{ "building_type": "house", "share": "whole" }, { "building_type": "farmhouse", "share": "whole" }],
+      "ladder": {
+        "protected": "salt",
+        "rungs": [
+          {
+            "id": "home-staple",
+            "want": { "kind": "need", "need": "home-staple", "quantity": { "value": 650, "source": "Foxhall and Forbes 1982; Garnsey 1988", "note": "Adult male daily wheat equivalent at about 70 per cent of calories." } }
+          },
+          { "id": "water", "want": { "kind": "need", "need": "water", "quantity": { "value": 10500, "note": "Placeholder: daily carried water for drinking and cooking." } } },
+          { "id": "fuel", "want": { "kind": "need", "need": "fuel", "quantity": { "value": 750, "note": "Placeholder: share of a small cooking fire with modest winter heating." } } },
+          { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 9, "note": "Placeholder: allow a small amount for the table and cooking." } } },
+          { "id": "house-whole", "want": { "kind": "dwelling", "building_type": "house", "share": "whole" } },
+          { "id": "farmhouse-whole", "want": { "kind": "dwelling", "building_type": "farmhouse", "share": "whole" } },
+          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 8, "note": "Placeholder: replace roughly three kilograms of ordinary cloth per adult equivalent annually." } } },
+          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 115, "note": "Placeholder: a modest daily accompaniment to bread." } } },
+          {
+            "id": "cooking-fat",
+            "want": { "kind": "need", "need": "cooking-fat", "quantity": { "value": 55, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "About twenty litres yearly at a daily ration of 55 millilitres." } }
+          },
+          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 410, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "Within the 100 to 250 litre annual range for an adult man." } } }
+        ]
+      }
+    },
+    {
+      "id": "labourers",
+      "tests": [{ "occupations": ["labourer", "carter", "porter", "boatman", "builder", "quarryman", "fisher", "salt-worker", "woodcutter", "servant"] }],
+      "dwellings": [{ "building_type": "insula", "share": "room" }, { "building_type": "insula", "share": "upper-floor" }],
+      "ladder": {
+        "protected": "salt",
+        "rungs": [
+          {
+            "id": "staple",
+            "want": { "kind": "need", "need": "staple", "quantity": { "value": 650, "source": "Foxhall and Forbes 1982; Garnsey 1988", "note": "Adult male daily wheat equivalent at about 70 per cent of calories." } }
+          },
+          { "id": "water", "want": { "kind": "need", "need": "water", "quantity": { "value": 10500, "note": "Placeholder: daily carried water for drinking and cooking." } } },
+          { "id": "fuel", "want": { "kind": "need", "need": "fuel", "quantity": { "value": 750, "note": "Placeholder: share of a small cooking fire with modest winter heating." } } },
+          { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 9, "note": "Placeholder: allow a small amount for the table and cooking." } } },
+          { "id": "insula-room", "want": { "kind": "dwelling", "building_type": "insula", "share": "room" } },
+          { "id": "insula-upper-floor", "want": { "kind": "dwelling", "building_type": "insula", "share": "upper-floor" } },
+          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 8, "note": "Placeholder: replace roughly three kilograms of ordinary cloth per adult equivalent annually." } } },
+          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 115, "note": "Placeholder: a modest daily accompaniment to bread." } } },
+          {
+            "id": "cooking-fat",
+            "want": { "kind": "need", "need": "cooking-fat", "quantity": { "value": 55, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "About twenty litres yearly at a daily ration of 55 millilitres." } }
+          },
+          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 275, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "Within the 100 to 250 litre annual range for an adult man." } } }
+        ]
+      }
+    },
+    {
+      "id": "destitute",
+      "tests": [{ "idle": true }],
+      "dwellings": [{ "building_type": "lodging-house", "share": "bed" }],
+      "ladder": {
+        "protected": "salt",
+        "rungs": [
+          {
+            "id": "staple",
+            "want": { "kind": "need", "need": "staple", "quantity": { "value": 650, "source": "Foxhall and Forbes 1982; Garnsey 1988", "note": "Adult male daily wheat equivalent at about 70 per cent of calories." } }
+          },
+          { "id": "water", "want": { "kind": "need", "need": "water", "quantity": { "value": 10500, "note": "Placeholder: daily carried water for drinking and cooking." } } },
+          { "id": "fuel", "want": { "kind": "need", "need": "fuel", "quantity": { "value": 750, "note": "Placeholder: share of a small cooking fire with modest winter heating." } } },
+          { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 9, "note": "Placeholder: allow a small amount for the table and cooking." } } },
+          { "id": "lodging-house-bed", "want": { "kind": "dwelling", "building_type": "lodging-house", "share": "bed" } },
+          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 8, "note": "Placeholder: replace roughly three kilograms of ordinary cloth per adult equivalent annually." } } },
+          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 115, "note": "Placeholder: a modest daily accompaniment to bread." } } }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "goods": [
+    { "id": "wheat", "unit": "kilogram", "mass": 1000, "keeping": { "share": { "value": 50, "source": "Imperial Rome sketch, Storage and loss", "note": "Estimated annual household loss." }, "days": 365 } },
+    { "id": "coarse-grain", "unit": "kilogram", "mass": 1000, "keeping": { "share": { "value": 50, "source": "Imperial Rome sketch, Storage and loss", "note": "Estimated annual household loss." }, "days": 365 } },
+    { "id": "pulses", "unit": "kilogram", "mass": 1000, "keeping": { "share": { "value": 50, "source": "Imperial Rome sketch, Storage and loss", "note": "Estimated annual household loss." }, "days": 365 } },
+    { "id": "wheat-sheaves", "unit": "kilogram", "mass": 1000, "keeping": { "share": { "value": 50, "source": "Imperial Rome sketch, Storage and loss", "note": "Estimated annual household loss." }, "days": 365 } },
+    {
+      "id": "coarse-grain-sheaves",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 50, "source": "Imperial Rome sketch, Storage and loss", "note": "Estimated annual household loss." }, "days": 365 }
+    },
+    {
+      "id": "flour",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 40, "note": "Placeholder: allow for spoilage on the stated storage timescale." }, "days": { "value": 30, "note": "Placeholder: rough keeping interval without refrigeration." } }
+    },
+    {
+      "id": "bread",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 300, "note": "Placeholder: allow for spoilage on the stated storage timescale." }, "days": { "value": 3, "note": "Placeholder: rough keeping interval without refrigeration." } }
+    },
+    {
+      "id": "vegetables-and-fruit",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 300, "note": "Placeholder: allow for spoilage on the stated storage timescale." }, "days": { "value": 5, "note": "Placeholder: rough keeping interval without refrigeration." } }
+    },
+    {
+      "id": "fresh-meat",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 500, "note": "Placeholder: allow for spoilage on the stated storage timescale." }, "days": { "value": 3, "note": "Placeholder: rough keeping interval without refrigeration." } }
+    },
+    { "id": "cured-pork", "unit": "kilogram", "mass": 1000 },
+    {
+      "id": "fresh-fish",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 500, "note": "Placeholder: allow for spoilage on the stated storage timescale." }, "days": { "value": 2, "note": "Placeholder: rough keeping interval without refrigeration." } }
+    },
+    { "id": "salt-fish", "unit": "kilogram", "mass": 1000 },
+    {
+      "id": "milk-and-eggs",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 300, "note": "Placeholder: allow for spoilage on the stated storage timescale." }, "days": { "value": 4, "note": "Placeholder: rough keeping interval without refrigeration." } }
+    },
+    { "id": "cheese", "unit": "kilogram", "mass": 1000 },
+    { "id": "animal-fat", "unit": "kilogram", "mass": 1000 },
+    { "id": "salt", "unit": "kilogram", "mass": 1000 },
+    { "id": "dried-fruit-and-nuts", "unit": "kilogram", "mass": 1000 },
+    { "id": "honey", "unit": "kilogram", "mass": 1000 },
+    { "id": "wine", "unit": "litre", "mass": { "value": 1000, "note": "Placeholder: representative chargeable mass for ordinary carriage." } },
+    {
+      "id": "must",
+      "unit": "litre",
+      "mass": { "value": 1050, "note": "Placeholder: representative chargeable mass for ordinary carriage." },
+      "keeping": { "share": { "value": 200, "note": "Placeholder: allow for spoilage on the stated storage timescale." }, "days": { "value": 4, "note": "Placeholder: rough keeping interval without refrigeration." } }
+    },
+    { "id": "olive-oil", "unit": "litre", "mass": { "value": 920, "note": "Placeholder: representative chargeable mass for ordinary carriage." } },
+    { "id": "beer", "unit": "litre", "mass": { "value": 1000, "note": "Placeholder: representative chargeable mass for ordinary carriage." } },
+    { "id": "fish-sauce", "unit": "litre", "mass": { "value": 1150, "note": "Placeholder: representative chargeable mass for ordinary carriage." } },
+    { "id": "water", "unit": "litre", "mass": 1000, "flow": { "carried": true } },
+    { "id": "firewood", "unit": "kilogram", "mass": 1000 },
+    { "id": "fodder", "unit": "kilogram", "mass": 1000 },
+    { "id": "wool", "unit": "kilogram", "mass": 1000 },
+    { "id": "cloth", "unit": "kilogram", "mass": 1000 },
+    { "id": "building-stone", "unit": "cubic-metre", "mass": { "value": 2300000, "note": "Placeholder: representative chargeable mass for ordinary carriage." } },
+    { "id": "hides", "unit": { "count": "hide" }, "mass": { "value": 8000, "note": "Placeholder: representative chargeable mass for ordinary carriage." } },
+    {
+      "id": "cattle",
+      "unit": { "count": "head" },
+      "mass": { "value": 380000, "note": "Placeholder: representative chargeable mass for ordinary carriage." },
+      "capital": true,
+      "livestock": { "fodder": { "need": "fodder", "per_day": { "value": 8200, "note": "Placeholder: dry daily ration scaled to a typical animal's size." } } }
+    },
+    {
+      "id": "mules-and-donkeys",
+      "unit": { "count": "head" },
+      "mass": { "value": 260000, "note": "Placeholder: representative chargeable mass for ordinary carriage." },
+      "capital": true,
+      "livestock": { "fodder": { "need": "fodder", "per_day": { "value": 5100, "note": "Placeholder: dry daily ration scaled to a typical animal's size." } } }
+    },
+    {
+      "id": "sheep-and-goats",
+      "unit": { "count": "head" },
+      "mass": { "value": 42000, "note": "Placeholder: representative chargeable mass for ordinary carriage." },
+      "capital": true,
+      "livestock": { "fodder": { "need": "fodder", "per_day": { "value": 1450, "note": "Placeholder: dry daily ration scaled to a typical animal's size." } } }
+    },
+    {
+      "id": "pigs",
+      "unit": { "count": "head" },
+      "mass": { "value": 65000, "note": "Placeholder: representative chargeable mass for ordinary carriage." },
+      "capital": true,
+      "livestock": { "fodder": { "need": "pig-fodder", "per_day": { "value": 2400, "note": "Placeholder: dry daily ration scaled to a typical animal's size." } } }
+    }
+  ],
+  "needs": [
+    {
+      "id": "staple",
+      "members": [
+        { "good": "bread", "quantity": { "value": 1170, "note": "Placeholder: one kilogram of wheat gives 780 grams of flour and about 1.17 kilograms of bread." } },
+        { "good": "pulses", "quantity": { "value": 1050, "note": "Placeholder: similar energy per dry kilogram to wheat." } }
+      ]
+    },
+    {
+      "id": "home-staple",
+      "members": [
+        { "good": "wheat", "quantity": 1000 },
+        { "good": "bread", "quantity": { "value": 1170, "note": "Placeholder: one kilogram of wheat gives 780 grams of flour and about 1.17 kilograms of bread." } },
+        { "good": "pulses", "quantity": { "value": 1050, "note": "Placeholder: similar energy per dry kilogram to wheat." } }
+      ]
+    },
+    { "id": "cooking-fat", "members": [{ "good": "olive-oil", "quantity": 1000 }, { "good": "animal-fat", "quantity": { "value": 920, "note": "Placeholder: match the mass of a litre of oil." } }] },
+    { "id": "drink", "members": [{ "good": "wine", "quantity": 1000 }, { "good": "beer", "quantity": 1000 }] },
+    {
+      "id": "relish",
+      "members": [
+        { "good": "vegetables-and-fruit", "quantity": 1000 },
+        { "good": "dried-fruit-and-nuts", "quantity": 1000 },
+        { "good": "cheese", "quantity": 1000 },
+        { "good": "milk-and-eggs", "quantity": 1000 },
+        { "good": "fresh-fish", "quantity": 1000 },
+        { "good": "salt-fish", "quantity": 1000 },
+        { "good": "fresh-meat", "quantity": 1000 },
+        { "good": "cured-pork", "quantity": 1000 }
+      ]
+    },
+    { "id": "water", "members": [{ "good": "water", "quantity": 1000 }] },
+    { "id": "fuel", "members": [{ "good": "firewood", "quantity": 1000 }] },
+    { "id": "salt", "members": [{ "good": "salt", "quantity": 1000 }] },
+    { "id": "clothing", "members": [{ "good": "cloth", "quantity": 1000 }] },
+    {
+      "id": "fodder",
+      "members": [{ "good": "fodder", "quantity": 1000 }, { "good": "coarse-grain", "quantity": { "value": 550, "note": "Placeholder: concentrated grain substitutes for part of a dry fodder ration." } }]
+    },
+    { "id": "pig-fodder", "members": [{ "good": "coarse-grain", "quantity": 1000 }, { "good": "pulses", "quantity": { "value": 1000, "note": "Placeholder: equal dry mass for these pig feeds." } }] }
+  ]
+}

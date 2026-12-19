@@ -1,0 +1,222 @@
+{
+  "levies": [
+    {
+      "id": "town-dwelling-rent",
+      "base": {
+        "kind": "due",
+        "tenure": "dwelling-lease",
+        "amount": {
+          "kind": "dwelling",
+          "rates": [
+            { "building_type": "insula", "share": "room", "amount": { "value": 40000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "One quarter of the corresponding Rome annual rent." } },
+            { "building_type": "insula", "share": "upper-floor", "amount": { "value": 100000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "One quarter of the corresponding Rome annual rent." } },
+            { "building_type": "insula", "share": "shop", "amount": { "value": 120000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "One quarter of the corresponding Rome annual rent." } },
+            { "building_type": "house", "share": "shop", "amount": { "value": 120000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "One quarter of the corresponding Rome annual rent." } },
+            { "building_type": "insula", "share": "lower-floor", "amount": { "value": 400000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "One quarter of the corresponding Rome annual rent." } },
+            { "building_type": "domus", "share": "whole", "amount": { "value": 2000000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "One quarter of the corresponding Rome annual rent." } },
+            { "amount": { "value": 100000, "note": "Placeholder: use the small-apartment rent as a fallback for ordinary whole houses." } }
+          ]
+        }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "annual-rent-day" }],
+      "when": { "switch": "city-scale", "values": ["reference-town"] }
+    },
+    {
+      "id": "rome-dwelling-rent",
+      "base": {
+        "kind": "due",
+        "tenure": "dwelling-lease",
+        "amount": {
+          "kind": "dwelling",
+          "rates": [
+            { "building_type": "insula", "share": "room", "amount": { "value": 160000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "Starting rent selected within the sketch’s annual Rome range." } },
+            { "building_type": "insula", "share": "upper-floor", "amount": { "value": 400000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "Starting rent selected within the sketch’s annual Rome range." } },
+            { "building_type": "insula", "share": "shop", "amount": { "value": 480000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "Starting rent selected within the sketch’s annual Rome range." } },
+            { "building_type": "house", "share": "shop", "amount": { "value": 480000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "Starting rent selected within the sketch’s annual Rome range." } },
+            { "building_type": "insula", "share": "lower-floor", "amount": { "value": 1600000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "Starting rent selected within the sketch’s annual Rome range." } },
+            { "building_type": "domus", "share": "whole", "amount": { "value": 8000000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "Starting rent selected within the sketch’s annual Rome range." } },
+            { "amount": { "value": 400000, "note": "Placeholder: use the small-apartment rent as a fallback for ordinary whole houses." } }
+          ]
+        }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "annual-rent-day" }],
+      "when": { "switch": "city-scale", "values": ["rome"] }
+    },
+    {
+      "id": "head-rent",
+      "base": { "kind": "due", "tenure": "urban-head-lease", "amount": { "kind": "receipts", "share": { "value": 700, "note": "Placeholder: leave the head tenant three tenths of net receipts." } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "annual-rent-day" }]
+    },
+    {
+      "id": "nightly-bed-rent",
+      "base": { "kind": "due", "tenure": "lodging", "amount": { "kind": "dwelling", "rates": [{ "amount": { "value": 150, "note": "Placeholder: one and a half asses for a bed for one night." } }] } },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "lodging-night" }]
+    },
+    {
+      "id": "cash-lease-rent",
+      "base": {
+        "kind": "due",
+        "tenure": "cash-lease",
+        "amount": {
+          "kind": "area",
+          "rates": [
+            {
+              "land": "wheat-arable",
+              "amount": { "value": 40000, "source": "Imperial Rome sketch, Rural property", "note": "Five per cent of the low-end land value of 2,000 HS per hectare. This keeps cash rent near the value of a crop share in the wheat and pulse rotation." }
+            },
+            { "land": "coarse-arable", "amount": { "value": 19000, "note": "Placeholder: about a third of coarse grain value after seed." } },
+            { "land": "vineyard", "amount": { "value": 109000, "note": "Placeholder: about 30 per cent of the must output at its reference price." } },
+            { "land": "olive-grove", "amount": { "value": 53000, "note": "Placeholder: about a third of the oil output at its market price." } },
+            { "land": "garden", "amount": { "value": 140000, "note": "Placeholder: allow for differences in land value and output relative to ordinary arable." } },
+            { "land": "meadow", "amount": { "value": 31000, "note": "Placeholder: about a third of the hay output at its market price." } },
+            { "land": "pasture", "amount": { "value": 16000, "note": "Placeholder: value pasture at about half the rent of a hay meadow." } },
+            { "land": "wood-pasture", "amount": { "value": 14000, "note": "Placeholder: rent for grazing under trees is slightly below open pasture." } },
+            { "land": "woodland", "amount": { "value": 19000, "note": "Placeholder: allow for differences in land value and output relative to ordinary arable." } }
+          ]
+        }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "annual-rent-day" }]
+    },
+    {
+      "id": "public-land-lease-rent",
+      "base": {
+        "kind": "due",
+        "tenure": "public-land-lease",
+        "amount": {
+          "kind": "area",
+          "rates": [
+            {
+              "land": "wheat-arable",
+              "amount": { "value": 40000, "source": "Imperial Rome sketch, Rural property", "note": "Five per cent of the low-end land value of 2,000 HS per hectare. This keeps cash rent near the value of a crop share in the wheat and pulse rotation." }
+            },
+            { "land": "coarse-arable", "amount": { "value": 19000, "note": "Placeholder: about a third of coarse grain value after seed." } },
+            { "land": "vineyard", "amount": { "value": 109000, "note": "Placeholder: about 30 per cent of the must output at its reference price." } },
+            { "land": "olive-grove", "amount": { "value": 53000, "note": "Placeholder: about a third of the oil output at its market price." } },
+            { "land": "garden", "amount": { "value": 140000, "note": "Placeholder: allow for differences in land value and output relative to ordinary arable." } },
+            { "land": "meadow", "amount": { "value": 31000, "note": "Placeholder: about a third of the hay output at its market price." } },
+            { "land": "pasture", "amount": { "value": 16000, "note": "Placeholder: value pasture at about half the rent of a hay meadow." } },
+            { "land": "wood-pasture", "amount": { "value": 14000, "note": "Placeholder: rent for grazing under trees is slightly below open pasture." } },
+            { "land": "woodland", "amount": { "value": 19000, "note": "Placeholder: allow for differences in land value and output relative to ordinary arable." } }
+          ]
+        }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "annual-rent-day" }]
+    },
+    {
+      "id": "wheat-share-rent",
+      "base": {
+        "kind": "due",
+        "tenure": "share-lease",
+        "amount": { "kind": "harvest", "shares": [{ "crop": "wheat", "share": { "value": 333, "source": "Imperial Rome sketch, Rural property", "note": "One third of the crop, rounded to thousandths." } }] }
+      },
+      "terms": { "denomination": { "kind": "good", "good": "wheat-sheaves" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "grain-harvest" }]
+    },
+    {
+      "id": "coarse-grain-share-rent",
+      "base": {
+        "kind": "due",
+        "tenure": "share-lease",
+        "amount": { "kind": "harvest", "shares": [{ "crop": "coarse-grain", "share": { "value": 333, "source": "Imperial Rome sketch, Rural property", "note": "One third of the crop, rounded to thousandths." } }] }
+      },
+      "terms": { "denomination": { "kind": "good", "good": "coarse-grain-sheaves" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "grain-harvest" }]
+    },
+    {
+      "id": "pulses-share-rent",
+      "base": {
+        "kind": "due",
+        "tenure": "share-lease",
+        "amount": { "kind": "harvest", "shares": [{ "crop": "pulses", "share": { "value": 333, "source": "Imperial Rome sketch, Rural property", "note": "One third of the crop, rounded to thousandths." } }] }
+      },
+      "terms": { "denomination": { "kind": "good", "good": "pulses" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "grain-harvest" }]
+    },
+    {
+      "id": "vines-share-rent",
+      "base": {
+        "kind": "due",
+        "tenure": "share-lease",
+        "amount": { "kind": "harvest", "shares": [{ "crop": "vines", "share": { "value": 333, "source": "Imperial Rome sketch, Rural property", "note": "One third of the crop, rounded to thousandths." } }] }
+      },
+      "terms": { "denomination": { "kind": "good", "good": "must" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "vintage" }]
+    },
+    {
+      "id": "olives-share-rent",
+      "base": {
+        "kind": "due",
+        "tenure": "share-lease",
+        "amount": { "kind": "harvest", "shares": [{ "crop": "olives", "share": { "value": 333, "source": "Imperial Rome sketch, Rural property", "note": "One third of the crop, rounded to thousandths." } }] }
+      },
+      "terms": { "denomination": { "kind": "good", "good": "olive-oil" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "olive-harvest" }]
+    },
+    {
+      "id": "garden-produce-share-rent",
+      "base": {
+        "kind": "due",
+        "tenure": "share-lease",
+        "amount": { "kind": "harvest", "shares": [{ "crop": "garden-produce", "share": { "value": 333, "source": "Imperial Rome sketch, Rural property", "note": "One third of the crop, rounded to thousandths." } }] }
+      },
+      "terms": { "denomination": { "kind": "good", "good": "vegetables-and-fruit" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "vintage" }]
+    },
+    {
+      "id": "hay-share-rent",
+      "base": {
+        "kind": "due",
+        "tenure": "share-lease",
+        "amount": { "kind": "harvest", "shares": [{ "crop": "hay", "share": { "value": 333, "source": "Imperial Rome sketch, Rural property", "note": "One third of the crop, rounded to thousandths." } }] }
+      },
+      "terms": { "denomination": { "kind": "good", "good": "fodder" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "grain-harvest" }]
+    },
+    {
+      "id": "market-dues",
+      "actor_kind": "municipality",
+      "base": { "kind": "event", "event": { "kind": "market-entry", "forms": ["nundinal-market", "daily-market"] }, "rate": { "kind": "sum", "amount": { "value": 25, "note": "Placeholder: one quadrans per entry." } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "gate-toll",
+      "actor_kind": "municipality",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "passage", "point": { "kind": "work", "work": "gate" } },
+        "rate": {
+          "kind": "load",
+          "rates": [
+            { "mode": "ox-cart", "amount": { "value": 100, "note": "Placeholder: scale the charge per load to the usual size of each mode." } },
+            { "mode": "pack-mule", "amount": { "value": 50, "note": "Placeholder: scale the charge per load to the usual size of each mode." } },
+            { "mode": "porter", "amount": { "value": 25, "note": "Placeholder: scale the charge per load to the usual size of each mode." } }
+          ]
+        }
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "bridge-toll",
+      "actor_kind": "municipality",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "passage", "point": { "kind": "work", "work": "bridge" } },
+        "rate": {
+          "kind": "load",
+          "rates": [
+            { "mode": "ox-cart", "amount": { "value": 100, "note": "Placeholder: scale the charge per load to the usual size of each mode." } },
+            { "mode": "pack-mule", "amount": { "value": 50, "note": "Placeholder: scale the charge per load to the usual size of each mode." } },
+            { "mode": "porter", "amount": { "value": 25, "note": "Placeholder: scale the charge per load to the usual size of each mode." } }
+          ]
+        }
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    }
+  ]
+}

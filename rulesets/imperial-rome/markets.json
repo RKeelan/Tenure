@@ -1,0 +1,209 @@
+{
+  "groups": [
+    { "id": "grain", "goods": ["wheat", "coarse-grain", "pulses"] },
+    { "id": "sheaves", "goods": ["wheat-sheaves", "coarse-grain-sheaves"] },
+    {
+      "id": "victuals",
+      "goods": ["flour", "bread", "vegetables-and-fruit", "fresh-meat", "cured-pork", "fresh-fish", "salt-fish", "milk-and-eggs", "cheese", "animal-fat", "salt", "dried-fruit-and-nuts", "honey", "wine", "must", "olive-oil", "beer", "fish-sauce"]
+    },
+    { "id": "supplies", "goods": ["firewood", "fodder", "wool", "cloth", "building-stone", "hides"] },
+    { "id": "livestock", "goods": ["cattle", "mules-and-donkeys", "sheep-and-goats", "pigs"] }
+  ],
+  "forms": [
+    { "id": "nundinal-market", "days": "market-day", "groups": ["grain", "sheaves", "victuals", "supplies", "livestock"] },
+    { "id": "daily-market", "groups": ["grain", "victuals", "supplies"] }
+  ],
+  "market_rule": {
+    "damping": { "value": 90, "note": "Placeholder: move prices by a small share of the stock gap per day." },
+    "step": { "value": 35, "note": "Placeholder: cap sharp daily price movements at three and a half per cent." },
+    "carry_over": { "value": 30, "note": "Placeholder: target a month of carry-over for annual crops." },
+    "days": { "value": 10, "note": "Placeholder: target just over one nundinal cycle of other supplies." }
+  },
+  "prices": [
+    { "good": "wheat", "reference": { "value": 180, "source": "Imperial Rome sketch, Prices", "note": "Campanian reference-town estimate of 0.45 HS per kilogram. The Rome estimate is 0.60 HS per kilogram." } },
+    { "good": "coarse-grain", "reference": { "value": 120, "note": "Placeholder: a discount on bread wheat for the less preferred grain." } },
+    { "good": "pulses", "reference": { "value": 180, "note": "Placeholder: close to wheat as a storable substitute." } },
+    { "good": "wheat-sheaves", "reference": { "value": 155, "note": "Placeholder: a tenth below threshed wheat for the work and losses of threshing." } },
+    { "good": "coarse-grain-sheaves", "reference": { "value": 100, "note": "Placeholder: below threshed coarse grain to allow for threshing." } },
+    { "good": "flour", "reference": { "value": 250, "note": "Placeholder: 7.8 kg of flour bring 1,950 base units against about 1,868 for wheat and mill labour." } },
+    { "good": "bread", "reference": { "value": 320, "note": "Placeholder: covers the flour equivalent, oven fuel and labour." } },
+    { "good": "vegetables-and-fruit", "reference": { "value": 90, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
+    { "good": "fresh-meat", "reference": { "value": 970, "note": "Placeholder: covers the costliest carcass per kilogram, cattle, after crediting the hide and fat and paying for slaughter." } },
+    { "good": "cured-pork", "reference": { "value": 1350, "note": "Placeholder: 7.8 kg of cured meat bring 10,530 base units against about 9,893 for fresh meat, salt and labour." } },
+    { "good": "fresh-fish", "reference": { "value": 420, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
+    { "good": "salt-fish", "reference": { "value": 640, "note": "Placeholder: 7.9 kg of salt fish bring 5,056 base units against about 4,673 for fresh fish, salt and labour." } },
+    { "good": "milk-and-eggs", "reference": { "value": 180, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
+    { "good": "cheese", "reference": { "value": 1600, "note": "Placeholder: allow a return above the roughly 1,516 base units for eight kilograms of milk, salting and labour per kilogram of cheese." } },
+    { "good": "animal-fat", "reference": { "value": 400, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
+    { "good": "salt", "reference": { "value": 180, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
+    { "good": "dried-fruit-and-nuts", "reference": { "value": 350, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
+    { "good": "honey", "reference": { "value": 720, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
+    { "good": "wine", "reference": { "value": 240, "note": "Placeholder: ordinary wine priced close to the wheat benchmark per litre." } },
+    { "good": "must", "reference": { "value": 165, "note": "Placeholder: below finished wine, with enough for the grower to cover vineyard labour and rent and earn more per hectare than on sown wheat." } },
+    { "good": "olive-oil", "reference": { "value": 550, "note": "Placeholder: olive oil carries a premium over ordinary wine." } },
+    { "good": "beer", "reference": { "value": 160, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
+    { "good": "fish-sauce", "reference": { "value": 950, "note": "Placeholder: 5.5 L of fish sauce bring 5,225 base units against about 4,871 for fish, salt and labour." } },
+    { "good": "firewood", "reference": { "value": 35, "note": "Placeholder: low value per kilogram for bulky local fuel." } },
+    { "good": "fodder", "reference": { "value": 45, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
+    { "good": "wool", "reference": { "value": 750, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
+    { "good": "cloth", "reference": { "value": 3000, "note": "Placeholder: allow a return above the 2,700 base units for 1.2 kg of wool and a skilled day's labour per kilogram of cloth." } },
+    { "good": "building-stone", "reference": { "value": 16000, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
+    { "good": "hides", "reference": { "value": 1200, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
+    { "good": "cattle", "reference": { "value": 150000, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
+    { "good": "mules-and-donkeys", "reference": { "value": 185000, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
+    { "good": "sheep-and-goats", "reference": { "value": 14000, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
+    { "good": "pigs", "reference": { "value": 23000, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } }
+  ],
+  "stockholding": {
+    "response": { "value": 750, "note": "Placeholder: let holders increase releases when prices rise." },
+    "rules": [
+      { "id": "seed-wheat", "owner": { "kind": "rural-unit" }, "good": "wheat", "keep": { "seed": true, "consumption": false } },
+      { "id": "seed-coarse-grain", "owner": { "kind": "rural-unit" }, "good": "coarse-grain", "keep": { "seed": true, "consumption": false } },
+      { "id": "seed-pulses", "owner": { "kind": "rural-unit" }, "good": "pulses", "keep": { "seed": true, "consumption": true } },
+      { "id": "farm-wheat-sheaves", "owner": { "kind": "rural-unit" }, "good": "wheat-sheaves", "keep": { "consumption": true } },
+      { "id": "farm-coarse-grain-sheaves", "owner": { "kind": "rural-unit" }, "good": "coarse-grain-sheaves", "keep": { "consumption": true } },
+      { "id": "bakers-wheat", "owner": { "kind": "establishment", "establishment_kind": "bakery" }, "good": "wheat", "buy": [{ "kind": "gateway" }] }
+    ]
+  },
+  "stores": [
+    { "id": "household", "attached": [{ "kind": "dwelling" }], "capacity": { "value": 180, "note": "Placeholder: a household can hold several sacks plus everyday supplies." } },
+    {
+      "id": "farm-store",
+      "attached": [{ "kind": "building" }, { "kind": "rural-unit" }],
+      "capacity": { "value": 5000, "note": "Placeholder: several hectares of sheaves plus seed and fodder." },
+      "losses": [
+        { "group": "grain", "share": { "value": 100, "source": "Imperial Rome sketch, Storage and loss" }, "days": 365 },
+        { "group": "sheaves", "share": { "value": 100, "source": "Imperial Rome sketch, Storage and loss" }, "days": 365 }
+      ]
+    },
+    {
+      "id": "horreum",
+      "attached": [{ "kind": "building" }, { "kind": "depot" }],
+      "capacity": { "value": 40000, "note": "Placeholder: a warehouse compartment holds forty tonnes." },
+      "losses": [{ "group": "grain", "share": { "value": 20, "source": "Imperial Rome sketch, Storage and loss" }, "days": 365 }],
+      "custody": {
+        "rent": {
+          "kind": "money",
+          "money": { "value": 20, "note": "Placeholder: a modest monthly charge per sack." },
+          "per": { "value": 50, "note": "Placeholder: use a sack-sized mass for the tariff." },
+          "days": { "value": 30, "note": "Placeholder: charge monthly." }
+        }
+      }
+    }
+  ],
+  "carriage": {
+    "walking_speed": { "value": 3750, "note": "Placeholder: thirty kilometres over an eight-hour walking day." },
+    "modes": [
+      {
+        "id": "ox-cart",
+        "legs": ["road"],
+        "load": { "kind": "goods", "kilograms": { "value": 390, "source": "Duncan-Jones 1982", "note": "Edict load of 1,200 librae." } },
+        "crew": [{ "occupation": "carter", "persons": 1 }],
+        "speed": { "value": 18, "source": "Imperial Rome sketch, Carriage", "note": "Rounded midpoint of the range." },
+        "tariff": { "money": { "value": 900, "source": "Imperial Rome sketch, Carriage", "note": "Duncan-Jones 1982, converted at the sketch’s wheat price." } },
+        "capital": [{ "good": "cattle", "quantity": { "value": 2, "note": "Placeholder: one paired draught team." } }]
+      },
+      {
+        "id": "pack-mule",
+        "legs": ["road", "footpath"],
+        "load": { "kind": "goods", "kilograms": { "value": 125, "source": "Imperial Rome sketch, Carriage", "note": "Midpoint of the range." } },
+        "crew": [{ "occupation": "carter", "persons": 1 }],
+        "speed": { "value": 30, "source": "Imperial Rome sketch, Carriage", "note": "Midpoint of the range." },
+        "tariff": { "money": { "value": 1500, "note": "Placeholder: higher than a wagon per tonne because each animal carries less." } },
+        "capital": [{ "good": "mules-and-donkeys", "quantity": 1 }]
+      },
+      {
+        "id": "porter",
+        "legs": ["road", "footpath"],
+        "load": { "kind": "goods", "kilograms": { "value": 28, "note": "Placeholder: one manageable load for a person on foot." } },
+        "crew": [{ "occupation": "porter", "persons": 1 }],
+        "speed": { "value": 30, "source": "Imperial Rome sketch, Carriage" },
+        "tariff": { "money": { "value": 2400, "note": "Placeholder: higher than pack carriage per tonne because each worker carries less." } }
+      },
+      {
+        "id": "river-upstream",
+        "legs": ["river-up"],
+        "load": { "kind": "goods", "kilograms": { "value": 18000, "note": "Placeholder: an ordinary barge smaller than a seagoing ship." } },
+        "crew": [{ "occupation": "boatman", "persons": 1 }],
+        "speed": { "value": 14, "source": "Imperial Rome sketch, Carriage", "note": "Thirty-five kilometres in two and a half days on the Tiber." },
+        "tariff": { "money": { "value": 170, "source": "Imperial Rome sketch, Carriage" } }
+      },
+      {
+        "id": "river-downstream",
+        "legs": ["river-down"],
+        "load": { "kind": "goods", "kilograms": { "value": 18000, "note": "Placeholder: use the same barge as on the upstream leg." } },
+        "crew": [{ "occupation": "boatman", "persons": 1 }],
+        "speed": { "value": 30, "note": "Placeholder: current makes the downstream leg faster." },
+        "tariff": { "money": { "value": 85, "source": "Imperial Rome sketch, Carriage" } }
+      },
+      {
+        "id": "merchant-ship",
+        "legs": ["sea"],
+        "load": { "kind": "goods", "kilograms": { "value": 100000, "source": "Imperial Rome sketch, Carriage", "note": "Lower end of the large grain ship range." } },
+        "crew": [{ "occupation": "boatman", "persons": 1 }],
+        "speed": { "value": 150, "source": "Imperial Rome sketch, Carriage", "note": "Representative day under way within the sketch’s range." },
+        "tariff": { "money": { "value": 24, "source": "Imperial Rome sketch, Carriage" } }
+      }
+    ]
+  },
+  "legs": {
+    "fielded": { "value": 150, "note": "Placeholder: a small share of rural labour can work on carriage." },
+    "kinds": [
+      { "id": "road" },
+      { "id": "footpath" },
+      { "id": "river-up", "water": true, "depot": "horreum" },
+      { "id": "river-down", "water": true, "depot": "horreum" },
+      { "id": "sea", "water": true }
+    ]
+  },
+  "gateways": [
+    { "id": "road-gate", "modes": ["ox-cart", "pack-mule", "porter"], "capacity": [{ "tonnes": { "value": 20, "note": "Placeholder: about fifty full carts in a day, before allowing for mixed traffic." } }] },
+    {
+      "id": "river-quay",
+      "modes": ["river-upstream", "river-downstream", "ox-cart", "pack-mule", "porter"],
+      "capacity": [{ "tonnes": { "value": 55, "note": "Placeholder: roughly three ordinary barge loads per day." } }]
+    },
+    {
+      "id": "sea-port",
+      "modes": ["merchant-ship", "river-upstream", "river-downstream", "ox-cart"],
+      "capacity": [
+        { "season": "safe-sailing", "tonnes": { "value": 500, "note": "Placeholder: a busy port handles several shiploads per day." } },
+        { "season": "open-sailing", "tonnes": { "value": 100, "note": "Placeholder: roughly one shipload per day in the shoulder season." } }
+      ]
+    }
+  ],
+  "outside_markets": [
+    {
+      "id": "campania",
+      "region": "campania",
+      "goods": [
+        {
+          "good": "wheat",
+          "sells": { "price": { "kind": "fixed", "price": { "value": 180, "source": "Imperial Rome sketch, Prices", "note": "Campanian reference-town estimate of 0.45 HS per kilogram. The Rome estimate is 0.60 HS per kilogram." } } }
+        },
+        { "good": "wine", "buys": { "price": { "kind": "fixed", "price": { "value": 220, "note": "Placeholder: a modest wholesale discount on the local retail price." } } } },
+        { "good": "salt-fish", "sells": { "price": { "kind": "fixed", "price": { "value": 450, "note": "Placeholder: wholesale salt fish is cheaper before local handling." } } } },
+        { "good": "salt", "sells": { "price": { "kind": "fixed", "price": { "value": 140, "note": "Placeholder: allow a margin over wholesale for carriage and retail." } } } }
+      ]
+    },
+    {
+      "id": "egypt",
+      "region": "egypt",
+      "goods": [{
+        "good": "wheat",
+        "sells": { "price": { "kind": "harvest", "group": "grain", "factor": { "value": 778, "note": "Placeholder: about 140 base units per kilogram before sea carriage in a normal year." }, "response": { "value": 800, "note": "Placeholder: the price rises less than proportionally to the crop shortfall." } } }
+      }]
+    },
+    {
+      "id": "north-africa",
+      "region": "north-africa",
+      "goods": [
+        {
+          "good": "wheat",
+          "sells": { "price": { "kind": "harvest", "group": "grain", "factor": { "value": 861, "note": "Placeholder: about 155 base units per kilogram before sea carriage in a normal year." }, "response": { "value": 800, "note": "Placeholder: use the same harvest response as at Alexandria." } } }
+        },
+        { "good": "olive-oil", "sells": { "price": { "kind": "fixed", "price": { "value": 410, "note": "Placeholder: allow a margin for carriage and retail." } } } }
+      ]
+    }
+  ]
+}

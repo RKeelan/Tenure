@@ -1,0 +1,1113 @@
+{
+  "materials": [
+    { "id": "tile", "parts": ["roof"] },
+    { "id": "stone", "parts": ["wall"] },
+    { "id": "brick", "parts": ["wall"] },
+    { "id": "timber", "parts": ["wall"] },
+    { "id": "mud-brick", "parts": ["wall"] }
+  ],
+  "works": [
+    {
+      "id": "domus",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: allow upper rooms where appropriate to this building type." } },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "shares": ["whole"],
+        "establishments": ["grain-shop", "tavern"],
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 95000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 340000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "house",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: allow upper rooms where appropriate to this building type." } },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick", "timber", "mud-brick"], "default": "stone" },
+        "shares": ["whole", "shop"],
+        "establishments": ["bakery", "butchery", "tavern", "fish-works", "weaving-shop", "grain-shop"],
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "timber", "years": { "value": 11, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "mud-brick", "years": { "value": 8, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 32000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 115000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "insula",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": { "value": 2, "source": "Building types, Imperial Rome" }, "most": { "value": 6, "source": "Building types, Imperial Rome" } },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "shares": ["lower-floor", "upper-floor", "shop", "room"],
+        "establishments": ["bakery", "butchery", "tavern", "fish-works", "weaving-shop", "grain-shop"],
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 120000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 440000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "lodging-house",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: allow upper rooms where appropriate to this building type." } },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick", "timber", "mud-brick"], "default": "stone" },
+        "shares": ["bed"],
+        "establishments": ["tavern"],
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "timber", "years": { "value": 11, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "mud-brick", "years": { "value": 8, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 33000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 128000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "market-hall",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 1 },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 200000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 490000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "temple",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 1 },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 450000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 800000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "basilica",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 1 },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 580000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 1200000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "town-hall",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: allow upper rooms where appropriate to this building type." } },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 125000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 350000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "guild-hall",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: allow upper rooms where appropriate to this building type." } },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 65000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 190000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "baths",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: allow upper rooms where appropriate to this building type." } },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 460000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 1050000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 60, "note": "Placeholder: allow more upkeep for the heated rooms." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "palaestra",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 1 },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 170000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 370000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "theatre",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 1 },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 1100000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 2500000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "amphitheatre",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 1 },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 2200000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 4100000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "portico",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 1 },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 190000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 470000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "shrine",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 1 },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 5000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 24000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "tomb",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 1 },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 19000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 58000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "latrine",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": 1 },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 14000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 48000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "farmhouse",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: allow upper rooms where appropriate to this building type." } },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick", "timber", "mud-brick"], "default": "stone" },
+        "shares": ["whole"],
+        "stores": [{ "store": "farm-store" }],
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "timber", "years": { "value": 11, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "mud-brick", "years": { "value": 8, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 27000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 105000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "villa",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: allow upper rooms where appropriate to this building type." } },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "shares": ["whole"],
+        "stores": [{ "store": "farm-store" }],
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 170000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 560000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "warehouse",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: allow upper rooms where appropriate to this building type." } },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "stores": [{ "store": "horreum" }],
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 110000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 220000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "road-station",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: allow upper rooms where appropriate to this building type." } },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick", "timber", "mud-brick"], "default": "stone" },
+        "shares": ["room", "bed"],
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "timber", "years": { "value": 11, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "mud-brick", "years": { "value": 8, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 68000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 240000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "barracks",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: allow upper rooms where appropriate to this building type." } },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 115000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 510000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "fort",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: allow upper rooms where appropriate to this building type." } },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick", "timber", "mud-brick"], "default": "stone" },
+        "stores": [{ "store": "horreum" }],
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "timber", "years": { "value": 11, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "mud-brick", "years": { "value": 8, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 870000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 2950000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "palace",
+      "form": {
+        "kind": "building",
+        "storeys": { "least": 1, "most": { "value": 3, "note": "Placeholder: allow upper rooms where appropriate to this building type." } },
+        "roof": { "allowed": ["tile"], "default": "tile" },
+        "wall": { "allowed": ["stone", "brick"], "default": "stone" },
+        "shares": ["whole"],
+        "ruin": {
+          "years": [
+            { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
+            { "material": "brick", "years": { "value": 24, "note": "Placeholder: years to ruin by wall durability." } }
+          ],
+          "rebuild": { "value": 640, "note": "Placeholder: reuse the foundations and some fabric." }
+        }
+      },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 1900000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 4900000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "town-wall",
+      "form": { "kind": "fortification" },
+      "cost": {
+        "unit": "metre",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 5000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 12000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
+      },
+      "condition": {
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "none" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "enclosure" }]
+    },
+    {
+      "id": "tower",
+      "form": { "kind": "fortification" },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 130000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 230000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "gate",
+      "form": { "kind": "fortification" },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 95000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 180000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "gateway", "tonnes": { "value": 12, "note": "Placeholder: enough extra passage for roughly thirty wagonloads per day." } }]
+    },
+    {
+      "id": "market-place",
+      "form": { "kind": "ground" },
+      "cost": {
+        "unit": "square-metre",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 120, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 450, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "paving",
+      "form": { "kind": "segment" },
+      "cost": {
+        "unit": "square-metre",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 190, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 800, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "frontage" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "route", "time": { "value": 820, "note": "Placeholder: paving saves some time compared with an unpaved route." } }]
+    },
+    {
+      "id": "sewer",
+      "form": { "kind": "segment" },
+      "cost": {
+        "unit": "metre",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 800, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 5000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "bridge",
+      "form": { "kind": "segment" },
+      "cost": {
+        "unit": "metre",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 9000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 38000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "route", "capacity": { "value": 55, "note": "Placeholder: a bridge can carry well over a hundred cartloads a day." }, "closes": true }]
+    },
+    {
+      "id": "well",
+      "form": { "kind": "water" },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 9000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 37000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "fountain",
+      "form": { "kind": "water" },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 7000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 31000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "water-tower",
+      "form": { "kind": "water" },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 22000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 60000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "distribution-tank",
+      "form": { "kind": "water" },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 80000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 220000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "aqueduct",
+      "form": { "kind": "water" },
+      "cost": {
+        "unit": "metre",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 4000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 14000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "harbour",
+      "form": { "kind": "water" },
+      "cost": {
+        "unit": "metre",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 12000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 36000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "gateway", "tonnes": { "value": 220, "note": "Placeholder: the basin adds berths for two ordinary merchant ships." } }]
+    },
+    {
+      "id": "quay",
+      "form": { "kind": "leg" },
+      "cost": {
+        "unit": "metre",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 5000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 13000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "gateway", "tonnes": { "value": 22, "note": "Placeholder: a landing adds about one barge load per day." } }]
+    }
+  ],
+  "water": {
+    "kinds": [
+      { "id": "well", "role": { "kind": "source", "drinkable": true, "well": true } },
+      { "id": "spring", "role": { "kind": "source", "drinkable": true } },
+      { "id": "aqueduct", "role": { "kind": "channel" } },
+      { "id": "fountain", "role": { "kind": "outlet", "serves": { "kind": "facility", "good": "water" }, "class": "public" } },
+      { "id": "distribution-tank", "role": { "kind": "outlet", "serves": { "kind": "facility", "good": "water" }, "class": "public" } },
+      { "id": "water-tower", "role": { "kind": "outlet", "serves": { "kind": "facility", "good": "water" }, "class": "public" } },
+      { "id": "harbour", "role": { "kind": "body" } }
+    ],
+    "allotment": { "kind": "priority", "classes": ["public"] }
+  },
+  "street_ranks": [
+    { "id": "main" },
+    { "id": "street" },
+    { "id": "lane" }
+  ],
+  "standings": [
+    { "id": "city-scale", "held": ["rome"], "scope": "settlement" }
+  ],
+  "settlement_kinds": [
+    { "id": "rome", "standings": ["city-scale"] },
+    { "id": "other-settlement" }
+  ]
+}
