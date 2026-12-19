@@ -149,6 +149,26 @@ fn a_work_failure_reads_the_kind_of_work_and_its_keepers_remedies() {
 }
 
 #[test]
+fn a_work_failure_requires_yearly_upkeep() {
+    let mut files = fixture();
+    let causeway = files.get_mut("settlements.json").unwrap()["works"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|work| work["id"] == "causeway")
+        .unwrap();
+    causeway.as_object_mut().unwrap().remove("upkeep");
+    causeway["condition"]
+        .as_object_mut()
+        .unwrap()
+        .remove("fall");
+    assert_eq!(
+        load(&files),
+        Err("settlements.json: hazards[causeway-failure].event.work: `causeway` has no yearly upkeep".into())
+    );
+}
+
+#[test]
 fn damages_remedies_require_a_keeper() {
     let mut files = fixture();
     let causeway = files.get_mut("settlements.json").unwrap()["works"]

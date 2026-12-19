@@ -106,8 +106,9 @@ pub enum Outlay {
 #[serde(deny_unknown_fields)]
 pub struct WorkCondition {
     /// The fall in a year in which none of the upkeep is met, from 1 to 1000. The fall is in
-    /// proportion to the share of the upkeep unmet.
-    pub fall: Number<u32>,
+    /// proportion to the share of the upkeep unmet. Present only for a kind with yearly upkeep.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fall: Option<Number<u32>>,
     /// The goods and labour that restore a unit from nothing to 1000, in proportion for less.
     pub restore: Outlay,
     /// The level below which the work's effect is scaled down, from 1 to 1000.
@@ -141,11 +142,11 @@ pub struct RuinYears {
 impl WorkKind {
     /// The goods of the kind's build cost, upkeep and restoration.
     pub fn goods(&self) -> impl Iterator<Item = &GoodsInput> {
-        let outlays = [&self.upkeep, &self.condition.restore];
+        let outlays = self.upkeep.iter().chain([&self.condition.restore]);
         self.cost
             .goods
             .iter()
-            .chain(outlays.into_iter().flat_map(|outlay| match outlay {
+            .chain(outlays.flat_map(|outlay| match outlay {
                 Outlay::Fixed { goods, .. } => goods.as_slice(),
                 Outlay::Share { .. } => &[],
             }))
@@ -153,11 +154,11 @@ impl WorkKind {
 
     /// The days of labour of the kind's build cost, upkeep and restoration.
     pub fn labour(&self) -> impl Iterator<Item = &LabourInput> {
-        let outlays = [&self.upkeep, &self.condition.restore];
+        let outlays = self.upkeep.iter().chain([&self.condition.restore]);
         self.cost
             .labour
             .iter()
-            .chain(outlays.into_iter().flat_map(|outlay| match outlay {
+            .chain(outlays.flat_map(|outlay| match outlay {
                 Outlay::Fixed { labour, .. } => labour.as_slice(),
                 Outlay::Share { .. } => &[],
             }))
@@ -195,10 +196,24 @@ pub(super) fn check_costs(work: &WorkKind, sections: &Sections<'_>) -> Result<()
             format!("there is no mark `{season}`"),
         ));
     }
-    check_outlay(&work.upkeep, 1000, building, sections).map_err(|error| error.within("upkeep"))?;
     let condition = &work.condition;
+    if let Some(upkeep) = &work.upkeep {
+        check_outlay(upkeep, 1000, building, sections).map_err(|error| error.within("upkeep"))?;
+    }
     let within = |error: FieldError| error.within("condition");
-    share(&condition.fall, 1000, "a fall in a year", "fall").map_err(within)?;
+    match (&work.upkeep, &condition.fall) {
+        (Some(_), Some(fall)) => share(fall, 1000, "a fall in a year", "fall").map_err(within)?,
+        (Some(_), None) => {
+            return Err(within(FieldError::new(
+                "fall",
+                "required with yearly upkeep",
+            )));
+        }
+        (None, Some(_)) => {
+            return Err(within(FieldError::new("fall", "requires yearly upkeep")));
+        }
+        (None, None) => {}
+    }
     check_outlay(&condition.restore, 1000, building, sections)
         .map_err(|error| error.within("restore"))
         .map_err(within)?;

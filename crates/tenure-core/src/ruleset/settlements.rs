@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use super::FieldError;
 use super::actors::{ActorsSection, Fund, Purpose, Restriction, SurplusStep};
 use super::calendar::Calendar;
-use super::credit::CreditSection;
+use super::credit::{CreditSection, DeficitStep};
 use super::holdings::{HoldingsSection, PriceRule, Surveys};
 use super::levies::{
     Benefit, CompulsionPeriod, CompulsoryQuantity, DueAmount, EndowmentPurpose, GiftKind,
@@ -317,8 +317,8 @@ impl SettlementsSection {
     ///
     /// # Errors
     ///
-    /// The first kind of settlement, kind of work or hazard that is not declared, with its
-    /// path from the top of `time.json`.
+    /// An undeclared kind of settlement, kind of work or hazard, or a kind of work without
+    /// yearly upkeep, with its path from the top of `time.json`.
     pub fn resolve_time(&self, calendar: &Calendar, switches: &Switches) -> Result<(), FieldError> {
         for mark in &calendar.marks {
             self.settlement_kinds(
@@ -336,7 +336,7 @@ impl SettlementsSection {
                 };
                 match &trigger.condition {
                     TriggerCondition::Work { work_kind, .. } => {
-                        self.work(work_kind, &path("work_kind"))?;
+                        self.work_with_upkeep(work_kind, &path("work_kind"))?;
                     }
                     TriggerCondition::Hazard { hazard, .. } => {
                         self.hazard(hazard, &path("hazard"))?;
@@ -354,8 +354,9 @@ impl SettlementsSection {
     ///
     /// # Errors
     ///
-    /// The first kind of work, or of water, that is not declared or is not a source, with its
-    /// path from the top of `production.json`.
+    /// An undeclared kind of work or water, a land dependence on a kind of work without yearly
+    /// upkeep, or a kind of water that is not a source, with its path from the top of
+    /// `production.json`.
     pub fn resolve_production(&self, production: &ProductionSection) -> Result<(), FieldError> {
         self.resolve_water_sources(production)?;
         let Some(land_use) = &production.land_use else {
@@ -363,7 +364,7 @@ impl SettlementsSection {
         };
         for kind in &land_use.kinds {
             if let Some(Dependence::Work { work_kind, .. }) = &kind.depends_on {
-                self.work(
+                self.work_with_upkeep(
                     work_kind,
                     &format!("land_use.kinds[{}].depends_on.work_kind", kind.id),
                 )?;
@@ -504,11 +505,13 @@ impl SettlementsSection {
             }
         }
         for obligation in &work.labour_obligations {
-            if let LabourUse::Work { work: kind, .. } = &obligation.use_ {
-                self.work(
-                    kind,
-                    &format!("labour_obligations[{}].use.work", obligation.id),
-                )?;
+            if let LabourUse::Work { work: kind, upkeep } = &obligation.use_ {
+                let field = format!("labour_obligations[{}].use.work", obligation.id);
+                if *upkeep {
+                    self.work_with_upkeep(kind, &field)?;
+                } else {
+                    self.work(kind, &field)?;
+                }
             }
             if matches!(obligation.use_, LabourUse::ArmedService {})
                 && obligation.keep.is_none()
@@ -556,8 +559,15 @@ impl SettlementsSection {
     /// Resolves the kinds of work that the fund `fund` names.
     fn resolve_fund(&self, fund: &Fund) -> Result<(), FieldError> {
         for charge in &fund.charges {
-            if let Purpose::Upkeep { work } | Purpose::Building { work } = &charge.purpose {
-                self.work(work, &format!("charges[{}].purpose.work", charge.id))?;
+            let field = format!("charges[{}].purpose.work", charge.id);
+            match &charge.purpose {
+                Purpose::Upkeep { work } => {
+                    self.work_with_upkeep(work, &field)?;
+                }
+                Purpose::Building { work } => {
+                    self.work(work, &field)?;
+                }
+                _ => {}
             }
         }
         if let Some(Restriction::Term { work, .. }) = &fund.restriction {
@@ -569,6 +579,18 @@ impl SettlementsSection {
             }
         }
         Ok(())
+    }
+
+    /// Resolves a reference that requires a kind of work with yearly upkeep.
+    fn work_with_upkeep(&self, work: &Id, field: &str) -> Result<&WorkKind, FieldError> {
+        let kind = self.work(work, field)?;
+        if kind.upkeep.is_none() {
+            return Err(FieldError::new(
+                field,
+                format!("`{work}` has no yearly upkeep"),
+            ));
+        }
+        Ok(kind)
     }
 
     /// Resolves the works at which the levies of `levies.json` take tolls, each a work that
@@ -758,14 +780,56 @@ impl SettlementsSection {
         foundations::check_foundation_grants(self.foundations.iter().as_slice(), holdings)
     }
 
-    /// Resolves the kinds of settlement whose places the acts of remission of `credit.json`
-    /// cover.
+    /// Resolves the kinds of settlement covered by acts of remission and checks whether
+    /// funds following a deficit rule can skip the upkeep of their works.
     ///
     /// # Errors
     ///
-    /// The first kind of settlement that is not declared, with its path from the top of
-    /// `credit.json`.
-    pub fn resolve_credit(&self, credit: &CreditSection) -> Result<(), FieldError> {
+    /// An undeclared kind of settlement or an upkeep step for a fund whose works have no
+    /// upkeep, with its path from the top of `credit.json`.
+    pub fn resolve_credit(
+        &self,
+        credit: &CreditSection,
+        actors: &ActorsSection,
+    ) -> Result<(), FieldError> {
+        for actor in &actors.actors {
+            for fund in &actor.funds {
+                let Some(rule) = fund
+                    .deficit
+                    .as_ref()
+                    .and_then(|id| credit.deficits.get(id.as_str()))
+                else {
+                    continue;
+                };
+                let Some(at) = rule
+                    .steps
+                    .iter()
+                    .position(|step| matches!(step, DeficitStep::Upkeep {}))
+                else {
+                    continue;
+                };
+                let mut works = self.works.iter().filter(|work| {
+                    matches!(&work.keeper, Keeper::Fund { actor_kind, fund: keeper }
+                        if *actor_kind == actor.id && *keeper == fund.id)
+                });
+                if let Some(first) = works.next()
+                    && first.upkeep.is_none()
+                    && works.all(|work| work.upkeep.is_none())
+                    && !fund
+                        .charges
+                        .iter()
+                        .any(|charge| matches!(charge.purpose, Purpose::Upkeep { .. }))
+                {
+                    return Err(FieldError::new(
+                        format!("deficits[{}].steps[{at}]", rule.id),
+                        format!(
+                            "`{}` follows the rule but its works have no yearly upkeep",
+                            fund.id
+                        ),
+                    ));
+                }
+            }
+        }
         for act in &credit.acts {
             self.settlement_kinds(
                 &act.settlement_kinds,

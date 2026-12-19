@@ -1938,7 +1938,7 @@ fn the_fixture_has_kinds_of_work() {
     assert_eq!(house.ruin.years[1].years.get(), 60);
     let cottage = settlements.work(&id("cottage"), "").unwrap();
     assert!(
-        matches!(&cottage.upkeep, Outlay::Fixed { goods, labour } if goods.len() == 1 && labour.len() == 1)
+        matches!(&cottage.upkeep, Some(Outlay::Fixed { goods, labour }) if goods.len() == 1 && labour.len() == 1)
     );
     let wall = settlements.work(&id("town-wall"), "").unwrap();
     assert_eq!(wall.cost.unit, WorkUnit::Metre);
