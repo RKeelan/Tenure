@@ -1,0 +1,64 @@
+{
+  "tenures": [
+    { "id": "urban-ownership", "objects": ["parcel", "dwelling"], "superior": { "kind": "none" }, "term": { "kind": "heritable" }, "rights": { "sell": true, "sublet": true, "bequeath": true, "divide": {} } },
+    { "id": "private-land", "objects": ["land", "rural-unit"], "superior": { "kind": "none" }, "term": { "kind": "heritable" }, "rights": { "sell": true, "sublet": true, "bequeath": true, "divide": {} } },
+    {
+      "id": "urban-head-lease",
+      "objects": ["parcel"],
+      "superior": { "kind": "any" },
+      "term": { "kind": "years", "years": { "value": 5, "note": "Placeholder: a head tenant can let rooms over a multiyear term." } },
+      "rights": { "sublet": true, "surrender": true },
+      "statuses": { "open": ["citizen", "freedman"] }
+    },
+    {
+      "id": "dwelling-lease",
+      "objects": ["dwelling"],
+      "superior": { "kind": "any" },
+      "term": { "kind": "years", "years": { "value": 1, "note": "Placeholder: use an annual term for ordinary tenancies." } },
+      "rights": { "surrender": true },
+      "statuses": { "open": ["citizen", "freedman"] },
+      "upkeep": "superior"
+    },
+    { "id": "lodging", "objects": ["dwelling"], "superior": { "kind": "any" }, "term": { "kind": "night" }, "rights": { "surrender": true }, "statuses": { "open": ["citizen", "freedman"] } },
+    {
+      "id": "cash-lease",
+      "objects": ["land", "rural-unit"],
+      "superior": { "kind": "any" },
+      "term": { "kind": "years", "years": { "value": 5, "note": "Placeholder: a lease spans more than one grain rotation." } },
+      "rights": { "surrender": true },
+      "statuses": { "open": ["citizen", "freedman"] }
+    },
+    {
+      "id": "share-lease",
+      "objects": ["land", "rural-unit"],
+      "superior": { "kind": "any" },
+      "term": { "kind": "years", "years": { "value": 5, "note": "Placeholder: match the cash lease so the form of rent differs." } },
+      "rights": { "surrender": true },
+      "statuses": { "open": ["citizen", "freedman"] }
+    },
+    {
+      "id": "public-land-lease",
+      "objects": ["land", "rural-unit"],
+      "superior": { "kind": "actor", "actor_kind": "municipality" },
+      "term": { "kind": "years", "years": { "value": 5, "note": "Placeholder: a multiyear term allows bids against more than one harvest." } },
+      "rights": { "surrender": true },
+      "statuses": { "open": ["citizen", "freedman"] },
+      "regrant": { "kind": "bid" }
+    }
+  ],
+  "owner_kinds": [
+    { "id": "owner-occupied" },
+    { "id": "private-landlord", "lets": true }
+  ],
+  "price": {
+    "kind": "area",
+    "rates": [
+      { "objects": ["parcel", "dwelling"], "state": "built", "settlement_kinds": ["rome"], "money": { "value": 2880000000, "note": "Placeholder: 720 HS per square metre values a 500 m² domus at 360,000 HS, yielding 5.6% at the sketch's 20,000 HS annual rent for Rome." } },
+      { "objects": ["parcel", "dwelling"], "state": "built", "money": { "value": 720000000, "note": "Placeholder: 180 HS per square metre values a 500 m² domus at 90,000 HS, yielding 5.6% at the reference-town rent of 5,000 HS a year." } },
+      { "money": { "value": 1600000, "source": "Columella 3.3.8", "note": "The sketch’s 4,000 HS per hectare starting value for good arable." } }
+    ]
+  },
+  "succession": [
+    { "children": { "kind": "all" }, "no_heir": { "kind": "actor", "actor_kind": "emperor" } }
+  ]
+}

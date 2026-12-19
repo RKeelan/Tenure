@@ -1,0 +1,56 @@
+{
+  "actors": [
+    {
+      "id": "municipality",
+      "offices": [
+        {
+          "id": "councillor",
+          "number": { "kind": "actor", "count": { "value": 100, "source": "Imperial Rome sketch, Classes", "note": "Example council size in the reference town." } },
+          "eligible": { "sex": "male", "classes": ["notables"] },
+          "filling": { "kind": "draw" },
+          "term": { "kind": "life" },
+          "status": "decurion"
+        },
+        {
+          "id": "duumvir",
+          "number": { "kind": "actor", "count": { "value": 2, "source": "Imperial Rome sketch, Corporate actors and their offices" } },
+          "eligible": { "sex": "male", "office": "councillor" },
+          "filling": { "kind": "draw" },
+          "term": { "kind": "years", "years": { "value": 1, "source": "Imperial Rome sketch, Corporate actors and their offices" } },
+          "collects": ["market-dues", "gate-toll", "bridge-toll"]
+        }
+      ],
+      "funds": [
+        {
+          "id": "town-chest",
+          "revenues": [
+            { "kind": "levy", "levy": "market-dues" },
+            { "kind": "levy", "levy": "gate-toll" },
+            { "kind": "levy", "levy": "bridge-toll" },
+            { "kind": "holdings", "tenure": "public-land-lease" },
+            { "kind": "holdings", "tenure": "urban-head-lease" },
+            { "kind": "holdings", "tenure": "dwelling-lease" },
+            { "kind": "holdings", "tenure": "cash-lease" },
+            { "kind": "holdings", "tenure": "share-lease" },
+            { "kind": "holdings", "tenure": "lodging" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "emperor",
+      "funds": [
+        {
+          "id": "imperial-estates",
+          "revenues": [
+            { "kind": "holdings", "tenure": "cash-lease" },
+            { "kind": "holdings", "tenure": "share-lease" },
+            { "kind": "holdings", "tenure": "urban-head-lease" },
+            { "kind": "holdings", "tenure": "dwelling-lease" },
+            { "kind": "holdings", "tenure": "lodging" }
+          ]
+        }
+      ]
+    }
+  ]
+}

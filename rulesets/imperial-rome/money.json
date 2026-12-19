@@ -1,0 +1,15 @@
+{
+  "money_of_account": {
+    "base_unit": "hundredth-as",
+    "units": [
+      { "id": "quadrans", "base_units": { "value": 25, "source": "Imperial Rome sketch, Money" } },
+      { "id": "semis", "base_units": { "value": 50, "source": "Imperial Rome sketch, Money" } },
+      { "id": "as", "base_units": { "value": 100, "source": "Imperial Rome sketch, Money" } },
+      { "id": "dupondius", "base_units": { "value": 200, "source": "Imperial Rome sketch, Money" } },
+      { "id": "sesterce", "base_units": { "value": 400, "source": "Imperial Rome sketch, Money" } },
+      { "id": "denarius", "base_units": { "value": 1600, "source": "Imperial Rome sketch, Money" } },
+      { "id": "aureus", "base_units": { "value": 40000, "source": "Imperial Rome sketch, Money" } }
+    ],
+    "accounts_in": "sesterce"
+  }
+}

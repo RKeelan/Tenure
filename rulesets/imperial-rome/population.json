@@ -1,0 +1,47 @@
+{
+  "vital_rates": {
+    "mortality": [
+      { "age": 0, "deaths": { "female": { "value": 300, "source": "Frier 2000" }, "male": { "value": 300, "note": "Placeholder: use the sketch’s female infant rate for both sexes in the initial table." } } },
+      {
+        "age": 1,
+        "deaths": {
+          "female": { "value": 35, "note": "Placeholder: coarse childhood rate approximating survival to age ten in the sketch." },
+          "male": { "value": 35, "note": "Placeholder: use the same coarse childhood rate for both sexes." }
+        }
+      },
+      {
+        "age": 10,
+        "deaths": { "female": { "value": 13, "note": "Placeholder: keep younger adult mortality below middle-age mortality. Compounding annual survival and summing mid-year survivors through age 149 gives 25.5 years at birth in the reference town." }, "male": { "value": 13, "note": "Placeholder: use the same bare rate for both sexes." } }
+      },
+      {
+        "age": { "value": 40, "note": "Placeholder: start the middle-age band at forty." },
+        "deaths": { "female": { "value": 26, "note": "Placeholder: double the younger adult rate to fit the reference-town life expectancy." }, "male": { "value": 26, "note": "Placeholder: use the same bare rate for both sexes." } }
+      },
+      {
+        "age": 60,
+        "deaths": { "female": { "value": 140, "note": "Placeholder: raise mortality in the oldest broad band." }, "male": { "value": 140, "note": "Placeholder: use the same oldest-age rate for both sexes." } }
+      }
+    ],
+    "mortality_factors": {
+      "settlement_kinds": [{ "settlement_kind": "rome", "factor": { "value": 1122, "note": "Placeholder: scaling each annual death probability by 1.122 gives about 22.5 years at birth, the sketch's target for Rome." } }]
+    },
+    "childbirth": { "value": 10, "note": "Placeholder: one maternal death per hundred births until a full schedule is specified." },
+    "fertility": {
+      "bands": [
+        { "age": 18, "births": { "value": 220, "note": "Placeholder: 25 years at 0.22 births give 5.5 births for a woman who survives and is married throughout. Weighting births by mid-year survival and assuming half are daughters gives 1.07 daughters per newborn girl in the reference town and 0.94 in Rome, using the life table and settlement factor alone." } },
+        { "age": { "value": 43, "note": "Placeholder: end the coarse schedule in the early forties." }, "births": 0 }
+      ]
+    },
+    "marriage": { "age": { "female": { "value": 18, "source": "Saller 1987; Shaw 1987" }, "male": { "value": 28, "source": "Saller 1987; Shaw 1987" } } },
+    "household_formation": "new-household"
+  },
+  "movement": {
+    "leaving_in_deficit": {
+      "destination": "origin",
+      "money": { "value": 1000, "note": "Placeholder: departing households keep their cash." },
+      "goods": { "value": 400, "note": "Placeholder: transport limits what departing households carry." },
+      "return_share": { "value": 100, "note": "Placeholder: a small share return after the crisis." },
+      "return_years": { "value": 1, "note": "Placeholder: allow return within one year." }
+    }
+  }
+}

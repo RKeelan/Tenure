@@ -95,8 +95,58 @@ fn historical_rulesets_declare_their_tileset_works() {
         ("leg", &["quay"]),
     ];
 
+    let rome: &[(&str, &[&str])] = &[
+        (
+            "building",
+            &[
+                "domus",
+                "house",
+                "insula",
+                "lodging-house",
+                "market-hall",
+                "temple",
+                "basilica",
+                "town-hall",
+                "guild-hall",
+                "baths",
+                "palaestra",
+                "theatre",
+                "amphitheatre",
+                "portico",
+                "shrine",
+                "tomb",
+                "latrine",
+                "farmhouse",
+                "villa",
+                "warehouse",
+                "road-station",
+                "barracks",
+                "fort",
+                "palace",
+            ],
+        ),
+        ("ground", &["market-place"]),
+        ("fortification", &["town-wall", "tower", "gate"]),
+        ("segment", &["paving", "sewer", "bridge"]),
+        (
+            "water",
+            &[
+                "well",
+                "fountain",
+                "water-tower",
+                "distribution-tank",
+                "aqueduct",
+                "harbour",
+            ],
+        ),
+        ("leg", &["quay"]),
+    ];
+
     let root = manifest_dir().join("../../rulesets");
-    for (directory, name, works) in [("high-medieval-france", "High Medieval France", france)] {
+    for (directory, name, works) in [
+        ("high-medieval-france", "High Medieval France", france),
+        ("imperial-rome", "Imperial Rome", rome),
+    ] {
         let ruleset = Ruleset::read_dir(&root.join(directory))
             .unwrap_or_else(|error| panic!("{directory}: {error}"));
         assert_eq!(ruleset.manifest.name.as_str(), name);
@@ -121,6 +171,62 @@ fn historical_rulesets_declare_their_tileset_works() {
             }
         }
     }
+}
+
+#[test]
+fn rome_vital_rates_match_the_sketch_ranges() {
+    let path = manifest_dir().join("../../rulesets/imperial-rome");
+    let ruleset = Ruleset::read_dir(&path).unwrap();
+    let rates = &ruleset.mechanisms.population.vital_rates;
+    let rome_factor = rates
+        .mortality_factors
+        .settlement_kinds
+        .iter()
+        .find(|entry| entry.settlement_kind.as_str() == "rome")
+        .unwrap()
+        .factor
+        .get();
+
+    // Check the life table and settlement multiplier alone. M3.3h adds the
+    // environmental and disease burdens.
+    let life_table = |factor: f64| {
+        let mut survival = 1.0;
+        let mut person_years = 0.0;
+        let mut daughters = 0.0;
+        let mut total_fertility = 0.0;
+        for age in 0..150 {
+            let mortality = rates
+                .mortality
+                .iter()
+                .rfind(|band| band.age.get() <= age)
+                .unwrap();
+            let risk = (f64::from(mortality.deaths.female.get()) * factor / 1000.0).min(1.0);
+            let next_survival = survival * (1.0 - risk);
+            let midyear_survival = (survival + next_survival) / 2.0;
+            person_years += midyear_survival;
+            if age >= rates.marriage.age.female.get()
+                && let Some(band) = rates
+                    .fertility
+                    .bands
+                    .iter()
+                    .rfind(|band| band.age.get() <= age)
+            {
+                let births = f64::from(band.births.get()) / 1000.0;
+                total_fertility += births;
+                daughters += midyear_survival * births / 2.0;
+            }
+            survival = next_survival;
+        }
+        (person_years, daughters, total_fertility)
+    };
+
+    let (town_years, town_daughters, fertility) = life_table(1.0);
+    let (rome_years, rome_daughters, _) = life_table(f64::from(rome_factor) / 1000.0);
+    assert!((25.0..26.0).contains(&town_years), "{town_years}");
+    assert!((22.0..23.0).contains(&rome_years), "{rome_years}");
+    assert!((5.0..=6.0).contains(&fertility), "{fertility}");
+    assert!(town_daughters >= 1.0, "{town_daughters}");
+    assert!(rome_daughters < 1.0, "{rome_daughters}");
 }
 
 #[test]

@@ -1,0 +1,243 @@
+{
+  "labour_groups": [
+    {
+      "id": "adult",
+      "age": { "at_least": { "value": 15, "note": "Placeholder: begin the general work pool in the mid-teens." } },
+      "share": 1000,
+      "day_wage": { "value": 1200, "source": "Imperial Rome sketch, Wages", "note": "Three HS per day in the reference town." }
+    }
+  ],
+  "occupations": [
+    { "id": "baker" },
+    { "id": "butcher" },
+    { "id": "tavern-keeper" },
+    { "id": "fish-curer" },
+    { "id": "weaver" },
+    { "id": "builder" },
+    { "id": "quarryman" },
+    { "id": "farmer" },
+    { "id": "labourer" },
+    { "id": "carter" },
+    { "id": "porter" },
+    { "id": "boatman" },
+    { "id": "fisher" },
+    { "id": "salt-worker" },
+    { "id": "woodcutter" },
+    { "id": "servant" },
+    { "id": "merchant" }
+  ],
+  "terms_of_hire": [
+    {
+      "id": "baker-by-day",
+      "occupation": "baker",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 2400, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the Rome day wage." } },
+          { "amount": { "value": 1800, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the reference-town day wage." } }
+        ]
+      }
+    },
+    {
+      "id": "butcher-by-day",
+      "occupation": "butcher",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 2400, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the Rome day wage." } },
+          { "amount": { "value": 1800, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the reference-town day wage." } }
+        ]
+      }
+    },
+    {
+      "id": "tavern-keeper-by-day",
+      "occupation": "tavern-keeper",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 2400, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the Rome day wage." } },
+          { "amount": { "value": 1800, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the reference-town day wage." } }
+        ]
+      }
+    },
+    {
+      "id": "fish-curer-by-day",
+      "occupation": "fish-curer",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 2400, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the Rome day wage." } },
+          { "amount": { "value": 1800, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the reference-town day wage." } }
+        ]
+      }
+    },
+    {
+      "id": "weaver-by-day",
+      "occupation": "weaver",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 2400, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the Rome day wage." } },
+          { "amount": { "value": 1800, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the reference-town day wage." } }
+        ]
+      }
+    },
+    {
+      "id": "builder-by-day",
+      "occupation": "builder",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 2400, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the Rome day wage." } },
+          { "amount": { "value": 1800, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the reference-town day wage." } }
+        ]
+      }
+    },
+    {
+      "id": "quarryman-by-day",
+      "occupation": "quarryman",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 2400, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the Rome day wage." } },
+          { "amount": { "value": 1800, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the reference-town day wage." } }
+        ]
+      }
+    },
+    {
+      "id": "labourer-by-day",
+      "occupation": "labourer",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 1600, "source": "Imperial Rome sketch, Wages", "note": "Four HS per day at Rome." } },
+          { "amount": { "value": 1200, "source": "Imperial Rome sketch, Wages", "note": "Three HS per day in the reference town." } }
+        ]
+      }
+    },
+    {
+      "id": "carter-by-day",
+      "occupation": "carter",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 1600, "source": "Imperial Rome sketch, Wages", "note": "Four HS per day at Rome." } },
+          { "amount": { "value": 1200, "source": "Imperial Rome sketch, Wages", "note": "Three HS per day in the reference town." } }
+        ]
+      }
+    },
+    {
+      "id": "porter-by-day",
+      "occupation": "porter",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 1600, "source": "Imperial Rome sketch, Wages", "note": "Four HS per day at Rome." } },
+          { "amount": { "value": 1200, "source": "Imperial Rome sketch, Wages", "note": "Three HS per day in the reference town." } }
+        ]
+      }
+    },
+    {
+      "id": "boatman-by-day",
+      "occupation": "boatman",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 1600, "source": "Imperial Rome sketch, Wages", "note": "Four HS per day at Rome." } },
+          { "amount": { "value": 1200, "source": "Imperial Rome sketch, Wages", "note": "Three HS per day in the reference town." } }
+        ]
+      }
+    },
+    {
+      "id": "fisher-by-day",
+      "occupation": "fisher",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 1600, "source": "Imperial Rome sketch, Wages", "note": "Four HS per day at Rome." } },
+          { "amount": { "value": 1200, "source": "Imperial Rome sketch, Wages", "note": "Three HS per day in the reference town." } }
+        ]
+      }
+    },
+    {
+      "id": "salt-worker-by-day",
+      "occupation": "salt-worker",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 1600, "source": "Imperial Rome sketch, Wages", "note": "Four HS per day at Rome." } },
+          { "amount": { "value": 1200, "source": "Imperial Rome sketch, Wages", "note": "Three HS per day in the reference town." } }
+        ]
+      }
+    },
+    {
+      "id": "woodcutter-by-day",
+      "occupation": "woodcutter",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 1600, "source": "Imperial Rome sketch, Wages", "note": "Four HS per day at Rome." } },
+          { "amount": { "value": 1200, "source": "Imperial Rome sketch, Wages", "note": "Three HS per day in the reference town." } }
+        ]
+      }
+    },
+    {
+      "id": "servant-by-day",
+      "occupation": "servant",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 1600, "source": "Imperial Rome sketch, Wages", "note": "Four HS per day at Rome." } },
+          { "amount": { "value": 1200, "source": "Imperial Rome sketch, Wages", "note": "Three HS per day in the reference town." } }
+        ]
+      }
+    }
+  ],
+  "establishments": [
+    {
+      "id": "bakery",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of ordinary operating cash." },
+      "posts": [{ "occupation": "baker", "number": { "kind": "fixed", "count": { "value": 2, "note": "Placeholder: two workers share batch work." } }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "butchery",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of ordinary operating cash." },
+      "posts": [{ "occupation": "butcher", "number": { "kind": "fixed", "count": { "value": 1, "note": "Placeholder: one operator for a small shop." } }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "tavern",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of ordinary operating cash." },
+      "posts": [{ "occupation": "tavern-keeper", "number": { "kind": "fixed", "count": { "value": 1, "note": "Placeholder: one operator for a small shop." } }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "fish-works",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of ordinary operating cash." },
+      "posts": [{ "occupation": "fish-curer", "number": { "kind": "fixed", "count": { "value": 2, "note": "Placeholder: two workers share batch work." } }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "weaving-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of ordinary operating cash." },
+      "posts": [{ "occupation": "weaver", "number": { "kind": "fixed", "count": { "value": 1, "note": "Placeholder: one operator for a small shop." } }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "grain-shop",
+      "working_capital": { "value": 4, "note": "Placeholder: a grain retailer carries several weeks of stock." },
+      "posts": [{ "occupation": "merchant", "number": { "kind": "fixed", "count": { "value": 1, "note": "Placeholder: one operator for a small shop." } }, "sources": ["household"] }]
+    }
+  ]
+}
