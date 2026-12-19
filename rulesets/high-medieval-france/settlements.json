@@ -15,7 +15,13 @@
         "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
         "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
         "shares": ["whole", "floor", "room"],
-        "establishments": ["bakery", "brewery", "butchery", "grain-shop"],
+        "establishments": [
+          "bakery", "brewery", "butchery", "grain-shop",
+          "fish-shop", "cookshop", "tavern", "weaving-shop", "fullery", "dyehouse", "drapery", "tailor-shop", "used-clothing-shop",
+          "tannery", "currier-shop", "shoemaker-shop", "saddler-shop", "glover-shop", "smithy", "farriery", "locksmith-shop", "cutler-shop",
+          "goldsmith-shop", "roofing-yard", "plastering-yard", "mercery", "spice-shop", "barber-shop", "bathhouse", "physician-practice",
+          "scribe-office", "furrier-shop", "pastry-shop", "chandlery", "cooperage"
+        ],
         "stores": [{ "store": "shop-store" }],
         "ruin": { "years": [{ "material": "timber", "years": { "value": 12, "note": "Placeholder: varies by wall durability." } }, { "material": "wattle-and-daub", "years": { "value": 6, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
       },
@@ -228,7 +234,7 @@
         "storeys": { "least": 1, "most": { "value": 1, "note": "Placeholder: height based on the scale and purpose of the building." } },
         "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
         "wall": { "allowed": ["stone"], "default": "stone" },
-        "establishments": ["bakery"],
+        "establishments": ["bakery", "bakehouse"],
         "stores": [{ "store": "shop-store" }],
         "ruin": { "years": [{ "material": "stone", "years": { "value": 45, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
       },
@@ -255,7 +261,7 @@
         "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: height based on the scale and purpose of the building." } },
         "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
         "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
-        "establishments": ["mill"],
+        "establishments": ["mill", "banal-mill"],
         "stores": [{ "store": "shop-store" }],
         "ruin": { "years": [{ "material": "timber", "years": { "value": 12, "note": "Placeholder: varies by wall durability." } }, { "material": "wattle-and-daub", "years": { "value": 6, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
       },
@@ -332,6 +338,7 @@
         "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: height based on the scale and purpose of the building." } },
         "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
         "wall": { "allowed": ["stone"], "default": "stone" },
+        "establishments": ["alms-house"],
         "stores": [{ "store": "barn" }, { "store": "granary" }],
         "ruin": { "years": [{ "material": "stone", "years": { "value": 45, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
       },
@@ -409,6 +416,7 @@
         "storeys": { "least": 1, "most": { "value": 1, "note": "Placeholder: height based on the scale and purpose of the building." } },
         "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
         "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
+        "establishments": ["press-house", "banal-press"],
         "stores": [{ "store": "shop-store" }],
         "ruin": { "years": [{ "material": "timber", "years": { "value": 12, "note": "Placeholder: varies by wall durability." } }, { "material": "wattle-and-daub", "years": { "value": 6, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
       },
@@ -513,6 +521,7 @@
         "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
         "wall": { "allowed": ["stone"], "default": "stone" },
         "shares": ["whole"],
+        "establishments": ["alms-house"],
         "stores": [{ "store": "granary" }],
         "ruin": { "years": [{ "material": "stone", "years": { "value": 45, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
       },

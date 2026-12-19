@@ -6,7 +6,7 @@
   ],
   "statuses": [
     { "id": "free", "dimension": "freedom" },
-    { "id": "unfree", "dimension": "freedom", "may_leave": false },
+    { "id": "unfree", "dimension": "freedom", "may_leave": false, "keys": [{ "id": "servile-dues" }] },
     { "id": "commoner", "dimension": "estate" },
     { "id": "noble", "dimension": "estate" },
     {
@@ -46,14 +46,16 @@
           { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 1000, "source": "High Medieval France sketch, Consumption per head", "note": "Upper end of the town wine ration." } } },
           { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 140, "note": "Placeholder: larger daily relish portion for the wealthy." } } },
           { "id": "resident-service", "want": { "kind": "dependant", "hire": "resident-service" } },
-          { "id": "palace-whole", "want": { "kind": "dwelling", "building_type": "palace", "share": "whole" } }
-        ]
+          { "id": "palace-whole", "want": { "kind": "dwelling", "building_type": "palace", "share": "whole" } },
+          { "id": "priory-alms", "want": { "kind": "gift", "gift": "priory-alms-gift", "amount": { "value": 12000, "note": "Placeholder: a gift of ten sous a year when prosperous." } } }
+        ],
+        "surplus": "lend"
       },
       "dependants": [{ "hire": "resident-service", "number": { "value": 6, "note": "Placeholder: six servants for a modest great household." } }]
     },
     {
       "id": "notables",
-      "tests": [{ "occupations": ["grain-merchant", "priest"] }],
+      "tests": [{ "occupations": ["grain-merchant", "river-merchant", "draper", "mercer", "spicer", "goldsmith", "physician", "priest", "provost", "receiver"] }],
       "dwellings": [{ "building_type": "house", "share": "whole" }],
       "ladder": {
         "rungs": [
@@ -65,7 +67,8 @@
           { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 105, "note": "Placeholder: a regular daily relish portion." } } },
           { "id": "resident-service", "want": { "kind": "dependant", "hire": "resident-service" } },
           { "id": "house-whole", "want": { "kind": "dwelling", "building_type": "house", "share": "whole" } }
-        ]
+        ],
+        "surplus": "lend"
       },
       "dependants": [{ "hire": "resident-service", "number": { "value": 2, "note": "Placeholder: midpoint of a small complement of servants." } }]
     },
@@ -74,7 +77,10 @@
       "tests": [
         { "tenure": { "tenure": "censive", "area": { "at_least": { "value": 100000, "source": "High Medieval France sketch, Classes" } } } },
         { "tenure": { "tenure": "allod", "area": { "at_least": { "value": 100000, "source": "High Medieval France sketch, Classes" } } } },
-        { "tenure": { "tenure": "farm-lease", "area": { "at_least": { "value": 100000, "source": "High Medieval France sketch, Classes" } } } }
+        { "tenure": { "tenure": "farm-lease", "area": { "at_least": { "value": 100000, "source": "High Medieval France sketch, Classes" } } } },
+        { "tenure": { "tenure": "customary-tenure", "area": { "at_least": { "value": 100000, "source": "High Medieval France sketch, Classes" } } } },
+        { "tenure": { "tenure": "sharecropping-lease", "area": { "at_least": { "value": 100000, "source": "High Medieval France sketch, Classes" } } } },
+        { "tenure": { "tenure": "fief", "area": { "at_least": { "value": 100000, "source": "High Medieval France sketch, Classes" } } } }
       ],
       "dwellings": [{ "building_type": "farmhouse", "share": "whole" }],
       "ladder": {
@@ -86,15 +92,20 @@
           { "id": "farmhouse-whole", "want": { "kind": "dwelling", "building_type": "farmhouse", "share": "whole" } },
           { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 600, "source": "High Medieval France sketch, Consumption per head" } } },
           { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 85, "note": "Placeholder: less relish in rural households." } } },
-          { "id": "resident-service", "want": { "kind": "dependant", "hire": "resident-service" } }
-        ]
+          { "id": "ploughman-by-year", "want": { "kind": "dependant", "hire": "ploughman-by-year" } }
+        ],
+        "surplus": "lend"
       },
-      "dependants": [{ "hire": "resident-service", "number": { "value": 2, "note": "Placeholder: midpoint for annual farm servants." } }],
+      "dependants": [{ "hire": "ploughman-by-year", "number": { "value": 2, "source": "High Medieval France sketch, Classes", "note": "Midpoint of the annual farm-servant range." } }],
       "staple": { "need": "household-bread-grain", "good": "rye", "recipe": "make-bread-at-home", "fallback": "rye-bread" }
     },
     {
       "id": "artisans",
-      "tests": [{ "occupations": ["baker", "miller", "butcher", "brewer", "fisher", "mason", "carpenter"] }],
+      "tests": [
+        { "occupations": ["baker", "miller", "butcher", "brewer", "fisher", "mason", "carpenter", "press-keeper", "student"] },
+        { "occupations": ["fishmonger", "cook", "tavern-keeper", "wine-crier", "weaver", "fuller", "dyer", "tailor", "old-clothes-dealer", "tanner", "currier", "shoemaker"] },
+        { "occupations": ["saddler", "glover", "smith", "farrier", "locksmith", "cutler", "roofer", "plasterer", "barber-surgeon", "bath-keeper", "scribe", "furrier", "pastry-cook", "chandler", "cooper"] }
+      ],
       "dwellings": [{ "building_type": "small-house", "share": "whole" }, { "building_type": "house", "share": "floor" }, { "building_type": "house", "share": "room" }],
       "ladder": {
         "rungs": [
@@ -106,7 +117,8 @@
           { "id": "house-floor", "want": { "kind": "dwelling", "building_type": "house", "share": "floor" } },
           { "id": "small-house-whole", "want": { "kind": "dwelling", "building_type": "small-house", "share": "whole" } },
           { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 700, "source": "High Medieval France sketch, Consumption per head" } } },
-          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 90, "note": "Placeholder: close to a modest urban diet." } } }
+          { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 90, "note": "Placeholder: close to a modest urban diet." } } },
+          { "id": "weaving-premium", "want": { "kind": "premium", "hire": "weaver-apprenticeship" } }
         ]
       }
     },
@@ -139,6 +151,33 @@
               "below": { "value": 100000, "note": "Placeholder: smallholders also cover middling holdings below the substantial-peasant threshold." }
             }
           }
+        },
+        {
+          "tenure": {
+            "tenure": "customary-tenure",
+            "area": {
+              "at_least": { "value": 10000, "source": "High Medieval France sketch, Classes" },
+              "below": { "value": 100000, "note": "Placeholder: smallholders also cover middling holdings below the substantial-peasant threshold." }
+            }
+          }
+        },
+        {
+          "tenure": {
+            "tenure": "sharecropping-lease",
+            "area": {
+              "at_least": { "value": 10000, "source": "High Medieval France sketch, Classes" },
+              "below": { "value": 100000, "note": "Placeholder: smallholders also cover middling holdings below the substantial-peasant threshold." }
+            }
+          }
+        },
+        {
+          "tenure": {
+            "tenure": "fief",
+            "area": {
+              "at_least": { "value": 10000, "source": "High Medieval France sketch, Classes" },
+              "below": { "value": 100000, "note": "Placeholder: smallholders also cover middling holdings below the substantial-peasant threshold." }
+            }
+          }
         }
       ],
       "dwellings": [{ "building_type": "cottage", "share": "whole" }],
@@ -158,10 +197,13 @@
     {
       "id": "labourers",
       "tests": [
-        { "occupations": ["farmer", "farm-labourer", "labourer", "carter", "boatman", "porter", "servant"] },
+        { "occupations": ["farmer", "farm-labourer", "labourer", "carter", "boatman", "porter", "servant", "water-carrier", "harvest-worker", "vintage-worker", "ploughman", "demesne-carter", "shepherd", "religious-servant"] },
         { "tenure": { "tenure": "censive", "area": { "below": { "value": 10000, "source": "High Medieval France sketch, Classes" } } } },
         { "tenure": { "tenure": "allod", "area": { "below": { "value": 10000, "source": "High Medieval France sketch, Classes" } } } },
-        { "tenure": { "tenure": "farm-lease", "area": { "below": { "value": 10000, "source": "High Medieval France sketch, Classes" } } } }
+        { "tenure": { "tenure": "farm-lease", "area": { "below": { "value": 10000, "source": "High Medieval France sketch, Classes" } } } },
+        { "tenure": { "tenure": "customary-tenure", "area": { "below": { "value": 10000, "source": "High Medieval France sketch, Classes" } } } },
+        { "tenure": { "tenure": "sharecropping-lease", "area": { "below": { "value": 10000, "source": "High Medieval France sketch, Classes" } } } },
+        { "tenure": { "tenure": "fief", "area": { "below": { "value": 10000, "source": "High Medieval France sketch, Classes" } } } }
       ],
       "dwellings": [{ "building_type": "house", "share": "room" }, { "building_type": "cottage", "share": "whole" }],
       "ladder": {

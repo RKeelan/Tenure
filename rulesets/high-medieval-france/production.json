@@ -1,6 +1,63 @@
 {
   "recipes": [
     {
+      "id": "press-wine",
+      "venue": { "kind": "establishment", "establishment_kind": "press-house" },
+      "inputs": [{ "good": "wine-grapes", "quantity": { "value": 14000, "note": "Placeholder: fourteen kilograms of grapes for a ten-litre batch." } }],
+      "outputs": [{ "good": "wine", "quantity": 10000 }],
+      "labour": [{ "occupation": "press-keeper", "minutes": { "value": 30, "note": "Placeholder: half an hour to handle grapes and work the press." } }],
+      "season": "vintage"
+    },
+    {
+      "id": "custom-press-wine",
+      "venue": { "kind": "establishment", "establishment_kind": "banal-press" },
+      "custom": true,
+      "inputs": [{ "good": "wine-grapes", "quantity": { "value": 14000, "note": "Placeholder: fourteen kilograms of grapes for a ten-litre batch." } }],
+      "outputs": [{ "good": "wine", "quantity": 10000 }],
+      "labour": [{ "occupation": "press-keeper", "minutes": { "value": 30, "note": "Placeholder: half an hour to handle grapes and work the press." } }],
+      "season": "vintage"
+    },
+    {
+      "id": "custom-mill-wheat",
+      "venue": { "kind": "establishment", "establishment_kind": "banal-mill" },
+      "custom": true,
+      "inputs": [{ "good": "wheat", "quantity": 1000 }],
+      "outputs": [{ "good": "wheat-flour", "quantity": { "value": 850, "source": "High Medieval France sketch, Consumption per head" } }],
+      "labour": [{ "occupation": "miller", "minutes": { "value": 2, "note": "Placeholder: the same rate as ordinary milling." } }]
+    },
+    {
+      "id": "custom-bake-wheat",
+      "venue": { "kind": "establishment", "establishment_kind": "bakehouse" },
+      "custom": true,
+      "inputs": [
+        { "good": "wheat-flour", "quantity": 10000 },
+        { "good": "water", "quantity": { "value": 5500, "note": "Placeholder: the same hydration as ordinary baking." } },
+        { "good": "firewood", "quantity": { "value": 3800, "note": "Placeholder: the same fuel cost as ordinary baking." } }
+      ],
+      "outputs": [{ "good": "wheat-bread", "quantity": { "value": 13000, "source": "High Medieval France sketch, Consumption per head" } }],
+      "labour": [{ "occupation": "baker", "minutes": { "value": 95, "note": "Placeholder: the same work per batch as ordinary baking." } }]
+    },
+    {
+      "id": "custom-mill-rye",
+      "venue": { "kind": "establishment", "establishment_kind": "banal-mill" },
+      "custom": true,
+      "inputs": [{ "good": "rye", "quantity": 1000 }],
+      "outputs": [{ "good": "rye-flour", "quantity": { "value": 850, "source": "High Medieval France sketch, Consumption per head" } }],
+      "labour": [{ "occupation": "miller", "minutes": { "value": 2, "note": "Placeholder: the same rate as ordinary milling." } }]
+    },
+    {
+      "id": "custom-bake-rye",
+      "venue": { "kind": "establishment", "establishment_kind": "bakehouse" },
+      "custom": true,
+      "inputs": [
+        { "good": "rye-flour", "quantity": 10000 },
+        { "good": "water", "quantity": { "value": 5500, "note": "Placeholder: the same hydration as ordinary baking." } },
+        { "good": "firewood", "quantity": { "value": 3800, "note": "Placeholder: the same fuel cost as ordinary baking." } }
+      ],
+      "outputs": [{ "good": "rye-bread", "quantity": { "value": 13000, "source": "High Medieval France sketch, Consumption per head" } }],
+      "labour": [{ "occupation": "baker", "minutes": { "value": 95, "note": "Placeholder: the same work per batch as ordinary baking." } }]
+    },
+    {
       "id": "thresh-wheat",
       "venue": { "kind": "household" },
       "inputs": [{ "good": "wheat-sheaves", "quantity": 10000 }],
@@ -292,12 +349,12 @@
       "id": "vines",
       "land_kind": "vineyard",
       "group": "wine",
-      "outputs": [{ "good": "wine", "quantity": { "value": 2100000, "note": "Placeholder: wine-equivalent output of 21 hectolitres per hectare." } }],
+      "outputs": [{ "good": "wine-grapes", "quantity": { "value": 2940000, "note": "Placeholder: grapes for 21 hectolitres of wine per hectare before levies." } }],
       "years_to_bearing": { "value": 3, "note": "Placeholder: allow three growing seasons for new vines to bear." },
       "harvest": { "kind": "mark", "mark": "vintage" },
       "tasks": [
         { "id": "prune", "dates": { "kind": "mark", "mark": "winter" }, "labour": [{ "group": "adult", "minutes": { "value": 4800, "note": "Placeholder: ten winter days to prune a hectare." } }] },
-        { "id": "pick", "dates": { "kind": "mark", "mark": "vintage" }, "labour": [{ "group": "adult", "minutes": { "value": 7200, "note": "Placeholder: about twelve days to pick and process a hectare." } }] }
+        { "id": "pick", "dates": { "kind": "mark", "mark": "vintage" }, "labour": [{ "group": "adult", "minutes": { "value": 6000, "note": "Placeholder: ten days to pick a hectare." } }] }
       ]
     }
   ],
@@ -390,7 +447,8 @@
       { "id": "meadow", "courses": [{ "kind": "crop", "crop": "hay", "share": 1000 }] },
       { "id": "vineyard", "courses": [{ "kind": "crop", "crop": "vines", "share": 1000 }] },
       { "id": "pasture", "courses": [{ "kind": "grazing", "share": 1000 }] },
-      { "id": "wood-pasture", "courses": [{ "kind": "grazing", "share": 1000 }] }
+      { "id": "wood-pasture", "courses": [{ "kind": "grazing", "share": 1000 }] },
+      { "id": "woodland", "site": { "site_kind": "woodland", "hectares": { "value": 10, "note": "Placeholder: ten hectares support one fuel-gathering site." } } }
     ],
     "conversions": [
       {
@@ -404,6 +462,22 @@
     "grades": [{ "id": "poor" }, { "id": "ordinary" }, { "id": "rich" }]
   },
   "common_rights": [
+    {
+      "id": "pannage",
+      "land_kind": "wood-pasture",
+      "holders": { "kind": "households" },
+      "season": "pannage-season",
+      "takes": { "kind": "grazing", "livestock": "pig", "head": { "value": 1, "note": "Placeholder: one pig per hectare of the holder's land." }, "hectares": 1 },
+      "due": { "price": { "money": { "value": 100, "note": "Placeholder: one denier per pig in the autumn." } }, "payee": { "actor_kind": "lordship", "fund": "lordship-chest" } },
+      "reserve": true
+    },
+    {
+      "id": "common-firewood",
+      "land_kind": "woodland",
+      "holders": { "kind": "households" },
+      "takes": { "kind": "good", "good": "firewood", "quantity": { "value": 1000000, "note": "Placeholder: a tonne of fuel per household per year from common woods." } },
+      "reserve": true
+    },
     {
       "id": "fallow-grazing",
       "land_kind": "wheat-arable",

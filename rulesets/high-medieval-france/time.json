@@ -1,4 +1,36 @@
 {
+  "switches": [
+    {
+      "id": "royal-sales-tax",
+      "values": ["inactive", "levied"],
+      "default": "inactive",
+      "scope": "jurisdiction",
+      "set_by": ["command", "player-command"]
+    },
+    {
+      "id": "grain-dearth",
+      "values": ["normal", "declared"],
+      "default": "normal",
+      "scope": "jurisdiction",
+      "set_by": ["command", "player-command"],
+      "triggers": [
+        {
+          "id": "dear-wheat",
+          "actor_kind": "crown",
+          "condition": { "kind": "price", "good": "wheat", "multiple": { "above": { "value": 2000, "note": "Placeholder: intervene at double the reference price." } }, "days": { "value": 7, "note": "Placeholder: require a full market week of dear grain." } },
+          "ends": { "kind": "next-harvest" },
+          "value": "declared"
+        },
+        {
+          "id": "dear-rye",
+          "actor_kind": "crown",
+          "condition": { "kind": "price", "good": "rye", "multiple": { "above": { "value": 2000, "note": "Placeholder: intervene at double the reference price." } }, "days": { "value": 7, "note": "Placeholder: require a full market week of dear grain." } },
+          "ends": { "kind": "next-harvest" },
+          "value": "declared"
+        }
+      ]
+    }
+  ],
   "calendar": {
     "year": { "kind": "modern" },
     "cycles": [
@@ -24,6 +56,10 @@
       { "id": "st-martin", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 11, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 11, "source": "High Medieval France sketch, Calendar" } } },
       { "id": "st-remi", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 10, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 1, "source": "High Medieval France sketch, Calendar" } } },
       { "id": "st-denis", "date": { "kind": "date", "reckoning": "julian", "month": { "value": 10, "source": "High Medieval France sketch, Calendar" }, "day": { "value": 9, "source": "High Medieval France sketch, Calendar" } } },
+      {
+        "id": "pannage-season",
+        "date": { "kind": "range", "from": { "kind": "mark", "mark": "st-remi" }, "to": { "kind": "mark", "mark": "st-martin" } }
+      },
       { "id": "easter", "date": { "kind": "anchor", "anchor": "easter" } },
       { "id": "ascension", "date": { "kind": "offset", "from": { "kind": "anchor", "anchor": "easter" }, "days": { "value": 39, "source": "High Medieval France sketch, Calendar" } } },
       { "id": "pentecost", "date": { "kind": "offset", "from": { "kind": "anchor", "anchor": "easter" }, "days": { "value": 49, "source": "High Medieval France sketch, Calendar" } } },

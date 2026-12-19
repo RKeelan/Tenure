@@ -1,1 +1,169 @@
-{}
+{
+  "securities": [
+    { "id": "house-charge", "offers": [{ "kind": "charge" }] },
+    {
+      "id": "harvest-pledge",
+      "offers": [
+        { "kind": "crop", "crop": "wheat", "share": { "value": 500, "note": "Placeholder: lend against half the expected crop to allow for a poor harvest." } },
+        { "kind": "sureties", "count": { "value": 2, "note": "Placeholder: two households share the risk of default." } }
+      ]
+    },
+    {
+      "id": "merchant-pledge",
+      "offers": [
+        { "kind": "pawn", "days": { "value": 90, "note": "Placeholder: allow one quarter for a shop debt." }, "share": { "value": 600, "note": "Placeholder: allow for resale below the assessed value." } },
+        { "kind": "claim", "share": { "value": 750, "note": "Placeholder: discount outstanding claims." } }
+      ]
+    },
+    { "id": "farm-sureties", "offers": [{ "kind": "sureties", "count": { "value": 2, "note": "Placeholder: two sureties for a year's tithe farm." } }] }
+  ],
+  "defaults": [
+    {
+      "id": "cens-arrears",
+      "after": { "kind": "terms", "terms": { "value": 1, "note": "Placeholder: act after the annual term is missed." } },
+      "steps": [{ "kind": "penalty", "share": { "value": 100, "note": "Placeholder: a tenth of the arrears." } }]
+    },
+    {
+      "id": "distraint",
+      "after": { "kind": "days", "days": { "value": 30, "note": "Placeholder: a month to make good an unpaid debt." } },
+      "steps": [{ "kind": "seizure" }]
+    },
+    {
+      "id": "recover-secured-debt",
+      "after": { "kind": "days", "days": { "value": 90, "note": "Placeholder: allow a quarter to redeem property in default." } },
+      "steps": [{ "kind": "seizure", "holdings": true }]
+    },
+    {
+      "id": "farm-default",
+      "after": { "kind": "days", "days": { "value": 30, "note": "Placeholder: a month to pay a shortfall before calling the sureties." } },
+      "steps": [{ "kind": "guarantors" }, { "kind": "seizure" }]
+    }
+  ],
+  "loans": [
+    {
+      "id": "rente",
+      "lender": { "kind": "households", "classes": ["great", "notables"] },
+      "borrower": { "kind": "recourse", "classes": ["notables", "artisans", "substantial-peasants"] },
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "never" } },
+      "charge": { "kind": "due", "due": "rente-charge" }
+    },
+    {
+      "id": "secured-money-loan",
+      "lender": { "kind": "households", "classes": ["great", "notables"] },
+      "borrower": { "kind": "recourse", "classes": ["notables", "artisans", "substantial-peasants"] },
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "mark", "mark": "st-remi" } },
+      "security": "house-charge",
+      "default": "recover-secured-debt"
+    },
+    {
+      "id": "seed-loan",
+      "lender": { "kind": "households", "classes": ["substantial-peasants", "great"] },
+      "borrower": { "kind": "recourse", "classes": ["smallholders", "substantial-peasants"] },
+      "reach": "rural-unit",
+      "terms": { "denomination": { "kind": "good", "good": "wheat" }, "due": { "kind": "anchor", "anchor": { "harvest-end": "wheat" } } },
+      "security": "harvest-pledge",
+      "default": "distraint",
+      "class": "subsistence"
+    },
+    {
+      "id": "shop-credit",
+      "lender": { "kind": "seller" },
+      "borrower": { "kind": "buyer", "goods": ["wheat", "rye", "wheat-bread", "rye-bread", "ale", "wine"] },
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "mark", "mark": "st-martin" } },
+      "security": "merchant-pledge",
+      "default": "distraint",
+      "class": "subsistence"
+    },
+    {
+      "id": "royal-merchant-loan",
+      "lender": { "kind": "dealer", "occupation": "mercer" },
+      "borrower": { "kind": "deficit", "actor_kind": "crown" },
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "from-start", "days": { "value": 365, "note": "Placeholder: one year to repay short-term public credit." } } },
+      "charge": { "kind": "term", "share": { "value": 50, "note": "Placeholder: five per cent compensation for a year's credit." } },
+      "class": "public"
+    }
+  ],
+  "recourse": [
+    {
+      "id": "landed-households",
+      "classes": ["substantial-peasants"],
+      "steps": [
+        { "kind": "rungs" },
+        { "kind": "borrow", "loans": ["rente"] },
+        { "kind": "pledge", "loans": ["seed-loan", "secured-money-loan"] },
+        { "kind": "holding", "part": true },
+        { "kind": "arrears", "order": ["dues", "loans", "levies"] },
+        { "kind": "leave" }
+      ]
+    },
+    {
+      "id": "smallholdings",
+      "classes": ["smallholders"],
+      "steps": [
+        { "kind": "rungs" },
+        { "kind": "pledge", "loans": ["seed-loan"] },
+        { "kind": "hire", "term": "resident-service" },
+        { "kind": "holding", "part": true },
+        { "kind": "arrears", "order": ["dues", "loans", "levies"] },
+        { "kind": "leave" }
+      ]
+    },
+    {
+      "id": "urban-proprietors",
+      "classes": ["notables", "artisans"],
+      "steps": [
+        { "kind": "rungs" },
+        { "kind": "borrow", "loans": ["rente"] },
+        { "kind": "pledge", "loans": ["secured-money-loan"] },
+        { "kind": "dwelling" },
+        { "kind": "arrears", "order": ["dues", "loans", "levies"] },
+        { "kind": "leave" }
+      ]
+    },
+    {
+      "id": "households-without-land",
+      "classes": ["labourers", "destitute"],
+      "steps": [
+        { "kind": "rungs" },
+        { "kind": "hire", "term": "resident-service" },
+        { "kind": "dwelling" },
+        { "kind": "arrears", "order": ["dues", "loans", "levies"] },
+        { "kind": "leave" }
+      ]
+    },
+    {
+      "id": "great-households",
+      "classes": ["great"],
+      "steps": [{ "kind": "rungs" }, { "kind": "holding" }, { "kind": "arrears", "order": ["loans", "dues", "levies"] }, { "kind": "leave" }]
+    }
+  ],
+  "deficits": [
+    { "id": "priory-deficit", "actor_kind": "priory", "steps": [{ "kind": "charges" }, { "kind": "holdings" }] },
+    { "id": "lordship-deficit", "actor_kind": "lordship", "steps": [{ "kind": "stock" }, { "kind": "arrears" }, { "kind": "holdings" }] },
+    { "id": "commune-deficit", "actor_kind": "commune", "steps": [{ "kind": "arrears" }] },
+    { "id": "royal-deficit", "actor_kind": "crown", "steps": [{ "kind": "borrow", "loans": ["royal-merchant-loan"] }, { "kind": "levy", "levies": ["royal-aid"] }] },
+    { "id": "baker-guild-deficit", "actor_kind": "bakers-guild", "steps": [{ "kind": "levy", "levies": ["baker-assessment"] }] },
+    { "id": "butcher-guild-deficit", "actor_kind": "butchers-guild", "steps": [{ "kind": "levy", "levies": ["butcher-assessment"] }] },
+    { "id": "weaver-guild-deficit", "actor_kind": "weavers-guild", "steps": [{ "kind": "levy", "levies": ["weaver-assessment"] }] },
+    { "id": "fuller-guild-deficit", "actor_kind": "fullers-guild", "steps": [{ "kind": "levy", "levies": ["fuller-assessment"] }] },
+    { "id": "draper-guild-deficit", "actor_kind": "drapers-guild", "steps": [{ "kind": "levy", "levies": ["draper-assessment"] }] },
+    { "id": "mercer-guild-deficit", "actor_kind": "mercers-guild", "steps": [{ "kind": "levy", "levies": ["mercer-assessment"] }] },
+    { "id": "goldsmith-guild-deficit", "actor_kind": "goldsmiths-guild", "steps": [{ "kind": "levy", "levies": ["goldsmith-assessment"] }] },
+    { "id": "locksmith-guild-deficit", "actor_kind": "locksmiths-guild", "steps": [{ "kind": "levy", "levies": ["locksmith-assessment"] }] },
+    { "id": "spicer-guild-deficit", "actor_kind": "spicers-guild", "steps": [{ "kind": "levy", "levies": ["spicer-assessment"] }] }
+  ],
+  "acts": [
+    {
+      "id": "remission-of-subsistence-debt",
+      "actor_kind": "crown",
+      "prompts": [{ "kind": "command" }],
+      "loans": { "classes": ["subsistence"] }
+    },
+    {
+      "id": "seigneurial-remission",
+      "actor_kind": "lordship",
+      "prompts": [{ "kind": "command" }],
+      "arrears": ["cens", "customary-cens"]
+    }
+  ]
+}

@@ -1,8 +1,492 @@
 {
+  "compulsions": [
+    {
+      "id": "royal-prise-wine",
+      "actor_kind": "crown",
+      "direction": "purchase",
+      "good": "wine",
+      "parties": { "kind": "stock", "place": { "kind": "market", "form": "weekly-market" }, "kilometres": { "value": 15, "note": "Placeholder: suppliers within a short cart journey." } },
+      "quantity": { "kind": "need" },
+      "price": { "kind": "market", "share": { "value": 750, "note": "Placeholder: pay three quarters of the market price." } },
+      "payment": { "timing": { "kind": "delay", "days": { "value": 90, "note": "Placeholder: defer payment to the next quarter." } } },
+      "delivery": { "place": { "kind": "institution" }, "carriage": "party" },
+      "during": { "kind": "institution", "institution_kind": "travelling-court" }
+    }
+  ],
+  "gifts": [
+    {
+      "id": "priory-alms-gift",
+      "kind": { "kind": "alms" },
+      "recipient": { "kind": "body", "actor_kind": "priory", "into": { "kind": "fund", "fund": "priory-chest" } },
+      "amount": { "kind": "rung" }
+    }
+  ],
+  "distributions": [
+    {
+      "id": "royal-bread-alms",
+      "actor_kind": "crown",
+      "gives": { "kind": "good", "good": "wheat-bread" },
+      "quantity": { "value": 800, "note": "Placeholder: one adult day's bread for each recipient." },
+      "per": "person",
+      "eligible": { "classes": ["destitute", "labourers"] },
+      "collection": [{ "kind": "mark", "mark": "market-day" }],
+      "form": { "kind": "budget", "money": { "value": 12000, "note": "Placeholder: ten sous of bread at each distribution." } },
+      "open": { "kind": "switch", "on": { "switch": "grain-dearth", "values": ["declared"] } },
+      "facility": { "establishment_kind": "alms-house" }
+    },
+    {
+      "id": "priory-bread-alms",
+      "actor_kind": "priory",
+      "gives": { "kind": "good", "good": "rye-bread" },
+      "quantity": { "value": 800, "note": "Placeholder: one adult day's bread for each recipient." },
+      "per": "person",
+      "eligible": { "classes": ["destitute"] },
+      "collection": [{ "kind": "mark", "mark": "market-day" }],
+      "form": { "kind": "budget", "money": { "value": 2400, "note": "Placeholder: two sous of bread at each distribution." } },
+      "facility": { "establishment_kind": "alms-house" }
+    }
+  ],
   "levies": [
+    {
+      "id": "press-fee",
+      "actor_kind": "lordship",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "facility", "recipe": "custom-press-wine" },
+        "rate": { "kind": "share", "rate": { "value": 50, "note": "Placeholder: a twentieth of the wine pressed." } },
+        "binding": { "users": [{ "kind": "household" }] }
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "cens",
+      "actor_kind": "lordship",
+      "base": { "kind": "due", "tenure": "censive", "amount": { "kind": "fixed", "amount": { "value": 300, "note": "Placeholder: a few deniers annually for a small parcel or house." } }, "arrears": { "remedies": "cens-arrears" } },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "st-remi" }],
+      "collection": [{ "way": { "kind": "officers" } }],
+      "remission": [{ "kind": "act" }]
+    },
+    {
+      "id": "customary-cens",
+      "actor_kind": "lordship",
+      "base": { "kind": "due", "tenure": "customary-tenure", "amount": { "kind": "fixed", "amount": { "value": 300, "note": "Placeholder: a few deniers annually for a small parcel or house." } }, "arrears": { "remedies": "cens-arrears" } },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "st-remi" }],
+      "collection": [{ "way": { "kind": "officers" } }],
+      "remission": [{ "kind": "act" }]
+    },
+    {
+      "id": "burgage-rent",
+      "base": { "kind": "due", "tenure": "burgage", "amount": { "kind": "fixed", "amount": { "value": 200, "note": "Placeholder: a few deniers annually for a small parcel or house." } }, "arrears": { "remedies": "cens-arrears" } },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "st-remi" }]
+    },
+    {
+      "id": "lods-et-ventes",
+      "actor_kind": "lordship",
+      "base": { "kind": "event", "event": { "kind": "sale", "tenures": ["censive", "customary-tenure"] }, "rate": { "kind": "price", "rate": { "value": 83, "source": "Fourquin 1964", "note": "One twelfth, rounded to thousandths." } }, "payer": "buyer" },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "quint",
+      "actor_kind": "crown",
+      "base": { "kind": "event", "event": { "kind": "sale", "tenures": ["fief"] }, "rate": { "kind": "price", "rate": { "value": 200, "source": "High Medieval France sketch, Kinds of tenure" } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "fief-relief",
+      "actor_kind": "crown",
+      "base": { "kind": "event", "event": { "kind": "succession", "heir": "collateral", "tenures": ["fief"] }, "rate": { "kind": "revenue", "rate": { "value": 1000, "note": "Placeholder: one year's revenue on collateral inheritance." } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "wheat-champart",
+      "actor_kind": "lordship",
+      "base": { "kind": "due", "amount": { "kind": "harvest", "shares": [{ "crop": "wheat", "share": { "value": 125, "source": "Duby 1968; Fourquin 1964", "note": "One eighth of what remains after the tithe." } }], "after": ["wheat-tithe"] } },
+      "terms": { "denomination": { "kind": "good", "good": "wheat-sheaves" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "grain-harvest" }]
+    },
+    {
+      "id": "wheat-share-rent",
+      "base": { "kind": "due", "tenure": "sharecropping-lease", "amount": { "kind": "harvest", "shares": [{ "crop": "wheat", "share": { "value": 500, "source": "High Medieval France sketch, Kinds of tenure", "note": "Half of the crop after tithe." } }], "after": ["wheat-tithe"] } },
+      "terms": { "denomination": { "kind": "good", "good": "wheat-sheaves" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "grain-harvest" }]
+    },
+    {
+      "id": "rye-champart",
+      "actor_kind": "lordship",
+      "base": { "kind": "due", "amount": { "kind": "harvest", "shares": [{ "crop": "rye", "share": { "value": 125, "source": "Duby 1968; Fourquin 1964", "note": "One eighth of what remains after the tithe." } }], "after": ["rye-tithe"] } },
+      "terms": { "denomination": { "kind": "good", "good": "rye-sheaves" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "grain-harvest" }]
+    },
+    {
+      "id": "rye-share-rent",
+      "base": { "kind": "due", "tenure": "sharecropping-lease", "amount": { "kind": "harvest", "shares": [{ "crop": "rye", "share": { "value": 500, "source": "High Medieval France sketch, Kinds of tenure", "note": "Half of the crop after tithe." } }], "after": ["rye-tithe"] } },
+      "terms": { "denomination": { "kind": "good", "good": "rye-sheaves" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "grain-harvest" }]
+    },
+    {
+      "id": "barley-champart",
+      "actor_kind": "lordship",
+      "base": { "kind": "due", "amount": { "kind": "harvest", "shares": [{ "crop": "barley", "share": { "value": 125, "source": "Duby 1968; Fourquin 1964", "note": "One eighth of what remains after the tithe." } }], "after": ["barley-tithe"] } },
+      "terms": { "denomination": { "kind": "good", "good": "barley-sheaves" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "grain-harvest" }]
+    },
+    {
+      "id": "barley-share-rent",
+      "base": { "kind": "due", "tenure": "sharecropping-lease", "amount": { "kind": "harvest", "shares": [{ "crop": "barley", "share": { "value": 500, "source": "High Medieval France sketch, Kinds of tenure", "note": "Half of the crop after tithe." } }], "after": ["barley-tithe"] } },
+      "terms": { "denomination": { "kind": "good", "good": "barley-sheaves" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "grain-harvest" }]
+    },
+    {
+      "id": "oat-champart",
+      "actor_kind": "lordship",
+      "base": { "kind": "due", "amount": { "kind": "harvest", "shares": [{ "crop": "oats", "share": { "value": 125, "source": "Duby 1968; Fourquin 1964", "note": "One eighth of what remains after the tithe." } }], "after": ["oat-tithe"] } },
+      "terms": { "denomination": { "kind": "good", "good": "oat-sheaves" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "grain-harvest" }]
+    },
+    {
+      "id": "oat-share-rent",
+      "base": { "kind": "due", "tenure": "sharecropping-lease", "amount": { "kind": "harvest", "shares": [{ "crop": "oats", "share": { "value": 500, "source": "High Medieval France sketch, Kinds of tenure", "note": "Half of the crop after tithe." } }], "after": ["oat-tithe"] } },
+      "terms": { "denomination": { "kind": "good", "good": "oat-sheaves" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "grain-harvest" }]
+    },
+    {
+      "id": "wheat-multure",
+      "actor_kind": "lordship",
+      "base": { "kind": "event", "event": { "kind": "facility", "recipe": "custom-mill-wheat" }, "rate": { "kind": "share", "rate": { "value": 63, "source": "High Medieval France sketch, Seigneurial dues", "note": "One sixteenth, rounded to thousandths." } }, "binding": { "users": [{ "kind": "household" }] } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "rye-multure",
+      "actor_kind": "lordship",
+      "base": { "kind": "event", "event": { "kind": "facility", "recipe": "custom-mill-rye" }, "rate": { "kind": "share", "rate": { "value": 63, "source": "High Medieval France sketch, Seigneurial dues", "note": "One sixteenth, rounded to thousandths." } }, "binding": { "users": [{ "kind": "household" }] } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "wheat-oven-fee",
+      "actor_kind": "lordship",
+      "base": { "kind": "event", "event": { "kind": "facility", "recipe": "custom-bake-wheat" }, "rate": { "kind": "share", "rate": { "value": 50, "source": "High Medieval France sketch, Seigneurial dues", "note": "One loaf in twenty." } }, "binding": { "users": [{ "kind": "household" }] } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "rye-oven-fee",
+      "actor_kind": "lordship",
+      "base": { "kind": "event", "event": { "kind": "facility", "recipe": "custom-bake-rye" }, "rate": { "kind": "share", "rate": { "value": 50, "source": "High Medieval France sketch, Seigneurial dues", "note": "One loaf in twenty." } }, "binding": { "users": [{ "kind": "household" }] } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "chevage",
+      "actor_kind": "lordship",
+      "base": { "kind": "direct", "payer": { "kind": "person" }, "rate": { "kind": "sum", "amount": { "value": 300, "note": "Placeholder: three deniers per unfree person annually." } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "st-remi" }],
+      "liable": { "key": "servile-dues" }
+    },
+    {
+      "id": "formariage",
+      "actor_kind": "lordship",
+      "base": { "kind": "event", "event": { "kind": "marriage", "status": "unfree" }, "rate": { "kind": "sum", "amount": { "value": 1200, "note": "Placeholder: one sou for a marriage subject to the lord's consent." } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "taille-abonnee",
+      "actor_kind": "lordship",
+      "base": { "kind": "apportioned", "community": { "kind": "households", "key": "wealth" }, "total": { "kind": "fixed" }, "assessors": "officers" },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "st-martin" }],
+      "exemptions": [{ "by": { "kind": "status", "status": "unfree" } }]
+    },
+    {
+      "id": "seigneurial-tallage",
+      "actor_kind": "lordship",
+      "base": { "kind": "apportioned", "community": { "kind": "households", "key": "wealth" }, "total": { "kind": "fixed" }, "assessors": "officers" },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "scenario", "event": "servile-tallage" },
+      "liable": { "key": "servile-dues" }
+    },
+    {
+      "id": "seigneurial-fine",
+      "actor_kind": "lordship",
+      "base": { "kind": "direct", "payer": { "kind": "household" }, "rate": { "kind": "sum", "amount": { "value": 1200, "note": "Placeholder: one sou for an ordinary breach of manorial custom." } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "scenario", "event": "manorial-judgement" }
+    },
+    {
+      "id": "river-toll",
+      "actor_kind": "lordship",
+      "base": { "kind": "event", "event": { "kind": "passage", "point": { "kind": "leg", "leg_kind": "river" } }, "rate": { "kind": "load", "rates": [{ "mode": "river-boat", "amount": { "value": 400, "note": "Placeholder: four deniers per boat, above the cart toll." } }] }, "payer": "carrier", "stations": true },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "paris-river-toll",
+      "actor_kind": "lordship",
+      "base": { "kind": "event", "event": { "kind": "passage", "point": { "kind": "leg", "leg_kind": "paris-river-trade" } }, "rate": { "kind": "load", "rates": [{ "mode": "river-boat", "amount": { "value": 400, "note": "Placeholder: four deniers per boat, above the cart toll." } }] }, "payer": "carrier", "stations": true },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "town-taille",
+      "actor_kind": "commune",
+      "base": { "kind": "apportioned", "community": { "kind": "body", "actor_kind": "commune" }, "total": { "kind": "fixed" }, "assessors": "members" },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "st-martin" }],
+      "exemptions": [{ "by": { "kind": "status", "status": "noble" } }, { "by": { "kind": "status", "status": "cleric" } }]
+    },
+    {
+      "id": "drink-excise",
+      "actor_kind": "commune",
+      "base": { "kind": "event", "event": { "kind": "first-sale", "goods": ["wine", "ale"] }, "rate": { "kind": "value", "rate": { "value": 25, "note": "Placeholder: a modest excise of one fortieth of the sale price." } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "market-stallage",
+      "actor_kind": "commune",
+      "base": { "kind": "event", "event": { "kind": "market-entry", "forms": ["weekly-market"] }, "rate": { "kind": "sum", "amount": { "value": 50, "note": "Placeholder: an obole for a market entry." } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "maltote",
+      "when": { "switch": "royal-sales-tax", "values": ["levied"] },
+      "actor_kind": "crown",
+      "base": { "kind": "event", "event": { "kind": "goods-sale" }, "rate": { "kind": "value", "rate": { "value": 4, "source": "Strayer 1980", "note": "One denier per livre, rounded to thousandths." } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "royal-composition",
+      "actor_kind": "crown",
+      "base": { "kind": "apportioned", "community": { "kind": "households", "key": "wealth" }, "total": { "kind": "fixed" }, "assessors": "officers" },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "scenario", "event": "royal-composition" }
+    },
+    {
+      "id": "royal-aid",
+      "actor_kind": "crown",
+      "base": { "kind": "apportioned", "community": { "kind": "households", "key": "wealth" }, "total": { "kind": "fixed" }, "assessors": "officers" },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "deficit" }
+    },
+    {
+      "id": "hundredth",
+      "actor_kind": "crown",
+      "base": { "kind": "direct", "payer": { "kind": "household" }, "rate": { "kind": "movables", "rate": { "value": 10, "source": "Strayer 1980" } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "scenario", "event": "hundredth" }
+    },
+    {
+      "id": "fiftieth",
+      "actor_kind": "crown",
+      "base": { "kind": "direct", "payer": { "kind": "household" }, "rate": { "kind": "movables", "rate": { "value": 20, "source": "Strayer 1980" } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "scenario", "event": "fiftieth" }
+    },
+    {
+      "id": "baker-entry",
+      "actor_kind": "bakers-guild",
+      "base": { "kind": "event", "event": { "kind": "admission", "actor_kind": "bakers-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "note": "Placeholder: five sous at entry, comparable to the spicers' fee." } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "baker-fine",
+      "actor_kind": "bakers-guild",
+      "base": { "kind": "direct", "payer": { "kind": "member", "actor_kind": "bakers-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "source": "Millett 1915", "note": "Five sous for an ordinary breach within the sketch's range." } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "scenario", "event": "baker-statute-breach" },
+      "payee": { "kind": "joint", "payees": [{ "actor_kind": "crown", "share": { "value": 334, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "bakers-guild", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "craft-confraternity", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }] }
+    },
+    {
+      "id": "baker-assessment",
+      "actor_kind": "bakers-guild",
+      "base": { "kind": "apportioned", "community": { "kind": "body", "actor_kind": "bakers-guild" }, "total": { "kind": "fixed" }, "assessors": "members" },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "deficit" }
+    },
+    {
+      "id": "baker-hauban",
+      "actor_kind": "crown",
+      "base": { "kind": "direct", "payer": { "kind": "member", "actor_kind": "bakers-guild" }, "rate": { "kind": "sum", "amount": { "value": 7200, "source": "Millett 1915", "note": "Six sous in commutation." } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "st-remi" }]
+    },
+    {
+      "id": "butcher-entry",
+      "actor_kind": "butchers-guild",
+      "base": { "kind": "event", "event": { "kind": "admission", "actor_kind": "butchers-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "note": "Placeholder: five sous at entry, comparable to the spicers' fee." } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "butcher-fine",
+      "actor_kind": "butchers-guild",
+      "base": { "kind": "direct", "payer": { "kind": "member", "actor_kind": "butchers-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "source": "Millett 1915", "note": "Five sous for an ordinary breach within the sketch's range." } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "scenario", "event": "butcher-statute-breach" },
+      "payee": { "kind": "joint", "payees": [{ "actor_kind": "crown", "share": { "value": 334, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "butchers-guild", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "craft-confraternity", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }] }
+    },
+    {
+      "id": "butcher-assessment",
+      "actor_kind": "butchers-guild",
+      "base": { "kind": "apportioned", "community": { "kind": "body", "actor_kind": "butchers-guild" }, "total": { "kind": "fixed" }, "assessors": "members" },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "deficit" }
+    },
+    {
+      "id": "butcher-hauban",
+      "actor_kind": "crown",
+      "base": { "kind": "direct", "payer": { "kind": "member", "actor_kind": "butchers-guild" }, "rate": { "kind": "sum", "amount": { "value": 7200, "source": "Millett 1915", "note": "Six sous in commutation." } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "st-remi" }]
+    },
+    {
+      "id": "weaver-entry",
+      "actor_kind": "weavers-guild",
+      "base": { "kind": "event", "event": { "kind": "admission", "actor_kind": "weavers-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "note": "Placeholder: five sous at entry, comparable to the spicers' fee." } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "weaver-fine",
+      "actor_kind": "weavers-guild",
+      "base": { "kind": "direct", "payer": { "kind": "member", "actor_kind": "weavers-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "source": "Millett 1915", "note": "Five sous for an ordinary breach within the sketch's range." } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "scenario", "event": "weaver-statute-breach" },
+      "payee": { "kind": "joint", "payees": [{ "actor_kind": "crown", "share": { "value": 334, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "weavers-guild", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "craft-confraternity", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }] }
+    },
+    {
+      "id": "weaver-assessment",
+      "actor_kind": "weavers-guild",
+      "base": { "kind": "apportioned", "community": { "kind": "body", "actor_kind": "weavers-guild" }, "total": { "kind": "fixed" }, "assessors": "members" },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "deficit" }
+    },
+    {
+      "id": "fuller-entry",
+      "actor_kind": "fullers-guild",
+      "base": { "kind": "event", "event": { "kind": "admission", "actor_kind": "fullers-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "note": "Placeholder: five sous at entry, comparable to the spicers' fee." } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "fuller-fine",
+      "actor_kind": "fullers-guild",
+      "base": { "kind": "direct", "payer": { "kind": "member", "actor_kind": "fullers-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "source": "Millett 1915", "note": "Five sous for an ordinary breach within the sketch's range." } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "scenario", "event": "fuller-statute-breach" },
+      "payee": { "kind": "joint", "payees": [{ "actor_kind": "crown", "share": { "value": 334, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "fullers-guild", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "craft-confraternity", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }] }
+    },
+    {
+      "id": "fuller-assessment",
+      "actor_kind": "fullers-guild",
+      "base": { "kind": "apportioned", "community": { "kind": "body", "actor_kind": "fullers-guild" }, "total": { "kind": "fixed" }, "assessors": "members" },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "deficit" }
+    },
+    {
+      "id": "draper-entry",
+      "actor_kind": "drapers-guild",
+      "base": { "kind": "event", "event": { "kind": "admission", "actor_kind": "drapers-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "note": "Placeholder: five sous at entry, comparable to the spicers' fee." } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "draper-fine",
+      "actor_kind": "drapers-guild",
+      "base": { "kind": "direct", "payer": { "kind": "member", "actor_kind": "drapers-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "source": "Millett 1915", "note": "Five sous for an ordinary breach within the sketch's range." } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "scenario", "event": "draper-statute-breach" },
+      "payee": { "kind": "joint", "payees": [{ "actor_kind": "crown", "share": { "value": 334, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "drapers-guild", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "craft-confraternity", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }] }
+    },
+    {
+      "id": "draper-assessment",
+      "actor_kind": "drapers-guild",
+      "base": { "kind": "apportioned", "community": { "kind": "body", "actor_kind": "drapers-guild" }, "total": { "kind": "fixed" }, "assessors": "members" },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "deficit" }
+    },
+    {
+      "id": "mercer-entry",
+      "actor_kind": "mercers-guild",
+      "base": { "kind": "event", "event": { "kind": "admission", "actor_kind": "mercers-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "note": "Placeholder: five sous at entry, comparable to the spicers' fee." } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "mercer-fine",
+      "actor_kind": "mercers-guild",
+      "base": { "kind": "direct", "payer": { "kind": "member", "actor_kind": "mercers-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "source": "Millett 1915", "note": "Five sous for an ordinary breach within the sketch's range." } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "scenario", "event": "mercer-statute-breach" },
+      "payee": { "kind": "joint", "payees": [{ "actor_kind": "crown", "share": { "value": 334, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "mercers-guild", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "craft-confraternity", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }] }
+    },
+    {
+      "id": "mercer-assessment",
+      "actor_kind": "mercers-guild",
+      "base": { "kind": "apportioned", "community": { "kind": "body", "actor_kind": "mercers-guild" }, "total": { "kind": "fixed" }, "assessors": "members" },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "deficit" }
+    },
+    {
+      "id": "goldsmith-entry",
+      "actor_kind": "goldsmiths-guild",
+      "base": { "kind": "event", "event": { "kind": "admission", "actor_kind": "goldsmiths-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "note": "Placeholder: five sous at entry, comparable to the spicers' fee." } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "goldsmith-fine",
+      "actor_kind": "goldsmiths-guild",
+      "base": { "kind": "direct", "payer": { "kind": "member", "actor_kind": "goldsmiths-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "source": "Millett 1915", "note": "Five sous for an ordinary breach within the sketch's range." } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "scenario", "event": "goldsmith-statute-breach" },
+      "payee": { "kind": "joint", "payees": [{ "actor_kind": "crown", "share": { "value": 334, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "goldsmiths-guild", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "craft-confraternity", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }] }
+    },
+    {
+      "id": "goldsmith-assessment",
+      "actor_kind": "goldsmiths-guild",
+      "base": { "kind": "apportioned", "community": { "kind": "body", "actor_kind": "goldsmiths-guild" }, "total": { "kind": "fixed" }, "assessors": "members" },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "deficit" }
+    },
+    {
+      "id": "locksmith-entry",
+      "actor_kind": "locksmiths-guild",
+      "base": { "kind": "event", "event": { "kind": "admission", "actor_kind": "locksmiths-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "note": "Placeholder: five sous at entry, comparable to the spicers' fee." } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "locksmith-fine",
+      "actor_kind": "locksmiths-guild",
+      "base": { "kind": "direct", "payer": { "kind": "member", "actor_kind": "locksmiths-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "source": "Millett 1915", "note": "Five sous for an ordinary breach within the sketch's range." } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "scenario", "event": "locksmith-statute-breach" },
+      "payee": { "kind": "joint", "payees": [{ "actor_kind": "crown", "share": { "value": 334, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "locksmiths-guild", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "craft-confraternity", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }] }
+    },
+    {
+      "id": "locksmith-assessment",
+      "actor_kind": "locksmiths-guild",
+      "base": { "kind": "apportioned", "community": { "kind": "body", "actor_kind": "locksmiths-guild" }, "total": { "kind": "fixed" }, "assessors": "members" },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "deficit" }
+    },
+    {
+      "id": "spicer-entry",
+      "actor_kind": "spicers-guild",
+      "base": { "kind": "event", "event": { "kind": "admission", "actor_kind": "spicers-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "source": "Millett 1915", "note": "Five sous." } } },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "spicer-fine",
+      "actor_kind": "spicers-guild",
+      "base": { "kind": "direct", "payer": { "kind": "member", "actor_kind": "spicers-guild" }, "rate": { "kind": "sum", "amount": { "value": 6000, "source": "Millett 1915", "note": "Five sous for an ordinary breach within the sketch's range." } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "scenario", "event": "spicer-statute-breach" },
+      "payee": { "kind": "joint", "payees": [{ "actor_kind": "crown", "share": { "value": 334, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "spicers-guild", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }, { "actor_kind": "craft-confraternity", "share": { "value": 333, "note": "Placeholder: roughly equal division of the fine." } }] }
+    },
+    {
+      "id": "spicer-assessment",
+      "actor_kind": "spicers-guild",
+      "base": { "kind": "apportioned", "community": { "kind": "body", "actor_kind": "spicers-guild" }, "total": { "kind": "fixed" }, "assessors": "members" },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "deficit" }
+    },
     {
       "id": "wheat-tithe",
       "actor_kind": "parish",
+      "collection": [{ "way": { "kind": "officers" } }],
       "base": {
         "kind": "due",
         "amount": {
@@ -24,6 +508,7 @@
     {
       "id": "rye-tithe",
       "actor_kind": "parish",
+      "collection": [{ "way": { "kind": "officers" } }],
       "base": {
         "kind": "due",
         "amount": {
@@ -42,6 +527,7 @@
     {
       "id": "barley-tithe",
       "actor_kind": "parish",
+      "collection": [{ "way": { "kind": "officers" } }],
       "base": {
         "kind": "due",
         "amount": {
@@ -63,6 +549,7 @@
     {
       "id": "oat-tithe",
       "actor_kind": "parish",
+      "collection": [{ "way": { "kind": "officers" } }],
       "base": {
         "kind": "due",
         "amount": {
@@ -81,6 +568,8 @@
     {
       "id": "wine-tithe",
       "actor_kind": "parish",
+      "collection": [{ "way": { "kind": "farm", "tenure": "tithe-farm", "share": { "value": 850, "note": "Placeholder: bid at eighty-five per cent of the expected tithe, leaving a margin for harvest risk." }, "owes": { "security": "farm-sureties", "default": "farm-default" } } }],
+      "answers": "collector",
       "base": {
         "kind": "due",
         "amount": {
@@ -93,8 +582,28 @@
           ]
         }
       },
-      "terms": { "denomination": { "kind": "good", "good": "wine" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "terms": { "denomination": { "kind": "good", "good": "wine-grapes" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
       "dates": [{ "kind": "mark", "mark": "vintage" }]
+    },
+    {
+      "id": "garden-tithe",
+      "actor_kind": "parish",
+      "base": {
+        "kind": "due",
+        "amount": { "kind": "harvest", "shares": [{ "crop": "garden-vegetables", "share": { "value": 83, "source": "Duby 1968; Fourquin 1964", "note": "The sketch's starting tithe rate, one twelfth." } }] }
+      },
+      "terms": { "denomination": { "kind": "good", "good": "garden-produce" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "anchor", "anchor": { "harvest-start": "garden-vegetables" } }]
+    },
+    {
+      "id": "lamb-tithe",
+      "actor_kind": "parish",
+      "base": {
+        "kind": "due",
+        "amount": { "kind": "harvest", "shares": [{ "herd": "sheepfold", "share": { "value": 83, "source": "Duby 1968; Fourquin 1964", "note": "The sketch's starting tithe rate, one twelfth." } }] }
+      },
+      "terms": { "denomination": { "kind": "good", "good": "sheep" }, "delivery": { "place": { "kind": "payer" }, "carriage": "payee" } },
+      "dates": [{ "kind": "mark", "mark": "st-john" }]
     },
     {
       "id": "gate-toll",
@@ -133,6 +642,18 @@
       "terms": { "denomination": { "kind": "money" } }
     },
     {
+      "id": "rente-charge",
+      "actor_kind": "lordship",
+      "payee": { "kind": "household" },
+      "base": {
+        "kind": "due",
+        "amount": { "kind": "fixed", "amount": { "value": 2400, "note": "Placeholder: two sous per year for a small property charge." } },
+        "charge": { "years": { "value": 10, "source": "High Medieval France sketch, Rentes", "note": "Middle of the estimated eight to twelve years' purchase." } }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "st-remi" }]
+    },
+    {
       "id": "house-rent",
       "base": {
         "kind": "due",
@@ -158,7 +679,12 @@
             {
               "building_type": "house",
               "share": "whole",
-              "amount": { "value": 60000, "source": "Roux 2003", "note": "Reference-town estimate: two fifths of twenty-five livres a year. The annual rent is divided into four equal terms." }
+              "amount": { "value": 14400, "note": "Placeholder: an ordinary house costs half again as much as a small house." }
+            },
+            {
+              "building_type": "great-house",
+              "share": "whole",
+              "amount": { "value": 60000, "source": "Roux 2003", "note": "Reference-town estimate: two fifths of twenty-five livres a year, divided into four equal terms." }
             },
             {
               "building_type": "cottage",
@@ -203,9 +729,9 @@
         "amount": {
           "kind": "area",
           "rates": [
-            { "land": "wheat-arable", "amount": { "value": 17500, "note": "Placeholder annual cash rent per hectare: one quarter of the sketch's 700 kg wheat harvest net of seed, at 1 denier per kg." } },
-            { "land": "maslin-arable", "amount": { "value": 15400, "note": "Placeholder annual cash rent per hectare: one quarter of 700 kg net, using equal shares of wheat and rye at their reference prices." } },
-            { "land": "barley-arable", "amount": { "value": 7500, "note": "Placeholder annual cash rent per hectare: about one quarter of 510 kg of barley net of seed at its reference price." } },
+            { "land": "wheat-arable", "amount": { "value": 6840, "note": "Placeholder annual cash rent per hectare: a quarter of the net value of the wheat, oats and fallow rotation at reference prices for sheaves and seed." } },
+            { "land": "maslin-arable", "amount": { "value": 6800, "note": "Placeholder annual cash rent per hectare: a quarter of the net value of the rye, pulses and fallow rotation at reference prices." } },
+            { "land": "barley-arable", "amount": { "value": 6500, "note": "Placeholder annual cash rent per hectare: a quarter of the reference value of the barley sheaves after paying for seed." } },
             { "land": "pasture", "amount": { "value": 2500, "note": "Placeholder annual cash rent per hectare: about one quarter of the fodder value, assuming rough grazing yields half the fodder of the ruleset's hay meadow." } }
           ]
         }

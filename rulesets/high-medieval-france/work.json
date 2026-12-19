@@ -11,9 +11,23 @@
     { "id": "farmer" },
     { "id": "farm-labourer" },
     { "id": "labourer" },
-    { "id": "baker" },
+    {
+      "id": "baker",
+      "grades": [
+        { "id": "apprentice" },
+        { "id": "journeyman", "rise": { "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary apprenticeship term." } } },
+        { "id": "master", "rise": { "capital": { "value": 24000, "note": "Placeholder: at least a livre of wealth to set up independently." } } }
+      ]
+    },
     { "id": "miller" },
-    { "id": "butcher" },
+    {
+      "id": "butcher",
+      "grades": [
+        { "id": "apprentice" },
+        { "id": "journeyman", "rise": { "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary apprenticeship term." } } },
+        { "id": "master", "rise": { "capital": { "value": 24000, "note": "Placeholder: at least a livre of wealth to set up independently." } } }
+      ]
+    },
     { "id": "brewer" },
     { "id": "fisher" },
     { "id": "carter" },
@@ -23,7 +37,110 @@
     { "id": "carpenter" },
     { "id": "priest" },
     { "id": "servant" },
-    { "id": "grain-merchant" }
+    { "id": "grain-merchant" },
+    { "id": "fishmonger" },
+    { "id": "cook" },
+    { "id": "tavern-keeper" },
+    { "id": "wine-crier" },
+    {
+      "id": "weaver",
+      "grades": [
+        { "id": "apprentice" },
+        { "id": "journeyman", "rise": { "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary apprenticeship term." } } },
+        { "id": "master", "rise": { "capital": { "value": 24000, "note": "Placeholder: at least a livre of wealth to set up independently." } } }
+      ]
+    },
+    {
+      "id": "fuller",
+      "grades": [
+        { "id": "apprentice" },
+        { "id": "journeyman", "rise": { "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary apprenticeship term." } } },
+        { "id": "master", "rise": { "capital": { "value": 24000, "note": "Placeholder: at least a livre of wealth to set up independently." } } }
+      ]
+    },
+    { "id": "dyer" },
+    {
+      "id": "draper",
+      "grades": [
+        { "id": "apprentice" },
+        { "id": "journeyman", "rise": { "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary apprenticeship term." } } },
+        { "id": "master", "rise": { "capital": { "value": 24000, "note": "Placeholder: at least a livre of wealth to set up independently." } } }
+      ]
+    },
+    { "id": "tailor" },
+    { "id": "old-clothes-dealer" },
+    { "id": "tanner" },
+    { "id": "currier" },
+    { "id": "shoemaker" },
+    { "id": "saddler" },
+    { "id": "glover" },
+    { "id": "smith" },
+    { "id": "farrier" },
+    {
+      "id": "locksmith",
+      "grades": [
+        { "id": "apprentice" },
+        { "id": "journeyman", "rise": { "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary apprenticeship term." } } },
+        { "id": "master", "rise": { "capital": { "value": 24000, "note": "Placeholder: at least a livre of wealth to set up independently." } } }
+      ]
+    },
+    { "id": "cutler" },
+    {
+      "id": "goldsmith",
+      "grades": [
+        { "id": "apprentice" },
+        { "id": "journeyman", "rise": { "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary apprenticeship term." } } },
+        { "id": "master", "rise": { "capital": { "value": 24000, "note": "Placeholder: at least a livre of wealth to set up independently." } } }
+      ]
+    },
+    { "id": "roofer" },
+    { "id": "plasterer" },
+    { "id": "water-carrier" },
+    {
+      "id": "mercer",
+      "grades": [
+        { "id": "apprentice" },
+        { "id": "journeyman", "rise": { "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary apprenticeship term." } } },
+        { "id": "master", "rise": { "capital": { "value": 24000, "note": "Placeholder: at least a livre of wealth to set up independently." } } }
+      ]
+    },
+    {
+      "id": "spicer",
+      "grades": [
+        { "id": "apprentice" },
+        { "id": "journeyman", "rise": { "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary apprenticeship term." } } },
+        { "id": "master", "rise": { "capital": { "value": 24000, "note": "Placeholder: at least a livre of wealth to set up independently." } } }
+      ]
+    },
+    { "id": "barber-surgeon" },
+    { "id": "bath-keeper" },
+    { "id": "physician" },
+    { "id": "scribe" },
+    { "id": "furrier" },
+    { "id": "pastry-cook" },
+    { "id": "chandler" },
+    { "id": "cooper" },
+    { "id": "harvest-worker" },
+    { "id": "vintage-worker" },
+    { "id": "ploughman" },
+    { "id": "demesne-carter" },
+    { "id": "shepherd" },
+    { "id": "religious-servant" },
+    { "id": "sergeant" },
+    { "id": "provost" },
+    { "id": "receiver" },
+    { "id": "watchman" },
+    { "id": "clerk" },
+    { "id": "castellan" },
+    { "id": "seneschal" },
+    { "id": "butler" },
+    { "id": "chamberlain" },
+    { "id": "constable" },
+    { "id": "chancellor" },
+    { "id": "student" },
+    { "id": "press-keeper" },
+    { "id": "river-merchant" },
+    { "id": "vine-grower" }
   ],
   "terms_of_hire": [
     {
@@ -102,11 +219,900 @@
       "id": "resident-service",
       "occupation": "servant",
       "period": { "kind": "term", "length": { "kind": "marks", "from": "st-martin", "to": "st-martin" } },
-      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 18000, "source": "High Medieval France sketch, Wages", "note": "Fifteen sous per year with board and lodging." } }], "paid": { "kind": "mark", "mark": "st-martin" } },
+      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 49, "source": "High Medieval France sketch, Wages", "note": "Fifteen sous a year with board and lodging, rounded to a daily accrual." } }], "paid": { "kind": "mark", "mark": "st-martin" } },
+      "advance": { "share": { "value": 250, "note": "Placeholder: advance one quarter of the yearly wage to the worker's household." }, "to": "worker" },
       "keep": "resident"
+    },
+    {
+      "id": "fishmonger-by-day",
+      "occupation": "fishmonger",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "cook-by-day",
+      "occupation": "cook",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "tavern-keeper-by-day",
+      "occupation": "tavern-keeper",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "wine-crier-by-day",
+      "occupation": "wine-crier",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "weaver-by-day",
+      "occupation": "weaver",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "fuller-by-day",
+      "occupation": "fuller",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "dyer-by-day",
+      "occupation": "dyer",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "draper-by-day",
+      "occupation": "draper",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "tailor-by-day",
+      "occupation": "tailor",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "old-clothes-dealer-by-day",
+      "occupation": "old-clothes-dealer",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "tanner-by-day",
+      "occupation": "tanner",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "currier-by-day",
+      "occupation": "currier",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "shoemaker-by-day",
+      "occupation": "shoemaker",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "saddler-by-day",
+      "occupation": "saddler",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "glover-by-day",
+      "occupation": "glover",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "smith-by-day",
+      "occupation": "smith",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "farrier-by-day",
+      "occupation": "farrier",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "locksmith-by-day",
+      "occupation": "locksmith",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "cutler-by-day",
+      "occupation": "cutler",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "goldsmith-by-day",
+      "occupation": "goldsmith",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "roofer-by-day",
+      "occupation": "roofer",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "plasterer-by-day",
+      "occupation": "plasterer",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "water-carrier-by-day",
+      "occupation": "water-carrier",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 500, "source": "Farmer 1988", "note": "Sketch starting wage for unskilled labour, estimated from England." } }]
+      }
+    },
+    {
+      "id": "mercer-by-day",
+      "occupation": "mercer",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "spicer-by-day",
+      "occupation": "spicer",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "barber-surgeon-by-day",
+      "occupation": "barber-surgeon",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "bath-keeper-by-day",
+      "occupation": "bath-keeper",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "physician-by-day",
+      "occupation": "physician",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "scribe-by-day",
+      "occupation": "scribe",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "furrier-by-day",
+      "occupation": "furrier",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "pastry-cook-by-day",
+      "occupation": "pastry-cook",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "chandler-by-day",
+      "occupation": "chandler",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "cooper-by-day",
+      "occupation": "cooper",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "harvest-worker-by-day",
+      "occupation": "harvest-worker",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 500, "source": "Farmer 1988", "note": "Sketch starting wage for unskilled labour, estimated from England." } }]
+      }
+    },
+    {
+      "id": "vintage-worker-by-day",
+      "occupation": "vintage-worker",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 500, "source": "Farmer 1988", "note": "Sketch starting wage for unskilled labour, estimated from England." } }]
+      }
+    },
+    {
+      "id": "press-keeper-by-day",
+      "occupation": "press-keeper",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 800, "source": "Farmer 1988", "note": "Sketch starting wage for journeymen, estimated from England." } }]
+      }
+    },
+    {
+      "id": "ploughman-by-year",
+      "occupation": "ploughman",
+      "period": { "kind": "term", "length": { "kind": "marks", "from": "st-martin", "to": "st-martin" } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 65, "note": "Placeholder: about twenty sous annually with keep." } }],
+        "paid": { "kind": "mark", "mark": "st-martin" }
+      },
+      "keep": "resident"
+    },
+    {
+      "id": "demesne-carter-by-year",
+      "occupation": "demesne-carter",
+      "period": { "kind": "term", "length": { "kind": "marks", "from": "st-martin", "to": "st-martin" } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 65, "note": "Placeholder: about twenty sous annually with keep." } }],
+        "paid": { "kind": "mark", "mark": "st-martin" }
+      },
+      "keep": "resident"
+    },
+    {
+      "id": "shepherd-by-year",
+      "occupation": "shepherd",
+      "period": { "kind": "term", "length": { "kind": "marks", "from": "st-martin", "to": "st-martin" } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 65, "note": "Placeholder: about twenty sous annually with keep." } }],
+        "paid": { "kind": "mark", "mark": "st-martin" }
+      },
+      "keep": "resident"
+    },
+    {
+      "id": "religious-servant-by-year",
+      "occupation": "religious-servant",
+      "period": { "kind": "term", "length": { "kind": "marks", "from": "st-martin", "to": "st-martin" } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 65, "note": "Placeholder: about twenty sous annually with keep." } }],
+        "paid": { "kind": "mark", "mark": "st-martin" }
+      },
+      "keep": "resident"
+    },
+    {
+      "id": "sergeant-by-year",
+      "occupation": "sergeant",
+      "period": { "kind": "term", "length": { "kind": "marks", "from": "st-john", "to": "st-john" } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 330, "note": "Placeholder: about five livres annually for salaried service." } }],
+        "paid": { "kind": "mark", "mark": "st-john" }
+      }
+    },
+    {
+      "id": "provost-by-year",
+      "occupation": "provost",
+      "period": { "kind": "term", "length": { "kind": "marks", "from": "st-john", "to": "st-john" } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 330, "note": "Placeholder: about five livres annually for salaried service." } }],
+        "paid": { "kind": "mark", "mark": "st-john" }
+      }
+    },
+    {
+      "id": "receiver-by-year",
+      "occupation": "receiver",
+      "period": { "kind": "term", "length": { "kind": "marks", "from": "st-john", "to": "st-john" } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 330, "note": "Placeholder: about five livres annually for salaried service." } }],
+        "paid": { "kind": "mark", "mark": "st-john" }
+      }
+    },
+    {
+      "id": "watchman-by-year",
+      "occupation": "watchman",
+      "period": { "kind": "term", "length": { "kind": "marks", "from": "st-john", "to": "st-john" } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 330, "note": "Placeholder: about five livres annually for salaried service." } }],
+        "paid": { "kind": "mark", "mark": "st-john" }
+      }
+    },
+    {
+      "id": "clerk-by-year",
+      "occupation": "clerk",
+      "period": { "kind": "term", "length": { "kind": "marks", "from": "st-john", "to": "st-john" } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 330, "note": "Placeholder: about five livres annually for salaried service." } }],
+        "paid": { "kind": "mark", "mark": "st-john" }
+      }
+    },
+    {
+      "id": "castellan-by-year",
+      "occupation": "castellan",
+      "period": { "kind": "term", "length": { "kind": "marks", "from": "st-john", "to": "st-john" } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 330, "note": "Placeholder: about five livres annually for salaried service." } }],
+        "paid": { "kind": "mark", "mark": "st-john" }
+      }
+    },
+    {
+      "id": "seneschal-by-year",
+      "occupation": "seneschal",
+      "period": { "kind": "term", "length": { "kind": "marks", "from": "st-john", "to": "st-john" } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 330, "note": "Placeholder: about five livres annually for salaried service." } }],
+        "paid": { "kind": "mark", "mark": "st-john" }
+      }
+    },
+    {
+      "id": "butler-by-year",
+      "occupation": "butler",
+      "period": { "kind": "term", "length": { "kind": "marks", "from": "st-john", "to": "st-john" } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 330, "note": "Placeholder: about five livres annually for salaried service." } }],
+        "paid": { "kind": "mark", "mark": "st-john" }
+      }
+    },
+    {
+      "id": "chamberlain-by-year",
+      "occupation": "chamberlain",
+      "period": { "kind": "term", "length": { "kind": "marks", "from": "st-john", "to": "st-john" } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 330, "note": "Placeholder: about five livres annually for salaried service." } }],
+        "paid": { "kind": "mark", "mark": "st-john" }
+      }
+    },
+    {
+      "id": "constable-by-year",
+      "occupation": "constable",
+      "period": { "kind": "term", "length": { "kind": "marks", "from": "st-john", "to": "st-john" } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 330, "note": "Placeholder: about five livres annually for salaried service." } }],
+        "paid": { "kind": "mark", "mark": "st-john" }
+      }
+    },
+    {
+      "id": "chancellor-by-year",
+      "occupation": "chancellor",
+      "period": { "kind": "term", "length": { "kind": "marks", "from": "st-john", "to": "st-john" } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 330, "note": "Placeholder: about five livres annually for salaried service." } }],
+        "paid": { "kind": "mark", "mark": "st-john" }
+      }
+    },
+    {
+      "id": "baker-apprenticeship",
+      "occupation": "baker",
+      "period": { "kind": "term", "length": { "kind": "years", "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary term in the sketch." } } },
+      "keep": "resident",
+      "may_leave": false
+    },
+    {
+      "id": "butcher-apprenticeship",
+      "occupation": "butcher",
+      "period": { "kind": "term", "length": { "kind": "years", "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary term in the sketch." } } },
+      "keep": "resident",
+      "may_leave": false
+    },
+    {
+      "id": "weaver-apprenticeship",
+      "occupation": "weaver",
+      "period": { "kind": "term", "length": { "kind": "years", "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary term in the sketch." } } },
+      "keep": "resident",
+      "may_leave": false,
+      "premium": { "amount": { "value": 24000, "source": "Millett 1915", "note": "One livre for reducing the wool-weaver’s term to six years." }, "years": { "value": 1, "source": "Millett 1915" } }
+    },
+    {
+      "id": "fuller-apprenticeship",
+      "occupation": "fuller",
+      "period": { "kind": "term", "length": { "kind": "years", "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary term in the sketch." } } },
+      "keep": "resident",
+      "may_leave": false
+    },
+    {
+      "id": "draper-apprenticeship",
+      "occupation": "draper",
+      "period": { "kind": "term", "length": { "kind": "years", "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary term in the sketch." } } },
+      "keep": "resident",
+      "may_leave": false
+    },
+    {
+      "id": "mercer-apprenticeship",
+      "occupation": "mercer",
+      "period": { "kind": "term", "length": { "kind": "years", "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary term in the sketch." } } },
+      "keep": "resident",
+      "may_leave": false
+    },
+    {
+      "id": "goldsmith-apprenticeship",
+      "occupation": "goldsmith",
+      "period": { "kind": "term", "length": { "kind": "years", "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary term in the sketch." } } },
+      "keep": "resident",
+      "may_leave": false
+    },
+    {
+      "id": "locksmith-apprenticeship",
+      "occupation": "locksmith",
+      "period": { "kind": "term", "length": { "kind": "years", "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary term in the sketch." } } },
+      "keep": "resident",
+      "may_leave": false
+    },
+    {
+      "id": "spicer-apprenticeship",
+      "occupation": "spicer",
+      "period": { "kind": "term", "length": { "kind": "years", "years": { "value": 7, "source": "Millett 1915", "note": "Ordinary term in the sketch." } } },
+      "keep": "resident",
+      "may_leave": false
+    },
+    {
+      "id": "parish-benefice",
+      "occupation": "priest",
+      "period": { "kind": "term", "length": { "kind": "life" } },
+      "attached": { "kind": "holding", "tenure": "benefice" }
+    }
+  ],
+  "labour_obligations": [
+    {
+      "id": "baker-guet",
+      "source": { "kind": "body", "actor_kind": "bakers-guild" },
+      "base": { "kind": "member" },
+      "creditor": { "kind": "actor", "actor_kind": "crown" },
+      "use": { "kind": "office", "office": "baker-watch-duty" },
+      "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
+      "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
+      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+    },
+    {
+      "id": "butcher-guet",
+      "source": { "kind": "body", "actor_kind": "butchers-guild" },
+      "base": { "kind": "member" },
+      "creditor": { "kind": "actor", "actor_kind": "crown" },
+      "use": { "kind": "office", "office": "butcher-watch-duty" },
+      "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
+      "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
+      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+    },
+    {
+      "id": "weaver-guet",
+      "source": { "kind": "body", "actor_kind": "weavers-guild" },
+      "base": { "kind": "member" },
+      "creditor": { "kind": "actor", "actor_kind": "crown" },
+      "use": { "kind": "office", "office": "weaver-watch-duty" },
+      "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
+      "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
+      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+    },
+    {
+      "id": "fuller-guet",
+      "source": { "kind": "body", "actor_kind": "fullers-guild" },
+      "base": { "kind": "member" },
+      "creditor": { "kind": "actor", "actor_kind": "crown" },
+      "use": { "kind": "office", "office": "fuller-watch-duty" },
+      "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
+      "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
+      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+    },
+    {
+      "id": "draper-guet",
+      "source": { "kind": "body", "actor_kind": "drapers-guild" },
+      "base": { "kind": "member" },
+      "creditor": { "kind": "actor", "actor_kind": "crown" },
+      "use": { "kind": "office", "office": "draper-watch-duty" },
+      "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
+      "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
+      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+    },
+    {
+      "id": "mercer-guet",
+      "source": { "kind": "body", "actor_kind": "mercers-guild" },
+      "base": { "kind": "member" },
+      "creditor": { "kind": "actor", "actor_kind": "crown" },
+      "use": { "kind": "office", "office": "mercer-watch-duty" },
+      "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
+      "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
+      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+    },
+    {
+      "id": "goldsmith-guet",
+      "source": { "kind": "body", "actor_kind": "goldsmiths-guild" },
+      "base": { "kind": "member" },
+      "creditor": { "kind": "actor", "actor_kind": "crown" },
+      "use": { "kind": "office", "office": "goldsmith-watch-duty" },
+      "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
+      "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
+      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+    },
+    {
+      "id": "locksmith-guet",
+      "source": { "kind": "body", "actor_kind": "locksmiths-guild" },
+      "base": { "kind": "member" },
+      "creditor": { "kind": "actor", "actor_kind": "crown" },
+      "use": { "kind": "office", "office": "locksmith-watch-duty" },
+      "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
+      "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
+      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+    },
+    {
+      "id": "spicer-guet",
+      "source": { "kind": "body", "actor_kind": "spicers-guild" },
+      "base": { "kind": "member" },
+      "creditor": { "kind": "actor", "actor_kind": "crown" },
+      "use": { "kind": "office", "office": "spicer-watch-duty" },
+      "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
+      "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
+      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+    },
+    {
+      "id": "corvee",
+      "source": { "kind": "holding", "tenure": "customary-tenure" },
+      "base": { "kind": "holding" },
+      "creditor": { "kind": "actor", "actor_kind": "lordship" },
+      "use": { "kind": "holding" },
+      "amount": { "kind": "yearly", "days": { "value": 6000, "source": "Fourquin 1964", "note": "Six workdays within the Paris-basin range." } },
+      "calls": { "season": "grain-harvest" },
+      "terms": {
+        "denomination": { "kind": "labour", "group": "adult" },
+        "settlement": {
+          "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": { "value": 500, "source": "Farmer 1988", "note": "Commutation at the sketch's ordinary labourer's wage." } } }],
+          "chosen_by": "payer"
+        }
+      }
+    }
+  ],
+  "institutional_households": [
+    {
+      "id": "travelling-court",
+      "keeper": "crown",
+      "building": "palace",
+      "places": { "kind": "fixed", "count": { "value": 350, "source": "High Medieval France sketch, The travelling court", "note": "Midpoint of the estimate for a royal court." } },
+      "animals": [{ "good": "horse", "heads": { "value": 860, "note": "Placeholder: roughly 300 horses for 350 people." } }],
+      "admission": [{ "kind": "hire", "hire": "clerk-by-year" }, { "kind": "hire", "hire": "sergeant-by-year" }, { "kind": "hire", "hire": "resident-service" }],
+      "stay": { "kind": "term", "years": { "value": 1, "note": "Placeholder: an annual term of service to the court." } },
+      "support": {
+        "rations": [{ "group": "adult", "goods": [{ "good": "wheat-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head", "note": "Bread from the sketch's normal adult grain ration." } }, { "good": "wine", "quantity": { "value": 1000, "source": "High Medieval France sketch, Consumption per head" } }] }],
+        "pay": ["clerk-by-year", "sergeant-by-year", "resident-service"],
+        "supply": [{ "kind": "compulsory", "purchase": "royal-prise-wine" }, { "kind": "market" }]
+      },
+      "work": { "occupations": ["seneschal", "butler", "chamberlain", "constable", "chancellor", "clerk", "sergeant", "servant", "priest"], "assign": true },
+      "presence": {
+        "schedule": { "kind": "drawn", "visits": { "value": 2000, "source": "High Medieval France sketch, The travelling court", "note": "Two visits a year for a town with a royal residence." }, "days": { "value": 7, "source": "High Medieval France sketch, The travelling court", "note": "One week within the estimated stay." } },
+        "lodging": [{ "kind": "hosts", "actor_kind": "priory", "persons": { "value": 30, "note": "Placeholder: a priory lodges a small part of the party." }, "days": { "value": 7, "note": "Placeholder: one visit each year." } }, { "kind": "keeper" }],
+        "funding": { "kind": "keeper", "fund": "domain" }
+      }
+    },
+    {
+      "id": "priory-household",
+      "keeper": "priory",
+      "building": "religious-house",
+      "places": { "kind": "fixed", "count": { "value": 12, "source": "High Medieval France sketch, Institutional households", "note": "A small priory within the estimated range." } },
+      "admission": [{ "kind": "hire", "hire": "religious-servant-by-year" }],
+      "stay": { "kind": "life" },
+      "support": {
+        "rations": [{ "group": "adult", "goods": [{ "good": "rye-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head", "note": "Bread from the sketch's ordinary grain ration." } }] }],
+        "pay": ["religious-servant-by-year"],
+        "supply": [{ "kind": "land" }, { "kind": "market" }],
+        "endowment": "priory-chest"
+      },
+      "work": { "occupations": ["priest", "religious-servant", "scribe"], "assign": true }
+    },
+    {
+      "id": "castle-garrison",
+      "keeper": "lordship",
+      "building": "castle",
+      "places": { "kind": "fixed", "count": { "value": 21, "source": "High Medieval France sketch, Institutional households", "note": "A castellan and twenty sergeants." } },
+      "admission": [{ "kind": "hire", "hire": "sergeant-by-year" }, { "kind": "hire", "hire": "castellan-by-year" }],
+      "stay": { "kind": "term", "years": { "value": 1, "note": "Placeholder: renew garrison contracts annually." } },
+      "support": {
+        "rations": [{ "group": "adult", "goods": [{ "good": "rye-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head" } }] }],
+        "pay": ["sergeant-by-year", "castellan-by-year"],
+        "supply": [{ "kind": "stores" }, { "kind": "market" }],
+        "endowment": "lordship-chest"
+      },
+      "work": { "occupations": ["castellan", "sergeant"], "assign": true }
     }
   ],
   "establishments": [
+    {
+      "id": "alms-house",
+      "working_capital": { "value": 1, "note": "Placeholder: one week of operating cash for bread distribution." },
+      "posts": [{ "occupation": "servant", "number": { "kind": "fixed", "count": 1 }, "sources": ["hire"] }]
+    },
+    {
+      "id": "fish-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "fishmonger", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "cookshop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "cook", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "tavern",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "tavern-keeper", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "weaving-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "weaver", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "fullery",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "fuller", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "dyehouse",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "dyer", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "drapery",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "draper", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "tailor-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "tailor", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "used-clothing-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "old-clothes-dealer", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "tannery",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "tanner", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "currier-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "currier", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "shoemaker-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "shoemaker", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "saddler-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "saddler", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "glover-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "glover", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "smithy",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "smith", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "farriery",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "farrier", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "locksmith-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "locksmith", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "cutler-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "cutler", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "goldsmith-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "goldsmith", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "roofing-yard",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "roofer", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "plastering-yard",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "plasterer", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "mercery",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "mercer", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "spice-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "spicer", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "barber-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "barber-surgeon", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "bathhouse",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "bath-keeper", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "physician-practice",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "physician", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "scribe-office",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "scribe", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "furrier-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "furrier", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "pastry-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "pastry-cook", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "chandlery",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "chandler", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "cooperage",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "cooper", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "bakehouse",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "baker", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "banal-mill",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "miller", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "press-house",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash for a small establishment." },
+      "posts": [{ "occupation": "press-keeper", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "banal-press",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of operating cash, as at an ordinary press." },
+      "posts": [{ "occupation": "press-keeper", "number": { "kind": "fixed", "count": 1 }, "sources": ["household", "hire"] }]
+    },
     {
       "id": "bakery",
       "working_capital": { "value": 3, "note": "Placeholder: initial operating cash as weeks of wages and supplies." },

@@ -124,6 +124,28 @@ fn historical_rulesets_declare_their_tileset_works() {
 }
 
 #[test]
+fn france_champart_is_taken_after_the_tithe() {
+    let path = manifest_dir().join("../../rulesets/high-medieval-france");
+    let ruleset = Ruleset::read_dir(&path).unwrap();
+    for grain in ["wheat", "rye", "barley", "oat"] {
+        let id = format!("{grain}-champart");
+        let levy = ruleset.mechanisms.levies.levies.get(id.as_str()).unwrap();
+        let LevyBase::Due(due) = &levy.base else {
+            panic!("{id} must be a due");
+        };
+        let DueAmount::Harvest { after, .. } = &due.amount else {
+            panic!("{id} must be a share of the harvest");
+        };
+        assert!(
+            due.tenure.is_none(),
+            "{id} is attached to individual holdings"
+        );
+        assert_eq!(after.len(), 1, "{id}");
+        assert_eq!(after[0].as_str(), format!("{grain}-tithe"));
+    }
+}
+
+#[test]
 fn a_ruleset_directory_loads() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     assert_eq!(ruleset.manifest.name.as_str(), "Test ruleset");
