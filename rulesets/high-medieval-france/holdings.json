@@ -12,7 +12,8 @@
       "objects": ["parcel", "dwelling", "land", "rural-unit"],
       "superior": { "kind": "actor", "actor_kind": "lordship" },
       "term": { "kind": "heritable" },
-      "rights": { "sell": true, "bequeath": true, "sublet": true, "pledge": true, "seizable": true, "divide": {} }
+      "rights": { "sell": true, "bequeath": true, "sublet": true, "pledge": true, "seizable": true, "divide": {} },
+      "regrant": { "kind": "taker", "years": { "value": 1, "note": "Placeholder: let the lord regrant a vacant holding after one agricultural year." } }
     },
     {
       "id": "burgage",
@@ -86,6 +87,30 @@
     }
   ],
   "owner_kinds": [{ "id": "owner-occupied" }, { "id": "private-landlord", "lets": true }],
+  "assessment": {
+    "denomination": { "kind": "good", "good": "wheat" },
+    "survey": {
+      "kind": "yield",
+      "rates": [
+        { "land": "wheat-arable", "rate": { "value": 416950, "note": "Derived from the configured rotation and yields net of seed, per hectare: 0.334 × 700 kg wheat + 0.333 × 550 kg oats + 0.333 × 0 kg fallow = 416.95 kg." } },
+        { "land": "maslin-arable", "rate": { "value": 368665, "note": "Wheat-equivalent assessment derived from the configured rotation and yields net of seed, per hectare: 0.334 × 700 kg rye + 0.333 × 405 kg pulses + 0.333 × 0 kg fallow = 368.665 kg." } }
+      ]
+    },
+    "surveys": {
+      "kind": "every",
+      "intervals": [{ "years": { "value": 12, "note": "Placeholder: refresh normal yield assessments after four rotations." } }]
+    }
+  },
+  "grants": [
+    {
+      "id": "settlers-holding",
+      "actor": "lordship",
+      "land": "wheat-arable",
+      "area": { "value": 3400, "source": "Customs of Lorris 1155; High Medieval France sketch, Units of measure", "note": "An arpent of land with the house plot. The sketch's Paris arpent is about 0.34 hectares." },
+      "tenure": "censive",
+      "occasion": { "kind": "foundation" }
+    }
+  ],
   "price": {
     "kind": "area",
     "rates": [

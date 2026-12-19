@@ -11,29 +11,57 @@
       {
         "age": 1,
         "deaths": {
-          "female": { "value": 18, "note": "Placeholder: applying each band's annual survival at every age gives 56.2% survival to age 15 for this common baseline. Summing person-years with deaths spread uniformly within each year gives 26.1 years of life expectancy at birth." },
-          "male": { "value": 18, "note": "Placeholder: same calibrated childhood mortality as for females." }
+          "female": { "value": 5, "note": "Placeholder: calibrated with the vital-rates test's annual approximation, using monthly factors, one month of moderate hunger, urban and water-filth factors, and independent endemic disease risks at 40 water-filth units. With deaths spread uniformly within each year, the bare table gives 34.8 years at birth and 67.6% survival to 15; the burdened checks give 26.1 years and 55.9% in a bourg and 25.2 years and 54.4% in a large city." },
+          "male": { "value": 5, "note": "Placeholder: same calibrated childhood mortality as for females." }
         }
       },
       {
         "age": 15,
-        "deaths": { "female": { "value": 23, "note": "Placeholder: broad baseline band pending a full life table." }, "male": { "value": 23, "note": "Placeholder: use a common baseline pending sex-specific schedules." } }
+        "deaths": { "female": { "value": 11, "note": "Placeholder: calibrated adult baseline before seasonal, environmental and disease burdens." }, "male": { "value": 11, "note": "Placeholder: use a common baseline pending sex-specific schedules." } }
       },
       {
         "age": 55,
-        "deaths": { "female": { "value": 125, "note": "Placeholder: broad baseline band pending a full life table." }, "male": { "value": 125, "note": "Placeholder: use a common baseline pending sex-specific schedules." } }
+        "deaths": { "female": { "value": 175, "note": "Placeholder: calibrated older-adult baseline pending a full life table." }, "male": { "value": 175, "note": "Placeholder: use a common baseline pending sex-specific schedules." } }
       },
       {
         "age": 85,
         "deaths": { "female": { "value": 410, "note": "Placeholder: broad baseline band pending a full life table." }, "male": { "value": 410, "note": "Placeholder: use a common baseline pending sex-specific schedules." } }
       }
     ],
+    "mortality_factors": {
+      "months": [
+        { "month": 2, "factor": { "value": 1090, "note": "Placeholder: smaller late-winter peak for cold and respiratory illness." } },
+        { "month": 8, "factor": { "value": 1100, "note": "Placeholder: start the summer and autumn increase in gut illness." } },
+        { "month": 9, "factor": { "value": 1150, "note": "Placeholder: strongest increase at the summer and autumn turn." } },
+        { "month": 10, "factor": { "value": 1080, "note": "Placeholder: exposure falls through autumn." } }
+      ],
+      "hunger": {
+        "days": { "value": 30, "note": "Placeholder: measure sustained deficit over the preceding month." },
+        "bands": [
+          { "at_least": { "value": 5000, "note": "Placeholder: a moderate cumulative deficit over the window." }, "factor": { "value": 1050, "source": "Campbell and Ó Gráda 2011", "note": "Lower end of the sketch's famine mortality estimate." } },
+          { "at_least": { "value": 12000, "note": "Placeholder: a substantial deficit maintained for several weeks." }, "factor": { "value": 1150, "source": "Campbell and Ó Gráda 2011", "note": "Upper end of the sketch's famine mortality estimate." } }
+        ]
+      },
+      "cold": {
+        "days": { "value": 14, "note": "Placeholder: prolonged cold matters more than a single night." },
+        "bands": [{ "at_least": { "value": 7000, "note": "Placeholder: cold exposure equivalent to half the days in the window." }, "factor": { "value": 1100, "note": "Placeholder: a modest increase under sustained cold." } }]
+      },
+      "fields": [
+        { "field": "filth", "at": "water", "bands": [{ "at_least": { "value": 30, "note": "Placeholder: meaningful exposure from a nearby fouling source." }, "factor": { "value": 1050, "note": "Placeholder: a small additional mortality burden from contaminated water." } }] }
+      ],
+      "settlement_kinds": [
+        { "settlement_kind": "bourg", "factor": { "value": 1150, "source": "High Medieval France sketch, Demography and health", "note": "Market towns use the lower half of the estimated urban premium." } },
+        { "settlement_kind": "commune", "factor": { "value": 1150, "source": "High Medieval France sketch, Demography and health", "note": "Keep the same baseline premium for a chartered market town." } },
+        { "settlement_kind": "cite", "factor": { "value": 1150, "source": "High Medieval France sketch, Demography and health", "note": "Use the market-town estimate for an episcopal seat outside the large-city case." } },
+        { "settlement_kind": "large-city", "factor": { "value": 1200, "source": "High Medieval France sketch, Demography and health", "note": "Central estimate for the large-city prior." } }
+      ]
+    },
     "childbirth": { "value": 12, "note": "Placeholder: baseline maternal mortality per thousand births." },
     "fertility": {
       "bands": [
         {
           "age": { "value": 18, "note": "Placeholder: begin the coarse fertility schedule in late adolescence." },
-          "births": { "value": 215, "note": "Placeholder: roughly five to six births across the provisional fertile span." }
+          "births": { "value": 215, "note": "Placeholder: summing annual married-woman probabilities through age 43 gives 5.59 births at marriage age 18 and 5.16 at age 20, conditional on survival through age 45." }
         },
         { "age": { "value": 44, "note": "Placeholder: end the coarse fertile span in the mid-forties." }, "births": 0 }
       ]
@@ -42,18 +70,161 @@
       "age": {
         "female": { "value": 20, "source": "Herlihy and Klapisch-Zuber 1985", "note": "Within the sketch's estimate, informed by later Tuscan evidence." },
         "male": { "value": 25, "note": "Placeholder: allow additional years for men to establish a household." }
-      }
+      },
+      "ages": [
+        { "class": "smallholders", "age": { "female": { "value": 18, "source": "Herlihy and Klapisch-Zuber 1985", "note": "Early end of the sketch's estimate for rural marriage, informed by later Tuscan evidence." }, "male": { "value": 23, "note": "Placeholder: keep the five-year age difference of the default schedule." } } },
+        { "class": "substantial-peasants", "age": { "female": { "value": 18, "source": "Herlihy and Klapisch-Zuber 1985", "note": "Apply the same rural estimate as for smallholders." }, "male": { "value": 23, "note": "Placeholder: use the same rural schedule as for smallholders." } } }
+      ],
+      "service": [
+        { "class": "smallholders", "sex": "female", "years": { "value": 3, "note": "Placeholder: an entrant to service at fifteen can marry at eighteen." } },
+        { "class": "labourers", "sex": "female", "years": { "value": 4, "note": "Placeholder: allow several annual hires before a woman sets up a household." } }
+      ]
     },
     "household_formation": "new-household"
   },
   "movement": {
     "attached": {},
+    "directed": {},
+    "pull": {
+      "base_rate": { "value": 2, "note": "Placeholder: a small monthly draw from the population of each rural unit before travel and opportunity weights." },
+      "wage_gap": { "value": 1000, "note": "Placeholder: give a wage advantage full weight." },
+      "open_places": { "value": 350, "note": "Placeholder: relief is a weaker normal pull than wages." },
+      "land_shortage": { "value": 850, "note": "Placeholder: land hunger weighs almost as much as wage difference." },
+      "food_shortage": { "value": 950, "note": "Placeholder: a food deficit is a strong reason to go." },
+      "distributions": ["royal-bread-alms", "priory-bread-alms"],
+      "unfree_share": 0,
+      "singles": {
+        "share": { "value": 600, "note": "Placeholder: make single workers a majority of arrivals." },
+        "hire": ["resident-service"],
+        "marriage_return": { "value": 50, "note": "Placeholder: some servants return to marry each year." }
+      }
+    },
+    "arrival": {
+      "days": { "value": 45, "note": "Placeholder: give newcomers several market weeks to find a place." },
+      "idle_class": "destitute",
+      "join": { "value": 650, "note": "Placeholder: most unsuccessful arrivals remain as poor households." },
+      "turn_away": { "value": 150, "note": "Placeholder: some move on without assistance." },
+      "send_home": { "value": 200, "note": "Placeholder: send the remainder back to their origin." }
+    },
     "leaving_in_deficit": {
-      "destination": "origin",
+      "destination": "rural-unit",
       "money": { "value": 1000, "note": "Placeholder: departing households take their remaining cash." },
       "goods": { "value": 500, "note": "Placeholder: households carry half their movable goods." },
       "return_share": { "value": 100, "note": "Placeholder: one in ten returns after the crisis." },
       "return_years": { "value": 2, "note": "Placeholder: allow two harvests for recovery." }
+    },
+    "refugees": {
+      "harvest_below": { "value": 600, "note": "Placeholder: exceptional flight starts below three fifths of the normal rotation yield, about 250 kg per hectare of wheat arable or 221 kg per hectare of maslin arable." },
+      "floods": ["river-flood"],
+      "share": { "value": 120, "note": "Placeholder: most rural households stay even in severe dearth." },
+      "distributions": ["royal-bread-alms", "priory-bread-alms"],
+      "go_home": { "value": 730, "note": "Placeholder: most refugees return when the cause passes." },
+      "settle": { "value": 240, "note": "Placeholder: roughly a quarter stay where relief drew them." },
+      "die": { "value": 30, "note": "Placeholder: a small share of the displaced die." }
+    },
+    "displacement": {},
+    "between_rural_units": {
+      "distance": { "value": 18000, "note": "Placeholder: look within a walkable local catchment for a vacant holding." },
+      "tenures": ["censive"],
+      "due_weight": { "value": 1000, "note": "Placeholder: count dues at their full value when comparing holdings." }
     }
-  }
+  },
+  "diseases": [
+    {
+      "id": "dysentery",
+      "occurrence": {
+        "kind": "endemic",
+        "case_fatality": { "value": 90, "note": "Placeholder: appreciable deaths among cases without modern care." },
+        "seasons": [
+          {
+            "season": "grain-harvest",
+            "exposure": {
+              "kind": "field",
+              "field": "filth",
+              "at": "water",
+              "bands": [
+                { "at_least": { "value": 20, "note": "Placeholder: some risk even with modest exposure." }, "factor": { "value": 24000, "note": "Placeholder: sporadic cases at moderately fouled draws." } },
+                { "at_least": { "value": 55, "note": "Placeholder: severe exposure near a strong fouling source." }, "factor": { "value": 90000, "note": "Placeholder: materially higher annual incidence at a heavily fouled draw." } }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "typhoid",
+      "occurrence": {
+        "kind": "endemic",
+        "case_fatality": { "value": 140, "note": "Placeholder: fewer cases than dysentery, with higher fatality among cases." },
+        "seasons": [
+          {
+            "season": "summer",
+            "exposure": {
+              "kind": "field",
+              "field": "filth",
+              "at": "water",
+              "bands": [{ "at_least": { "value": 40, "note": "Placeholder: restrict risk to substantially fouled draws." }, "factor": { "value": 18000, "note": "Placeholder: infrequent cases even at exposed draws." } }]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ergotism",
+      "occurrence": {
+        "kind": "diet-linked",
+        "good": "rye-bread",
+        "hazard": { "value": 500, "note": "Placeholder: uncommon without a wet harvest even on a predominantly rye diet." },
+        "case_fatality": { "value": 85, "note": "Placeholder: a minority of cases are fatal." },
+        "harvest": { "crop": "rye", "by": { "kind": "weather", "event": "wet-harvest", "factor": { "value": 9000, "note": "Placeholder: wet harvest makes the diet-linked risk substantially higher." } } }
+      }
+    },
+    {
+      "id": "smallpox",
+      "occurrence": {
+        "kind": "epidemic",
+        "entry": { "yearly_chance": { "value": 80, "note": "Placeholder: model intermittent epidemic years." } },
+        "course": {
+          "months": { "value": 4, "note": "Placeholder: a wave lasts several months." },
+          "peak": "winter",
+          "ages": [
+            { "age": 0, "sick": { "value": 220, "note": "Placeholder: high exposure of children in an outbreak." }, "deaths": { "value": 35, "note": "Placeholder: severe childhood mortality among those exposed." } },
+            { "age": { "value": 15, "note": "Placeholder: use the life table's childhood boundary." }, "sick": { "value": 65, "note": "Placeholder: lower adult incidence." }, "deaths": { "value": 10, "note": "Placeholder: lower population mortality in adults." } }
+          ],
+          "immunity": true
+        }
+      }
+    },
+    {
+      "id": "measles",
+      "occurrence": {
+        "kind": "epidemic",
+        "entry": { "yearly_chance": { "value": 120, "note": "Placeholder: allow waves more often than smallpox." } },
+        "course": {
+          "months": { "value": 3, "note": "Placeholder: a short season of illness." },
+          "peak": "winter",
+          "ages": [
+            { "age": 0, "sick": { "value": 300, "note": "Placeholder: common childhood illness during a wave." }, "deaths": { "value": 15, "note": "Placeholder: lower fatality burden than smallpox." } },
+            { "age": { "value": 15, "note": "Placeholder: use the life table's childhood boundary." }, "sick": { "value": 50, "note": "Placeholder: less frequent cases among adults." }, "deaths": { "value": 3, "note": "Placeholder: few adult deaths across the full age band." } }
+          ],
+          "immunity": true
+        }
+      }
+    },
+    {
+      "id": "influenza",
+      "occurrence": {
+        "kind": "epidemic",
+        "entry": { "yearly_chance": { "value": 200, "note": "Placeholder: an occasional severe winter wave." } },
+        "course": {
+          "months": { "value": 2, "note": "Placeholder: a wave shorter than the winter." },
+          "peak": "winter",
+          "ages": [
+            { "age": 0, "sick": { "value": 170, "note": "Placeholder: use a single attack share in the absence of age evidence." }, "deaths": { "value": 5, "note": "Placeholder: most cases recover." } },
+            { "age": { "value": 55, "note": "Placeholder: use the life table's older-adult boundary." }, "sick": { "value": 170, "note": "Placeholder: same incidence with higher mortality in older adults." }, "deaths": { "value": 15, "note": "Placeholder: triple the mortality burden at older ages." } }
+          ]
+        }
+      }
+    }
+  ]
 }

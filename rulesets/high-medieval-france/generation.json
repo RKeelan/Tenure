@@ -1,1 +1,256 @@
-{}
+{
+  "priors": [
+    {
+      "settlement_kind": "bourg",
+      "plan": {
+        "people_per_hectare": {
+          "least": { "value": 100, "source": "High Medieval France sketch, Numbers for plausibility and generation" },
+          "most": { "value": 200, "source": "High Medieval France sketch, Numbers for plausibility and generation" }
+        },
+        "plot_frontage": {
+          "least": { "value": 60, "source": "High Medieval France sketch, Numbers for plausibility and generation" },
+          "most": { "value": 100, "source": "High Medieval France sketch, Numbers for plausibility and generation" }
+        },
+        "plot_depth": {
+          "least": { "value": 250, "note": "Placeholder: room behind the house for a yard or garden." },
+          "most": { "value": 500, "note": "Placeholder: allow substantially deeper plots than in Paris." }
+        },
+        "buildings": [
+          {
+            "id": "house",
+            "share": { "least": { "value": 450, "note": "Placeholder: ordinary houses account for about half of buildings." }, "most": { "value": 600, "note": "Placeholder: leave room for small houses and non-residential buildings." } },
+            "storeys": {
+              "least": { "value": 1, "source": "High Medieval France sketch, Numbers for plausibility and generation" },
+              "most": { "value": 2, "source": "High Medieval France sketch, Numbers for plausibility and generation" }
+            }
+          },
+          {
+            "id": "small-house",
+            "share": { "least": { "value": 250, "note": "Placeholder: small houses are a substantial minority." }, "most": { "value": 400, "note": "Placeholder: allow more small houses away from the market." } },
+            "storeys": {
+              "least": { "value": 1, "source": "High Medieval France sketch, Numbers for plausibility and generation" },
+              "most": { "value": 2, "source": "High Medieval France sketch, Numbers for plausibility and generation" }
+            }
+          }
+        ],
+        "households_per_building": {
+          "least": { "value": 1, "source": "High Medieval France sketch, Numbers for plausibility and generation" },
+          "most": { "value": 2, "source": "High Medieval France sketch, Numbers for plausibility and generation", "note": "A principal household and an occasional room tenant." }
+        }
+      },
+      "per_thousand_residents": {
+        "establishments": [
+          {
+            "id": "bakery",
+            "count": { "least": { "value": 2, "source": "High Medieval France sketch, Numbers for plausibility and generation" }, "most": { "value": 3, "source": "High Medieval France sketch, Numbers for plausibility and generation" } },
+            "size": { "least": { "value": 1, "note": "Placeholder: a proprietor working alone." }, "most": { "value": 3, "note": "Placeholder: a proprietor with two helpers." } }
+          },
+          {
+            "id": "butchery",
+            "count": { "least": { "value": 2, "source": "High Medieval France sketch, Numbers for plausibility and generation" }, "most": { "value": 2, "source": "High Medieval France sketch, Numbers for plausibility and generation" } },
+            "size": { "least": { "value": 1, "note": "Placeholder: a sole butcher." }, "most": { "value": 3, "note": "Placeholder: include helpers for slaughter and sales." } }
+          },
+          {
+            "id": "smithy",
+            "count": { "least": { "value": 1, "source": "High Medieval France sketch, Numbers for plausibility and generation" }, "most": { "value": 2, "source": "High Medieval France sketch, Numbers for plausibility and generation" } },
+            "size": { "least": { "value": 1, "note": "Placeholder: one smith can work independently." }, "most": { "value": 2, "note": "Placeholder: a smith with a helper." } }
+          },
+          {
+            "id": "shoemaker-shop",
+            "count": { "least": { "value": 3, "source": "High Medieval France sketch, Numbers for plausibility and generation" }, "most": { "value": 5, "source": "High Medieval France sketch, Numbers for plausibility and generation" } },
+            "size": { "least": { "value": 1, "note": "Placeholder: a cobbler working alone." }, "most": { "value": 2, "note": "Placeholder: a cobbler and an assistant." } }
+          },
+          {
+            "id": "tavern",
+            "count": { "least": { "value": 2, "source": "High Medieval France sketch, Numbers for plausibility and generation" }, "most": { "value": 4, "source": "High Medieval France sketch, Numbers for plausibility and generation" } },
+            "size": { "least": { "value": 1, "note": "Placeholder: a keeper serves a small room." }, "most": { "value": 3, "note": "Placeholder: include a keeper and servants in a larger tavern." } }
+          }
+        ],
+        "facilities": [
+          { "id": "well", "count": { "least": { "value": 3, "source": "High Medieval France sketch, Wells, fountains and the river", "note": "Rounded from one public well per 400 people." }, "most": { "value": 5, "source": "High Medieval France sketch, Wells, fountains and the river", "note": "One public well per 200 people." } } }
+        ]
+      },
+      "people": {
+        "household_size": {
+          "least": { "value": 4, "source": "High Medieval France sketch, Households" },
+          "most": { "value": 5, "source": "High Medieval France sketch, Households" }
+        },
+        "classes": [
+          { "id": "destitute", "range": { "least": { "value": 50, "source": "High Medieval France sketch, Classes" }, "most": { "value": 50, "source": "High Medieval France sketch, Classes" } } },
+          { "id": "labourers", "range": { "least": { "value": 250, "source": "High Medieval France sketch, Classes" }, "most": { "value": 250, "source": "High Medieval France sketch, Classes" } } },
+          { "id": "smallholders", "range": { "least": { "value": 150, "source": "High Medieval France sketch, Classes" }, "most": { "value": 150, "source": "High Medieval France sketch, Classes" } } },
+          { "id": "artisans", "range": { "least": { "value": 350, "source": "High Medieval France sketch, Classes" }, "most": { "value": 350, "source": "High Medieval France sketch, Classes" } } },
+          { "id": "substantial-peasants", "range": { "least": { "value": 50, "source": "High Medieval France sketch, Classes" }, "most": { "value": 50, "source": "High Medieval France sketch, Classes" } } },
+          { "id": "notables", "range": { "least": { "value": 120, "source": "High Medieval France sketch, Classes" }, "most": { "value": 120, "source": "High Medieval France sketch, Classes" } } },
+          { "id": "great", "range": { "least": { "value": 20, "source": "High Medieval France sketch, Classes" }, "most": { "value": 30, "source": "High Medieval France sketch, Classes" } } }
+        ]
+      }
+    },
+    {
+      "settlement_kind": "bourg",
+      "location": {
+        "street_rank": "main",
+        "frontage": true,
+        "market_distance": { "least": 0, "most": { "value": 60, "note": "Placeholder: model the widening only in the immediate market frontage." } }
+      },
+      "plan": {
+        "street_widths": [
+          { "id": "main", "range": { "least": { "value": 80, "source": "High Medieval France sketch, Numbers for plausibility and generation" }, "most": { "value": 150, "source": "High Medieval France sketch, Numbers for plausibility and generation" } } }
+        ]
+      }
+    },
+    {
+      "settlement_kind": "commune",
+      "location": { "enclosure": { "work": "town-wall", "inside": true } },
+      "plan": {
+        "people_per_hectare": {
+          "least": { "value": 100, "source": "High Medieval France sketch, Walls" },
+          "most": { "value": 150, "source": "High Medieval France sketch, Walls" }
+        },
+        "plot_frontage": {
+          "least": { "value": 60, "source": "High Medieval France sketch, Numbers for plausibility and generation" },
+          "most": { "value": 100, "source": "High Medieval France sketch, Numbers for plausibility and generation" }
+        }
+      },
+      "per_thousand_residents": {
+        "facilities": [
+          { "id": "well", "count": { "least": { "value": 3, "source": "High Medieval France sketch, Wells, fountains and the river", "note": "Rounded from one public well per 400 people." }, "most": { "value": 5, "source": "High Medieval France sketch, Wells, fountains and the river" } } }
+        ]
+      }
+    },
+    {
+      "settlement_kind": "large-city",
+      "plan": {
+        "people_per_hectare": {
+          "least": { "value": 200, "source": "Baldwin 2010", "note": "Paris around 1200, used as the large-city example." },
+          "most": { "value": 500, "source": "High Medieval France sketch, Numbers for plausibility and generation", "note": "Upper estimate inside the walls by 1300." }
+        },
+        "plot_frontage": {
+          "least": { "value": 40, "source": "Roux 2003; Lorentz and Sandron 2006" },
+          "most": { "value": 80, "source": "Roux 2003; Lorentz and Sandron 2006" }
+        },
+        "plot_depth": {
+          "least": { "value": 100, "source": "Roux 2003; Lorentz and Sandron 2006" },
+          "most": { "value": 300, "source": "Roux 2003; Lorentz and Sandron 2006" }
+        },
+        "street_widths": [
+          { "id": "main", "range": { "least": { "value": 70, "source": "Lorentz and Sandron 2006" }, "most": { "value": 100, "source": "Lorentz and Sandron 2006" } } },
+          { "id": "street", "range": { "least": { "value": 20, "source": "Lorentz and Sandron 2006" }, "most": { "value": 70, "source": "Lorentz and Sandron 2006" } } },
+          { "id": "lane", "range": { "least": { "value": 10, "note": "Placeholder: allow a metre for narrow pedestrian alleys." }, "most": { "value": 19, "source": "Lorentz and Sandron 2006", "note": "Strictly below two metres at decimetre precision." } } }
+        ],
+        "buildings": [
+          {
+            "id": "house",
+            "share": { "least": { "value": 500, "note": "Placeholder: ordinary timber houses are the majority of the stock." }, "most": { "value": 800, "note": "Placeholder: allow other buildings and small houses." } },
+            "storeys": {
+              "least": { "value": 2, "source": "High Medieval France sketch, Numbers for plausibility and generation" },
+              "most": { "value": 4, "source": "High Medieval France sketch, Numbers for plausibility and generation" }
+            }
+          }
+        ],
+        "households_per_building": {
+          "least": { "value": 1, "source": "High Medieval France sketch, Numbers for plausibility and generation" },
+          "most": { "value": 4, "source": "High Medieval France sketch, Numbers for plausibility and generation" }
+        }
+      },
+      "people": {
+        "classes": [
+          { "id": "destitute", "range": { "least": { "value": 100, "source": "High Medieval France sketch, Classes" }, "most": { "value": 150, "source": "High Medieval France sketch, Classes" } } },
+          { "id": "labourers", "range": { "least": { "value": 300, "source": "High Medieval France sketch, Classes" }, "most": { "value": 350, "source": "High Medieval France sketch, Classes" } } },
+          { "id": "artisans", "range": { "least": { "value": 380, "source": "High Medieval France sketch, Classes" }, "most": { "value": 430, "source": "High Medieval France sketch, Classes" } } },
+          { "id": "notables", "range": { "least": { "value": 100, "source": "High Medieval France sketch, Classes" }, "most": { "value": 120, "source": "High Medieval France sketch, Classes" } } },
+          { "id": "great", "range": { "least": { "value": 10, "source": "High Medieval France sketch, Classes" }, "most": { "value": 20, "source": "High Medieval France sketch, Classes" } } }
+        ]
+      },
+      "per_thousand_residents": {
+        "facilities": [
+          { "id": "well", "count": { "least": { "value": 3, "source": "High Medieval France sketch, Wells, fountains and the river", "note": "Rounded from one public well per 400 people." }, "most": { "value": 5, "source": "High Medieval France sketch, Wells, fountains and the river" } } }
+        ]
+      }
+    },
+    {
+      "settlement_kind": "village",
+      "country": {
+        "people_per_square_kilometre": {
+          "least": { "value": 40, "source": "Fourquin 1964", "note": "Lower end of the sketch's estimate for the Paris basin." },
+          "most": { "value": 60, "source": "Fourquin 1964", "note": "Upper end of the sketch's estimate for the Paris basin." }
+        },
+        "land_per_household": [
+          {
+            "id": "wheat-arable",
+            "range": {
+              "least": { "value": 34000, "source": "High Medieval France sketch, Numbers for plausibility and generation", "note": "Subsistence with part of the spring course eaten and storage losses allowed for." },
+              "most": { "value": 47000, "source": "High Medieval France sketch, Numbers for plausibility and generation", "note": "Subsistence without eating the spring course and after champart." }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "settlement_kind": "franchised-village",
+      "country": {
+        "households_per_village": {
+          "least": { "value": 20, "note": "Placeholder: allow small foundations with only a few dozen settlers." },
+          "most": { "value": 60, "source": "Suger, De administratione", "note": "About sixty hôtes at Vaucresson." }
+        }
+      }
+    }
+  ],
+  "thresholds": [
+    {
+      "metric": { "kind": "price-against-reference", "good": "wheat" },
+      "bounds": { "most": { "value": 2000, "source": "High Medieval France sketch, Consumption per head", "note": "Wheat starts at twice its normal price in the sketch's dearth range." } },
+      "severity": "warning",
+      "years": { "value": 1, "note": "Placeholder: use an annual window to distinguish dearth from a short price spike." }
+    },
+    {
+      "metric": { "kind": "stock-days", "good": "wheat" },
+      "bounds": { "least": { "value": 30, "note": "Placeholder: report a reserve below a month's supply." } },
+      "severity": "warning",
+      "years": { "value": 1, "note": "Placeholder: report over a harvest cycle." }
+    }
+  ],
+  "reference_ranges": [
+    {
+      "metric": { "kind": "water-delivered-per-head" },
+      "bounds": {
+        "least": { "value": 10, "source": "High Medieval France sketch, Consumption per head" },
+        "most": { "value": 20, "source": "High Medieval France sketch, Consumption per head" }
+      },
+      "severity": "warning",
+      "years": 1,
+      "place": "Reference town",
+      "source": "High Medieval France sketch, Consumption per head (estimate)"
+    },
+    {
+      "metric": { "kind": "density" },
+      "bounds": {
+        "least": { "value": 100, "source": "High Medieval France sketch, Numbers for plausibility and generation" },
+        "most": { "value": 200, "source": "High Medieval France sketch, Numbers for plausibility and generation" }
+      },
+      "severity": "warning",
+      "years": 1,
+      "place": "Reference market town, inside its walls",
+      "source": "High Medieval France sketch, Numbers for plausibility and generation (estimate)"
+    },
+    {
+      "metric": { "kind": "density" },
+      "bounds": {
+        "least": { "value": 300, "source": "High Medieval France sketch, Numbers for plausibility and generation" },
+        "most": { "value": 500, "source": "High Medieval France sketch, Numbers for plausibility and generation" }
+      },
+      "severity": "warning",
+      "years": 1,
+      "place": "Paris c. 1300, inside the wall of Philip Augustus",
+      "source": "High Medieval France sketch, Numbers for plausibility and generation (estimate)"
+    },
+    {
+      "metric": { "kind": "life-expectancy" },
+      "bounds": { "least": { "value": 25, "source": "Russell 1958" }, "most": { "value": 35, "source": "Russell 1958" } },
+      "severity": "warning",
+      "years": { "value": 10, "note": "Placeholder: average across several birth cohorts." },
+      "place": "Paris basin",
+      "source": "Russell 1958, as used for the order of magnitude in the High Medieval France sketch"
+    }
+  ]
+}

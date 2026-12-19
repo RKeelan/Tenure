@@ -411,6 +411,16 @@
         "floor": { "value": 100, "note": "Placeholder: allow a worse minimum for wine than for grain." }
       }
     ],
+    "events": [
+      {
+        "id": "wet-harvest",
+        "chance": { "value": 180, "note": "Placeholder: a wet rye harvest about once in five or six years." },
+        "season": "grain-harvest",
+        "regions": ["paris-basin"],
+        "groups": ["grain"],
+        "loss": 0
+      }
+    ],
     "distance": [
       {
         "km": { "value": 50, "source": "High Medieval France sketch, Year-to-year variation" },
@@ -451,6 +461,12 @@
       { "id": "woodland", "site": { "site_kind": "woodland", "hectares": { "value": 10, "note": "Placeholder: ten hectares support one fuel-gathering site." } } }
     ],
     "conversions": [
+      {
+        "id": "assart",
+        "from": "woodland",
+        "to": "wheat-arable",
+        "labour": [{ "group": "adult", "minutes": { "value": 42000, "note": "Placeholder: allow about seventy workdays to clear and prepare a hectare." } }]
+      },
       {
         "id": "plant-vines",
         "from": "wheat-arable",

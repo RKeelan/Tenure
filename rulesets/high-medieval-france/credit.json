@@ -163,7 +163,7 @@
       "id": "seigneurial-remission",
       "actor_kind": "lordship",
       "prompts": [{ "kind": "command" }],
-      "arrears": ["cens", "customary-cens"]
+      "arrears": ["cens", "franchise-cens", "customary-cens"]
     }
   ]
 }

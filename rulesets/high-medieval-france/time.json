@@ -1,5 +1,10 @@
 {
   "switches": [
+    { "id": "franchise", "values": ["ordinary", "granted"], "default": "ordinary", "scope": "place", "set_by": ["scenario-start", "scenario-schedule"] },
+    { "id": "market-right", "values": ["none", "granted"], "default": "none", "scope": "place", "set_by": ["scenario-start", "scenario-schedule"] },
+    { "id": "communal-charter", "values": ["none", "granted"], "default": "none", "scope": "place", "set_by": ["scenario-start", "scenario-schedule"] },
+    { "id": "episcopal-seat", "values": ["none", "established"], "default": "none", "scope": "place", "set_by": ["scenario-start", "scenario-schedule"] },
+    { "id": "metropolitan-standing", "values": ["ordinary", "metropolitan"], "default": "ordinary", "scope": "place", "set_by": ["scenario-start", "scenario-schedule"] },
     {
       "id": "royal-sales-tax",
       "values": ["inactive", "levied"],
@@ -133,6 +138,7 @@
       { "id": "ember-december-friday", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "ember-december-wednesday" }, "days": { "value": 2, "source": "High Medieval France sketch, Calendar" } } },
       { "id": "ember-december-saturday", "date": { "kind": "offset", "from": { "kind": "mark", "mark": "ember-december-wednesday" }, "days": { "value": 3, "source": "High Medieval France sketch, Calendar" } } },
       { "id": "market-day", "date": { "kind": "slot", "default": { "kind": "cycle-day", "cycle": "week", "day": "saturday" } } },
+      { "id": "fair-day", "date": { "kind": "slot", "default": { "kind": "mark", "mark": "st-remi" } } },
       {
         "id": "winter-sowing",
         "date": {

@@ -207,13 +207,27 @@
       "id": "mason-by-day",
       "occupation": "mason",
       "period": { "kind": "day" },
-      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 1200, "source": "Farmer 1988", "note": "Sketch day wage estimated from England and converted to parisis." } }] }
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "season": "summer", "amount": { "value": 1400, "note": "Placeholder: raise the day rate for longer building days." } },
+          { "season": "winter", "amount": { "value": 1000, "note": "Placeholder: lower the day rate for shorter building days." } },
+          { "amount": { "value": 1200, "source": "Farmer 1988", "note": "Sketch day wage estimated from England and converted to parisis." } }
+        ]
+      }
     },
     {
       "id": "carpenter-by-day",
       "occupation": "carpenter",
       "period": { "kind": "day" },
-      "pay": { "terms": { "denomination": { "kind": "money" } }, "rates": [{ "amount": { "value": 1200, "source": "Farmer 1988", "note": "Sketch day wage estimated from England and converted to parisis." } }] }
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "season": "summer", "amount": { "value": 1400, "note": "Placeholder: raise the day rate for longer building days." } },
+          { "season": "winter", "amount": { "value": 1000, "note": "Placeholder: lower the day rate for shorter building days." } },
+          { "amount": { "value": 1200, "source": "Farmer 1988", "note": "Sketch day wage estimated from England and converted to parisis." } }
+        ]
+      }
     },
     {
       "id": "resident-service",
@@ -772,6 +786,12 @@
       "attached": { "kind": "holding", "tenure": "benefice" }
     }
   ],
+  "labour_budget": {
+    "leaving_home": [
+      { "class": "smallholders", "sex": "female", "share": { "value": 350, "note": "Placeholder: some young women spend their late teens in service." }, "age": { "value": 15, "note": "Placeholder: allow several years of service before marriage." }, "hire": "resident-service" },
+      { "class": "labourers", "sex": "female", "share": { "value": 450, "note": "Placeholder: service is more common for families without holdings." }, "age": { "value": 15, "note": "Placeholder: use the same starting age as for smallholders." }, "hire": "resident-service" }
+    ]
+  },
   "labour_obligations": [
     {
       "id": "baker-guet",
@@ -864,7 +884,75 @@
       "terms": { "denomination": { "kind": "labour", "group": "adult" } }
     },
     {
+      "id": "host-service",
+      "source": { "kind": "holding", "tenure": "fief" },
+      "base": { "kind": "holding" },
+      "creditor": { "kind": "actor", "actor_kind": "crown" },
+      "use": { "kind": "armed-service" },
+      "amount": { "kind": "yearly", "days": { "value": 40000, "source": "High Medieval France sketch, Military service", "note": "Forty customary days a year." } },
+      "with": [{ "good": "horse", "number": 1 }],
+      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+    },
+    {
+      "id": "town-contingent",
+      "when": { "switch": "communal-charter", "values": ["granted"] },
+      "source": { "kind": "body", "actor_kind": "commune" },
+      "base": { "kind": "member" },
+      "creditor": { "kind": "actor", "actor_kind": "crown" },
+      "use": { "kind": "armed-service" },
+      "amount": { "kind": "yearly", "days": { "value": 40000, "note": "Placeholder: keep a summoned contingent for the length of the ost." } },
+      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+    },
+    {
+      "id": "general-summons",
+      "source": { "kind": "status", "key": "general-summons" },
+      "base": { "kind": "person" },
+      "creditor": { "kind": "actor", "actor_kind": "crown" },
+      "use": { "kind": "armed-service" },
+      "amount": { "kind": "yearly", "days": { "value": 10000, "note": "Placeholder: ten days when called to an emergency muster." } },
+      "exemptions": [
+        { "by": { "kind": "sex", "sex": "female" } },
+        { "by": { "kind": "age", "age": { "below": { "value": 16, "note": "Placeholder: treat sixteen as the beginning of fighting age." } } } },
+        { "by": { "kind": "age", "age": { "at_least": { "value": 60, "note": "Placeholder: set a similar age limit to the urban watch." } } } },
+        { "by": { "kind": "status", "status": "cleric" } }
+      ],
+      "terms": {
+        "denomination": { "kind": "labour", "group": "adult" },
+        "settlement": {
+          "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": { "value": 500, "note": "Placeholder: price commutation at a replacement worker's ordinary day wage." } } }],
+          "chosen_by": "payer"
+        }
+      }
+    },
+    {
+      "id": "castle-guard",
+      "source": { "kind": "holding", "tenure": "customary-tenure" },
+      "base": { "kind": "household" },
+      "creditor": { "kind": "actor", "actor_kind": "lordship" },
+      "use": { "kind": "office", "office": "castle-guard-duty" },
+      "amount": { "kind": "turn", "days": 1, "every": { "value": 30, "note": "Placeholder: a tenant takes a shift roughly monthly." } },
+      "terms": {
+        "denomination": { "kind": "labour", "group": "adult" },
+        "settlement": {
+          "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": { "value": 500, "note": "Placeholder: use an ordinary day wage as the price of replacing a guard." } } }],
+          "chosen_by": "payer"
+        }
+      }
+    },
+    {
+      "id": "franchise-carting",
+      "when": { "switch": "franchise", "values": ["granted"] },
+      "source": { "kind": "residence", "actor_kind": "lordship" },
+      "base": { "kind": "household" },
+      "creditor": { "kind": "actor", "actor_kind": "lordship" },
+      "use": { "kind": "holding" },
+      "amount": { "kind": "yearly", "days": { "value": 1000, "source": "Customs of Lorris 1155", "note": "One annual carting duty." } },
+      "with": [{ "good": "horse", "number": 1 }],
+      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+    },
+    {
       "id": "corvee",
+      "when": { "switch": "franchise", "values": ["ordinary"] },
       "source": { "kind": "holding", "tenure": "customary-tenure" },
       "base": { "kind": "holding" },
       "creditor": { "kind": "actor", "actor_kind": "lordship" },
@@ -930,6 +1018,38 @@
         "endowment": "lordship-chest"
       },
       "work": { "occupations": ["castellan", "sergeant"], "assign": true }
+    },
+    {
+      "id": "hospital-household",
+      "keeper": "chapter",
+      "building": "hospital",
+      "places": { "kind": "fixed", "count": { "value": 24, "note": "Placeholder: a small town hospital holds about two dozen people." } },
+      "admission": [{ "kind": "need", "sick": true, "destitute": true }],
+      "stay": {
+        "kind": "recovery",
+        "recovery": { "value": 550, "note": "Placeholder: most recover or can leave after a month." },
+        "death": { "value": 65, "note": "Placeholder: allow deaths among seriously ill residents." }
+      },
+      "support": {
+        "rations": [{ "group": "adult", "goods": [{ "good": "rye-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head" } }] }],
+        "supply": [{ "kind": "stores" }, { "kind": "market" }],
+        "endowment": "chapter-chest"
+      }
+    },
+    {
+      "id": "college-household",
+      "keeper": "chapter",
+      "building": "college",
+      "places": { "kind": "fixed", "count": { "value": 18, "source": "High Medieval France sketch, Institutional households", "note": "The Paris Dix-Huit." } },
+      "admission": [
+        { "kind": "cohort", "status": "cleric", "age": { "value": 17, "note": "Placeholder: admit young clerks in their late teens." }, "share": { "value": 100, "note": "Placeholder: a minority of clerks seek endowed places." } }
+      ],
+      "stay": { "kind": "term", "years": { "value": 4, "note": "Placeholder: fund several years of study." } },
+      "support": {
+        "rations": [{ "group": "adult", "goods": [{ "good": "rye-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head" } }] }],
+        "supply": [{ "kind": "stores" }, { "kind": "market" }],
+        "endowment": "chapter-chest"
+      }
     }
   ],
   "establishments": [
