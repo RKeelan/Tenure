@@ -182,6 +182,28 @@ fn a_surplus_has_shares_and_responses_given_once() {
 }
 
 #[test]
+fn decay_requires_a_dwelling_building_type_with_yearly_upkeep() {
+    assert_eq!(
+        changed(|files| {
+            let works = &mut files.get_mut("settlements.json").unwrap()["works"];
+            for work in works.as_array_mut().unwrap() {
+                if work["form"]["shares"]
+                    .as_array()
+                    .is_some_and(|shares| !shares.is_empty())
+                {
+                    work.as_object_mut().unwrap().remove("upkeep");
+                    work["condition"].as_object_mut().unwrap().remove("fall");
+                }
+            }
+        }),
+        failure(
+            "surplus.responses[0].response",
+            "`decay` requires a building type divided into dwellings with yearly upkeep"
+        )
+    );
+}
+
+#[test]
 fn new_establishments_need_a_distance() {
     assert!(
         rule("/establishments/distance", json!(0))

@@ -3,7 +3,7 @@
 //! houses, its stores, the flow goods it provides and how it falls to ruin, and the forms of the
 //! other kinds of work, which stand on street segments, legs, fortifications and water, or at a
 //! point. Every kind
-//! has a cost, an upkeep, a condition and a keeper, in the modules `cost` and `keeping`, and may
+//! has a cost, optional upkeep, a condition and a keeper, in the modules `cost` and `keeping`, and may
 //! have effects, in the module `effect`.
 
 use schemars::JsonSchema;
@@ -65,7 +65,7 @@ impl Part {
     }
 }
 
-/// A kind of work (M55): a built thing with a cost, an upkeep, a condition and an effect, which
+/// A kind of work (M55): a built thing with a cost, optional upkeep, a condition and an effect, which
 /// is a building type or stands on a street segment, a leg, a fortification or water, or at a
 /// point.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -77,12 +77,13 @@ pub struct WorkKind {
     pub form: WorkForm,
     /// The cost of building a unit.
     pub cost: BuildCost,
-    /// The upkeep of a unit in a year.
-    pub upkeep: Outlay,
+    /// The upkeep of a unit in a year. Absent, no yearly upkeep.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upkeep: Option<Outlay>,
     /// How the condition of a work falls and is restored, and the levels at which its effect is
     /// scaled down and at which it fails.
     pub condition: WorkCondition,
-    /// Who keeps the works, paying their upkeep.
+    /// Who keeps the works, paying any upkeep.
     pub keeper: Keeper,
     /// The sources of the labour that builds and keeps them, in order, each given once. Absent,
     /// for works that need no labour.

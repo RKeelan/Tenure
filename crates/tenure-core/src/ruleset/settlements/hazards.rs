@@ -226,7 +226,7 @@ fn check_failure(
     settlements: &SettlementsSection,
     sections: &Sections<'_>,
 ) -> Result<(), FieldError> {
-    let work = settlements.work(work, "work")?;
+    let work = settlements.work_with_upkeep(work, "work")?;
     if !work
         .effects
         .iter()

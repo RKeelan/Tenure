@@ -34347,8 +34347,15 @@
           "description": "The level at or below which the work has failed, below the level of scaling."
         },
         "fall": {
-          "$ref": "#/$defs/Count",
-          "description": "The fall in a year in which none of the upkeep is met, from 1 to 1000. The fall is in proportion to the share of the upkeep unmet."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The fall in a year in which none of the upkeep is met, from 1 to 1000. The fall is in proportion to the share of the upkeep unmet. Present only for a kind with yearly upkeep."
         },
         "restore": {
           "$ref": "#/$defs/Outlay",
@@ -34360,7 +34367,6 @@
         }
       },
       "required": [
-        "fall",
         "restore",
         "scaled",
         "failed"
@@ -34527,7 +34533,7 @@
     },
     "WorkKind": {
       "additionalProperties": false,
-      "description": "A kind of work (M55): a built thing with a cost, an upkeep, a condition and an effect, which is a building type or stands on a street segment, a leg, a fortification or water, or at a point.",
+      "description": "A kind of work (M55): a built thing with a cost, optional upkeep, a condition and an effect, which is a building type or stands on a street segment, a leg, a fortification or water, or at a point.",
       "properties": {
         "condition": {
           "$ref": "#/$defs/WorkCondition",
@@ -34561,7 +34567,7 @@
         },
         "keeper": {
           "$ref": "#/$defs/Keeper",
-          "description": "Who keeps the works, paying their upkeep."
+          "description": "Who keeps the works, paying any upkeep."
         },
         "labour_sources": {
           "description": "The sources of the labour that builds and keeps them, in order, each given once. Absent, for works that need no labour.",
@@ -34578,15 +34584,21 @@
           "type": "array"
         },
         "upkeep": {
-          "$ref": "#/$defs/Outlay",
-          "description": "The upkeep of a unit in a year."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Outlay"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The upkeep of a unit in a year. Absent, no yearly upkeep."
         }
       },
       "required": [
         "id",
         "form",
         "cost",
-        "upkeep",
         "condition",
         "keeper"
       ],

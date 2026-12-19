@@ -211,6 +211,10 @@ fn check_keeper(work: &WorkKind, sections: &Sections<'_>) -> Result<(), FieldErr
                 format!("`{levy}` is not an apportioned levy"),
             )),
         },
+        Keeper::Labour { .. } if work.upkeep.is_none() => Err(FieldError::new(
+            "obligation",
+            "a labour keeper requires yearly upkeep",
+        )),
         Keeper::Labour { obligation } => {
             let found = sections.work.labour_obligation(obligation, "obligation")?;
             match &found.use_ {

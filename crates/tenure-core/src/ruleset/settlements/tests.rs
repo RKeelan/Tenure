@@ -43,15 +43,27 @@ fn the_fixture_loads_and_needs_the_section() {
 
 #[test]
 fn the_kinds_of_work_that_triggers_read_are_resolved() {
-    let condition = |work: &str| {
+    let condition = |work: &str, upkeep: bool| {
         changed(|files| {
+            if !upkeep {
+                let kind = item(
+                    &mut files.get_mut("settlements.json").unwrap()["works"],
+                    work,
+                );
+                kind.as_object_mut().unwrap().remove("upkeep");
+                kind["condition"].as_object_mut().unwrap().remove("fall");
+            }
             files.get_mut("time.json").unwrap()["switches"][0]["triggers"][0]["condition"] =
                 json!({"kind": "work", "work_kind": work, "condition": {"below": 500}});
         })
     };
-    assert_eq!(condition("town-wall"), Ok(()));
+    assert_eq!(condition("town-wall", true), Ok(()));
     assert_eq!(
-        condition("dyke"),
+        condition("town-wall", false),
+        Err("time.json: switches[dearth].triggers[dear-bread].condition.work_kind: `town-wall` has no yearly upkeep".into())
+    );
+    assert_eq!(
+        condition("dyke", true),
         Err(
             "time.json: switches[dearth].triggers[dear-bread].condition.work_kind: there is no \
              kind of work `dyke`"
@@ -62,16 +74,28 @@ fn the_kinds_of_work_that_triggers_read_are_resolved() {
 
 #[test]
 fn the_kinds_of_work_that_land_needs_are_resolved() {
-    let depends = |work: &str| {
+    let depends = |work: &str, upkeep: bool| {
         changed(|files| {
+            if !upkeep {
+                let kind = item(
+                    &mut files.get_mut("settlements.json").unwrap()["works"],
+                    work,
+                );
+                kind.as_object_mut().unwrap().remove("upkeep");
+                kind["condition"].as_object_mut().unwrap().remove("fall");
+            }
             let kinds = &mut files.get_mut("production.json").unwrap()["land_use"]["kinds"];
             item(kinds, "pasture")["depends_on"] =
                 json!({"kind": "work", "work_kind": work, "reverts_to": "meadow"});
         })
     };
-    assert_eq!(depends("causeway"), Ok(()));
+    assert_eq!(depends("town-wall", true), Ok(()));
     assert_eq!(
-        depends("dyke"),
+        depends("town-wall", false),
+        Err("production.json: land_use.kinds[pasture].depends_on.work_kind: `town-wall` has no yearly upkeep".into())
+    );
+    assert_eq!(
+        depends("dyke", true),
         Err(
             "production.json: land_use.kinds[pasture].depends_on.work_kind: there is no kind of \
              work `dyke`"
@@ -243,6 +267,114 @@ fn the_kinds_of_work_that_funds_name_are_resolved() {
              `moat`"
                 .to_owned()
         )
+    );
+}
+
+#[test]
+fn a_kind_without_yearly_upkeep_has_no_yearly_condition_loss() {
+    let mut files = fixture();
+    let works = &mut files.get_mut("settlements.json").unwrap()["works"];
+    let wall = item(works, "town-wall");
+    let upkeep = wall.as_object_mut().unwrap().remove("upkeep").unwrap();
+    assert_eq!(
+        load(&files),
+        Err("settlements.json: works[town-wall].condition.fall: requires yearly upkeep".into())
+    );
+
+    let works = &mut files.get_mut("settlements.json").unwrap()["works"];
+    let wall = item(works, "town-wall");
+    wall["condition"].as_object_mut().unwrap().remove("fall");
+    assert_eq!(load(&files), Ok(()));
+
+    let works = &mut files.get_mut("settlements.json").unwrap()["works"];
+    item(works, "town-wall")["upkeep"] = upkeep;
+    assert_eq!(
+        load(&files),
+        Err(
+            "settlements.json: works[town-wall].condition.fall: required with yearly upkeep".into()
+        )
+    );
+}
+
+#[test]
+fn upkeep_references_require_yearly_upkeep() {
+    let without_upkeep = |change: &dyn Fn(&mut BTreeMap<String, Value>)| {
+        changed(|files| {
+            let wall = item(
+                &mut files.get_mut("settlements.json").unwrap()["works"],
+                "town-wall",
+            );
+            wall.as_object_mut().unwrap().remove("upkeep");
+            wall["condition"].as_object_mut().unwrap().remove("fall");
+            change(files);
+        })
+    };
+    let charge = |purpose| {
+        without_upkeep(&|files| {
+            let commune = item(
+                &mut files.get_mut("actors.json").unwrap()["actors"],
+                "commune",
+            );
+            item(&mut commune["funds"], "box")["charges"] = json!([{
+                "id": "wall",
+                "amount": {"kind": "remainder"},
+                "purpose": {"kind": purpose, "work": "town-wall"},
+            }]);
+        })
+    };
+    assert_eq!(charge("building"), Ok(()));
+    assert_eq!(
+        charge("upkeep"),
+        Err("actors.json: actors[commune].funds[box].charges[wall].purpose.work: `town-wall` has no yearly upkeep".into())
+    );
+
+    let labour = |upkeep| {
+        without_upkeep(&|files| {
+            let obligations = &mut files.get_mut("work.json").unwrap()["labour_obligations"];
+            let mut walls = item(obligations, "watch").clone();
+            walls["id"] = json!("wall-work");
+            walls["use"] = json!({"kind": "work", "work": "town-wall", "upkeep": upkeep});
+            obligations.as_array_mut().unwrap().push(walls);
+        })
+    };
+    assert_eq!(labour(false), Ok(()));
+    assert_eq!(
+        labour(true),
+        Err(
+            "work.json: labour_obligations[wall-work].use.work: `town-wall` has no yearly upkeep"
+                .into()
+        )
+    );
+    assert_eq!(
+        without_upkeep(&|files| {
+            item(&mut files.get_mut("settlements.json").unwrap()["works"], "town-wall")["keeper"] =
+                json!({"kind": "labour", "obligation": "watch"});
+        }),
+        Err("settlements.json: works[town-wall].keeper.obligation: a labour keeper requires yearly upkeep".into())
+    );
+
+    let deficit = |fund| {
+        without_upkeep(&|files| {
+            item(
+                &mut files.get_mut("settlements.json").unwrap()["works"],
+                "town-wall",
+            )["keeper"]["fund"] = json!(fund);
+            let deficits = &mut files.get_mut("credit.json").unwrap()["deficits"];
+            let rule = if fund == "granary" {
+                "granary-recourse"
+            } else {
+                "town-recourse"
+            };
+            item(deficits, rule)["steps"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!({"kind": "upkeep"}));
+        })
+    };
+    assert_eq!(deficit("chamber"), Ok(()));
+    assert_eq!(
+        deficit("granary"),
+        Err("credit.json: deficits[granary-recourse].steps[2]: `granary` follows the rule but its works have no yearly upkeep".into())
     );
 }
 

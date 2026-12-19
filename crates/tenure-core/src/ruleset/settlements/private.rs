@@ -218,7 +218,7 @@ pub(super) fn check_private(
         }
     }
     if let Some(surplus) = &rule.surplus {
-        check_surplus(surplus).map_err(|error| error.within("surplus"))?;
+        check_surplus(surplus, section).map_err(|error| error.within("surplus"))?;
     }
     if let Some(establishments) = &rule.establishments {
         at_least_one(&establishments.distance, "a distance")
@@ -241,7 +241,7 @@ fn saves_to_build(ladder: &Ladder) -> bool {
 }
 
 /// Checks what holders do with dwellings in surplus.
-fn check_surplus(surplus: &Surplus) -> Result<(), FieldError> {
+fn check_surplus(surplus: &Surplus, section: &SettlementsSection) -> Result<(), FieldError> {
     at_least_one(&surplus.share, "a share").map_err(|error| error.within("share"))?;
     at_most(&surplus.share, 1000, "a share").map_err(|error| error.within("share"))?;
     at_least_one(&surplus.months, "a number of months").map_err(|error| error.within("months"))?;
@@ -258,6 +258,19 @@ fn check_surplus(surplus: &Surplus) -> Result<(), FieldError> {
             return Err(FieldError::new(
                 format!("{field}.response"),
                 format!("`{}` is given twice", response.response.name()),
+            ));
+        }
+        if response.response == Response::Decay
+            && !section.works.iter().any(|work| {
+                work.upkeep.is_some()
+                    && work
+                        .building()
+                        .is_some_and(|building| !building.shares.is_empty())
+            })
+        {
+            return Err(FieldError::new(
+                format!("{field}.response"),
+                "`decay` requires a building type divided into dwellings with yearly upkeep",
             ));
         }
         at_least_one(&response.share, "a share")

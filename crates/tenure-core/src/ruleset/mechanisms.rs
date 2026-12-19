@@ -701,7 +701,7 @@ impl Mechanisms {
             .resolve_levies(&self.levies, &self.time.switches)
             .map_err(|error| error.in_file(LEVIES_FILE))?;
         settlements
-            .resolve_credit(&self.credit)
+            .resolve_credit(&self.credit, &self.actors)
             .map_err(|error| error.in_file(CREDIT_FILE))?;
         self.population
             .resolve_time(&self.time.switches)
