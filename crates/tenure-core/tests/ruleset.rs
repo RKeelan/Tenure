@@ -124,6 +124,128 @@ fn historical_rulesets_declare_their_tileset_works() {
 }
 
 #[test]
+fn france_vital_rates_match_the_sketch_ranges() {
+    use tenure_core::ruleset::population::disease::{Exposure, Occurrence};
+    use tenure_core::ruleset::population::{FactorBand, FieldLocation};
+
+    let path = manifest_dir().join("../../rulesets/high-medieval-france");
+    let ruleset = Ruleset::read_dir(&path).unwrap();
+    let population = &ruleset.mechanisms.population;
+    let rates = &population.vital_rates;
+    let factors = &rates.mortality_factors;
+
+    // Approximate a year with equal-length months, moderate hunger in July and a
+    // water draw at 40 filth units (both endemic diseases, below severe dysentery
+    // exposure). Treat the seasonal endemic risks as independent annual risks.
+    let band_factor = |bands: &[FactorBand], exposure, default| {
+        bands
+            .iter()
+            .rfind(|band| band.at_least.get() <= exposure)
+            .map_or(default, |band| f64::from(band.factor.get()))
+    };
+    let hunger = band_factor(&factors.hunger.as_ref().unwrap().bands, 5000, 1000.0) / 1000.0;
+    let seasonal = (1..=12)
+        .map(|month| {
+            let factor = factors
+                .months
+                .iter()
+                .find(|entry| entry.month.get() == month && entry.region.is_none())
+                .map_or(1.0, |entry| f64::from(entry.factor.get()) / 1000.0);
+            factor * if month == 7 { hunger } else { 1.0 }
+        })
+        .sum::<f64>()
+        / 12.0;
+    let water_filth = 40;
+    let filth = factors
+        .fields
+        .iter()
+        .find(|entry| entry.field.as_str() == "filth" && entry.at == FieldLocation::Water)
+        .unwrap();
+    let filth_factor = band_factor(&filth.bands, water_filth, 1000.0) / 1000.0;
+    let endemic_survival = population
+        .diseases
+        .iter()
+        .filter_map(|disease| match &disease.occurrence {
+            Occurrence::Endemic {
+                seasons,
+                case_fatality,
+            } => Some(seasons.iter().map(move |season| {
+                let Exposure::Field { field, at, bands } = &season.exposure else {
+                    panic!("expected a field-based endemic hazard for {}", disease.id);
+                };
+                assert_eq!(field.as_str(), "filth");
+                assert_eq!(*at, FieldLocation::Water);
+                let incidence = band_factor(bands, water_filth, 0.0) / 1_000_000.0;
+                1.0 - incidence * f64::from(case_fatality.get()) / 1000.0
+            })),
+            _ => None,
+        })
+        .flatten()
+        .product::<f64>();
+
+    let life_table = |female, mortality_factor| {
+        let mut survival = 1.0;
+        let mut person_years = 0.0;
+        let mut survival_at_fifteen = 0.0;
+        let mut survival_at_twenty = 0.0;
+        let mut person_years_before_twenty = 0.0;
+        for age in 0..150 {
+            if age == 15 {
+                survival_at_fifteen = survival;
+            }
+            if age == 20 {
+                survival_at_twenty = survival;
+                person_years_before_twenty = person_years;
+            }
+            let band = rates
+                .mortality
+                .iter()
+                .rfind(|band| band.age.get() <= age)
+                .unwrap();
+            let deaths = if female {
+                band.deaths.female.get()
+            } else {
+                band.deaths.male.get()
+            };
+            let annual_mortality = f64::min(f64::from(deaths) * mortality_factor / 1000.0, 1.0);
+            let next_survival = survival * (1.0 - annual_mortality) * endemic_survival;
+            person_years += (survival + next_survival) / 2.0;
+            survival = next_survival;
+        }
+        let adult_expectancy = (person_years - person_years_before_twenty) / survival_at_twenty;
+        (person_years, survival_at_fifteen, adult_expectancy)
+    };
+    for kind in ["bourg", "large-city"] {
+        let town = factors
+            .settlement_kinds
+            .iter()
+            .find(|entry| entry.settlement_kind.as_str() == kind)
+            .unwrap();
+        let mortality_factor = seasonal * filth_factor * f64::from(town.factor.get()) / 1000.0;
+        for female in [true, false] {
+            let (at_birth, survival_at_fifteen, at_twenty) = life_table(female, mortality_factor);
+            assert!((25.0..=35.0).contains(&at_birth), "{kind}: {at_birth}");
+            assert!(
+                (0.50..=0.60).contains(&survival_at_fifteen),
+                "{kind}: {survival_at_fifteen}"
+            );
+            assert!((25.0..=30.0).contains(&at_twenty), "{kind}: {at_twenty}");
+        }
+    }
+
+    let fertility = &rates.fertility.bands;
+    let default_marriage = rates.marriage.age.female.get();
+    let rural_marriages = rates.marriage.ages.iter().map(|row| row.age.female.get());
+    for marriage_age in std::iter::once(default_marriage).chain(rural_marriages) {
+        let births: u32 = (marriage_age..45)
+            .filter_map(|age| fertility.iter().rfind(|band| band.age.get() <= age))
+            .map(|band| band.births.get())
+            .sum();
+        assert!((4500..=6000).contains(&births));
+    }
+}
+
+#[test]
 fn france_champart_is_taken_after_the_tithe() {
     let path = manifest_dir().join("../../rulesets/high-medieval-france");
     let ruleset = Ruleset::read_dir(&path).unwrap();

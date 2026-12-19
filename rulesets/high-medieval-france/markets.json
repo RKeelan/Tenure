@@ -23,15 +23,21 @@
         "ale"
       ]
     },
-    { "id": "country-goods", "goods": ["firewood", "hay", "wool", "horse", "ox", "cow", "sheep", "pig", "plough"] }
+    { "id": "country-goods", "goods": ["firewood", "hay", "wool", "horse", "ox", "cow", "sheep", "pig", "plough"] },
+    { "id": "building-supplies", "goods": ["building-stone", "bucket"] }
   ],
   "forms": [
     {
       "id": "weekly-market",
       "days": "market-day",
-      "groups": ["grain", "sheaves", "victuals", "country-goods"],
+      "groups": ["grain", "sheaves", "victuals", "country-goods", "building-supplies"],
       "sale_only": { "actor_kind": "crown", "goods": ["wheat", "rye", "barley", "oats", "wheat-sheaves", "rye-sheaves", "barley-sheaves", "oat-sheaves"] },
       "compulsory": true
+    },
+    {
+      "id": "annual-fair",
+      "days": "fair-day",
+      "groups": ["grain", "sheaves", "victuals", "country-goods", "building-supplies"]
     }
   ],
   "market_rule": {
@@ -41,6 +47,8 @@
     "days": { "value": 21, "note": "Placeholder: target three weeks of supplies for goods without a harvest." }
   },
   "prices": [
+    { "good": "building-stone", "reference": { "value": 4, "note": "Placeholder: common rubble stone is much cheaper per kilogram than grain." } },
+    { "good": "bucket", "reference": { "value": 600, "note": "Placeholder: about a day's unskilled wage for a small bucket." } },
     {
       "good": "wheat",
       "reference": { "value": 100, "source": "Farmer 1988", "note": "English evidence converted to parisis." },
@@ -297,11 +305,23 @@
       },
       {
         "id": "porter",
-        "legs": ["footpath"],
+        "legs": ["footpath", "foot-crossing"],
         "load": { "kind": "goods", "kilograms": { "value": 40, "source": "High Medieval France sketch, Carriage" } },
         "crew": [{ "occupation": "porter", "persons": 1 }],
         "speed": { "value": 28, "note": "Placeholder: a loaded walking day with breaks." },
         "tariff": { "money": { "value": 950, "note": "Placeholder: one worker moves a much smaller load than a pack horse." } }
+      },
+      {
+        "id": "water-carrier",
+        "legs": ["road", "footpath", "foot-crossing"],
+        "load": { "kind": "goods", "kilograms": { "value": 20, "note": "Placeholder: carry two of the sketch's ten-litre draws." } },
+        "crew": [{ "occupation": "water-carrier", "persons": 1 }],
+        "speed": { "value": 22, "note": "Placeholder: a loaded walking day with repeated draws." },
+        "tariff": { "money": { "value": 1400, "note": "Placeholder: short journeys and smaller loads cost more per tonne-kilometre than ordinary portage." } },
+        "handling": {
+          "minutes": { "value": 200, "note": "Placeholder: about four minutes to draw a full load." },
+          "charge": { "money": { "value": 5000, "note": "Placeholder: loading charge equivalent to half a denier per ten-litre draw." } }
+        }
       },
       {
         "id": "river-boat",
@@ -328,6 +348,7 @@
     "kinds": [
       { "id": "road" },
       { "id": "footpath" },
+      { "id": "foot-crossing" },
       { "id": "river", "water": true, "depot": "granary" },
       { "id": "paris-river-trade", "water": true, "depot": "granary" },
       { "id": "sea", "water": true }
@@ -336,7 +357,7 @@
   "gateways": [
     {
       "id": "road-gate",
-      "modes": ["horse-cart", "ox-cart", "pack-horse", "porter"],
+      "modes": ["horse-cart", "ox-cart", "pack-horse", "porter", "water-carrier"],
       "capacity": [{ "tonnes": { "value": 16, "note": "Placeholder: several loaded carts can enter per hour." } }],
       "closures": [{ "when": { "switch": "grain-dearth", "values": ["declared"] }, "direction": "outward", "goods": ["wheat", "rye", "barley", "oats", "wheat-sheaves", "rye-sheaves", "barley-sheaves", "oat-sheaves"] }]
     },
@@ -358,6 +379,20 @@
       "id": "paris-basin",
       "region": "paris-basin",
       "goods": [
+        {
+          "good": "building-stone",
+          "sells": {
+            "quantity": { "value": 250000000, "note": "Placeholder: a nearby quarry can supply a few hundred tonnes per year." },
+            "price": { "kind": "fixed", "price": { "value": 4, "note": "Placeholder: use the same starting price as the local market." } }
+          }
+        },
+        {
+          "good": "bucket",
+          "sells": {
+            "quantity": { "value": 200, "note": "Placeholder: nearby woodworkers supply a few hundred buckets annually." },
+            "price": { "kind": "fixed", "price": { "value": 600, "note": "Placeholder: use the same starting price as the local market." } }
+          }
+        },
         {
           "good": "wheat",
           "sells": {

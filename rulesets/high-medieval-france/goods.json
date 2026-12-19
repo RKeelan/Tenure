@@ -111,6 +111,8 @@
     },
     { "id": "ale", "unit": "litre", "mass": { "value": 1000, "note": "Placeholder: use water density for the drink's chargeable mass." } },
     { "id": "water", "unit": "litre", "mass": 1000, "flow": { "carried": true } },
+    { "id": "building-stone", "unit": "kilogram", "mass": 1000 },
+    { "id": "bucket", "unit": { "count": "bucket" }, "mass": { "value": 2000, "note": "Placeholder: a small empty wooden bucket with fittings." } },
     {
       "id": "horse",
       "unit": { "count": "head" },

@@ -5,7 +5,7 @@
     { "id": "town", "birth": { "kind": "household" }, "default": "inhabitant" }
   ],
   "statuses": [
-    { "id": "free", "dimension": "freedom" },
+    { "id": "free", "dimension": "freedom", "keys": [{ "id": "general-summons" }] },
     { "id": "unfree", "dimension": "freedom", "may_leave": false, "keys": [{ "id": "servile-dues" }] },
     { "id": "commoner", "dimension": "estate" },
     { "id": "noble", "dimension": "estate" },
@@ -19,6 +19,15 @@
     { "id": "burgess", "dimension": "town", "passes_to_children": false }
   ],
   "dwelling_shares": [{ "id": "whole" }, { "id": "floor" }, { "id": "room" }, { "id": "bed" }],
+  "transitions": [
+    {
+      "id": "franchise-residence",
+      "from": "unfree",
+      "to": "free",
+      "when": { "switch": "franchise", "values": ["granted"] },
+      "prompt": { "kind": "residence", "days": { "value": 366, "source": "Customs of Lorris 1155", "note": "Year and a day expressed as a fixed number of days." } }
+    }
+  ],
   "scale": [
     {
       "age": { "below": { "value": 5, "note": "Placeholder: young-child ration band." } },
@@ -66,7 +75,9 @@
           { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 850, "source": "High Medieval France sketch, Consumption per head" } } },
           { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 105, "note": "Placeholder: a regular daily relish portion." } } },
           { "id": "resident-service", "want": { "kind": "dependant", "hire": "resident-service" } },
-          { "id": "house-whole", "want": { "kind": "dwelling", "building_type": "house", "share": "whole" } }
+          { "id": "house-whole", "want": { "kind": "dwelling", "building_type": "house", "share": "whole" } },
+          { "id": "building", "want": { "kind": "asset", "asset": "building", "amount": { "value": 120000, "note": "Placeholder: save five livres towards expanding or building rental property." } } },
+          { "id": "hospital-alms", "want": { "kind": "gift", "gift": "hospital-alms", "amount": { "value": 6000, "note": "Placeholder: five sous annually from a prosperous household." } } }
         ],
         "surplus": "lend"
       },

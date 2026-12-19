@@ -19,6 +19,12 @@
       "kind": { "kind": "alms" },
       "recipient": { "kind": "body", "actor_kind": "priory", "into": { "kind": "fund", "fund": "priory-chest" } },
       "amount": { "kind": "rung" }
+    },
+    {
+      "id": "hospital-alms",
+      "kind": { "kind": "alms" },
+      "recipient": { "kind": "body", "actor_kind": "chapter", "into": { "kind": "fund", "fund": "chapter-chest" } },
+      "amount": { "kind": "rung" }
     }
   ],
   "distributions": [
@@ -60,8 +66,24 @@
     },
     {
       "id": "cens",
+      "when": { "switch": "franchise", "values": ["ordinary"] },
       "actor_kind": "lordship",
       "base": { "kind": "due", "tenure": "censive", "amount": { "kind": "fixed", "amount": { "value": 300, "note": "Placeholder: a few deniers annually for a small parcel or house." } }, "arrears": { "remedies": "cens-arrears" } },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "mark", "mark": "st-remi" }],
+      "collection": [{ "way": { "kind": "officers" } }],
+      "remission": [{ "kind": "act" }]
+    },
+    {
+      "id": "franchise-cens",
+      "when": { "switch": "franchise", "values": ["granted"] },
+      "actor_kind": "lordship",
+      "base": {
+        "kind": "due",
+        "tenure": "censive",
+        "amount": { "kind": "fixed", "amount": { "value": 600, "source": "Customs of Lorris 1155", "note": "Six deniers per house or standard arpent holding. This flat due assumes each arpent is a separate holding." } },
+        "arrears": { "remedies": "cens-arrears" }
+      },
       "terms": { "denomination": { "kind": "money" } },
       "dates": [{ "kind": "mark", "mark": "st-remi" }],
       "collection": [{ "way": { "kind": "officers" } }],
@@ -192,6 +214,7 @@
     },
     {
       "id": "taille-abonnee",
+      "when": { "switch": "franchise", "values": ["ordinary"] },
       "actor_kind": "lordship",
       "base": { "kind": "apportioned", "community": { "kind": "households", "key": "wealth" }, "total": { "kind": "fixed" }, "assessors": "officers" },
       "terms": { "denomination": { "kind": "money" } },
@@ -200,6 +223,7 @@
     },
     {
       "id": "seigneurial-tallage",
+      "when": { "switch": "franchise", "values": ["ordinary"] },
       "actor_kind": "lordship",
       "base": { "kind": "apportioned", "community": { "kind": "households", "key": "wealth" }, "total": { "kind": "fixed" }, "assessors": "officers" },
       "terms": { "denomination": { "kind": "money" } },
@@ -227,6 +251,7 @@
     },
     {
       "id": "town-taille",
+      "when": { "switch": "communal-charter", "values": ["granted"] },
       "actor_kind": "commune",
       "base": { "kind": "apportioned", "community": { "kind": "body", "actor_kind": "commune" }, "total": { "kind": "fixed" }, "assessors": "members" },
       "terms": { "denomination": { "kind": "money" } },
@@ -234,16 +259,26 @@
       "exemptions": [{ "by": { "kind": "status", "status": "noble" } }, { "by": { "kind": "status", "status": "cleric" } }]
     },
     {
+      "id": "charter-purchase",
+      "actor_kind": "commune",
+      "base": { "kind": "apportioned", "community": { "kind": "body", "actor_kind": "commune" }, "total": { "kind": "fixed" }, "assessors": "members" },
+      "terms": { "denomination": { "kind": "money" } },
+      "occasion": { "kind": "scenario", "event": "communal-charter-petition" }
+    },
+    {
       "id": "drink-excise",
+      "when": { "switch": "communal-charter", "values": ["granted"] },
       "actor_kind": "commune",
       "base": { "kind": "event", "event": { "kind": "first-sale", "goods": ["wine", "ale"] }, "rate": { "kind": "value", "rate": { "value": 25, "note": "Placeholder: a modest excise of one fortieth of the sale price." } } },
       "terms": { "denomination": { "kind": "money" } }
     },
     {
       "id": "market-stallage",
-      "actor_kind": "commune",
-      "base": { "kind": "event", "event": { "kind": "market-entry", "forms": ["weekly-market"] }, "rate": { "kind": "sum", "amount": { "value": 50, "note": "Placeholder: an obole for a market entry." } } },
-      "terms": { "denomination": { "kind": "money" } }
+      "when": { "switch": "market-right", "values": ["granted"] },
+      "actor_kind": "lordship",
+      "base": { "kind": "event", "event": { "kind": "market-entry", "forms": ["weekly-market", "annual-fair"] }, "rate": { "kind": "sum", "amount": { "value": 50, "note": "Placeholder: an obole for a market or fair entry." } } },
+      "terms": { "denomination": { "kind": "money" } },
+      "collection": [{ "way": { "kind": "officers" } }]
     },
     {
       "id": "maltote",
@@ -617,7 +652,8 @@
             { "mode": "horse-cart", "amount": { "value": 200, "source": "Millett 1915", "note": "Paris tonlieu, per load." } },
             { "mode": "ox-cart", "amount": { "value": 200, "source": "Millett 1915", "note": "Paris tonlieu, per load." } },
             { "mode": "pack-horse", "amount": { "value": 100, "source": "Millett 1915", "note": "Paris tonlieu, per load." } },
-            { "mode": "porter", "amount": { "value": 50, "source": "Millett 1915", "note": "Paris tonlieu, per load." } }
+            { "mode": "porter", "amount": { "value": 50, "source": "Millett 1915", "note": "Paris tonlieu, per load." } },
+            { "mode": "water-carrier", "amount": { "value": 50, "source": "Millett 1915", "note": "Use the porter's Paris tonlieu for a hand-carried water load." } }
           ]
         }
       },
@@ -635,7 +671,24 @@
             { "mode": "horse-cart", "amount": { "value": 200, "source": "Millett 1915", "note": "Paris tonlieu, per load." } },
             { "mode": "ox-cart", "amount": { "value": 200, "source": "Millett 1915", "note": "Paris tonlieu, per load." } },
             { "mode": "pack-horse", "amount": { "value": 100, "source": "Millett 1915", "note": "Paris tonlieu, per load." } },
-            { "mode": "porter", "amount": { "value": 50, "source": "Millett 1915", "note": "Paris tonlieu, per load." } }
+            { "mode": "porter", "amount": { "value": 50, "source": "Millett 1915", "note": "Paris tonlieu, per load." } },
+            { "mode": "water-carrier", "amount": { "value": 50, "source": "Millett 1915", "note": "Use the porter's Paris tonlieu for a hand-carried water load." } }
+          ]
+        }
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "footbridge-toll",
+      "actor_kind": "chapter",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "passage", "point": { "kind": "work", "work": "footbridge" } },
+        "rate": {
+          "kind": "load",
+          "rates": [
+            { "mode": "porter", "amount": { "value": 50, "note": "Placeholder: use the same charge for carried goods as at a cart bridge." } },
+            { "mode": "water-carrier", "amount": { "value": 50, "note": "Placeholder: the footbridge charges water carriers as porters." } }
           ]
         }
       },
