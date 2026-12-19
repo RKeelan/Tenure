@@ -94,6 +94,12 @@
     { "id": "oat-sheaves", "unit": "kilogram", "mass": { "value": 2000, "note": "Placeholder: bulky sheaves occupy twice the load of threshed grain per kilogram." } },
     { "id": "wool", "unit": "kilogram", "mass": 1000 },
     {
+      "id": "wine-grapes",
+      "unit": "kilogram",
+      "mass": 1000,
+      "keeping": { "share": { "value": 100, "note": "Placeholder: ten per cent loss per week encourages prompt pressing." }, "days": 7 }
+    },
+    {
       "id": "wine",
       "unit": "litre",
       "mass": { "value": 1000, "note": "Placeholder: use water density for the drink's chargeable mass." },
@@ -145,6 +151,40 @@
       "unit": { "count": "piece" },
       "mass": { "value": 55000, "note": "Placeholder: weight of a wood-framed plough with iron fittings." },
       "capital": true
+    }
+  ],
+  "restrictions": [
+    {
+      "id": "forestalling",
+      "goods": ["wheat", "rye", "barley", "oats", "wheat-sheaves", "rye-sheaves", "barley-sheaves", "oat-sheaves"],
+      "act": "buy-to-resell",
+      "place": { "kind": "jurisdiction", "actor_kind": "commune" },
+      "favoured": [{ "kind": "members", "actor_kind": "water-merchants" }],
+      "others": { "kind": "market", "form": "weekly-market" }
+    },
+    {
+      "id": "water-hanse",
+      "goods": ["wheat", "rye", "barley", "oats", "wheat-sheaves", "rye-sheaves", "barley-sheaves", "oat-sheaves", "wine"],
+      "act": "carry",
+      "place": { "kind": "leg", "leg_kind": "paris-river-trade" },
+      "favoured": [{ "kind": "members", "actor_kind": "water-merchants" }],
+      "others": { "kind": "shut-out" }
+    },
+    {
+      "id": "sworn-baking",
+      "goods": ["wheat-bread", "rye-bread"],
+      "act": "sell-retail",
+      "place": { "kind": "jurisdiction", "actor_kind": "bakers-guild" },
+      "favoured": [{ "kind": "members", "actor_kind": "bakers-guild" }],
+      "others": { "kind": "wholesale" }
+    },
+    {
+      "id": "sworn-butchery",
+      "goods": ["meat", "salt-pork"],
+      "act": "sell-retail",
+      "place": { "kind": "jurisdiction", "actor_kind": "butchers-guild" },
+      "favoured": [{ "kind": "members", "actor_kind": "butchers-guild" }],
+      "others": { "kind": "wholesale" }
     }
   ],
   "needs": [

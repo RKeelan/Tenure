@@ -9,10 +9,10 @@
     },
     {
       "id": "censive",
-      "objects": ["parcel", "land", "rural-unit"],
-      "superior": { "kind": "any" },
+      "objects": ["parcel", "dwelling", "land", "rural-unit"],
+      "superior": { "kind": "actor", "actor_kind": "lordship" },
       "term": { "kind": "heritable" },
-      "rights": { "sell": true, "bequeath": true, "sublet": true, "divide": {} }
+      "rights": { "sell": true, "bequeath": true, "sublet": true, "pledge": true, "seizable": true, "divide": {} }
     },
     {
       "id": "burgage",
@@ -30,7 +30,8 @@
         "years": { "value": 6, "source": "Fourquin 1964", "note": "Two cycles of a three-field rotation." },
         "start": "st-martin"
       },
-      "rights": { "surrender": true }
+      "rights": { "surrender": true },
+      "regrant": { "kind": "bid" }
     },
     {
       "id": "house-lease",
@@ -38,6 +39,43 @@
       "superior": { "kind": "any" },
       "term": { "kind": "years", "years": { "value": 1, "source": "Roux 2003", "note": "Annual house and room leases in Paris." } },
       "rights": { "surrender": true }
+    },
+    {
+      "id": "customary-tenure",
+      "objects": ["parcel", "land", "rural-unit"],
+      "superior": { "kind": "actor", "actor_kind": "lordship" },
+      "term": { "kind": "heritable" },
+      "rights": { "sell": true, "bequeath": true, "sublet": true, "divide": {} }
+    },
+    {
+      "id": "fief",
+      "objects": ["parcel", "land", "rural-unit"],
+      "statuses": { "open": ["noble"] },
+      "superior": { "kind": "any" },
+      "term": { "kind": "heritable" },
+      "rights": { "sell": true, "bequeath": true, "sublet": true }
+    },
+    {
+      "id": "sharecropping-lease",
+      "objects": ["land", "rural-unit"],
+      "superior": { "kind": "any" },
+      "term": { "kind": "years", "years": { "value": 6, "source": "Fourquin 1964", "note": "Two rotations, as for cash farm leases." }, "start": "st-martin" },
+      "capital": { "goods": [{ "good": "wheat", "quantity": { "value": 100000, "note": "Placeholder: half the seed for a hectare of wheat." } }] },
+      "rights": { "surrender": true }
+    },
+    {
+      "id": "tithe-farm",
+      "objects": ["levy"],
+      "superior": { "kind": "actor", "actor_kind": "parish" },
+      "term": { "kind": "years", "years": { "value": 1, "source": "High Medieval France sketch, The tithe" } },
+      "regrant": { "kind": "bid" }
+    },
+    {
+      "id": "benefice",
+      "objects": ["office"],
+      "statuses": { "open": ["cleric"] },
+      "superior": { "kind": "actor", "actor_kind": "parish" },
+      "term": { "kind": "lives", "lives": 1 }
     },
     {
       "id": "night-lodging",
@@ -48,5 +86,20 @@
     }
   ],
   "owner_kinds": [{ "id": "owner-occupied" }, { "id": "private-landlord", "lets": true }],
-  "succession": [{ "children": { "kind": "all" }, "no_heir": { "kind": "actor", "actor_kind": "crown" } }]
+  "price": {
+    "kind": "area",
+    "rates": [
+      { "objects": ["parcel", "dwelling"], "state": "built", "money": { "value": 24000000, "note": "Placeholder: a hundred-livre house on a tenth of a hectare." } },
+      { "money": { "value": 240000, "note": "Placeholder: ten livres per hectare of ordinary land, capitalising cash farm rent." } }
+    ]
+  },
+  "succession": [
+    {
+      "statuses": ["unfree"],
+      "children": { "kind": "all" },
+      "claim": { "actor_kind": "lordship" },
+      "no_heir": { "kind": "actor", "actor_kind": "lordship" }
+    },
+    { "children": { "kind": "all" }, "no_heir": { "kind": "actor", "actor_kind": "crown" } }
+  ]
 }

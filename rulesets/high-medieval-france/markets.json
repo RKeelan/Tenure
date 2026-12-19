@@ -19,6 +19,7 @@
         "milk-butter-eggs",
         "salt",
         "wine",
+        "wine-grapes",
         "ale"
       ]
     },
@@ -40,8 +41,16 @@
     "days": { "value": 21, "note": "Placeholder: target three weeks of supplies for goods without a harvest." }
   },
   "prices": [
-    { "good": "wheat", "reference": { "value": 100, "source": "Farmer 1988", "note": "English evidence converted to parisis." } },
-    { "good": "rye", "reference": { "value": 76, "note": "Placeholder: a discount on wheat for the less preferred bread grain." } },
+    {
+      "good": "wheat",
+      "reference": { "value": 100, "source": "Farmer 1988", "note": "English evidence converted to parisis." },
+      "bounds": [{ "when": { "switch": "grain-dearth", "values": ["declared"] }, "bound": "ceiling", "limit": { "kind": "multiple", "factor": { "value": 2100, "note": "Placeholder: cap bread grain just above double its reference price." } }, "actor_kind": "crown" }]
+    },
+    {
+      "good": "rye",
+      "reference": { "value": 76, "note": "Placeholder: a discount on wheat for the less preferred bread grain." },
+      "bounds": [{ "when": { "switch": "grain-dearth", "values": ["declared"] }, "bound": "ceiling", "limit": { "kind": "multiple", "factor": { "value": 2100, "note": "Placeholder: cap bread grain just above double its reference price." } }, "actor_kind": "crown" }]
+    },
     { "good": "barley", "reference": { "value": 59, "note": "Placeholder: below rye as a brewing and pottage grain." } },
     { "good": "oats", "reference": { "value": 43, "note": "Placeholder: below barley as common feed." } },
     { "good": "pulses", "reference": { "value": 88, "note": "Placeholder: dry pulses valued between rye and wheat." } },
@@ -54,6 +63,7 @@
     { "good": "milk-butter-eggs", "reference": { "value": 155, "note": "Placeholder: perishable animal produce below meat." } },
     { "good": "salt", "reference": { "value": 105, "note": "Placeholder: similar to wheat before long carriage and handling." } },
     { "good": "wine", "reference": { "value": 72, "note": "Placeholder: ordinary local wine below a kilogram of wheat per litre." } },
+    { "good": "wine-grapes", "reference": { "value": 45, "note": "Placeholder: grape value allows a margin between the cost of the input and the price of wine." } },
     { "good": "ale", "reference": { "value": 53, "note": "Placeholder: small ale below local wine." } },
     { "good": "firewood", "reference": { "value": 8, "note": "Placeholder: low value per kilogram of bulky local fuel." } },
     { "good": "hay", "reference": { "value": 17, "note": "Placeholder: low-value bulk fodder, dearer than fuel." } },
@@ -108,6 +118,13 @@
   "stockholding": {
     "response": { "value": 900, "note": "Placeholder: a doubled price nearly doubles the rate of release." },
     "rules": [
+      {
+        "id": "lordship-wheat-sheaves",
+        "owner": { "kind": "fund", "actor_kind": "lordship", "fund": "lordship-chest" },
+        "good": "wheat-sheaves",
+        "recourse": true,
+        "release": { "kind": "paced", "multiplier": { "switch": "grain-dearth", "values": { "declared": { "value": 2000, "note": "Placeholder: release grain at twice the ordinary pace during dearth." } }, "default": 1000 } }
+      },
       { "id": "rural-wheat", "owner": { "kind": "rural-unit" }, "good": "wheat-sheaves", "keep": { "consumption": true } },
       { "id": "rural-rye", "owner": { "kind": "rural-unit" }, "good": "rye-sheaves", "keep": { "consumption": true } },
       { "id": "rural-barley", "owner": { "kind": "rural-unit" }, "good": "barley-sheaves", "keep": { "consumption": true } },
@@ -149,7 +166,7 @@
             "share": { "value": 250, "source": "High Medieval France sketch, Stockholders", "note": "Sketch estimate for the ecclesiastical reserve." }
           }
         },
-        "release": { "kind": "paced", "multiplier": { "value": 750, "note": "Placeholder: slower than the ordinary market release rate." } }
+        "release": { "kind": "paced", "multiplier": { "switch": "grain-dearth", "values": { "declared": { "value": 2000, "note": "Placeholder: release grain at twice the ordinary market pace during dearth." } }, "default": { "value": 750, "note": "Placeholder: slower than the ordinary market release rate." } } }
       },
       {
         "id": "church-rye-sheaves",
@@ -161,7 +178,7 @@
             "share": { "value": 250, "source": "High Medieval France sketch, Stockholders", "note": "Sketch estimate for the ecclesiastical reserve." }
           }
         },
-        "release": { "kind": "paced", "multiplier": { "value": 750, "note": "Placeholder: slower than the ordinary market release rate." } }
+        "release": { "kind": "paced", "multiplier": { "switch": "grain-dearth", "values": { "declared": { "value": 2000, "note": "Placeholder: release grain at twice the ordinary market pace during dearth." } }, "default": { "value": 750, "note": "Placeholder: slower than the ordinary market release rate." } } }
       }
     ]
   },
@@ -187,6 +204,56 @@
       "id": "shop-store",
       "attached": [{ "kind": "building" }],
       "capacity": { "value": 850, "note": "Placeholder: small stockroom for food and fuel." }
+    }
+  ],
+  "consignments": [
+    {
+      "id": "wheat-tithe-to-barn",
+      "actor_kind": "parish",
+      "fund": "tithe-store",
+      "good": "wheat-sheaves",
+      "origin": { "kind": "collection", "levy": "wheat-tithe" },
+      "destination": { "kind": "store", "store_kind": "barn" },
+      "quantity": { "kind": "share", "share": 1000 },
+      "season": "grain-harvest",
+      "trips": { "value": 30, "note": "Placeholder: thirty cart trips per grain over the harvest." },
+      "carrier": { "kind": "hired", "mode": "horse-cart" }
+    },
+    {
+      "id": "rye-tithe-to-barn",
+      "actor_kind": "parish",
+      "fund": "tithe-store",
+      "good": "rye-sheaves",
+      "origin": { "kind": "collection", "levy": "rye-tithe" },
+      "destination": { "kind": "store", "store_kind": "barn" },
+      "quantity": { "kind": "share", "share": 1000 },
+      "season": "grain-harvest",
+      "trips": { "value": 30, "note": "Placeholder: thirty cart trips per grain over the harvest." },
+      "carrier": { "kind": "hired", "mode": "horse-cart" }
+    },
+    {
+      "id": "barley-tithe-to-barn",
+      "actor_kind": "parish",
+      "fund": "tithe-store",
+      "good": "barley-sheaves",
+      "origin": { "kind": "collection", "levy": "barley-tithe" },
+      "destination": { "kind": "store", "store_kind": "barn" },
+      "quantity": { "kind": "share", "share": 1000 },
+      "season": "grain-harvest",
+      "trips": { "value": 30, "note": "Placeholder: thirty cart trips per grain over the harvest." },
+      "carrier": { "kind": "hired", "mode": "horse-cart" }
+    },
+    {
+      "id": "oat-tithe-to-barn",
+      "actor_kind": "parish",
+      "fund": "tithe-store",
+      "good": "oat-sheaves",
+      "origin": { "kind": "collection", "levy": "oat-tithe" },
+      "destination": { "kind": "store", "store_kind": "barn" },
+      "quantity": { "kind": "share", "share": 1000 },
+      "season": "grain-harvest",
+      "trips": { "value": 30, "note": "Placeholder: thirty cart trips per grain over the harvest." },
+      "carrier": { "kind": "hired", "mode": "horse-cart" }
     }
   ],
   "carriage": {
@@ -238,7 +305,7 @@
       },
       {
         "id": "river-boat",
-        "legs": ["river"],
+        "legs": ["river", "paris-river-trade"],
         "load": { "kind": "goods", "kilograms": { "value": 30000, "source": "High Medieval France sketch, Carriage" } },
         "crew": [{ "occupation": "boatman", "persons": { "value": 4, "note": "Placeholder: crew to handle a medium river boat." } }],
         "speed": { "value": 32, "note": "Placeholder: still-water speed between the two river directions." },
@@ -258,23 +325,32 @@
   },
   "legs": {
     "fielded": { "value": 200, "note": "Placeholder: allow a fifth of spare rural work for carriage." },
-    "kinds": [{ "id": "road" }, { "id": "footpath" }, { "id": "river", "water": true, "depot": "granary" }, { "id": "sea", "water": true }]
+    "kinds": [
+      { "id": "road" },
+      { "id": "footpath" },
+      { "id": "river", "water": true, "depot": "granary" },
+      { "id": "paris-river-trade", "water": true, "depot": "granary" },
+      { "id": "sea", "water": true }
+    ]
   },
   "gateways": [
     {
       "id": "road-gate",
       "modes": ["horse-cart", "ox-cart", "pack-horse", "porter"],
-      "capacity": [{ "tonnes": { "value": 16, "note": "Placeholder: several loaded carts can enter per hour." } }]
+      "capacity": [{ "tonnes": { "value": 16, "note": "Placeholder: several loaded carts can enter per hour." } }],
+      "closures": [{ "when": { "switch": "grain-dearth", "values": ["declared"] }, "direction": "outward", "goods": ["wheat", "rye", "barley", "oats", "wheat-sheaves", "rye-sheaves", "barley-sheaves", "oat-sheaves"] }]
     },
     {
       "id": "river-landing",
       "modes": ["river-boat", "horse-cart"],
-      "capacity": [{ "tonnes": { "value": 45, "note": "Placeholder: one or two medium boats can unload per day." } }]
+      "capacity": [{ "tonnes": { "value": 45, "note": "Placeholder: one or two medium boats can unload per day." } }],
+      "closures": [{ "when": { "switch": "grain-dearth", "values": ["declared"] }, "direction": "outward", "goods": ["wheat", "rye", "barley", "oats", "wheat-sheaves", "rye-sheaves", "barley-sheaves", "oat-sheaves"] }]
     },
     {
       "id": "sea-port",
       "modes": ["sea-ship"],
-      "capacity": [{ "tonnes": { "value": 110, "note": "Placeholder: one medium ship can unload per day." } }]
+      "capacity": [{ "tonnes": { "value": 110, "note": "Placeholder: one medium ship can unload per day." } }],
+      "closures": [{ "when": { "switch": "grain-dearth", "values": ["declared"] }, "direction": "outward", "goods": ["wheat", "rye", "barley", "oats", "wheat-sheaves", "rye-sheaves", "barley-sheaves", "oat-sheaves"] }]
     }
   ],
   "outside_markets": [

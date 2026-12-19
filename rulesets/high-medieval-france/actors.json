@@ -3,6 +3,15 @@
     {
       "id": "crown",
       "offices": [
+        { "id": "baker-watch-duty", "number": { "kind": "actor", "count": 1 }, "filling": { "kind": "draft", "obligation": "baker-guet" }, "term": { "kind": "years", "years": { "value": 1, "note": "Placeholder: renew the roster annually." } } },
+        { "id": "butcher-watch-duty", "number": { "kind": "actor", "count": 1 }, "filling": { "kind": "draft", "obligation": "butcher-guet" }, "term": { "kind": "years", "years": { "value": 1, "note": "Placeholder: renew the roster annually." } } },
+        { "id": "weaver-watch-duty", "number": { "kind": "actor", "count": 1 }, "filling": { "kind": "draft", "obligation": "weaver-guet" }, "term": { "kind": "years", "years": { "value": 1, "note": "Placeholder: renew the roster annually." } } },
+        { "id": "fuller-watch-duty", "number": { "kind": "actor", "count": 1 }, "filling": { "kind": "draft", "obligation": "fuller-guet" }, "term": { "kind": "years", "years": { "value": 1, "note": "Placeholder: renew the roster annually." } } },
+        { "id": "draper-watch-duty", "number": { "kind": "actor", "count": 1 }, "filling": { "kind": "draft", "obligation": "draper-guet" }, "term": { "kind": "years", "years": { "value": 1, "note": "Placeholder: renew the roster annually." } } },
+        { "id": "mercer-watch-duty", "number": { "kind": "actor", "count": 1 }, "filling": { "kind": "draft", "obligation": "mercer-guet" }, "term": { "kind": "years", "years": { "value": 1, "note": "Placeholder: renew the roster annually." } } },
+        { "id": "goldsmith-watch-duty", "number": { "kind": "actor", "count": 1 }, "filling": { "kind": "draft", "obligation": "goldsmith-guet" }, "term": { "kind": "years", "years": { "value": 1, "note": "Placeholder: renew the roster annually." } } },
+        { "id": "locksmith-watch-duty", "number": { "kind": "actor", "count": 1 }, "filling": { "kind": "draft", "obligation": "locksmith-guet" }, "term": { "kind": "years", "years": { "value": 1, "note": "Placeholder: renew the roster annually." } } },
+        { "id": "spicer-watch-duty", "number": { "kind": "actor", "count": 1 }, "filling": { "kind": "draft", "obligation": "spicer-guet" }, "term": { "kind": "years", "years": { "value": 1, "note": "Placeholder: renew the roster annually." } } },
         {
           "id": "provost",
           "number": { "kind": "actor", "count": 1 },
@@ -11,7 +20,425 @@
           "collects": ["gate-toll", "bridge-toll"]
         }
       ],
-      "funds": [{ "id": "domain", "revenues": [{ "kind": "levy", "levy": "gate-toll" }, { "kind": "levy", "levy": "bridge-toll" }] }]
+      "funds": [
+        {
+          "id": "domain",
+          "revenues": [
+            { "kind": "levy", "levy": "gate-toll" },
+            { "kind": "levy", "levy": "bridge-toll" },
+            { "kind": "levy", "levy": "quint" },
+            { "kind": "levy", "levy": "fief-relief" },
+            { "kind": "levy", "levy": "royal-aid" },
+            { "kind": "levy", "levy": "royal-composition" },
+            { "kind": "levy", "levy": "maltote" },
+            { "kind": "levy", "levy": "hundredth" },
+            { "kind": "levy", "levy": "fiftieth" },
+            { "kind": "levy", "levy": "baker-hauban" },
+            { "kind": "levy", "levy": "butcher-hauban" },
+            { "kind": "levy", "levy": "baker-fine" },
+            { "kind": "levy", "levy": "butcher-fine" },
+            { "kind": "levy", "levy": "weaver-fine" },
+            { "kind": "levy", "levy": "fuller-fine" },
+            { "kind": "levy", "levy": "draper-fine" },
+            { "kind": "levy", "levy": "mercer-fine" },
+            { "kind": "levy", "levy": "goldsmith-fine" },
+            { "kind": "levy", "levy": "locksmith-fine" },
+            { "kind": "levy", "levy": "spicer-fine" }
+          ],
+          "charges": [
+            { "id": "court", "amount": { "kind": "head", "money": { "value": 120000, "note": "Placeholder: five livres per person per year for the court's keep." } }, "purpose": { "kind": "institution", "institution": "travelling-court" } },
+            { "id": "royal-household", "amount": { "kind": "fixed", "money": { "value": 2400000, "note": "Placeholder: a hundred livres for the prince's family." } }, "purpose": { "kind": "allowance" } },
+            { "id": "dearth-alms", "amount": { "kind": "fixed", "money": { "value": 240000, "note": "Placeholder: ten livres for royal bread alms." } }, "purpose": { "kind": "distribution", "distribution": "royal-bread-alms" } }
+          ],
+          "surplus": [{ "kind": "build", "work": "palace" }],
+          "deficit": "royal-deficit"
+        }
+      ]
+    },
+    {
+      "id": "lordship",
+      "offices": [
+        { "id": "bailiff", "number": { "kind": "actor", "count": 1 }, "filling": { "kind": "appointment", "by": "head" }, "term": { "kind": "pleasure" }, "collects": ["seigneurial-fine"] },
+        {
+          "id": "lordship-receiver",
+          "number": { "kind": "actor", "count": 1 },
+          "filling": { "kind": "appointment", "by": "head" },
+          "term": { "kind": "pleasure" },
+          "collects": ["cens", "customary-cens", "lods-et-ventes", "chevage", "formariage", "taille-abonnee", "seigneurial-tallage", "river-toll", "paris-river-toll"]
+        }
+      ],
+      "funds": [
+        {
+          "id": "lordship-chest",
+          "revenues": [
+            { "kind": "holdings", "tenure": "farm-lease" },
+            { "kind": "holdings", "tenure": "sharecropping-lease" },
+            { "kind": "levy", "levy": "cens" },
+            { "kind": "levy", "levy": "customary-cens" },
+            { "kind": "holdings", "tenure": "burgage" },
+            { "kind": "levy", "levy": "lods-et-ventes" },
+            { "kind": "levy", "levy": "chevage" },
+            { "kind": "levy", "levy": "formariage" },
+            { "kind": "levy", "levy": "taille-abonnee" },
+            { "kind": "levy", "levy": "seigneurial-tallage" },
+            { "kind": "levy", "levy": "seigneurial-fine" },
+            { "kind": "levy", "levy": "river-toll" },
+            { "kind": "levy", "levy": "paris-river-toll" },
+            { "kind": "levy", "levy": "press-fee" },
+            { "kind": "levy", "levy": "wheat-multure" },
+            { "kind": "levy", "levy": "rye-multure" },
+            { "kind": "levy", "levy": "wheat-oven-fee" },
+            { "kind": "levy", "levy": "rye-oven-fee" },
+            { "kind": "levy", "levy": "wheat-champart" },
+            { "kind": "levy", "levy": "rye-champart" },
+            { "kind": "levy", "levy": "barley-champart" },
+            { "kind": "levy", "levy": "oat-champart" }
+          ],
+          "charges": [
+            { "id": "garrison", "amount": { "kind": "head", "money": { "value": 144000, "note": "Placeholder: six livres per person per year for pay and provisions." } }, "purpose": { "kind": "institution", "institution": "castle-garrison" } },
+            { "id": "household", "amount": { "kind": "share", "share": { "value": 300, "note": "Placeholder: about a third of receipts supports the lord's household." } }, "purpose": { "kind": "allowance" } }
+          ],
+          "surplus": [{ "kind": "build", "work": "great-house" }, { "kind": "buy" }],
+          "deficit": "lordship-deficit"
+        }
+      ]
+    },
+    {
+      "id": "commune",
+      "members": { "kind": "status", "status": "burgess" },
+      "authorisation": {},
+      "rules": { "head": "mayor", "key": "wealth" },
+      "offices": [
+        { "id": "mayor", "number": { "kind": "actor", "count": 1 }, "filling": { "kind": "draw" }, "term": { "kind": "years", "years": { "value": 1, "source": "Petit-Dutaillis 1947" } } },
+        {
+          "id": "commune-echevin",
+          "number": { "kind": "actor", "count": { "value": 12, "source": "High Medieval France sketch, Corporate actors and their offices", "note": "Lower end of the range for a market town." } },
+          "filling": { "kind": "draw" },
+          "term": { "kind": "years", "years": { "value": 1, "note": "Placeholder: the mayor's annual cycle." } },
+          "collects": ["town-taille", "drink-excise", "market-stallage"]
+        }
+      ],
+      "funds": [
+        {
+          "id": "town-chest",
+          "revenues": [{ "kind": "levy", "levy": "town-taille" }, { "kind": "levy", "levy": "drink-excise" }, { "kind": "levy", "levy": "market-stallage" }],
+          "charges": [{ "id": "bridge", "amount": { "kind": "share", "share": { "value": 100, "note": "Placeholder: a tenth of town revenue for bridge upkeep." } }, "purpose": { "kind": "upkeep", "work": "bridge" } }],
+          "surplus": [{ "kind": "debt" }, { "kind": "build", "work": "bridge" }],
+          "deficit": "commune-deficit"
+        }
+      ]
+    },
+    {
+      "id": "water-merchants",
+      "members": { "kind": "occupations", "occupations": ["river-merchant"] },
+      "rules": { "head": "merchants-provost" },
+      "offices": [
+        { "id": "merchants-provost", "number": { "kind": "actor", "count": 1 }, "filling": { "kind": "draw" }, "term": { "kind": "years", "years": { "value": 1, "note": "Placeholder: an annual civic term." } } },
+        { "id": "water-echevin", "number": { "kind": "actor", "count": { "value": 4, "source": "Bove 2004" } }, "filling": { "kind": "draw" }, "term": { "kind": "years", "years": { "value": 1, "note": "Placeholder: the merchant provost's term." } } }
+      ],
+      "funds": [{ "id": "river-chest" }]
+    },
+    {
+      "id": "priory",
+      "offices": [
+        { "id": "prior", "number": { "kind": "actor", "count": 1 }, "filling": { "kind": "appointment", "by": "overlord" }, "term": { "kind": "life" }, "keeps": [{ "kind": "household", "institution": "priory-household" }] }
+      ],
+      "funds": [
+        {
+          "id": "priory-chest",
+          "revenues": [{ "kind": "holdings", "tenure": "farm-lease" }, { "kind": "gifts" }],
+          "charges": [
+            { "id": "priory", "amount": { "kind": "head", "money": { "value": 48000, "note": "Placeholder: two livres per member annually, with support in kind from the land." } }, "purpose": { "kind": "institution", "institution": "priory-household" } },
+            { "id": "alms", "amount": { "kind": "share", "share": { "value": 100, "note": "Placeholder: a tenth of receipts for bread alms." } }, "purpose": { "kind": "distribution", "distribution": "priory-bread-alms" } }
+          ],
+          "surplus": [{ "kind": "reserve", "target": { "kind": "stock", "good": "wheat", "quantity": { "value": 4000000, "note": "Placeholder: about a year's grain for a small priory." } } }],
+          "deficit": "priory-deficit"
+        }
+      ]
+    },
+    {
+      "id": "craft-confraternity",
+      "members": { "kind": "occupations", "occupations": ["baker", "butcher", "weaver", "fuller", "draper", "mercer", "goldsmith", "locksmith", "spicer"] },
+      "funds": [
+        {
+          "id": "alms-chest",
+          "revenues": [
+            { "kind": "levy", "levy": "baker-fine" },
+            { "kind": "levy", "levy": "butcher-fine" },
+            { "kind": "levy", "levy": "weaver-fine" },
+            { "kind": "levy", "levy": "fuller-fine" },
+            { "kind": "levy", "levy": "draper-fine" },
+            { "kind": "levy", "levy": "mercer-fine" },
+            { "kind": "levy", "levy": "goldsmith-fine" },
+            { "kind": "levy", "levy": "locksmith-fine" },
+            { "kind": "levy", "levy": "spicer-fine" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bakers-guild",
+      "members": { "kind": "occupations", "occupations": ["baker"] },
+      "authorisation": {},
+      "rules": {
+        "entry": { "apprentices": { "hire": "baker-apprenticeship" } },
+        "ranks": ["apprentice", "journeyman", "master"],
+        "wardens": ["bakers-warden"],
+        "key": "households"
+      },
+      "offices": [
+        {
+          "id": "bakers-warden",
+          "number": { "kind": "actor", "count": { "value": 12, "source": "Millett 1915" } },
+          "eligible": { "body": "bakers-guild" },
+          "filling": { "kind": "draw" },
+          "term": { "kind": "years", "years": { "value": 1, "source": "Millett 1915" } },
+          "collects": ["baker-entry", "baker-fine"]
+        }
+      ],
+      "funds": [
+        {
+          "id": "craft-chest",
+          "revenues": [{ "kind": "levy", "levy": "baker-entry" }, { "kind": "levy", "levy": "baker-assessment" }, { "kind": "levy", "levy": "baker-fine" }],
+          "charges": [{ "id": "feast", "amount": { "kind": "share", "share": { "value": 100, "note": "Placeholder: a tenth of receipts for the craft feast." } }, "purpose": { "kind": "mark", "mark": "st-remi", "goods": ["wheat-bread", "wine"] } }],
+          "deficit": "baker-guild-deficit"
+        }
+      ]
+    },
+    {
+      "id": "butchers-guild",
+      "members": { "kind": "occupations", "occupations": ["butcher"] },
+      "authorisation": {},
+      "rules": {
+        "entry": { "apprentices": { "hire": "butcher-apprenticeship" } },
+        "ranks": ["apprentice", "journeyman", "master"],
+        "wardens": ["butchers-warden"],
+        "key": "households"
+      },
+      "offices": [
+        {
+          "id": "butchers-warden",
+          "number": { "kind": "actor", "count": { "value": 2, "source": "Millett 1915", "note": "Typical lower count of wardens in the sketch." } },
+          "eligible": { "body": "butchers-guild" },
+          "filling": { "kind": "draw" },
+          "term": { "kind": "years", "years": { "value": 1, "source": "Millett 1915" } },
+          "collects": ["butcher-entry", "butcher-fine"]
+        }
+      ],
+      "funds": [
+        {
+          "id": "craft-chest",
+          "revenues": [{ "kind": "levy", "levy": "butcher-entry" }, { "kind": "levy", "levy": "butcher-assessment" }, { "kind": "levy", "levy": "butcher-fine" }],
+          "charges": [{ "id": "feast", "amount": { "kind": "share", "share": { "value": 100, "note": "Placeholder: a tenth of receipts for the craft feast." } }, "purpose": { "kind": "mark", "mark": "st-remi", "goods": ["wheat-bread", "wine"] } }],
+          "deficit": "butcher-guild-deficit"
+        }
+      ]
+    },
+    {
+      "id": "weavers-guild",
+      "members": { "kind": "occupations", "occupations": ["weaver"] },
+      "authorisation": {},
+      "rules": {
+        "entry": { "apprentices": { "hire": "weaver-apprenticeship" } },
+        "ranks": ["apprentice", "journeyman", "master"],
+        "wardens": ["weavers-warden"],
+        "key": "households",
+        "work": { "no_night_work": true }
+      },
+      "offices": [
+        {
+          "id": "weavers-warden",
+          "number": { "kind": "actor", "count": { "value": 2, "source": "Millett 1915", "note": "Typical lower count of wardens in the sketch." } },
+          "eligible": { "body": "weavers-guild" },
+          "filling": { "kind": "draw" },
+          "term": { "kind": "years", "years": { "value": 1, "source": "Millett 1915" } },
+          "collects": ["weaver-entry", "weaver-fine"]
+        }
+      ],
+      "funds": [
+        {
+          "id": "craft-chest",
+          "revenues": [{ "kind": "levy", "levy": "weaver-entry" }, { "kind": "levy", "levy": "weaver-assessment" }, { "kind": "levy", "levy": "weaver-fine" }],
+          "charges": [{ "id": "feast", "amount": { "kind": "share", "share": { "value": 100, "note": "Placeholder: a tenth of receipts for the craft feast." } }, "purpose": { "kind": "mark", "mark": "st-remi", "goods": ["wheat-bread", "wine"] } }],
+          "deficit": "weaver-guild-deficit"
+        }
+      ]
+    },
+    {
+      "id": "fullers-guild",
+      "members": { "kind": "occupations", "occupations": ["fuller"] },
+      "authorisation": {},
+      "rules": {
+        "entry": { "apprentices": { "hire": "fuller-apprenticeship", "most": { "value": 2, "source": "Millett 1915" } } },
+        "ranks": ["apprentice", "journeyman", "master"],
+        "wardens": ["fullers-warden"],
+        "key": "households"
+      },
+      "offices": [
+        {
+          "id": "fullers-warden",
+          "number": { "kind": "actor", "count": { "value": 2, "source": "Millett 1915", "note": "Typical lower count of wardens in the sketch." } },
+          "eligible": { "body": "fullers-guild" },
+          "filling": { "kind": "draw" },
+          "term": { "kind": "years", "years": { "value": 1, "source": "Millett 1915" } },
+          "collects": ["fuller-entry", "fuller-fine"]
+        }
+      ],
+      "funds": [
+        {
+          "id": "craft-chest",
+          "revenues": [{ "kind": "levy", "levy": "fuller-entry" }, { "kind": "levy", "levy": "fuller-assessment" }, { "kind": "levy", "levy": "fuller-fine" }],
+          "charges": [{ "id": "feast", "amount": { "kind": "share", "share": { "value": 100, "note": "Placeholder: a tenth of receipts for the craft feast." } }, "purpose": { "kind": "mark", "mark": "st-remi", "goods": ["wheat-bread", "wine"] } }],
+          "deficit": "fuller-guild-deficit"
+        }
+      ]
+    },
+    {
+      "id": "drapers-guild",
+      "members": { "kind": "occupations", "occupations": ["draper"] },
+      "authorisation": {},
+      "rules": {
+        "entry": { "apprentices": { "hire": "draper-apprenticeship", "most": { "value": 1, "source": "Millett 1915" } } },
+        "ranks": ["apprentice", "journeyman", "master"],
+        "wardens": ["drapers-warden"],
+        "key": "households"
+      },
+      "offices": [
+        {
+          "id": "drapers-warden",
+          "number": { "kind": "actor", "count": { "value": 2, "source": "Millett 1915", "note": "Typical lower count of wardens in the sketch." } },
+          "eligible": { "body": "drapers-guild" },
+          "filling": { "kind": "draw" },
+          "term": { "kind": "years", "years": { "value": 1, "source": "Millett 1915" } },
+          "collects": ["draper-entry", "draper-fine"]
+        }
+      ],
+      "funds": [
+        {
+          "id": "craft-chest",
+          "revenues": [{ "kind": "levy", "levy": "draper-entry" }, { "kind": "levy", "levy": "draper-assessment" }, { "kind": "levy", "levy": "draper-fine" }],
+          "charges": [{ "id": "feast", "amount": { "kind": "share", "share": { "value": 100, "note": "Placeholder: a tenth of receipts for the craft feast." } }, "purpose": { "kind": "mark", "mark": "st-remi", "goods": ["wheat-bread", "wine"] } }],
+          "deficit": "draper-guild-deficit"
+        }
+      ]
+    },
+    {
+      "id": "mercers-guild",
+      "members": { "kind": "occupations", "occupations": ["mercer"] },
+      "authorisation": {},
+      "rules": {
+        "entry": { "apprentices": { "hire": "mercer-apprenticeship", "most": { "value": 2, "source": "Millett 1915" } } },
+        "ranks": ["apprentice", "journeyman", "master"],
+        "wardens": ["mercers-warden"],
+        "key": "households"
+      },
+      "offices": [
+        {
+          "id": "mercers-warden",
+          "number": { "kind": "actor", "count": { "value": 2, "source": "Millett 1915", "note": "Typical lower count of wardens in the sketch." } },
+          "eligible": { "body": "mercers-guild" },
+          "filling": { "kind": "draw" },
+          "term": { "kind": "years", "years": { "value": 1, "source": "Millett 1915" } },
+          "collects": ["mercer-entry", "mercer-fine"]
+        }
+      ],
+      "funds": [
+        {
+          "id": "craft-chest",
+          "revenues": [{ "kind": "levy", "levy": "mercer-entry" }, { "kind": "levy", "levy": "mercer-assessment" }, { "kind": "levy", "levy": "mercer-fine" }],
+          "charges": [{ "id": "feast", "amount": { "kind": "share", "share": { "value": 100, "note": "Placeholder: a tenth of receipts for the craft feast." } }, "purpose": { "kind": "mark", "mark": "st-remi", "goods": ["wheat-bread", "wine"] } }],
+          "deficit": "mercer-guild-deficit"
+        }
+      ]
+    },
+    {
+      "id": "goldsmiths-guild",
+      "members": { "kind": "occupations", "occupations": ["goldsmith"] },
+      "authorisation": {},
+      "rules": {
+        "entry": { "apprentices": { "hire": "goldsmith-apprenticeship", "most": { "value": 1, "source": "Millett 1915" } } },
+        "ranks": ["apprentice", "journeyman", "master"],
+        "wardens": ["goldsmiths-warden"],
+        "key": "households",
+        "work": { "no_night_work": true }
+      },
+      "offices": [
+        {
+          "id": "goldsmiths-warden",
+          "number": { "kind": "actor", "count": { "value": 2, "source": "Millett 1915", "note": "Typical lower count of wardens in the sketch." } },
+          "eligible": { "body": "goldsmiths-guild" },
+          "filling": { "kind": "draw" },
+          "term": { "kind": "years", "years": { "value": 1, "source": "Millett 1915" } },
+          "collects": ["goldsmith-entry", "goldsmith-fine"]
+        }
+      ],
+      "funds": [
+        {
+          "id": "craft-chest",
+          "revenues": [{ "kind": "levy", "levy": "goldsmith-entry" }, { "kind": "levy", "levy": "goldsmith-assessment" }, { "kind": "levy", "levy": "goldsmith-fine" }],
+          "charges": [{ "id": "feast", "amount": { "kind": "share", "share": { "value": 100, "note": "Placeholder: a tenth of receipts for the craft feast." } }, "purpose": { "kind": "mark", "mark": "st-remi", "goods": ["wheat-bread", "wine"] } }],
+          "deficit": "goldsmith-guild-deficit"
+        }
+      ]
+    },
+    {
+      "id": "locksmiths-guild",
+      "members": { "kind": "occupations", "occupations": ["locksmith"] },
+      "authorisation": {},
+      "rules": {
+        "entry": { "apprentices": { "hire": "locksmith-apprenticeship" } },
+        "ranks": ["apprentice", "journeyman", "master"],
+        "wardens": ["locksmiths-warden"],
+        "key": "households",
+        "work": { "no_night_work": true }
+      },
+      "offices": [
+        {
+          "id": "locksmiths-warden",
+          "number": { "kind": "actor", "count": { "value": 2, "source": "Millett 1915", "note": "Typical lower count of wardens in the sketch." } },
+          "eligible": { "body": "locksmiths-guild" },
+          "filling": { "kind": "draw" },
+          "term": { "kind": "years", "years": { "value": 1, "source": "Millett 1915" } },
+          "collects": ["locksmith-entry", "locksmith-fine"]
+        }
+      ],
+      "funds": [
+        {
+          "id": "craft-chest",
+          "revenues": [{ "kind": "levy", "levy": "locksmith-entry" }, { "kind": "levy", "levy": "locksmith-assessment" }, { "kind": "levy", "levy": "locksmith-fine" }],
+          "charges": [{ "id": "feast", "amount": { "kind": "share", "share": { "value": 100, "note": "Placeholder: a tenth of receipts for the craft feast." } }, "purpose": { "kind": "mark", "mark": "st-remi", "goods": ["wheat-bread", "wine"] } }],
+          "deficit": "locksmith-guild-deficit"
+        }
+      ]
+    },
+    {
+      "id": "spicers-guild",
+      "members": { "kind": "occupations", "occupations": ["spicer"] },
+      "authorisation": {},
+      "rules": {
+        "entry": { "apprentices": { "hire": "spicer-apprenticeship" } },
+        "ranks": ["apprentice", "journeyman", "master"],
+        "wardens": ["spicers-warden"],
+        "key": "households"
+      },
+      "offices": [
+        {
+          "id": "spicers-warden",
+          "number": { "kind": "actor", "count": { "value": 2, "source": "Millett 1915", "note": "Typical lower count of wardens in the sketch." } },
+          "eligible": { "body": "spicers-guild" },
+          "filling": { "kind": "draw" },
+          "term": { "kind": "years", "years": { "value": 1, "source": "Millett 1915" } },
+          "collects": ["spicer-entry", "spicer-fine"]
+        }
+      ],
+      "funds": [
+        {
+          "id": "craft-chest",
+          "revenues": [{ "kind": "levy", "levy": "spicer-entry" }, { "kind": "levy", "levy": "spicer-assessment" }, { "kind": "levy", "levy": "spicer-fine" }],
+          "charges": [{ "id": "feast", "amount": { "kind": "share", "share": { "value": 100, "note": "Placeholder: a tenth of receipts for the craft feast." } }, "purpose": { "kind": "mark", "mark": "st-remi", "goods": ["wheat-bread", "wine"] } }],
+          "deficit": "spicer-guild-deficit"
+        }
+      ]
     },
     {
       "id": "parish",
@@ -19,8 +446,9 @@
         {
           "id": "parish-priest",
           "number": { "kind": "actor", "count": 1 },
-          "filling": { "kind": "appointment", "by": "overlord" },
-          "term": { "kind": "life" }
+          "filling": { "kind": "holding", "tenure": "benefice" },
+          "term": { "kind": "life" },
+          "collects": ["wheat-tithe", "rye-tithe", "barley-tithe", "oat-tithe"]
         }
       ],
       "funds": [
@@ -31,7 +459,9 @@
             { "kind": "levy", "levy": "rye-tithe" },
             { "kind": "levy", "levy": "barley-tithe" },
             { "kind": "levy", "levy": "oat-tithe" },
-            { "kind": "levy", "levy": "wine-tithe" }
+            { "kind": "levy", "levy": "wine-tithe" },
+            { "kind": "levy", "levy": "garden-tithe" },
+            { "kind": "levy", "levy": "lamb-tithe" }
           ]
         }
       ]
