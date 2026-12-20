@@ -92,6 +92,8 @@ At least one of `rural_units`, `districts` and `parcels` must have a member. Eac
 
 A dwelling is a home within a structure, where a structure holds more than one: a floor of a row house, a room of a tenement or a bed in a lodging house. A structure the document gives no dwellings is divided into dwellings when a run is populated, to suit the classes of the households placed in it, within the limits of its building type ([Design](../Design.md), "Status and class"). Who holds and who occupies a dwelling are holdings, in a layer above.
 
+Population respects [design capacity](presentation.md#elevation-and-capacity). Allocating dwellings leaves the standing building's storeys, elevations and model eligibility unchanged.
+
 ### dwellings
 
 - `structure`: a structure, the one the dwelling is in.

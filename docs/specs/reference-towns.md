@@ -28,7 +28,7 @@ The lots of a row are listed from west to east along a north or south face, and 
 
 A lot gives, all optionally: its parcel's identifier, its width along the street in decimetres, its mark, its name, an external reference, the tenancy of its parcel, a building, and the establishments on its open ground.
 
-A building gives its building type, its height in centimetres, and optionally its depth back from the street in decimetres, its mark, its name, an external reference, its dwellings and the establishments in it.
+A building gives its building type, its [design height](presentation.md#elevation-and-capacity) in centimetres from the floor datum to the highest roof surface excluding fittings, and optionally its depth back from the street in decimetres, its mark, its name, an external reference, its dwellings and the establishments in it.
 
 A dwelling gives its share, a dwelling share of the ruleset, its floor area, and optionally its mark and its tenancy. A floor area is either a number of square metres or one storey of the building: the area of its footprint in square metres, rounded down.
 
@@ -94,3 +94,13 @@ Every identifier must follow the rules of the document's identifiers and must no
 Building a town lays it out and gives the contents of every layer file of its document, by path, in the canonical form. It uses nothing but the description: no clock, no random draw, and no order of a hash table, so the same description always gives the same bytes. A description that cannot be laid out is refused with what is wrong with it.
 
 A town can also be loaded into the layers of a place, as tests that need the place rather than the files do, and written as a city directory. Writing saves through [the city directory](directory.md), creating the directory if it is missing: files whose contents are unchanged are left alone, and layer files of the directory the town does not have are removed, so writing a changed description over a town leaves exactly the new town.
+
+## Drawing fixtures
+
+Exercise the [drawing contract](presentation.md) with the loaded place and additional city fixtures for geometry beyond rectangular lots. Use valid anticlockwise structure rings. Test reversed winding only in the isolated generator.
+
+- Put a five-sided house on a setback at a bend, partly hidden by a second house. Check the first piece at the bend, the split shared interval, one unpaved street and one paved. Reverse chunk arrival order. Give a `centre` span hits on both sides. A left entrance must ignore a nearer right wall.
+- Compare a two-storey lane limit with an actual three-storey breach. Populate the house and verify identical wall openings and model choice. Check a new design that exceeds its usable capacity.
+- Straddle a chunk boundary with a sloping plot, two ranges at different datums and one shared gate. Ruin one range. Check the other range's roof elevation at both detail levels and in the distant mesh, and restoration of courtyard paving. Reorder reusable models, then change the pinned revision. Verify the first preserves the selection and the second restores independent drawing. Check the [shared gate example](presentation.md#shared-gate-example) without assets, including the 51 m² allocation.
+- Try a dedicated bridge segment over water and a crossing with an incompatible second anchor. Fail a gate while leaving its route open. Reorder two identical point works with different conditions. Deliver two chunks containing the same paved bridge and both points. Expect one bridge, one paving surface and two separate point works after either chunk unloads.
+- Reload a snapshot under the same city key. Compare both material overrides independently with the distant worker offline from the asset package. Replace the palette and check the ancestor tiles. Reject a stale binding.

@@ -130,6 +130,8 @@ A parcel lies inside city blocks:
 - `ring`: its edge.
 - `points`: default empty, works placed at points on the parcel, such as cesspits. Each gives a `kind`, a ruleset key for a [kind of work](ruleset.md#kinds-of-work) of the `point` form, and `at`, a point within or on the parcel's ring.
 
+Distinct entries may have identical kinds and positions. See [work identity](presentation.md#works-and-revisions) for tracking their condition through edits.
+
 ## structures
 
 A structure is a building or another work that stands on a parcel, such as open ground. The client generates its mesh from its kind, materials, footprint and height, and trips to it begin and end at its entrances. A courtyard is a structure of its own. Structures lie inside city blocks.
@@ -138,8 +140,8 @@ A structure is a building or another work that stands on a parcel, such as open 
 - `kind`: a ruleset key, a [kind of work](ruleset.md#kinds-of-work) that stands on a parcel: a building type or open ground.
 - `roof`: optional, a ruleset key, the material of its roof, one its building type allows; its building type's default if absent. Open ground has none.
 - `wall`: optional, a ruleset key, the material of its walls, as for `roof`.
-- `height`: its height above the ground, in centimetres.
-- `entrances`: default empty, positions along street segments, where its doors open onto the street graph.
+- `height`: for a building, the design height in centimetres from its [floor datum](presentation.md#elevation-and-capacity) to the highest roof surface, excluding fittings. Open ground has no building to extrude.
+- `entrances`: default empty, positions along street segments where trips begin and end. A door can stand back from the street and several buildings can share a plot gate.
 - `footprint`: a ring, its outline on the ground.
 
 ## Loading
