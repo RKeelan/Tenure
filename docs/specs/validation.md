@@ -186,6 +186,8 @@ Coordinates are whole decimetres, so parcels can share their vertices and edges 
 
 A span of frontage lies along its parcel's edge when the points of the street segment's line at its `from` and at its `to` each lie within half the segment's width and 1 m of the parcel's ring, and the parcel's centroid lies on the span's `side` of the line. The point at an offset lies on the first piece of the line whose measured stretch holds the offset, at the fraction of the piece's measured length that the offset lies past the piece's start, rounded to the nearest decimetre on each axis with halves up. The side of the centroid, rounded in the same way, is the side of the nearest piece of the line, as the query `along` decides it. A span on the `centre` of a street has no side to check, nor has a parcel whose rounded centroid lies on the line through the nearest piece, as one at the head of a dead-end street can. The reach of 1 m allows for a frontage on the edge of the street, half its width from the centreline, and a little more; how close a parcel lies to its street is otherwise a matter for plausibility. Only a span that lies within its line is checked.
 
+The [drawing rules](presentation.md#frontages-and-entrances) assign visible stretches to walls. A valid span alone establishes neither a door location nor a right to project over the street.
+
 - `parcel-outside-block`: a parcel does not lie within its city block. Its features are the parcel and the city block. No numbers.
 - `parcels-overlap`: two parcels of a city block overlap. Parcels that share only edges or vertices do not. It is reported by the city block for each such pair, in identifier order. Its features are the city block and the two parcels. No numbers.
 - `block-not-tiled`: a city block's parcels lie within it without overlapping, but leave part of it uncovered. It is not reported while a parcel lies outside the city block, two of its parcels overlap, or a parcel's ring is not simple. Numbers: `uncovered`, the area its parcels leave uncovered, in square decimetres, rounded up.
@@ -196,6 +198,8 @@ A span of frontage lies along its parcel's edge when the points of the street se
 ### Dwellings
 
 The dwellings of a structure have, in all, no more floor area than the structure holds: the area of its footprint in square metres, rounded down, on each of its storeys. A structure has one storey for each 200 cm of its height, rounded down, held between the least and the most [storeys](ruleset.md#kinds-of-work) of its building type when validated against a ruleset that declares its kind as one, and otherwise at least one. A structure with no dwellings is not checked.
+
+This estimate bounds dwelling area for topology. It supplies no actual floor count for an ordinance or drawing. See [design capacity](presentation.md#elevation-and-capacity).
 
 - `dwellings-exceed-structure`: the floor areas of a structure's dwellings sum to more than it holds. It is found from the dwellings that name the structure. Its features are the structure and its dwellings. Numbers: `floor_area`, the sum, in square metres; `capacity`, what the structure holds.
 

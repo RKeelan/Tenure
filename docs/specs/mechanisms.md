@@ -1070,6 +1070,8 @@ A built thing with a cost to build, optional yearly upkeep, a condition and an e
 - Kept because: walls can be a charge for corporate actors, a deficit rule can leave upkeep unpaid, and a run reports a failed bridge, a silted canal or a ruined house.
 - Sketches: all eight.
 
+The [drawing of a failed work](presentation.md#works-and-revisions) follows its physical stage and the route's passage state. Loss of effect alone does not remove the work.
+
 #### M65 Private building
 
 How a town grows and shrinks without commands. Holders build, extend, divide and join ordinary buildings, or let them decay, according to whether each kind of dwelling is short or in surplus in a district. Households open establishments where a district is poorly served. The scenario or the player sets the frame (streets, building rules, water and markets), and the town fills it in.

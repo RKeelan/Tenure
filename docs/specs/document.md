@@ -30,6 +30,8 @@ Identifiers are ordered by their bytes. For the characters an identifier may con
 
 A feature of the document is keyed for random draws by the stable hash of its identifier (`random::text_key`).
 
+For drawing, qualify the identifier by the [persistent city key](presentation.md#city-and-site-records). The city key and site reservations are design data. Neither is inferred from an external reference.
+
 ## Generated identifiers
 
 A generated feature's identifier is derived from three things: its scope, which for a feature inside a city block is the city block; the scope's generation; and an index. It is
