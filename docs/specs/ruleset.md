@@ -75,7 +75,7 @@ The game reads rulesets and does not write them, so there is no canonical form: 
 
 - `format`: the number of the ruleset format the ruleset is written for, a whole number from 1.
 - `name`: the ruleset's name, as reports and the client show it.
-- `tileset`: the tileset to draw with. The game preserves this opaque text in snapshots. The [presentation registry](presentation.md#palette) resolves it for the client and the server's distant mesh worker. The simulation never loads a tileset.
+- `tileset`: the [tileset](tileset.md) to draw with. The game preserves this opaque text in snapshots. The [presentation registry](presentation.md#palette) resolves it for the client and the server's distant mesh worker. The simulation never loads a tileset.
 
 ## Format numbers
 

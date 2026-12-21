@@ -1,0 +1,11 @@
+{
+  "roof": { "tile": "#a46a4d" },
+  "wall": { "stone": "#e6dfd7", "brick": "#e6dfd7", "timber": "#e6dfd7", "mud-brick": "#e6dfd7" },
+  "groups": [
+    { "roof": "tile", "wall": "stone",
+      "kinds": ["domus", "house", "insula", "lodging-house", "market-hall", "temple", "basilica",
+                "town-hall", "guild-hall", "baths", "palaestra", "theatre", "amphitheatre", "portico",
+                "shrine", "tomb", "latrine", "farmhouse", "villa", "warehouse", "road-station",
+                "barracks", "fort", "palace"] }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "house": [{
+    "when": { "shape": "convex-quad", "storeys": [3, 3], "wall": ["timber"], "roof": ["tile"] },
+    "layout": "single",
+    "storeys": [
+      { "height": 3, "support": "wall", "surface": "lime" },
+      { "height": 2.5, "support": "frame", "surface": "oak",
+        "jetty": { "edge": "principal", "mode": "along-sides", "distance": 0.5 },
+        "pattern": { "surface": "frame", "base": 0, "cells": [0, 2, 1, 3] } },
+      { "height": 2.5, "support": "frame", "surface": "oak",
+        "jetty": { "edge": "principal", "mode": "along-sides", "distance": 0.25 } }
+    ],
+    "roof": { "family": "gable", "ridge": "front", "pitch": [30, 50], "surface": "tile", "band": "course" },
+    "rows": [
+      { "edge": "principal", "storey": "upper", "spacing": 1.5, "pier": 0.4,
+        "sill": 0.9, "head": 2, "shape": "flat", "part": "window" }
+    ],
+    "reductions": ["bands", "flat-parts"]
+  }],
+  "market-hall": [{
+    "when": {
+      "shape": "rectangle", "width": [15, 25], "length": [30, 50],
+      "party": "none", "storeys": [1, 1], "roof": ["tile"], "wall": ["timber"]
+    },
+    "layout": "hall",
+    "storeys": [{ "height": [2.9, 3.5], "support": "posts", "surface": "oak" }],
+    "bays": { "axis": "long", "spacing": 4.5, "maximum": 5, "aisle": 0.25 },
+    "roof": { "family": "gable", "ridge": "long", "pitch": [48, 53],
+              "hipChance": 1, "hipFraction": 0.22, "surface": "tile" },
+    "placements": [{ "at": "bay-boundary", "part": "oak-post" }],
+    "limits": { "near": 4500, "middle": 400 }
+  }]
+}

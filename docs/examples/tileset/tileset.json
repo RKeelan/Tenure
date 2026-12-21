@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "high-medieval-france",
+  "far": "france-far.json",
+  "materials": "materials.json",
+  "parts": "parts.json",
+  "buildings": "france.json",
+  "works": "works.json",
+  "landmarks": "landmarks.json",
+  "fallback": { "wall": "stone", "roof": "tile", "ground": "earth" },
+  "limits": { "near": 1500, "middle": 200, "materials": 5 }
+}

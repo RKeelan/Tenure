@@ -1,0 +1,25 @@
+{
+  "house": [{
+    "when": { "shape": "rectangle", "storeys": [4, 4] },
+    "grades": [
+      { "weight": 3, "plan": {
+        "layout": "single",
+        "storeys": [
+          { "height": 3, "support": "wall", "surface": "stone" },
+          { "height": 3, "support": "wall", "surface": "stone" },
+          { "height": 3, "support": "frame", "surface": "oak", "repeat": true,
+            "jetty": { "edge": "principal", "mode": "perpendicular", "distance": 0.3 } }
+        ],
+        "roof": { "family": "gable", "ridge": "long", "pitch": 45, "surface": "tile" },
+        "limits": { "near": 1500, "middle": 650 }
+      } },
+      { "weight": 1, "plan": {
+        "layout": "single",
+        "storeys": [{ "height": 3, "support": "wall", "surface": "stone", "repeat": true }],
+        "roof": { "family": "gable", "ridge": "long", "pitch": 45, "surface": "tile" },
+        "limits": { "near": 1500, "middle": 650 }
+      } }
+    ],
+    "weights": { "rich": [1, 3] }
+  }]
+}

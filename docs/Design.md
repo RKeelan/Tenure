@@ -314,7 +314,7 @@ The camera goes from the whole city to one street, so what is drawn depends on d
 
 A medieval city's parcels are irregular, and Builder mode places specific buildings on specific lots, so buildings cannot be a fixed set of models on a grid. A building is generated from its footprint, its type and a seed. The server holds what the simulation depends on: the footprint, the height and the entrances where trips begin and end. The client generates the mesh in a worker, as chunks come into view, from the tileset's rules: walls raised from the footprint, one of a few families of roof, and doors, windows and chimneys placed by rule. Landmarks can be whole models. The first version of the rules is deliberately small and is tested on irregular and concave footprints before it grows.
 
-A tileset is therefore rules, materials, a set of parts, figures with their animations, and landmark models, in glTF with meshes compressed by Meshopt and textures in KTX2, which stay compressed in graphics memory. Because ten thousand houses are one set of rules, the first download is at most 30 MB.
+The [tileset format](specs/tileset.md) defines building and work rules, materials, parts and landmark models. Meshes use glTF with Meshopt compression and textures use KTX2, which lets them stay compressed in graphics memory. Because ten thousand houses share one set of rules, the first download is at most 30 MB, including the allowance for figures and their animations.
 
 People are drawn with instancing: one draw call per kind of figure, with the animation baked into a texture and read in the vertex stage by a custom shader.
 

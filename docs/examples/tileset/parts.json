@@ -1,0 +1,9 @@
+{
+  "window": {
+    "size": [0.8, 1.1, 0.1], "stretch": ["x", "y"],
+    "clearance": [[-0.4, 0, 0], [0.4, 1.1, 0.1]],
+    "near": { "path": "window.glb", "triangles": 24, "bindings": { "Frame": "oak", "Pane": "joinery" },
+              "colourScale": 1.37, "attributes": ["opening", "lining"] },
+    "middle": { "surface": "joinery", "region": "window", "size": [0.8, 1.1], "pivot": [0.4, 0] }
+  }
+}
