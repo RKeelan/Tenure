@@ -1,0 +1,785 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tenure tileset, format 1",
+  "$ref": "#/$defs/Manifest",
+  "$defs": {
+    "Manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "id", "far", "materials", "parts", "buildings", "works", "landmarks", "fallback", "limits"],
+      "properties": {
+        "format": {"const": 1},
+        "id": {"$ref": "#/$defs/Id"},
+        "far": {"$ref": "#/$defs/Path"},
+        "materials": {"$ref": "#/$defs/Path"},
+        "parts": {"$ref": "#/$defs/Path"},
+        "buildings": {"$ref": "#/$defs/Path"},
+        "works": {"$ref": "#/$defs/Path"},
+        "landmarks": {"$ref": "#/$defs/Path"},
+        "fallback": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["wall", "roof", "ground"],
+          "properties": {"wall": {"$ref": "#/$defs/Id"}, "roof": {"$ref": "#/$defs/Id"}, "ground": {"$ref": "#/$defs/Id"}}
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["near", "middle", "materials"],
+          "properties": {
+            "near": {"type": "integer", "minimum": 1},
+            "middle": {"type": "integer", "minimum": 1},
+            "materials": {"type": "integer", "minimum": 1}
+          }
+        }
+      }
+    },
+    "Id": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^(?!(?:aux|con|nul|prn|(?:com|lpt)[0-9])$)[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "Path": {"type": "string", "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*(?:/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$"},
+    "Limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "near": {"type": "integer", "minimum": 1},
+        "middle": {"type": "integer", "minimum": 1},
+        "materials": {"type": "integer", "minimum": 1}
+      }
+    },
+    "XY": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+    "XYZ": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+    "Box": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/XYZ"}},
+    "Size": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "exclusiveMinimum": 0}},
+    "Rgb": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "minimum": 0, "maximum": 1}},
+    "Far": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["roof", "wall", "groups"],
+      "properties": {
+        "roof": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/Id"},
+          "additionalProperties": {"$ref": "#/$defs/Colour"}
+        },
+        "wall": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/Id"},
+          "additionalProperties": {"$ref": "#/$defs/Colour"}
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kinds", "roof", "wall"],
+            "properties": {
+              "kinds": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/Id"}},
+              "roof": {"$ref": "#/$defs/Id"},
+              "wall": {"$ref": "#/$defs/Id"}
+            }
+          }
+        }
+      }
+    },
+    "Colour": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+    "Materials": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["roof", "wall", "surfaces"],
+      "properties": {
+        "roof": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/Id"},
+          "additionalProperties": {"$ref": "#/$defs/Id"}
+        },
+        "wall": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/Id"},
+          "additionalProperties": {"$ref": "#/$defs/Id"}
+        },
+        "surfaces": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/Id"},
+          "additionalProperties": {"$ref": "#/$defs/Surface"}
+        }
+      }
+    },
+    "Surface": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["colour", "roughness", "metalness", "opacity", "alpha", "cutoff", "emissive", "strength", "wrap"],
+      "properties": {
+        "colour": {"$ref": "#/$defs/Rgb"},
+        "roughness": {"type": "number", "minimum": 0, "maximum": 1},
+        "metalness": {"type": "number", "minimum": 0, "maximum": 1},
+        "opacity": {"type": "number", "minimum": 0, "maximum": 1},
+        "alpha": {"enum": ["opaque", "mask", "blend"]},
+        "cutoff": {"type": "number", "minimum": 0, "maximum": 1},
+        "emissive": {"$ref": "#/$defs/Rgb"},
+        "strength": {"type": "number", "minimum": 0},
+        "wrap": {"enum": ["repeat", "clamp"]},
+        "repeat": {"$ref": "#/$defs/Size"},
+        "regions": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/Id"},
+          "additionalProperties": {"$ref": "#/$defs/Region"}
+        },
+        "baseColour": {"$ref": "#/$defs/Image"},
+        "normal": {"$ref": "#/$defs/Image"},
+        "orm": {"$ref": "#/$defs/Image"}
+      },
+      "allOf": [{"if": {"properties": {"wrap": {"const": "repeat"}}}, "then": {"required": ["repeat"]}}]
+    },
+    "Region": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin", "size"],
+      "properties": {
+        "origin": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 0}},
+        "size": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 1}},
+        "repeat": {"$ref": "#/$defs/Size"}
+      }
+    },
+    "Image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "width", "height", "mips", "bytes", "encoding"],
+      "properties": {
+        "path": {"$ref": "#/$defs/Path"},
+        "width": {"type": "integer", "minimum": 1},
+        "height": {"type": "integer", "minimum": 1},
+        "mips": {"type": "integer", "minimum": 1},
+        "bytes": {"type": "integer", "minimum": 1},
+        "encoding": {"enum": ["ETC1S", "UASTC"]}
+      }
+    },
+    "Parts": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/Id"},
+      "additionalProperties": {"$ref": "#/$defs/Part"}
+    },
+    "Part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["size", "stretch", "clearance", "near", "middle"],
+      "properties": {
+        "size": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "exclusiveMinimum": 0}},
+        "stretch": {"type": "array", "uniqueItems": true, "items": {"enum": ["x", "y", "z"]}},
+        "clearance": {"$ref": "#/$defs/Box"},
+        "near": {"$ref": "#/$defs/Drawing"},
+        "middle": {"$ref": "#/$defs/Drawing"}
+      }
+    },
+    "Drawing": {
+      "oneOf": [
+        {"$ref": "#/$defs/Mesh"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["surface", "region", "size", "pivot"],
+          "properties": {
+            "surface": {"$ref": "#/$defs/Id"},
+            "region": {"$ref": "#/$defs/Id"},
+            "size": {"$ref": "#/$defs/Size"},
+            "pivot": {"$ref": "#/$defs/XY"}
+          }
+        }
+      ]
+    },
+    "Mesh": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "triangles", "bindings", "colourScale", "attributes"],
+      "properties": {
+        "path": {"$ref": "#/$defs/Path"},
+        "triangles": {"type": "integer", "minimum": 1},
+        "bindings": {
+          "type": "object",
+          "propertyNames": {"type": "string", "minLength": 1},
+          "minProperties": 1,
+          "additionalProperties": {"$ref": "#/$defs/Id"}
+        },
+        "colourScale": {"type": "number", "minimum": 1},
+        "attributes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"enum": ["skyVis", "band", "opening", "lining"]},
+          "allOf": [
+            {
+              "if": {"contains": {"enum": ["opening", "lining"]}},
+              "then": {"allOf": [{"contains": {"const": "opening"}}, {"contains": {"const": "lining"}}]}
+            }
+          ]
+        }
+      }
+    },
+    "Buildings": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/Id"},
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {"oneOf": [{"$ref": "#/$defs/Rule"}, {"$ref": "#/$defs/GradedRule"}]}
+      }
+    },
+    "When": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shape": {"enum": ["rectangle", "convex-quad", "convex", "concave"]},
+        "width": {"$ref": "#/$defs/Size"},
+        "length": {"$ref": "#/$defs/Size"},
+        "front": {"$ref": "#/$defs/Size"},
+        "depth": {"$ref": "#/$defs/Size"},
+        "height": {"$ref": "#/$defs/Size"},
+        "party": {"enum": ["any", "none"]},
+        "storeys": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 1}},
+        "roof": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/Id"}},
+        "wall": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/Id"}}
+      }
+    },
+    "GradedRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["grades"],
+      "properties": {
+        "when": {"$ref": "#/$defs/When"},
+        "grades": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["weight", "plan"],
+            "properties": {
+              "weight": {"type": "integer", "minimum": 1},
+              "plan": {"$ref": "#/$defs/Rule", "type": "object", "properties": {"when": false}}
+            }
+          }
+        },
+        "weights": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/Id"},
+          "additionalProperties": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1}}
+        }
+      }
+    },
+    "Rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["layout", "storeys", "roof"],
+      "properties": {
+        "when": {"$ref": "#/$defs/When"},
+        "layout": {"enum": ["single", "ranges", "hall"]},
+        "ranges": {"$ref": "#/$defs/Ranges"},
+        "storeys": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Storey"}},
+        "bays": {"$ref": "#/$defs/Bays"},
+        "roof": {"$ref": "#/$defs/Roof"},
+        "rows": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Row"}},
+        "placements": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Placement"}},
+        "fittings": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/Id"},
+          "additionalProperties": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Placement"}}
+        },
+        "states": {"$ref": "#/$defs/States"},
+        "reductions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"enum": ["facets", "reveals", "bands", "flat-parts"]}
+        },
+        "limits": {"$ref": "#/$defs/Limits"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"layout": {"const": "hall"}}},
+          "then": {"required": ["bays"]},
+          "else": {"properties": {"bays": false}}
+        },
+        {
+          "if": {"properties": {"layout": {"const": "ranges"}}},
+          "then": {"required": ["ranges"]},
+          "else": {"properties": {"ranges": false}}
+        }
+      ]
+    },
+    "Ranges": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rearStoreys"],
+      "if": {"required": ["rearHeight"]},
+      "then": {"properties": {"rearStoreys": {"const": 1}}},
+      "properties": {
+        "rearStoreys": {"type": "integer", "minimum": 1},
+        "rearHeight": {"$ref": "#/$defs/Dimension"},
+        "rearRoof": {"$ref": "#/$defs/Roof"},
+        "split": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["minimumDepth", "fraction", "front", "minimumRear"],
+          "properties": {
+            "minimumDepth": {"type": "number", "exclusiveMinimum": 0},
+            "fraction": {
+              "oneOf": [
+                {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+                {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1}
+                }
+              ]
+            },
+            "front": {"$ref": "#/$defs/Size"},
+            "minimumRear": {"type": "number", "exclusiveMinimum": 0}
+          }
+        }
+      }
+    },
+    "Storey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["height", "support", "surface"],
+      "properties": {
+        "height": {"$ref": "#/$defs/Dimension"},
+        "support": {"enum": ["wall", "frame", "posts"]},
+        "surface": {"$ref": "#/$defs/Id"},
+        "repeat": {"type": "boolean"},
+        "jetty": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["edge", "mode", "distance"],
+          "properties": {
+            "edge": {"enum": ["principal", "street"]},
+            "mode": {"enum": ["along-sides", "perpendicular"]},
+            "distance": {"$ref": "#/$defs/Dimension"}
+          }
+        },
+        "pattern": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["surface", "base", "cells"],
+          "properties": {
+            "surface": {"$ref": "#/$defs/Id"},
+            "base": {"type": "number", "minimum": 0, "maximum": 0.6666666666666666},
+            "cells": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "items": {"type": "integer", "minimum": 0, "maximum": 3}
+            }
+          }
+        }
+      }
+    },
+    "Dimension": {
+      "oneOf": [
+        {"type": "number", "exclusiveMinimum": 0},
+        {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "exclusiveMinimum": 0}}
+      ]
+    },
+    "Bays": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["axis", "spacing", "maximum"],
+      "properties": {
+        "axis": {"const": "long"},
+        "spacing": {"$ref": "#/$defs/Dimension"},
+        "maximum": {"type": "number", "exclusiveMinimum": 0},
+        "aisle": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 0.5}
+      }
+    },
+    "Roof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["family", "surface"],
+      "properties": {
+        "family": {"enum": ["flat", "lean-to", "gable", "hip", "inward"]},
+        "ridge": {"enum": ["long", "short", "front"]},
+        "pitch": {
+          "oneOf": [
+            {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 90},
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 90}
+            }
+          ]
+        },
+        "maximumRise": {"type": "number", "exclusiveMinimum": 0},
+        "overhang": {"type": "number", "minimum": 0},
+        "thickness": {"type": "number", "minimum": 0},
+        "hipChance": {"type": "number", "minimum": 0, "maximum": 1},
+        "hipFraction": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+        "opening": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1}
+        },
+        "surface": {"$ref": "#/$defs/Id"},
+        "band": {"$ref": "#/$defs/Id"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"family": {"const": "flat"}}},
+          "then": {"properties": {"pitch": false}},
+          "else": {"required": ["pitch"]}
+        },
+        {
+          "if": {"properties": {"family": {"const": "inward"}}},
+          "then": {"required": ["opening"]},
+          "else": {"properties": {"opening": false}}
+        },
+        {
+          "if": {"properties": {"family": {"const": "gable"}}},
+          "then": {"dependentRequired": {"hipChance": ["hipFraction"], "hipFraction": ["hipChance"]}},
+          "else": {"properties": {"hipChance": false}}
+        },
+        {
+          "if": {"properties": {"family": {"const": "hip"}}},
+          "then": {"required": ["hipFraction"]},
+          "else": {
+            "if": {"properties": {"family": {"enum": ["flat", "inward", "lean-to"]}}},
+            "then": {"properties": {"hipFraction": false}}
+          }
+        }
+      ]
+    },
+    "Edge": {"enum": ["principal", "street", "open", "shared", "court"]},
+    "Level": {"oneOf": [{"type": "integer", "minimum": 1}, {"const": "upper"}]},
+    "Row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["edge", "storey", "spacing", "pier", "sill", "head", "shape", "part"],
+      "properties": {
+        "edge": {"$ref": "#/$defs/Edge"},
+        "storey": {"$ref": "#/$defs/Level"},
+        "reserve": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at", "width", "part"],
+          "properties": {
+            "at": {"const": "entrance"},
+            "width": {"type": "number", "exclusiveMinimum": 0},
+            "part": {"$ref": "#/$defs/Id"}
+          }
+        },
+        "spacing": {"$ref": "#/$defs/Dimension"},
+        "minimumCount": {"type": "integer", "minimum": 0},
+        "minimumWidth": {"type": "number", "exclusiveMinimum": 0},
+        "pier": {"type": "number", "minimum": 0},
+        "margin": {"type": "number", "minimum": 0},
+        "clearance": {"type": "number", "minimum": 0},
+        "align": {"enum": ["below", "pairs"]},
+        "sill": {"type": "number", "minimum": 0},
+        "head": {"type": "number", "exclusiveMinimum": 0},
+        "shape": {"enum": ["flat", "round", "segmental", "pointed"]},
+        "part": {"$ref": "#/$defs/Id"},
+        "surround": {"$ref": "#/$defs/Id"},
+        "shop": {"type": "boolean"},
+        "reveal": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["depth", "lining", "backing", "panes"],
+          "properties": {
+            "depth": {"type": "number", "exclusiveMinimum": 0},
+            "lining": {"$ref": "#/$defs/Rgb"},
+            "backing": {"enum": ["separate", "face"]},
+            "panes": {"type": "boolean"}
+          }
+        },
+        "gallery": {"$ref": "#/$defs/Gallery"}
+      }
+    },
+    "Gallery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["depth", "support", "clearance", "inset", "margin", "surface", "choices"],
+      "properties": {
+        "depth": {"type": "number", "exclusiveMinimum": 0},
+        "support": {"enum": ["piers", "joists"]},
+        "clearance": {"type": "number", "minimum": 0},
+        "inset": {"type": "number", "minimum": 0},
+        "margin": {"type": "number", "minimum": 0},
+        "surface": {"$ref": "#/$defs/Id"},
+        "door": {"$ref": "#/$defs/Id"},
+        "choices": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["weight", "form"],
+                "properties": {"weight": {"type": "integer", "minimum": 1}, "form": {"enum": ["open", "enclosed"]}}
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["weight", "form", "fraction", "position"],
+                "properties": {
+                  "weight": {"type": "integer", "minimum": 1},
+                  "form": {"const": "partial"},
+                  "fraction": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+                  "position": {"enum": ["left", "centre", "right"]}
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "Placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "part"],
+      "properties": {
+        "at": {
+          "enum": ["edge", "bay", "bay-boundary", "opening", "storey", "eave", "ridge", "ground", "roof", "shop"]
+        },
+        "part": {"$ref": "#/$defs/Id"},
+        "edge": {"$ref": "#/$defs/Edge"},
+        "storey": {"$ref": "#/$defs/Level"},
+        "offset": {"$ref": "#/$defs/XYZ"},
+        "spacing": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "States": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vacant": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/Id"},
+          "additionalProperties": {"$ref": "#/$defs/Id"}
+        },
+        "derelict": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/Id"},
+          "additionalProperties": {"$ref": "#/$defs/Id"}
+        },
+        "fire": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Placement"}}
+      }
+    },
+    "Works": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/Id"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["draw"],
+        "properties": {
+          "draw": {"$ref": "#/$defs/Work"},
+          "damaged": {"$ref": "#/$defs/Work"},
+          "closed": {"$ref": "#/$defs/Work"},
+          "limits": {"$ref": "#/$defs/Limits"}
+        }
+      }
+    },
+    "Work": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["operation", "part"],
+          "properties": {"operation": {"const": "place"}, "part": {"$ref": "#/$defs/Id"}, "yaw": {"type": "number"}}
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["operation", "part", "spacing", "maximum"],
+          "properties": {
+            "operation": {"const": "repeat"},
+            "part": {"$ref": "#/$defs/Id"},
+            "spacing": {"type": "number", "exclusiveMinimum": 0},
+            "maximum": {"type": "number", "exclusiveMinimum": 0}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["operation", "surface"],
+          "properties": {
+            "operation": {"const": "cover"},
+            "surface": {"$ref": "#/$defs/Id"},
+            "placements": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/CoverPlacement"}}
+          }
+        }
+      ]
+    },
+    "CoverPlacement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "part"],
+      "properties": {
+        "at": {"enum": ["centreline", "ground"]},
+        "part": {"$ref": "#/$defs/Id"},
+        "offset": {"$ref": "#/$defs/XYZ"},
+        "spacing": {"type": "number", "exclusiveMinimum": 0}
+      },
+      "if": {"properties": {"at": {"const": "ground"}}},
+      "then": {"properties": {"spacing": false}}
+    },
+    "Landmarks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "models": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/Id"},
+          "additionalProperties": {"$ref": "#/$defs/Model"}
+        },
+        "kinds": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/Id"},
+          "additionalProperties": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/Id"}}
+        },
+        "features": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/Id"},
+          "additionalProperties": {
+            "type": "object",
+            "propertyNames": {"$ref": "#/$defs/Id"},
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["model", "member"],
+              "properties": {
+                "model": {"$ref": "#/$defs/Id"},
+                "member": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        },
+        "crossings": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/Id"},
+          "additionalProperties": {
+            "type": "object",
+            "propertyNames": {"$ref": "#/$defs/Id"},
+            "additionalProperties": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {"$ref": "#/$defs/Id"},
+              "additionalProperties": {"$ref": "#/$defs/Id"}
+            }
+          }
+        }
+      }
+    },
+    "Model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision", "class", "construction", "placement", "near", "middle"],
+      "properties": {
+        "revision": {"type": "string", "minLength": 1},
+        "class": {"enum": ["standard", "compound"]},
+        "principal": {"type": "string", "minLength": 1},
+        "construction": {
+          "type": "object",
+          "propertyNames": {"type": "string", "minLength": 1},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "pairs"],
+            "properties": {
+              "kind": {"$ref": "#/$defs/Id"},
+              "pairs": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["roof", "wall"],
+                  "properties": {"roof": {"$ref": "#/$defs/Id"}, "wall": {"$ref": "#/$defs/Id"}}
+                }
+              }
+            }
+          }
+        },
+        "placement": {"$ref": "#/$defs/PlacementRecord"},
+        "near": {"$ref": "#/$defs/Mesh"},
+        "middle": {"$ref": "#/$defs/Mesh"}
+      },
+      "if": {
+        "properties": {"placement": {"type": "object", "properties": {"crossing": true}, "required": ["crossing"]}}
+      },
+      "else": {"required": ["principal"]}
+    },
+    "PlacementRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin", "bounds", "plot", "frontage", "facing", "members", "thresholds", "coverage"],
+      "properties": {
+        "origin": {"const": [0,0,0]},
+        "bounds": {"$ref": "#/$defs/Box"},
+        "plot": {"type": "array", "minItems": 3, "items": {"$ref": "#/$defs/XY"}},
+        "frontage": {"type": "integer", "minimum": 0},
+        "facing": {"$ref": "#/$defs/XY"},
+        "members": {
+          "type": "object",
+          "propertyNames": {"type": "string", "minLength": 1},
+          "additionalProperties": {"$ref": "#/$defs/Member"}
+        },
+        "thresholds": {
+          "type": "object",
+          "propertyNames": {"type": "string", "minLength": 1},
+          "additionalProperties": {"$ref": "#/$defs/Threshold"}
+        },
+        "coverage": {"type": "array", "items": {"$ref": "#/$defs/Coverage"}},
+        "crossing": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["anchors", "out", "width"],
+          "properties": {
+            "anchors": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/XYZ"}},
+            "out": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/XY"}},
+            "width": {"type": "number", "exclusiveMinimum": 0}
+          }
+        }
+      },
+      "if": {"required": ["crossing"]},
+      "else": {"properties": {"members": {"type": "object", "minProperties": 1}}}
+    },
+    "Member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ring", "datum", "height", "storeys", "floorArea"],
+      "properties": {
+        "ring": {"type": "array", "minItems": 3, "items": {"$ref": "#/$defs/XY"}},
+        "datum": {"type": "number"},
+        "height": {"type": "number", "exclusiveMinimum": 0},
+        "storeys": {"type": "integer", "minimum": 1},
+        "floorArea": {"type": "number", "minimum": 0}
+      }
+    },
+    "Threshold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "out", "serves"],
+      "properties": {
+        "at": {"$ref": "#/$defs/XYZ"},
+        "out": {"$ref": "#/$defs/XY"},
+        "serves": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "Coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["layer", "outer", "holes"],
+      "properties": {
+        "layer": {"enum": ["ground", "paving", "water"]},
+        "outer": {"type": "array", "minItems": 3, "items": {"$ref": "#/$defs/XYZ"}},
+        "holes": {"type": "array", "items": {"type": "array", "minItems": 3, "items": {"$ref": "#/$defs/XYZ"}}}
+      }
+    }
+  }
+}

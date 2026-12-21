@@ -1,0 +1,40 @@
+{
+  "house": [{
+    "when": { "storeys": [2, 2], "wall": ["stone"] },
+    "layout": "ranges",
+    "ranges": {
+      "rearStoreys": 1,
+      "rearRoof": { "family": "lean-to", "ridge": "front", "pitch": 15, "surface": "tile" },
+      "split": { "minimumDepth": 10, "fraction": 0.6, "front": [6, 9], "minimumRear": 5 }
+    },
+    "storeys": [{ "height": 3, "support": "wall", "surface": "plaster", "repeat": true }],
+    "roof": { "family": "gable", "ridge": "front", "pitch": [15, 30], "surface": "tile" },
+    "limits": { "middle": 350 }
+  }],
+  "insula": [{
+    "when": { "shape": "convex-quad", "front": [12, 28], "depth": [9, 18],
+              "storeys": [4, 4], "wall": ["brick"] },
+    "layout": "single",
+    "storeys": [
+      { "height": 3.5, "support": "wall", "surface": "brick" },
+      { "height": 2.7, "support": "wall", "surface": "plaster", "repeat": true }
+    ],
+    "roof": { "family": "gable", "ridge": "front", "pitch": [15, 30], "surface": "tile" },
+    "rows": [
+      { "edge": "principal", "storey": 1, "shop": true,
+        "reserve": { "at": "entrance", "width": 1.05, "part": "stair-door" },
+        "spacing": 4, "minimumCount": 2, "pier": 0.7, "sill": 0, "head": 2.8,
+        "shape": "flat", "part": "shopfront" },
+      { "edge": "principal", "storey": 2, "spacing": 3, "pier": 0.7,
+        "sill": 0.9, "head": 2.1, "shape": "flat", "part": "shuttered-window",
+        "reveal": { "depth": 0.15, "lining": [0.8, 0.6, 0.4], "backing": "face", "panes": true },
+        "gallery": {
+          "depth": 1.2, "support": "joists", "clearance": 3, "inset": 0.5, "margin": 0.3,
+          "surface": "wood", "door": "gallery-door",
+          "choices": [{ "weight": 1, "form": "partial", "fraction": 0.5, "position": "centre" }]
+        } }
+    ],
+    "reductions": ["reveals", "facets", "flat-parts"],
+    "limits": { "near": 5500, "middle": 1750 }
+  }]
+}

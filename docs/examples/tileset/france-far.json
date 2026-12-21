@@ -1,0 +1,13 @@
+{
+  "roof": { "tile": "#d3794f", "thatch": "#c8b08a" },
+  "wall": { "timber": "#ded1b3", "wattle-and-daub": "#ded1b3", "stone": "#c6a480" },
+  "groups": [
+    { "roof": "tile", "wall": "timber",
+      "kinds": ["house", "small-house", "lodging-house", "mill", "market-hall", "press-house"] },
+    { "roof": "thatch", "wall": "timber",
+      "kinds": ["cottage", "farmhouse", "barn"] },
+    { "roof": "tile", "wall": "stone",
+      "kinds": ["great-house", "granary", "bakehouse", "parish-church", "religious-house",
+                "hospital", "town-hall", "cathedral", "college", "castle", "palace"] }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "models": {
+    "two-ranges": {
+      "revision": "r1", "class": "compound", "principal": "west",
+      "construction": {
+        "west": { "kind": "hospital", "pairs": [{ "roof": "tile", "wall": "stone" }] },
+        "east": { "kind": "great-house", "pairs": [{ "roof": "tile", "wall": "stone" }] }
+      },
+      "placement": {
+        "origin": [0, 0, 0],
+        "bounds": [[0, 0, 0], [16, 12, 7]],
+        "plot": [[0, 0], [16, 0], [16, 12], [0, 12]],
+        "frontage": 0,
+        "facing": [0, -1],
+        "members": {
+          "west": {
+            "ring": [[0, 2], [6, 2], [6, 12], [0, 12]],
+            "datum": 0, "height": 7, "storeys": 2, "floorArea": 100
+          },
+          "east": {
+            "ring": [[10, 2], [16, 2], [16, 12], [10, 12]],
+            "datum": 0.4, "height": 5, "storeys": 1, "floorArea": 50
+          }
+        },
+        "thresholds": {
+          "gate": { "at": [8, 0, 0], "out": [0, -1], "serves": ["west", "east"] }
+        },
+        "coverage": [
+          { "layer": "paving", "outer": [[6,0,0],[10,0,0],[10,2,0],[6,2,0]], "holes": [] }
+        ]
+      },
+      "near": { "path": "ranges.glb", "triangles": 4800, "bindings": { "Walls": "stone", "Roof": "tile" },
+                "colourScale": 1, "attributes": [] },
+      "middle": { "path": "ranges-mid.glb", "triangles": 380, "bindings": { "Walls": "stone", "Roof": "tile" },
+                  "colourScale": 1, "attributes": [] }
+    },
+    "stone-bridge": {
+      "revision": "r2", "class": "standard", "construction": {},
+      "placement": {
+        "origin": [0, 0, 0], "bounds": [[0, 0, -3], [12, 4, 1]],
+        "plot": [[0, 0], [12, 0], [12, 4], [0, 4]], "frontage": 3, "facing": [-1, 0],
+        "members": {}, "thresholds": {}, "coverage": [],
+        "crossing": { "anchors": [[0, 2, 0], [12, 2, 0]], "out": [[-1, 0], [1, 0]], "width": 4 }
+      },
+      "near": { "path": "bridge.glb", "triangles": 960, "bindings": { "Bridge": "stone" },
+                "colourScale": 1, "attributes": [] },
+      "middle": { "path": "bridge-mid.glb", "triangles": 160, "bindings": { "Bridge": "stone" },
+                  "colourScale": 1, "attributes": [] }
+    }
+  },
+  "kinds": { "hospital": ["two-ranges"] },
+  "features": { "town": { "east-house": { "model": "two-ranges", "member": "east" } } },
+  "crossings": { "town": { "river-road": { "bridge": "stone-bridge" } } }
+}

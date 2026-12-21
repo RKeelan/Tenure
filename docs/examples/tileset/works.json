@@ -1,0 +1,16 @@
+{
+  "well": {
+    "draw": { "operation": "place", "part": "well", "yaw": 0 },
+    "damaged": { "operation": "place", "part": "broken-well" }
+  },
+  "bridge": {
+    "draw": { "operation": "repeat", "part": "arch", "spacing": 5, "maximum": 6 },
+    "closed": { "operation": "place", "part": "barrier" }
+  },
+  "paving": {
+    "draw": {
+      "operation": "cover", "surface": "cobbles",
+      "placements": [{ "at": "centreline", "part": "stepping-stone", "spacing": 1.5 }]
+    }
+  }
+}
