@@ -1,5 +1,7 @@
 import {
   BufferGeometry,
+  DynamicDrawUsage,
+  type PerspectiveCamera,
   Float32BufferAttribute,
   Group,
   Matrix3,
@@ -11,6 +13,12 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Mesh as Model, Detail } from "./buildings";
 import { appendMesh, empty, type VertexData, type drawTown } from "./geometry";
+import {
+  selectDetail,
+  selectIndices,
+  type Mode,
+  type MarketDay,
+} from "./detail";
 import { Surfaces } from "./materials";
 import type { Package, Town } from "./town";
 
@@ -81,23 +89,22 @@ export async function read(name: string) {
   if (!response.ok) throw Error(`${name} (${response.status})`);
   return response;
 }
-function generate(pkg: Package, town: Town, detail: Detail) {
+function generate(pkg: Package, town: Town) {
   const worker = new Worker("./town-worker.js", { type: "module" });
   return new Promise<ReturnType<typeof drawTown>>((resolve, reject) => {
     worker.onmessage = (e) => resolve(e.data);
     worker.onerror = (e) => reject(Error(e.message));
     worker.onmessageerror = () => reject(Error("Invalid town geometry"));
-    worker.postMessage({ pkg, town, detail });
+    worker.postMessage({ pkg, town });
   }).finally(() => worker.terminate());
 }
 export async function renderTown(
   renderer: WebGLRenderer,
   pkg: Package,
   town: Town,
-  detail: Detail,
 ) {
   if (pkg.id !== town.ruleset) throw Error(`Wrong tileset for ${town.city}`);
-  const { buffers, instances, failures } = await generate(pkg, town, detail);
+  const { buffers, instances, failures, subjects } = await generate(pkg, town);
   const models = new Map<string, ReturnType<typeof decode>>();
   for (const { mesh } of instances) {
     if (!models.has(mesh.path))
@@ -121,31 +128,54 @@ export async function renderTown(
   }
   const surfaces = new Surfaces(renderer);
   const group = new Group();
+  let levels: (Detail | undefined)[] = [];
+  const updates: ((levels: (Detail | undefined)[]) => void)[] = [];
+  function update(camera: PerspectiveCamera, mode: Mode, day: MarketDay) {
+    const { x, y, z } = camera.position;
+    const fov = camera.getEffectiveFOV();
+    const next = subjects.map((s, i) => {
+      if (
+        s.market &&
+        (day === "ordinary" || (s.market === "fair" && day !== "fair"))
+      )
+        return undefined;
+      return mode === "auto"
+        ? selectDetail(s, [x, -z, y], fov, levels[i])
+        : mode;
+    });
+    if (next.length === levels.length && next.every((v, i) => v === levels[i]))
+      return;
+    levels = next;
+    for (const update of updates) update(levels);
+  }
   try {
     await Promise.all(
       Array.from(buffers, async ([id, b]) => {
         const finish = pkg.materials.surfaces[id];
         if (!finish) throw Error(`Missing surface ${id}`);
         const mesh = new Mesh(geometry(b), await surfaces.load(finish));
+        const spans = b.spans,
+          index = mesh.geometry.index;
+        if (spans && index) {
+          const source = index.array;
+          if (!(source instanceof Uint16Array || source instanceof Uint32Array))
+            throw Error("Invalid indices");
+          const output = source.slice();
+          index.array = output;
+          index.setUsage(DynamicDrawUsage);
+          updates.push((levels) => {
+            const count = selectIndices(source, output, spans, levels);
+            mesh.geometry.setDrawRange(0, count);
+            index.needsUpdate = true;
+          });
+        }
         mesh.castShadow = mesh.receiveShadow = true;
         mesh.name = id;
         group.add(mesh);
       }),
     );
-    return { group, failures };
+    return { group, failures, update };
   } finally {
     surfaces.dispose();
-  }
-}
-export function disposeTown(group: Group) {
-  group.removeFromParent();
-  for (const mesh of group.children) {
-    if (!(mesh instanceof Mesh)) continue;
-    mesh.geometry.dispose();
-    const m = mesh.material;
-    m.map?.dispose();
-    m.normalMap?.dispose();
-    m.aoMap?.dispose();
-    m.dispose();
   }
 }

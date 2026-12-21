@@ -1,3 +1,4 @@
+import { Vector3 } from "three";
 import {
   generateBuilding,
   type Batch,
@@ -6,11 +7,20 @@ import {
   type Vector,
   type Instance,
 } from "./buildings";
-import { locateWorks, type Positioned, type Package, type Town } from "./town";
+import type { Subject, Span } from "./detail";
+import { at } from "./buildings/geometry";
+import {
+  envelope,
+  locateWorks,
+  type Positioned,
+  type Package,
+  type Town,
+} from "./town";
 
 export type Placement = {
   part: Positioned & Pick<Instance["part"], "opening">;
   mesh: Mesh;
+  selection?: Pick<Span, "subject" | "detail">;
   reveal?: Instance["reveal"];
 };
 export interface VertexData {
@@ -19,6 +29,7 @@ export interface VertexData {
   uv: number[];
   colour: number[];
   index: number[];
+  spans?: Span[];
   band?: number[];
   opening?: number[];
   lining?: number[];
@@ -68,8 +79,9 @@ export function append(out: VertexData, b: Batch, [x, y, z]: Vector) {
 export function appendMesh(
   out: VertexData,
   b: VertexData,
-  { part, mesh, reveal }: Placement,
+  { part, mesh, reveal, selection }: Placement,
 ) {
+  if (selection) recordSpan(out, b.index.length, selection);
   const [east, north, up] = part.position,
     [a, d] = part.axis,
     [sx, sy, sz] = part.scale;
@@ -155,11 +167,23 @@ export function river(
   }
 }
 
-export function drawTown(pkg: Package, town: Town, detail: Detail) {
+function recordSpan(
+  out: VertexData,
+  count: number,
+  selection: Pick<Span, "subject" | "detail">,
+) {
+  const start = out.index.length;
+  out.spans ??= [];
+  out.spans.push({ start, end: start + count, ...selection });
+}
+
+export function drawTown(pkg: Package, town: Town, detail?: Detail) {
+  const subjects: Subject[] = [];
+  const levels: Detail[] = detail ? [detail] : ["middle", "near"];
   const { covers, placements, reserved, failures } = locateWorks(
     pkg,
     town,
-    detail,
+    detail ?? "middle",
   );
   const buffers = new Map<string, VertexData>();
   function buffer(surface: string) {
@@ -185,16 +209,92 @@ export function drawTown(pkg: Package, town: Town, detail: Detail) {
     for (let i = 2; i < ring.length; i++)
       out.index.push(base, base + i - 1, base + i);
   }
-  const instances: Placement[] = [...placements];
+  for (const { surface, a, b } of town.terrain ?? [])
+    terrainStrip(
+      buffer(surface),
+      a,
+      b,
+      surface === "water",
+      pkg.materials.surfaces[surface]?.repeat,
+    );
+  const instances: Placement[] = [];
+  const near = detail ? undefined : locateWorks(pkg, town, "near").placements;
+  for (const [i, { bounds, mesh, part }] of placements.entries()) {
+    if (!near) instances.push({ mesh, part });
+    else {
+      const other = near[i];
+      if (!other) throw Error("Missing near drawing");
+      const subject = subjects.push(bounds) - 1;
+      instances.push(
+        { mesh, part, selection: { subject, detail: "middle" } },
+        { mesh: other.mesh, part, selection: { subject, detail: "near" } },
+      );
+    }
+  }
   for (const site of town.sites) {
     if (reserved.has(site.id)) continue;
     const result = generateBuilding(pkg, site);
     if (result.mode !== "planned") failures.push(site.id);
-    const drawing = result[detail];
-    if (!drawing) continue;
-    for (const b of drawing.batches)
-      append(buffer(b.surface), b, drawing.origin);
-    for (const instance of drawing.instances) instances.push(instance);
+    const subject = subjects.push(envelope([site])) - 1;
+    for (const level of levels) {
+      const drawing = result[level];
+      if (!drawing) continue;
+      const selection = detail ? undefined : { subject, detail: level };
+      for (const b of drawing.batches) {
+        const out = buffer(b.surface);
+        if (selection) recordSpan(out, b.indices.length, selection);
+        append(out, b, drawing.origin);
+      }
+      for (const instance of drawing.instances)
+        instances.push({ ...instance, selection });
+    }
   }
-  return { buffers, instances, failures };
+  return { buffers, instances, failures, subjects };
+}
+
+// Each pair of profiles describes a strip. Split twisted quads into
+// triangles so banks, ramps and retaining faces have their own normals.
+export function terrainStrip(
+  out: VertexData,
+  a: Vector[],
+  b: Vector[],
+  water: boolean,
+  [du, dv]: [number, number] = [24, 24],
+) {
+  if (a.length !== b.length) throw Error("Mismatched terrain profiles");
+  for (let i = 1; i < a.length; i++) {
+    const p = at(a, i - 1),
+      q = at(b, i - 1),
+      r = at(a, i),
+      s = at(b, i);
+    for (const tri of [
+      [p, q, r],
+      [r, q, s],
+    ]) {
+      const [v, w, u] = tri.map(([x, y, z]) => new Vector3(x, z, -y));
+      if (!v || !w || !u) continue;
+      const normal = w.sub(v).cross(u.sub(v)).normalize();
+      const base = out.position.length / 3;
+      for (const point of tri) {
+        const [x, y, z] = point;
+        out.position.push(x, z, -y);
+        out.normal.push(...normal.toArray());
+        if (water) {
+          out.uv.push(
+            x / 4 + y / 12,
+            (point === p || point === q ? i - 1 : i) % 2 ? 0.59 : 0.12,
+          );
+          out.colour.push(0.75, 0.92, 1);
+        } else {
+          out.uv.push(
+            (x + (Math.abs(normal.x) > 0.7 ? y : 0)) / du,
+            (y + z) / dv,
+          );
+          const shade = Math.max(0.35, normal.y);
+          out.colour.push(shade, shade, shade);
+        }
+      }
+      out.index.push(base, base + 1, base + 2);
+    }
+  }
 }

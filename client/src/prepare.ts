@@ -6,7 +6,37 @@ import { project, type Fixture } from "./project";
 import { locateWorks, type Package } from "./town";
 
 const root = resolve(import.meta.dir, "..");
-export async function prepare(folder: string) {
+async function exportFixture(landmarks: string): Promise<Fixture> {
+  const cmd = Bun.spawn(
+    [
+      "cargo",
+      "run",
+      "--quiet",
+      "-p",
+      "tenure-gen",
+      "--features",
+      "test-support",
+      "--example",
+      "french-town",
+      "--",
+      landmarks,
+    ],
+    {
+      cwd: root,
+      stdout: "pipe",
+      stderr: "inherit",
+      env: {
+        ...process.env,
+        CARGO_BUILD_JOBS: process.env.CARGO_BUILD_JOBS ?? "4",
+      },
+    },
+  );
+  const json = await new Response(cmd.stdout).text();
+  if ((await cmd.exited) !== 0) throw Error("Town export failed");
+  return JSON.parse(json);
+}
+
+export async function prepare(folder: string, fixture?: Fixture) {
   const output = join(root, "dist");
   const worker = await Bun.build({
     entrypoints: [join(root, "src/town-worker.ts")],
@@ -37,34 +67,9 @@ export async function prepare(folder: string) {
   const pkg: Package = data;
   if (pkg.id !== "high-medieval-france")
     throw Error("Expected the French tileset");
-  const cmd = Bun.spawn(
-    [
-      "cargo",
-      "run",
-      "--quiet",
-      "-p",
-      "tenure-gen",
-      "--features",
-      "test-support",
-      "--example",
-      "french-town",
-      "--",
-      join(folder, manifest.landmarks),
-    ],
-    {
-      cwd: root,
-      stdout: "pipe",
-      stderr: "inherit",
-      env: {
-        ...process.env,
-        CARGO_BUILD_JOBS: process.env.CARGO_BUILD_JOBS ?? "4",
-      },
-    },
+  const town = project(
+    fixture ?? (await exportFixture(join(folder, manifest.landmarks))),
   );
-  const json = await new Response(cmd.stdout).text();
-  if ((await cmd.exited) !== 0) throw Error("Town export failed");
-  const fixture: Fixture = JSON.parse(json);
-  const town = project(fixture);
   const assets = new Set<string>();
   for (const surface of Object.values(pkg.materials.surfaces)) {
     for (const map of [surface.baseColour, surface.normal, surface.orm])

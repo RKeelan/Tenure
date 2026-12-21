@@ -1,8 +1,22 @@
+import {
+  at,
+  cross,
+  dot,
+  edge,
+  inside,
+  left,
+  length,
+  move,
+  on,
+  sub,
+  unit,
+} from "./buildings/geometry";
+import { dressTown } from "./land";
 import type { Point, Site, Street } from "./buildings";
 import type { Reservation, Town, Work } from "./town";
 import settlement from "../../rulesets/high-medieval-france/settlements.json";
 
-type Stop = { along: string; offset: number; side: Street["side"] };
+type Stop = { along: string; offset: number; side: Street["side"] | "centre" };
 interface Structure {
   id: string;
   parcel: string;
@@ -31,14 +45,23 @@ export interface Fixture {
   reservations: Reservation[];
   layers: {
     structures: Structure[];
+    establishments?: {
+      id: string;
+      kind: string;
+      structure?: string;
+      parcel?: string;
+      frontage?: { edge: number; bay: number };
+    }[];
     parcels: {
       id: string;
       ring: Point[];
-      frontage: {
+      use?: string;
+      points?: { kind: string; at: Point }[];
+      frontage?: {
         along: string;
         from: number;
         to: number;
-        side: Street["side"];
+        side: Street["side"] | "centre";
       }[];
     }[];
     "street-nodes": { id: string; at: Point }[];
@@ -47,6 +70,7 @@ export interface Fixture {
       from: string;
       to: string;
       width: number;
+      via?: Point[];
       works?: string[];
     }[];
     fortifications: (Wall | Gate | Tower)[];
@@ -63,11 +87,6 @@ const rectangle = (x: number, y: number, u: number, v: number): Point[] => [
   [u, v],
   [x, v],
 ];
-function at<T>(a: T[], i: number): T {
-  const value = a[i];
-  if (value === undefined) throw Error(`Missing vertex ${i}`);
-  return value;
-}
 function byId<T extends { id: string }>(items: T[]) {
   const map = new Map(items.map((i) => [i.id, i]));
   return (id: string) => {
@@ -77,17 +96,303 @@ function byId<T extends { id: string }>(items: T[]) {
   };
 }
 
-// Ordinary lots face eastbound roads. On the south side of the road
-// the building's north edge runs in the opposite direction.
+type Road = Fixture["layers"]["street-segments"][number];
+
+function pieces(road: Road, node: (id: string) => { at: Point }) {
+  const line = [node(road.from).at, ...(road.via ?? []), node(road.to).at];
+  let offset = 0;
+  return line.slice(1).flatMap((end, i) => {
+    const start = at(line, i),
+      delta = sub(end, start),
+      size = length(delta);
+    if (!size) return [];
+    const from = offset;
+    offset += Math.round(size);
+    return [
+      {
+        a: metres(start),
+        b: metres(end),
+        axis: unit(delta),
+        size: size / 10,
+        from,
+        to: offset,
+      },
+    ];
+  });
+}
+type Piece = ReturnType<typeof pieces>[number];
+
+function projectLot(
+  site: Site,
+  structure: Structure,
+  lot: Fixture["layers"]["parcels"][number],
+  roads: (id: string) => Road,
+  line: (id: string) => Piece[],
+  neighbours: Structure[],
+) {
+  const { ring } = site,
+    plot = lot.ring.map(metres);
+  const streets: Street[] = [],
+    shared: NonNullable<Site["shared"]> = [],
+    projections: NonNullable<Site["projections"]> = [];
+  site.streets = streets;
+  site.shared = shared;
+  site.projections = projections;
+  const sides = ring.map((p, i) => {
+    const d = edge(ring, i),
+      axis = unit(d);
+    return {
+      p,
+      axis,
+      size: length(d),
+      out: [axis[1], -axis[0]] as Point,
+      edge: i,
+    };
+  });
+  for (const other of neighbours) {
+    if (other === structure) continue;
+    for (const { p, axis, size, edge } of sides) {
+      for (const [j, q] of other.footprint.entries()) {
+        const a = sub(metres(q), p),
+          b = sub(metres(at(other.footprint, j + 1)), p);
+        if (Math.abs(cross(axis, a)) > 1e-6 || Math.abs(cross(axis, b)) > 1e-6)
+          continue;
+        const start = Math.max(0, dot(b, axis)),
+          end = Math.min(size, dot(a, axis));
+        if (end > start + 1e-6)
+          shared.push({ edge, start, end, top: other.height / 100 });
+      }
+    }
+  }
+  // A rear dwelling may share the parcel's claim to a street. Split
+  // candidate fronts at projected corners and keep the first wall hit.
+  const obstacles = [
+    ring,
+    ...neighbours
+      .filter((b) => b !== structure && b.parcel === lot.id)
+      .map((b) => b.footprint.map(metres)),
+  ];
+  for (const span of lot.frontage ?? []) {
+    const road = roads(span.along),
+      width = road.width / 10;
+    for (const [piece, r] of line(road.id).entries()) {
+      const scale = r.size / (r.to - r.from);
+      const lo = Math.max(0, (span.from - r.from) * scale),
+        hi = Math.min(r.size, (span.to - r.from) * scale);
+      if (hi <= lo) continue;
+      for (const { p, edge, axis, size } of sides) {
+        const sign = dot(axis, r.axis);
+        if (Math.abs(sign) < 1e-7) continue;
+        const side = sign > 0 ? "left" : "right";
+        if (span.side !== "centre" && side !== span.side) continue;
+        const offset = dot(sub(p, r.a), r.axis);
+        const a = (lo - offset) / sign,
+          b = (hi - offset) / sign;
+        const start = Math.max(0, Math.min(a, b)),
+          end = Math.min(size, Math.max(a, b));
+        if (end - start < 1e-6) continue;
+        const cuts = new Set([start, end]);
+        for (const corner of obstacles.flat()) {
+          const t = dot(sub(corner, p), r.axis) / sign;
+          if (t > start + 1e-6 && t < end - 1e-6) cuts.add(t);
+        }
+        const sorted = [...cuts].sort((a, b) => a - b);
+        for (const [index, end] of sorted.entries()) {
+          if (!index) continue;
+          const start = at(sorted, index - 1);
+          const mid = move(p, axis, (start + end) / 2);
+          if (
+            shared.some(
+              (w) =>
+                w.edge === edge &&
+                w.start < (start + end) / 2 &&
+                w.end > (start + end) / 2,
+            )
+          )
+            continue;
+          const normal = left(r.axis);
+          const distance =
+            dot(sub(mid, r.a), normal) * Math.sign(sign) - width / 2;
+          if (distance < -1e-6) continue;
+          if (distance > 1e-6) {
+            const ray = move([0, 0], normal, -Math.sign(sign));
+            const blocked = obstacles.some((points) =>
+              points.some((q, i) => {
+                const delta = sub(at(points, i + 1), q),
+                  den = cross(ray, delta);
+                if (Math.abs(den) < 1e-7) return false;
+                const v = sub(q, mid),
+                  t = cross(v, delta) / den,
+                  u = cross(v, ray) / den;
+                return t > 1e-6 && t <= distance + 1e-6 && u >= 0 && u <= 1;
+              }),
+            );
+            if (blocked || !inside(plot, move(mid, ray, distance - 1e-6)))
+              continue;
+          }
+          const near = Math.max(0, distance) / Math.abs(sign);
+          const margins: Point = [near, near + width / Math.abs(sign)];
+          const prior = streets.at(-1);
+          if (
+            prior &&
+            prior.segment === road.id &&
+            prior.piece === piece &&
+            prior.edge === edge &&
+            prior.end === start &&
+            Math.abs(prior.margins[0] - near) < 1e-6
+          )
+            prior.end = end;
+          else
+            streets.push({
+              edge,
+              start,
+              end,
+              segment: road.id,
+              side,
+              piece,
+              margins,
+              paving: road.works?.includes("paving") ? margins : undefined,
+            });
+        }
+      }
+    }
+  }
+  site.entrances = (structure.entrances ?? []).map((stop) => {
+    let best = Infinity,
+      match: { street: number; distance: number } | undefined;
+    for (const [i, s] of streets.entries()) {
+      if (
+        s.segment !== stop.along ||
+        (stop.side !== "centre" && s.side !== stop.side)
+      )
+        continue;
+      const r = at(line(s.segment), s.piece);
+      if (stop.offset < r.from || stop.offset > r.to) continue;
+      const [x, y] = move(
+        r.a,
+        r.axis,
+        ((stop.offset - r.from) * r.size) / (r.to - r.from),
+      );
+      const centre: Point = [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+      const origin = move(
+        centre,
+        left(r.axis),
+        stop.side === "centre"
+          ? 0
+          : ((stop.side === "left" ? 1 : -1) * roads(s.segment).width) / 20,
+      );
+      const { p, axis } = at(sides, s.edge);
+      const distance = Math.min(
+        s.end,
+        Math.max(s.start, dot(sub(origin, p), axis)),
+      );
+      if (
+        shared.some(
+          (w) => w.edge === s.edge && distance > w.start && distance < w.end,
+        )
+      )
+        continue;
+      const gap = length(sub(move(p, axis, distance), origin));
+      if (
+        gap < best ||
+        (gap === best && match && s.edge < at(streets, match.street).edge)
+      ) {
+        best = gap;
+        match = { street: i, distance };
+      }
+    }
+    return {
+      stop: { segment: stop.along, side: stop.side, offset: stop.offset / 10 },
+      match,
+    };
+  });
+  for (const { edge, start, end } of streets)
+    projections.push({ edge, start, end, distance: [1.5, 1.5], above: 0 });
+  const front = streets[site.entrances[0]?.match?.street ?? 0];
+  const back = front && at(sides, front.edge).axis;
+  for (const { p, axis, size, out, edge: i } of sides) {
+    if (streets.some((s) => s.edge === i) || shared.some((s) => s.edge === i))
+      continue;
+    const span = { edge: i, start: 0, end: size };
+    const clearance = (d: number) => {
+      const origin = move(p, axis, d);
+      let depth = Infinity;
+      for (const [j, q] of plot.entries()) {
+        const segment = edge(plot, j),
+          den = cross(out, segment);
+        if (Math.abs(den) < 1e-8) continue;
+        const v = sub(q, origin),
+          t = cross(v, out) / den,
+          h = cross(v, segment) / den;
+        if (t >= -1e-6 && t <= 1 + 1e-6 && h >= -1e-6)
+          depth = Math.min(depth, Math.max(0, h));
+      }
+      return Number.isFinite(depth) ? depth : 0;
+    };
+    const distance: Point = [clearance(0), clearance(size)];
+    if (back && dot(axis, back) < -0.99 && Math.min(...distance) > 1e-6) {
+      site.courtFaces ??= [];
+      site.courtFaces.push(span);
+      const level = site.kind === "mill" ? -0.3 : 0;
+      projections.push({ ...span, distance, above: level, ground: level });
+    } else projections.push({ ...span, distance: [1.5, 1.5], above: 0 });
+  }
+}
+
+function towerFrame(tower: Tower, walls: Wall[]) {
+  const walks: Point[] = [];
+  for (const {
+    line: [a, b],
+  } of walls) {
+    if (!on(a, b, tower.at)) continue;
+    for (const p of [a, b]) {
+      const d = sub(p, tower.at);
+      if (length(d)) walks.push(unit(d));
+    }
+  }
+  const [a, b] = walks;
+  if (!a || !b || walks.length !== 2)
+    throw Error(`Expected two wall walks at ${tower.id}`);
+  if (dot(a, b) < -0.99999) return { axis: b };
+  if (Math.abs(dot(a, b)) > 1e-6)
+    throw Error(`Unsupported tower angle at ${tower.id}`);
+  return { axis: cross(a, b) < 0 ? a : b, part: "corner-tower" };
+}
+
 export function project({ city, layers, seeds, reservations }: Fixture): Town {
   const node = byId(layers["street-nodes"]),
     segment = byId(layers["street-segments"]),
     parcel = byId(layers.parcels);
+  const lines = byId(
+    layers["street-segments"].map((r) => ({
+      id: r.id,
+      pieces: pieces(r, node),
+    })),
+  );
+  const line = (id: string) => lines(id).pieces;
   const member = new Map(
     reservations.flatMap((r) =>
       Object.values(r.members).map((m) => [m.id, m] as const),
     ),
   );
+  const buildings = layers.structures.filter(
+    (s) =>
+      !member.has(s.id) && s.kind !== "cemetery" && s.kind !== "market-place",
+  );
+  function bounds(points: Point[]) {
+    const x = points.map((p) => p[0]),
+      y = points.map((p) => p[1]);
+    return {
+      west: Math.min(...x),
+      east: Math.max(...x),
+      south: Math.min(...y),
+      north: Math.max(...y),
+    };
+  }
+  const boxes = buildings.map((structure) => ({
+    structure,
+    ...bounds(structure.footprint),
+  }));
   const works: Work[] = [],
     sites: Site[] = [];
   const cover = (id: string, kind: string, ring: Point[], height: number) =>
@@ -119,120 +424,89 @@ export function project({ city, layers, seeds, reservations }: Fixture): Town {
       site.storeys = m.storeys;
       continue;
     }
-    const lot = parcel(s.parcel),
-      span = at(lot.frontage, 0),
-      road = segment(span.along);
+    const lot = parcel(s.parcel);
     if (kind === "market-hall")
       cover(`${id}-paving`, "market-place", lot.ring.map(metres), 0.012);
-    const reverse = span.side === "right";
-    const [x, y] = at(ring, 0),
-      [u, v] = at(ring, 2),
-      width = u - x,
-      depth = v - y;
-    const [a, b] = metres(at(lot.ring, 0)),
-      [c, d] = metres(at(lot.ring, 2));
-    if (x !== a || u !== c || (reverse ? v !== d : y !== b))
-      throw Error(`Expected a flush grid lot ${id}`);
-    const front = reverse ? 2 : 0,
-      back = reverse ? 0 : 2,
-      yard = reverse ? y - b : d - v;
-    const margins: Point = [0, road.width / 10];
-    site.streets = [
-      {
-        edge: front,
-        start: 0,
-        end: width,
-        segment: road.id,
-        side: span.side,
-        piece: 0,
-        margins,
-        paving: road.works?.includes("paving") ? margins : undefined,
-      },
-    ];
-    site.entrances = (s.entrances ?? []).map((stop) => ({
-      stop: { segment: stop.along, side: stop.side, offset: stop.offset / 10 },
-      match: {
-        street: 0,
-        distance:
-          (reverse ? span.to - stop.offset : stop.offset - span.from) / 10,
-      },
-    }));
     site.permitted = [form.storeys.least, form.storeys.most.value];
-    site.shared = [];
-    site.projections = [
-      { edge: front, start: 0, end: width, distance: [1.5, 1.5], above: 0 },
-    ];
-    if (yard > 0) {
-      site.courtFaces = [{ edge: back, start: 0, end: width }];
-      const level = kind === "mill" ? -0.3 : 0;
-      site.projections.push({
-        edge: back,
-        start: 0,
-        end: width,
-        distance: [yard, yard],
-        above: level,
-        ground: level,
-      });
-    }
-    for (const edge of [1, 3]) {
-      const neighbour = layers.structures.find((other) => {
-        if (
-          other === s ||
-          member.has(other.id) ||
-          other.kind === "cemetery" ||
-          other.kind === "market-place"
-        )
-          return false;
-        const lo = at(other.footprint, 0),
-          hi = at(other.footprint, 2);
-        return (
-          (edge === 1
-            ? lo[0] === at(s.footprint, 2)[0]
-            : hi[0] === at(s.footprint, 0)[0]) &&
-          lo[1] < v * 10 &&
-          hi[1] > y * 10
+    const { west, east, south, north } = bounds(s.footprint);
+    const neighbours = boxes
+      .filter(
+        (b) =>
+          b.structure.parcel === s.parcel ||
+          (b.east >= west &&
+            b.west <= east &&
+            b.north >= south &&
+            b.south <= north),
+      )
+      .map((x) => x.structure);
+    projectLot(site, s, lot, segment, line, neighbours);
+    site.establishments = layers.establishments
+      ?.filter((e) => e.structure === id)
+      .map(({ id, kind, frontage }) => ({ id, kind, frontage }));
+  }
+  const joints = new Map<
+    string,
+    { point: Point; radius: number; paved: boolean; count: number }
+  >();
+  for (const road of layers["street-segments"]) {
+    for (const [i, { a, b, size, axis }] of line(road.id).entries()) {
+      const width = road.width / 10,
+        h = width / 2;
+      const id = i ? `${road.id}-${i}` : road.id;
+      if (road.works?.includes("bridge")) {
+        works.push({
+          id,
+          kind: "bridge",
+          position: [...move(a, axis, size / 2), 0.02],
+          axis,
+          length: size,
+          width,
+        });
+      } else {
+        const paved = road.works?.includes("paving"),
+          normal = left(axis);
+        for (const point of [a, b]) {
+          const key = point.join(",");
+          const joint = joints.get(key) ?? {
+            point,
+            radius: h,
+            paved: false,
+            count: 0,
+          };
+          joint.radius = Math.max(joint.radius, h);
+          joint.paved ||= !!paved;
+          joint.count++;
+          joints.set(key, joint);
+        }
+        cover(
+          id,
+          paved ? "paving" : "earth",
+          [
+            move(a, normal, -h),
+            move(b, normal, -h),
+            move(b, normal, h),
+            move(a, normal, h),
+          ],
+          paved ? 0.02 : 0.01,
         );
-      });
-      if (neighbour) {
-        const lo = Math.max(y, at(neighbour.footprint, 0)[1] / 10),
-          hi = Math.min(v, at(neighbour.footprint, 2)[1] / 10);
-        site.shared.push({
-          edge,
-          start: edge === 1 ? lo - y : v - hi,
-          end: edge === 1 ? hi - y : v - lo,
-          top: neighbour.height / 100,
-        });
-      } else
-        site.projections.push({
-          edge,
-          start: 0,
-          end: depth,
-          distance: [1.5, 1.5],
-          above: 0,
-        });
+      }
     }
   }
-  for (const road of layers["street-segments"]) {
-    const [x, y] = metres(node(road.from).at),
-      [u, v] = metres(node(road.to).at);
-    const width = road.width / 10,
-      h = width / 2;
-    if (road.works?.includes("bridge")) {
-      const length = Math.hypot(u - x, v - y);
-      works.push({
-        id: road.id,
-        kind: "bridge",
-        position: [(x + u) / 2, (y + v) / 2, 0.02],
-        axis: [(u - x) / length, (v - y) / length],
-        length,
-        width,
-      });
-    } else {
-      const paved = road.works?.includes("paving");
-      const ring =
-        x === u ? rectangle(x - h, y, x + h, v) : rectangle(x, y - h, u, v + h);
-      cover(road.id, paved ? "paving" : "earth", ring, paved ? 0.02 : 0.01);
-    }
+  for (const [id, { point, radius, paved, count }] of joints) {
+    if (count < 2) continue;
+    const ring = Array.from({ length: 16 }, (_, i) =>
+      move(
+        point,
+        [Math.cos((i * Math.PI) / 8), Math.sin((i * Math.PI) / 8)],
+        radius,
+      ),
+    );
+    cover(
+      `junction-${id}`,
+      paved ? "paving" : "earth",
+      ring,
+      paved ? 0.02 : 0.01,
+    );
   }
   for (const w of layers.water) {
     if (w.kind === "well") {
@@ -263,13 +537,16 @@ export function project({ city, layers, seeds, reservations }: Fixture): Town {
       cover("south-bank", "ground", rectangle(x, -1500, u, y - h), -0.04);
     }
   }
+  const walls = layers.fortifications.filter(
+    (w): w is Wall => w.kind === "town-wall",
+  );
   for (const w of layers.fortifications) {
     if (w.kind === "tower")
       works.push({
         id: w.id,
         kind: w.kind,
         position: [...metres(w.at), 0],
-        axis: [1, 0],
+        ...towerFrame(w, walls),
       });
     if (w.kind !== "town-wall") continue;
     const [x, y] = metres(w.line[0]),
@@ -306,5 +583,13 @@ export function project({ city, layers, seeds, reservations }: Fixture): Town {
     }
     stretch(total);
   }
-  return { city, ruleset: "high-medieval-france", sites, works, reservations };
+  const town: Town = {
+    city,
+    ruleset: "high-medieval-france",
+    sites,
+    works,
+    reservations,
+  };
+  dressTown(town, layers);
+  return town;
 }

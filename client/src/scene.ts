@@ -1,4 +1,10 @@
-import { Color, PerspectiveCamera, Scene } from "three";
+import {
+  type DirectionalLight,
+  type Vector3,
+  Color,
+  PerspectiveCamera,
+  Scene,
+} from "three";
 
 export interface View {
   scene: Scene;
@@ -13,4 +19,26 @@ export function createView(aspect: number): View {
   camera.position.set(0, 200, 200);
   camera.lookAt(0, 0, 0);
   return { scene, camera };
+}
+
+export function followSun(
+  light: DirectionalLight,
+  target: Vector3,
+  distance: number,
+) {
+  const radius = Math.min(600, Math.max(48, distance * 0.85));
+  light.target.position.copy(target);
+  light.position.set(-130, 320, 190).add(target);
+  const shadow = light.shadow;
+  shadow.normalBias = Math.min(0.1, radius / shadow.mapSize.x);
+  shadow.bias = -Math.max(0.000025, (0.0015 * radius) / shadow.mapSize.x);
+  Object.assign(shadow.camera, {
+    left: -radius,
+    right: radius,
+    bottom: -radius,
+    top: radius,
+    near: 1,
+    far: 900,
+  });
+  shadow.camera.updateProjectionMatrix();
 }

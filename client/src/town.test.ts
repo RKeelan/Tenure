@@ -1,3 +1,8 @@
+import { DirectionalLight, Vector3 } from "three";
+import { followSun } from "./scene";
+import { riverside } from "./terrain";
+import { selectDetail, selectIndices } from "./detail";
+import { terrainStrip } from "./geometry";
 import { test, expect } from "bun:test";
 import type { Mesh, Site } from "./buildings";
 import { project, type Fixture } from "./project";
@@ -323,4 +328,283 @@ test("fallback drawings preserve world coordinates alongside paving and river su
   expect(Math.max(...wall.position.filter((_, i) => i % 3 === 0))).toBe(14);
   expect(Math.max(...wall.position.filter((_, i) => i % 3 === 2))).toBe(15);
   expect(Math.max(...wall.index)).toBeLessThan(wall.position.length / 3);
+});
+
+test("a rotated row retains door stops, rear clearances and party walls", () => {
+  const f = fixture();
+  const turn = ([x, y]: [number, number]): [number, number] => [-y, x];
+  for (const s of f.layers.structures) s.footprint = s.footprint.map(turn);
+  for (const lot of f.layers.parcels) lot.ring = lot.ring.map(turn);
+  for (const n of f.layers["street-nodes"]) n.at = turn(n.at);
+  const [a] = project(f).sites;
+  expect(a?.streets?.[0]?.edge).toBe(2);
+  expect(a?.entrances?.[0]?.match).toEqual({ street: 0, distance: 4 });
+  expect(a?.shared).toEqual([{ edge: 1, start: 2, end: 12, top: 11.5 }]);
+  expect(a?.courtFaces).toEqual([{ edge: 0, start: 0, end: 6 }]);
+});
+
+test("a corner lot keeps its second street and the shop's original bay", () => {
+  const f = fixture(),
+    lot = f.layers.parcels[0],
+    house = f.layers.structures[0];
+  if (!lot || !house) throw Error("Missing lot");
+  f.layers["street-nodes"].push(
+    { id: "start", at: [-30, -210] },
+    { id: "end", at: [-30, 0] },
+  );
+  f.layers["street-segments"].push({
+    id: "side",
+    from: "start",
+    to: "end",
+    via: [
+      [-30, -210],
+      [-30, -160],
+    ],
+    width: 40,
+  });
+  lot.ring = [
+    [-10, -210],
+    [60, -210],
+    [60, -30],
+    [-10, -30],
+  ];
+  lot.frontage?.push({ along: "side", side: "right", from: 60, to: 180 });
+  house.entrances?.push({ along: "side", side: "right", offset: 105 });
+  f.layers.establishments = [
+    {
+      id: "bread",
+      kind: "bakery",
+      structure: house.id,
+      frontage: { edge: 3, bay: 1 },
+    },
+  ];
+  const a = project(f).sites[0];
+  expect(a?.streets?.[1]).toMatchObject({
+    edge: 3,
+    piece: 1,
+    margins: [1, 5],
+    start: 0,
+    end: 12,
+  });
+  expect(a?.entrances?.map((e) => e.match)).toEqual([
+    { street: 0, distance: 4 },
+    { street: 1, distance: 7.5 },
+  ]);
+  expect(a?.establishments).toEqual([
+    { id: "bread", kind: "bakery", frontage: { edge: 3, bay: 1 } },
+  ]);
+});
+
+test("the two tower doors follow the walks in either survey order", () => {
+  const f = fixture();
+  f.layers.fortifications = [
+    {
+      kind: "town-wall",
+      id: "north",
+      width: 24,
+      line: [
+        [0, 0],
+        [0, 300],
+      ],
+    },
+    {
+      kind: "town-wall",
+      id: "east",
+      width: 24,
+      line: [
+        [0, 0],
+        [300, 0],
+      ],
+    },
+    { kind: "tower", id: "corner", at: [0, 0] },
+    { kind: "tower", id: "straight", at: [0, 150] },
+  ];
+  for (let i = 0; i < 2; i++) {
+    f.layers.fortifications.reverse();
+    const town = project(f);
+    expect(town.works.find((w) => w.id === "corner")).toMatchObject({
+      axis: [0, 1],
+      part: "corner-tower",
+    });
+    expect(town.works.find((w) => w.id === "straight")).toMatchObject({
+      axis: [0, 1],
+    });
+  }
+  const pkg = catalogue();
+  const arch = pkg.parts.arch;
+  if (!arch) throw Error("Missing part");
+  pkg.parts["corner-tower"] = arch;
+  const town = project(f);
+  town.works = town.works.filter((w) => w.id === "corner");
+  for (const level of ["near", "middle"] as const)
+    expect(locateWorks(pkg, town, level).placements[0]?.part.axis).toEqual([
+      0, 1,
+    ]);
+});
+
+test("the rear path reaches a gate, with one fence along the shared edge", () => {
+  const f = fixture();
+  f.city = "french-market-town";
+  const town = project(f);
+  expect(town.parcels?.[0]?.access).toEqual([
+    [3, -15],
+    [3, -21],
+  ]);
+  const parts = town.works.flatMap((w) => ("position" in w ? [w] : []));
+  expect(parts.filter((p) => p.part === "gate-foot")).toHaveLength(2);
+  const shared = parts.filter(
+    (p) => p.part === "fence" && p.position[0] === 6 && p.axis[0] === 0,
+  );
+  expect(shared).toHaveLength(3);
+  expect(
+    shared.reduce((sum, p) => sum + 2 * (p.scale?.[0] ?? 0), 0),
+  ).toBeCloseTo(5);
+  f.layers.water.push({ id: "well", at: [60, -210], kind: "well" });
+  const open = project(f);
+  expect(open.parcels?.map((p) => p.use)).toEqual(["well court", "well court"]);
+  expect(open.works.some((w) => "part" in w && w.part === "gate-foot")).toBe(
+    false,
+  );
+});
+
+test("the sun follows a pan without changing direction", () => {
+  const sun = new DirectionalLight();
+  for (const point of [new Vector3(0, 1, 2), new Vector3(340, 3, -225)]) {
+    followSun(sun, point, 34);
+    expect(sun.target.position.toArray()).toEqual(point.toArray());
+    expect(sun.position.clone().sub(point).toArray()).toEqual([-130, 320, 190]);
+    expect(sun.shadow.camera.right).toBe(48);
+  }
+});
+
+test("detail uses distance to the envelope and holds steady near the switch", () => {
+  const box = { min: [0, 0, 0], max: [20, 20, 8], height: 8 } as const;
+  const level = (d: number, prior?: "near" | "middle") =>
+    selectDetail(
+      { min: [...box.min], max: [...box.max], height: box.height },
+      [-d, 1, 1],
+      90,
+      prior,
+    );
+  expect(level(1)).toBe("near");
+  expect(level(20)).toBe("middle");
+  expect(level(10, "near")).toBe("near");
+  expect(level(10, "middle")).toBe("middle");
+  expect(level(12, "near")).toBe("middle");
+  expect(level(9, "middle")).toBe("near");
+});
+
+test("changing detail retains common surfaces and selects exactly one drawing per subject", () => {
+  const source = new Uint16Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
+    output = source.slice();
+  const spans = [
+    { start: 1, end: 3, subject: 0, detail: "near" },
+    { start: 3, end: 5, subject: 0, detail: "middle" },
+    { start: 6, end: 8, subject: 1, detail: "middle" },
+    { start: 8, end: 10, subject: 1, detail: "near" },
+  ] as const;
+  for (const level of ["near", "middle"] as const) {
+    const n = selectIndices(source, output, [...spans], [level, "middle"]);
+    expect(Array.from(output.slice(0, n))).toEqual(
+      level === "near" ? [0, 1, 2, 5, 6, 7] : [0, 3, 4, 5, 6, 7],
+    );
+  }
+});
+
+test("sloping bank triangles join both profiles and face up", () => {
+  const out = empty();
+  terrainStrip(
+    out,
+    [
+      [0, 0, -5],
+      [0, 4, 0],
+    ],
+    [
+      [5, 0, -5],
+      [5, 4, 0],
+    ],
+    false,
+  );
+  expect(out.index).toHaveLength(6);
+  expect(out.normal[1]).toBeCloseTo(4 / Math.hypot(4, 5));
+  expect(out.position.slice(-3)).toEqual([5, 0, -4]);
+});
+
+test("the mill floor, both channel mouths and the passing river share the surveyed fall", () => {
+  const town = project(fixture()),
+    mill = town.sites[0];
+  if (!mill) throw Error("Missing site");
+  mill.id = "mill";
+  riverside(town);
+  const channels = town.works.flatMap((w) =>
+    "part" in w && w.part === "channel" ? [w] : [],
+  );
+  const inlet = channels.find((c) => c.position[0] < 186),
+    outlet = channels.at(-1);
+  if (!inlet || !outlet) throw Error("Missing channels");
+  expect(inlet.position[2]).toBeCloseTo(mill.floor + 0.67);
+  expect(outlet.position[2]).toBeCloseTo(mill.floor + 0.07);
+  for (const c of [inlet, outlet]) {
+    const x = c.position[0] + (c === inlet ? -1 : 1) * (c.scale?.[0] ?? 0);
+    const surfaces = town.terrain?.filter((s) => s.surface === "water");
+    expect(
+      surfaces?.some((s) =>
+        [...s.a, ...s.b].some(
+          ([a, y, z]) =>
+            Math.abs(a - x) < 1e-6 && y === -38 && z === c.position[2],
+        ),
+      ),
+    ).toBe(true);
+  }
+});
+
+test("a single drawing contains both levels and keeps market visibility separate from detail", () => {
+  const town: Town = {
+    city: "town",
+    ruleset: "france",
+    sites: [],
+    reservations: [],
+    works: [
+      {
+        id: "stall",
+        kind: "decoration",
+        part: "arch",
+        axis: [1, 0],
+        position: [0, 0, 0],
+        market: "fair",
+      },
+    ],
+  };
+  const { subjects, instances } = drawTown(catalogue(), town);
+  expect(subjects).toHaveLength(1);
+  expect(subjects[0]?.market).toBe("fair");
+  expect(instances.map((i) => i.selection)).toEqual([
+    { subject: 0, detail: "middle" },
+    { subject: 0, detail: "near" },
+  ]);
+  const out = empty(),
+    src = { ...empty(), position: [0, 0, 0], normal: [0, 1, 0], index: [0] };
+  for (const item of instances) appendMesh(out, src, item);
+  const indices = new Uint16Array(out.index),
+    output = indices.slice();
+  expect(selectIndices(indices, output, out.spans ?? [], [undefined])).toBe(0);
+  expect(selectIndices(indices, output, out.spans ?? [], ["near"])).toBe(1);
+  expect(output[0]).toBe(1);
+});
+
+test("a dwelling behind a street house cannot claim its door or frontage", () => {
+  const f = fixture();
+  const rear = f.layers.structures[1];
+  if (!rear) throw Error("Missing structure");
+  rear.parcel = "left";
+  rear.footprint = [
+    [0, -210],
+    [60, -210],
+    [60, -170],
+    [0, -170],
+  ];
+  rear.entrances = [{ along: "road", side: "right", offset: 40 }];
+  const [, b] = project(f).sites;
+  expect(b?.streets).toEqual([]);
+  expect(b?.entrances?.[0]?.match).toBeUndefined();
 });
