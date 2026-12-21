@@ -16,7 +16,7 @@ Tenure is a city builder and simulator for pre-modern settlements.
 
 ## French reference town
 
-The [market town fixture](crates/tenure-gen/examples/french-town.rs) uses the [reference town builder](docs/specs/reference-towns.md) and the High Medieval France ruleset. It needs a local [format 1 tileset](docs/specs/tileset.md) with the French building and work catalogues, parish church and priory. The artwork is supplied separately.
+The [market town fixture](crates/tenure-gen/examples/french-town.rs) uses the [reference town builder](docs/specs/reference-towns.md) and the High Medieval France ruleset. It needs a local [format 1 tileset](docs/specs/tileset.md) with the French building and work catalogues, parish church, priory and outdoor parts used by the [parcel layouts](client/src/land.ts) and [river survey](client/src/terrain.ts). The artwork is supplied separately.
 
 From `client/`, with Rust, Bun and a local HTTP server installed, run the following commands. Replace `<tileset>` with the directory containing `tileset.json`.
 
@@ -27,11 +27,11 @@ bun src/prepare.ts <tileset>
 python -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-Open [the town](http://127.0.0.1:8000/). Choose a location, drag to orbit, right-drag to pan and scroll to zoom. Switch between Near and Middle to compare drawings from the same camera. Each selection draws the whole town at one level of detail.
+Open [the town](http://127.0.0.1:8000/). Choose a location, drag to orbit, right-drag to pan and scroll to zoom. Auto selects detail for each building, landmark and outdoor object by its apparent height, switching near 40% of the viewport height. Near and Middle apply to the whole town for comparison. Choose an ordinary day, weekly market or annual fair to change the stalls without moving the camera.
 
 Preparation validates the catalogues, builds and validates the city layers, and checks every ordinary building at both levels. It writes a static [presentation](docs/specs/presentation.md) snapshot to `dist/town/city.json` alongside the package data and assets. Rebuild and prepare again after changing the client, fixture or tileset. Keep the generated files local.
 
-The fixture covers a rectangular street grid with flush rows of houses, a market, a river crossing, fortifications and two reserved sites. The [projection](client/src/project.ts) resolves the grid's street stops, party walls and yards. It uses a fixed survey for the banks and wall openings. The [client](client/src/render.ts) draws this snapshot without a simulation or live chunk subscriptions.
+The fixture covers a rectangular street grid with flush rows of houses, a market, a river crossing, fortifications and two reserved sites. The [projection](client/src/project.ts) matches entrances to street edges, clips party walls and orients towers to their wall walks. The [client](client/src/render.ts) draws a static snapshot. The French preview supplies the yard layouts, paths, planting, market stalls, mill levels and river banks. When the fixture omits the establishments layer, the block at the Shopfront and Yard cameras includes five example businesses. These placements have no effect on the simulation.
 
 ## Building generator
 

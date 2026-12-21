@@ -1,3 +1,4 @@
+import type { Subject } from "./detail";
 import type {
   Catalogue,
   Mesh,
@@ -45,6 +46,9 @@ export type Work =
       kind: string;
       position: Vector;
       axis: Point;
+      part?: string;
+      market?: "weekly" | "fair";
+      scale?: Vector;
       length?: number;
       width?: number;
     };
@@ -69,13 +73,37 @@ export interface Reservation {
 export interface Town {
   city: string;
   ruleset: string;
+  terrain?: { surface: string; a: Vector[]; b: Vector[] }[];
+  parcels?: {
+    id: string;
+    ring: Point[];
+    use: string;
+    structures: string[];
+    access?: Point[];
+    establishments: string[];
+  }[];
   sites: Site[];
   works: Work[];
   reservations: Reservation[];
 }
 
+export function envelope(
+  sites: Pick<Site, "ring" | "floor" | "height">[],
+): Subject {
+  const points = sites.flatMap((s) => s.ring);
+  const east = points.map((p) => p[0]),
+    north = points.map((p) => p[1]);
+  const bottom = Math.min(...sites.map((s) => s.floor)),
+    top = Math.max(...sites.map((s) => s.floor + s.height));
+  return {
+    min: [Math.min(...east), Math.min(...north), bottom],
+    max: [Math.max(...east), Math.max(...north), top],
+    height: top - bottom,
+  };
+}
+
 export function locateWorks(pkg: Package, town: Town, detail: Detail) {
-  const placements: { mesh: Mesh; part: Positioned }[] = [];
+  const placements: { mesh: Mesh; part: Positioned; bounds: Subject }[] = [];
   const covers: { ring: Point[]; surface: string; height: number }[] = [];
   const reserved = new Set<string>();
   const failures: string[] = [];
@@ -93,12 +121,18 @@ export function locateWorks(pkg: Package, town: Town, detail: Detail) {
     }
     for (const member of members) reserved.add(member.id);
     placements.push({
+      bounds: envelope(
+        town.sites.filter((s) => members.some((m) => m.id === s.id)),
+      ),
       mesh: model[detail],
       part: { position: plot.position, axis: [1, 0], scale: [1, 1, 1] },
     });
   }
   for (const item of town.works) {
-    const draw = pkg.works[item.kind]?.draw;
+    const draw =
+      "part" in item && item.part
+        ? { operation: "place" as const, part: item.part }
+        : pkg.works[item.kind]?.draw;
     if ("ring" in item) {
       const surface = draw?.operation === "cover" ? draw.surface : item.kind;
       if (!pkg.materials.surfaces[surface])
@@ -131,12 +165,36 @@ export function locateWorks(pkg: Package, town: Town, detail: Detail) {
     const bay = length / count;
     const scale: Vector = repeat
       ? [bay / part.size[0], 1, width / part.size[2]]
-      : [1, 1, 1];
+      : (item.scale ?? [1, 1, 1]);
     for (let i = 0; i < count; i++) {
       const d = (i + 0.5 - count / 2) * bay;
+      const position: Vector = [x + d * axis[0], y + d * axis[1], z];
+      const [lo, hi] = part.clearance;
+      const corners: Point[] = [];
+      for (const u of [lo[0], hi[0]])
+        for (const v of [lo[2], hi[2]])
+          corners.push([
+            position[0] + axis[0] * u * scale[0] + axis[1] * v * scale[2],
+            position[1] + axis[1] * u * scale[0] - axis[0] * v * scale[2],
+          ]);
+      const height = (hi[1] - lo[1]) * scale[1];
       placements.push({
         mesh,
-        part: { axis, scale, position: [x + d * axis[0], y + d * axis[1], z] },
+        part: { axis, scale, position },
+        bounds: {
+          ...envelope([{ ring: corners, floor: z + lo[1] * scale[1], height }]),
+          height:
+            item.kind === "decoration"
+              ? Math.max(
+                  height,
+                  Math.min(
+                    4,
+                    Math.max(part.size[0] * scale[0], part.size[2] * scale[2]),
+                  ),
+                )
+              : height,
+          market: item.market,
+        },
       });
     }
   }
