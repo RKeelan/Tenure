@@ -14,3 +14,10 @@ tenure-core = { path = "../tenure-core" }
 [features]
 # Exposes the reference-town builder, so that other crates' tests can build reference towns.
 test-support = []
+
+[dev-dependencies]
+serde_json = "1.0.157"
+
+[[example]]
+name = "french-town"
+required-features = ["test-support"]

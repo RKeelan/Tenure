@@ -14,6 +14,25 @@ Tenure is a city builder and simulator for pre-modern settlements.
 * `crates/tenure` is the command-line program.
 * `client/` is the web client, in TypeScript with Three.js, built with Bun.
 
+## French reference town
+
+The [market town fixture](crates/tenure-gen/examples/french-town.rs) uses the [reference town builder](docs/specs/reference-towns.md) and the High Medieval France ruleset. It needs a local [format 1 tileset](docs/specs/tileset.md) with the French building and work catalogues, parish church and priory. The artwork is supplied separately.
+
+From `client/`, with Rust, Bun and a local HTTP server installed, run the following commands. Replace `<tileset>` with the directory containing `tileset.json`.
+
+```sh
+bun install --frozen-lockfile
+bun run build
+bun src/prepare.ts <tileset>
+python -m http.server 8000 --bind 127.0.0.1 --directory dist
+```
+
+Open [the town](http://127.0.0.1:8000/). Choose a location, drag to orbit, right-drag to pan and scroll to zoom. Switch between Near and Middle to compare drawings from the same camera. Each selection draws the whole town at one level of detail.
+
+Preparation validates the catalogues, builds and validates the city layers, and checks every ordinary building at both levels. It writes a static [presentation](docs/specs/presentation.md) snapshot to `dist/town/city.json` alongside the package data and assets. Rebuild and prepare again after changing the client, fixture or tileset. Keep the generated files local.
+
+The fixture covers a rectangular street grid with flush rows of houses, a market, a river crossing, fortifications and two reserved sites. The [projection](client/src/project.ts) resolves the grid's street stops, party walls and yards. It uses a fixed survey for the banks and wall openings. The [client](client/src/render.ts) draws this snapshot without a simulation or live chunk subscriptions.
+
 ## Building generator
 
 The [building generator](client/src/buildings/index.ts) is available to TypeScript consumers as `tenure-client/buildings` from a local dependency on `client/`. It works in a worker or in Bun without a renderer.
