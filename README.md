@@ -14,6 +14,29 @@ Tenure is a city builder and simulator for pre-modern settlements.
 * `crates/tenure` is the command-line program.
 * `client/` is the web client, in TypeScript with Three.js, built with Bun.
 
+## Building generator
+
+The [building generator](client/src/buildings/index.ts) is available to TypeScript consumers as `tenure-client/buildings` from a local dependency on `client/`. It works in a worker or in Bun without a renderer.
+
+```ts
+import { generateBuilding, type Catalogue } from "tenure-client/buildings";
+
+declare const catalogue: Catalogue;
+const building = generateBuilding(catalogue, {
+  id: "house-17", kind: "house", seed: 517742415,
+  ring: [[0, 0], [10, 0], [10, 6], [4, 6], [4, 12], [0, 12]],
+  floor: 0, height: 7.7, storeys: 2, wall: "stone", roof: "tile",
+  streets: [{ edge: 0, start: 0, end: 10, segment: "road", side: "left", piece: 0, margins: [0, 5] }],
+});
+console.log(building.near?.triangles, building.middle?.triangles, building.diagnostics);
+```
+
+Pass the building, part and material catalogues from a validated [format 1 tileset](docs/specs/tileset.md), together with the manifest's defaults and limits. The [input types](client/src/buildings/types.ts) describe a single ordinary structure after the [site and entrance calculations](docs/specs/presentation.md). Supply coordinates and distances in metres. Each street interval refers to an original footprint edge. A matched door points to the index of that interval in `streets` and a distance from the original edge's start. Projection intervals give the permitted outward distance at each end and the absolute elevation at which it applies. Unspecified intervals allow no projection.
+
+The result is structured-cloneable. A planned building has one plan and two drawings. Massing uses one drawing at both levels. An omitted building has no drawings. Diagnostics identify failed candidates, including counts at both levels on budget failure.
+
+Each drawing groups indexed triangles by surface. Add `origin` to batch positions to recover east, north and elevation. Feature ranges index the batch's index array. For a mesh instance, apply `part.scale` in local space, then use `part.axis` for right, elevation for up and the right-hand normal of the axis in plan for out. The pivot `part.position` is absolute. The consumer supplies decoded meshes, restores `colourScale` once on vertex RGB and binds the named surfaces. Triangle totals include instances. The [generator tests](client/src/buildings/generator.test.ts) show complete inputs for the five example plans.
+
 ## Commands
 
 From the repository root, for the Rust workspace:

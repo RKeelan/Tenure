@@ -4,6 +4,9 @@
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
+  "exports": {
+    "./buildings": "./src/buildings/index.ts"
+  },
   "scripts": {
     "lint": "biome lint .",
     "lint:pkg": "npmPkgJsonLint .",
