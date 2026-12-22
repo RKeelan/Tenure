@@ -1,5 +1,6 @@
 //! The region: its gateways at the ends of streets, and its features given whole.
 
+use tenure_core::layers::holdings::Holding;
 use tenure_core::layers::region::{
     Channel, Gateway, GatewayRecord, Route, RouteLeg, RuralUnit, Tract,
 };
@@ -45,5 +46,6 @@ pub(super) fn add(
     authored_layer::<RouteLeg>(builder, &region.route_legs)?;
     authored_layer::<Route>(builder, &region.routes)?;
     authored_layer::<Channel>(builder, &region.channels)?;
-    authored_layer::<Tract>(builder, &region.tracts)
+    authored_layer::<Tract>(builder, &region.tracts)?;
+    authored_layer::<Holding>(builder, &region.holdings)
 }

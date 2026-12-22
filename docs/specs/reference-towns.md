@@ -29,13 +29,13 @@ A layout is one of:
 
 The lots of a row are listed from west to east along a north or south face, and from south to north along an east or west face.
 
-A lot gives, all optionally: its parcel's identifier, its width along the street in decimetres, its mark, its name, an external reference, the tenancy of its parcel, a building, the water on it, the works at points on it, such as cesspits, and the establishments on its open ground. The water and the works on a lot are each at a point given as a distance along the street from the lot's western or southern side and a distance back from the street, in decimetres. A work at a point gives its kind, a kind of work of the `point` form.
+A lot gives, all optionally: its parcel's identifier, its width along the street in decimetres, its mark, its name, an external reference, the tenancy of its parcel, a kind of open ground that covers it, a building, the water on it, the works at points on it, such as cesspits, and the establishments on its open ground. The water and the works on a lot are each at a point given as a distance along the street from the lot's western or southern side and a distance back from the street, in decimetres. A work at a point gives its kind, a kind of work of the `point` form.
 
 A building gives its building type, its [design height](presentation.md#elevation-and-capacity) in centimetres from the floor datum to the highest roof surface excluding fittings, and optionally its depth back from the street in decimetres, its mark, its name, an external reference, its dwellings and the establishments in it.
 
 A dwelling gives its share, a dwelling share of the ruleset, its floor area, and optionally its mark and its tenancy. A floor area is either a number of square metres or one storey of the building: the area of its footprint in square metres, rounded down.
 
-A tenancy gives a tenure and a holder, which is an actor or authored household by identifier, or an open holder with a kind of owner and optionally a class, and optionally its mark. An establishment gives its kind and an operator, which is an actor or authored household by identifier, or an open operator with a tenure and a kind of owner, and optionally its mark.
+A tenancy gives a tenure and a holder, which is an actor or authored household by identifier, or an open holder with a kind of owner and optionally a class, and optionally its mark and its superior, a holding by identifier. An establishment gives its kind and an operator, which is an actor or authored household by identifier, or an open operator with a tenure and a kind of owner, and optionally its mark.
 
 A wall gives its identifier, its kind, its distance outside the outer streets and its width in decimetres, and optionally its towers, its gates, its mark, its name and an external reference. Towers give their kind and their spacing, the most there is between one and the next, in decimetres. A gate gives the street that passes through it, the side of the grid it is on, north or south for a street running north and east or west for one running east, and its kind, and optionally an identifier, its mark, its name and an external reference.
 
@@ -45,7 +45,7 @@ A feature of water gives its kind, a kind of water of the ruleset, and where it 
 - a point of the plane, as a well on open ground is;
 - a line with a width in decimetres, as a river or a channel to a fountain is.
 
-A region gives its rural units, route legs, routes, channels and tracts, each whole as its record in the document, as the authored actors are, and its gateways. A gateway is described as a gate is: the street and the side of the grid at which it joins the town, and its kind.
+A region gives its rural units, route legs, routes, channels and tracts, and the holdings of its rural units and their land, each whole as its record in the document, as the authored actors are, and its gateways. A gateway is described as a gate is: the street and the side of the grid at which it joins the town, and its kind.
 
 Ruleset keys are stored unresolved, as everywhere in the document ([the physical layers](layers.md#conventions)). The builder checks that they are written as identifiers are, and the topology tier of validation checks them against a ruleset.
 
@@ -89,6 +89,8 @@ Each lot is a parcel, a rectangle the lot's width along the street and the row's
 
 A building is a structure the full width of its lot, standing at the street and reaching back its depth, or the depth of the lot if it gives none. Its depth is at least 1 dm and no more than the lot's, and its height is more than 0. Neighbouring buildings share their party walls. It has one entrance, on its lot's frontage, at the middle of the lot's width along the street, rounded down.
 
+Open ground is a structure whose footprint is the whole lot, with a height of 0 and an entrance where a building has one. A lot can have both open ground and a building standing on it.
+
 The builder does not check that a building holds its dwellings: how many storeys a height gives depends on the building type, which only the ruleset knows, so [validation](validation.md#dwellings) checks it.
 
 ### Water and works on lots
@@ -105,7 +107,7 @@ A gateway is at the street node of the gate at its street's end, or where there 
 
 ### Holdings and establishments
 
-The tenancy of a lot is a holding of its parcel. The tenancy of a dwelling is a holding of the dwelling, held of its lot's holding if the lot has one, so that a lot let to a head tenant who sublets its floors is a chain. An establishment on a lot's open ground is on its parcel, and one in a building is in its structure.
+A holding is held of the superior its tenancy names. The tenancy of a lot is a holding of its parcel, held of no one if it names no superior. The tenancy of a dwelling is a holding of the dwelling, held, if it names no superior, of its lot's holding if the lot has one, so that a lot let to a head tenant who sublets its floors is a chain. An establishment on a lot's open ground is on its parcel, and one in a building is in its structure.
 
 ## Identifiers
 
@@ -121,7 +123,7 @@ The description gives the identifiers of the streets, blocks, wall, district and
 - water that is not on a lot, without an identifier of its own: `water-1`, `water-2` and so on, counting all such water whether it has its own identifier or not; and water on a lot whose parcel is `p`, in the same way: `<p>-water-1`, `<p>-water-2` and so on;
 - the parcel of a lot of block `b` without an identifier of its own: `<b>-1`, `<b>-2` and so on, through the front row and then the back row, counting every lot of the block whether it has its own identifier or not;
 - the holding of a parcel `p`: `<p>-holding`;
-- the structure of a building on a parcel `p`: `<p>-building`;
+- the structure of a building on a parcel `p`: `<p>-building`, and that of its open ground: `<p>-ground`;
 - the dwellings of a structure `s`: `<s>-dwelling-1`, `<s>-dwelling-2` and so on, in the order given, and the holding of a dwelling `d`: `<d>-holding`;
 - the establishments of a lot whose parcel is `p`: `<p>-establishment-1`, `<p>-establishment-2` and so on, those on its open ground first and then those in its building;
 - the entry of the gazetteer that names a street: the street's identifier, naming all its segments in order; the entry that names a wall: the wall's identifier, naming its four sides; and the entry that names a lot, a building, a gate, a gateway, water or an authored feature `f`: `<f>-name`.
@@ -133,6 +135,37 @@ Every identifier must follow the rules of the document's identifiers and must no
 Building a town lays it out and gives the contents of every layer file of its document, by path, in the canonical form. It uses nothing but the description: no clock, no random draw, and no order of a hash table, so the same description always gives the same bytes. A description that cannot be laid out is refused with what is wrong with it.
 
 A town can also be loaded into the layers of a place, as tests that need the place rather than the files do, and written as a city directory. Writing saves through [the city directory](directory.md), creating the directory if it is missing: files whose contents are unchanged are left alone, and layer files of the directory the town does not have are removed, so writing a changed description over a town leaves exactly the new town.
+
+## The towns checked in
+
+Reference towns are checked in as city directories under `cities/`, each named after the ruleset it is a town of. Their descriptions are in `crates/tenure-gen/src/reference_town/towns/`, and `reference_town::towns::CHECKED_IN` lists them with the paths of their directories and rulesets, so that another crate's tests can load one from its files or build it from its description.
+
+A test builds each town and compares it with its directory byte for byte, and fails if a layer file is missing, differs or should not be there. To rewrite the directories after a change to a description or to the builder, run:
+
+```
+TENURE_UPDATE_FIXTURES=1 cargo test -p tenure-gen --all-features --test cities
+```
+
+Other tests check that each directory loads and saves back with no change, that it validates against its ruleset with no findings, and that the figures below hold. Others check that the town has what its ruleset's rules need. They do not show that a run applies those rules:
+
+- a holding whose tenure is held of a kind of actor, or owes a due that is paid to the superior, has such a superior;
+- a due laid by a kind of actor has one with jurisdiction wherever the tenure or the crop it is charged on is found. A due that names no tenure, as a tithe or a champart does, is charged on single holdings, and a [holding](upper-layers.md#holdings) has no field that names its dues, so the check shows only who would lay it;
+- an establishment with recipes can get the inputs of one of them, from the land, from an outside market or from a recipe worked in the town;
+- each need of each class present has a good that can be had;
+- a building or fortification kept from a fund or a toll has an actor of the kind with jurisdiction over it.
+
+### high-medieval-france
+
+The market town of [the High Medieval France sketch](../rulesets/high-medieval-france.md), small: a walled commune under the Crown, with a royal prévôté, a weekly market and its hall, a parish church, a small priory and a hospital. It is generic, with no facts of any real town.
+
+- It has 100 dwellings, of one household each. At the 4 people an urban household averages, with 8 in the priory and 12 in the hospital, it houses about 420 people on the 4 ha inside its wall. The document's own households and persons are the exceptional few.
+- It has 98 parcels, 91 buildings, a market place, a cemetery and 30 establishments.
+- Its households are in the classes of a market town in the sketch's proportions, and the smallholders, the substantial peasants and some of the labourers work the fields.
+- A holding of a lot is that of the household that lives there, unless its owner lets it. A dwelling has a holding of its own where a tenant has it: a room let in an artisan's house, a house let whole or in rooms, or a bed in the lodging house.
+- Five villages of 240 households and the town's own fields feed it, through its west and east gates. They grow wheat, rye, oats, peas and beans, barley for ale and grapes for wine, and keep animals on their pasture and pigs in their woods. The town's description sums the grain as the sketch does, with oats, peas and beans as part of the peasants' food. The ruleset's peasants have only rye as their staple, and the region grows much less rye than they eat, so in a run they depend on bread they buy and on grain from outside.
+- The lots of the townspeople are held of the lord's manor of the town's fields, and the peasants' land of the manor of their village. The lord of the town holds two of the villages, and another lord the other three. Each village is a parish, though the document cannot say which holdings owe it a tithe. The Crown's jurisdiction is the whole region and the town's gateways.
+
+It has no mill on a river or bridge, no leper house and nothing else outside its wall, since every lot lies in the grid. Its mill and tannery stand on a street with a stream in it instead. Its smallholders are partly in small houses, since the builder puts one building on a lot and a back-yard cottage would be a second. The sketch's carpenters and masons have no establishments, since the ruleset has no kind for them.
 
 ## Drawing fixtures
 

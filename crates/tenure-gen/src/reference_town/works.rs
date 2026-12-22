@@ -2,6 +2,7 @@
 //! the region.
 
 use tenure_core::geom::Point;
+use tenure_core::layers::holdings::HoldingRecord;
 use tenure_core::layers::position::Side;
 use tenure_core::layers::region::{
     ChannelRecord, RouteLegRecord, RouteRecord, RuralUnitRecord, TractRecord,
@@ -314,4 +315,6 @@ pub struct Region {
     pub channels: Vec<Authored<ChannelRecord>>,
     /// The flood tracts.
     pub tracts: Vec<Authored<TractRecord>>,
+    /// The holdings of the rural units and their land.
+    pub holdings: Vec<Authored<HoldingRecord>>,
 }

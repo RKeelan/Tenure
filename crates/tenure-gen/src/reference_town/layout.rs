@@ -630,6 +630,16 @@ struct Place<'a> {
 }
 
 impl Place<'_> {
+    /// The entrance of a structure as wide as the lot, at the middle of its frontage.
+    fn entrance(&self) -> Position<Id> {
+        let (a, b) = self.along;
+        Position {
+            along: self.row.segment.clone(),
+            side: self.row.side,
+            offset: self.row.offset(a + (b - a) / 2),
+        }
+    }
+
     /// The point of the lot `parcel` at `spot`, which must lie on the lot.
     fn point(&self, parcel: &Id, spot: Spot) -> Result<Point, Error> {
         let (a, b) = self.along;
@@ -713,6 +723,18 @@ fn lot_features(
         let site = Site::Parcel(parcel.clone());
         establishment_feature(builder, parcel, establishments, establishment, site, mark)?;
     }
+    if let Some(kind) = &lot.ground {
+        let record = StructureRecord {
+            parcel: parcel.clone(),
+            kind: key(kind)?,
+            roof: None,
+            wall: None,
+            height: 0,
+            entrances: vec![place.entrance()],
+            footprint: row.ring(a, b, place.depth),
+        };
+        builder.add::<Structure>(id(&format!("{parcel}-ground"))?, mark, None, record)?;
+    }
     if let Some(building) = &lot.building {
         let structure = id(&format!("{parcel}-building"))?;
         building_features(
@@ -740,7 +762,8 @@ enum Object<'a> {
     Dwelling(&'a Id),
 }
 
-/// Adds the holding `holding` of `object` on `tenancy`, held of `held_of` if given.
+/// Adds the holding `holding` of `object` on `tenancy`, held of the superior `tenancy` names, or
+/// else of `held_of` if given.
 fn holding_feature(
     builder: &mut Builder<'_>,
     holding: &Id,
@@ -761,6 +784,10 @@ fn holding_feature(
         Object::Parcel(parcel) => (Some(parcel.clone()), None),
         Object::Dwelling(dwelling) => (None, Some(dwelling.clone())),
     };
+    let held_of = match &tenancy.held_of {
+        Some(superior) => Some(id(superior)?),
+        None => held_of.cloned(),
+    };
     let record = HoldingRecord {
         parcel,
         dwelling,
@@ -769,7 +796,7 @@ fn holding_feature(
         area: None,
         number: None,
         tenure: key(&tenancy.tenure)?,
-        held_of: held_of.cloned(),
+        held_of,
         holder,
         owner_kind,
         class,
@@ -849,11 +876,7 @@ fn building_features(
         roof: None,
         wall: None,
         height: building.height,
-        entrances: vec![Position {
-            along: row.segment.clone(),
-            side: row.side,
-            offset: row.offset(a + (b - a) / 2),
-        }],
+        entrances: vec![place.entrance()],
         footprint: row.ring(a, b, depth),
     };
     builder.add::<Structure>(
@@ -883,7 +906,8 @@ fn building_features(
     Ok(())
 }
 
-/// Adds the `n`th dwelling of `structure` and its holding, held of `held_of` if given.
+/// Adds the `n`th dwelling of `structure` and its holding, held of `held_of` if given and if its
+/// tenancy names no other superior.
 fn dwelling_features(
     builder: &mut Builder<'_>,
     structure: &Id,

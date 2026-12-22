@@ -21,3 +21,7 @@ serde_json = "1.0.157"
 [[example]]
 name = "french-town"
 required-features = ["test-support"]
+
+[[test]]
+name = "cities"
+required-features = ["test-support"]
