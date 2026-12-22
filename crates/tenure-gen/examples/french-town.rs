@@ -5,12 +5,15 @@ use serde_json::{Value, json};
 use std::{collections::BTreeMap, error::Error, path::Path};
 use tenure_core::{
     document::ParsedDocument,
+    geom::Point,
     layers::{LAYERS, Layers},
     random::text_key,
     ruleset::Ruleset,
     validate::validate,
 };
-use tenure_gen::reference_town::{Block, Building, Face, Layout, Lot, Street, Town};
+use tenure_gen::reference_town::{
+    Block, Building, Face, Layout, Lot, Street, Town, Water, WaterSite,
+};
 
 const CITY: &str = "french-market-town";
 type Records = BTreeMap<String, Vec<Value>>;
@@ -20,7 +23,31 @@ fn building(kind: &str, height: u32, depth: u32) -> Lot {
 }
 
 fn grid() -> Town {
-    let street = |(n, at)| Street::new(format!("street-{n}"), at, 60, "road");
+    let street = |(n, at)| {
+        let street = Street::new(format!("street-{n}"), at, 60, "road");
+        if [3, 9, 10].contains(&n) {
+            street.work("paving")
+        } else {
+            street
+        }
+    };
+    let river = WaterSite::Line {
+        line: vec![Point::new(-15000, -620), Point::new(15000, -620)],
+        width: 560,
+    };
+    let wells = [
+        (1850, 1000),
+        (2280, 1140),
+        (1410, 630),
+        (3110, 1580),
+        (360, 2110),
+    ];
+    let mut water = vec![Water::new("river", river).id("river")];
+    water.extend(wells.into_iter().enumerate().map(|(i, (x, y))| {
+        Water::new("well", WaterSite::Point(Point::new(x, y)))
+            .id(format!("well-{i}"))
+            .work("well")
+    }));
     let mut town = Town {
         north_south: [0, 600, 1160, 1720, 2430, 2990, 3550]
             .into_iter()
@@ -32,6 +59,7 @@ fn grid() -> Town {
             .enumerate()
             .map(|(n, at)| street((n + 7, at)))
             .collect(),
+        water,
         ..Town::default()
     };
     for row in 0..5 {
@@ -140,15 +168,6 @@ fn survey(r: &mut Records) {
             building.as_object_mut().unwrap().remove("entrances");
         }
     }
-    for s in r.get_mut("street-segments").unwrap() {
-        if s["width"] == 60
-            && ["street-3-", "street-9-", "street-10-"]
-                .iter()
-                .any(|p| s["id"].as_str().unwrap().starts_with(p))
-        {
-            s["works"] = json!(["paving"]);
-        }
-    }
     for (i, (a, b)) in [
         ([-120, -120], [3670, -120]),
         ([3670, -120], [3670, 2440]),
@@ -222,29 +241,6 @@ fn survey(r: &mut Records) {
             "street-segments",
             id,
             json!({"from":from,"to":to,"width":54,"kind":"road","works":works}),
-        );
-    }
-    add(
-        r,
-        "water",
-        "river",
-        json!({"kind":"river","line":[[-15000,-620],[15000,-620]],"width":560}),
-    );
-    for (i, at) in [
-        [1850, 1000],
-        [2280, 1140],
-        [1410, 630],
-        [3110, 1580],
-        [360, 2110],
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        add(
-            r,
-            "water",
-            &format!("well-{i}"),
-            json!({"kind":"well","at":at,"works":["well"]}),
         );
     }
     let ring = [[1830, -340], [1970, -340], [1970, -217], [1830, -217]];

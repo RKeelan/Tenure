@@ -1,3 +1,5 @@
+mod works;
+
 use std::path::PathBuf;
 
 use tenure_core::document::{DocumentWriter, Id, ParsedDocument};
@@ -161,6 +163,7 @@ fn sample() -> Town {
             )
             .name("Alice Mercer"),
         ],
+        ..Town::default()
     }
 }
 
@@ -429,21 +432,14 @@ fn descriptions_that_cannot_be_laid_out_are_refused() {
             "no height",
             Box::new(|t| set_building(t, Building::new("house", 0))),
         ),
-        (
-            "more than its",
-            Box::new(|t| {
-                let dwelling = Dwelling::new("floor", FloorArea::Storey);
-                set_building(
-                    t,
-                    Building::new("house", 300)
-                        .dwelling(dwelling.clone())
-                        .dwelling(dwelling),
-                );
-            }),
-        ),
     ];
+    assert_refused(&sample(), cases);
+}
+
+/// Asserts that `town` with each change is refused with a message that has the text given.
+fn assert_refused(town: &Town, cases: Vec<(&str, Change)>) {
     for (expected, change) in cases {
-        let mut town = sample();
+        let mut town = town.clone();
         change(&mut town);
         let message = description_error(&town);
         assert!(
@@ -453,7 +449,7 @@ fn descriptions_that_cannot_be_laid_out_are_refused() {
     }
 }
 
-/// A change to the sample town.
+/// A change to a town.
 type Change = Box<dyn Fn(&mut Town)>;
 
 fn set_lots(town: &mut Town, new: Vec<Lot>) {

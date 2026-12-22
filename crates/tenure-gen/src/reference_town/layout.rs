@@ -1,12 +1,16 @@
 //! Lays a [`Town`] out as the features of a city document, following the rules of
 //! `docs/specs/reference-towns.md`.
 
+mod region;
+mod walls;
+mod water;
+
 use std::collections::BTreeSet;
 
 use tenure_core::document::{DocumentWriter, Feature, Id, Layer};
 use tenure_core::geom::Point;
 use tenure_core::layers::actors::{Actor, Household, Person};
-use tenure_core::layers::cadastre::{CityBlock, CityBlockRecord, Parcel, ParcelRecord};
+use tenure_core::layers::cadastre::{CityBlock, CityBlockRecord, Parcel, ParcelRecord, PointWork};
 use tenure_core::layers::districts::{District, DistrictRecord};
 use tenure_core::layers::dwellings::{self, DwellingRecord};
 use tenure_core::layers::establishments::{self, EstablishmentRecord};
@@ -20,8 +24,9 @@ use tenure_core::layers::structures::{Structure, StructureRecord};
 
 use super::{
     Authored, Block, Building, Dwelling, Error, Establishment, Face, FloorArea, Holder, Layout,
-    Lot, Mark, Operator, Street, Tenancy, Town,
+    Lot, Mark, Operator, Spot, Street, Tenancy, Town,
 };
+use walls::PlacedGate;
 
 /// The error of a description that cannot be laid out.
 fn fault(message: impl Into<String>) -> Error {
@@ -43,6 +48,27 @@ fn id(text: &str) -> Result<Id, Error> {
 /// A ruleset key. It may have any form an identifier may.
 fn key(text: &str) -> Result<Id, Error> {
     Id::new(text).map_err(|error| fault(format!("`{text}` is not a ruleset key: {error}")))
+}
+
+/// The ruleset keys of the works `works` on the feature `of`, each given once.
+fn work_keys<'w>(of: &str, works: impl Iterator<Item = &'w str>) -> Result<Vec<Id>, Error> {
+    let mut keys = Vec::new();
+    for work in works {
+        let work = key(work)?;
+        if keys.contains(&work) {
+            return Err(fault(format!("`{of}` has the work `{work}` twice")));
+        }
+        keys.push(work);
+    }
+    Ok(keys)
+}
+
+/// The point at `x` and `y`, which lies within the coordinate limit, for the feature `of`.
+fn point(of: &str, x: i64, y: i64) -> Result<Point, Error> {
+    match (i32::try_from(x), i32::try_from(y)) {
+        (Ok(x), Ok(y)) if Point::new(x, y).is_within_limit() => Ok(Point::new(x, y)),
+        _ => Err(fault(format!("`{of}` lies beyond the coordinate limit"))),
+    }
 }
 
 /// An external reference, which must not be empty.
@@ -122,7 +148,42 @@ struct Grid<'a> {
     east_west: &'a [Street],
 }
 
-impl Grid<'_> {
+impl<'a> Grid<'a> {
+    /// The street `id`: whether it runs north, and its place among the streets that run its way.
+    fn find(&self, id: &str) -> Result<(bool, usize), Error> {
+        let among = |streets: &[Street]| streets.iter().position(|street| street.id == id);
+        if let Some(i) = among(self.north_south) {
+            Ok((true, i))
+        } else if let Some(j) = among(self.east_west) {
+            Ok((false, j))
+        } else {
+            Err(fault(format!("the town has no street `{id}`")))
+        }
+    }
+
+    /// The street `id` and the identifier of its outermost node on the side `side` of the grid.
+    fn end(&self, id: &str, side: Face) -> Result<(&'a Street, String), Error> {
+        let (runs_north, n) = self.find(id)?;
+        let node = match (runs_north, side) {
+            (true, Face::South) => self.node(n, 0),
+            (true, Face::North) => self.node(n, self.east_west.len() - 1),
+            (false, Face::West) => self.node(0, n),
+            (false, Face::East) => self.node(self.north_south.len() - 1, n),
+            _ => {
+                return Err(fault(format!(
+                    "the street `{id}` has no {} end",
+                    side.name()
+                )));
+            }
+        };
+        let streets = if runs_north {
+            self.north_south
+        } else {
+            self.east_west
+        };
+        Ok((&streets[n], node))
+    }
+
     /// The identifier of the node where the street running north `i` crosses the street running
     /// east `j`.
     fn node(&self, i: usize, j: usize) -> String {
@@ -178,7 +239,16 @@ pub(super) fn lay_out(town: &Town) -> Result<DocumentWriter, Error> {
         writer: DocumentWriter::new(),
     };
     district(&mut builder, &grid)?;
-    streets(&mut builder, &grid)?;
+    let wall = town
+        .wall
+        .as_ref()
+        .map(|wall| walls::place(town, &grid, wall))
+        .transpose()?;
+    let gates: &[PlacedGate<'_>] = wall.as_ref().map_or(&[], |wall| &wall.gates);
+    streets(&mut builder, &grid, gates)?;
+    if let Some(wall) = &wall {
+        walls::add(&mut builder, wall)?;
+    }
     let mut cells = BTreeSet::new();
     for block in &town.blocks {
         if !cells.insert((block.column, block.row)) {
@@ -189,7 +259,9 @@ pub(super) fn lay_out(town: &Town) -> Result<DocumentWriter, Error> {
         }
         city_block(&mut builder, &grid, block)?;
     }
+    water::add(&mut builder, &grid)?;
     authored(&mut builder)?;
+    region::add(&mut builder, &grid, gates)?;
     Ok(builder.writer)
 }
 
@@ -214,8 +286,13 @@ fn district(builder: &mut Builder<'_>, grid: &Grid<'_>) -> Result<(), Error> {
     builder.add::<District>(id(district)?, mark, None, record)
 }
 
-/// Adds the street nodes at every crossing, the segments between them, and the streets' names.
-fn streets(builder: &mut Builder<'_>, grid: &Grid<'_>) -> Result<(), Error> {
+/// Adds the street nodes at every crossing, the segments between them and to the gates, and the
+/// streets' names.
+fn streets(
+    builder: &mut Builder<'_>,
+    grid: &Grid<'_>,
+    gates: &[PlacedGate<'_>],
+) -> Result<(), Error> {
     let town = builder.town;
     let mark = |street: &Street| street.mark.unwrap_or(town.mark);
     for (i, north) in grid.north_south.iter().enumerate() {
@@ -233,35 +310,73 @@ fn streets(builder: &mut Builder<'_>, grid: &Grid<'_>) -> Result<(), Error> {
         }
     }
     for (i, street) in grid.north_south.iter().enumerate() {
-        let ends = (0..grid.east_west.len()).map(|j| grid.node(i, j)).collect();
-        street_segments(builder, street, ends, mark(street))?;
+        let nodes: Vec<_> = (0..grid.east_west.len()).map(|j| grid.node(i, j)).collect();
+        let ends = (Face::South, Face::North);
+        street_segments(builder, street, &nodes, ends, gates, mark(street))?;
     }
     for (j, street) in grid.east_west.iter().enumerate() {
-        let ends = (0..grid.north_south.len())
+        let nodes: Vec<_> = (0..grid.north_south.len())
             .map(|i| grid.node(i, j))
             .collect();
-        street_segments(builder, street, ends, mark(street))?;
+        let ends = (Face::West, Face::East);
+        street_segments(builder, street, &nodes, ends, gates, mark(street))?;
     }
     Ok(())
 }
 
-/// Adds the segments of `street` between each pair of consecutive nodes of `nodes`, and its name.
+/// Adds the segments of `street` between each pair of consecutive nodes of `nodes` and from its
+/// ends, on the sides `ends` of the grid, to the gates there, and its name.
 fn street_segments(
     builder: &mut Builder<'_>,
     street: &Street,
-    nodes: Vec<String>,
+    nodes: &[String],
+    ends: (Face, Face),
+    gates: &[PlacedGate<'_>],
     mark: Mark,
 ) -> Result<(), Error> {
     let kind = key(&street.kind)?;
     let rank = street.rank.as_deref().map(key).transpose()?;
-    let mut segments = Vec::new();
+    let count = nodes.len() - 1;
+    for work in &street.works {
+        if let Some(segment) = work.segment
+            && !(1..=count).contains(&segment)
+        {
+            return Err(fault(format!(
+                "the street `{}` has the work `{}` on its segment {segment}, but its segments are \
+                 1 to {count}",
+                street.id, work.kind
+            )));
+        }
+    }
+    let gate_at = |side: Face| {
+        let gate = gates.iter().find(|gate| gate.is_at(&street.id, side))?;
+        Some((format!("{}-{}", street.id, side.name()), &gate.node))
+    };
+    // Each stretch's identifier, its ends, and its number if it lies within the grid.
+    let mut stretches = Vec::new();
+    if let Some((stretch, node)) = gate_at(ends.0) {
+        stretches.push((stretch, node.clone(), id(&nodes[0])?, None));
+    }
     for (n, pair) in nodes.windows(2).enumerate() {
-        let segment = id(&Grid::segment(street, n))?;
+        let segment = Grid::segment(street, n);
+        stretches.push((segment, id(&pair[0])?, id(&pair[1])?, Some(n + 1)));
+    }
+    if let Some((stretch, node)) = gate_at(ends.1) {
+        stretches.push((stretch, id(&nodes[count])?, node.clone(), None));
+    }
+    let mut segments = Vec::new();
+    for (stretch, from, to, number) in stretches {
+        let segment = id(&stretch)?;
+        let works = street
+            .works
+            .iter()
+            .filter(|work| work.segment.is_none() || work.segment == number)
+            .map(|work| work.kind.as_str());
         let record = StreetSegmentRecord {
-            from: id(&pair[0])?,
-            to: id(&pair[1])?,
+            from,
+            to,
             kind: kind.clone(),
-            works: Vec::new(),
+            works: work_keys(&stretch, works)?,
             rank: rank.clone(),
             width: street.width,
             via: Vec::new(),
@@ -307,6 +422,20 @@ impl Row {
             rectangle(a, c0, b, c1)
         } else {
             rectangle(c0, a, c1, b)
+        }
+    }
+
+    /// The point `along` the street and `depth` back from it.
+    fn point(&self, along: i32, depth: i32) -> Point {
+        let across = if self.inward_negative {
+            self.edge - depth
+        } else {
+            self.edge + depth
+        };
+        if self.runs_east {
+            Point::new(along, across)
+        } else {
+            Point::new(across, along)
         }
     }
 
@@ -500,7 +629,27 @@ struct Place<'a> {
     depth: i32,
 }
 
-/// Adds a lot's parcel and its holding, building, dwellings and establishments.
+impl Place<'_> {
+    /// The point of the lot `parcel` at `spot`, which must lie on the lot.
+    fn point(&self, parcel: &Id, spot: Spot) -> Result<Point, Error> {
+        let (a, b) = self.along;
+        match (i32::try_from(spot.along), i32::try_from(spot.back)) {
+            (Ok(along), Ok(back)) if along <= b - a && back <= self.depth => {
+                Ok(self.row.point(a + along, back))
+            }
+            _ => Err(fault(format!(
+                "a point {} dm along and {} dm back is off the lot `{parcel}`, which is {} dm \
+                 wide and {} dm deep",
+                spot.along,
+                spot.back,
+                b - a,
+                self.depth
+            ))),
+        }
+    }
+}
+
+/// Adds a lot's parcel and its holding, water, building, dwellings and establishments.
 fn lot_features(
     builder: &mut Builder<'_>,
     place: &Place<'_>,
@@ -510,6 +659,16 @@ fn lot_features(
 ) -> Result<(), Error> {
     let row = place.row;
     let (a, b) = place.along;
+    let points = lot
+        .points
+        .iter()
+        .map(|work| {
+            Ok(PointWork {
+                kind: key(&work.kind)?,
+                at: place.point(parcel, work.at)?,
+            })
+        })
+        .collect::<Result<_, Error>>()?;
     let record = ParcelRecord {
         city_block: place.block.clone(),
         frontage: vec![Span {
@@ -519,7 +678,7 @@ fn lot_features(
             to: row.offset(b),
         }],
         ring: row.ring(a, b, place.depth),
-        points: Vec::new(),
+        points,
     };
     builder.add::<Parcel>(
         parcel.clone(),
@@ -528,6 +687,11 @@ fn lot_features(
         record,
     )?;
     builder.name_of(parcel, mark, lot.name.as_ref())?;
+    for (n, water) in lot.water.iter().enumerate() {
+        let feature = format!("{parcel}-water-{}", n + 1);
+        let shape = water::Shape::Point(place.point(parcel, water.site)?);
+        water::feature(builder, &feature, water, shape, mark)?;
+    }
     let held = match &lot.holding {
         Some(tenancy) => {
             let holding = id(&format!("{parcel}-holding"))?;
@@ -699,16 +863,13 @@ fn building_features(
         record,
     )?;
     builder.name_of(structure, mark, building.name.as_ref())?;
-    // The footprint in square metres, rounded down, and one storey for each 200 cm of height.
+    // The footprint in square metres, rounded down.
     let storey = u32::try_from(i64::from(b - a) * i64::from(depth) / 100).unwrap_or(u32::MAX);
-    let storeys = (building.height / 200).max(1);
-    let mut floor = 0u64;
     for (n, dwelling) in building.dwellings.iter().enumerate() {
         let floor_area = match dwelling.floor_area {
             FloorArea::Storey => storey,
             FloorArea::SquareMetres(area) => area,
         };
-        floor += u64::from(floor_area);
         dwelling_features(
             builder,
             structure,
@@ -718,13 +879,6 @@ fn building_features(
             mark,
             held_of,
         )?;
-    }
-    let capacity = u64::from(storey) * u64::from(storeys);
-    if floor > capacity {
-        return Err(fault(format!(
-            "the dwellings of the building `{structure}` have {floor} m² of floor, more than its \
-             {capacity} m²"
-        )));
     }
     Ok(())
 }

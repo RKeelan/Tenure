@@ -4,11 +4,12 @@
 //!
 //! A [`Town`] describes a grid of streets, the city blocks between them, how each block is
 //! divided into lots, and what stands on each lot: a building of a building type with its
-//! dwellings and establishments, and the holdings of the lot and its dwellings. It also carries
-//! the authored actors, households and persons the holdings and establishments name. Building it
-//! gives every layer file of the city document, each feature marked canon or placeholder, and the
-//! same description always gives the same bytes. `docs/specs/reference-towns.md` specifies the
-//! description and the layout rules.
+//! dwellings and establishments, and the holdings of the lot and its dwellings. It can also have a
+//! [`Wall`] with towers and gates, [`Water`], works on its streets and lots, and a [`Region`]. It
+//! carries the authored actors, households and persons the holdings and establishments name.
+//! Building it gives every layer file of the city document, each feature marked canon or
+//! placeholder, and the same description always gives the same bytes.
+//! `docs/specs/reference-towns.md` specifies the description and the layout rules.
 //!
 //! # Example
 //!
@@ -43,6 +44,7 @@
 //! ```
 
 mod layout;
+mod works;
 
 #[cfg(test)]
 mod tests;
@@ -55,6 +57,10 @@ use tenure_core::directory::{CityDirectory, DirectoryError};
 use tenure_core::document::{LoadError, ParsedDocument, SaveError, Status};
 use tenure_core::layers::actors::{ActorRecord, HouseholdRecord, PersonRecord};
 use tenure_core::layers::{LAYERS, Layers};
+
+pub use works::{
+    Gate, Gateway, PointWork, Region, Spot, StreetEnd, StreetWork, Towers, Wall, Water, WaterSite,
+};
 
 /// Whether an authored feature is canon, true of the setting, or a placeholder that stands in
 /// until something better is known. A reference town has no generated features.
@@ -98,12 +104,18 @@ pub struct Town {
     pub east_west: Vec<Street>,
     /// The city blocks, each in a cell of the grid. A cell without a block is open ground.
     pub blocks: Vec<Block>,
+    /// The wall around the grid, if the town has one.
+    pub wall: Option<Wall>,
+    /// The water that is not on a lot, such as street wells and fountains, rivers and channels.
+    pub water: Vec<Water<WaterSite>>,
     /// The corporate actors.
     pub actors: Vec<Authored<ActorRecord>>,
     /// The authored households.
     pub households: Vec<Authored<HouseholdRecord>>,
     /// The persons of the authored households.
     pub persons: Vec<Authored<PersonRecord>>,
+    /// The region that feeds the town.
+    pub region: Region,
 }
 
 /// A street of the grid, the full length of the grid, divided into a street segment between each
@@ -122,6 +134,8 @@ pub struct Street {
     pub kind: String,
     /// Its rank, if it has one.
     pub rank: Option<String>,
+    /// The works on it, such as paving.
+    pub works: Vec<StreetWork>,
     /// Its name, if it has one.
     pub name: Option<String>,
     /// Its mark, if not its town's.
@@ -138,6 +152,7 @@ impl Street {
             width,
             kind: kind.into(),
             rank: None,
+            works: Vec::new(),
             name: None,
             mark: None,
         }
@@ -147,6 +162,26 @@ impl Street {
     #[must_use]
     pub fn rank(mut self, rank: impl Into<String>) -> Self {
         self.rank = Some(rank.into());
+        self
+    }
+
+    /// The street with a work of the kind `kind` along the whole of it.
+    #[must_use]
+    pub fn work(mut self, kind: impl Into<String>) -> Self {
+        self.works.push(StreetWork {
+            kind: kind.into(),
+            segment: None,
+        });
+        self
+    }
+
+    /// The street with a work of the kind `kind` on its segment `segment`, counting from 1.
+    #[must_use]
+    pub fn work_on(mut self, kind: impl Into<String>, segment: usize) -> Self {
+        self.works.push(StreetWork {
+            kind: kind.into(),
+            segment: Some(segment),
+        });
         self
     }
 
@@ -179,6 +214,16 @@ pub enum Face {
 }
 
 impl Face {
+    /// The side's name, as identifiers and messages give it.
+    const fn name(self) -> &'static str {
+        match self {
+            Face::North => "north",
+            Face::South => "south",
+            Face::East => "east",
+            Face::West => "west",
+        }
+    }
+
     /// The opposite side.
     #[must_use]
     pub const fn opposite(self) -> Face {
@@ -279,6 +324,10 @@ pub struct Lot {
     pub holding: Option<Tenancy>,
     /// The building on it, if it has one.
     pub building: Option<Building>,
+    /// The water on it, such as a well in its yard.
+    pub water: Vec<Water<Spot>>,
+    /// The works at points on it, such as cesspits.
+    pub points: Vec<PointWork>,
     /// The establishments on its open ground.
     pub establishments: Vec<Establishment>,
 }
@@ -336,6 +385,23 @@ impl Lot {
     #[must_use]
     pub fn building(mut self, building: Building) -> Self {
         self.building = Some(building);
+        self
+    }
+
+    /// The lot with `water` on it.
+    #[must_use]
+    pub fn water(mut self, water: Water<Spot>) -> Self {
+        self.water.push(water);
+        self
+    }
+
+    /// The lot with a work of the kind `kind` at the point `at`.
+    #[must_use]
+    pub fn point(mut self, kind: impl Into<String>, at: Spot) -> Self {
+        self.points.push(PointWork {
+            kind: kind.into(),
+            at,
+        });
         self
     }
 
