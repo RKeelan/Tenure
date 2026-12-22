@@ -61,10 +61,10 @@ Each drawing groups indexed triangles by surface. Add `origin` to batch position
 From the repository root, for the Rust workspace:
 
 - `cargo build`—build
-- `cargo test`—run the tests
-- `cargo llvm-cov --all-targets --fail-under-lines 75`—run the tests with coverage
+- `cargo test --all-features`—run the tests
+- `cargo llvm-cov --all-targets --all-features --fail-under-lines 75`—run the tests with coverage
 - `cargo fmt --all`—format
-- `cargo clippy --all-targets -- -D warnings`—lint
+- `cargo clippy --all-targets --all-features -- -D warnings`—lint
 - `cargo deny check`—check dependencies for advisories, licences and wildcard versions
 
 From `client/`, for the web client:
