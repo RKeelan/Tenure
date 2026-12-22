@@ -1,6 +1,70 @@
 {
   "switches": [
-    { "id": "city-scale", "values": ["reference-town", "rome"], "default": "reference-town", "scope": "place", "set_by": ["scenario-start"] }
+    { "id": "city-scale", "values": ["reference-town", "rome"], "default": "reference-town", "scope": "place", "set_by": ["scenario-start"] },
+    { "id": "region", "values": ["italy", "province"], "default": "italy", "scope": "place", "set_by": ["scenario-start"] },
+    { "id": "collection", "values": ["farmed", "direct"], "default": "farmed", "scope": "run", "set_by": ["scenario-start", "scenario-schedule", "command"] },
+    { "id": "auction-tax", "values": ["remitted", "levied"], "default": "remitted", "scope": "run", "set_by": ["scenario-start", "scenario-schedule", "command"] },
+    {
+      "id": "grain-shortage",
+      "values": ["normal", "declared"],
+      "default": "normal",
+      "scope": "jurisdiction",
+      "set_by": ["command", "player-command"],
+      "triggers": [
+        {
+          "id": "town-dear-wheat",
+          "actor_kind": "municipality",
+          "when": { "switch": "city-scale", "values": ["reference-town"] },
+          "condition": {
+            "kind": "price",
+            "good": "wheat",
+            "multiple": { "above": { "value": 1500, "source": "Imperial Rome sketch, The city's grain supply", "note": "Wheat 50 per cent above its normal price." } },
+            "days": { "value": 8, "note": "Placeholder: one full market interval, so that a single dear market day does not start relief." }
+          },
+          "ends": { "kind": "next-harvest" },
+          "value": "declared"
+        }
+      ]
+    },
+    {
+      "id": "rome-grain-shortage",
+      "values": ["normal", "declared"],
+      "default": "normal",
+      "scope": "jurisdiction",
+      "set_by": ["command", "player-command"],
+      "triggers": [
+        {
+          "id": "rome-dear-wheat",
+          "actor_kind": "emperor",
+          "when": { "switch": "city-scale", "values": ["rome"] },
+          "condition": {
+            "kind": "price",
+            "good": "wheat",
+            "multiple": { "above": { "value": 2000, "source": "Imperial Rome sketch, The city's grain supply; Prices", "note": "Fifty per cent above Rome's normal price of 0.60 HS per kilogram, or twice the reference price." } },
+            "days": { "value": 8, "note": "Placeholder: one full market interval, so that a single dear market day does not start relief." }
+          },
+          "ends": { "kind": "term", "days": { "value": 180, "note": "Placeholder: half a year, so that a shortage declared in autumn lasts until ships sail again. The fixed price itself brings wheat below the point that declares the shortage, so a fall in price does not end it." } },
+          "value": "declared"
+        }
+      ]
+    },
+    {
+      "id": "dole-grain",
+      "values": ["enough", "short"],
+      "default": "enough",
+      "scope": "jurisdiction",
+      "set_by": ["command", "player-command"],
+      "triggers": [
+        {
+          "id": "low-dole-grain",
+          "actor_kind": "emperor",
+          "when": { "switch": "city-scale", "values": ["rome"] },
+          "condition": { "kind": "supply", "good": "wheat", "days": { "below": { "value": 30, "note": "Placeholder: a month of supply in the granaries, below the level that the tax grain leaves before a new fleet arrives." } } },
+          "ends": { "kind": "margin", "margin": { "value": 200, "note": "Placeholder: stop buying once the granaries hold 36 days of supply." } },
+          "value": "short"
+        }
+      ]
+    }
   ],
   "calendar": {
     "year": { "kind": "modern" },

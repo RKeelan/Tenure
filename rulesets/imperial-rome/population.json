@@ -36,6 +36,7 @@
     "household_formation": "new-household"
   },
   "movement": {
+    "attached": {},
     "leaving_in_deficit": {
       "destination": "origin",
       "money": { "value": 1000, "note": "Placeholder: departing households keep their cash." },

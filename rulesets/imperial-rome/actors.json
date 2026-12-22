@@ -8,8 +8,7 @@
           "number": { "kind": "actor", "count": { "value": 100, "source": "Imperial Rome sketch, Classes", "note": "Example council size in the reference town." } },
           "eligible": { "sex": "male", "classes": ["notables"] },
           "filling": { "kind": "draw" },
-          "term": { "kind": "life" },
-          "status": "decurion"
+          "term": { "kind": "life" }
         },
         {
           "id": "duumvir",
@@ -17,7 +16,26 @@
           "eligible": { "sex": "male", "office": "councillor" },
           "filling": { "kind": "draw" },
           "term": { "kind": "years", "years": { "value": 1, "source": "Imperial Rome sketch, Corporate actors and their offices" } },
-          "collects": ["market-dues", "gate-toll", "bridge-toll"]
+          "spending": {
+            "amount": { "value": 800000, "source": "Lex Ursonensis ch. 70; Crawford 1996", "note": "At least 2,000 HS of the magistrate's own money on games." },
+            "goods": ["wine", "bread", "fresh-meat"],
+            "allowance": { "amount": { "value": 800000, "source": "Lex Ursonensis ch. 70; Crawford 1996", "note": "Up to 2,000 HS of public money." }, "fund": "town-chest" }
+          },
+          "collects": ["market-dues", "gate-toll", "bridge-toll", "provincial-land-tax", "provincial-poll-tax"]
+        },
+        {
+          "id": "aedile",
+          "number": { "kind": "actor", "count": { "value": 2, "source": "Imperial Rome sketch, Corporate actors and their offices" } },
+          "eligible": { "sex": "male", "office": "councillor" },
+          "filling": { "kind": "draw" },
+          "term": { "kind": "years", "years": { "value": 1, "source": "Imperial Rome sketch, Corporate actors and their offices" } }
+        },
+        {
+          "id": "quaestor",
+          "number": { "kind": "actor", "count": { "value": 2, "source": "González and Crawford 1986", "note": "A pair of quaestors." } },
+          "eligible": { "sex": "male", "office": "councillor" },
+          "filling": { "kind": "draw" },
+          "term": { "kind": "years", "years": { "value": 1, "source": "Imperial Rome sketch, Corporate actors and their offices" } }
         }
       ],
       "funds": [
@@ -27,19 +45,195 @@
             { "kind": "levy", "levy": "market-dues" },
             { "kind": "levy", "levy": "gate-toll" },
             { "kind": "levy", "levy": "bridge-toll" },
+            { "kind": "levy", "levy": "councillor-fee" },
+            { "kind": "levy", "levy": "quaestor-fee" },
+            { "kind": "levy", "levy": "aedile-fee" },
+            { "kind": "levy", "levy": "duumvir-fee" },
+            { "kind": "levy", "levy": "augustalis-fee" },
             { "kind": "holdings", "tenure": "public-land-lease" },
             { "kind": "holdings", "tenure": "urban-head-lease" },
             { "kind": "holdings", "tenure": "dwelling-lease" },
             { "kind": "holdings", "tenure": "cash-lease" },
             { "kind": "holdings", "tenure": "share-lease" },
             { "kind": "holdings", "tenure": "lodging" }
-          ]
+          ],
+          "charges": [
+            { "id": "public-slaves", "amount": { "kind": "head", "money": { "value": 160000, "note": "Placeholder: 400 HS a year for the bread, oil, clothing and allowance of each slave." } }, "purpose": { "kind": "institution", "institution": "public-slaves" } },
+            { "id": "aqueduct", "amount": { "kind": "share", "share": { "value": 400, "note": "Placeholder: the stone for 10 km of channel costs 16 million base units a year, two fifths of 100,000 HS, the lower end of the sketch's revenue. Labour is owed or done by the public slaves." } }, "purpose": { "kind": "upkeep", "work": "aqueduct" } },
+            { "id": "distribution-tanks", "amount": { "kind": "share", "share": { "value": 5, "note": "Placeholder: one tank, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "distribution-tank" } },
+            { "id": "water-towers", "amount": { "kind": "share", "share": { "value": 5, "note": "Placeholder: twelve towers, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "water-tower" } },
+            { "id": "fountains", "amount": { "kind": "share", "share": { "value": 5, "note": "Placeholder: forty street fountains, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "fountain" } },
+            { "id": "sewers", "amount": { "kind": "share", "share": { "value": 45, "note": "Placeholder: 3 km of sewer, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "sewer" } },
+            { "id": "baths", "amount": { "kind": "share", "share": { "value": 45, "note": "Placeholder: three public baths, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "baths" } },
+            { "id": "latrines", "amount": { "kind": "share", "share": { "value": 5, "note": "Placeholder: three latrines, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "latrine" } },
+            { "id": "market-place", "amount": { "kind": "share", "share": { "value": 10, "note": "Placeholder: a forum of 5,000 square metres, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "market-place" } },
+            { "id": "market-hall", "amount": { "kind": "share", "share": { "value": 5, "note": "Placeholder: one market hall, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "market-hall" } },
+            { "id": "basilica", "amount": { "kind": "share", "share": { "value": 10, "note": "Placeholder: one basilica, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "basilica" } },
+            { "id": "town-hall", "amount": { "kind": "share", "share": { "value": 5, "note": "Placeholder: one town hall, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "town-hall" } },
+            { "id": "bridges", "amount": { "kind": "share", "share": { "value": 5, "note": "Placeholder: 20 m of bridge, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "bridge" } },
+            { "id": "quays", "amount": { "kind": "share", "share": { "value": 10, "note": "Placeholder: 100 m of quay, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "quay" } },
+            { "id": "harbour", "amount": { "kind": "share", "share": { "value": 20, "note": "Placeholder: 100 m of harbour works, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "harbour" } },
+            { "id": "gates", "amount": { "kind": "share", "share": { "value": 10, "note": "Placeholder: seven gates, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "gate" } },
+            { "id": "towers", "amount": { "kind": "share", "share": { "value": 20, "note": "Placeholder: twelve wall towers, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "tower" } },
+            { "id": "porticoes", "amount": { "kind": "share", "share": { "value": 10, "note": "Placeholder: four porticoes, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "portico" } },
+            { "id": "palaestra", "amount": { "kind": "share", "share": { "value": 5, "note": "Placeholder: one palaestra, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "palaestra" } },
+            { "id": "theatre", "amount": { "kind": "share", "share": { "value": 30, "note": "Placeholder: two theatres, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "theatre" } },
+            { "id": "amphitheatre", "amount": { "kind": "share", "share": { "value": 30, "note": "Placeholder: one amphitheatre, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "amphitheatre" } },
+            { "id": "games", "amount": { "kind": "share", "share": { "value": 100, "note": "Placeholder: a tenth of revenue for the public part of cults and games." } }, "purpose": { "kind": "mark", "mark": "town-games", "goods": ["wine", "bread", "fresh-meat"] } }
+          ],
+          "surplus": [
+            { "kind": "reserve", "target": { "kind": "money", "money": { "value": 40000000, "note": "Placeholder: 100,000 HS, the lower end of the sketch's yearly revenue for a town of 10,000." } } },
+            { "kind": "build", "work": "portico" }
+          ],
+          "deficit": "town-deficit"
+        },
+        {
+          "id": "grain-relief",
+          "revenues": [{ "kind": "gifts" }],
+          "charges": [
+            {
+              "id": "relief-grain",
+              "amount": { "kind": "fixed", "money": { "value": 18000000, "note": "Placeholder: 45,000 HS, 100 tonnes at the normal price of 0.45 HS a kilogram, about three weeks' wheat for a town of 10,000, spent only while a shortage is declared. The magistrates make good what gifts and sales do not cover." } },
+              "purpose": { "kind": "stock", "rule": "relief-wheat" }
+            }
+          ],
+          "deficit": "grain-relief-deficit"
+        },
+        {
+          "id": "tribute-chest",
+          "revenues": [
+            { "kind": "levy", "levy": "provincial-land-tax" },
+            { "kind": "levy", "levy": "provincial-poll-tax" }
+          ],
+          "charges": [
+            {
+              "id": "tribute",
+              "amount": { "kind": "fixed", "money": { "value": 4000000000, "note": "Placeholder: 10 million HS a year, above any town's assessment, so that the council owes the whole of what is assessed and makes good what it does not collect." } },
+              "purpose": { "kind": "remittance", "remittance": "provincial-tribute" }
+            }
+          ],
+          "deficit": "tribute-deficit"
+        }
+      ]
+    },
+    {
+      "id": "augustales",
+      "members": { "kind": "choice" },
+      "funds": [
+        {
+          "id": "cult-chest",
+          "charges": [{ "id": "cult-games", "amount": { "kind": "remainder" }, "purpose": { "kind": "mark", "mark": "town-games", "goods": ["wine", "bread"] } }]
         }
       ]
     },
     {
       "id": "emperor",
+      "offices": [
+        {
+          "id": "procurator",
+          "number": { "kind": "actor", "count": { "value": 1, "note": "Placeholder: one procurator answers for the revenues of the city and its territory." } },
+          "eligible": { "sex": "male", "classes": ["notables"] },
+          "filling": { "kind": "appointment", "by": "head", "outside": true },
+          "term": { "kind": "pleasure" },
+          "pay": { "share": { "value": 20, "note": "Placeholder: two per cent of what he collects directly, for the cost of his office." } },
+          "collects": [
+            "port-customs",
+            "provincial-customs",
+            "auction-tax",
+            "slave-sale-tax",
+            "manumit-tax",
+            "manumit-by-young-master-tax",
+            "manumit-under-thirty-tax",
+            "manumit-by-will-tax",
+            "buy-freedom-tax",
+            "inheritance-tax",
+            "jewish-tax"
+          ]
+        },
+        {
+          "id": "praefectus-annonae",
+          "number": { "kind": "actor", "count": { "value": 1, "source": "Imperial Rome sketch, The city's grain supply" } },
+          "eligible": { "sex": "male", "classes": ["notables"] },
+          "filling": { "kind": "appointment", "by": "head" },
+          "term": { "kind": "pleasure" },
+          "keeps": [{ "kind": "store", "store_kind": "horreum" }]
+        },
+        {
+          "id": "grain-distribution-prefect",
+          "number": { "kind": "actor", "count": { "value": 2, "note": "Placeholder: the sketch gives prefects for the giving of grain without a number." } },
+          "eligible": { "sex": "male", "classes": ["notables"] },
+          "filling": { "kind": "appointment", "by": "head" },
+          "term": { "kind": "years", "years": { "value": 1, "note": "Placeholder: a yearly office, like the city magistracies." } }
+        },
+        {
+          "id": "treasury-prefect",
+          "number": { "kind": "actor", "count": { "value": 2, "note": "Placeholder: the sketch gives prefects of the public treasury without a number." } },
+          "eligible": { "sex": "male", "classes": ["notables"] },
+          "filling": { "kind": "appointment", "by": "head" },
+          "term": { "kind": "pleasure" }
+        }
+      ],
       "funds": [
+        {
+          "id": "fiscus",
+          "revenues": [
+            { "kind": "remittance", "remittance": "provincial-revenue" },
+            { "kind": "remittance", "remittance": "provincial-tribute" },
+            { "kind": "levy", "levy": "port-customs" },
+            { "kind": "levy", "levy": "provincial-customs" },
+            { "kind": "levy", "levy": "jewish-tax" }
+          ],
+          "charges": [
+            { "id": "court", "amount": { "kind": "head", "money": { "value": 240000, "note": "Placeholder: 600 HS a year for the food, clothing and keep of each member." } }, "purpose": { "kind": "institution", "institution": "court" } },
+            { "id": "state-staff", "amount": { "kind": "head", "money": { "value": 160000, "note": "Placeholder: 400 HS a year for each member, as for a public slave." } }, "purpose": { "kind": "institution", "institution": "state-staff" } },
+            { "id": "building", "amount": { "kind": "share", "share": { "value": 200, "note": "Placeholder: a fifth of revenue for public building, exemplified by the amphitheatre." } }, "purpose": { "kind": "building", "work": "amphitheatre" } },
+            { "id": "games", "amount": { "kind": "share", "share": { "value": 50, "note": "Placeholder: a small share for the games at Rome." } }, "purpose": { "kind": "mark", "mark": "romani", "goods": ["wine", "bread", "fresh-meat"] } },
+            { "id": "handouts", "amount": { "kind": "fixed", "money": { "value": 25600000000, "source": "Res Gestae 15; Dio 55.10.1", "note": "320 HS for each of 200,000 recipients, spent only in a year with a handout." } }, "purpose": { "kind": "distribution", "distribution": "congiarium" } }
+          ],
+          "surplus": [{ "kind": "reserve", "target": { "kind": "money", "money": { "value": 25600000000, "note": "Placeholder: 64 million HS, the cost of one handout." } } }],
+          "deficit": "fiscus-deficit"
+        },
+        {
+          "id": "annona",
+          "revenues": [{ "kind": "remittance", "remittance": "tax-grain" }, { "kind": "remittance", "remittance": "grain-supply-money" }],
+          "charges": [
+            { "id": "grain-freight", "amount": { "kind": "fixed", "money": { "value": 2060000000, "note": "Placeholder: about 5 million HS a year, the whole of the sea freight of the tax grain." } }, "purpose": { "kind": "remittance", "remittance": "grain-freight" } },
+            { "id": "granaries", "amount": { "kind": "fixed", "money": { "value": 8000000, "note": "Placeholder: 20,000 HS a year, the upkeep of over a hundred warehouses." } }, "purpose": { "kind": "upkeep", "work": "warehouse" } },
+            {
+              "id": "bought-grain",
+              "amount": { "kind": "fixed", "money": { "value": 4800000000, "note": "Placeholder: 12 million HS, the cost of 20,000 tonnes at Rome's normal price of 0.60 HS a kilogram." } },
+              "purpose": { "kind": "stock", "rule": "bought-dole-wheat" }
+            }
+          ],
+          "surplus": [
+            { "kind": "reserve", "target": { "kind": "money", "money": { "value": 4800000000, "note": "Placeholder: 12 million HS, a year's bought grain, held against a shortfall of tax grain." } } },
+            { "kind": "pass", "fund": "fiscus" }
+          ],
+          "deficit": "annona-deficit"
+        },
+        {
+          "id": "aerarium-saturni",
+          "revenues": [
+            { "kind": "levy", "levy": "slave-sale-tax" },
+            { "kind": "levy", "levy": "manumit-tax" },
+            { "kind": "levy", "levy": "manumit-by-young-master-tax" },
+            { "kind": "levy", "levy": "manumit-under-thirty-tax" },
+            { "kind": "levy", "levy": "manumit-by-will-tax" },
+            { "kind": "levy", "levy": "buy-freedom-tax" }
+          ],
+          "surplus": [{ "kind": "reserve", "target": { "kind": "money", "money": { "value": 4000000000, "note": "Placeholder: 10 million HS kept in the public treasury." } } }, { "kind": "pass", "fund": "fiscus" }]
+        },
+        {
+          "id": "aerarium-militare",
+          "revenues": [{ "kind": "levy", "levy": "inheritance-tax" }, { "kind": "levy", "levy": "auction-tax" }],
+          "charges": [
+            {
+              "id": "discharge-bonuses",
+              "amount": { "kind": "share", "share": { "value": 1000, "source": "Imperial Rome sketch, The state's treasuries", "note": "The military treasury exists to pay soldiers' discharge bonuses." } },
+              "purpose": { "kind": "remittance", "remittance": "discharge-bonuses" }
+            }
+          ]
+        },
         {
           "id": "imperial-estates",
           "revenues": [
@@ -48,7 +242,8 @@
             { "kind": "holdings", "tenure": "urban-head-lease" },
             { "kind": "holdings", "tenure": "dwelling-lease" },
             { "kind": "holdings", "tenure": "lodging" }
-          ]
+          ],
+          "surplus": [{ "kind": "pass", "fund": "fiscus" }]
         }
       ]
     }

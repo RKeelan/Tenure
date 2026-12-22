@@ -20,7 +20,19 @@
     "days": { "value": 10, "note": "Placeholder: target just over one nundinal cycle of other supplies." }
   },
   "prices": [
-    { "good": "wheat", "reference": { "value": 180, "source": "Imperial Rome sketch, Prices", "note": "Campanian reference-town estimate of 0.45 HS per kilogram. The Rome estimate is 0.60 HS per kilogram." } },
+    {
+      "good": "wheat",
+      "reference": { "value": 180, "source": "Imperial Rome sketch, Prices", "note": "Campanian reference-town estimate of 0.45 HS per kilogram. The Rome estimate is 0.60 HS per kilogram." },
+      "bounds": [
+        {
+          "when": { "switch": "rome-grain-shortage", "values": ["declared"] },
+          "bound": "ceiling",
+          "limit": { "kind": "sum", "price": { "value": 240, "source": "Imperial Rome sketch, Prices; The city's grain supply", "note": "Rome's normal price of 0.60 HS a kilogram. Wheat lands at about 180 from Africa, 197 from Campania and 199 from Egypt in a normal year, counting sea carriage, customs and the Tiber, so private imports go on under the ceiling. Nero's price of 3 HS a modius (Tacitus, Ann. 15.39), about 180, would stop them." } },
+          "actor_kind": "emperor",
+          "compensation": { "value": 120, "source": "Tacitus, Ann. 2.87", "note": "Tiberius's payment to dealers of 2 HS a modius, about 0.3 HS a kilogram. With the ceiling it gives the seller 360, the price at which a shortage is declared." }
+        }
+      ]
+    },
     { "good": "coarse-grain", "reference": { "value": 120, "note": "Placeholder: a discount on bread wheat for the less preferred grain." } },
     { "good": "pulses", "reference": { "value": 180, "note": "Placeholder: close to wheat as a storable substitute." } },
     { "good": "wheat-sheaves", "reference": { "value": 155, "note": "Placeholder: a tenth below threshed wheat for the work and losses of threshing." } },
@@ -62,7 +74,69 @@
       { "id": "seed-pulses", "owner": { "kind": "rural-unit" }, "good": "pulses", "keep": { "seed": true, "consumption": true } },
       { "id": "farm-wheat-sheaves", "owner": { "kind": "rural-unit" }, "good": "wheat-sheaves", "keep": { "consumption": true } },
       { "id": "farm-coarse-grain-sheaves", "owner": { "kind": "rural-unit" }, "good": "coarse-grain-sheaves", "keep": { "consumption": true } },
-      { "id": "bakers-wheat", "owner": { "kind": "establishment", "establishment_kind": "bakery" }, "good": "wheat", "buy": [{ "kind": "gateway" }] }
+      { "id": "bakers-wheat", "owner": { "kind": "establishment", "establishment_kind": "bakery" }, "good": "wheat", "buy": [{ "kind": "gateway" }] },
+      {
+        "id": "dole-wheat",
+        "when": { "switch": "dole-grain", "values": ["enough"] },
+        "owner": { "kind": "fund", "actor_kind": "emperor", "fund": "annona" },
+        "good": "wheat",
+        "channel": { "kind": "distribution", "distribution": "grain-dole" }
+      },
+      {
+        "id": "bought-dole-wheat",
+        "when": { "switch": "dole-grain", "values": ["short"] },
+        "owner": { "kind": "fund", "actor_kind": "emperor", "fund": "annona" },
+        "good": "wheat",
+        "buy": [
+          {
+            "kind": "public",
+            "price": { "kind": "market", "factor": 1000 },
+            "limit": { "value": 20000000000, "note": "Placeholder: 20,000 tonnes a year, a quarter of the dole, bought only while the tax grain falls short." }
+          }
+        ],
+        "channel": { "kind": "distribution", "distribution": "grain-dole" }
+      },
+      {
+        "id": "relief-wheat",
+        "when": { "switch": "grain-shortage", "values": ["declared"] },
+        "owner": { "kind": "fund", "actor_kind": "municipality", "fund": "grain-relief" },
+        "good": "wheat",
+        "buy": [{ "kind": "gateway" }],
+        "release": {
+          "kind": "public",
+          "threshold": { "kind": "multiple", "factor": { "value": 1200, "note": "Placeholder: sell while wheat is more than 20 per cent above its normal price." } },
+          "price": { "kind": "multiple", "factor": { "value": 1000, "source": "Imperial Rome sketch, The city's grain supply", "note": "Relief grain is sold at the normal price." } }
+        },
+        "channel": { "kind": "market" }
+      },
+      { "id": "town-wheat-sheaves", "owner": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" }, "good": "wheat-sheaves" },
+      { "id": "town-coarse-grain-sheaves", "owner": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" }, "good": "coarse-grain-sheaves" },
+      { "id": "town-pulses", "owner": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" }, "good": "pulses" },
+      { "id": "town-must", "owner": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" }, "good": "must" },
+      { "id": "town-olive-oil", "owner": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" }, "good": "olive-oil" },
+      { "id": "town-vegetables-and-fruit", "owner": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" }, "good": "vegetables-and-fruit" },
+      { "id": "town-fodder", "owner": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" }, "good": "fodder" },
+      { "id": "estate-wheat-sheaves", "owner": { "kind": "fund", "actor_kind": "emperor", "fund": "imperial-estates" }, "good": "wheat-sheaves" },
+      { "id": "estate-coarse-grain-sheaves", "owner": { "kind": "fund", "actor_kind": "emperor", "fund": "imperial-estates" }, "good": "coarse-grain-sheaves" },
+      { "id": "estate-pulses", "owner": { "kind": "fund", "actor_kind": "emperor", "fund": "imperial-estates" }, "good": "pulses" },
+      { "id": "estate-must", "owner": { "kind": "fund", "actor_kind": "emperor", "fund": "imperial-estates" }, "good": "must" },
+      { "id": "estate-olive-oil", "owner": { "kind": "fund", "actor_kind": "emperor", "fund": "imperial-estates" }, "good": "olive-oil" },
+      { "id": "estate-vegetables-and-fruit", "owner": { "kind": "fund", "actor_kind": "emperor", "fund": "imperial-estates" }, "good": "vegetables-and-fruit" },
+      { "id": "estate-fodder", "owner": { "kind": "fund", "actor_kind": "emperor", "fund": "imperial-estates" }, "good": "fodder" },
+      { "id": "notable-wheat-sheaves", "owner": { "kind": "class", "class": "notables" }, "good": "wheat-sheaves" },
+      { "id": "notable-coarse-grain-sheaves", "owner": { "kind": "class", "class": "notables" }, "good": "coarse-grain-sheaves" },
+      { "id": "notable-pulses", "owner": { "kind": "class", "class": "notables" }, "good": "pulses", "keep": { "consumption": true } },
+      { "id": "notable-must", "owner": { "kind": "class", "class": "notables" }, "good": "must" },
+      { "id": "notable-olive-oil", "owner": { "kind": "class", "class": "notables" }, "good": "olive-oil", "keep": { "consumption": true } },
+      { "id": "notable-vegetables-and-fruit", "owner": { "kind": "class", "class": "notables" }, "good": "vegetables-and-fruit", "keep": { "consumption": true } },
+      { "id": "notable-fodder", "owner": { "kind": "class", "class": "notables" }, "good": "fodder", "keep": { "consumption": true } },
+      { "id": "trader-wheat-sheaves", "owner": { "kind": "class", "class": "rich-traders" }, "good": "wheat-sheaves" },
+      { "id": "trader-coarse-grain-sheaves", "owner": { "kind": "class", "class": "rich-traders" }, "good": "coarse-grain-sheaves" },
+      { "id": "trader-pulses", "owner": { "kind": "class", "class": "rich-traders" }, "good": "pulses", "keep": { "consumption": true } },
+      { "id": "trader-must", "owner": { "kind": "class", "class": "rich-traders" }, "good": "must" },
+      { "id": "trader-olive-oil", "owner": { "kind": "class", "class": "rich-traders" }, "good": "olive-oil", "keep": { "consumption": true } },
+      { "id": "trader-vegetables-and-fruit", "owner": { "kind": "class", "class": "rich-traders" }, "good": "vegetables-and-fruit", "keep": { "consumption": true } },
+      { "id": "trader-fodder", "owner": { "kind": "class", "class": "rich-traders" }, "good": "fodder", "keep": { "consumption": true } }
     ]
   },
   "stores": [
@@ -167,8 +241,8 @@
       "id": "sea-port",
       "modes": ["merchant-ship", "river-upstream", "river-downstream", "ox-cart"],
       "capacity": [
-        { "season": "safe-sailing", "tonnes": { "value": 500, "note": "Placeholder: a busy port handles several shiploads per day." } },
-        { "season": "open-sailing", "tonnes": { "value": 100, "note": "Placeholder: roughly one shipload per day in the shoulder season." } }
+        { "season": "safe-sailing", "tonnes": { "value": 1500, "note": "Placeholder: with the shoulder season, the port lands about 200,000 tonnes a year, enough for the tax grain and the private grain that Rome eats." } },
+        { "season": "open-sailing", "tonnes": { "value": 300, "note": "Placeholder: a fifth of the safe-season rate, for the risk of the weather." } }
       ]
     }
   ],
@@ -204,6 +278,22 @@
         },
         { "good": "olive-oil", "sells": { "price": { "kind": "fixed", "price": { "value": 410, "note": "Placeholder: allow a margin for carriage and retail." } } } }
       ]
+    }
+  ],
+  "consignments": [
+    {
+      "id": "tax-grain-to-rome",
+      "when": { "switch": "city-scale", "values": ["rome"] },
+      "actor_kind": "emperor",
+      "fund": "annona",
+      "good": "wheat",
+      "origin": { "kind": "gateway", "gateway_kind": "sea-port" },
+      "destination": { "kind": "store", "store_kind": "horreum" },
+      "quantity": { "kind": "share", "share": { "value": 1000, "note": "Placeholder: all tax grain that lands goes on to the city's granaries." } },
+      "season": "open-sailing",
+      "trips": { "value": 240, "note": "Placeholder: a convoy of towed barges on nearly every day of the season." },
+      "carrier": { "kind": "hired", "mode": "river-upstream" },
+      "depots": [{ "store_kind": "horreum" }]
     }
   ]
 }

@@ -15,7 +15,7 @@
         "roof": { "allowed": ["tile"], "default": "tile" },
         "wall": { "allowed": ["stone", "brick"], "default": "stone" },
         "shares": ["whole"],
-        "establishments": ["grain-shop", "tavern"],
+        "establishments": ["grain-shop", "tavern", "bank"],
         "ruin": {
           "years": [
             { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
@@ -49,7 +49,7 @@
         "roof": { "allowed": ["tile"], "default": "tile" },
         "wall": { "allowed": ["stone", "brick", "timber", "mud-brick"], "default": "stone" },
         "shares": ["whole", "shop"],
-        "establishments": ["bakery", "butchery", "tavern", "fish-works", "weaving-shop", "grain-shop"],
+        "establishments": ["bakery", "butchery", "tavern", "fish-works", "weaving-shop", "grain-shop", "bank", "tax-office"],
         "ruin": {
           "years": [
             { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
@@ -85,7 +85,7 @@
         "roof": { "allowed": ["tile"], "default": "tile" },
         "wall": { "allowed": ["stone", "brick"], "default": "stone" },
         "shares": ["lower-floor", "upper-floor", "shop", "room"],
-        "establishments": ["bakery", "butchery", "tavern", "fish-works", "weaving-shop", "grain-shop"],
+        "establishments": ["bakery", "butchery", "tavern", "fish-works", "weaving-shop", "grain-shop", "bank", "tax-office"],
         "ruin": {
           "years": [
             { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
@@ -176,7 +176,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -240,7 +240,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -272,7 +272,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -336,7 +336,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -368,7 +368,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -400,7 +400,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -432,7 +432,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -464,7 +464,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -560,7 +560,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -640,7 +640,8 @@
         "storeys": { "least": 1, "most": { "value": 2, "note": "Placeholder: allow upper rooms where appropriate to this building type." } },
         "roof": { "allowed": ["tile"], "default": "tile" },
         "wall": { "allowed": ["stone", "brick"], "default": "stone" },
-        "stores": [{ "store": "horreum" }],
+        "establishments": ["grain-office"],
+        "stores": [{ "store": "horreum", "count": { "value": 25, "note": "Placeholder: a warehouse of twenty-five compartments holds 1,000 tonnes, so fewer than a hundred hold the dole's stock at its largest." } }],
         "ruin": {
           "years": [
             { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
@@ -837,7 +838,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -857,7 +858,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"],
       "effects": [{ "kind": "gateway", "tonnes": { "value": 12, "note": "Placeholder: enough extra passage for roughly thirty wagonloads per day." } }]
     },
@@ -878,7 +879,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -919,7 +920,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "owed" }, { "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -939,7 +940,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"],
       "effects": [{ "kind": "route", "capacity": { "value": 55, "note": "Placeholder: a bridge can carry well over a hundred cartloads a day." }, "closes": true }]
     },
@@ -980,7 +981,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -1000,7 +1001,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -1020,7 +1021,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -1040,7 +1041,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "owed" }, { "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -1060,7 +1061,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"],
       "effects": [{ "kind": "gateway", "tonnes": { "value": 220, "note": "Placeholder: the basin adds berths for two ordinary merchant ships." } }]
     },
@@ -1081,7 +1082,7 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"],
       "effects": [{ "kind": "gateway", "tonnes": { "value": 22, "note": "Placeholder: a landing adds about one barge load per day." } }]
     }

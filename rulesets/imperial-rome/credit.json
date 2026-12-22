@@ -1,1 +1,143 @@
-{}
+{
+  "securities": [
+    {
+      "id": "property-charge",
+      "offers": [
+        { "kind": "charge", "share": { "value": 600, "note": "Placeholder: lend up to three fifths of the property's value, leaving room for a poor sale." } },
+        { "kind": "sureties", "count": { "value": 2, "note": "Placeholder: two sureties for a borrower without property." } }
+      ]
+    },
+    {
+      "id": "harvest-pledge",
+      "offers": [
+        { "kind": "crop", "crop": "wheat", "share": { "value": 500, "note": "Placeholder: lend against half the expected crop to allow for a poor harvest." } },
+        { "kind": "sureties", "count": { "value": 2, "note": "Placeholder: two neighbours stand for a borrower without a crop." } }
+      ]
+    },
+    {
+      "id": "banker-pledge",
+      "offers": [
+        {
+          "kind": "pawn",
+          "days": { "value": 180, "note": "Placeholder: half a year to redeem the goods." },
+          "share": { "value": 600, "note": "Placeholder: allow for resale below the goods' value." }
+        },
+        { "kind": "sureties", "count": { "value": 2, "note": "Placeholder: two sureties for a borrower without goods to pawn." } }
+      ]
+    },
+    { "id": "contractor-sureties", "offers": [{ "kind": "sureties", "count": { "value": 4, "note": "Placeholder: four sureties, since a tax contract of five years is a large debt." } }] }
+  ],
+  "defaults": [
+    {
+      "id": "recover-secured-debt",
+      "after": { "kind": "days", "days": { "value": 90, "note": "Placeholder: a quarter to make good an unpaid debt." } },
+      "steps": [{ "kind": "guarantors" }, { "kind": "seizure", "holdings": true }]
+    },
+    {
+      "id": "recover-small-debt",
+      "after": { "kind": "days", "days": { "value": 30, "note": "Placeholder: a month to make good an unpaid debt." } },
+      "steps": [{ "kind": "guarantors" }, { "kind": "keep", "excess": true }, { "kind": "seizure" }]
+    },
+    { "id": "distraint", "after": { "kind": "days", "days": { "value": 30, "note": "Placeholder: a month to make good an unpaid debt." } }, "steps": [{ "kind": "seizure" }] },
+    {
+      "id": "contractor-default",
+      "after": { "kind": "days", "days": { "value": 60, "note": "Placeholder: two months to pay a shortfall before the sureties are called on." } },
+      "steps": [{ "kind": "seizure", "holdings": true }, { "kind": "guarantors" }]
+    }
+  ],
+  "loans": [
+    {
+      "id": "property-loan",
+      "lender": { "kind": "households", "classes": ["notables", "rich-traders"] },
+      "borrower": { "kind": "recourse", "classes": ["notables", "rich-traders", "shopkeepers", "smallholders"] },
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "from-start", "days": { "value": 1095, "note": "Placeholder: three years to repay a loan on property." } } },
+      "security": "property-charge",
+      "default": "recover-secured-debt",
+      "charge": {
+        "kind": "periodic",
+        "share": { "value": 60, "note": "Placeholder: 6 per cent a year, the return that Columella 3.3.9 reckons on land." },
+        "dates": [{ "kind": "date", "month": { "value": 1, "note": "Placeholder: yearly interest at the start of the year." }, "day": 1 }]
+      },
+      "class": "trade"
+    },
+    {
+      "id": "banker-loan",
+      "lender": { "kind": "households", "classes": ["rich-traders"] },
+      "borrower": { "kind": "recourse", "classes": ["shopkeepers"] },
+      "reach": "settlement",
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "from-start", "days": { "value": 180, "note": "Placeholder: half a year of trade credit." } } },
+      "security": "banker-pledge",
+      "default": "recover-small-debt",
+      "charge": { "kind": "term", "share": { "value": 60, "note": "Placeholder: 6 per cent for the half year, twice the rate on property for a riskier borrower." } },
+      "class": "trade"
+    },
+    {
+      "id": "seed-loan",
+      "lender": { "kind": "households", "classes": ["notables"] },
+      "borrower": { "kind": "recourse", "classes": ["smallholders"] },
+      "terms": { "denomination": { "kind": "money" }, "due": { "kind": "anchor", "anchor": { "harvest-end": "wheat" } } },
+      "security": "harvest-pledge",
+      "default": "recover-small-debt",
+      "charge": { "kind": "term", "share": { "value": 100, "note": "Placeholder: a tenth of the money lent for seed, repaid with it at the harvest." } },
+      "relief": { "crop": "wheat", "below": { "value": 500, "note": "Placeholder: the loan stands over when the harvest is less than half of normal." } },
+      "class": "subsistence"
+    }
+  ],
+  "recourse": [
+    {
+      "id": "propertied-households",
+      "classes": ["notables", "rich-traders"],
+      "steps": [
+        { "kind": "rungs" },
+        { "kind": "pledge", "loans": ["property-loan"] },
+        { "kind": "holding", "part": true },
+        { "kind": "dwelling" },
+        { "kind": "arrears", "order": ["loans", "dues", "levies"] },
+        { "kind": "leave" }
+      ]
+    },
+    {
+      "id": "shops",
+      "classes": ["shopkeepers"],
+      "steps": [
+        { "kind": "rungs" },
+        { "kind": "pledge", "loans": ["banker-loan", "property-loan"] },
+        { "kind": "dwelling" },
+        { "kind": "arrears", "order": ["dues", "loans", "levies"] },
+        { "kind": "leave" }
+      ]
+    },
+    {
+      "id": "farms",
+      "classes": ["smallholders"],
+      "steps": [
+        { "kind": "rungs" },
+        { "kind": "pledge", "loans": ["seed-loan", "property-loan"] },
+        { "kind": "holding", "part": true },
+        { "kind": "arrears", "order": ["dues", "loans", "levies"] },
+        { "kind": "leave" }
+      ]
+    },
+    {
+      "id": "households-without-property",
+      "classes": ["labourers", "destitute"],
+      "steps": [
+        { "kind": "rungs" },
+        { "kind": "dwelling" },
+        { "kind": "arrears", "order": ["dues", "loans", "levies"] },
+        { "kind": "leave" }
+      ]
+    }
+  ],
+  "deficits": [
+    { "id": "town-deficit", "actor_kind": "municipality", "steps": [{ "kind": "reserve" }, { "kind": "upkeep" }, { "kind": "officers" }, { "kind": "arrears" }] },
+    { "id": "grain-relief-deficit", "actor_kind": "municipality", "steps": [{ "kind": "officers" }, { "kind": "charges" }] },
+    {
+      "id": "tribute-deficit",
+      "actor_kind": "municipality",
+      "steps": [{ "kind": "press", "default": "distraint" }, { "kind": "transfer", "fund": "town-chest" }, { "kind": "officers" }, { "kind": "arrears" }]
+    },
+    { "id": "fiscus-deficit", "actor_kind": "emperor", "steps": [{ "kind": "reserve" }, { "kind": "charges" }, { "kind": "draw" }] },
+    { "id": "annona-deficit", "actor_kind": "emperor", "steps": [{ "kind": "reserve" }, { "kind": "transfer", "fund": "fiscus" }, { "kind": "draw" }] }
+  ]
+}

@@ -24,9 +24,57 @@
     { "id": "salt-worker" },
     { "id": "woodcutter" },
     { "id": "servant" },
-    { "id": "merchant" }
+    { "id": "merchant" },
+    { "id": "banker" },
+    { "id": "tax-contractor" },
+    { "id": "clerk" },
+    { "id": "vinedresser" },
+    { "id": "grain-measurer" }
   ],
   "terms_of_hire": [
+    {
+      "id": "clerk-by-day",
+      "occupation": "clerk",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 2400, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the Rome day wage." } },
+          { "amount": { "value": 1800, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the reference-town day wage." } }
+        ]
+      }
+    },
+    {
+      "id": "vinedresser-by-day",
+      "occupation": "vinedresser",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 3200, "source": "Imperial Rome sketch, Wages", "note": "Twice the Rome day wage, the top of the skilled range." } },
+          { "amount": { "value": 2400, "source": "Imperial Rome sketch, Wages", "note": "Twice the reference-town day wage, the top of the skilled range." } }
+        ]
+      }
+    },
+    {
+      "id": "grain-measurer-by-day",
+      "occupation": "grain-measurer",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 1600, "source": "Imperial Rome sketch, Wages", "note": "Four HS per day at Rome." } },
+          { "amount": { "value": 1200, "source": "Imperial Rome sketch, Wages", "note": "Three HS per day in the reference town." } }
+        ]
+      }
+    },
+    {
+      "id": "weaver-apprenticeship",
+      "occupation": "weaver",
+      "period": { "kind": "term", "length": { "kind": "years", "years": { "value": 4, "note": "Placeholder: the sketch gives a contract of several years." } } },
+      "keep": "resident",
+      "may_leave": false
+    },
     {
       "id": "baker-by-day",
       "occupation": "baker",
@@ -238,6 +286,157 @@
       "id": "grain-shop",
       "working_capital": { "value": 4, "note": "Placeholder: a grain retailer carries several weeks of stock." },
       "posts": [{ "occupation": "merchant", "number": { "kind": "fixed", "count": { "value": 1, "note": "Placeholder: one operator for a small shop." } }, "sources": ["household"] }]
+    },
+    {
+      "id": "bank",
+      "working_capital": { "value": 4, "note": "Placeholder: a month of ordinary operating cash." },
+      "posts": [
+        { "occupation": "banker", "number": { "kind": "fixed", "count": { "value": 1, "note": "Placeholder: one banker runs the business." } }, "sources": ["household"] },
+        { "occupation": "clerk", "number": { "kind": "fixed", "count": { "value": 1, "note": "Placeholder: one clerk keeps the accounts." } }, "sources": ["household", "hire"] }
+      ]
+    },
+    {
+      "id": "tax-office",
+      "working_capital": { "value": 4, "note": "Placeholder: a month of ordinary operating cash." },
+      "posts": [
+        { "occupation": "tax-contractor", "number": { "kind": "fixed", "count": { "value": 1, "note": "Placeholder: one contractor holds the lease." } }, "sources": ["household"] },
+        { "occupation": "clerk", "number": { "kind": "fixed", "count": { "value": 3, "note": "Placeholder: a few clerks collect and record the tax." } }, "sources": ["household", "hire"] }
+      ]
+    },
+    {
+      "id": "grain-office",
+      "working_capital": { "value": 1, "note": "Placeholder: the office sells nothing, so it keeps a week of wages." },
+      "posts": [
+        { "occupation": "grain-measurer", "number": { "kind": "fixed", "count": { "value": 40, "note": "Placeholder: about 6,700 rations are measured out each day, some 170 for each measurer." } }, "sources": ["institution", "hire"] },
+        { "occupation": "clerk", "number": { "kind": "fixed", "count": { "value": 10, "note": "Placeholder: one clerk checks tokens for every four measurers." } }, "sources": ["institution", "hire"] }
+      ]
+    }
+  ],
+  "labour_obligations": [
+    {
+      "id": "operae",
+      "source": { "kind": "transition" },
+      "base": { "kind": "person" },
+      "creditor": { "kind": "household" },
+      "use": { "kind": "holding" },
+      "amount": { "kind": "yearly", "days": { "value": 15000, "source": "Imperial Rome sketch, Manumission", "note": "Midpoint of 0 to 30 days a year." } },
+      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+    },
+    {
+      "id": "town-labour",
+      "when": { "switch": "city-scale", "values": ["reference-town"] },
+      "source": { "kind": "status", "key": "town-labour" },
+      "base": { "kind": "person" },
+      "creditor": { "kind": "actor", "actor_kind": "municipality" },
+      "use": { "kind": "work", "work": "aqueduct", "upkeep": true },
+      "amount": { "kind": "need", "cap": { "value": 4000, "source": "Lex Ursonensis ch. 98", "note": "Up to four of the five days a year that each adult man may be called on for the town's works. Sewers take the fifth." } },
+      "exemptions": [{ "by": { "kind": "sex", "sex": "female" } }],
+      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+    },
+    {
+      "id": "town-sewer-labour",
+      "when": { "switch": "city-scale", "values": ["reference-town"] },
+      "source": { "kind": "status", "key": "town-labour" },
+      "base": { "kind": "person" },
+      "creditor": { "kind": "actor", "actor_kind": "municipality" },
+      "use": { "kind": "work", "work": "sewer", "upkeep": true },
+      "amount": { "kind": "need", "cap": { "value": 1000, "source": "Lex Ursonensis ch. 98", "note": "Up to one of the five days a year that each adult man may be called on for the town's works. The aqueduct takes the other four." } },
+      "exemptions": [{ "by": { "kind": "sex", "sex": "female" } }],
+      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+    },
+    {
+      "id": "town-carting",
+      "when": { "switch": "city-scale", "values": ["reference-town"] },
+      "source": { "kind": "status", "key": "town-labour" },
+      "base": { "kind": "capital", "good": "cattle" },
+      "creditor": { "kind": "actor", "actor_kind": "municipality" },
+      "use": { "kind": "work", "work": "aqueduct", "upkeep": true },
+      "amount": { "kind": "need", "cap": { "value": 1200, "source": "Lex Ursonensis ch. 98", "note": "Three days a year for each yoke of two animals, so a day and a half a head, of which the aqueduct takes four fifths and sewers one fifth." } },
+      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+    },
+    {
+      "id": "town-sewer-carting",
+      "when": { "switch": "city-scale", "values": ["reference-town"] },
+      "source": { "kind": "status", "key": "town-labour" },
+      "base": { "kind": "capital", "good": "cattle" },
+      "creditor": { "kind": "actor", "actor_kind": "municipality" },
+      "use": { "kind": "work", "work": "sewer", "upkeep": true },
+      "amount": { "kind": "need", "cap": { "value": 300, "source": "Lex Ursonensis ch. 98", "note": "Three days a year for each yoke of two animals, so a day and a half a head, of which sewers take one fifth and the aqueduct four fifths." } },
+      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+    }
+  ],
+  "institutional_households": [
+    {
+      "id": "public-slaves",
+      "keeper": "municipality",
+      "places": { "kind": "per-thousand", "count": { "value": 4, "source": "Imperial Rome sketch, Institutional households", "note": "Midpoint of 2 to 6 for every 1,000 residents." } },
+      "members": { "statuses": ["slave"] },
+      "admission": [{ "kind": "bond", "bond": "slavery" }],
+      "stay": { "kind": "life" },
+      "support": {
+        "rations": [
+          {
+            "group": "adult",
+            "goods": [
+              { "good": "bread", "quantity": { "value": 1000, "source": "Cato, Agr. 56", "note": "About 0.85 kg of wheat a day, the lower end of a farm slave's ration of 4 to 4½ modii a month, as bread." } },
+              { "good": "olive-oil", "quantity": { "value": 20, "note": "Placeholder: under half the ordinary household allowance." } }
+            ]
+          }
+        ],
+        "supply": [{ "kind": "market" }]
+      },
+      "work": { "occupations": ["labourer", "builder", "clerk", "servant"], "assign": true },
+      "presence": { "schedule": { "kind": "permanent" }, "lodging": [{ "kind": "keeper" }], "funding": { "kind": "keeper", "fund": "town-chest" } }
+    },
+    {
+      "id": "court",
+      "keeper": "emperor",
+      "building": "palace",
+      "places": { "kind": "fixed", "count": { "value": 1500, "source": "Imperial Rome sketch, Institutional households", "note": "Midpoint of 1,000 to 2,000 people at Rome." } },
+      "members": { "statuses": ["slave", "freedman"] },
+      "admission": [{ "kind": "bond", "bond": "slavery" }],
+      "stay": { "kind": "life" },
+      "support": {
+        "rations": [
+          {
+            "group": "adult",
+            "goods": [
+              { "good": "bread", "quantity": { "value": 1000, "source": "Cato, Agr. 56", "note": "About 0.85 kg of wheat a day, the lower end of a farm slave's ration of 4 to 4½ modii a month, as bread." } },
+              { "good": "olive-oil", "quantity": { "value": 55, "note": "Placeholder: the ordinary household allowance." } },
+              { "good": "wine", "quantity": { "value": 275, "note": "Placeholder: the allowance of a labouring household." } }
+            ]
+          }
+        ],
+        "supply": [{ "kind": "market" }]
+      },
+      "work": { "occupations": ["servant", "clerk"], "assign": true },
+      "presence": { "schedule": { "kind": "permanent" }, "funding": { "kind": "keeper", "fund": "fiscus" } }
+    },
+    {
+      "id": "state-staff",
+      "keeper": "emperor",
+      "places": {
+        "switch": "city-scale",
+        "values": { "rome": { "kind": "fixed", "count": { "value": 2000, "source": "Imperial Rome sketch, Institutional households", "note": "Midpoint of 1,000 to 3,000 at Rome, outside the court and the water gang." } } },
+        "default": { "kind": "fixed", "count": { "value": 30, "note": "Placeholder: the few dozen of a procurator's office." } }
+      },
+      "members": { "statuses": ["slave", "freedman"] },
+      "admission": [{ "kind": "bond", "bond": "slavery" }],
+      "stay": { "kind": "life" },
+      "support": {
+        "rations": [
+          {
+            "group": "adult",
+            "goods": [
+              { "good": "bread", "quantity": { "value": 1000, "source": "Cato, Agr. 56", "note": "About 0.85 kg of wheat a day, the lower end of a farm slave's ration of 4 to 4½ modii a month, as bread." } },
+              { "good": "olive-oil", "quantity": { "value": 20, "note": "Placeholder: under half the ordinary household allowance." } }
+            ]
+          }
+        ],
+        "supply": [{ "kind": "market" }]
+      },
+      "work": { "occupations": ["clerk", "grain-measurer", "labourer"], "assign": true },
+      "presence": { "schedule": { "kind": "permanent" }, "lodging": [{ "kind": "keeper" }], "funding": { "kind": "keeper", "fund": "fiscus" } }
     }
   ]
 }

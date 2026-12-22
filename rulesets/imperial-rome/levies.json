@@ -182,7 +182,22 @@
       "id": "market-dues",
       "actor_kind": "municipality",
       "base": { "kind": "event", "event": { "kind": "market-entry", "forms": ["nundinal-market", "daily-market"] }, "rate": { "kind": "sum", "amount": { "value": 25, "note": "Placeholder: one quadrans per entry." } } },
-      "terms": { "denomination": { "kind": "money" } }
+      "terms": { "denomination": { "kind": "money" } },
+      "collection": {
+        "switch": "collection",
+        "values": { "direct": [{ "way": { "kind": "officers" } }] },
+        "default": [
+          {
+            "way": {
+              "kind": "farm",
+              "tenure": "tax-farm",
+              "share": { "value": 850, "source": "Imperial Rome sketch, Collection: farming and direct", "note": "Midpoint of a bid of 80 to 90 per cent of expected collection." },
+              "owes": { "security": "contractor-sureties", "default": "contractor-default" }
+            }
+          }
+        ]
+      },
+      "answers": "collector"
     },
     {
       "id": "gate-toll",
@@ -199,7 +214,22 @@
           ]
         }
       },
-      "terms": { "denomination": { "kind": "money" } }
+      "terms": { "denomination": { "kind": "money" } },
+      "collection": {
+        "switch": "collection",
+        "values": { "direct": [{ "way": { "kind": "officers" } }] },
+        "default": [
+          {
+            "way": {
+              "kind": "farm",
+              "tenure": "tax-farm",
+              "share": { "value": 850, "source": "Imperial Rome sketch, Collection: farming and direct", "note": "Midpoint of a bid of 80 to 90 per cent of expected collection." },
+              "owes": { "security": "contractor-sureties", "default": "contractor-default" }
+            }
+          }
+        ]
+      },
+      "answers": "collector"
     },
     {
       "id": "bridge-toll",
@@ -216,7 +246,546 @@
           ]
         }
       },
+      "terms": { "denomination": { "kind": "money" } },
+      "collection": {
+        "switch": "collection",
+        "values": { "direct": [{ "way": { "kind": "officers" } }] },
+        "default": [
+          {
+            "way": {
+              "kind": "farm",
+              "tenure": "tax-farm",
+              "share": { "value": 850, "source": "Imperial Rome sketch, Collection: farming and direct", "note": "Midpoint of a bid of 80 to 90 per cent of expected collection." },
+              "owes": { "security": "contractor-sureties", "default": "contractor-default" }
+            }
+          }
+        ]
+      },
+      "answers": "collector"
+    },
+    {
+      "id": "port-customs",
+      "actor_kind": "emperor",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "crossing", "gateway_kinds": ["sea-port"] },
+        "rate": { "kind": "value", "rate": { "value": 25, "source": "Cottier et al. 2008", "note": "2.5 per cent of value." } }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "collection": {
+        "switch": "collection",
+        "values": { "direct": [{ "way": { "kind": "officers" } }] },
+        "default": [
+          {
+            "way": {
+              "kind": "farm",
+              "tenure": "tax-farm",
+              "share": { "value": 850, "source": "Imperial Rome sketch, Collection: farming and direct", "note": "Midpoint of a bid of 80 to 90 per cent of expected collection." },
+              "owes": { "security": "contractor-sureties", "default": "contractor-default" }
+            }
+          }
+        ]
+      },
+      "answers": "collector"
+    },
+    {
+      "id": "provincial-customs",
+      "when": { "switch": "region", "values": ["province"] },
+      "actor_kind": "emperor",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "crossing", "gateway_kinds": ["road-gate", "river-quay"] },
+        "rate": { "kind": "value", "rate": { "value": 25, "source": "Cottier et al. 2008", "note": "2.5 per cent of value." } }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "collection": {
+        "switch": "collection",
+        "values": { "direct": [{ "way": { "kind": "officers" } }] },
+        "default": [
+          {
+            "way": {
+              "kind": "farm",
+              "tenure": "tax-farm",
+              "share": { "value": 850, "source": "Imperial Rome sketch, Collection: farming and direct", "note": "Midpoint of a bid of 80 to 90 per cent of expected collection." },
+              "owes": { "security": "contractor-sureties", "default": "contractor-default" }
+            }
+          }
+        ]
+      },
+      "answers": "collector"
+    },
+    {
+      "id": "auction-tax",
+      "when": { "switch": "auction-tax", "values": ["levied"] },
+      "actor_kind": "emperor",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "goods-sale", "sales": ["auction"] },
+        "rate": { "kind": "price", "rate": { "value": 10, "source": "Tacitus, Ann. 1.78", "note": "One per cent. Tiberius halved it, and it stood at 0.5 per cent when Caligula remitted it (Suetonius, Calig. 16.3)." } },
+        "payer": "seller"
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "collection": {
+        "switch": "collection",
+        "values": { "direct": [{ "way": { "kind": "officers" } }] },
+        "default": [
+          {
+            "way": {
+              "kind": "farm",
+              "tenure": "tax-farm",
+              "share": { "value": 850, "source": "Imperial Rome sketch, Collection: farming and direct", "note": "Midpoint of a bid of 80 to 90 per cent of expected collection." },
+              "owes": { "security": "contractor-sureties", "default": "contractor-default" }
+            }
+          }
+        ]
+      },
+      "answers": "collector"
+    },
+    {
+      "id": "slave-sale-tax",
+      "actor_kind": "emperor",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "person-sale", "bond": "slavery" },
+        "rate": { "kind": "price", "rate": { "value": 40, "source": "Tacitus, Ann. 13.31", "note": "Four per cent." } },
+        "payer": "seller"
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "collection": {
+        "switch": "collection",
+        "values": { "direct": [{ "way": { "kind": "officers" } }] },
+        "default": [
+          {
+            "way": {
+              "kind": "farm",
+              "tenure": "tax-farm",
+              "share": { "value": 850, "source": "Imperial Rome sketch, Collection: farming and direct", "note": "Midpoint of a bid of 80 to 90 per cent of expected collection." },
+              "owes": { "security": "contractor-sureties", "default": "contractor-default" }
+            }
+          }
+        ]
+      },
+      "answers": "collector"
+    },
+    {
+      "id": "manumit-tax",
+      "actor_kind": "emperor",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "transition", "transition": "manumit" },
+        "rate": { "kind": "sum", "amount": { "value": 30000, "source": "Imperial Rome sketch, Manumission", "note": "Five per cent of the 1,500 HS price of an ordinary adult." } }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "collection": {
+        "switch": "collection",
+        "values": { "direct": [{ "way": { "kind": "officers" } }] },
+        "default": [
+          {
+            "way": {
+              "kind": "farm",
+              "tenure": "tax-farm",
+              "share": { "value": 850, "source": "Imperial Rome sketch, Collection: farming and direct", "note": "Midpoint of a bid of 80 to 90 per cent of expected collection." },
+              "owes": { "security": "contractor-sureties", "default": "contractor-default" }
+            }
+          }
+        ]
+      },
+      "answers": "collector"
+    },
+    {
+      "id": "manumit-by-young-master-tax",
+      "actor_kind": "emperor",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "transition", "transition": "manumit-by-young-master" },
+        "rate": { "kind": "sum", "amount": { "value": 30000, "source": "Imperial Rome sketch, Manumission", "note": "Five per cent of the 1,500 HS price of an ordinary adult." } }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "collection": {
+        "switch": "collection",
+        "values": { "direct": [{ "way": { "kind": "officers" } }] },
+        "default": [
+          {
+            "way": {
+              "kind": "farm",
+              "tenure": "tax-farm",
+              "share": { "value": 850, "source": "Imperial Rome sketch, Collection: farming and direct", "note": "Midpoint of a bid of 80 to 90 per cent of expected collection." },
+              "owes": { "security": "contractor-sureties", "default": "contractor-default" }
+            }
+          }
+        ]
+      },
+      "answers": "collector"
+    },
+    {
+      "id": "manumit-under-thirty-tax",
+      "actor_kind": "emperor",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "transition", "transition": "manumit-under-thirty" },
+        "rate": { "kind": "sum", "amount": { "value": 30000, "source": "Imperial Rome sketch, Manumission", "note": "Five per cent of the 1,500 HS price of an ordinary adult." } }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "collection": {
+        "switch": "collection",
+        "values": { "direct": [{ "way": { "kind": "officers" } }] },
+        "default": [
+          {
+            "way": {
+              "kind": "farm",
+              "tenure": "tax-farm",
+              "share": { "value": 850, "source": "Imperial Rome sketch, Collection: farming and direct", "note": "Midpoint of a bid of 80 to 90 per cent of expected collection." },
+              "owes": { "security": "contractor-sureties", "default": "contractor-default" }
+            }
+          }
+        ]
+      },
+      "answers": "collector"
+    },
+    {
+      "id": "manumit-by-will-tax",
+      "actor_kind": "emperor",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "transition", "transition": "manumit-by-will" },
+        "rate": { "kind": "sum", "amount": { "value": 30000, "source": "Imperial Rome sketch, Manumission", "note": "Five per cent of the 1,500 HS price of an ordinary adult." } }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "collection": {
+        "switch": "collection",
+        "values": { "direct": [{ "way": { "kind": "officers" } }] },
+        "default": [
+          {
+            "way": {
+              "kind": "farm",
+              "tenure": "tax-farm",
+              "share": { "value": 850, "source": "Imperial Rome sketch, Collection: farming and direct", "note": "Midpoint of a bid of 80 to 90 per cent of expected collection." },
+              "owes": { "security": "contractor-sureties", "default": "contractor-default" }
+            }
+          }
+        ]
+      },
+      "answers": "collector"
+    },
+    {
+      "id": "buy-freedom-tax",
+      "actor_kind": "emperor",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "transition", "transition": "buy-freedom" },
+        "rate": { "kind": "sum", "amount": { "value": 30000, "source": "Imperial Rome sketch, Manumission", "note": "Five per cent of the 1,500 HS price of an ordinary adult." } }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "collection": {
+        "switch": "collection",
+        "values": { "direct": [{ "way": { "kind": "officers" } }] },
+        "default": [
+          {
+            "way": {
+              "kind": "farm",
+              "tenure": "tax-farm",
+              "share": { "value": 850, "source": "Imperial Rome sketch, Collection: farming and direct", "note": "Midpoint of a bid of 80 to 90 per cent of expected collection." },
+              "owes": { "security": "contractor-sureties", "default": "contractor-default" }
+            }
+          }
+        ]
+      },
+      "answers": "collector"
+    },
+    {
+      "id": "inheritance-tax",
+      "actor_kind": "emperor",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "estate" },
+        "rate": { "kind": "estate", "rate": { "value": 50, "source": "Dio 55.25; Pliny, Pan. 37–40", "note": "Five per cent." } }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "liable": { "key": "roman-citizen" },
+      "exemptions": [
+        { "by": { "kind": "kin", "heir": "direct" } },
+        { "by": { "kind": "estate", "below": { "value": 4000000, "note": "Placeholder: 10,000 HS, so that estates of a few hectares or a small shop are exempt." } } }
+      ],
+      "collection": {
+        "switch": "collection",
+        "values": { "direct": [{ "way": { "kind": "officers" } }] },
+        "default": [
+          {
+            "way": {
+              "kind": "farm",
+              "tenure": "tax-farm",
+              "share": { "value": 850, "source": "Imperial Rome sketch, Collection: farming and direct", "note": "Midpoint of a bid of 80 to 90 per cent of expected collection." },
+              "owes": { "security": "contractor-sureties", "default": "contractor-default" }
+            }
+          }
+        ]
+      },
+      "answers": "collector"
+    },
+    {
+      "id": "councillor-fee",
+      "actor_kind": "municipality",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "office", "office": "councillor" },
+        "rate": { "kind": "sum", "amount": { "value": 800000, "source": "Duncan-Jones 1982", "note": "2,000 HS, the lower end of the sketch's 2,000 to 10,000 HS." } }
+      },
       "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "quaestor-fee",
+      "actor_kind": "municipality",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "office", "office": "quaestor" },
+        "rate": { "kind": "sum", "amount": { "value": 1600000, "source": "Duncan-Jones 1982", "note": "4,000 HS, within the sketch's 2,000 to 10,000 HS." } }
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "aedile-fee",
+      "actor_kind": "municipality",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "office", "office": "aedile" },
+        "rate": { "kind": "sum", "amount": { "value": 2400000, "source": "Duncan-Jones 1982", "note": "6,000 HS, the middle of the sketch's 2,000 to 10,000 HS." } }
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "duumvir-fee",
+      "actor_kind": "municipality",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "office", "office": "duumvir" },
+        "rate": { "kind": "sum", "amount": { "value": 4000000, "source": "Duncan-Jones 1982", "note": "10,000 HS, the upper end of the sketch's 2,000 to 10,000 HS." } }
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "augustalis-fee",
+      "actor_kind": "municipality",
+      "base": {
+        "kind": "event",
+        "event": { "kind": "admission", "actor_kind": "augustales" },
+        "rate": { "kind": "sum", "amount": { "value": 800000, "source": "Duncan-Jones 1982", "note": "2,000 HS, the lower end of the sketch's 2,000 to 10,000 HS." } }
+      },
+      "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "provincial-land-tax",
+      "when": { "switch": "region", "values": ["province"] },
+      "actor_kind": "municipality",
+      "base": {
+        "kind": "due",
+        "tenure": "private-land",
+        "amount": {
+          "kind": "area",
+          "rates": [
+            { "land": "wheat-arable", "amount": { "value": 12000, "source": "Imperial Rome sketch, Direct taxes in the provinces", "note": "About a tenth of the crop's value, three tenths of a rent of about a third." } },
+            { "land": "coarse-arable", "amount": { "value": 5700, "source": "Imperial Rome sketch, Direct taxes in the provinces", "note": "About a tenth of the crop's value, three tenths of a rent of about a third." } },
+            { "land": "vineyard", "amount": { "value": 36000, "source": "Imperial Rome sketch, Direct taxes in the provinces", "note": "About a tenth of the value of the must." } },
+            { "land": "olive-grove", "amount": { "value": 16000, "source": "Imperial Rome sketch, Direct taxes in the provinces", "note": "About a tenth of the value of the oil." } },
+            { "land": "garden", "amount": { "value": 42000, "note": "Placeholder: three tenths of the cash rent, as on arable land." } },
+            { "land": "meadow", "amount": { "value": 9300, "note": "Placeholder: three tenths of the cash rent, as on arable land." } },
+            { "land": "pasture", "amount": { "value": 4800, "note": "Placeholder: three tenths of the cash rent, as on arable land." } },
+            { "land": "wood-pasture", "amount": { "value": 4200, "note": "Placeholder: three tenths of the cash rent, as on arable land." } },
+            { "land": "woodland", "amount": { "value": 5700, "note": "Placeholder: three tenths of the cash rent, as on arable land." } }
+          ]
+        }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "date", "month": { "value": 9, "note": "Placeholder: collect after the grain harvest is sold." }, "day": 1 }],
+      "collection": [{ "way": { "kind": "officers" } }]
+    },
+    {
+      "id": "provincial-poll-tax",
+      "when": { "switch": "region", "values": ["province"] },
+      "actor_kind": "municipality",
+      "base": {
+        "kind": "direct",
+        "payer": { "kind": "person", "sex": "male", "age": { "at_least": { "value": 14, "source": "Bagnall and Frier 1994" }, "below": { "value": 63, "source": "Bagnall and Frier 1994", "note": "Men aged 14 to 62, the Egyptian schedule." } } },
+        "rate": { "kind": "sum", "amount": { "value": 9000, "source": "Imperial Rome sketch, Direct taxes in the provinces", "note": "Seven and a half days of the reference town's unskilled wage, the midpoint of 5 to 10." } }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "date", "month": { "value": 9, "note": "Placeholder: collect with the land tax." }, "day": 1 }],
+      "liable": { "key": "poll-tax" },
+      "collection": [{ "way": { "kind": "officers" } }]
+    },
+    {
+      "id": "jewish-tax",
+      "actor_kind": "emperor",
+      "base": {
+        "kind": "direct",
+        "payer": { "kind": "person" },
+        "rate": { "kind": "sum", "amount": { "value": 3200, "source": "Josephus, BJ 7.218", "note": "Two drachmas, taken as two denarii." } }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "date", "month": { "value": 7, "note": "Placeholder: the sources give no day." }, "day": 1 }],
+      "liable": { "key": "jewish-tax" },
+      "collection": [{ "way": { "kind": "officers" } }]
+    }
+  ],
+  "remittances": [
+    {
+      "id": "provincial-tribute",
+      "when": { "switch": "region", "values": ["province"] },
+      "payer": { "kind": "actor", "actor_kind": "municipality" },
+      "payee": { "kind": "actor", "actor_kind": "emperor" },
+      "amount": { "kind": "assessed", "levies": ["provincial-land-tax", "provincial-poll-tax"] },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "date", "month": { "value": 12, "note": "Placeholder: three months after the taxes fall due." }, "day": 1 }],
+      "arrears": { "office": "duumvir" }
+    },
+    {
+      "id": "provincial-revenue",
+      "when": { "switch": "city-scale", "values": ["rome"] },
+      "payer": { "kind": "outside" },
+      "payee": { "kind": "actor", "actor_kind": "emperor" },
+      "amount": {
+        "kind": "fixed",
+        "amount": {
+          "value": 2000000000,
+          "note": "Placeholder: 5 million HS a quarter, net of the armies, the garrisons and the provinces, which are paid before the money reaches the city. The gross revenue of the empire is 800 to 1,000 million HS a year (Hopkins 1980; Duncan-Jones 1994). The 20 million HS a year pays for the court, the state's staff, building and games, about 6.7 million HS, sets aside 8 million HS toward a handout of 64 million HS every eight years, and leaves about 5 million HS for the water supply and a margin. The grain supply's 9 million HS a year is sent separately. Garrisons and other military institutions kept in the city need a larger sum."
+        }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [
+        { "kind": "date", "month": 1, "day": 1 },
+        { "kind": "date", "month": 4, "day": 1 },
+        { "kind": "date", "month": 7, "day": 1 },
+        { "kind": "date", "month": 10, "day": 1 }
+      ]
+    },
+    {
+      "id": "tax-grain",
+      "when": { "switch": "city-scale", "values": ["rome"] },
+      "payer": { "kind": "outside" },
+      "payee": { "kind": "actor", "actor_kind": "emperor" },
+      "amount": {
+        "kind": "fixed",
+        "amount": {
+          "value": 16100000000,
+          "source": "Imperial Rome sketch, The city's grain supply",
+          "note": "16,100 tonnes on each of five dates, 80,500 tonnes a year, at the low end of the 80,000 to 130,000 tonnes that reach Rome. It covers the 79,200 tonnes of the dole and about 1,300 tonnes lost in store. Private trade brings the rest of the city's wheat."
+        }
+      },
+      "terms": { "denomination": { "kind": "good", "good": "wheat" } },
+      "dates": [
+        { "kind": "date", "month": { "value": 5, "source": "Seneca, Ep. 77.1", "note": "The Alexandrian fleet arrives in spring and summer." }, "day": 25 },
+        { "kind": "date", "month": 6, "day": 20 },
+        { "kind": "date", "month": 7, "day": 15 },
+        { "kind": "date", "month": 8, "day": 10 },
+        { "kind": "date", "month": 9, "day": 1 }
+      ]
+    },
+    {
+      "id": "grain-supply-money",
+      "when": { "switch": "city-scale", "values": ["rome"] },
+      "payer": { "kind": "outside" },
+      "payee": { "kind": "actor", "actor_kind": "emperor" },
+      "amount": {
+        "kind": "fixed",
+        "amount": {
+          "value": 900000000,
+          "note": "Placeholder: 2.25 million HS a quarter, the part of the fiscus's provincial revenue set aside for the grain supply. It pays about 5 million HS a year of sea freight, about 1.2 million HS of barge hire up the Tiber and the upkeep of the granaries, and leaves money to buy grain in a shortfall."
+        }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [
+        { "kind": "date", "month": 1, "day": 1 },
+        { "kind": "date", "month": 4, "day": 1 },
+        { "kind": "date", "month": 7, "day": 1 },
+        { "kind": "date", "month": 10, "day": 1 }
+      ]
+    },
+    {
+      "id": "grain-freight",
+      "when": { "switch": "city-scale", "values": ["rome"] },
+      "payer": { "kind": "actor", "actor_kind": "emperor" },
+      "payee": { "kind": "outside" },
+      "amount": {
+        "kind": "fixed",
+        "amount": {
+          "value": 412000000,
+          "note": "Placeholder: about 1 million HS for each 16,100 tonnes, at the sketch's sea rate of 24 base units a tonne-kilometre over some 1,070 km, taking two thirds of the grain from Africa and one third from Egypt."
+        }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [
+        { "kind": "date", "month": 5, "day": 25 },
+        { "kind": "date", "month": 6, "day": 20 },
+        { "kind": "date", "month": 7, "day": 15 },
+        { "kind": "date", "month": 8, "day": 10 },
+        { "kind": "date", "month": 9, "day": 1 }
+      ]
+    },
+    {
+      "id": "discharge-bonuses",
+      "payer": { "kind": "actor", "actor_kind": "emperor" },
+      "payee": { "kind": "outside" },
+      "amount": { "kind": "receipts", "levies": ["inheritance-tax", "auction-tax"], "share": { "value": 1000, "source": "Imperial Rome sketch, The state's treasuries", "note": "The inheritance and auction taxes pay the discharge bonuses of soldiers, who serve outside the city." } },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "date", "month": { "value": 12, "note": "Placeholder: settle the year's bonuses at its end." }, "day": 31 }]
+    }
+  ],
+  "distributions": [
+    {
+      "id": "grain-dole",
+      "actor_kind": "emperor",
+      "gives": { "kind": "good", "good": "wheat" },
+      "quantity": { "value": 33000, "source": "Imperial Rome sketch, The city's grain supply", "note": "Five modii a month, about 33 kg." },
+      "per": "household",
+      "collection": [
+        { "kind": "date", "month": 1, "day": 1 },
+        { "kind": "date", "month": 2, "day": 1 },
+        { "kind": "date", "month": 3, "day": 1 },
+        { "kind": "date", "month": 4, "day": 1 },
+        { "kind": "date", "month": 5, "day": 1 },
+        { "kind": "date", "month": 6, "day": 1 },
+        { "kind": "date", "month": 7, "day": 1 },
+        { "kind": "date", "month": 8, "day": 1 },
+        { "kind": "date", "month": 9, "day": 1 },
+        { "kind": "date", "month": 10, "day": 1 },
+        { "kind": "date", "month": 11, "day": 1 },
+        { "kind": "date", "month": 12, "day": 1 }
+      ],
+      "eligible": { "statuses": ["citizen", "freedman"], "residents": true },
+      "form": { "kind": "list", "cap": { "value": 200000, "source": "Dio 55.10.1; Res Gestae 15", "note": "Each place gives one ration to a household. Places belong to adult male citizens, but a test of sex or age needs a quantity for each person, which would give a household as many rations as it has men and pass the 200,000. So a household headed by a woman with citizen status can also draw a place here." }, "vacancy": "lot" },
+      "open": { "kind": "switch", "on": { "switch": "city-scale", "values": ["rome"] } },
+      "facility": { "establishment_kind": "grain-office" }
+    },
+    {
+      "id": "congiarium",
+      "actor_kind": "emperor",
+      "gives": { "kind": "money" },
+      "quantity": { "value": 128000, "source": "Res Gestae 15", "note": "320 HS, the midpoint of 240 to 400 HS a head." },
+      "per": "household",
+      "collection": [{ "kind": "cycle-day", "cycle": "day", "day": 1 }],
+      "eligible": { "statuses": ["citizen", "freedman"], "residents": true },
+      "form": { "kind": "list", "cap": { "value": 200000, "source": "Dio 55.10.1; Res Gestae 15", "note": "As many as receive the dole. Each place gives one handout to a household. Places belong to adult male citizens, but a test of sex or age needs a quantity for each person, which would give a household as many handouts as it has men and pass the 200,000. So a household headed by a woman with citizen status can also draw a place here." }, "vacancy": "lot" },
+      "open": { "kind": "occasion", "occasion": { "kind": "scenario", "event": "accession-or-triumph" } },
+      "facility": { "establishment_kind": "grain-office" }
+    }
+  ],
+  "gifts": [
+    {
+      "id": "games-gift",
+      "kind": { "kind": "endowment", "purpose": { "kind": "mark", "mark": "town-games" }, "restriction": { "kind": "fixed" } },
+      "recipient": { "kind": "body", "actor_kind": "municipality" },
+      "amount": { "kind": "rung" }
+    },
+    {
+      "id": "grain-relief-gift",
+      "kind": { "kind": "benefaction", "pays_for": { "kind": "measure", "on": { "switch": "grain-shortage", "values": ["declared"] } } },
+      "recipient": { "kind": "body", "actor_kind": "municipality", "into": { "kind": "fund", "fund": "grain-relief" } },
+      "amount": { "kind": "rung" }
+    },
+    {
+      "id": "building-gift",
+      "kind": { "kind": "endowment", "purpose": { "kind": "works", "work": "portico" }, "restriction": { "kind": "fixed" } },
+      "recipient": { "kind": "body", "actor_kind": "municipality" },
+      "amount": { "kind": "rung" }
     }
   ]
 }
