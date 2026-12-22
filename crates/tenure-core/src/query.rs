@@ -14,7 +14,7 @@ use serde::Serialize;
 
 use crate::document::{FeatureTable, Id};
 use crate::geom::{
-    Location, Orientation, Point, Rect, SpatialIndex, SquaredDistance, locate, orient,
+    Location, Orientation, Point, Rect, SpatialIndex, SquaredDistance, locate, on_segment, orient,
     squared_distance, squared_distance_to_segment,
 };
 use crate::layers::fortifications::FortificationShape;
@@ -160,16 +160,19 @@ pub fn line_length(line: &[Point]) -> u64 {
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Projection {
     squared: SquaredDistance,
-    offset: u64,
+    pub(crate) offset: u64,
     pub(crate) side: Side,
 }
 
 /// The nearest point of `line` to `p`: on the first piece at the least distance, at the offset of
-/// the foot of the perpendicular, or of the nearer end, measured as [`piece_length`] measures.
+/// the foot of the perpendicular, or of the nearer end, measured as [`piece_length`] measures. The
+/// side is that of the piece, or, where the nearest point is a vertex between two pieces,
+/// [`side_at_vertex`].
 pub(crate) fn project(line: &[Point], p: Point) -> Option<Projection> {
     let mut best: Option<Projection> = None;
     let mut start = 0;
-    for (a, b) in pieces(line) {
+    let pieces = pieces(line);
+    for (i, &(a, b)) in pieces.iter().enumerate() {
         let length = piece_length(a, b);
         let squared = squared_distance_to_segment(p, a, b);
         if best.is_none_or(|best| squared < best.squared) {
@@ -182,10 +185,11 @@ pub(crate) fn project(line: &[Point], p: Point) -> Option<Projection> {
                 let dot = dot.clamp(0, length2);
                 (2 * dot * i128::from(length) + length2) / (2 * length2)
             };
-            let side = match orient(a, b, p) {
-                Orientation::CounterClockwise => Side::Left,
-                Orientation::Clockwise => Side::Right,
-                Orientation::Collinear => Side::Centre,
+            // If the next piece is nearer still, it replaces this one, so a vertex reached here
+            // is the nearest point of both pieces that meet at it.
+            let side = match pieces.get(i + 1) {
+                Some(&(_, c)) if dot >= length2 => side_at_vertex(a, b, c, p),
+                _ => side_of(a, b, p),
             };
             best = Some(Projection {
                 squared,
@@ -196,6 +200,31 @@ pub(crate) fn project(line: &[Point], p: Point) -> Option<Projection> {
         start += length;
     }
     best
+}
+
+/// The side of the line through `a` and `b`, directed from `a` to `b`, that `p` is on.
+fn side_of(a: Point, b: Point, p: Point) -> Side {
+    match orient(a, b, p) {
+        Orientation::CounterClockwise => Side::Left,
+        Orientation::Clockwise => Side::Right,
+        Orientation::Collinear => Side::Centre,
+    }
+}
+
+/// The side that `p` is on where its nearest point of the pieces from `a` to `b` and from `b` to
+/// `c` is the vertex `b`. Such a point is on the outside of the turn at `b`, whatever its side of
+/// either piece alone. Where the line turns straight back on itself there is no outside, and `p`
+/// is on the centre, as is `b` itself.
+fn side_at_vertex(a: Point, b: Point, c: Point, p: Point) -> Side {
+    if p == b {
+        return Side::Centre;
+    }
+    match orient(a, b, c) {
+        Orientation::CounterClockwise => Side::Right,
+        Orientation::Clockwise => Side::Left,
+        Orientation::Collinear if on_segment(b, a, c) => side_of(a, b, p),
+        Orientation::Collinear => Side::Centre,
+    }
 }
 
 /// Each live row of a table with its identifier, in identifier order.

@@ -315,7 +315,7 @@
         "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
         "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
         "shares": ["house", "floor", "room"],
-        "establishments": ["bakery", "smithy", "workshop"],
+        "establishments": ["bakery", "mercery", "smithy", "workshop"],
         "ruin": { "years": [{ "material": "timber", "years": 15 }, { "material": "wattle-and-daub", "years": 8 }], "rebuild": 600 }
       },
       "cost": {

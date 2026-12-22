@@ -20,7 +20,7 @@ Several queries find the nearest point of a line to a point `p`:
 
 - For each piece, from `a` to `b`, the nearest point of the closed piece is the foot of the perpendicular from `p` if it lies within the piece, and otherwise the nearer end. The exact squared distance decides which piece is nearest, and among pieces equally near, the first is taken.
 - The nearest point's offset is the offset of `a` plus the measured length `m` of the piece times the fraction of the way along it, rounded to the nearest decimetre with halves up. With `L = |b − a|²` and `q = (p − a) · (b − a)` clamped to between 0 and `L`, that is `floor((2·q·m + L) / (2·L))`. The one piece of a line whose vertices are all one point gives the offset 0.
-- The side is `left` if `p` is to the left of the directed piece from `a` to `b`, `right` if to the right, and `centre` if `p` is on the line through the piece, which includes `p` lying on the street's centreline.
+- The side is `left` if `p` is to the left of the directed piece from `a` to `b`, `right` if to the right, and `centre` if `p` is on the line through the piece, which includes `p` lying on the street's centreline. Where the nearest point is a vertex between two pieces, the side is the outside of the turn there: `right` if the line turns left at the vertex, and `left` if it turns right. The two pieces can disagree about such a point when the turn is sharper than a right angle. If the line goes straight on through the vertex, the side is that of the first piece, and if it turns straight back, or `p` is the vertex, it is `centre`.
 
 ## What is at a point
 

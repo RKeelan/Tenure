@@ -238,6 +238,49 @@ fn a_point_equally_near_two_pieces_lies_along_the_first() {
 }
 
 #[test]
+fn a_point_nearest_a_vertex_is_on_the_outside_of_its_turn() {
+    let side = |line: [(i32, i32); 3], p: (i32, i32)| {
+        // The same line and point turned over have the other side.
+        let [found, mirrored] = [1, -1].map(|sign| {
+            let point = |(x, y): (i32, i32)| Point::new(x, sign * y);
+            let nearest = project(&line.map(point), point(p)).unwrap();
+            assert_eq!(nearest.offset, 1000);
+            nearest.side
+        });
+        let expected = match found {
+            Side::Left => Side::Right,
+            Side::Right => Side::Left,
+            Side::Centre => Side::Centre,
+        };
+        assert_eq!(mirrored, expected);
+        found
+    };
+    // A sharp turn to the left: beyond its tip the point is left of the first piece, on the line
+    // through it, and right of it.
+    let sharp = [(0, 0), (1000, 0), (0, 500)];
+    for p in [(1100, 20), (1100, 0), (1100, -20), (1100, 150)] {
+        assert_eq!(side(sharp, p), Side::Right, "{p:?}");
+    }
+    // A shallow turn to the left.
+    let shallow = [(0, 0), (1000, 0), (2000, 200)];
+    assert_eq!(side(shallow, (1001, -20)), Side::Right);
+    // No turn, a turn straight back, and the vertex itself.
+    assert_eq!(side([(0, 0), (1000, 0), (2000, 0)], (1000, 20)), Side::Left);
+    assert_eq!(
+        side([(0, 0), (1000, 0), (500, 0)], (1100, 20)),
+        Side::Centre
+    );
+    assert_eq!(side(sharp, (1000, 0)), Side::Centre);
+
+    // Inside the turn, the nearest point is on a piece, whose side it is.
+    let line = sharp.map(|(x, y)| Point::new(x, y));
+    assert_eq!(
+        project(&line, Point::new(500, 20)).unwrap().side,
+        Side::Left
+    );
+}
+
+#[test]
 fn a_repeated_vertex_does_not_put_a_point_on_the_centre() {
     // The lane's first vertex repeats its first node, so its first piece has zero length.
     let layers = streets(

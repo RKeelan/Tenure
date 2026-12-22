@@ -4,16 +4,26 @@ use std::collections::BTreeMap;
 
 use super::geometry::*;
 use super::*;
-use crate::document::{Frame, ParsedDocument, Status};
+use crate::document::{FeatureTable, Frame, ParsedDocument, Status};
 use crate::finding::Severity;
 use crate::geom::{COORD_LIMIT, Point};
 use crate::layers::districts::DistrictRow;
 use crate::layers::gazetteer::Named;
 use crate::layers::streets::StreetSegmentRow;
+use crate::table::Columns;
 
-/// Validates every feature of `layers` without a ruleset.
+/// The checks of tiers 1 and 2. The cities of their tests are a few metres across, which no city
+/// is, so their tests leave plausibility out.
+const EXACT_CHECKS: &[Check] = &[geometry::check, topology::check];
+
+/// A validation of `layers` by the checks of tiers 1 and 2.
+pub(super) fn exact(layers: &Layers, ruleset: Option<&Ruleset>) -> Validation {
+    Validation::with_checks(layers, ruleset, EXACT_CHECKS)
+}
+
+/// The findings of tiers 1 and 2 of `layers`, without a ruleset.
 fn validate(layers: &Layers) -> Vec<Finding> {
-    super::validate(layers, None)
+    exact(layers, None).findings()
 }
 
 /// A small city with no geometric faults, using every layer and every form of shape. The terrace
@@ -119,6 +129,18 @@ pub(super) fn id(text: &str) -> Id {
     Id::new(text).unwrap()
 }
 
+/// Replaces the frame and row of the feature `id` of `table` with what `f` makes of them.
+pub(super) fn edit<L, C: Columns + Clone>(
+    table: &mut FeatureTable<L, C>,
+    id: &str,
+    f: impl FnOnce(&mut Frame, &mut C::Row),
+) {
+    let handle = table.handle(id).unwrap();
+    let (mut frame, mut row) = table.get(handle).unwrap();
+    f(&mut frame, &mut row);
+    assert!(table.set(handle, (frame, row)));
+}
+
 /// The codes of the findings and the features each concerns.
 pub(super) fn summary(findings: &[Finding]) -> Vec<(&'static str, Vec<&str>)> {
     findings
@@ -142,7 +164,7 @@ fn a_valid_city_has_no_findings() {
 #[test]
 fn the_fixture_city_has_no_findings_with_or_without_the_fixture_ruleset() {
     let layers = fixture_city();
-    assert_eq!(validate(&layers), Vec::new());
+    assert_eq!(super::validate(&layers, None), Vec::new());
     assert_eq!(
         super::validate(&layers, Some(&fixture_ruleset())),
         Vec::new()
@@ -422,7 +444,7 @@ pub(super) fn revalidate_with(
 #[test]
 fn incremental_validation_matches_a_full_validation_after_each_edit() {
     let mut layers = valid();
-    let mut validation = Validation::new(&layers, None);
+    let mut validation = exact(&layers, None);
     assert!(validation.findings().is_empty());
 
     // The ward runs clockwise. The far district is not rechecked.
@@ -501,7 +523,7 @@ fn a_street_segment_whose_node_is_removed_is_still_a_subject() {
     let b = nodes.handle("b").unwrap();
     let (frame, (_, gate)) = nodes.get(b).unwrap();
     nodes.set(b, (frame, (Point::new(40, 0), gate)));
-    let mut validation = Validation::new(&layers, None);
+    let mut validation = exact(&layers, None);
     assert_eq!(
         summary(&validation.findings()),
         [(LINE_ZERO_LENGTH, vec!["stub"])]
@@ -568,7 +590,7 @@ fn incremental_validation_matches_a_full_validation_over_random_edits() {
         ));
     }
     let mut layers = with("authored/districts.jsonl", &text);
-    let mut validation = Validation::new(&layers, None);
+    let mut validation = exact(&layers, None);
     let mut sequence = Sequence(7);
     let mut seen = BTreeSet::new();
     for _ in 0..300 {
@@ -911,7 +933,7 @@ fn a_change_of_ruleset_rechecks_the_checks_that_read_it() {
 #[test]
 fn revalidation_returns_the_findings_it_removed_and_added() {
     let mut layers = valid();
-    let mut validation = Validation::new(&layers, None);
+    let mut validation = exact(&layers, None);
     let change = Change::features([id("ward")]);
     set_district(
         &mut layers,
@@ -944,7 +966,7 @@ fn revalidation_returns_the_findings_it_removed_and_added() {
 #[test]
 fn a_street_segment_whose_node_is_removed_is_boxed_by_its_via_points() {
     let mut layers = valid();
-    let mut validation = Validation::new(&layers, None);
+    let mut validation = exact(&layers, None);
     layers.physical.streets.nodes.remove_id("b").unwrap();
     revalidate(&mut validation, &layers, &["b"]);
     let bounds = |segment: &str| {

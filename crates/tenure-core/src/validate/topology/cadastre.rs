@@ -26,7 +26,7 @@ use crate::validate::features::{FeatureHandle, layer_of};
 
 /// How far beyond half its street's width a span of frontage may lie from its parcel's edge, in
 /// decimetres.
-const FRONTAGE_REACH: u32 = 10;
+pub(in crate::validate) const FRONTAGE_REACH: u32 = 10;
 
 /// Reports a parcel outside its city block or with frontage off its edge, a city block that its
 /// parcels do not tile, and a structure off its parcel or with dwellings that do not fit it.
@@ -245,15 +245,7 @@ fn span_fault(
     let reach = u128::from(row.width) + 2 * u128::from(FRONTAGE_REACH);
     for end in [span.from, span.to] {
         let p = point_at(&line, u64::from(end))?;
-        let near = ring
-            .iter()
-            .zip(ring.iter().cycle().skip(1))
-            .any(|(&a, &b)| {
-                // Within half the width and the reach: 4d² ≤ (width + 2 reach)².
-                let d = squared_distance_to_segment(p, a, b);
-                4 * d.numerator() <= reach * reach * u128::from(d.denominator())
-            });
-        if !near {
+        if !near_ring(p, ring, reach) {
             let fault = format!(
                 "whose point at the offset {end} lies more than half the street's width and {} m \
                  from the parcel's edge",
@@ -264,26 +256,40 @@ fn span_fault(
     }
     let side = project(&line, inside?)?.side;
     if span.side != Side::Centre && side != Side::Centre && side != span.side {
-        let name = |side: Side| match side {
-            Side::Left => "left",
-            Side::Right => "right",
-            Side::Centre => "centre",
-        };
         let fault = format!(
             "on its {} side, but the parcel lies on its {} side",
-            name(span.side),
-            name(side)
+            side_name(span.side),
+            side_name(side)
         );
         return Some((segment, fault));
     }
     None
 }
 
+/// Whether `p` lies within half of `twice_reach` decimetres of an edge of `ring`.
+pub(in crate::validate) fn near_ring(p: Point, ring: &[Point], twice_reach: u128) -> bool {
+    ring.iter()
+        .zip(ring.iter().cycle().skip(1))
+        .any(|(&a, &b)| {
+            let d = squared_distance_to_segment(p, a, b);
+            4 * d.numerator() <= twice_reach * twice_reach * u128::from(d.denominator())
+        })
+}
+
+/// A side of a street, in words.
+pub(in crate::validate) fn side_name(side: Side) -> &'static str {
+    match side {
+        Side::Left => "left",
+        Side::Right => "right",
+        Side::Centre => "centre",
+    }
+}
+
 /// The point at `offset` along `line`, measured as the queries measure, rounded to the nearest
 /// decimetre on each axis with halves up. It lies on the first piece whose measured stretch holds
 /// the offset, at the fraction of the piece's measured length that the offset is past its start.
 /// It is `None` for an offset beyond the end of the line.
-pub(super) fn point_at(line: &[Point], offset: u64) -> Option<Point> {
+pub(in crate::validate) fn point_at(line: &[Point], offset: u64) -> Option<Point> {
     let mut start = 0;
     for (a, b) in pieces(line) {
         let length = piece_length(a, b);

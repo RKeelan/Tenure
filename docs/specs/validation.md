@@ -1,6 +1,6 @@
 # Validation
 
-Static validation checks a city document and reports what it finds wrong as findings, the format in which the simulation will also report ([Design](../Design.md), "Findings and assessment"). It does not refuse the document: what loading refuses is specified with the layers ([the city document](document.md), [the physical layers](layers.md), [the upper layers](upper-layers.md)), and validation checks what loading lets through, and what an edit to the place can make that loading would refuse. This document specifies the finding format, the tiers of checks, the framework that runs the checks over a whole city or an edit, the checks of tier 1, geometry, those of tier 2, topology, and the command `tenure validate`. The code is in `crates/tenure-core/src/finding.rs`, `crates/tenure-core/src/validate.rs`, `crates/tenure-core/src/validate/` and `crates/tenure/src/commands/validate.rs`.
+Static validation checks a city document and reports what it finds wrong as findings, the format in which the simulation will also report ([Design](../Design.md), "Findings and assessment"). It does not refuse the document: what loading refuses is specified with the layers ([the city document](document.md), [the physical layers](layers.md), [the upper layers](upper-layers.md)), and validation checks what loading lets through, and what an edit to the place can make that loading would refuse. This document specifies the finding format, the tiers of checks, the framework that runs the checks over a whole city or an edit, the checks of tier 1, geometry, those of tier 2, topology, those of tier 3, plausibility, and the command `tenure validate`. The code is in `crates/tenure-core/src/finding.rs`, `crates/tenure-core/src/validate.rs`, `crates/tenure-core/src/validate/` and `crates/tenure/src/commands/validate.rs`.
 
 ## Findings
 
@@ -24,11 +24,11 @@ error ring-clockwise house-17: The footprint of structure `house-17` runs clockw
 
 ## Tiers
 
-The checks come in four tiers. Tier 1, geometry, and tier 2, topology, are specified here. Tiers 3 and 4 check nothing yet.
+The checks come in four tiers. Tier 1, geometry, tier 2, topology, and tier 3, plausibility, are specified here. Tier 4 checks nothing yet.
 
 - Tier 1, geometry, checks that every point lies within the coordinate limit, rings are valid, lines have at least two vertices and some length, breaklines repeat no vertex, and districts lie within the districts they name.
 - Tier 2, topology, checks that every reference resolves to a feature in the place; that the document's ruleset keys resolve against the ruleset, with a person's status in the dimension given with it; that there is no cycle, of one feature or more, of districts within one another, water fed by one another, fortifications placed on one another, channels fed by one another, actors answering to one another or holdings held of one another; that the street graph is connected where it must be; that parcels tile their city blocks, structures and point works lie within their parcels, and frontages lie along their parcels' edges; that positions and spans lie within the lines they lie along and gates are placed on walls; that the floor areas of a structure's dwellings fit within it and a household has no more persons than its size; and that the rules of loading listed below that an edit can break still hold.
-- Tier 3, plausibility, checks that the city falls within the ruleset's priors ([M63](mechanisms.md#m63-prior)) for a place of its kind, such as street widths by street rank, plot proportions and building types by location.
+- Tier 3, plausibility, checks that features stand where such features can, as gates on their walls and city blocks clear of the streets, and that the city falls within the ruleset's priors ([M63](mechanisms.md#m63-prior)) for a place of its kind, such as street widths by street rank, plot proportions and building types by location. Most of its findings are warnings.
 - Tier 4, balance, checks the city as a whole, under stated assumptions and with no simulation, for the food it needs against what its region can grow and carry in a year, its revenues against the cost of its walls and garrison, and its people against its wells, each figure a bound rather than a prediction ([Design](../Design.md), "Findings and assessment").
 
 ### What an edit can break
@@ -184,7 +184,7 @@ Positions and spans are measured along lines as [the queries](queries.md#measuri
 
 Coordinates are whole decimetres, so parcels can share their vertices and edges with their city block and with one another exactly, and the parcels of a city block tile it exactly, with no tolerance: each lies within the city block, edges and vertices shared, no two overlap, and together they cover it. A city block divided along an edge with no whole-decimetre point where the division meets it is given a vertex there. A city block that no parcel names has not been divided, and is not checked. Parcels are compared only with the other parcels of their own city block.
 
-A span of frontage lies along its parcel's edge when the points of the street segment's line at its `from` and at its `to` each lie within half the segment's width and 1 m of the parcel's ring, and the parcel's centroid lies on the span's `side` of the line. The point at an offset lies on the first piece of the line whose measured stretch holds the offset, at the fraction of the piece's measured length that the offset lies past the piece's start, rounded to the nearest decimetre on each axis with halves up. The side of the centroid, rounded in the same way, is the side of the nearest piece of the line, as the query `along` decides it. A span on the `centre` of a street has no side to check, nor has a parcel whose rounded centroid lies on the line through the nearest piece, as one at the head of a dead-end street can. The reach of 1 m allows for a frontage on the edge of the street, half its width from the centreline, and a little more; how close a parcel lies to its street is otherwise a matter for plausibility. Only a span that lies within its line is checked.
+A span of frontage lies along its parcel's edge when the points of the street segment's line at its `from` and at its `to` each lie within half the segment's width and 1 m of the parcel's ring, and the parcel's centroid lies on the span's `side` of the line. The point at an offset lies on the first piece of the line whose measured stretch holds the offset, at the fraction of the piece's measured length that the offset lies past the piece's start, rounded to the nearest decimetre on each axis with halves up. The side of the centroid, rounded in the same way, is the side of the nearest piece of the line, as the query `along` decides it. A span on the `centre` of a street has no side to check, nor has a parcel whose rounded centroid the query puts on the `centre`, as one at the head of a dead-end street can. The reach of 1 m allows for a frontage on the edge of the street, half its width from the centreline, and a little more; how close a parcel lies to its street is otherwise a matter for plausibility. Only a span that lies within its line is checked.
 
 The [drawing rules](presentation.md#frontages-and-entrances) assign visible stretches to walls. A valid span alone establishes neither a door location nor a right to project over the street.
 
@@ -208,6 +208,74 @@ This estimate bounds dwelling area for topology. It supplies no actual floor cou
 The street graph is checked as a whole, as a check of the city. Every street segment joins its two nodes, whatever its kind, so segments on land and on water are checked as one graph. The nodes that must be reached are the node of every gateway, every node with a `gate`, and both nodes of every segment that an entrance or a span of frontage lies along, and they must all lie in one connected part of the graph. A node with no segments is not reported, nor is a part with none of these nodes. The check reads every street node, street segment, gateway, structure and parcel, and is made after every edit.
 
 - `street-graph-disconnected`: the nodes that must be reached lie in more than one part of the street graph. The part with the most of them is kept, and among parts with equally many, the one whose least identifier of them comes first. Its features are those nodes of the other parts, part by part in the order of their least identifiers of them, and in identifier order within each. The message names them part by part. Numbers: `parts`, the number of parts with nodes that must be reached.
+
+## Tier 3: plausibility
+
+Plausibility checks what a document may say and a real city would seldom show. Its findings are warnings, except that two parcels on the same land are an error. They come in the order of the sections below, and within a section in the order listed. As in topology, a check that would read a point beyond the coordinate limit, a ring that is not simple or a feature no longer in the place is not made.
+
+### Where features stand
+
+These checks need no ruleset. The allowances are constants of the validator, since a ruleset declares none.
+
+- `gate-node-off-gate`: a street node with a `gate` stands further from the gate's point on its wall than half the wall's `width` and 1 m. The gate's point is the point of the wall's line at the gate's `offset`, found as for a frontage in topology. Its features are the node and the gate. Numbers: `x` and `y`, the gate's point; `distance`, in decimetres, rounded down.
+- `block-on-street`: a city block reaches into the carriageway of a street segment. The carriageway is the land within half the segment's `width` of its line, less an allowance of 1 m, or of a quarter of the width if that is less. Half the width is left off each end of the line, so that a street that ends at another does not reach across it. Of a segment no longer than its width, only the largest disc about its middle that lies within its ends, less 1 dm for rounding, is compared. It is reported for each such segment. Its features are the city block and the segment. No numbers.
+- `parcel-on-street`: a parcel reaches into the carriageway of a street segment, decided in the same way, and its city block does not reach into that of the same segment. Its features are the parcel and the segment. No numbers.
+- `parcels-overlap-across-blocks`: two parcels of different city blocks share land. Sharing an edge is not an overlap. Topology reports parcels of one city block that overlap. The parcel first in identifier order reports it, and its features are the two parcels. It is an error. No numbers.
+- `frontage-gap`: both ends of a span of frontage lie along the parcel's edge, as topology decides it, and a point of the span between them does not. The points compared are 1 m apart from the span's `from`. Its features are the parcel and the street segment. Numbers: `index`, the span; `offset`, the first such point.
+- `entrance-on-wrong-side`: an entrance of a structure is on one side of its street segment and the centroid of the footprint on the other. An entrance on the `centre` is on neither side, nor is a structure whose centroid is on the line or past an end of it. Its features are the structure and the segment. Numbers: `index`, the entrance.
+- `entrance-far-from-structure`: the point of an entrance on its street segment's line lies further from the footprint than half the segment's `width` and 100 m. A door can stand well back from the street, at the end of a deep plot or in a precinct. Its features are the structure and the segment. Numbers: `index`, the entrance; `distance`, in decimetres, rounded down.
+- `structures-overlap`: the footprints of two buildings share ground. Sharing a wall is not an overlap. Open ground, which a building may stand on or around, is not a building: a structure of `height` 0, or of a kind the ruleset declares with the form `ground`. The structure first in identifier order reports it, and its features are the two structures. No numbers.
+
+### Which priors apply
+
+The other checks compare the city with the ruleset's priors ([M63](mechanisms.md#m63-prior), [the ruleset](ruleset.md#plan-priors)). A ruleset without a prior gives no finding for it.
+
+The document does not say which kind of settlement the city is. A measure of one feature is therefore compared with the rows of every kind, and reported only if no row that could apply admits it. The finding gives the nearest range of a row that does apply, and its message names that row's kind of settlement.
+
+A row with a `location` applies where the location's properties hold:
+
+- `street_rank` holds for a street segment of that rank, and for a parcel, or a building on one, with frontage on such a segment. If the parcel fronts a segment without a rank, and none of that rank, whether it holds is not known.
+- `frontage` holds, if true, for a street segment and for a parcel with frontage, and, if false, for a parcel without.
+- `market_distance`, `centre_distance`, `enclosure` and `quarter` are never known. The document does not say where the centre is, which market counts, what a wall encloses or which quarter a place is in.
+- Nothing is known of the location of a city block, a rural unit or a holding.
+
+A row whose location is not known to hold can admit a measure, but is never the reason for a finding.
+
+### One feature against the priors
+
+Each finding here has the numbers `least` and `most`, the bounds of the range it reports, as well as its own.
+
+- `street-width-unusual`: the `width` of a street segment is outside `street_widths` for its `rank`. A segment without a rank is not checked. Numbers: `width`, in decimetres.
+- `block-area-unusual`: the area of a city block with at least two parcels is outside `block_area`. A city block held whole, such as a cathedral close, is not a block of plots. Numbers: `area`, in square metres, rounded down.
+- `plot-frontage-unusual`: the frontage of an ordinary plot is outside `plot_frontage`. A plot is ordinary if a structure on it is of a building type that some row lists in `buildings`. Churches, halls and castles are thus left out unless a ruleset lists them. A plot with several spans, as at a corner, may be measured along any one of them or along them all, and is reported only if neither any span nor their total is in the range. The one nearest the range is reported, the shorter of two as near: the shortest span if all are above the range, the total if all are below it, and whichever is nearest if some are above and some below. Numbers: `frontage`, the span or total reported, in decimetres.
+- `plot-depth-unusual`: the depth of an ordinary plot with frontage is outside `plot_depth`. The depth is the distance from the street segment's line to the furthest vertex of the parcel, less half the segment's `width`. A plot with several spans has a depth from each, and is reported only if none is in the range. Numbers: `depth`, in decimetres, the depth nearest the range, the lesser of two as near.
+- `building-low-for-storeys`: a building of a type listed in `buildings` is too low to have the least of its `storeys`, at 2 m for each. The document gives a height and no count of storeys. A height is not checked against the most, since it may include a tall roof. Numbers: `storeys`, the most the height has room for.
+- `building-dwellings-unusual`: the number of dwellings of a building of a type listed in `buildings` is outside `households_per_building`, taking each dwelling to house one household. A building without dwellings has not been divided, and is not checked. Numbers: `dwellings`.
+- `village-households-unusual`: a rural unit has fewer `households` than `households_per_village`. One with more may stand for several villages. A rural unit with no households is not checked, here or below. Numbers: `households`.
+- `land-per-household-unusual`: the `area` of a kind of land of a rural unit, divided by its households, is outside `land_per_household` for that kind. It is reported for each such kind. Numbers: `index`, the item of `land`; `area`, in square metres for each household, rounded down.
+
+### Shares of the city
+
+These are findings of the city as a whole, and name no features. A share is measured only among at least 50 features, since a few say little of a proportion. The bounds of a range are rounded outward to whole features, and each is then widened by two standard deviations of a count drawn at that share: for `n` features and a bound of `p` thousandths, `2 × √(n × p × (1000 − p)) / 1000` features, rounded up. A city drawn at the ruleset's own share differs from it by chance, and many ranges are a single figure. Only a row whose location is known to hold is compared, and a share by location is of the features there.
+
+The city is compared with each kind of settlement in turn, and the findings are those of the kind with the fewest, the first in the ruleset's order if several have as few. A kind that gives no share the city can be measured against is passed over.
+
+Each finding has the numbers `share`, in thousandths, rounded half up; `least` and `most`, the ruleset's range, not widened; `count`, the features counted; and `of`, the features among which they are counted.
+
+- `building-share-unusual`: the share of a building type among the structures that are buildings is outside its `share` in `buildings`.
+- `material-share-unusual`: the share of a material among the roofs or walls of a building type is outside its range in `roofs` or `walls`. A structure that gives no material has its type's default.
+- `dwelling-share-unusual`: the share of a dwelling share among the dwellings of a building type is outside its range in `dwellings`.
+- `class-share-unusual`: the share of a class among the open holdings of dwellings that give one is outside `classes`. Holdings of owner kinds that let the dwelling are left out, since their class is the landlord's.
+- `tenure-share-unusual`: the share of parcels or dwellings held under a tenure, among those with a holding, is outside `tenures`. One held under several tenures counts under each.
+
+### Priors that no check reads
+
+- `people_per_hectare`, `per_thousand_residents` and `people_per_square_kilometre` need the number of residents. The document holds only the households and persons a builder names, and ordinary residents come with populating a run. The `spacing` of facilities is in this group of rows but needs no residents; it is not checked, since the document does not say what area the facilities are to cover.
+- `statuses` and `household_size` are shares and sizes of the whole population, and the persons and households a builder names are the exceptional ones. The same holds for the classes of authored households, so `classes` is measured from open holdings.
+- `dwelling_holdings` and `land_in_hand` turn on who occupies a dwelling or works a superior's land, which the document gives only in part, through chains of holdings.
+- `land_use` and `land_by_status` are shares of the settlement's area, and the document gives neither the use nor the holder's status for all of it.
+- `field_aspect` and `animals_per_thousand_households` describe fields and herds, which the document does not hold.
+- `tenures` of objects other than parcels and dwellings: a rural unit's land is held by area, and its other objects are not in the document.
 
 ## The command
 
