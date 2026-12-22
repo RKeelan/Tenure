@@ -37,6 +37,7 @@ export interface Span {
   principal?: boolean;
   street?: number;
   court?: boolean;
+  doorOnly?: boolean;
 }
 export interface Side {
   a: Point;
@@ -71,6 +72,7 @@ function spansOnEdge(site: Site, i: number) {
     const x = (start + end) / 2;
     const shared = site.shared?.find((s) => covers(s, x));
     const street = site.streets?.findIndex((s) => covers(s, x)) ?? -1;
+    const court = site.courtFaces?.find((s) => covers(s, x));
     spans.push({
       start,
       end,
@@ -78,7 +80,8 @@ function spansOnEdge(site: Site, i: number) {
       shared: !!shared,
       top: shared?.top,
       street: shared || street < 0 ? undefined : street,
-      court: site.courtFaces?.some((s) => covers(s, x)),
+      court: !!court,
+      doorOnly: court?.doorOnly,
     });
   }
   return spans;

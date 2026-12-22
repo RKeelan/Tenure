@@ -731,3 +731,97 @@ test("wall placements share opening bays and respect edge and storey filters", (
     at(at(p.ranges, 0).floors, 0).height,
   );
 });
+
+test("an off-centre court door follows the surveyed path at both levels", () => {
+  const s = site(box(6, 8), 12, 3);
+  s.courtFaces = [{ edge: 2, start: 0, end: 6 }];
+  s.projections?.push({
+    edge: 2,
+    start: 0,
+    end: 6,
+    distance: [2, 2],
+    above: 0,
+  });
+  s.courtDoor = [4.5, 8];
+  const c = catalogue(france);
+  const rule = at(c.buildings.house ?? [], 0) as Rule;
+  rule.rows = [
+    {
+      edge: "court",
+      storey: 1,
+      spacing: 6,
+      pier: 0.35,
+      sill: 0,
+      head: 2,
+      shape: "flat",
+      part: "window",
+    },
+  ];
+  const p = planned(c, s);
+  expect(p.openings).toHaveLength(1);
+  expect(at(p.openings, 0)).toMatchObject({ edge: 2, centre: 1.5 });
+  // Windows can precede the required door in the catalogue.
+  rule.rows.unshift({ ...at(rule.rows, 0), sill: 1, spacing: 3 });
+  const [door, ...windows] = planned(c, s).openings;
+  if (!door) throw Error("Expected court door");
+  expect(door.centre).toBeCloseTo(1.5);
+  expect(windows.length).toBeGreaterThan(0);
+  for (const w of windows)
+    expect(Math.abs(w.centre - door.centre)).toBeGreaterThanOrEqual(
+      (w.width + door.width) / 2 + 0.35 - 1e-6,
+    );
+  s.courtDoor = [5.9, 8];
+  expect(
+    generateBuilding(c, s).diagnostics.some(
+      (d) => d.reason === "Court door does not fit",
+    ),
+  ).toBe(true);
+  s.courtDoorOptional = true;
+  const fallback = planned(c, s);
+  expect(fallback.openings.length).toBeGreaterThan(0);
+  expect(fallback).toHaveProperty("courtDoorOmitted", true);
+  // A type without court doors ignores an optional one.
+  rule.rows = rule.rows.filter((r) => r.sill);
+  expect(planned(c, s).openings.every((o) => o.row.sill === 1)).toBe(true);
+});
+
+test("a side door leaves the yard on the rear wall", () => {
+  const s = site(box(6, 8), 12, 3);
+  const rear = { edge: 2, start: 0, end: 6 },
+    side = { edge: 1, start: 0, end: 8 };
+  s.projections?.push(
+    { ...rear, distance: [8, 8], above: 0 },
+    { ...side, distance: [1.5, 1.5], above: 0 },
+  );
+  s.courtFaces = [rear, { ...side, doorOnly: true }];
+  s.courtDoor = [6, 4];
+  const c = catalogue(france);
+  const rule = at(c.buildings.house ?? [], 0) as Rule;
+  rule.rows = [
+    {
+      edge: "court",
+      storey: 1,
+      spacing: 6,
+      pier: 0.35,
+      sill: 0,
+      head: 2,
+      shape: "flat",
+      part: "window",
+    },
+  ];
+  rule.placements = [{ at: "edge", edge: "court", storey: 1, part: "yard" }];
+  c.parts.yard = {
+    ...at(Object.values(c.parts), 0),
+    size: [5, 1, 7],
+    stretch: [],
+    clearance: [
+      [-2.5, 0, 0],
+      [2.5, 1, 7],
+    ],
+  };
+  const p = planned(c, s);
+  expect(p.openings.map((o) => o.edge)).toEqual([1]);
+  expect(p.parts.filter((a) => a.id === "yard").map((a) => a.edge)).toEqual([
+    2,
+  ]);
+});

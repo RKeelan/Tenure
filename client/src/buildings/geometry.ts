@@ -57,6 +57,10 @@ export function clamp(n: number, low: number, high: number) {
 export function micro(n: number) {
   return Math.floor(n * 1e6 + 0.5);
 }
+/** Round to a micrometre, so that a limit gives the same answer at any angle. */
+export function snap(n: number) {
+  return micro(n) / 1e6;
+}
 export function cm(n: number) {
   return Math.floor(n * 100 + 0.5);
 }
@@ -130,7 +134,7 @@ export function on(a: Point, b: Point, p: Point) {
 function side(a: Point, b: Point, p: Point) {
   return Math.sign(micro(cross(unit(sub(b, a)), sub(p, a))));
 }
-function crosses(a: Point, b: Point, c: Point, d: Point) {
+export function crosses(a: Point, b: Point, c: Point, d: Point) {
   return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
 }
 export function simple(ring: Point[]) {
@@ -200,6 +204,25 @@ export function clip(ring: Point[], f: (p: Point) => number) {
       out.push(move(a, sub(b, a), u / (u - v)));
   }
   return out;
+}
+/** Remove a convex anticlockwise hole from convex anticlockwise polygons. */
+export function anticlockwise(ring: Point[]) {
+  return area(ring) < 0 ? ring.slice().reverse() : ring;
+}
+export function cut(pieces: Point[][], hole: Point[]) {
+  return pieces.flatMap((piece) => {
+    const out: Point[][] = [];
+    let rest = piece;
+    for (const [i, p] of hole.entries()) {
+      const axis = unit(edge(hole, i));
+      const depth = (q: Point) => cross(axis, sub(q, p));
+      const beyond = clip(rest, (q) => -depth(q));
+      if (beyond.length > 2 && area(beyond) > 1e-9) out.push(beyond);
+      rest = clip(rest, depth);
+      if (rest.length < 3 || area(rest) < 1e-9) return [piece];
+    }
+    return out;
+  });
 }
 export function frame(ring: Point[], x: Point) {
   const y = left(x),

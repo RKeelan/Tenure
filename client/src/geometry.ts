@@ -4,11 +4,25 @@ import {
   type Batch,
   type Detail,
   type Mesh,
+  type Point,
   type Vector,
   type Instance,
 } from "./buildings";
 import type { Subject, Span } from "./detail";
-import { at } from "./buildings/geometry";
+import {
+  area,
+  at,
+  clip,
+  cut,
+  dot,
+  triangles,
+  convex,
+  length,
+  sub,
+  unit,
+  move,
+} from "./buildings/geometry";
+import { grade, openBanks, yielding, type Channel } from "./ground";
 import {
   envelope,
   locateWorks,
@@ -121,49 +135,95 @@ export function appendMesh(
   for (const index of b.index) out.index.push(base + index);
 }
 
-// The crossing survey gives the bank crests. Slope down to the
-// waterline, leaving the middle of each arch open. The last quarter
-// of the water sheet contains foam for the mill wheel.
+// The crossing survey gives the bank crests. Slope down to the waterline,
+// leaving the middle of each arch open. The last quarter of the water sheet
+// contains foam for the mill wheel.
 export function river(
   water: VertexData,
   ground: VertexData,
-  ring: [number, number][],
-  level: number,
+  channel: Channel,
+  channels: Channel[] = [channel],
 ) {
-  const a = ring[0],
-    b = ring[2];
-  if (!a || !b) throw Error("Missing river corners");
-  const [west, south] = a,
-    [east, north] = b;
-  for (const side of [-1, 1]) {
-    const crest = side === 1 ? north : south;
-    const start = ground.position.length / 3;
-    const n = Math.hypot(level, 4);
-    for (const x of [west, east]) {
-      for (const k of [0, 1]) {
-        const y = crest - side * k * 4;
-        ground.position.push(x, k ? level : -0.04, -y);
-        ground.normal.push(0, 4 / n, (-side * level) / n);
-        ground.uv.push(x / 48, y / 48);
-        ground.colour.push(...(k ? [0.39, 0.3, 0.22] : [1, 1, 1]));
+  const { level, ring } = channel;
+  const fall = grade - level;
+  const others = channels.filter((c) => c !== channel);
+  for (const bank of openBanks(channel, others)) {
+    const { side, normal, run } = bank,
+      n = Math.hypot(fall, run);
+    for (const piece of bank.pieces) {
+      const base = ground.position.length / 3;
+      for (const p of piece) {
+        const k = bank.fall(p);
+        ground.position.push(p[0], bank.height(p), -p[1]);
+        ground.normal.push(
+          (-side * normal[0] * fall) / n,
+          run / n,
+          (side * normal[1] * fall) / n,
+        );
+        ground.uv.push(p[0] / 48, p[1] / 48);
+        ground.colour.push(1 - 0.61 * k, 1 - 0.7 * k, 1 - 0.78 * k);
       }
+      for (let i = 2; i < piece.length; i++)
+        ground.index.push(base, base + i - 1, base + i);
     }
-    const [p, q, r, s]: [number, number, number, number] =
-      side === 1 ? [0, 1, 2, 3] : [1, 0, 3, 2];
-    for (const i of [p, q, r, q, s, r]) ground.index.push(start + i);
   }
-  const start = water.position.length / 3;
-  const strips = Math.ceil((north - south) / 3);
-  for (let i = 0; i <= strips; i++) {
-    const y = south + ((north - south) * i) / strips;
-    for (const x of [west, east]) {
-      water.position.push(x, level, -y);
-      water.normal.push(0, 1, 0);
-      water.colour.push(0.75, 0.92, 1);
-      water.uv.push(x / 4 + y / 12, i % 2 ? 0.59 : 0.12);
+  const [a, b, , d] = ring;
+  if (!a || !b || !d) throw Error("Missing river corners");
+  const across = sub(d, a),
+    width = length(across),
+    normal = unit(across);
+  const sheets = yielding(channel, channels);
+  const strips = Math.ceil(width / 3);
+  for (let i = 0; i < strips; i++) {
+    const near = move(a, across, i / strips),
+      far = move(a, across, (i + 1) / strips);
+    let pieces: Point[][] = [
+      [
+        near,
+        move(b, across, i / strips),
+        move(b, across, (i + 1) / strips),
+        far,
+      ],
+    ];
+    for (const sheet of sheets) pieces = cut(pieces, sheet);
+    for (const piece of pieces) {
+      const base = water.position.length / 3;
+      for (const p of piece) {
+        const k = (dot(sub(p, near), normal) * strips) / width;
+        ripple(water, p, level, i % 2 ? 1 - k : k);
+      }
+      for (let j = 2; j < piece.length; j++)
+        water.index.push(base, base + j - 1, base + j);
     }
-    const p = start + 2 * i;
-    if (i) water.index.push(p - 2, p - 1, p, p, p - 1, p + 1);
+  }
+}
+
+function ripple(out: VertexData, [x, y]: Point, level: number, k: number) {
+  out.position.push(x, level, -y);
+  out.normal.push(0, 1, 0);
+  out.colour.push(0.75, 0.92, 1);
+  out.uv.push(x / 4 + y / 12, k ? 0.12 + 0.47 * k : 0.12);
+}
+
+// Fill any outline with flat water. Bands 3 m wide keep the texture clear
+// of the foam.
+export function pool(water: VertexData, ring: Point[], level: number) {
+  for (const t of triangles(ring)) {
+    const triangle = area(t) < 0 ? t.reverse() : t;
+    const y = triangle.map((p) => p[1]);
+    for (let i = Math.floor(Math.min(...y) / 3); 3 * i < Math.max(...y); i++) {
+      const band = clip(
+        clip(triangle, (p) => p[1] - 3 * i),
+        (p) => 3 * (i + 1) - p[1],
+      );
+      const base = water.position.length / 3;
+      for (const p of band) {
+        const k = Math.max(0, Math.min(1, p[1] / 3 - i));
+        ripple(water, p, level, i % 2 ? 1 - k : k);
+      }
+      for (let j = 2; j < band.length; j++)
+        water.index.push(base, base + j - 1, base + j);
+    }
   }
 }
 
@@ -191,9 +251,17 @@ export function drawTown(pkg: Package, town: Town, detail?: Detail) {
     buffers.set(surface, out);
     return out;
   }
-  for (const { ring, surface, height } of covers) {
+  const rivers = covers.flatMap(({ banks, ring, height }) =>
+    banks ? [{ ring, level: height }] : [],
+  );
+  for (const { ring, surface, height, banks } of covers) {
+    if (banks) {
+      const channel = rivers.find((r) => r.ring === ring);
+      if (channel) river(buffer(surface), buffer("ground"), channel, rivers);
+      continue;
+    }
     if (surface === "water") {
-      river(buffer(surface), buffer("ground"), ring, height);
+      pool(buffer(surface), ring, height);
       continue;
     }
     const out = buffer(surface),
@@ -205,9 +273,13 @@ export function drawTown(pkg: Package, town: Town, detail?: Detail) {
       out.colour.push(1, 1, 1);
       out.uv.push(x / u, y / v);
     }
-    // The fixture's cover polygons are convex.
-    for (let i = 2; i < ring.length; i++)
-      out.index.push(base, base + i - 1, base + i);
+    if (convex(ring)) {
+      for (let i = 2; i < ring.length; i++)
+        out.index.push(base, base + i - 1, base + i);
+    } else
+      for (const triangle of triangles(ring))
+        for (const point of triangle)
+          out.index.push(base + ring.indexOf(point));
   }
   for (const { surface, a, b } of town.terrain ?? [])
     terrainStrip(
