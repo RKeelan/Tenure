@@ -222,10 +222,13 @@ fn a_declared_year_is_laid_over_the_modern_calendar() {
     assert_eq!(leap.days_in(1521), 1);
     assert_eq!(leap.days_in(1520), 0);
     assert_eq!(calendar.longest_year(), 366);
+    assert_eq!(calendar.shortest_year(), 365);
     assert_eq!(read(full()).longest_year(), 366);
+    assert_eq!(read(full()).shortest_year(), 365);
     let mut short = json.clone();
     short["year"]["months"][1]["days"] = json!(180);
-    assert_eq!(read(short).longest_year(), 361);
+    assert_eq!(read(short.clone()).longest_year(), 361);
+    assert_eq!(read(short).shortest_year(), 360);
     // 1522 is not a leap year of the declared year, so the 186th day of its second month is not
     // a day.
     let mut json = json;
