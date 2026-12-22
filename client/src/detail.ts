@@ -1,9 +1,9 @@
 import type { Detail, Vector } from "./buildings";
 
 export type Mode = Detail | "auto";
-export type MarketDay = "ordinary" | "weekly" | "fair";
+
 export interface Subject {
-  market?: "weekly" | "fair";
+  market?: string;
   min: Vector;
   max: Vector;
   height: number;

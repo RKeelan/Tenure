@@ -1,13 +1,32 @@
+import { weavers } from "./towns/weavers";
+import {
+  area,
+  at,
+  cross,
+  dot,
+  edge,
+  inside,
+  left,
+  length,
+  move,
+  on,
+  overlap,
+  sub,
+  unit,
+} from "./buildings/geometry";
+import { bounds, distance, footprint, meet } from "./access";
+import { banks } from "./ground";
+import { corridor } from "./outdoors";
 import { DirectionalLight, Vector3 } from "three";
 import { followSun } from "./scene";
-import { riverside } from "./terrain";
+import { frenchTown } from "./towns/french";
 import { selectDetail, selectIndices } from "./detail";
 import { terrainStrip } from "./geometry";
 import { test, expect } from "bun:test";
-import type { Mesh, Site } from "./buildings";
+import type { Mesh, Part, Point, Site } from "./buildings";
 import { project, type Fixture } from "./project";
 import { locateWorks, type Town, type Package } from "./town";
-import { appendMesh, drawTown, empty, river } from "./geometry";
+import { appendMesh, drawTown, empty, pool, river } from "./geometry";
 
 function fixture(): Fixture {
   return {
@@ -119,6 +138,24 @@ test("wells need clearance from neighbouring structures", () => {
   expect(project(f).works.find((w) => w.id === "well")).toMatchObject({
     position: [3, -18, 0.02],
   });
+});
+
+test("a well fits in the recess of an L-shaped building", () => {
+  const f = fixture();
+  const building = at(f.layers.structures, 0);
+  building.kind = "barn";
+  building.footprint = [
+    [0, -150],
+    [20, -150],
+    [20, -90],
+    [60, -90],
+    [60, -30],
+    [0, -30],
+  ];
+  f.layers.water = [{ id: "spring", kind: "well", at: [40, -120] }];
+  expect(project(f).works.some((w) => w.id === "spring")).toBe(true);
+  f.layers.water = [{ id: "spring", kind: "well", at: [31, -120] }];
+  expect(() => project(f)).toThrow("Well spring overlaps a");
 });
 
 test("the survey leaves a gap between curtain sections at each gate", () => {
@@ -270,22 +307,43 @@ test("transforms use the glTF pivot with one colour restoration", () => {
 test("both banks reach the waterline and the river excludes the foam strip", () => {
   const water = empty(),
     ground = empty();
-  river(
-    water,
-    ground,
-    [
+  river(water, ground, {
+    ring: [
       [0, 0],
       [100, 0],
       [100, 56],
       [0, 56],
     ],
-    -5.95,
-  );
-  expect(ground.position.filter((_, i) => i % 3 === 1)).toEqual([
-    -0.04, -5.95, -0.04, -5.95, -0.04, -5.95, -0.04, -5.95,
+    level: -5.95,
+  });
+  expect(ground.position.filter((_, i) => i % 3 === 1).sort()).toEqual([
+    -0.04, -0.04, -0.04, -0.04, -5.95, -5.95, -5.95, -5.95,
   ]);
   expect(ground.index).toHaveLength(12);
   expect(Math.max(...water.uv.filter((_, i) => i % 2))).toBeLessThan(0.75);
+});
+
+test("an unsurveyed river follows its centreline in either direction", () => {
+  const f = fixture();
+  f.layers.water = [
+    {
+      id: "stream",
+      kind: "river",
+      line: [
+        [300, 100],
+        [300, -200],
+      ],
+      width: 40,
+    },
+  ];
+  const surface = project(f).works.find((w) => w.kind === "water");
+  if (!surface || !("ring" in surface)) throw Error("Missing water");
+  const water = empty(),
+    ground = empty();
+  river(water, ground, { ring: surface.ring, level: surface.height });
+  expect(water.position.slice(0, 6)).toEqual([28, -1, -10, 28, -1, 20]);
+  expect(water.position.slice(-6)).toEqual([32, -1, 20, 32, -1, -10]);
+  expect(ground.position[3]).toBeLessThan(30);
 });
 
 test("fallback drawings preserve world coordinates alongside paving and river surfaces", () => {
@@ -295,6 +353,7 @@ test("fallback drawings preserve world coordinates alongside paving and river su
     {
       id: "river",
       kind: "river",
+      level: -5.95,
       line: [
         [-100, -620],
         [100, -620],
@@ -303,8 +362,23 @@ test("fallback drawings preserve world coordinates alongside paving and river su
     },
   ];
   const pkg = catalogue();
+  for (const name of [
+    "fence",
+    "hurdle",
+    "end-post",
+    "gate-foot",
+    "vegetables",
+    "herbs",
+    "beans",
+    "hen",
+    "water-tub",
+    "laundry",
+    "chopping-block",
+    "woodshed",
+  ])
+    pkg.parts[name] = at(Object.values(pkg.parts), 0);
   pkg.works.paving = { draw: { operation: "cover", surface: "street" } };
-  for (const name of ["street", "stone", "tile", "ground", "water"]) {
+  for (const name of ["street", "stone", "tile", "ground", "water", "earth"]) {
     pkg.materials.surfaces[name] = {
       colour: [1, 1, 1],
       roughness: 1,
@@ -444,7 +518,7 @@ test("the two tower doors follow the walks in either survey order", () => {
 
 test("the rear path reaches a gate, with one fence along the shared edge", () => {
   const f = fixture();
-  f.city = "french-market-town";
+
   const town = project(f);
   expect(town.parcels?.[0]?.access).toEqual([
     [3, -15],
@@ -475,6 +549,21 @@ test("the sun follows a pan without changing direction", () => {
     expect(sun.position.clone().sub(point).toArray()).toEqual([-130, 320, 190]);
     expect(sun.shadow.camera.right).toBe(48);
   }
+});
+
+test("neighbouring yards reach the same well along a clear lane", () => {
+  const f = fixture();
+  f.layers.water.push({ id: "spring", at: [30, -210], kind: "well" });
+  const town = project(f);
+  const routes = town.parcels?.flatMap((lot) => lot.routes ?? []);
+  expect(routes?.map((r) => r.well)).toEqual(["spring", "spring"]);
+  expect(routes?.[1]?.path).toEqual([
+    [10, -13],
+    [10, -19],
+    [3, -19],
+  ]);
+  const apron = town.works.find((w) => "part" in w && w.part === "well-apron");
+  expect(apron).toMatchObject({ axis: [1, 0] });
 });
 
 test("detail uses distance to the envelope and holds steady near the switch", () => {
@@ -531,11 +620,11 @@ test("sloping bank triangles join both profiles and face up", () => {
 });
 
 test("the mill floor, both channel mouths and the passing river share the surveyed fall", () => {
-  const town = project(fixture()),
-    mill = town.sites[0];
-  if (!mill) throw Error("Missing site");
-  mill.id = "mill";
-  riverside(town);
+  const f = fixture();
+  at(f.layers.structures, 0).id = "mill";
+  f.seeds.mill = 37;
+  const town = project(frenchTown(f));
+  const mill = at(town.sites, 0);
   const channels = town.works.flatMap((w) =>
     "part" in w && w.part === "channel" ? [w] : [],
   );
@@ -607,4 +696,1824 @@ test("a dwelling behind a street house cannot claim its door or frontage", () =>
   const [, b] = project(f).sites;
   expect(b?.streets).toEqual([]);
   expect(b?.entrances?.[0]?.match).toBeUndefined();
+});
+
+test("the survey supplies scenery and market groups independently of the town name", () => {
+  const f = fixture();
+  f.city = "french-market-town";
+  const plain = project(f);
+  expect(Object.keys(plain.views ?? {})).toEqual(["Overview"]);
+  expect(plain.markets).toBeUndefined();
+  expect(plain.terrain?.map((t) => t.surface)).toEqual(["ground"]);
+  const french = project(frenchTown(f));
+  expect(french.views?.Shopfront).toBeDefined();
+  expect(french.markets?.map((m) => m.groups)).toEqual([
+    ["weekly"],
+    [],
+    ["weekly", "fair"],
+  ]);
+  expect(french.works.some((w) => "market" in w && w.market === "fair")).toBe(
+    true,
+  );
+});
+
+test("two doors share a side gate and reach a well in a concave court", () => {
+  const f = structuredClone(weavers);
+  const parcel = at(f.layers.parcels, 0);
+  // The bed centre misses the path but its edge and the fence obstruct it.
+  parcel.points?.push({ kind: "beans", at: [-37, 85] });
+  parcel.fences?.push([
+    [-60, 90],
+    [-30, 90],
+  ]);
+  const parts = catalogue().parts;
+  parts.beans = {
+    ...at(Object.values(parts), 0),
+    clearance: [
+      [-0.6, 0, -1],
+      [0.6, 1, 1],
+    ],
+  };
+  const t = project(f, parts);
+  expect(t.views).toEqual(weavers.views);
+  expect(t.markets).toBeUndefined();
+  expect(t.sites.map((s) => s.courtDoor)).toEqual([
+    [-16, 13],
+    [-9, 13],
+  ]);
+  const routes = t.parcels?.[0]?.routes;
+  expect(routes?.filter((r) => r.gate)).toHaveLength(2);
+  expect(routes?.[0]?.well).toBe("spring");
+  const items = t.works.flatMap((w) => ("part" in w ? [w] : []));
+  expect(items.filter((w) => w.part === "gate-foot")).toHaveLength(1);
+  const panels = items.filter((w) => w.part === "fence" && w.position[1] === 3);
+  expect(panels).toHaveLength(2);
+  for (const panel of panels) {
+    expect(
+      Math.abs(panel.position[0] + 4.5) - (panel.scale?.[0] ?? 1),
+    ).toBeCloseTo(0.76);
+  }
+  expect(items.some((w) => w.part === "well-apron")).toBe(true);
+  expect(items.some((w) => w.part === "beans")).toBe(false);
+  expect(items.some((w) => w.part === "herbs")).toBe(true);
+  expect(items.some((w) => w.part === "fence")).toBe(true);
+  // The fence across the passage keeps only the ends beside the path.
+  const ends = items.filter((w) => w.part === "fence" && w.position[1] === 9);
+  expect(ends).toHaveLength(2);
+  for (const w of ends)
+    expect(Math.abs(w.position[0] + 4.5) - (w.scale?.[0] ?? 1)).toBeGreaterThan(
+      0.7,
+    );
+});
+
+test("a route must fit around buildings and reach the named well", () => {
+  const f = structuredClone(weavers);
+  const r = at(at(f.layers.parcels, 0).routes ?? [], 0);
+  r.path = [
+    [-160, 130],
+    [-160, 100],
+    [-170, 100],
+    [-170, 190],
+  ];
+  expect(() => project(f)).toThrow("Path crosses building");
+  r.path = [
+    [-160, 130],
+    [-160, 150],
+  ];
+  expect(() => project(f)).toThrow("Unreachable well");
+  r.path = [
+    [-160, 130],
+    [-160, 190],
+    [-190, 190],
+  ];
+  expect(() => project(f)).toThrow("Path crosses well");
+});
+
+test("the apron bench turns away from the approach to a well", () => {
+  const f = structuredClone(weavers);
+  const r = at(at(f.layers.parcels, 0).routes ?? [], 0);
+  r.path = [
+    [-160, 130],
+    [-160, 170],
+    [-190, 170],
+  ];
+  const [apron] = placed(project(f), "well-apron");
+  expect(dot(apron?.axis ?? [0, 0], [0, 1])).toBeCloseTo(1);
+});
+
+test("the automatic path ends flush at a slanted rear boundary", () => {
+  const f = fixture();
+  at(f.layers.parcels, 0).ring[0] = [0, -230];
+  const t = project(f);
+  expect(t.parcels?.[0]?.routes?.[0]?.gate).toEqual([3, -22]);
+});
+
+test("a supplied establishment layer takes precedence over example trades", () => {
+  const f = fixture();
+  const a = at(f.layers.structures, 0);
+  a.id = "block-1-1-1-building";
+  f.seeds[a.id] = 37;
+  expect(project(frenchTown(f)).sites[0]?.establishments?.[0]?.kind).toBe(
+    "drapery",
+  );
+  f.layers.establishments = [];
+  expect(project(frenchTown(f)).sites[0]?.establishments).toEqual([]);
+});
+
+function clearance(half: number, depth = half): Part {
+  return {
+    size: [1, 1, 1],
+    stretch: ["x", "y", "z"],
+    near: mesh,
+    middle: mesh,
+    clearance: [
+      [-half, 0, -depth],
+      [half, 1, depth],
+    ],
+  };
+}
+function placed(town: Town, ...names: string[]) {
+  return town.works.flatMap((w) =>
+    "position" in w && names.includes(w.part ?? "") ? [w] : [],
+  );
+}
+
+// One lot south of the road, with its house at the front and its yard behind.
+// Coordinates are in metres from the southwest corner of the yard.
+function yard(
+  width: number,
+  depth: number,
+  options: {
+    rear?: Point[];
+    wells?: Point[];
+    buildings?: Point[][];
+    fences?: [Point, Point][];
+  } = {},
+) {
+  const f = fixture();
+  const dm = ([x, y]: Point): Point => [
+    Math.round(x * 10),
+    Math.round((y - depth - 15) * 10),
+  ];
+  const lot = at(f.layers.parcels, 0),
+    house = at(f.layers.structures, 0);
+  const rear = options.rear ?? [
+    [0, 0],
+    [width, 0],
+  ];
+  lot.ring = [...rear.map(dm), [width * 10, -30], [0, -30]];
+  lot.frontage = [
+    { along: "road", side: "right", from: 0, to: Math.min(200, width * 10) },
+  ];
+  if (options.fences)
+    lot.fences = options.fences.map(([a, b]) => [dm(a), dm(b)]);
+  house.footprint = [
+    dm([0, depth]),
+    dm([width, depth]),
+    [width * 10, -30],
+    [0, -30],
+  ];
+  f.layers.parcels = [lot];
+  f.layers.structures = [house];
+  f.layers.fortifications = [];
+  for (const [i, ring] of (options.buildings ?? []).entries()) {
+    const id = `outbuilding-${i}`;
+    f.seeds[id] = 5 + i;
+    f.layers.structures.push({
+      id,
+      parcel: "left",
+      kind: i ? "barn" : "house",
+      height: 500,
+      footprint: ring.map(dm),
+    });
+  }
+  f.layers.water = (options.wells ?? []).map((p, i) => ({
+    id: `well-${i}`,
+    kind: "well",
+    at: dm(p),
+  }));
+  // Convert the results back to the coordinates of the yard.
+  const local = ([x, y]: Point): Point => [x, y + depth + 15];
+  return { f, local };
+}
+
+const underfoot = new Set(["gate-foot", "well-apron"]);
+const middle = (w: { position: number[] }): Point => [
+  w.position[0] ?? 0,
+  w.position[1] ?? 0,
+];
+function panels(town: Town) {
+  return placed(town, "fence", "hurdle").map((w) => {
+    const half = w.scale?.[0] ?? 1;
+    return {
+      a: move(middle(w), w.axis, -half),
+      b: move(middle(w), w.axis, half),
+    };
+  });
+}
+const from = (p: Point, a: Point, b: Point) => distance(p, [a, b]);
+
+// These rules hold for every lot. They check the finished town rather than
+// the reasons for its layout.
+function expectClear(town: Town) {
+  const lots = town.parcels ?? [];
+  const covered = (p: Point) => lots.some((l) => inside(l.ring, p));
+  const objects = town.works.flatMap((w) =>
+    "position" in w && w.part && !underfoot.has(w.part)
+      ? [
+          footprint(
+            undefined,
+            w.part === "hurdle" ? "fence" : w.part,
+            middle(w),
+            w.axis,
+            w.scale,
+          ),
+        ]
+      : [],
+  );
+  const wells = town.works.flatMap((w) =>
+    w.kind === "well" && "position" in w ? [w] : [],
+  );
+  const fenced = placed(town, "fence", "hurdle", "end-post").map((w) =>
+    footprint(
+      undefined,
+      w.part === "end-post" ? w.part : "fence",
+      middle(w),
+      w.axis,
+      w.scale,
+    ),
+  );
+  const others = town.works.flatMap((w) => {
+    if (!("position" in w) || !w.part) return [];
+    if (["fence", "hurdle", "end-post", "gate-foot"].includes(w.part))
+      return [];
+    if (w.part !== "well-apron")
+      return [footprint(undefined, w.part, middle(w), w.axis, w.scale)];
+    const bench = move(middle(w), left(w.axis), -1.67);
+    return [
+      corridor(move(bench, w.axis, -0.615), move(bench, w.axis, 0.615), 0.47),
+    ];
+  });
+  const boxes = [...others, ...fenced].map((shape) => ({
+    shape,
+    box: bounds(shape),
+  }));
+  for (const [i, a] of boxes.slice(0, others.length).entries())
+    for (const b of boxes.slice(i + 1))
+      if (meet(a.box, b.box)) expect(overlap(a.shape, b.shape)).toBe(false);
+  for (const lot of lots) {
+    for (const { path, structure, well } of lot.routes ?? []) {
+      const site = town.sites.find((s) => s.id === structure);
+      expect(site?.courtDoor).toEqual(at(path, 0));
+      for (const [i, b] of path.entries()) {
+        expect(covered(b)).toBe(true);
+        if (!i) continue;
+        // Leave out the end, which follows the angle of the boundary.
+        const a = at(path, i - 1),
+          d = sub(b, a);
+        const j = lot.ring.findIndex((p, k) => on(p, at(lot.ring, k + 1), b));
+        const slope =
+          j < 0
+            ? 0
+            : Math.abs(dot(d, edge(lot.ring, j)) / cross(d, edge(lot.ring, j)));
+        // A fence on the boundary can belong to the lot behind.
+        const stop = move(a, d, 1 - (0.57 * slope + 0.13) / length(d));
+        if (dot(sub(stop, a), d) <= 1e-3) continue;
+        const shape = corridor(a, stop, 1.13);
+        expect(shape.every(covered)).toBe(true);
+        expect(town.sites.some((s) => overlap(shape, s.ring))).toBe(false);
+        expect(objects.some((o) => overlap(shape, o))).toBe(false);
+        for (const w of wells) expect(inside(shape, middle(w))).toBe(false);
+      }
+      if (!well) continue;
+      const target = wells.find((w) => w.id === well);
+      if (!target) throw Error("Missing well");
+      expect(length(sub(at(path, -1), middle(target)))).toBeLessThanOrEqual(
+        2.45,
+      );
+    }
+  }
+}
+function expectGatesInFences(town: Town) {
+  const fences = panels(town);
+  for (const gate of placed(town, "gate-foot")) {
+    const p = middle(gate);
+    expect(
+      fences.some(
+        ({ a, b }) =>
+          Math.abs(cross(gate.axis, sub(a, p))) < 1e-3 &&
+          Math.abs(cross(gate.axis, sub(b, p))) < 1e-3 &&
+          Math.abs(from(p, a, b) - 0.76) < 0.25,
+      ),
+    ).toBe(true);
+    expect(fences.every(({ a, b }) => from(p, a, b) > 0.7)).toBe(true);
+  }
+}
+// The fence of a private yard is on its boundary or up to 1 m inside it. It
+// can stop only for a building, a well or a path through it.
+function expectEnclosed(town: Town) {
+  const fences = panels(town);
+  const paths = (town.parcels ?? []).flatMap((l) =>
+    (l.routes ?? []).map((r) => r.path),
+  );
+  let count = 0;
+  for (const lot of town.parcels ?? []) {
+    const house = town.sites.find(
+      (s) => s.kind === "house" && lot.structures.includes(s.id),
+    );
+    const faces = house?.courtFaces?.filter((f) => !f.doorOnly) ?? [];
+    const [face] = faces;
+    if (!house || !face) continue;
+    // Open ground has fences only along its sides, clear of its lane.
+    const open = lot.use === "well court";
+    if (!open && lot.use !== "yard" && lot.use !== "shared yard") continue;
+    count++;
+    const out = left(unit(edge(house.ring, face.edge)));
+    const depth = Math.max(
+      ...faces.map((f) => dot(at(house.ring, f.edge), out)),
+    );
+    const back = Math.min(...lot.ring.map((p) => dot(p, out)));
+    for (const [i, a] of lot.ring.entries()) {
+      const side = edge(lot.ring, i);
+      for (let t = 0.05; t < 1; t += 0.1) {
+        const p = move(a, side, t);
+        // Leave out the front of the lot.
+        if (dot(p, out) > depth - 0.2) continue;
+        if (open && dot(p, out) < back + 6.5) continue;
+        if (open && Math.abs(dot(unit(side), out)) < 0.7) continue;
+        const near =
+          fences.some(({ a, b }) => from(p, a, b) < 1.15) ||
+          // A building on the fence line takes the place of the fence.
+          town.sites.some((s) => distance(p, s.ring) < 1.15) ||
+          town.sites.some((s) => inside(s.ring, p)) ||
+          town.works.some(
+            (w) =>
+              w.kind === "well" &&
+              "position" in w &&
+              length(sub(middle(w), p)) < 1.5,
+          ) ||
+          // A common fence also opens for the gates of the lot behind.
+          paths.some((path) =>
+            path.some((q, k) => k && from(p, at(path, k - 1), q) < 1.3),
+          );
+        expect(near).toBe(true);
+      }
+    }
+  }
+  return count;
+}
+function expectWells(town: Town, notes: string[]) {
+  for (const lot of town.parcels ?? [])
+    if (lot.use === "well court")
+      expect(
+        lot.routes?.some((r) => r.well) ||
+          notes.some((n) => n.startsWith(`${lot.id}: No path to well`)),
+      ).toBe(true);
+}
+function prepared(f: Fixture, parts?: Package["parts"]) {
+  const notes: string[] = [];
+  const town = project(f, parts, (owner, message) =>
+    notes.push(`${owner}: ${message}`),
+  );
+  return { town, notes };
+}
+
+function turned(fixture: Fixture, angle: number) {
+  const f = structuredClone(fixture);
+  const c = Math.cos(angle),
+    s = Math.sin(angle);
+  const turn = ([x, y]: Point): Point => [c * x - s * y, s * x + c * y];
+  const { layers } = f;
+  for (const lot of layers.parcels) {
+    lot.ring = lot.ring.map(turn);
+    lot.fences = lot.fences?.map(([a, b]) => [turn(a), turn(b)]);
+    for (const r of lot.routes ?? []) r.path = r.path.map(turn);
+    for (const p of lot.points ?? []) p.at = turn(p.at);
+  }
+  for (const b of layers.structures) b.footprint = b.footprint.map(turn);
+  for (const n of layers["street-nodes"]) n.at = turn(n.at);
+  for (const w of layers.water)
+    if (w.kind === "well") w.at = turn(w.at);
+    else w.line = [turn(w.line[0]), turn(w.line[1])];
+  return f;
+}
+function expectSameLayout(fixture: Fixture, town: Town, angle: number) {
+  const other = project(turned(fixture, angle));
+  const c = Math.cos(angle),
+    s = Math.sin(angle);
+  const back = ([x, y]: Point): Point => [c * x + s * y, c * y - s * x];
+  const list = (t: Town) =>
+    t.works.flatMap((w) => ("position" in w && w.part ? [w] : []));
+  const items = list(town),
+    copies = list(other);
+  expect(copies.map((w) => w.part)).toEqual(items.map((w) => w.part));
+  for (const [i, w] of items.entries()) {
+    const copy = at(copies, i);
+    // The projection rounds a street door to the nearest 10 cm.
+    expect(length(sub(back(middle(copy)), middle(w)))).toBeLessThan(0.1);
+    expect(dot(back(copy.axis), w.axis)).toBeCloseTo(1);
+  }
+  expect(
+    other.parcels?.map((l) => [l.use, l.routes?.map((r) => r.path.length)]),
+  ).toEqual(
+    town.parcels?.map((l) => [l.use, l.routes?.map((r) => r.path.length)]),
+  );
+}
+
+// Adjoining lots with their rear boundaries on one line, at y = 0. The
+// houses have the same front, so a deeper yard has a shallower house.
+function terrace(
+  lots: {
+    width: number;
+    depth: number;
+    /** Height of the southwest corner above the rear line. */
+    rear?: number;
+    /** Width of the plot left free beside the house. */
+    aside?: number;
+    barn?: boolean;
+    cottage?: boolean;
+  }[],
+  wells: Point[] = [],
+) {
+  const f = fixture();
+  const front = Math.max(...lots.map((l) => l.depth)) + 10;
+  const dm = ([x, y]: Point): Point => [
+    Math.round(x * 10),
+    Math.round((y - front - 3) * 10),
+  ];
+  at(f.layers["street-nodes"], 1).at = [1000, 0];
+  f.layers.fortifications = [];
+  f.layers.parcels = [];
+  f.layers.structures = [];
+  let x = 0;
+  for (const [i, lot] of lots.entries()) {
+    const { width, depth, rear = 0, aside = 0, barn, cottage } = lot;
+    const box = (u: number, y0: number, v: number, y1: number): Point[] =>
+      [
+        [x + u, y0],
+        [x + v, y0],
+        [x + v, y1],
+        [x + u, y1],
+      ].map((p) => dm(p as Point));
+    const id = `lot-${i}`;
+    f.layers.parcels.push({
+      id,
+      ring: [dm([x, rear]), ...box(0, 0, width, front).slice(1)],
+      frontage: [
+        { along: "road", side: "right", from: x * 10, to: (x + width) * 10 },
+      ],
+    });
+    f.seeds[`house-${i}`] = 37 + 5 * i;
+    f.layers.structures.push({
+      id: `house-${i}`,
+      parcel: id,
+      kind: "house",
+      height: 920,
+      footprint: box(0, depth, width - aside, front),
+      entrances: [{ along: "road", side: "right", offset: x * 10 + 20 }],
+    });
+    if (barn) {
+      f.seeds[`barn-${i}`] = 5;
+      f.layers.structures.push({
+        id: `barn-${i}`,
+        parcel: id,
+        kind: "barn",
+        height: 500,
+        footprint: box(0, depth - 5, 2, depth - 2),
+      });
+    }
+    if (cottage) {
+      f.seeds[`cottage-${i}`] = 9;
+      f.layers.structures.push({
+        id: `cottage-${i}`,
+        parcel: id,
+        kind: "cottage",
+        height: 400,
+        footprint: box(width - 3, depth - 6, width, depth - 3),
+      });
+    }
+    x += width;
+  }
+  f.layers.water = wells.map((p, i) => ({
+    id: `well-${i}`,
+    kind: "well",
+    at: dm(p),
+  }));
+  const local = ([x, y]: Point): Point => [x, y + front + 3];
+  return { f, local };
+}
+
+// Add a second terrace behind the first, turned around to share its rear line.
+function backToBack(first: Fixture, second: Fixture) {
+  const f = structuredClone(first),
+    g = structuredClone(second);
+  const line = (t: Fixture) =>
+    Math.min(...t.layers.parcels.flatMap((l) => l.ring.map((p) => p[1])));
+  const middle = line(f) + line(g);
+  const end = Math.max(
+    ...f.layers.parcels.flatMap((l) => l.ring.map((p) => p[0])),
+  );
+  const turn = ([x, y]: Point): Point => [end - x, middle - y];
+  const name = (id: string) => `back-${id}`;
+  f.layers["street-nodes"].push(
+    ...g.layers["street-nodes"].map((n) => ({
+      id: name(n.id),
+      at: turn(n.at),
+    })),
+  );
+  f.layers["street-segments"].push(
+    ...g.layers["street-segments"].map((r) => ({
+      ...r,
+      id: name(r.id),
+      from: name(r.from),
+      to: name(r.to),
+    })),
+  );
+  f.layers.parcels.push(
+    ...g.layers.parcels.map((l) => ({
+      ...l,
+      id: name(l.id),
+      ring: l.ring.map(turn),
+      frontage: l.frontage?.map((s) => ({ ...s, along: name(s.along) })),
+    })),
+  );
+  f.layers.structures.push(
+    ...g.layers.structures.map((b) => ({
+      ...b,
+      id: name(b.id),
+      parcel: name(b.parcel),
+      footprint: b.footprint.map(turn),
+      entrances: b.entrances?.map((e) => ({ ...e, along: name(e.along) })),
+    })),
+  );
+  for (const [id, seed] of Object.entries(g.seeds)) f.seeds[name(id)] = seed;
+  return f;
+}
+
+test("a shared lane passes a well inside the yard and leads to it", () => {
+  const { f, local } = yard(8, 8, { wells: [[1.5, 2]] });
+  const town = project(f);
+  const route = at(town.parcels?.[0]?.routes ?? [], 0);
+  expect(route.well).toBe("well-0");
+  const end = local(at(route.path, -1));
+  expect(end[0]).toBeCloseTo(1.5);
+  expect(end[1]).toBeCloseTo(3.83);
+  expect(town.parcels?.[0]?.use).toBe("well court");
+  expectClear(town);
+});
+
+test("an inferred path stops short of a building part of the way along the yard", () => {
+  const { f, local } = yard(8, 18, {
+    buildings: [
+      [
+        [2, 1],
+        [6, 1],
+        [6, 5],
+        [2, 5],
+      ],
+    ],
+  });
+  at(f.layers.structures, 1).kind = "barn";
+  const town = project(f);
+  const [route] = town.parcels?.[0]?.routes ?? [];
+  if (!route) throw Error("Missing route");
+  expect(local(at(route.path, -1))[1]).toBeCloseTo(5.6);
+  expect(route.gate).toBeUndefined();
+  expectClear(town);
+});
+
+test("inferred paths in a shared court fit its slanted rear boundary", () => {
+  const f = structuredClone(weavers);
+  const lot = at(f.layers.parcels, 0);
+  delete lot.routes;
+  const fenced = project(f);
+  expect(fenced.parcels?.[0]?.routes).toHaveLength(2);
+  expectClear(fenced);
+  delete lot.fences;
+  const open = project(f);
+  const dyer = open.parcels?.[0]?.routes?.find((r) => r.structure === "dyer");
+  // The boundary falls from (-6, 22) to (-21, 24).
+  expect(at(dyer?.path ?? [], -1)[1]).toBeCloseTo(22 + (4 * 2) / 15);
+  expectClear(open);
+});
+
+test("a steep rear boundary has a path but no gate", () => {
+  const { f } = yard(8, 10, {
+    rear: [
+      [0, 0],
+      [8, 6],
+    ],
+  });
+  const town = project(f);
+  const [route] = town.parcels?.[0]?.routes ?? [];
+  expect(route?.path).toHaveLength(2);
+  expect(route?.gate).toBeUndefined();
+  expect(placed(town, "gate-foot")).toEqual([]);
+  expectClear(town);
+});
+
+test("a door beside a well needs no path", () => {
+  for (const gap of [1.3, 1.5, 2, 2.4]) {
+    const { f } = yard(8, 6, { wells: [[4, 6 - gap]] });
+    const town = project(f);
+    const [route] = town.parcels?.[0]?.routes ?? [];
+    expect(route?.well).toBe("well-0");
+    expect(route?.path).toHaveLength(1);
+    expect(town.sites[0]?.courtDoor).toEqual(at(route?.path ?? [], 0));
+  }
+});
+
+test("a survey point along a straight boundary is not a corner", () => {
+  const { f, local } = yard(8, 8, {
+    rear: [
+      [0, 0],
+      [4, 0],
+      [8, 0],
+    ],
+  });
+  const town = project(f);
+  const gate = town.parcels?.[0]?.routes?.[0]?.gate;
+  if (!gate) throw Error("Missing gate");
+  expect(local(gate)[0]).toBeCloseTo(4);
+  expect(local(gate)[1]).toBeCloseTo(1);
+  expect(placed(town, "gate-foot")).toHaveLength(1);
+});
+
+test("an inferred gate moves away from a corner of the boundary", () => {
+  const { f, local } = yard(8, 8, {
+    rear: [
+      [0, 0],
+      [4, 1],
+      [8, 0],
+    ],
+  });
+  const town = project(f);
+  const gate = town.parcels?.[0]?.routes?.[0]?.gate;
+  if (!gate) throw Error("Missing gate");
+  expect(local(gate)[0]).toBeCloseTo(4.8);
+  expectClear(town);
+});
+
+test("a deep yard has room for a fruit tree beside the path", () => {
+  const parts = { ...catalogue().parts, "fruit-tree": clearance(1.83) };
+  for (const width of [5.8, 6.3, 8])
+    expect(
+      placed(project(yard(width, 16).f, parts), "fruit-tree"),
+    ).toHaveLength(1);
+});
+
+test("a surveyed fence replaces the inferred fences and holds the gate", () => {
+  const { f, local } = yard(8, 8, {
+    fences: [
+      [
+        [0, 8],
+        [0, 0],
+      ],
+      [
+        [0, 0],
+        [8, 0],
+      ],
+      [
+        [8, 0],
+        [8, 8],
+      ],
+    ],
+  });
+  const town = project(f);
+  const gates = placed(town, "gate-foot");
+  expect(gates).toHaveLength(1);
+  const panels = placed(town, "fence", "hurdle").map((w) => ({
+    at: local([w.position[0], w.position[1]]),
+    half: w.scale?.[0] ?? 1,
+    axis: w.axis,
+  }));
+  const total = (list: typeof panels) =>
+    list.reduce((sum, p) => sum + 2 * p.half, 0);
+  const rear = panels.filter((p) => p.axis[0] === 1);
+  expect(rear.every((p) => Math.abs(p.at[1]) < 1e-6)).toBe(true);
+  expect(total(rear)).toBeCloseTo(8 - 1.52);
+  expect(total(panels) - total(rear)).toBeCloseTo(16);
+  expect(
+    Math.min(...rear.map((p) => Math.abs(p.at[0] - 4) - p.half)),
+  ).toBeCloseTo(0.76);
+  expectClear(town);
+});
+
+test("neighbours on a sloping street share one side fence", () => {
+  const f = fixture();
+  const turn = ([x, y]: Point): Point => [
+    Math.round(0.8 * x - 0.6 * y),
+    Math.round(0.6 * x + 0.8 * y),
+  ];
+  for (const s of f.layers.structures) s.footprint = s.footprint.map(turn);
+  for (const lot of f.layers.parcels) lot.ring = lot.ring.map(turn);
+  for (const n of f.layers["street-nodes"]) n.at = turn(n.at);
+  f.layers.fortifications = [];
+  const town = project(f);
+  // Turn the panels back to find those on the common boundary.
+  const common = placed(town, "fence").filter(({ position: [x, y], axis }) => {
+    const across = 0.8 * x + 0.6 * y;
+    return (
+      Math.abs(across - 6) < 1e-3 &&
+      Math.abs(0.8 * axis[0] + 0.6 * axis[1]) < 1e-3
+    );
+  });
+  expect(
+    common.reduce((sum, w) => sum + 2 * (w.scale?.[0] ?? 1), 0),
+  ).toBeCloseTo(5);
+});
+
+test("a side door can use the free part of a wall shared with a neighbour", () => {
+  const f = fixture();
+  const lot = at(f.layers.parcels, 0),
+    house = at(f.layers.structures, 0),
+    other = at(f.layers.structures, 1);
+  // The neighbour adjoins the front 4 m of the east wall.
+  lot.ring = [
+    [0, -210],
+    [90, -210],
+    [90, -70],
+    [60, -70],
+    [60, -30],
+    [0, -30],
+  ];
+  at(f.layers.parcels, 1).ring = [
+    [60, -70],
+    [140, -70],
+    [140, -30],
+    [60, -30],
+  ];
+  other.footprint = at(f.layers.parcels, 1).ring;
+  lot.routes = [
+    {
+      structure: house.id,
+      path: [
+        [60, -120],
+        [75, -120],
+        [75, -210],
+      ],
+      gate: true,
+    },
+  ];
+  const site = at(project(f).sites, 0);
+  expect(site.shared).toEqual([{ edge: 1, start: 8, end: 12, top: 11.5 }]);
+  expect(site.courtFaces).toContainEqual({
+    edge: 1,
+    start: 0,
+    end: 8,
+    doorOnly: true,
+  });
+  expect(site.projections?.some((p) => p.edge === 1)).toBe(true);
+  at(at(lot.routes, 0).path, 0)[1] = -60;
+  at(at(lot.routes, 0).path, 1)[1] = -60;
+  expect(() => project(f)).toThrow(
+    "left/a: Court door on shared or street wall",
+  );
+});
+
+test("a mill can project below its floor on the court side in any town", () => {
+  const { f } = yard(12, 8);
+  const mill = at(f.layers.structures, 0);
+  mill.kind = "mill";
+  const level = () =>
+    project(f).sites[0]?.projections?.find((p) => p.ground !== undefined)
+      ?.above;
+  expect(level()).toBe(-0.3);
+  mill.courtLevel = -0.5;
+  expect(level()).toBe(-0.5);
+});
+
+function grounds(town: Town) {
+  return town.works.flatMap((w) =>
+    w.kind === "ground" && "ring" in w ? [w.ring] : [],
+  );
+}
+test("ground surrounds a short river and leaves a confluence open", () => {
+  const f = fixture();
+  const stream = {
+    id: "stream",
+    kind: "river" as const,
+    line: [
+      [300, 100],
+      [300, -200],
+    ] as [Point, Point],
+    width: 40,
+  };
+  f.layers.water = [stream];
+  const covered = (town: Town, p: Point) =>
+    grounds(town).filter((ring) => inside(ring, p)).length;
+  const short = project(f);
+  for (const p of [
+    [20.1, 30.2],
+    [30, 30],
+    [30, -40],
+    [50.3, 0.1],
+  ] as Point[])
+    expect(covered(short, p)).toBeGreaterThan(0);
+  expect(covered(short, [30, 0])).toBe(0);
+  expect(short.terrain).toHaveLength(2);
+
+  f.layers.water.push({
+    id: "brook",
+    kind: "river",
+    line: [
+      [700, -100],
+      [300, -50],
+    ],
+    width: 60,
+  });
+  const town = project(f);
+  for (const p of [
+    [30, 0],
+    [30, -6],
+    [30, -15],
+    [50, -7.5],
+  ] as Point[])
+    expect(covered(town, p)).toBe(0);
+  // The brook has no end wall where it meets the stream.
+  expect(town.terrain).toHaveLength(3);
+  const total = grounds(town).reduce((sum, ring) => sum + area(ring), 0);
+  expect(total).toBeGreaterThan(0);
+});
+
+test("a pond fills its own outline", () => {
+  const pond: Point[] = [
+    [0, 0],
+    [10, 0],
+    [10, 4],
+    [6, 4],
+    [5, 9],
+    [0, 9],
+  ];
+  for (const ring of [pond, pond.slice().reverse(), pond.slice(0, 3)]) {
+    const water = empty();
+    pool(water, ring, -0.2);
+    let total = 0;
+    for (let i = 0; i < water.index.length; i += 3) {
+      const corners = [0, 1, 2].map((k): Point => {
+        const p = 3 * (water.index[i + k] ?? 0);
+        return [water.position[p] ?? 0, -(water.position[p + 2] ?? 0)];
+      });
+      total += area(corners);
+    }
+    expect(total).toBeCloseTo(Math.abs(area(ring)));
+    expect(Math.max(...water.uv.filter((_, i) => i % 2))).toBeLessThan(0.75);
+  }
+  const pkg = catalogue();
+  pkg.materials.surfaces.water = {} as (typeof pkg.materials.surfaces)[string];
+  const town: Town = {
+    city: "town",
+    ruleset: "france",
+    sites: [],
+    reservations: [],
+    works: [{ id: "pond", kind: "water", ring: pond, height: -0.2 }],
+  };
+  const { buffers } = drawTown(pkg, town);
+  expect(buffers.get("ground")).toBeUndefined();
+  expect(buffers.get("water")?.position[1]).toBe(-0.2);
+});
+
+test("fences leave a gap at a street door", () => {
+  const f = structuredClone(weavers);
+  at(f.layers.parcels, 0).fences?.push([
+    [-210, 30],
+    [-140, 30],
+  ]);
+  const panels = placed(project(f), "fence").filter(
+    (w) => w.position[1] === 3 && w.position[0] < -10,
+  );
+  expect(panels.length).toBeGreaterThan(1);
+  for (const w of panels)
+    expect(
+      Math.abs(w.position[0] + 19) - (w.scale?.[0] ?? 1),
+    ).toBeGreaterThanOrEqual(0.76 - 1e-6);
+});
+
+test("the last step from a route to the rim of its well stays clear", () => {
+  const f = structuredClone(weavers);
+  const lot = at(f.layers.parcels, 0);
+  at(lot.routes ?? [], 0).path = [
+    [-160, 130],
+    [-160, 166],
+    [-190, 166],
+  ];
+  lot.fences?.push([
+    [-200, 175],
+    [-180, 175],
+  ]);
+  lot.points?.push({ kind: "herbs", at: [-193, 176] });
+  const town = project(f, { herbs: clearance(0.2) });
+  for (const w of placed(town, "fence").filter((w) => w.position[1] === 17.5))
+    expect(
+      Math.abs(w.position[0] + 19) - (w.scale?.[0] ?? 1),
+    ).toBeGreaterThanOrEqual(0.76 - 1e-6);
+  // The other bed is away from the path.
+  expect(placed(town, "herbs").map((w) => w.position[0])).toEqual([-11]);
+});
+
+test("outdoor works give way to a path", () => {
+  const f = structuredClone(weavers);
+  const names = ["reeds", "ditch", "field-hay"];
+  f.works = names.flatMap((part) =>
+    [-9, 40].map((x) => ({
+      id: `${part}${x}`,
+      kind: "decoration",
+      part,
+      position: [x, 14.5, 0] as [number, number, number],
+      axis: [1, 0] as Point,
+    })),
+  );
+  expect(placed(project(f), ...names).map((w) => w.position[0])).toEqual([
+    40, 40, 40,
+  ]);
+});
+
+test("a side passage must have its full width at an inside corner", () => {
+  const f = structuredClone(weavers);
+  at(at(f.layers.parcels, 0).routes ?? [], 1).path = [
+    [-90, 130],
+    [-90, 145],
+    [-33, 145],
+    [-33, 60],
+    [-45, 60],
+    [-45, 30],
+  ];
+  expect(() => project(f)).toThrow("close/dyer: Path leaves parcel");
+});
+
+test("a surveyed gate that doesn't fit is refused by lot", () => {
+  const f = fixture();
+  const lot = at(f.layers.parcels, 0);
+  const route = {
+    structure: "a",
+    path: [
+      [30, -150],
+      [30, -210],
+    ] as Point[],
+    gate: true,
+  };
+  lot.routes = [route];
+  expect(project(f).parcels?.[0]?.routes?.[0]?.gate).toEqual([3, -21]);
+  lot.ring[0] = [0, -260];
+  route.path[1] = [30, -235];
+  expect(() => project(f)).toThrow("left/a: Oblique gate too narrow");
+  route.path = [
+    [30, -150],
+    [30, -200],
+  ];
+  expect(() => project(f)).toThrow("left/a: Gate outside parcel");
+});
+
+test("no generated lot stops a town from being prepared", () => {
+  let lots = 0,
+    yards = 0,
+    connected = 0;
+  const fences: ([Point, Point][] | undefined)[] = [undefined];
+  for (const width of [3.5, 5, 6.3, 8, 12])
+    for (const depth of [0.4, 2, 4, 6, 9, 18]) {
+      const w = width,
+        d = depth;
+      const rears: Point[][] = [
+        [
+          [0, 0],
+          [w, 0],
+        ],
+        [
+          [0, 0],
+          [w / 2, 0],
+          [w, 0],
+        ],
+        [
+          [0, 0],
+          [w, Math.min(1, d / 4)],
+        ],
+        [
+          [0, d * 0.6],
+          [w, 0],
+        ],
+        [
+          [0, 0],
+          [w / 2, d / 3],
+          [w, 0],
+        ],
+        [
+          [0, 0],
+          [w * 0.6, 0],
+          [w * 0.6, d / 2],
+          [w, d / 2],
+        ],
+      ];
+      const places: Point[][] = [
+        [],
+        [[w / 2, d - 1.3]],
+        [[w / 2, d - 2]],
+        [[w / 2 + 1.8, d - 2.6]],
+        [[w / 2, d / 2]],
+        [[1.5, 2]],
+        [[w / 2, 0]],
+        [[0, 0]],
+        [[w + 1, 1]],
+        [
+          [w / 2, d - 3],
+          [w / 2 + 1, 1],
+        ],
+      ];
+      const box = (x: number, y: number, u: number, v: number): Point[] => [
+        [x, y],
+        [u, y],
+        [u, v],
+        [x, v],
+      ];
+      const others: Point[][][] = [[]];
+      if (d >= 6)
+        others.push(
+          [box(0, 1, w, 3)],
+          [box(w / 2 + 0.3, 1, w, d - 1)],
+          [box(0, d - 3, w * 0.4, d - 0.5)],
+        );
+      fences[1] = [
+        [
+          [0, 0],
+          [w, 0],
+        ],
+        [
+          [0, d],
+          [0, 0],
+        ],
+      ];
+      fences[2] = [
+        [
+          [0, d / 2],
+          [w / 2, d / 2],
+        ],
+      ];
+      for (const rear of rears)
+        for (const wells of places)
+          for (const buildings of others) {
+            // Surveys cannot put a well against a wall.
+            const walls = [box(0, d, w, d + 12), ...buildings];
+            if (
+              wells.some(([x, y]) =>
+                walls.some((ring) => {
+                  const [a, , c] = ring;
+                  if (!a || !c) return false;
+                  const dx = Math.max(a[0] - x, 0, x - c[0]),
+                    dy = Math.max(a[1] - y, 0, y - c[1]);
+                  return Math.hypot(dx, dy) < 1.4;
+                }),
+              )
+            )
+              continue;
+            const { f } = yard(w, d, {
+              rear,
+              wells,
+              buildings,
+              fences: fences[lots % fences.length],
+            });
+            try {
+              const { town, notes } = prepared(f);
+              expectClear(town);
+              expectGatesInFences(town);
+              if (!at(f.layers.parcels, 0).fences)
+                yards += expectEnclosed(town);
+              expectWells(town, notes);
+              if (lots % 7 === 0)
+                expectSameLayout(f, town, at([0.3, Math.PI / 4, 2.5], lots));
+              if (town.parcels?.[0]?.routes?.length) connected++;
+            } catch (e) {
+              throw Error(
+                `${e}: ${JSON.stringify({ w, d, rear, wells, buildings })}`,
+              );
+            }
+            lots++;
+          }
+    }
+  expect(lots).toBeGreaterThan(500);
+  expect(yards).toBeGreaterThan(50);
+  expect(connected / lots).toBeGreaterThan(0.75);
+});
+
+test("neighbouring lots keep the same rules in any arrangement", () => {
+  const shapes = [
+    { width: 6, depth: 8 },
+    { width: 8, depth: 12 },
+    { width: 5, depth: 6 },
+    { width: 8, depth: 16, barn: true },
+    { width: 7, depth: 9, rear: 1.5 },
+    { width: 3.5, depth: 5 },
+    { width: 9, depth: 10, aside: 3 },
+    { width: 8, depth: 13, cottage: true },
+    { width: 9, depth: 14, rear: 2, cottage: true },
+  ];
+  const wells: Point[][] = [
+    [[6, -1.5]],
+    [[9, -1.7]],
+    [[4, -3]],
+    [
+      [2, 2.5],
+      [9, 1],
+    ],
+    [],
+    [[6, 0]],
+    [[4, 2]],
+    [[7, 2]],
+    [[9, 3.4]],
+    [[10, 5]],
+    [
+      [3, 1],
+      [12, 2.5],
+    ],
+  ];
+  let reached = 0;
+  for (const [i, a] of shapes.entries())
+    for (const [j, b] of shapes.entries())
+      for (const [k, places] of wells.entries()) {
+        if ((i + j + k) % 3) continue;
+        const c = at(shapes, i + 2 * j + k);
+        const { f } = terrace([a, b, c], places);
+        let town: Town;
+        try {
+          const result = prepared(f);
+          town = result.town;
+          expectClear(town);
+          expectGatesInFences(town);
+          expectEnclosed(town);
+          expectWells(town, result.notes);
+          if ((i + j + k) % 5 === 0)
+            expectSameLayout(f, town, at([Math.PI / 4, 1, -2], i + k));
+        } catch (e) {
+          if (`${e}`.includes(" overlaps ")) continue;
+          throw Error(`${e}: ${JSON.stringify({ a, b, c, places })}`);
+        }
+        for (const lot of town.parcels ?? [])
+          if (lot.routes?.some((r) => r.well)) reached++;
+      }
+  expect(reached).toBeGreaterThan(100);
+});
+
+test("a private yard has its fences whatever its route", () => {
+  for (const rear of [0, 1.5]) {
+    const make = () => terrace([{ width: 8, depth: 10, rear }]).f;
+    const route = (f: Fixture, x: number, gate?: boolean) => {
+      const y = -230 + 10 * (rear - (rear * x) / 80);
+      at(f.layers.parcels, 0).routes = [
+        {
+          structure: "house-0",
+          path: [
+            [x, -130],
+            [x, y],
+          ],
+          gate,
+        },
+      ];
+      return f;
+    };
+    const blocked = make();
+    at(blocked.layers.parcels, 0).ring[0] = [0, -230];
+    blocked.layers.water = [{ id: "well", kind: "well", at: [40, -144] }];
+    blocked.seeds.barn = 3;
+    blocked.layers.structures.push({
+      id: "barn",
+      parcel: "lot-0",
+      kind: "barn",
+      height: 400,
+      footprint: [
+        [0, -190],
+        [80, -190],
+        [80, -160],
+        [0, -160],
+      ],
+    });
+    for (const f of [
+      make(),
+      route(make(), 40, true),
+      route(make(), 24, true),
+      route(make(), 40),
+      blocked,
+    ]) {
+      const { town } = prepared(f);
+      expect(town.parcels?.[0]?.use).toBe("yard");
+      expect(expectEnclosed(town)).toBe(1);
+      expectGatesInFences(town);
+      expectClear(town);
+      const total = panels(town).reduce(
+        (n, { a, b }) => n + length(sub(a, b)),
+        0,
+      );
+      expect(total).toBeGreaterThan(18);
+    }
+  }
+});
+
+test("a private yard keeps its fences and beds around its own well", () => {
+  const { f } = yard(8, 12, { wells: [[4, 5]] });
+  const { town } = prepared(f);
+  expect(town.parcels?.[0]?.use).toBe("yard");
+  expect(town.parcels?.[0]?.routes?.[0]?.well).toBe("well-0");
+  expect(expectEnclosed(town)).toBe(1);
+  expect(placed(town, "vegetables", "beans", "herbs").length).toBe(1);
+});
+
+test("an outbuilding doesn't make a yard shared", () => {
+  const { f } = terrace([{ width: 8, depth: 18, barn: true }]);
+  const { town } = prepared(f);
+  expect(town.parcels?.[0]?.use).toBe("yard");
+  expect(placed(town, "gate-foot")).toHaveLength(1);
+  expect(expectEnclosed(town)).toBe(1);
+  at(f.layers.structures, 1).kind = "cottage";
+  expect(project(f).parcels?.[0]?.use).toBe("shared yard");
+});
+
+test("neighbours reach a shared well along one lane line", () => {
+  // Near the common side, then behind the first door.
+  for (const [width, well] of [
+    [8, [6, 2]],
+    [6, [3, 2]],
+  ] as [number, Point][]) {
+    const lot = { width, depth: 10 };
+    const { f, local } = terrace([lot, lot], [well]);
+    const { town, notes } = prepared(f);
+    expect(notes).toEqual([]);
+    const routes = town.parcels?.flatMap((l) => l.routes ?? []) ?? [];
+    expect(routes.map((r) => r.well)).toEqual(["well-0", "well-0"]);
+    for (const { path } of routes)
+      expect(local(at(path, 1))[1]).toBeCloseTo(3.83);
+    // The earth reaches the far side of the lane.
+    const lane = town.works.find(
+      (w) => "ring" in w && w.kind === "earth" && w.height === -0.006,
+    );
+    if (!lane || !("ring" in lane)) throw Error("Missing lane");
+    expect(Math.max(...lane.ring.map((p) => local(p)[1]))).toBeCloseTo(4.4);
+    expectClear(town);
+  }
+});
+
+test("a surveyed object is left out only if it blocks a path", () => {
+  const { f, local } = yard(8, 8, { wells: [[1.5, 2]] });
+  const lot = at(f.layers.parcels, 0);
+  const point = (kind: string, x: number, y: number) => ({
+    kind,
+    at: [x * 10, (y - 23) * 10] as Point,
+  });
+  lot.points = [
+    point("trough", 6, 3.8),
+    point("trough", 3.5, 1.4),
+    point("sapling", 7.2, 6.5),
+  ];
+  const { town, notes } = prepared(f, {
+    trough: clearance(1.04, 0.29),
+    sapling: clearance(0.95),
+  });
+  expect(
+    placed(town, "trough", "sapling").map((w) => [w.part, ...local(middle(w))]),
+  ).toEqual([
+    ["trough", 3.5, expect.closeTo(1.4)],
+    ["sapling", expect.closeTo(7.2), expect.closeTo(6.5)],
+  ]);
+  expect(notes).toEqual([
+    "left: trough at 60, -192 left out: blocks a path",
+    "left: sapling at 72, -165 overlaps a fence",
+  ]);
+});
+
+test("fences beside a path stay, or the path is refused as too close", () => {
+  const f = structuredClone(weavers);
+  const lot = at(f.layers.parcels, 0);
+  const beside = (x: number) => {
+    lot.fences = [
+      [
+        [-60, 30],
+        [-30, 30],
+      ],
+      [
+        [-45 - x, 40],
+        [-45 - x, 120],
+      ],
+      [
+        [-45 + x, 40],
+        [-45 + x, 120],
+      ],
+    ];
+    return f;
+  };
+  expect(() => project(beside(6.5))).toThrow(
+    "close/dyer: Path too close to fence",
+  );
+  const town = project(beside(7));
+  const sides = panels(town).filter(({ a, b }) => Math.abs(a[0] - b[0]) < 1e-6);
+  expect(sides.reduce((n, { a, b }) => n + length(sub(a, b)), 0)).toBeCloseTo(
+    16,
+  );
+});
+
+test("a surveyed gate needs a fence", () => {
+  const f = structuredClone(weavers);
+  const lot = at(f.layers.parcels, 0);
+  lot.fences?.shift();
+  expect(() => project(f)).toThrow("close/dyer: Gate has no fence");
+  // Without surveyed fences, one is inferred on the side with the gate.
+  delete lot.fences;
+  const town = project(f);
+  expect(placed(town, "gate-foot")).toHaveLength(1);
+  expectGatesInFences(town);
+});
+
+test("a surveyed route with a tight bend fits at any angle", () => {
+  const f = structuredClone(weavers);
+  const r = at(at(f.layers.parcels, 0).routes ?? [], 1);
+  r.path = [
+    [-90, 130],
+    [-90, 136],
+    [-45, 136],
+    [-45, 30],
+  ];
+  for (const angle of [0, 0.3, Math.PI / 4, 1, 2.5])
+    expectSameLayout(f, project(f), angle);
+});
+
+type Reach = { line: [Point, Point]; width: number; level?: number };
+// Two rivers, and the point where they meet in metres.
+function meetings() {
+  const first: Reach = {
+    line: [
+      [0, 0],
+      [300, 0],
+    ],
+    width: 60,
+  };
+  const list: { name: string; reaches: [Reach, Reach]; at: Point }[] = [
+    {
+      name: "stream and brook",
+      reaches: [
+        {
+          line: [
+            [-420, -300],
+            [-420, 500],
+          ],
+          width: 80,
+        },
+        {
+          line: [
+            [300, 400],
+            [-420, 330],
+          ],
+          width: 50,
+        },
+      ],
+      at: [-42, 33],
+    },
+    {
+      name: "crossing",
+      reaches: [
+        first,
+        {
+          line: [
+            [150, -200],
+            [170, 200],
+          ],
+          width: 80,
+        },
+      ],
+      at: [16, 0],
+    },
+  ];
+  // Join a second river to the end or the middle of the first.
+  for (const x of [150, 300])
+    for (const width of [40, 60, 90])
+      for (const degrees of [0, 20, 45, 70, 90, 115, 150]) {
+        if (x === 150 && !degrees) continue;
+        const angle = (degrees * Math.PI) / 180;
+        const start: Point = [x, 0];
+        const end = move(start, [Math.cos(angle), Math.sin(angle)], 300);
+        list.push({
+          name: `${width} wide at ${degrees} degrees from ${x}`,
+          reaches: [first, { line: [start, end], width }],
+          at: [x / 10, 0],
+        });
+      }
+  // Repeat with one river lower than the other, taking turns.
+  return list.flatMap((m, i) => {
+    const [a, b] = m.reaches;
+    return [
+      m,
+      ...[
+        [-1, -5.95],
+        [-2.5, -1],
+      ]
+        .slice(i % 2, (i % 2) + 1)
+        .map(([p, q]) => ({
+          ...m,
+          name: `${m.name}, at ${p} and ${q}`,
+          reaches: [
+            { ...a, level: p },
+            { ...b, level: q },
+          ] as [Reach, Reach],
+        })),
+    ];
+  });
+}
+function channelsOf(reaches: Reach[]) {
+  const f = fixture();
+  f.layers.structures = [];
+  f.layers.water = reaches.map((r, i) => ({
+    id: `river-${i}`,
+    kind: "river",
+    ...r,
+  }));
+  const town = project(f);
+  const channels = town.works.flatMap((w) =>
+    "ring" in w && w.banks ? [{ ring: w.ring, level: w.height }] : [],
+  );
+  return { town, channels };
+}
+
+test("banks and water have no holes where channels meet", () => {
+  for (const { name, reaches, at: centre } of meetings()) {
+    const { channels } = channelsOf(reaches);
+    const water = empty(),
+      ground = empty();
+    for (const c of channels) river(water, ground, c, channels);
+    const triangles = (out: typeof water) =>
+      Array.from({ length: out.index.length / 3 }, (_, i) =>
+        [0, 1, 2].map((k) => {
+          const p = 3 * (out.index[3 * i + k] ?? 0);
+          return {
+            p: [out.position[p] ?? 0, -(out.position[p + 2] ?? 0)] as Point,
+            z: out.position[p + 1] ?? 0,
+          };
+        }),
+      );
+    const slopes = triangles(ground),
+      sheets = triangles(water);
+    for (const t of slopes)
+      expect(area(t.map((v) => v.p))).toBeGreaterThan(-1e-9);
+    const holes: Point[] = [];
+    let overlaps = 0;
+    for (let x = -11.0317; x < 11; x += 0.7131)
+      for (let y = -11.0713; y < 11; y += 0.6719) {
+        const p = move(centre, [x, y], 1);
+        const heights = channels.flatMap((c) => {
+          if (!inside(c.ring, p)) return [];
+          const bank = banks(c).find((b) => inside(b.ring, p));
+          return [bank ? bank.height(p) : c.level];
+        });
+        if (heights.length > 1) overlaps++;
+        const level = (list: typeof slopes) =>
+          list.flatMap((t) => {
+            const [u, v, w] = t;
+            if (!u || !v || !w) return [];
+            const ring = t.map((v) => v.p);
+            if (!inside(ring, p, false)) return [];
+            const total = area(ring);
+            return [
+              (area([p, v.p, w.p]) * u.z +
+                area([u.p, p, w.p]) * v.z +
+                area([u.p, v.p, p]) * w.z) /
+                total,
+            ];
+          });
+        const land = level(slopes),
+          sea = level(sheets);
+        // The lowest profile is the only surface to be seen from above.
+        const low = Math.min(...heights);
+        const wet = channels.some((c) => Math.abs(c.level - low) < 1e-6);
+        const top = Math.max(...land, ...sea);
+        if (
+          !heights.length
+            ? land.length + sea.length
+            : Math.abs(top - low) > 1e-6 ||
+              land.length !== (wet ? 0 : 1) ||
+              new Set(sea).size !== sea.length
+        )
+          holes.push(p);
+      }
+    expect({ name, holes }).toEqual({ name, holes: [] });
+    if (!name.includes(" 0 degrees")) expect(overlaps).toBeGreaterThan(0);
+  }
+});
+
+test("ground above the water at the end of a channel has a wall down to it", () => {
+  for (const { name, reaches } of meetings()) {
+    const { town, channels } = channelsOf(reaches);
+    const gaps: Point[] = [];
+    for (const [i, c] of channels.entries()) {
+      const other = at(channels, i + 1);
+      const ground = (river: typeof c, p: Point) => {
+        if (!inside(river.ring, p)) return -0.04;
+        const bank = banks(river).find((b) => inside(b.ring, p));
+        return bank ? bank.height(p) : river.level;
+      };
+      for (const [a, b] of [
+        [at(c.ring, 0), at(c.ring, 3)],
+        [at(c.ring, 1), at(c.ring, 2)],
+      ] as const)
+        for (let t = 0.0313; t < 1; t += 0.0471) {
+          const p = move(a, sub(b, a), t);
+          let top = c.level;
+          for (const wall of town.terrain ?? []) {
+            const [u, v] = [wall.a, wall.b].map((s) => s[1]);
+            if (!u || !v || !on([u[0], u[1]], [v[0], v[1]], p)) continue;
+            const d = sub([v[0], v[1]], [u[0], u[1]]);
+            const k = dot(sub(p, [u[0], u[1]]), d) / dot(d, d);
+            top = Math.max(top, u[2] + (v[2] - u[2]) * k);
+          }
+          // Two ends can meet in one plane, where the wall of either river
+          // reaches the higher bank.
+          const beyond = ground(other, p),
+            highest = Math.max(beyond, ground(c, p));
+          if (top < beyond - 1e-3 || top > highest + 1e-3) gaps.push(p);
+        }
+    }
+    expect({ name, gaps }).toEqual({ name, gaps: [] });
+  }
+});
+
+test("planting on open land leaves its paths clear", () => {
+  const plants = {
+    garden: ["vegetables", "herbs", "fruit-tree"],
+    farmyard: ["hay-cart", "trough", "horse"],
+    green: ["sapling"],
+    field: ["field-winter"],
+  };
+  for (const [use, names] of Object.entries(plants)) {
+    const { f } = terrace([
+      { width: 12, depth: 16 },
+      { width: 12, depth: 16 },
+    ]);
+    f.layers.structures.pop();
+    at(f.layers.parcels, 1).use = use;
+    const town = project(f);
+    const items = placed(town, ...names).filter((w) => w.position[0] > 12);
+    expect(new Set(items.map((w) => w.part))).toEqual(new Set(names));
+    if (use === "garden")
+      for (const w of items)
+        expect(Math.abs(w.position[0] - 18)).toBeGreaterThan(0.75);
+    expectClear(town);
+  }
+});
+
+test("a house with a wing has one layout wherever its footprint begins", () => {
+  const { f } = terrace([{ width: 9, depth: 12 }]);
+  const house = at(f.layers.structures, 0);
+  // The wing reaches 5 m into the yard on one side.
+  const [a, , c, d] = house.footprint;
+  if (!a || !c || !d) throw Error("Missing corners");
+  const ring: Point[] = [
+    [a[0], a[1] - 50],
+    [a[0] + 40, a[1] - 50],
+    [a[0] + 40, a[1]],
+    [c[0], a[1]],
+    c,
+    d,
+  ];
+  let first: string | undefined;
+  for (let i = 0; i < ring.length; i++) {
+    house.footprint = [...ring.slice(i), ...ring.slice(0, i)];
+    const { town } = prepared(f);
+    expect(expectEnclosed(town)).toBe(1);
+    expectClear(town);
+    expectGatesInFences(town);
+    const layout = JSON.stringify([town.works, town.parcels]);
+    first ??= layout;
+    expect(layout).toBe(first);
+  }
+});
+
+test("each back-to-back plot has its own gate in the common fence", () => {
+  const rows = [
+    [
+      { width: 9, depth: 8, aside: 3 },
+      { width: 3.5, depth: 6 },
+    ],
+    [
+      { width: 3.5, depth: 7 },
+      { width: 9, depth: 9, aside: 2 },
+    ],
+    [
+      { width: 8, depth: 8 },
+      { width: 4.5, depth: 6, aside: 1 },
+    ],
+    [{ width: 12.5, depth: 7, aside: 4, cottage: true }],
+  ];
+  let gates = 0;
+  for (const a of rows)
+    for (const b of rows) {
+      const f = backToBack(terrace(a).f, terrace(b).f);
+      for (let i = 0; i < 2; i++) {
+        const { town } = prepared(f);
+        expectClear(town);
+        expectGatesInFences(town);
+        expectEnclosed(town);
+        gates += placed(town, "gate-foot").length;
+        f.layers.parcels.reverse();
+      }
+    }
+  expect(gates).toBeGreaterThan(80);
+});
+
+test("a yard reaches its own well, or one just behind it", () => {
+  const cases: [number, Point[], string | undefined][] = [
+    [
+      8,
+      [
+        [2, 2.5],
+        [9, 1],
+      ],
+      "well-0",
+    ],
+    [6, [[3, -1.5]], "well-0"],
+    [6, [[3, -1.75]], "well-0"],
+    [6, [[3, -1.9]], undefined],
+  ];
+  for (const [width, wells, expected] of cases) {
+    const lot = { width, depth: 10 };
+    const { town } = prepared(terrace([lot, lot], wells).f);
+    const route = town.parcels?.[0]?.routes?.[0];
+    expect(route?.well).toBe(expected);
+    // A yard out of reach of the well keeps its rear gate.
+    if (!expected) expect(route?.gate).toBeDefined();
+    expectClear(town);
+  }
+});
+
+test("a yard with two dwellings is fenced like a private one", () => {
+  const { f } = terrace([{ width: 8, depth: 14, cottage: true }]);
+  const { town } = prepared(f);
+  expect(town.parcels?.[0]?.use).toBe("shared yard");
+  expect(expectEnclosed(town)).toBe(1);
+  expect(placed(town, "gate-foot")).toHaveLength(1);
+});
+
+test("the bench beside a well keeps clear of a side fence", () => {
+  const lot = { width: 8, depth: 12 };
+  const { town } = prepared(terrace([lot, lot], [[8, 5]]).f);
+  expect(town.parcels?.map((l) => l.use)).toEqual(["yard", "yard"]);
+  expectClear(town);
+});
+
+test("planting keeps clear of a surveyed fence", () => {
+  const { f } = yard(8, 18, {
+    fences: [
+      [
+        [0, 12],
+        [8, 12],
+      ],
+    ],
+  });
+  const { town } = prepared(f);
+  expect(placed(town, "fence").length).toBeGreaterThan(1);
+  expect(placed(town, "vegetables", "beans", "herbs").length).toBe(1);
+  expectClear(town);
+});
+
+test("a surveyed route can reach a well beyond its own boundary", () => {
+  const lot = { width: 8, depth: 10 };
+  const { f } = terrace([lot, lot], [[8.5, 5]]);
+  const y = (v: number) => (v - 23) * 10;
+  at(f.layers.parcels, 0).routes = [
+    {
+      structure: "house-0",
+      path: [
+        [40, y(10)],
+        [40, y(5)],
+        [65, y(5)],
+      ],
+      well: "well-0",
+    },
+  ];
+  expect(project(f).parcels?.[0]?.routes?.[0]?.well).toBe("well-0");
+  at(at(at(f.layers.parcels, 0).routes ?? [], 0).path, 2)[0] = 50;
+  expect(() => project(f)).toThrow("lot-0/house-0: Unreachable well");
+});
+
+test("a side door can project beside a street on the same wall", () => {
+  const f = fixture();
+  const lot = at(f.layers.parcels, 0);
+  f.layers.parcels = [lot];
+  f.layers.structures = [at(f.layers.structures, 0)];
+  f.layers["street-nodes"].push(
+    { id: "start", at: [130, -80] },
+    { id: "end", at: [130, 0] },
+  );
+  f.layers["street-segments"].push({
+    id: "side",
+    from: "start",
+    to: "end",
+    width: 40,
+  });
+  lot.ring = [
+    [0, -210],
+    [110, -210],
+    [110, -30],
+    [0, -30],
+  ];
+  lot.frontage?.push({ along: "side", side: "left", from: 0, to: 50 });
+  lot.routes = [
+    {
+      structure: "a",
+      path: [
+        [60, -130],
+        [80, -130],
+        [80, -210],
+      ],
+    },
+  ];
+  const site = at(project(f).sites, 0);
+  const street = site.streets?.find((s) => s.edge === 1);
+  expect(street).toBeDefined();
+  // The door is 2 m along the wall, away from the street.
+  const rights = site.projections?.filter(
+    (p) => p.edge === 1 && p.start <= 2 && p.end >= 2,
+  );
+  expect(rights).toHaveLength(1);
+  expect(rights?.[0]?.distance).toEqual([1.5, 1.5]);
+});
+
+test("a surveyed awning can hang over a path", () => {
+  const f = structuredClone(weavers);
+  at(f.layers.parcels, 0).points = [
+    { kind: "awning", at: [-45, 80] },
+    { kind: "bench", at: [-45, 80] },
+  ];
+  const { town, notes } = prepared(f);
+  expect(placed(town, "awning")).toHaveLength(1);
+  expect(placed(town, "bench")).toHaveLength(0);
+  expect(notes).toEqual(["close: bench at -45, 80 left out: blocks a path"]);
+});
+
+test("the default view shows the town and not the ends of its river", () => {
+  const f = fixture();
+  f.layers.fortifications = [];
+  const near = project(f);
+  f.layers.water = [
+    {
+      id: "river",
+      kind: "river",
+      line: [
+        [-15000, 500],
+        [15000, 500],
+      ],
+      width: 90,
+    },
+  ];
+  const town = project(f);
+  expect(town.views).toEqual(near.views);
+  const xs = grounds(town).flatMap((ring) => ring.map((p) => p[0]));
+  expect(Math.max(...xs)).toBeGreaterThan(1500);
+});
+
+test("the ground opens around a pond with sides down to the water", () => {
+  const f = fixture();
+  const ring: Point[] = [
+    [20, 10],
+    [30, 10],
+    [30, 14],
+    [26, 14],
+    [25, 19],
+    [20, 19],
+  ];
+  for (const outline of [ring, ring.slice().reverse()])
+    for (const height of [-0.2, 0.01]) {
+      f.works = [{ id: "pond", kind: "water", ring: outline, height }];
+      const town = project(f);
+      const covered = (p: Point) => grounds(town).some((g) => inside(g, p));
+      const below = height < 0;
+      expect(town.terrain).toHaveLength(below ? 6 : 1);
+      if (!below) continue;
+      expect(covered([22.1, 16.3])).toBe(false);
+      expect(covered([28.3, 12.1])).toBe(false);
+      expect(covered([28.3, 16.3])).toBe(true);
+      expect(covered([18.7, 12.1])).toBe(true);
+      for (const { a, b } of town.terrain ?? [])
+        expect([a, b].map((c) => c.map((p) => p[2]))).toEqual([
+          [height, -0.04],
+          [height, -0.04],
+        ]);
+    }
+});
+
+test("a pond in a yard is open to view and has nothing planted in it", () => {
+  const { f } = yard(8, 18);
+  // The pond lies on the usual place for the fruit tree.
+  const ring: Point[] = [
+    [0.4, -26],
+    [2.6, -26],
+    [2.6, -23],
+    [1.6, -23],
+    [1.6, -21],
+    [0.4, -21],
+  ];
+  f.works = [{ id: "pond", kind: "water", ring, height: -0.2 }];
+  const { town } = prepared(f);
+  const covers = (p: Point) =>
+    town.works.filter(
+      (w) => "ring" in w && w.kind !== "water" && inside(w.ring, p),
+    ).length;
+  expect(covers([1.1, -21.7])).toBe(0);
+  expect(covers([2.1, -24.3])).toBe(0);
+  expect(covers([2.1, -21.7])).toBe(1);
+  for (const w of placed(town, "fruit-tree", "vegetables", "beans", "herbs"))
+    expect(
+      overlap(footprint(undefined, w.part ?? "", middle(w), w.axis), ring),
+    ).toBe(false);
 });

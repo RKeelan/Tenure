@@ -1,6 +1,8 @@
 import {
+  anticlockwise,
   at,
   cross,
+  cut,
   dot,
   edge,
   inside,
@@ -9,11 +11,15 @@ import {
   move,
   on,
   sub,
+  triangles,
   unit,
 } from "./buildings/geometry";
+import { bounds, overlapsWell } from "./access";
+import { endWalls, grade, type Channel } from "./ground";
 import { dressTown } from "./land";
-import type { Point, Site, Street } from "./buildings";
-import type { Reservation, Town, Work } from "./town";
+import type { Report } from "./routes";
+import type { Point, Site, Street, Vector } from "./buildings";
+import type { Reservation, Town, Work, Package } from "./town";
 import settlement from "../../rulesets/high-medieval-france/settlements.json";
 
 type Stop = { along: string; offset: number; side: Street["side"] | "centre" };
@@ -23,6 +29,9 @@ interface Structure {
   kind: string;
   footprint: Point[];
   height: number;
+  floor?: number;
+  /** Lowest projection on the court side, in metres from the floor. */
+  courtLevel?: number;
   entrances?: Stop[];
   roof?: string;
   wall?: string;
@@ -39,7 +48,10 @@ type Gate = {
   on: { along: string; side: "centre"; offset: number };
 };
 type Tower = { id: string; kind: "tower"; at: Point };
-export interface Fixture {
+export interface Fixture extends Pick<Town, "views" | "terrain" | "markets"> {
+  works?: Work[];
+  walkStairs?: boolean;
+
   city: string;
   seeds: Record<string, number>;
   reservations: Reservation[];
@@ -56,6 +68,14 @@ export interface Fixture {
       id: string;
       ring: Point[];
       use?: string;
+      /** Ordered decimetre points from the court door to a boundary or well apron. */
+      routes?: {
+        structure: string;
+        path: Point[];
+        gate?: boolean;
+        well?: string;
+      }[];
+      fences?: [Point, Point][];
       points?: { kind: string; at: Point }[];
       frontage?: {
         along: string;
@@ -70,23 +90,24 @@ export interface Fixture {
       from: string;
       to: string;
       width: number;
+      surveyed?: boolean;
       via?: Point[];
       works?: string[];
     }[];
     fortifications: (Wall | Gate | Tower)[];
     water: (
-      | { id: string; kind: "river"; line: [Point, Point]; width: number }
+      | {
+          id: string;
+          kind: "river";
+          level?: number;
+          line: [Point, Point];
+          width: number;
+        }
       | { id: string; kind: "well"; at: Point }
     )[];
   };
 }
 const metres = ([x, y]: Point): Point => [x / 10, y / 10];
-const rectangle = (x: number, y: number, u: number, v: number): Point[] => [
-  [x, y],
-  [u, y],
-  [u, v],
-  [x, v],
-];
 function byId<T extends { id: string }>(items: T[]) {
   const map = new Map(items.map((i) => [i.id, i]));
   return (id: string) => {
@@ -333,7 +354,7 @@ function projectLot(
     if (back && dot(axis, back) < -0.99 && Math.min(...distance) > 1e-6) {
       site.courtFaces ??= [];
       site.courtFaces.push(span);
-      const level = site.kind === "mill" ? -0.3 : 0;
+      const level = structure.courtLevel ?? (site.kind === "mill" ? -0.3 : 0);
       projections.push({ ...span, distance, above: level, ground: level });
     } else projections.push({ ...span, distance: [1.5, 1.5], above: 0 });
   }
@@ -359,7 +380,51 @@ function towerFrame(tower: Tower, walls: Wall[]) {
   return { axis: cross(a, b) < 0 ? a : b, part: "corner-tower" };
 }
 
-export function project({ city, layers, seeds, reservations }: Fixture): Town {
+/** Look at the middle of an area from far enough away to see all of it. */
+function overview(
+  points: Point[],
+): [number, number, number, number, number, number] {
+  const { x0, x1, y0, y1 } = bounds(points.length ? points : [[0, 0]]);
+  const size = Math.max(20, (x1 - x0) / 10, (y1 - y0) / 10);
+  return [(x0 + x1) / 20, 0, (y0 + y1) / 20, 0, size, size];
+}
+
+// Close the sides of a pond, from its water up to the ground.
+function pondSides(ring: Point[], height: number) {
+  const outline = anticlockwise(ring);
+  const column = ([x, y]: Point): Vector[] => [
+    [x, y, height],
+    [x, y, grade],
+  ];
+  return outline.map((p, i) => ({
+    surface: "ground",
+    a: column(at(outline, i + 1)),
+    b: column(p),
+  }));
+}
+
+function riverEnds(rivers: Channel[]) {
+  return rivers.flatMap((river) =>
+    endWalls(
+      river,
+      rivers.filter((r) => r !== river),
+    ).map(({ p, q, top }) => {
+      const column = ([x, y]: Point, z: number): Vector[] => [
+        [x, y, river.level],
+        [x, y, Math.max(z, river.level)],
+      ];
+      return { surface: "ground", a: column(p, top[0]), b: column(q, top[1]) };
+    }),
+  );
+}
+
+/** Project a survey into a town. Report what the layout leaves out. */
+export function project(
+  fixture: Fixture,
+  parts?: Package["parts"],
+  report?: Report,
+): Town {
+  const { city, layers, seeds, reservations } = fixture;
   const node = byId(layers["street-nodes"]),
     segment = byId(layers["street-segments"]),
     parcel = byId(layers.parcels);
@@ -379,16 +444,6 @@ export function project({ city, layers, seeds, reservations }: Fixture): Town {
     (s) =>
       !member.has(s.id) && s.kind !== "cemetery" && s.kind !== "market-place",
   );
-  function bounds(points: Point[]) {
-    const x = points.map((p) => p[0]),
-      y = points.map((p) => p[1]);
-    return {
-      west: Math.min(...x),
-      east: Math.max(...x),
-      south: Math.min(...y),
-      north: Math.max(...y),
-    };
-  }
   const boxes = buildings.map((structure) => ({
     structure,
     ...bounds(structure.footprint),
@@ -415,7 +470,7 @@ export function project({ city, layers, seeds, reservations }: Fixture): Town {
       seed,
       ring,
       height: s.height / 100,
-      floor: m?.floor ?? 0,
+      floor: m?.floor ?? s.floor ?? 0,
       wall: s.wall ?? form.wall.default,
       roof: s.roof ?? form.roof.default,
     };
@@ -428,18 +483,22 @@ export function project({ city, layers, seeds, reservations }: Fixture): Town {
     if (kind === "market-hall")
       cover(`${id}-paving`, "market-place", lot.ring.map(metres), 0.012);
     site.permitted = [form.storeys.least, form.storeys.most.value];
-    const { west, east, south, north } = bounds(s.footprint);
+    const box = bounds(s.footprint);
     const neighbours = boxes
       .filter(
         (b) =>
           b.structure.parcel === s.parcel ||
-          (b.east >= west &&
-            b.west <= east &&
-            b.north >= south &&
-            b.south <= north),
+          (b.x1 >= box.x0 &&
+            b.x0 <= box.x1 &&
+            b.y1 >= box.y0 &&
+            b.y0 <= box.y1),
       )
       .map((x) => x.structure);
     projectLot(site, s, lot, segment, line, neighbours);
+    for (const span of site.projections ?? []) {
+      span.above += site.floor;
+      if (span.ground !== undefined) span.ground += site.floor;
+    }
     site.establishments = layers.establishments
       ?.filter((e) => e.structure === id)
       .map(({ id, kind, frontage }) => ({ id, kind, frontage }));
@@ -449,6 +508,7 @@ export function project({ city, layers, seeds, reservations }: Fixture): Town {
     { point: Point; radius: number; paved: boolean; count: number }
   >();
   for (const road of layers["street-segments"]) {
+    if (road.surveyed) continue;
     for (const [i, { a, b, size, axis }] of line(road.id).entries()) {
       const width = road.width / 10,
         h = width / 2;
@@ -508,34 +568,108 @@ export function project({ city, layers, seeds, reservations }: Fixture): Town {
       paved ? 0.02 : 0.01,
     );
   }
+  const settled = [
+    ...layers.parcels.flatMap((p) => p.ring),
+    ...layers["street-nodes"].map((n) => n.at),
+    ...layers["street-segments"].flatMap((r) => r.via ?? []),
+    ...layers.fortifications.flatMap((w) =>
+      w.kind === "tower" ? [w.at] : w.kind === "town-wall" ? w.line : [],
+    ),
+    ...layers.water.flatMap((w) => (w.kind === "well" ? [w.at] : [])),
+  ];
+  // The ground reaches the ends of the rivers, but the view needs only the
+  // town, because distant objects disappear in the fog.
+  const points = [
+    ...settled,
+    ...layers.water.flatMap((w) => (w.kind === "river" ? w.line : [])),
+  ];
+  const {
+    x0: west,
+    x1: east,
+    y0: south,
+    y1: north,
+  } = bounds(points.length ? points : [[0, 0]]);
+  const size = Math.max(20, (east - west) / 10, (north - south) / 10);
+  const pad = size * 2;
+  const views: Town["views"] = Object.keys(fixture.views ?? {}).length
+    ? fixture.views
+    : { Overview: overview(settled.length ? settled : points) };
+  const column = (x: number): [number, number, number][] => [
+    [x, south / 10 - pad, grade],
+    [x, north / 10 + pad, grade],
+  ];
+  const rivers: Channel[] = [];
   for (const w of layers.water) {
     if (w.kind === "well") {
-      const [x, y] = metres(w.at);
-      for (const site of sites) {
-        const east = site.ring.map((p) => p[0]),
-          north = site.ring.map((p) => p[1]);
-        if (
-          x >= Math.min(...east) - 1 &&
-          x <= Math.max(...east) + 1 &&
-          y >= Math.min(...north) - 1 &&
-          y <= Math.max(...north) + 1
-        )
+      const point = metres(w.at);
+      for (const site of sites)
+        if (overlapsWell(site.ring, point))
           throw Error(`Well ${w.id} overlaps ${site.id}`);
-      }
       works.push({
         id: w.id,
         kind: w.kind,
-        position: [...metres(w.at), 0.02],
+        position: [...point, 0.02],
         axis: [1, 0],
       });
     } else {
-      const [x, y] = metres(w.line[0]),
-        [u] = metres(w.line[1]),
+      if (fixture.terrain) continue;
+      const [a, b] = w.line.map(metres);
+      if (!a || !b || !length(sub(b, a)) || w.width <= 0)
+        throw Error(`Invalid river ${w.id}`);
+      const normal = left(unit(sub(b, a))),
         h = w.width / 20;
-      cover(w.id, "water", rectangle(x, y - h, u, y + h), -5.95);
-      cover("north-bank", "ground", rectangle(x, y + h, u, 1500), -0.04);
-      cover("south-bank", "ground", rectangle(x, -1500, u, y - h), -0.04);
+      const ring = [
+        move(a, normal, -h),
+        move(b, normal, -h),
+        move(b, normal, h),
+        move(a, normal, h),
+      ];
+      const level = w.level ?? -1;
+      works.push({ id: w.id, kind: "water", ring, height: level, banks: true });
+      rivers.push({ ring, level });
     }
+  }
+  // A supplied terrain already has its own openings.
+  const ponds = fixture.terrain
+    ? []
+    : (fixture.works ?? []).flatMap((w) =>
+        "ring" in w && w.kind === "water" && !w.banks && w.height < grade
+          ? [{ ring: w.ring, height: w.height }]
+          : [],
+      );
+  const terrain =
+    fixture.terrain ??
+    (rivers.length || ponds.length
+      ? [
+          ...riverEnds(rivers),
+          ...ponds.flatMap((p) => pondSides(p.ring, p.height)),
+        ]
+      : [
+          {
+            surface: "ground",
+            a: column(west / 10 - pad),
+            b: column(east / 10 + pad),
+          },
+        ]);
+  if (rivers.length || ponds.length) {
+    // Cut every channel and pond out of a single sheet, including its confluences.
+    const x0 = west / 10 - pad,
+      x1 = east / 10 + pad,
+      y0 = south / 10 - pad,
+      y1 = north / 10 + pad;
+    let ground: Point[][] = [
+      [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1],
+      ],
+    ];
+    for (const { ring } of rivers) ground = cut(ground, ring);
+    for (const { ring } of ponds)
+      for (const t of triangles(ring)) ground = cut(ground, anticlockwise(t));
+    for (const [i, ring] of ground.entries())
+      cover(`ground-${i}`, "ground", ring, grade);
   }
   const walls = layers.fortifications.filter(
     (w): w is Wall => w.kind === "town-wall",
@@ -587,9 +721,12 @@ export function project({ city, layers, seeds, reservations }: Fixture): Town {
     city,
     ruleset: "high-medieval-france",
     sites,
-    works,
+    works: [...works, ...(fixture.works ?? [])],
+    views,
+    markets: fixture.markets,
+    terrain,
     reservations,
   };
-  dressTown(town, layers);
+  dressTown(town, layers, fixture.walkStairs, parts, report);
   return town;
 }

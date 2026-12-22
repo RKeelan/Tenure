@@ -237,7 +237,11 @@ export function planParts(
       }
       for (const [side, wall] of floor.sides.entries()) {
         const selector = p.edge ?? (p.at === "storey" ? "principal" : "open");
-        for (const { start, end, edge } of eligible(wall, selector, z)) {
+        const free =
+          selector === "court"
+            ? { ...wall, spans: wall.spans.filter((s) => !s.doorOnly) }
+            : wall;
+        for (const { start, end, edge } of eligible(free, selector, z)) {
           const a = wallPoint(wall, start),
             b = wallPoint(wall, end);
           const common = { range, side, level, wall, edge, axis: wall.axis, z };

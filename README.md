@@ -17,7 +17,7 @@ Tenure is a city builder and simulator for pre-modern settlements.
 
 ## French reference town
 
-The [market town fixture](crates/tenure-gen/examples/french-town.rs) uses the [reference town builder](docs/specs/reference-towns.md) and the High Medieval France ruleset. It needs a local [format 1 tileset](docs/specs/tileset.md) with the French building and work catalogues, parish church, priory and outdoor parts used by the [parcel layouts](client/src/land.ts) and [river survey](client/src/terrain.ts). The artwork is supplied separately.
+The [market town fixture](crates/tenure-gen/examples/french-town.rs) uses the [reference town builder](docs/specs/reference-towns.md) and the High Medieval France ruleset. It needs a local [format 1 tileset](docs/specs/tileset.md) with the French building and work catalogues, parish church, priory and outdoor parts used by the [parcel layouts](client/src/land.ts) and [river survey](client/src/towns/french.ts). The artwork is supplied separately.
 
 From `client/`, with Rust, Bun and a local HTTP server installed, run the following commands. Replace `<tileset>` with the directory containing `tileset.json`.
 
@@ -33,6 +33,30 @@ Open [the town](http://127.0.0.1:8000/). Choose a location, drag to orbit, right
 Preparation validates the catalogues, builds and validates the city layers, and checks every ordinary building at both levels. It writes a static [presentation](docs/specs/presentation.md) snapshot to `dist/town/city.json` alongside the package data and assets. Rebuild and prepare again after changing the client, fixture or tileset. Keep the generated files local.
 
 The fixture covers a rectangular street grid with flush rows of houses, a market, a river crossing, fortifications and two reserved sites. The [projection](client/src/project.ts) matches entrances to street edges, clips party walls and orients towers to their wall walks. The [client](client/src/render.ts) draws a static snapshot. The French preview supplies the yard layouts, paths, planting, market stalls, mill levels and river banks. When the fixture omits the establishments layer, the block at the Shopfront and Yard cameras includes five example businesses. These placements have no effect on the simulation.
+
+### Other town layouts
+
+Run `bun src/prepare.ts <tileset> weavers` to replace the preview with [Weavers' End](client/src/towns/weavers.ts). Reload the same viewer. Two cottages share a court and a well, with a gated side passage to the street. Choose Side passage to see the routes to the gate, or Well court for the approach to the well. Run preparation without the final argument to restore the market town.
+
+The [fixture](client/src/project.ts) can supply named views, market options, terrain strips and outdoor works. The first view and market option are selected initially. Each option lists the groups of works visible in addition to permanent works. Without presets, preparation frames the parcels, streets, fortifications and wells. A site without a terrain survey gets level ground, with an opening for each river and pond. A pond in a parcel stays free of paving and planting. Where rivers meet, the higher water stops at the bank of the lower. Other water, such as a pond, is drawn flat over its outline, with vertical sides up to the ground. A structure's `courtLevel` is the lowest height at which parts can project on the court side, in metres relative to its floor. Negative values are below the floor. The default is -0.3 for a mill and zero for other buildings.
+
+Parcel rings, fences and route points use decimetres. Each surveyed route begins at a structure's court door and follows the surveyed bends to a gate or well apron. Routes from the same building share a door. Supply routes for side passages and complex courts.
+
+Preparation treats surveyed and [inferred](client/src/infer.ts) routes differently:
+
+- A surveyed route is part of the town's data. Preparation stops with an error naming the lot if its door, gate or well doesn't fit, if its path leaves the parcel or crosses a building or well step, if its gate has no fence, or if a surveyed fence stands too close beside it. A path between two fences needs 1.38 m.
+- A house without a surveyed route gets an inferred one: to a well behind its door, along a shared lane, or straight out through a gate in the rear fence. If the first choice doesn't fit, preparation moves the door, or stops the path short of the obstacle. If nothing fits, it leaves the route out. An inferred route never stops a town from being prepared.
+
+Preparation [lays out the lots](client/src/land.ts) in six steps:
+
+1. Classify each lot. It is shared if it has more than one dwelling, its `use` is `court`, or it backs onto a well up to 3.5 m inside its rear boundary or 1.75 m behind it. Otherwise it is private.
+2. Give the rectangular yards around a shared well a lane on one line, chosen to connect as many of them as possible.
+3. Lay the surveyed routes, then the inferred ones.
+4. Lay the surveyed fences. A parcel without any gets inferred ones: only along the sides of a court or a yard around a shared well, and around any other yard. A fence opens where a path crosses it, and an inferred one also opens for the gate of a neighbouring lot.
+5. Place gates where the routes pass through fences.
+6. Place planting and outdoor objects clear of the paths, fences and each other, and turn the bench at each well to a free side.
+
+Paths are 1.14 m wide, and stay clear along with the approach to each street door and the last step to a well. Preparation prints a message for each surveyed object it leaves out because it blocks a path, for each stretch of fence it leaves out beside one, for each surveyed object that overlaps a fence, for each lot that has no path to its shared well, and for each building with no room for a court door at the end of its path. The snapshot records paths and gate positions in metres.
 
 ## Building generator
 

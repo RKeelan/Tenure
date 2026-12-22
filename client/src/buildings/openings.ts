@@ -169,8 +169,35 @@ function opening(
     head: row.head,
   };
 }
+function courtDoor(t: Target) {
+  return t.row.edge === "court" && t.level === 1 && t.row.sill === 0;
+}
+
 function reserve(site: Site, list: Target[], get: (id: string) => Part) {
   const doors: Opening[] = [];
+  if (site.courtDoor) {
+    for (const t of list.filter(courtDoor)) {
+      const delta = sub(site.courtDoor, t.wall.a);
+      const x = dot(delta, t.wall.axis);
+      if (Math.abs(dot(delta, t.wall.out)) > 1e-5 || x < t.start || x > t.end)
+        continue;
+      const row = t.row;
+      const parts = [get(row.part)];
+      if (row.surround) parts.push(get(row.surround));
+      const width =
+        fixedWidth(parts, row.head) ?? Math.max(1, row.minimumWidth ?? 0);
+      const margin = width / 2 + Math.max(row.pier, row.margin ?? 0);
+      requireFit(
+        !doors.length &&
+          width >= (row.minimumWidth ?? 0) &&
+          x >= t.start + margin - 1e-6 &&
+          x <= t.end - margin + 1e-6,
+        "Court door does not fit",
+      );
+      doors.push(opening(t, row.part, x, width));
+    }
+    requireFit(doors.length, "Missing court door");
+  }
   for (const [entrance, { match }] of (site.entrances ?? []).entries()) {
     requireFit(match, "Unmatched entrance");
     const found: Opening[] = [];
@@ -409,6 +436,7 @@ export function planOpenings(
   const openings = reserve(site, list, get),
     galleries: Balcony[] = [];
   for (const t of list) {
+    if (site.courtDoor && courtDoor(t)) continue;
     const random = (purpose: string) =>
       draw(site.seed, `row.${t.index}.${purpose}`, t.range, t.edge, t.level);
     const spacing = sample(t.row.spacing, random("spacing"));

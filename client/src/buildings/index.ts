@@ -73,9 +73,21 @@ function plan(
   grade?: number,
 ) {
   const ranges = planRanges(f, rule, count);
-  const { openings, galleries } = planOpenings(catalogue, f.site, rule, ranges);
-  const parts = planParts(catalogue, f, rule, ranges, openings);
-  return { ruleIndex, grade, count, ranges, openings, galleries, parts };
+  const layOut = (site: Site) => {
+    const { openings, galleries } = planOpenings(catalogue, site, rule, ranges);
+    const parts = planParts(catalogue, f, rule, ranges, openings);
+    return { ruleIndex, grade, count, ranges, openings, galleries, parts };
+  };
+  try {
+    return layOut(f.site);
+  } catch (e) {
+    const { courtDoor, courtDoorOptional } = f.site;
+    if (!(e instanceof Rejection) || !courtDoor || !courtDoorOptional) throw e;
+    return {
+      ...layOut({ ...f.site, courtDoor: undefined }),
+      courtDoorOmitted: true,
+    };
+  }
 }
 function drawLevel(
   catalogue: Catalogue,

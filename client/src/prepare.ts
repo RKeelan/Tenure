@@ -1,3 +1,5 @@
+import { weavers } from "./towns/weavers";
+import { frenchTown } from "./towns/french";
 import { join, resolve } from "node:path";
 import Ajv from "ajv/dist/2020";
 import schema from "../../schema/tileset-v1.json";
@@ -33,7 +35,7 @@ async function exportFixture(landmarks: string): Promise<Fixture> {
   );
   const json = await new Response(cmd.stdout).text();
   if ((await cmd.exited) !== 0) throw Error("Town export failed");
-  return JSON.parse(json);
+  return frenchTown(JSON.parse(json));
 }
 
 export async function prepare(folder: string, fixture?: Fixture) {
@@ -69,6 +71,8 @@ export async function prepare(folder: string, fixture?: Fixture) {
     throw Error("Expected the French tileset");
   const town = project(
     fixture ?? (await exportFixture(join(folder, manifest.landmarks))),
+    pkg.parts,
+    (owner, message) => console.warn(`${owner}: ${message}`),
   );
   const assets = new Set<string>();
   for (const surface of Object.values(pkg.materials.surfaces)) {
@@ -87,6 +91,8 @@ export async function prepare(folder: string, fixture?: Fixture) {
     if (reserved.has(site.id)) continue;
     kinds.add(site.kind);
     const b = generateBuilding(pkg, site);
+    if (b.plan && "courtDoorOmitted" in b.plan)
+      console.warn(`${site.id}: No room for a door at the end of its path`);
     if (b.mode !== "planned" || !b.near || !b.middle) {
       if (!rejected.has(site.kind))
         rejected.set(
@@ -132,6 +138,9 @@ export async function prepare(folder: string, fixture?: Fixture) {
 
 if (import.meta.main) {
   const folder = Bun.argv[2];
-  if (!folder) throw Error("Usage: bun src/prepare.ts <tileset directory>");
-  await prepare(resolve(folder));
+  if (!folder)
+    throw Error("Usage: bun src/prepare.ts <tileset directory> [weavers]");
+  const example = Bun.argv[3];
+  if (example && example !== "weavers") throw Error("Unknown example");
+  await prepare(resolve(folder), example ? weavers : undefined);
 }

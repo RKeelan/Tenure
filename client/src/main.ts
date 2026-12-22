@@ -26,24 +26,6 @@ controls.minDistance = 4;
 controls.maxDistance = 900;
 controls.screenSpacePanning = false;
 
-const views: Record<string, number[]> = {
-  Town: [175, 0, 75, 105, 266, 360],
-  Market: [199, 3, 90, -32, 35, 39],
-  Church: [139, 6, 105, -47, 32, 37],
-  Priory: [207, 5, 157, -62, 48, 48],
-  Bridge: [172, -1, -48, -64, 23, 33],
-  Gate: [172, 10, -12, -19, 14, 40],
-  Street: [94, 4, 84, -23, 0.5, 0],
-  "Main street": [172, 1.45, 27, 0, 0.2, 24],
-  Shopfront: [70.6, 1.4, 45, -2.4, 0.25, 5.45],
-  Yard: [73.2, 0.85, 57.1, -1.1, 0.8, -5.9],
-  Block: [87, 1, 63, 8, 49, 16],
-  Garden: [47, 1, 155, 14, 24, 24],
-  Cemetery: [129, 2, 155, 25, 26, 25],
-  "Corner tower": [367, 8, 244, -18, 13, 20],
-  "Under the hall": [206, 1.45, 114, 0, 0.2, 24],
-  Mill: [190, -4, -29, 16, 10, 17],
-};
 const status = document.createElement("output");
 const bar = document.createElement("nav");
 bar.setAttribute("aria-label", "Town view");
@@ -54,13 +36,12 @@ function menu(label: string, options: string[]) {
   bar.append(select);
   return select;
 }
-const view = menu("Location", Object.keys(views));
+const view = menu("Location", []);
 const detail = menu("Detail", ["Auto", "Middle", "Near"]);
-const market = menu("Market day", [
-  "Weekly market",
-  "Ordinary day",
-  "Annual fair",
-]);
+const market = menu("Market day", []);
+view.hidden = market.hidden = true;
+let views: NonNullable<Town["views"]> = {};
+let days: NonNullable<Town["markets"]> = [];
 bar.append(status);
 document.body.append(bar);
 const light = new DirectionalLight(0xffefd4, 2.3);
@@ -83,11 +64,7 @@ function draw() {
       : detail.value === "Middle"
         ? "middle"
         : "auto",
-    market.value === "Annual fair"
-      ? "fair"
-      : market.value === "Ordinary day"
-        ? "ordinary"
-        : "weekly",
+    days[market.selectedIndex]?.groups ?? [],
   );
   renderer.render(scene, camera);
 }
@@ -106,14 +83,13 @@ function move() {
   const [x = 0, y = 0, z = 0, dx = 0, dy = 0, dz = 0] = views[view.value] ?? [];
   controls.target.set(x, y, -z);
   const scale =
-    view.value === "Town"
+    view.selectedIndex === 0
       ? Math.min(1.9, Math.max(1, 0.64 / camera.aspect))
       : 1;
   camera.position.set(x + scale * dx, y + scale * dy, -z + scale * dz);
   controls.update();
 }
 view.onchange = move;
-move();
 
 function failed(error: unknown) {
   console.error(error);
@@ -133,6 +109,17 @@ async function start() {
   }
   if (!response.ok) throw Error(response.statusText);
   const town: Town = await response.json();
+  views = town.views ?? {};
+  for (const name of Object.keys(views)) view.add(new Option(name));
+  days = town.markets ?? [];
+  for (const day of days) market.add(new Option(day.label));
+  view.hidden = view.length < 2;
+  market.hidden = market.length < 2;
+  controls.maxDistance = Math.max(
+    900,
+    ...Object.values(views).map((v) => 2 * Math.hypot(...v.slice(3))),
+  );
+  move();
   const pkg: Package = await (await read("package.json")).json();
   drawing = await renderTown(renderer, pkg, town);
   scene.add(drawing.group);

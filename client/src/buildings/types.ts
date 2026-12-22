@@ -43,7 +43,12 @@ export interface Site {
   entrances?: Entrance[];
   shared?: (Interval & { top?: number })[];
   courts?: Point[][];
-  courtFaces?: Interval[];
+  /** Required ground-floor door on a court face, in world coordinates. */
+  courtDoor?: Point;
+  /** Allow ordinary court doors in a plan that courtDoor doesn't fit. The plan is then marked courtDoorOmitted. */
+  courtDoorOptional?: boolean;
+  /** Walls facing a court. One marked doorOnly has doors and windows but no other parts. */
+  courtFaces?: (Interval & { doorOnly?: boolean })[];
   /** Authorised outward distances at both ends, interpolated along the interval. */
   projections?: (Interval & {
     distance: Point;

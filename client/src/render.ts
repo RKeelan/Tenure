@@ -13,12 +13,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Mesh as Model, Detail } from "./buildings";
 import { appendMesh, empty, type VertexData, type drawTown } from "./geometry";
-import {
-  selectDetail,
-  selectIndices,
-  type Mode,
-  type MarketDay,
-} from "./detail";
+import { selectDetail, selectIndices, type Mode } from "./detail";
 import { Surfaces } from "./materials";
 import type { Package, Town } from "./town";
 
@@ -130,15 +125,11 @@ export async function renderTown(
   const group = new Group();
   let levels: (Detail | undefined)[] = [];
   const updates: ((levels: (Detail | undefined)[]) => void)[] = [];
-  function update(camera: PerspectiveCamera, mode: Mode, day: MarketDay) {
+  function update(camera: PerspectiveCamera, mode: Mode, groups: string[]) {
     const { x, y, z } = camera.position;
     const fov = camera.getEffectiveFOV();
     const next = subjects.map((s, i) => {
-      if (
-        s.market &&
-        (day === "ordinary" || (s.market === "fair" && day !== "fair"))
-      )
-        return undefined;
+      if (s.market && !groups.includes(s.market)) return undefined;
       return mode === "auto"
         ? selectDetail(s, [x, -z, y], fov, levels[i])
         : mode;

@@ -40,14 +40,21 @@ export interface Package extends Catalogue {
 }
 export type Positioned = { position: Vector; axis: Point; scale: Vector };
 export type Work =
-  | { id: string; kind: string; ring: Point[]; height: number }
+  | {
+      id: string;
+      kind: string;
+      ring: Point[];
+      height: number;
+      /** A river strip, with banks inside the first and third sides of its ring. */
+      banks?: boolean;
+    }
   | {
       id: string;
       kind: string;
       position: Vector;
       axis: Point;
       part?: string;
-      market?: "weekly" | "fair";
+      market?: string;
       scale?: Vector;
       length?: number;
       width?: number;
@@ -71,6 +78,10 @@ export interface Reservation {
   };
 }
 export interface Town {
+  /** Target (east, elevation, north), then camera offset (east, up, south). */
+  views?: Record<string, [number, number, number, number, number, number]>;
+  markets?: { label: string; groups: string[] }[];
+
   city: string;
   ruleset: string;
   terrain?: { surface: string; a: Vector[]; b: Vector[] }[];
@@ -80,6 +91,13 @@ export interface Town {
     use: string;
     structures: string[];
     access?: Point[];
+    routes?: {
+      structure: string;
+      /** From the court door. A door beside its well has no other point. */
+      path: Point[];
+      gate?: Point;
+      well?: string;
+    }[];
     establishments: string[];
   }[];
   sites: Site[];
@@ -104,7 +122,12 @@ export function envelope(
 
 export function locateWorks(pkg: Package, town: Town, detail: Detail) {
   const placements: { mesh: Mesh; part: Positioned; bounds: Subject }[] = [];
-  const covers: { ring: Point[]; surface: string; height: number }[] = [];
+  const covers: {
+    ring: Point[];
+    surface: string;
+    height: number;
+    banks?: boolean;
+  }[] = [];
   const reserved = new Set<string>();
   const failures: string[] = [];
   const ids = new Set(town.sites.map((s) => s.id));
@@ -137,7 +160,12 @@ export function locateWorks(pkg: Package, town: Town, detail: Detail) {
       const surface = draw?.operation === "cover" ? draw.surface : item.kind;
       if (!pkg.materials.surfaces[surface])
         throw Error(`Missing surface ${surface}`);
-      covers.push({ ring: item.ring, surface, height: item.height });
+      covers.push({
+        ring: item.ring,
+        surface,
+        height: item.height,
+        banks: item.banks,
+      });
       continue;
     }
     if (!draw || draw.operation === "cover")
