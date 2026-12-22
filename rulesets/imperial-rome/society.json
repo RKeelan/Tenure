@@ -1,19 +1,185 @@
 {
   "dimensions": [
     { "id": "legal-status", "birth": { "kind": "mother" }, "default": "citizen" },
-    { "id": "order", "birth": { "kind": "father" }, "default": "no-order" }
+    { "id": "order", "birth": { "kind": "father" }, "default": "no-order" },
+    { "id": "people", "birth": { "kind": "father" }, "default": "other-people" }
   ],
   "statuses": [
-    { "id": "citizen", "dimension": "legal-status" },
-    { "id": "freedman", "dimension": "legal-status", "passes_to_children": false, "offices": { "closed": ["councillor", "duumvir"] } },
-    { "id": "slave", "dimension": "legal-status", "holds_property": false, "may_leave": false, "own_wages": false, "offices": { "closed": ["councillor", "duumvir"] } },
-    { "id": "no-order", "dimension": "order" },
-    { "id": "senatorial", "dimension": "order" },
-    { "id": "equestrian", "dimension": "order", "passes_to_children": false },
-    { "id": "decurion", "dimension": "order", "passes_to_children": false },
-    { "id": "imperial", "dimension": "order" }
+    { "id": "citizen", "dimension": "legal-status", "keys": [{ "id": "roman-citizen" }, { "id": "town-labour" }] },
+    {
+      "id": "freedman",
+      "dimension": "legal-status",
+      "passes_to_children": false,
+      "offices": { "closed": ["councillor", "duumvir", "aedile", "quaestor"] },
+      "keys": [{ "id": "roman-citizen" }, { "id": "town-labour" }]
+    },
+    {
+      "id": "junian-latin",
+      "dimension": "legal-status",
+      "passes_to_children": false,
+      "offices": { "closed": ["councillor", "duumvir", "aedile", "quaestor"] },
+      "keys": [{ "id": "poll-tax" }, { "id": "town-labour" }]
+    },
+    { "id": "peregrine", "dimension": "legal-status", "keys": [{ "id": "poll-tax" }, { "id": "town-labour" }] },
+    {
+      "id": "slave",
+      "dimension": "legal-status",
+      "holds_property": false,
+      "bondable": true,
+      "may_leave": false,
+      "own_wages": false,
+      "offices": { "closed": ["councillor", "duumvir", "aedile", "quaestor"] }
+    },
+    { "id": "no-order", "dimension": "order", "offices": { "closed": ["councillor", "praefectus-annonae", "procurator", "treasury-prefect", "grain-distribution-prefect"] } },
+    { "id": "senatorial", "dimension": "order", "offices": { "closed": ["councillor", "praefectus-annonae", "procurator"] } },
+    { "id": "equestrian", "dimension": "order", "passes_to_children": false, "offices": { "closed": ["councillor", "treasury-prefect", "grain-distribution-prefect"] } },
+    {
+      "id": "decurion",
+      "dimension": "order",
+      "passes_to_children": false,
+      "offices": { "closed": ["praefectus-annonae", "procurator", "treasury-prefect", "grain-distribution-prefect"] }
+    },
+    { "id": "imperial", "dimension": "order", "offices": { "closed": ["councillor"] } },
+    { "id": "other-people", "dimension": "people" },
+    { "id": "jewish", "dimension": "people", "keys": [{ "id": "jewish-tax" }] }
+  ],
+  "bonds": [
+    {
+      "id": "slavery",
+      "status": "slave",
+      "entry": [{ "kind": "purchase" }, { "kind": "birth" }],
+      "price": {
+        "terms": { "denomination": { "kind": "money" } },
+        "sums": [
+          { "age": { "below": { "value": 10, "note": "Placeholder: a child too young for full work." } }, "amount": { "value": 240000, "note": "Placeholder: 600 HS, two fifths of an ordinary adult's price." } },
+          { "occupation": "vinedresser", "amount": { "value": 3200000, "source": "Columella 3.3.8", "note": "A skilled vinedresser at 8,000 HS." } },
+          {
+            "age": { "at_least": { "value": 60, "source": "Imperial Rome sketch, Consumption", "note": "The age from which the consumption scale treats an adult as old." } },
+            "amount": { "value": 200000, "note": "Placeholder: 500 HS, a third of an ordinary adult's price." }
+          },
+          { "amount": { "value": 600000, "source": "Imperial Rome sketch, Slaves and freedmen in the population", "note": "1,500 HS for an ordinary adult, within the 1,000 to 2,500 HS of Scheidel 2005b." } }
+        ]
+      },
+      "powers": ["sell", "bequeath", "hire-out"],
+      "fund": true,
+      "apart": { "takings": { "value": 500, "note": "Placeholder: the owner takes half of the takings of a slave who runs a business and lives apart." } }
+    }
   ],
   "transitions": [
+    {
+      "id": "grant-citizenship",
+      "from": "peregrine",
+      "to": "citizen",
+      "prompt": { "kind": "grant", "actor": "emperor" },
+      "household": true
+    },
+    {
+      "id": "manumit",
+      "from": "slave",
+      "to": "freedman",
+      "prompt": { "kind": "rate", "rate": { "value": 30, "source": "Imperial Rome sketch, Manumission; Scheidel 1997", "note": "The urban rate of 3 per cent a year. The rural rate is 0.5 per cent." } },
+      "age": {
+        "at_least": { "value": 30, "source": "Gaius, Inst. 1.17–20" },
+        "below": { "value": 46, "source": "Imperial Rome sketch, Manumission", "note": "The rate applies to slaves aged 25 to 45." }
+      },
+      "master_age": { "at_least": { "value": 20, "source": "Gaius, Inst. 1.38–40" } },
+      "moves": { "kind": "household", "share": { "value": 500, "note": "Placeholder: half form a household and half stay as dependants." } },
+      "labour": "operae"
+    },
+    {
+      "id": "manumit-by-young-master",
+      "from": "slave",
+      "to": "freedman",
+      "prompt": { "kind": "rate", "rate": { "value": 30, "source": "Imperial Rome sketch, Manumission; Scheidel 1997", "note": "The same yearly rate, before the council refuses its share." } },
+      "age": {
+        "at_least": { "value": 30, "source": "Gaius, Inst. 1.17–20" },
+        "below": { "value": 46, "source": "Imperial Rome sketch, Manumission", "note": "The rate applies to slaves aged 25 to 45." }
+      },
+      "master_age": { "below": { "value": 20, "source": "Gaius, Inst. 1.38–40" } },
+      "refused": { "value": 900, "note": "Placeholder: the council approves the cause in one case in ten." },
+      "moves": { "kind": "household", "share": { "value": 500, "note": "Placeholder: half form a household and half stay as dependants." } },
+      "labour": "operae"
+    },
+    {
+      "id": "manumit-under-thirty",
+      "from": "slave",
+      "to": "junian-latin",
+      "prompt": { "kind": "rate", "rate": { "value": 30, "source": "Imperial Rome sketch, Manumission; Scheidel 1997", "note": "The urban rate of 3 per cent a year. Cases with an approved cause, which give citizenship, are counted here." } },
+      "age": {
+        "at_least": { "value": 25, "source": "Imperial Rome sketch, Manumission", "note": "The rate applies to slaves aged 25 to 45." },
+        "below": { "value": 30, "source": "Gaius, Inst. 1.17–20" }
+      },
+      "master_age": { "at_least": { "value": 20, "source": "Gaius, Inst. 1.38–40" } },
+      "moves": { "kind": "household", "share": { "value": 500, "note": "Placeholder: half form a household and half stay as dependants." } },
+      "labour": "operae"
+    },
+    {
+      "id": "manumit-by-will",
+      "from": "slave",
+      "to": "freedman",
+      "prompt": { "kind": "master-death", "share": { "value": 200, "note": "Placeholder: a will frees a fifth of the slaves who qualify, below the legal limit for most owners." } },
+      "age": { "at_least": { "value": 30, "source": "Gaius, Inst. 1.17–20" } },
+      "master_age": { "at_least": { "value": 20, "source": "Gaius, Inst. 1.38–40" } },
+      "cap": {
+        "bands": [
+          { "at_least": { "value": 3, "source": "Gaius, Inst. 1.42–46" }, "share": { "value": 500, "source": "Gaius, Inst. 1.42–46" } },
+          { "at_least": { "value": 11, "source": "Gaius, Inst. 1.42–46" }, "share": { "value": 333, "source": "Gaius, Inst. 1.42–46", "note": "One third, rounded to thousandths." } },
+          { "at_least": { "value": 31, "source": "Gaius, Inst. 1.42–46" }, "share": { "value": 250, "source": "Gaius, Inst. 1.42–46" } },
+          { "at_least": { "value": 101, "source": "Gaius, Inst. 1.42–46" }, "share": { "value": 200, "source": "Gaius, Inst. 1.42–46" } }
+        ],
+        "most": { "value": 100, "source": "Gaius, Inst. 1.42–46" }
+      },
+      "moves": { "kind": "household" }
+    },
+    {
+      "id": "buy-freedom",
+      "from": "slave",
+      "to": "freedman",
+      "prompt": { "kind": "purchase" },
+      "age": { "at_least": { "value": 30, "source": "Gaius, Inst. 1.17–20" } },
+      "master_age": { "at_least": { "value": 20, "source": "Gaius, Inst. 1.38–40" } },
+      "payment": {
+        "terms": { "denomination": { "kind": "money" } },
+        "amount": { "value": 600000, "source": "Imperial Rome sketch, Slaves and freedmen in the population", "note": "The price of an ordinary adult, 1,500 HS, paid from the slave's fund." },
+        "payer": "person",
+        "payee": { "kind": "master" }
+      },
+      "moves": { "kind": "household" },
+      "labour": "operae"
+    },
+    {
+      "id": "latin-by-marriage",
+      "from": "junian-latin",
+      "to": "freedman",
+      "prompt": {
+        "kind": "marriage",
+        "spouse": ["citizen", "freedman", "junian-latin"],
+        "share": { "value": 600, "note": "Placeholder: the share of marriages with a child that reaches its first birthday and a proof before the magistrate, as Gaius, Inst. 1.29 requires." }
+      },
+      "household": true
+    },
+    {
+      "id": "free-court-slave",
+      "from": "slave",
+      "to": "freedman",
+      "prompt": { "kind": "served", "service": { "kind": "institution", "institution": "court" }, "years": { "value": 15, "note": "Placeholder: fifteen years of service, so that a slave who enters as a young adult is freed in the thirties." } },
+      "age": { "at_least": { "value": 30, "source": "Gaius, Inst. 1.17–20" } }
+    },
+    {
+      "id": "free-staff-slave",
+      "from": "slave",
+      "to": "freedman",
+      "prompt": { "kind": "served", "service": { "kind": "institution", "institution": "state-staff" }, "years": { "value": 15, "note": "Placeholder: the same service as at the court." } },
+      "age": { "at_least": { "value": 30, "source": "Gaius, Inst. 1.17–20" } }
+    },
+    {
+      "id": "free-public-slave",
+      "from": "slave",
+      "to": "freedman",
+      "prompt": { "kind": "served", "service": { "kind": "institution", "institution": "public-slaves" }, "years": { "value": 15, "note": "Placeholder: the same service as for the emperor's slaves." } },
+      "age": { "at_least": { "value": 30, "source": "Gaius, Inst. 1.17–20" } },
+      "moves": { "kind": "household" }
+    },
     {
       "id": "grant-senatorial",
       "from": "no-order",
@@ -47,6 +213,14 @@
       "statuses": ["citizen"]
     },
     {
+      "id": "enrol-decurion",
+      "from": "no-order",
+      "to": "decurion",
+      "prompt": { "kind": "grant", "actor": "municipality", "rate": { "value": 100, "note": "Placeholder: the council enrols a tenth of those who qualify each year, enough to fill the places of its members who die." } },
+      "wealth": { "at_least": { "value": 40000000, "source": "Pliny, Ep. 1.19", "note": "The census of 100,000 HS at Comum." } },
+      "statuses": ["citizen", "peregrine"]
+    },
+    {
       "id": "promote-decurion",
       "from": "decurion",
       "to": "equestrian",
@@ -78,7 +252,7 @@
   "classes": [
     {
       "id": "notables",
-      "statuses": ["citizen"],
+      "statuses": ["citizen", "peregrine"],
       "grades": [
         { "id": "imperial", "by": { "kind": "status", "status": "imperial" } },
         { "id": "senatorial", "by": { "kind": "status", "status": "senatorial" } },
@@ -91,9 +265,11 @@
         { "tenure": { "tenure": "private-land" }, "wealth": { "at_least": { "value": 40000000, "source": "Pliny, Ep. 1.19", "note": "The sketch's 100,000 HS council census. The test requires ownership and uses total household wealth because the class test cannot value only landed assets." } } },
         { "tenure": { "tenure": "urban-ownership" }, "wealth": { "at_least": { "value": 40000000, "source": "Pliny, Ep. 1.19", "note": "Apply the same census to freeborn owners of town property." } } }
       ],
+      "dependants": [{ "bond": "slavery", "number": { "value": 12, "source": "Imperial Rome sketch, Households", "note": "Midpoint of the 5 to 20 of a decurion's or an equestrian's house." }, "cap": { "value": 400, "source": "Tacitus, Ann. 14.43", "note": "The household of a senator, Pedanius Secundus." } }],
       "dwellings": [{ "building_type": "domus", "share": "whole" }, { "building_type": "villa", "share": "whole" }, { "building_type": "palace", "share": "whole" }],
       "ladder": {
         "protected": "salt",
+        "surplus": "lend",
         "rungs": [
           {
             "id": "staple",
@@ -111,17 +287,27 @@
             "id": "cooking-fat",
             "want": { "kind": "need", "need": "cooking-fat", "quantity": { "value": 55, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "About twenty litres yearly at a daily ration of 55 millilitres." } }
           },
-          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 410, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "Within the 100 to 250 litre annual range for an adult man." } } }
+          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 410, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "Within the 100 to 250 litre annual range for an adult man." } } },
+          { "id": "slaves", "want": { "kind": "dependant", "bond": "slavery" } },
+          { "id": "games", "want": { "kind": "gift", "gift": "games-gift", "amount": { "value": 80000, "note": "Placeholder: 200 HS a year toward the town's games, a few per cent of a decurion's income from land." } } },
+          { "id": "grain-relief", "want": { "kind": "gift", "gift": "grain-relief-gift", "amount": { "value": 80000, "note": "Placeholder: 200 HS a year, given while relief grain is sold." } } },
+          { "id": "public-building", "want": { "kind": "gift", "gift": "building-gift", "amount": { "value": 120000, "note": "Placeholder: 300 HS a year toward public building." } } }
         ]
       }
     },
     {
       "id": "rich-traders",
-      "statuses": ["citizen", "freedman", "no-order"],
-      "tests": [{ "occupations": ["merchant"], "wealth": { "at_least": { "value": 40000000, "source": "Imperial Rome sketch, Classes" } } }],
+      "statuses": ["no-order"],
+      "tests": [
+        { "occupations": ["merchant", "banker", "tax-contractor"], "wealth": { "at_least": { "value": 40000000, "source": "Imperial Rome sketch, Classes" } } },
+        { "tenure": { "tenure": "urban-ownership" }, "wealth": { "at_least": { "value": 40000000, "source": "Imperial Rome sketch, Classes", "note": "Rich freedmen whose wealth is in town property." } } },
+        { "tenure": { "tenure": "private-land" }, "wealth": { "at_least": { "value": 40000000, "source": "Imperial Rome sketch, Classes", "note": "Rich freedmen whose wealth is in land." } } }
+      ],
+      "dependants": [{ "bond": "slavery", "number": { "value": 10, "source": "Imperial Rome sketch, Classes", "note": "Within the 5 to 50 of a rich trader's household." }, "cap": { "value": 50, "source": "Imperial Rome sketch, Classes", "note": "Upper end of the range." } }],
       "dwellings": [{ "building_type": "domus", "share": "whole" }, { "building_type": "insula", "share": "lower-floor" }],
       "ladder": {
         "protected": "salt",
+        "surplus": "lend",
         "rungs": [
           {
             "id": "staple",
@@ -138,13 +324,20 @@
             "id": "cooking-fat",
             "want": { "kind": "need", "need": "cooking-fat", "quantity": { "value": 55, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "About twenty litres yearly at a daily ration of 55 millilitres." } }
           },
-          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 410, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "Within the 100 to 250 litre annual range for an adult man." } } }
+          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 410, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "Within the 100 to 250 litre annual range for an adult man." } } },
+          { "id": "slaves", "want": { "kind": "dependant", "bond": "slavery" } },
+          { "id": "freedom", "want": { "kind": "purchase", "transition": "buy-freedom" } },
+          {
+            "id": "augustales-dues",
+            "want": { "kind": "dues", "actor": "augustales", "amount": { "value": 40000, "note": "Placeholder: 100 HS a year toward the emperor's cult, beside the entry fee." } }
+          }
         ]
       }
     },
     {
       "id": "shopkeepers",
-      "tests": [{ "occupations": ["baker", "butcher", "tavern-keeper", "fish-curer", "weaver", "merchant"] }],
+      "tests": [{ "occupations": ["baker", "butcher", "tavern-keeper", "fish-curer", "weaver", "merchant", "banker", "tax-contractor", "clerk"] }],
+      "dependants": [{ "bond": "slavery", "number": { "value": 1, "source": "Imperial Rome sketch, Households", "note": "Lower end of the 1 to 3 of an artisan or shopkeeper." }, "cap": { "value": 3, "source": "Imperial Rome sketch, Households", "note": "Upper end of the range." } }],
       "dwellings": [{ "building_type": "house", "share": "shop" }, { "building_type": "insula", "share": "shop" }, { "building_type": "insula", "share": "lower-floor" }],
       "ladder": {
         "protected": "salt",
@@ -165,7 +358,9 @@
             "id": "cooking-fat",
             "want": { "kind": "need", "need": "cooking-fat", "quantity": { "value": 55, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "About twenty litres yearly at a daily ration of 55 millilitres." } }
           },
-          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 410, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "Within the 100 to 250 litre annual range for an adult man." } } }
+          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 410, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "Within the 100 to 250 litre annual range for an adult man." } } },
+          { "id": "slaves", "want": { "kind": "dependant", "bond": "slavery" } },
+          { "id": "freedom", "want": { "kind": "purchase", "transition": "buy-freedom" } }
         ]
       }
     },
@@ -173,6 +368,7 @@
       "id": "smallholders",
       "staple": { "need": "home-staple", "good": "wheat", "recipe": "grind-and-bake", "fallback": "bread" },
       "tests": [{ "tenure": { "tenure": "private-land" } }, { "tenure": { "tenure": "cash-lease" } }, { "tenure": { "tenure": "share-lease" } }, { "tenure": { "tenure": "public-land-lease" } }],
+      "dependants": [{ "bond": "slavery", "number": { "value": 1, "source": "Imperial Rome sketch, Classes", "note": "Within the 0 to 2 of a smallholder." }, "cap": { "value": 2, "source": "Imperial Rome sketch, Classes", "note": "Upper end of the range." } }],
       "dwellings": [{ "building_type": "house", "share": "whole" }, { "building_type": "farmhouse", "share": "whole" }],
       "ladder": {
         "protected": "salt",
@@ -192,13 +388,14 @@
             "id": "cooking-fat",
             "want": { "kind": "need", "need": "cooking-fat", "quantity": { "value": 55, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "About twenty litres yearly at a daily ration of 55 millilitres." } }
           },
-          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 410, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "Within the 100 to 250 litre annual range for an adult man." } } }
+          { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 410, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "Within the 100 to 250 litre annual range for an adult man." } } },
+          { "id": "slaves", "want": { "kind": "dependant", "bond": "slavery" } }
         ]
       }
     },
     {
       "id": "labourers",
-      "tests": [{ "occupations": ["labourer", "carter", "porter", "boatman", "builder", "quarryman", "fisher", "salt-worker", "woodcutter", "servant"] }],
+      "tests": [{ "occupations": ["labourer", "carter", "porter", "boatman", "builder", "quarryman", "fisher", "salt-worker", "woodcutter", "servant", "vinedresser", "grain-measurer"] }],
       "dwellings": [{ "building_type": "insula", "share": "room" }, { "building_type": "insula", "share": "upper-floor" }],
       "ladder": {
         "protected": "salt",
