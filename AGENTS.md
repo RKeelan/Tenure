@@ -21,10 +21,10 @@ Treat everything in this repository as public: files, commit messages, branch an
 Rust, from the repository root:
 
 - `cargo build`—build
-- `cargo test`—run the tests
+- `cargo test --all-features`—run the tests
 - `cargo fmt --all`—format
-- `cargo clippy --all-targets -- -D warnings`—lint
-- `cargo llvm-cov --all-targets --fail-under-lines 75`—tests with the coverage CI enforces
+- `cargo clippy --all-targets --all-features -- -D warnings`—lint
+- `cargo llvm-cov --all-targets --all-features --fail-under-lines 75`—tests with the coverage CI enforces
 - `cargo deny check`—audit dependencies
 
 Client, from `client/`:
