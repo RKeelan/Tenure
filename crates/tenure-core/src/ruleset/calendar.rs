@@ -123,6 +123,13 @@ struct YearShape<'a> {
 }
 
 impl YearShape<'_> {
+    /// The days of its months and extra days, without leap days.
+    fn common_days(&self) -> u32 {
+        let extra = self.extra_days.map_or(0, |extra| extra.days.get());
+        let months = self.months.iter();
+        months.fold(extra, |days, month| days.saturating_add(month.days.get()))
+    }
+
     /// The position in the year of the month or extra days named `id`, from 0, and their length
     /// in a year without leap days.
     fn find(&self, id: &str) -> Option<(usize, u32)> {
@@ -782,16 +789,21 @@ impl Calendar {
         let Some(shape) = self.year.shape() else {
             return 366;
         };
-        let months = shape
-            .months
-            .iter()
-            .fold(0_u32, |days, month| days.saturating_add(month.days.get()));
-        let extra = shape.extra_days.map_or(0, |extra| extra.days.get());
-        let leap = shape
-            .leap
-            .and_then(LeapRule::extremes)
-            .map_or(0, |(_, most)| u32::try_from(most.max(0)).unwrap_or(0));
-        months.saturating_add(extra).saturating_add(leap)
+        let leap = shape.leap.and_then(LeapRule::extremes);
+        let leap = leap.map_or(0, |(_, most)| u32::try_from(most.max(0)).unwrap_or(0));
+        shape.common_days().saturating_add(leap)
+    }
+
+    /// The days of the shortest year: 365 for the modern year, and for a declared or world year
+    /// its months and extra days with the fewest days its leap rule adds in any year.
+    #[must_use]
+    pub fn shortest_year(&self) -> u32 {
+        let Some(shape) = self.year.shape() else {
+            return 365;
+        };
+        let leap = shape.leap.and_then(LeapRule::extremes);
+        let days = i64::from(shape.common_days()) + leap.map_or(0, |(least, _)| least);
+        u32::try_from(days.max(0)).unwrap_or(u32::MAX)
     }
 
     /// The reckoning of a date that does not name one: the declared year in a ruleset with a

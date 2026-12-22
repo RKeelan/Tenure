@@ -156,6 +156,55 @@ fn each_town_validates_against_its_ruleset_with_no_findings() {
     }
 }
 
+/// The codes of the findings about food of the French town with `times` as many homes in the same
+/// buildings, let as they are, and the land of its region divided by `divisor`.
+fn food_findings(times: usize, divisor: u64) -> Vec<&'static str> {
+    let town = CHECKED_IN
+        .iter()
+        .find(|town| town.name == "high-medieval-france")
+        .unwrap();
+    let mut files = checked_in(town);
+    for layer in ["dwellings", "holdings", "rural-units"] {
+        let mut lines = BTreeMap::new();
+        for mut feature in features(&files, layer) {
+            let areas = feature.get_mut("land").and_then(Value::as_array_mut);
+            for land in areas.into_iter().flatten() {
+                land["area"] = (land["area"].as_u64().unwrap() / divisor).into();
+            }
+            lines.insert(text(&feature, "id").to_owned(), format!("{feature}\n"));
+            if layer != "dwellings" && feature["dwelling"].is_null() {
+                continue;
+            }
+            for n in 1..times {
+                let mut copy = feature.clone();
+                for field in ["id", "dwelling"] {
+                    if let Some(id) = feature[field].as_str() {
+                        copy[field] = format!("{id}-copy-{n}").into();
+                    }
+                }
+                lines.insert(text(&copy, "id").to_owned(), format!("{copy}\n"));
+            }
+        }
+        let lines: String = lines.into_values().collect();
+        files.insert(format!("authored/{layer}.jsonl"), lines.into_bytes());
+    }
+    let mut document = ParsedDocument::from_files(files, &LAYERS).unwrap();
+    let layers = Layers::load(&mut document).unwrap();
+    let ruleset = Ruleset::read_dir(&town.ruleset()).unwrap();
+    let findings = validate(&layers, Some(&ruleset));
+    let codes = findings.iter().map(|finding| finding.code);
+    codes.filter(|code| code.starts_with("food-")).collect()
+}
+
+#[test]
+fn a_french_town_that_outgrows_its_region_is_short_of_food() {
+    // The town's homes need about 120 rations a day. Its fields and villages grow about 2,400,
+    // with their woods cleared, and the Paris basin sells 1,827.
+    assert!(food_findings(20, 1).is_empty());
+    assert_eq!(food_findings(40, 1), ["food-short-of-land"]);
+    assert_eq!(food_findings(20, 10), ["food-short-of-land"]);
+}
+
 #[test]
 fn no_well_is_within_ten_metres_of_a_cesspit() {
     for town in CHECKED_IN {

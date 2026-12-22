@@ -1,6 +1,6 @@
 # Validation
 
-Static validation checks a city document and reports what it finds wrong as findings, the format in which the simulation will also report ([Design](../Design.md), "Findings and assessment"). It does not refuse the document: what loading refuses is specified with the layers ([the city document](document.md), [the physical layers](layers.md), [the upper layers](upper-layers.md)), and validation checks what loading lets through, and what an edit to the place can make that loading would refuse. This document specifies the finding format, the tiers of checks, the framework that runs the checks over a whole city or an edit, the checks of tier 1, geometry, those of tier 2, topology, those of tier 3, plausibility, and the command `tenure validate`. The code is in `crates/tenure-core/src/finding.rs`, `crates/tenure-core/src/validate.rs`, `crates/tenure-core/src/validate/` and `crates/tenure/src/commands/validate.rs`.
+Static validation checks a city document and reports what it finds wrong as findings, the format in which the simulation will also report ([Design](../Design.md), "Findings and assessment"). It does not refuse the document: what loading refuses is specified with the layers ([the city document](document.md), [the physical layers](layers.md), [the upper layers](upper-layers.md)), and validation checks what loading lets through, and what an edit to the place can make that loading would refuse. This document specifies the finding format, the tiers of checks, the framework that runs the checks over a whole city or an edit, the checks of tier 1, geometry, those of tier 2, topology, those of tier 3, plausibility, those of tier 4, balance, and the command `tenure validate`. The code is in `crates/tenure-core/src/finding.rs`, `crates/tenure-core/src/validate.rs`, `crates/tenure-core/src/validate/` and `crates/tenure/src/commands/validate.rs`.
 
 ## Findings
 
@@ -24,12 +24,12 @@ error ring-clockwise house-17: The footprint of structure `house-17` runs clockw
 
 ## Tiers
 
-The checks come in four tiers. Tier 1, geometry, tier 2, topology, and tier 3, plausibility, are specified here. Tier 4 checks nothing yet.
+The checks come in four tiers. Each is specified below.
 
 - Tier 1, geometry, checks that every point lies within the coordinate limit, rings are valid, lines have at least two vertices and some length, breaklines repeat no vertex, and districts lie within the districts they name.
 - Tier 2, topology, checks that every reference resolves to a feature in the place; that the document's ruleset keys resolve against the ruleset, with a person's status in the dimension given with it; that there is no cycle, of one feature or more, of districts within one another, water fed by one another, fortifications placed on one another, channels fed by one another, actors answering to one another or holdings held of one another; that the street graph is connected where it must be; that parcels tile their city blocks, structures and point works lie within their parcels, and frontages lie along their parcels' edges; that positions and spans lie within the lines they lie along and gates are placed on walls; that the floor areas of a structure's dwellings fit within it and a household has no more persons than its size; and that the rules of loading listed below that an edit can break still hold.
 - Tier 3, plausibility, checks that features stand where such features can, as gates on their walls and city blocks clear of the streets, and that the city falls within the ruleset's priors ([M63](mechanisms.md#m63-prior)) for a place of its kind, such as street widths by street rank, plot proportions and building types by location. Most of its findings are warnings.
-- Tier 4, balance, checks the city as a whole, under stated assumptions and with no simulation, for the food it needs against what its region can grow and carry in a year, its revenues against the cost of its walls and garrison, and its people against its wells, each figure a bound rather than a prediction ([Design](../Design.md), "Findings and assessment").
+- Tier 4, balance, checks the city as a whole, under stated assumptions and with no simulation, for the food it needs against what its region can grow and carry in a year, and its people against its water, each figure a bound rather than a prediction ([Design](../Design.md), "Findings and assessment").
 
 ### What an edit can break
 
@@ -276,6 +276,93 @@ Each finding has the numbers `share`, in thousandths, rounded half up; `least` a
 - `land_use` and `land_by_status` are shares of the settlement's area, and the document gives neither the use nor the holder's status for all of it.
 - `field_aspect` and `animals_per_thousand_households` describe fields and herds, which the document does not hold.
 - `tenures` of objects other than parcels and dwellings: a rural unit's land is held by area, and its other objects are not in the document.
+
+## Tier 4: balance
+
+A balance sets the least the city needs of something against the most it can have. Both are bounds that favour the city: where the document and the ruleset leave a choice, a balance takes the one that asks less of the city or gives it more. A finding therefore means that the city cannot work even on the kindest of the assumptions below, and is an error. A city with no finding may still fail, since a run also has prices, seasons, losses and bad years, and passing is not a sign that its people eat well, even by a wide margin. A run that feeds a city, year after year, that a balance says cannot be fed has a fault in it.
+
+Balances are findings of the city as a whole. They need the ruleset, and a balance for which the ruleset has no figures, or sets no limit, gives no finding.
+
+### Rations
+
+What people need is measured in rations. A ration is what a grown man needs of a good in a day, by the class whose ladder of wants asks least of it ([Ladders of wants](ruleset.md#ladders-of-wants)). The ruleset gives needs in quantities of goods and has no measure of the energy in food, so a ration has none either.
+
+A ration is held in billionths. What is needed is rounded down to a whole ration and what is available rounded up, each in every figure reported and in the comparison, so rounding never makes a finding. The worth of a good and the yield of land are also rounded up, to a billionth.
+
+### People
+
+The document names only the exceptional households, so the people are counted from the homes.
+
+- Every dwelling is lived in, all year. This is the one assumption about people that is not the kindest, since a home may stand empty, and it is what the balance tests: whether the city as it is drawn, with its homes lived in, could work. The message of each finding says so.
+- A dwelling whose `share` is the first of the ruleset's [dwelling shares](ruleset.md#dwelling-shares), the whole of a building, houses a household with the fewest persons that any row of priors gives in `household_size`, and 1 with no prior. A dwelling of any other share, such as a floor, a room or a bed, houses one person.
+- One person in each household is grown, and consumes the least share that the `scale` gives a band not wholly below adulthood. The others consume the least share it gives anyone. Adulthood is the youngest `at_least` of the [labour groups](ruleset.md#labour-groups) with a `share` of 1000, who do the whole of an adult's work. With no such group, or one with no least age, the ruleset does not say who is grown, and every band counts. Real households have more grown members, which favours the city.
+- An authored household is counted once, however many dwellings it occupies. It occupies those it holds and, where it is kept by an actor or is an actor's family, those the actor holds. A dwelling with no holding of its own is held by the holder of its parcel. A dwelling held by an actor with no such household, or let by an actor to a holder left open, houses people like any other. An ordinary household whose `size` is below the usual fewest has that many persons, and a greater `size` does not raise it.
+- The members of an institutional household may be the people of the dwellings. Each takes the place of one grown person in them, so a hospital's inmates are not counted again as the people of its beds. Members who eat at home (`residence` is `part`) are the people of dwellings already. A household that eats in and whose `size` the document does not give may be anyone in the city, so there is no finding.
+- An institutional household is fed when the document gives its `size`, its members eat in (`residence` is `full`), it is always present, its keeper is not seated outside, and its kind gives `rations`. Each member draws the leanest of the rations. Other institutional households, visitors, and the animals any of them keeps are left out, which favours the city.
+
+### Food
+
+The staple is the first need on each class's ladder of wants, on the rungs that apply every day. The balance is of the staple alone: a city short of relish or fuel is worse off, but it is the staple it cannot do without. If every good that fills the staple is forbidden on some [mark](ruleset.md#marks), people may go without it, and there is no finding.
+
+Each good has a worth, the most rations that a quantity of it can become. A good that fills the staple is worth the rations it is, to the class that needs least of it. Any other good is worth what a recipe makes of it, through as many recipes as it takes, as wheat in the sheaf is worth the bread its flour bakes to. A recipe's whole worth is put on each input that comes from a harvest or from outside, and none on inputs that can be had without a harvest: flow goods, the output of herds, sites of extraction and common rights, and what is made of these alone. If one of these can itself become the staple, as a fishery's catch might, the document does not bound the supply and there is no finding. Nor is there one if recipes can make more of a good out of itself.
+
+The food the city can have is what its own blocks grow and the most it can be sent. The most it can be sent is the least of three limits, in rations a day:
+
+- Land. Each rural unit's land yields what its courses grow in a usual year, a harvest factor of 1000, less seed, spread over the days of the shortest year of the ruleset's [calendar](ruleset.md#the-base-year). Added to this is all that outside markets sell in a year.
+- Carriage. The same, but a unit sends no more than its routes carry. A route carries what the narrowest of its legs does.
+- Gateways. All that the gateways pass in a day, whether it comes from rural units or outside markets.
+
+The assumptions, each of which favours the city:
+
+- All that a rural unit's land grows can go to the city, and nothing is taken off for what the unit's own people eat. Shares of the crop owed in kind leave the field before they eat, as does the harvest of land held by others, and the document does not bound either.
+- All land is of the best grade, and every input that raises the yield is given at its best level, at no cost.
+- The land that is grown on keeps its condition, irrigated land has all its water, and crops, recipes, herds and conversions that depend on a switch are always allowed. Nothing is lost in the field, in store or on the way.
+- Each kind of land carries the crops of its `courses` on their shares, fallow included, since those are the ruleset's own. Where the `plan` is `responsive`, the whole of it carries the best course. Land that can be converted, or that reverts to another kind when what it depends on fails, yields as the best kind it can become, directly or by steps.
+- An outside market counts, as the design treats food bought from outside as food. The scenario places the markets behind gateways, so every market in the ruleset is taken to be open to the city. Its limit is the `quantity` it sells in a year. A market that sells without limit, or a ruleset with no outside market, makes this limit, and with it land's and carriage's, unbounded. Money to buy the food is not counted.
+- Goods with a worth can come through the gateways in other ways, whose amounts the document does not bound, and which make the same limits unbounded: a [remittance](ruleset.md#remittances) that may be paid in them, from the outside world or from any actor, who may be seated there; a [consignment](ruleset.md#consignments) of them to a store, from a gateway or by an actor of a kind seated outside; and a toll on goods passing a point or crossing a gateway that may be taken in them, since it may be laid on goods on their way elsewhere.
+- Goods with a worth can also reach people from the outside world without passing a gateway, and then there is no finding: as the money good; by the leak of a [monopoly](ruleset.md#monopolies-of-goods) of them whose source is outside; as the plunder of a [campaign](ruleset.md#campaigns); or, when the document seats an actor outside, by an actor of its kind, in a [distribution](ruleset.md#distributions) from stock whose facility the city has or a structure in it may house, a compulsory sale or a loan, or by any term of hire, portion of an office or ration for labour owed that is paid in them.
+- A leg is limited only by the `capacity` of a work on it, of several the greatest. A leg shared by several routes gives each the whole of it. A unit with no route has not had it drawn, so nothing limits what it sends. The animals, carts and hands a unit can field are not in the document, so the balance does not hold a route to them.
+- A gateway passes the `tonnes` of its widest season every day of the year, all of it the good with the most rations to a tonne of chargeable mass, whether or not it is open to that good. Every work in the city with a `gateway` effect adds its own. A kind of gateway without `capacity` has no limit.
+- The document does not say what is grown inside the plane, so all the ground of the city blocks that no building stands on is taken to be cropped every year, yards and open ground included, with the course that yields most of any kind of land in the ruleset and no fallow. Parcels lie in city blocks, so the blocks hold all of theirs, and a block that is not divided into parcels counts too. A building is a structure of a building type with a `height` above 0, and one that overlaps another of its parcel is not taken away a second time. This food needs no carriage and passes no gateway, so it is added to what the city can be sent, whichever limit is the least. A block whose ring is not valid cannot be measured, and nothing limits what the city can have.
+
+Two things that do not favour the city are left out, because they can feed it for a time but not year after year: the stocks held at the start, and the goods that households bring with them when they move to the city.
+
+A run may be given unlimited imports, which take away the limits of the gateways and the outside markets ([M23](mechanisms.md#m23-gateway-and-outside-market)). That is an option of the run and not of the document or the ruleset, so validation cannot see it, and takes imports to be limited as the ruleset says. The message of each finding says that it does not apply to a run with unlimited imports.
+
+A ruleset whose outside markets sell the staple without limit, as those of `imperial-rome` sell wheat, leaves only the gateways to limit a city.
+
+A city with no rural unit or no gateway gives no finding, since a region that has not been drawn says nothing about what it could send. For the same reason a rural unit that gives no land, or gives a kind the ruleset does not declare, sets no limit on land or carriage, whatever its routes carry, though the gateways still limit the city.
+
+The finding is for the least of the three limits, and for land rather than carriage where both fall short of what the city must be sent. Each has the numbers `rations_needed`, of which `rations_dwellings` and `rations_institutions` are the parts; `dwellings`; `rations_plane`, what the city's own blocks grow; and, where there is a limit, `rations_grown`, what the land of the rural units grows, `rations_carried`, that held to the routes, `rations_outside`, what outside markets sell, and `rations_gateways`.
+
+- `food-short-of-land`: the land of the region and the outside markets give too little. The city needs more land in its region, or fewer dwellings. It names no features.
+- `food-short-of-carriage`: the land grows enough, but the routes carry too little. The features are the rural units held back by their routes.
+- `food-short-of-gateways`: the gateways pass too little, whatever the region grows. The features are the gateways.
+
+### Water
+
+The water a city's people need is the first need on each ladder that is of water: one that only flow goods fill, each measured in litres or cubic metres and served by a kind of outlet of the [water networks](ruleset.md#water-networks). Only the people of dwellings are counted, as [above](#people). If every good that fills the need is forbidden on some mark, there is no finding.
+
+Neither the document nor the ruleset gives a well, a spring or a fountain a capacity. The number of wells per thousand residents in the priors is what is usual, not what a well can give. So a city with any feature of water drawn is taken to have enough, a river or a pond included, and so is one whose good for water can be held in a cistern, which rain fills. What remains is a city with no water drawn, whose people have only what its buildings give in their `flows`.
+
+A recipe can also yield water, as that of a waterworks does, and the ruleset does not say how many batches an establishment works. So a city has enough if it has an establishment of the kind that works such a recipe, or a structure that may house one, or if the recipe is worked anywhere else, as at home.
+
+A city with no water is reported, though one with no region is not. Water is never brought from outside the plane but by a channel that feeds water in it, while a city can be drawn whole without its region.
+
+- `water-short`: the city provides less water than its people need. Its numbers are `rations_needed`, `rations_provided`, `ration`, the thousandths of a litre or cubic metre in a ration, and `dwellings`. It names no features.
+
+### Balances that no check computes
+
+- Revenue against the upkeep of works and the support of institutional households. No keeper has a most that its funds can take. Of the [revenues](ruleset.md#funds) of a fund:
+    - levies on events, such as tolls, sales taxes and entry fines, rise with the number of events, and direct levies, such as poll and income taxes, licences and fines, with people, incomes and offences, none of which the document holds;
+    - the total of an apportioned levy is not in the ruleset or the document;
+    - dues and rents turn on prices, harvests or bargains, and on holdings that the scenario adds to the document's;
+    - the takings of establishments, gifts, and the interest on loans have no limit;
+    - remittances from the outside world may be the scenario's, and those from another actor are as unbounded as that actor's revenue.
+
+    A fund may also borrow, sell holdings or draw on an overlord by its [deficit rule](ruleset.md#deficit-rules). On the other side, upkeep is stated in goods and days of labour, whose prices a run sets, and may be met by labour that is owed. Every keeper is therefore treated as unbounded.
+- Labour owed against the labour works need. The labour owed depends on the holdings, statuses and wealth of ordinary households, which come with populating a run, and works can also hire.
+- Irrigated area against its sources. The document gives sources and channels no capacity.
 
 ## The command
 
