@@ -17,6 +17,8 @@ mod records;
 mod references;
 mod works;
 
+pub(super) use cadastre::{FRONTAGE_REACH, near_ring, point_at, side_name};
+
 use super::Context;
 use super::features::NAMES;
 use crate::document::Id;
@@ -179,21 +181,21 @@ fn kind(layer: usize) -> &'static str {
 }
 
 /// The subject of `context` in words, as "the household `smiths`".
-fn subject(context: &Context<'_>) -> String {
+pub(super) fn subject(context: &Context<'_>) -> String {
     let layer = context.layer().expect("a feature has a layer");
     let id = context.id().expect("a feature has an identifier");
     format!("the {} `{id}`", kind(layer))
 }
 
 /// The subject of `context` in words at the start of a sentence, as "The household `smiths`".
-fn subject_capitalised(context: &Context<'_>) -> String {
+pub(super) fn subject_capitalised(context: &Context<'_>) -> String {
     let mut text = subject(context);
     text.replace_range(..1, "T");
     text
 }
 
 /// An error found in the subject of `context`, naming it and then `others`.
-fn error(
+pub(super) fn error(
     context: &Context<'_>,
     code: &'static str,
     others: impl IntoIterator<Item = crate::document::Id>,
@@ -205,31 +207,31 @@ fn error(
 }
 
 /// A count or an index as a number of a finding.
-fn count(n: usize) -> i64 {
+pub(super) fn count(n: usize) -> i64 {
     i64::try_from(n).expect("a count fits in an i64")
 }
 
 /// A measure as a number of a finding, the greatest number for one too large to hold.
-fn measure(n: impl TryInto<i64>) -> i64 {
+pub(super) fn measure(n: impl TryInto<i64>) -> i64 {
     n.try_into().unwrap_or(i64::MAX)
 }
 
 /// Whether every point lies within the coordinate limit, so that the predicates of
 /// [`crate::geom`] can be used on them.
-fn within_limit(points: &[Point]) -> bool {
+pub(super) fn within_limit(points: &[Point]) -> bool {
     points.iter().all(|p| p.is_within_limit())
 }
 
 /// Whether a ring can be measured and compared with others: within the coordinate limit and
 /// simple, in either winding. A ring that is not has a finding of geometry.
-fn usable_ring(ring: &[Point]) -> bool {
+pub(super) fn usable_ring(ring: &[Point]) -> bool {
     within_limit(ring) && matches!(check_ring(ring), Ok(()) | Err(RingError::Clockwise))
 }
 
 /// The street segment `handle`, its identifier, and its line from its `from` node through its
 /// `via` vertices to its `to` node, reading the segment and its nodes. It is `None` if the segment
 /// or a node is not in the place, or a point of the line lies beyond the coordinate limit.
-fn segment_line(
+pub(super) fn segment_line(
     context: &mut Context<'_>,
     handle: Handle<StreetSegment>,
 ) -> Option<(Id, StreetSegmentRow, Vec<Point>)> {

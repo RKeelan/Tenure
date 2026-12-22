@@ -19,9 +19,10 @@ use crate::layers::streets::StreetSegmentRow;
 use crate::ruleset::Ruleset;
 use crate::table::Columns;
 use crate::validate::tests::{
-    NO_KEYS, Sequence, VALID, fixture_ruleset, id, revalidate_with, summary, with_files,
+    NO_KEYS, Sequence, VALID, edit, exact, fixture_ruleset, id, revalidate_with, summary,
+    with_files,
 };
-use crate::validate::{Change, Validation, validate};
+use crate::validate::{Change, Validation};
 
 /// The upper layers of a small city on the valid city of the framework's tests, with a city
 /// block divided into authored parcels and a generation of a parcel, a structure and a dwelling.
@@ -131,18 +132,6 @@ fn upper() -> Layers {
     with_files(&UPPER)
 }
 
-/// Replaces the frame and row of the feature `id` of `table` with what `f` makes of them.
-fn edit<L, C: Columns + Clone>(
-    table: &mut FeatureTable<L, C>,
-    id: &str,
-    f: impl FnOnce(&mut Frame, &mut C::Row),
-) {
-    let handle = table.handle(id).unwrap();
-    let (mut frame, mut row) = table.get(handle).unwrap();
-    f(&mut frame, &mut row);
-    assert!(table.set(handle, (frame, row)));
-}
-
 /// The frame of an authored, canon feature.
 fn canon() -> Frame {
     Frame {
@@ -151,7 +140,12 @@ fn canon() -> Frame {
     }
 }
 
-/// The findings of a full validation, without a ruleset.
+/// The findings of tiers 1 and 2.
+fn validate(layers: &Layers, ruleset: Option<&Ruleset>) -> Vec<Finding> {
+    exact(layers, ruleset).findings()
+}
+
+/// The findings of tiers 1 and 2, without a ruleset.
 fn findings(layers: &Layers) -> Vec<Finding> {
     validate(layers, None)
 }
@@ -193,7 +187,7 @@ fn a_tract_rechecks_its_works_when_the_feature_or_the_ruleset_changes() {
         )
         .unwrap();
     let ruleset = fixture_ruleset();
-    let mut validation = Validation::new(&layers, None);
+    let mut validation = exact(&layers, None);
     assert!(validation.findings().is_empty());
 
     revalidate_with(
@@ -283,7 +277,7 @@ fn a_tract_rechecks_district_and_parcel_references_after_edits() {
         .unwrap();
     assert_eq!(only(&layers).code, TRACT_REFERENCE_TWICE);
 
-    let mut validation = Validation::new(&layers, None);
+    let mut validation = exact(&layers, None);
     edit(&mut layers.region.tracts, "lowland", |_, row| {
         row.districts.push(ward);
         row.parcels.pop();
@@ -327,9 +321,9 @@ fn attached_work_kinds_must_be_distinct_declared_and_of_the_feature_form() {
         row.works = kinds()
     });
 
-    let duplicates = Validation::new(&layers, None).findings();
+    let duplicates = exact(&layers, None).findings();
     assert_eq!(duplicates.len(), 3);
-    let checked = Validation::new(&layers, Some(&fixture_ruleset())).findings();
+    let checked = exact(&layers, Some(&fixture_ruleset())).findings();
     assert_eq!(checked.len(), 12);
     for feature in ["track", "lane", "brook"] {
         let duplicate = duplicates
@@ -366,7 +360,7 @@ fn attached_work_kinds_must_be_distinct_declared_and_of_the_feature_form() {
         row.works = vec![id("well")]
     });
     assert!(
-        Validation::new(&layers, Some(&fixture_ruleset()))
+        exact(&layers, Some(&fixture_ruleset()))
             .findings()
             .is_empty()
     );
@@ -907,8 +901,9 @@ fn kinds_of_leg_do_not_resolve_against_a_ruleset_that_declares_none() {
 #[test]
 fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
     // Every street segment, fortification, structure and feature of water has a kind to
-    // resolve, so the city has none. A rural unit without land, a household without a class or a kind, and a person
-    // without statuses, have no key to resolve.
+    // resolve, so the city has none. A rural unit without land, a household without a class or a
+    // kind, and a person without statuses, have no key to resolve, and a rural unit without
+    // households has none to compare with the priors.
     assert!(Validation::new(&with_files(&VALID), None).reads_ruleset());
     assert!(!Validation::new(&with_files(&NO_KEYS), None).reads_ruleset());
     for (file, _) in NO_KEYS {
@@ -923,7 +918,7 @@ fn only_features_with_ruleset_keys_to_resolve_read_the_ruleset() {
         NO_KEYS[4],
         (
             "authored/rural-units.jsonl",
-            "{\"id\":\"vale\",\"status\":\"canon\",\"households\":10}\n",
+            "{\"id\":\"vale\",\"status\":\"canon\",\"households\":0}\n",
         ),
         (
             "authored/tracts.jsonl",
@@ -1319,7 +1314,7 @@ fn incremental_validation_matches_a_full_validation_after_each_topological_edit(
     let ruleset = fixture_ruleset();
     let ruleset = Some(&ruleset);
     let mut layers = upper();
-    let mut validation = Validation::new(&layers, ruleset);
+    let mut validation = exact(&layers, ruleset);
     assert!(validation.findings().is_empty());
 
     // The household is removed: its persons' references dangle, and putting a household of the
@@ -1487,7 +1482,7 @@ fn incremental_validation_matches_a_full_validation_over_random_topological_edit
     let ruleset = fixture_ruleset();
     let mut given = true;
     let mut layers = with_spur();
-    let mut validation = Validation::new(&layers, Some(&ruleset));
+    let mut validation = exact(&layers, Some(&ruleset));
     let mut sequence = Sequence(23);
     let mut seen = BTreeSet::new();
     let pick = |sequence: &mut Sequence, from: &[&'static str]| {
@@ -1911,7 +1906,7 @@ fn incremental_validation_matches_a_full_validation_after_edits_to_holdings_and_
     let ruleset = fixture_ruleset();
     let ruleset = Some(&ruleset);
     let mut layers = upper();
-    let mut validation = Validation::new(&layers, ruleset);
+    let mut validation = exact(&layers, ruleset);
     assert!(validation.findings().is_empty());
 
     // The freehold comes to be held of the tenancy held of it, and both are rechecked.
@@ -2460,7 +2455,7 @@ fn gateways_gates_entrances_and_frontages_are_reached_through_one_street_graph()
 #[test]
 fn incremental_validation_matches_a_full_validation_after_edits_to_lines_parcels_and_streets() {
     let mut layers = with_entrance(100);
-    let mut validation = Validation::new(&layers, None);
+    let mut validation = exact(&layers, None);
     assert!(validation.findings().is_empty());
 
     // Moving `b` lengthens the stub and shortens the lane, so that the house's entrance is
@@ -2838,7 +2833,7 @@ fn region_channels_allow_source_kinds_only_when_unfed() {
     let ruleset = fixture_ruleset();
     assert!(validate(&layers, Some(&ruleset)).is_empty());
 
-    let mut validation = Validation::new(&layers, None);
+    let mut validation = exact(&layers, None);
     edit(&mut layers.region.channels, "leat", |_, row| {
         row.kind = id("sluice");
     });
