@@ -1,0 +1,6 @@
+{"id":"hospital-household","status":"canon","kind":"hospital-household","keeper":"chapter","size":12}
+{"id":"lord-household","status":"canon","family_of":"lordship","class":"great"}
+{"id":"mayor-household","status":"canon","class":"notables"}
+{"id":"priest-household","status":"canon","class":"notables"}
+{"id":"priory-household","status":"canon","kind":"priory-household","keeper":"priory","size":8}
+{"id":"provost-household","status":"canon","class":"notables"}

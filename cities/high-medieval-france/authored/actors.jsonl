@@ -1,0 +1,12 @@
+{"id":"chapter","status":"canon","kind":"chapter","outside":true}
+{"id":"commune","status":"canon","kind":"commune","overlord":"crown","authorised":true,"jurisdiction":["town"]}
+{"id":"crown","status":"canon","kind":"crown","outside":true,"jurisdiction":["town","town-fields","west-village","wood-village","hill-village","east-village","vale-village","market-street-west-gateway","market-street-east-gateway"]}
+{"id":"east-village-parish","status":"canon","kind":"parish","jurisdiction":["east-village"]}
+{"id":"hill-village-parish","status":"canon","kind":"parish","jurisdiction":["hill-village"]}
+{"id":"lordship","status":"canon","kind":"lordship","overlord":"crown","jurisdiction":["town","town-fields","west-village","wood-village"]}
+{"id":"parish","status":"canon","kind":"parish","jurisdiction":["town","town-fields"]}
+{"id":"priory","status":"canon","kind":"priory","jurisdiction":["town"]}
+{"id":"vale-lordship","status":"canon","kind":"lordship","overlord":"crown","jurisdiction":["hill-village","east-village","vale-village"]}
+{"id":"vale-village-parish","status":"canon","kind":"parish","jurisdiction":["vale-village"]}
+{"id":"west-village-parish","status":"canon","kind":"parish","jurisdiction":["west-village"]}
+{"id":"wood-village-parish","status":"canon","kind":"parish","jurisdiction":["wood-village"]}

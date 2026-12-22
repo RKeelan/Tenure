@@ -9,7 +9,8 @@
 //! carries the authored actors, households and persons the holdings and establishments name.
 //! Building it gives every layer file of the city document, each feature marked canon or
 //! placeholder, and the same description always gives the same bytes.
-//! `docs/specs/reference-towns.md` specifies the description and the layout rules.
+//! `docs/specs/reference-towns.md` specifies the description and the layout rules. [`towns`] holds
+//! the reference towns checked in as city directories.
 //!
 //! # Example
 //!
@@ -44,6 +45,7 @@
 //! ```
 
 mod layout;
+pub mod towns;
 mod works;
 
 #[cfg(test)]
@@ -322,6 +324,8 @@ pub struct Lot {
     pub external: Option<String>,
     /// The holding of the parcel, if it has one.
     pub holding: Option<Tenancy>,
+    /// The kind of open ground that covers it, such as a market place, if any does.
+    pub ground: Option<String>,
     /// The building on it, if it has one.
     pub building: Option<Building>,
     /// The water on it, such as a well in its yard.
@@ -378,6 +382,13 @@ impl Lot {
     #[must_use]
     pub fn held(mut self, tenancy: Tenancy) -> Self {
         self.holding = Some(tenancy);
+        self
+    }
+
+    /// The lot covered by open ground of the kind `kind`.
+    #[must_use]
+    pub fn ground(mut self, kind: impl Into<String>) -> Self {
+        self.ground = Some(kind.into());
         self
     }
 
@@ -549,6 +560,9 @@ pub struct Tenancy {
     pub holder: Holder,
     /// Its mark, if not that of what it holds.
     pub mark: Option<Mark>,
+    /// The holding it is held of, by identifier. If none, a lot is held of no one, and a dwelling
+    /// of its lot's holding.
+    pub held_of: Option<String>,
 }
 
 impl Tenancy {
@@ -558,6 +572,7 @@ impl Tenancy {
             tenure: tenure.into(),
             holder,
             mark: None,
+            held_of: None,
         }
     }
 
@@ -565,6 +580,13 @@ impl Tenancy {
     #[must_use]
     pub fn mark(mut self, mark: Mark) -> Self {
         self.mark = Some(mark);
+        self
+    }
+
+    /// The holding held of the holding `superior`.
+    #[must_use]
+    pub fn held_of(mut self, superior: impl Into<String>) -> Self {
+        self.held_of = Some(superior.into());
         self
     }
 }

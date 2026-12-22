@@ -1,0 +1,6 @@
+{"id":"east-village-route","status":"canon","rural_unit":"east-village","gateway":"market-street-east-gateway","legs":["east-road"]}
+{"id":"hill-village-route","status":"canon","rural_unit":"hill-village","gateway":"market-street-west-gateway","legs":["hill-road","west-road"]}
+{"id":"town-fields-route","status":"canon","rural_unit":"town-fields","gateway":"market-street-east-gateway","legs":["field-road"]}
+{"id":"vale-village-route","status":"canon","rural_unit":"vale-village","gateway":"market-street-east-gateway","legs":["vale-road","east-road"]}
+{"id":"west-village-route","status":"canon","rural_unit":"west-village","gateway":"market-street-west-gateway","legs":["west-road"]}
+{"id":"wood-village-route","status":"canon","rural_unit":"wood-village","gateway":"market-street-west-gateway","legs":["wood-road","west-road"]}

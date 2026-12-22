@@ -371,6 +371,34 @@ fn a_dwelling_is_held_of_its_lots_holding() {
 }
 
 #[test]
+fn a_tenancy_is_held_of_the_superior_it_names() {
+    let mut town = sample();
+    let Layout::Row { lots, .. } = &mut town.blocks[0].layout else {
+        panic!("the first block is one row");
+    };
+    let tenancy = || Tenancy::new("lease", Holder::open("tenant")).held_of("market-place-holding");
+    let dwelling = Dwelling::new("whole", FloorArea::Storey);
+    lots[0] = Lot::new().held(tenancy()).building(
+        Building::new("house", 600)
+            .depth(80)
+            .dwelling(dwelling.clone().held(tenancy()))
+            .dwelling(dwelling.held(Tenancy::new("lease", Holder::open("tenant")))),
+    );
+    let files = town.build().unwrap();
+    let holdings = text(&files, "authored/holdings.jsonl");
+    let superior = |holding: &str| {
+        let start = format!("{{\"id\":\"{holding}\",");
+        let line = holdings.lines().find(|line| line.starts_with(&start));
+        let (_, rest) = line.unwrap().split_once("\"held_of\":\"").unwrap();
+        rest.split_once('"').unwrap().0.to_owned()
+    };
+    assert_eq!(superior("south-west-1-holding"), "market-place-holding");
+    let dwelling = |n| superior(&format!("south-west-1-building-dwelling-{n}-holding"));
+    assert_eq!(dwelling(1), "market-place-holding");
+    assert_eq!(dwelling(2), "south-west-1-holding");
+}
+
+#[test]
 fn descriptions_that_cannot_be_laid_out_are_refused() {
     let cases: Vec<(&str, Change)> = vec![
         (

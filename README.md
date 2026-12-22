@@ -13,6 +13,7 @@ Tenure is a city builder and simulator for pre-modern settlements.
 * `crates/tenure-server` holds a city in memory, runs the simulation and serves the client.
 * `crates/tenure` is the command-line program.
 * `client/` is the web client, in TypeScript with Three.js, built with Bun.
+* `cities/` holds the [reference towns](docs/specs/reference-towns.md#the-towns-checked-in), small cities that tests load and the simulation is calibrated against.
 
 ## French reference town
 

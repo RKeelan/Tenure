@@ -1,6 +1,7 @@
 //! Tests of walls, gates, water, works and the region.
 
 use tenure_core::geom::Point;
+use tenure_core::layers::holdings::HoldingRecord;
 use tenure_core::layers::position::Side;
 use tenure_core::layers::region::{
     ChannelRecord, LandArea, RouteLegRecord, RouteRecord, RuralUnitRecord, TractRecord,
@@ -125,6 +126,22 @@ fn region() -> Region {
                 route_legs: vec![key("east-causeway")],
                 protected_by: vec![key("east-causeway")],
                 flooded_by: Vec::new(),
+            },
+        )],
+        holdings: vec![Authored::new(
+            "eastfield-demesne",
+            HoldingRecord {
+                parcel: None,
+                dwelling: None,
+                rural_unit: Some(key("eastfield")),
+                land: Some(key("arable")),
+                area: Some(300_000),
+                number: None,
+                tenure: key("lease"),
+                held_of: None,
+                holder: Some(key("town-commune")),
+                owner_kind: None,
+                class: None,
             },
         )],
     }
@@ -397,6 +414,43 @@ fn a_point_on_a_lot_is_measured_from_the_street_the_lot_faces() {
     }
     let findings = validate(&town_layers(&town), Some(&ruleset()));
     assert!(findings.is_empty(), "{findings:#?}");
+}
+
+#[test]
+fn open_ground_covers_its_lot_beside_or_beneath_a_building() {
+    let mut town = walled();
+    for block in &mut town.blocks[2..] {
+        let Layout::Row { lots, .. } = &mut block.layout else {
+            unreachable!()
+        };
+        lots[0] = lots[0].clone().ground("market-place");
+    }
+    assert_features(
+        &town,
+        "structures",
+        &[(
+            "market-place-ground",
+            r#"{"status":"canon","parcel":"market-place","kind":"market-place","height":0,"entrances":[{"along":"market-street-1","side":"left","offset":295}],"footprint":[[30,540],[560,540],[560,970],[30,970]]}"#,
+        )],
+    );
+    let files = town.build().unwrap();
+    for structure in ["north-east-1-ground", "north-east-1-building"] {
+        assert!(feature(&files, "structures", structure).is_some());
+    }
+    let findings = validate(&town_layers(&town), Some(&ruleset()));
+    assert!(findings.is_empty(), "{findings:#?}");
+}
+
+#[test]
+fn a_rural_units_land_is_held_as_given() {
+    assert_features(
+        &walled(),
+        "holdings",
+        &[(
+            "eastfield-demesne",
+            r#"{"status":"canon","rural_unit":"eastfield","land":"arable","area":300000,"tenure":"lease","holder":"town-commune"}"#,
+        )],
+    );
 }
 
 #[test]
