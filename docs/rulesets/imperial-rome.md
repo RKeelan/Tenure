@@ -328,7 +328,7 @@ The ladder covers city and country. Classes are listed from highest precedence. 
 
 How class is fixed: by occupation, tenure and wealth, re-evaluated yearly, except that the notables are gated by order, so by census, birth and grant or election as well. A household whose occupation, tenure or wealth changes moves class at the next evaluation and looks for a dwelling to match. Status cuts across class: a slave belongs to his owner's household and takes its class, and a slave who runs a business on a peculium and lives apart forms a household whose class is set by his own occupation and wealth. A freedman's class is set the same way as a freeborn man's, except that he cannot be a notable. Institutional households, such as garrisons and slave gangs, have no class; their keeper provides their dwelling and keep.
 
-Bands of wealth. Each class falls in one of three bands, which the buildings its households live in show. The bands are judgements from the wealth given above, not from precedence:
+Bands of wealth. Each class falls in one of three bands, which the buildings built for its households have. The bands are judgements from the wealth given above, not from precedence:
 
 - Rich: the notables and the rich traders, whose wealth overlaps, from about 100,000 HS to millions.
 - Middling: the shopkeepers, with a shop's stock and tools up to tens of thousands of HS, and the smallholders, whose land alone is worth 8,000–40,000 HS, much the same.

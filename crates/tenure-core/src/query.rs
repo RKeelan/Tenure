@@ -1,9 +1,10 @@
-//! Queries about the place: what is at a point, where a point lies along a street, and the distance
-//! and walking time between two places. `docs/specs/queries.md` specifies them.
+//! Queries about the place: what is at a point, where a point lies along a street, the distance
+//! and walking time between two places, and the band of wealth each building starts with.
+//! `docs/specs/queries.md` specifies them.
 //!
-//! Every query is computed in integers from the physical layers, and every choice between equals
-//! is made by identifier, so the answers depend only on the document and not on the order in which
-//! its rows are stored.
+//! Every query is computed in integers from the document, and the bands from its ruleset too.
+//! Every choice between equals is made by identifier, or for bands by the ruleset's order, so the
+//! answers do not depend on the order in which the document's rows are stored.
 
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -22,6 +23,10 @@ use crate::layers::position::Side;
 use crate::layers::streets::StreetNode;
 use crate::layers::{PhysicalLayers, Shape};
 use crate::table::{Columns, Handle};
+
+mod bands;
+
+pub use self::bands::starting_bands;
 
 /// The default walking speed, in metres an hour.
 pub const DEFAULT_WALKING_SPEED: u32 = 5000;

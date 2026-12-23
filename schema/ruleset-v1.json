@@ -235,7 +235,7 @@
               "type": "null"
             }
           ],
-          "description": "The band of wealth, declared in `society.json`, that the buildings of an actor of the kind show. Absent, none."
+          "description": "The band of wealth, declared in `society.json`, that buildings built for an actor of the kind have. Absent, none."
         }
       },
       "required": [
@@ -4024,7 +4024,7 @@
               "type": "null"
             }
           ],
-          "description": "The band of wealth its households typically fall in, which the buildings they live in show. Given if and only if the section declares bands."
+          "description": "The band of wealth its households typically fall in, which the buildings built for them have. Given if and only if the section declares bands."
         }
       },
       "required": [

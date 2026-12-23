@@ -519,7 +519,7 @@ The design's class: a household's social standing, which governs its dwelling, c
     - the rule: by birth, in which a household takes its parents' class and leaves it only by a status transition or by losing and regaining a place; or by the tests, tried yearly from the highest precedence down within what the household's status allows. A widow who carries on a craft or holding keeps its class;
     - the dependants its households keep, by kind and number, with any cap;
     - its ladder of wants ([M28](#m28-ladder-of-wants)); the dwellings it seeks, each a building type and a share of one, in order; where it tends to live;
-    - its band of wealth, poor to rich, which the buildings its households live in show;
+    - its band of wealth, poor to rich, which the buildings built for its households have;
     - for populating a run: its share of households by kind of settlement, and the size of its households.
 - Transfers: none. A change of class changes the household's ladder and starts its search for a dwelling.
 - Kept because: crowding, moving house and the demand for every good above subsistence follow from it.
@@ -667,7 +667,7 @@ The design's corporate actor: a body that owns property, receives levies, fills 
     - jurisdiction: districts, blocks, rural units, markets, gateways and legs, less any precinct of another actor inside them. A place may lie in several jurisdictions for different matters, and may have no actor of its own, being run by another's offices;
     - partners: two actors that hold one jurisdiction jointly, with shares of every receipt;
     - the overlord, which confirms its head, receives its remittances ([M45](#m45-remittance)) and may step in when it is in deficit;
-    - the band of wealth its buildings show;
+    - the band of wealth that buildings built for it have;
     - the seat: on the map, with funds of its own; or outside. Then its receipts go to the outside world's account, and its offices, institutional households and works on the map are paid from that account by rule, whatever the city's balance;
     - what it has: funds ([M37](#m37-fund)), offices ([M36](#m36-office)), institutional households ([M34](#m34-institutional-household)), establishments, holdings ([M38](#m38-tenure)) and, for a ruler or lord, the family household its fund supports;
     - whether the kind needs an overlord's authorisation, with a switch that dissolves those without it;

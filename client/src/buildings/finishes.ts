@@ -1,5 +1,5 @@
 import { requireFit, word } from "./geometry";
-import type { Catalogue, Factors, NamedRule, Roof, Rule, Site } from "./types";
+import type { Catalogue, Factors, Roof, Rule, Site } from "./types";
 
 type Names = Record<string, string>;
 /** Replacements in the order they apply. Within a map they are simultaneous. */
@@ -103,9 +103,51 @@ export function unknownFinishes(catalogue: Catalogue, factors: Factors = {}) {
   return Object.keys(factors).filter((name) => !lookUp(catalogue, name));
 }
 
+/** Every plan in the building rules, with its place and the conditions of its rule. */
+function* plans({ buildings }: Pick<Catalogue, "buildings">) {
+  for (const [kind, rules] of Object.entries(buildings))
+    for (const [i, rule] of rules.entries()) {
+      const path = `/${kind}/${i}`;
+      if (!("grades" in rule)) yield { plan: rule, path, when: rule.when };
+      else
+        for (const [j, { plan }] of rule.grades.entries())
+          yield { plan, path: `${path}/grades/${j}/plan`, when: rule.when };
+    }
+}
+
+/**
+ * Faults in the building rules' weights by band of wealth: bands that the ruleset doesn't declare,
+ * and weights for grades that aren't one for each grade.
+ */
+export function checkBands(
+  catalogue: Pick<Catalogue, "buildings">,
+  bands: string[],
+) {
+  const faults: string[] = [];
+  const check = (weights: object | undefined, path: string) => {
+    for (const band of Object.keys(weights ?? {}))
+      if (!bands.includes(band))
+        faults.push(`Unknown band "${band}" at ${path}/weights`);
+  };
+  for (const [kind, rules] of Object.entries(catalogue.buildings))
+    for (const [i, rule] of rules.entries())
+      if ("grades" in rule) {
+        check(rule.weights, `/${kind}/${i}`);
+        for (const [band, { length }] of Object.entries(rule.weights ?? {}))
+          if (length !== rule.grades.length)
+            faults.push(
+              `Expected ${rule.grades.length} weights, found ${length}, at /${kind}/${i}/weights/${band}`,
+            );
+      }
+  for (const { plan, path } of plans(catalogue))
+    for (const [i, { weights }] of (plan.finishes ?? []).entries())
+      check(weights, `${path}/finishes/${i}`);
+  return faults;
+}
+
 /** Faults in a package's finishes, each with its place in the library or the building rules. */
 export function checkFinishes(catalogue: Catalogue) {
-  const { buildings, library, materials } = catalogue;
+  const { library, materials } = catalogue;
   const faults: string[] = [];
   const regions = new Map<string, Set<string>>();
   const uses = (surface: string, region: string) =>
@@ -113,12 +155,12 @@ export function checkFinishes(catalogue: Catalogue) {
   for (const part of Object.values(catalogue.parts))
     for (const drawing of [part.near, part.middle])
       if ("region" in drawing) uses(drawing.surface, drawing.region);
-  const check = (plan: NamedRule, path: string, when = plan.when) => {
+  for (const { plan, path, when } of plans(catalogue)) {
     const band = (roof?: Roof) => roof?.band && uses(roof.surface, roof.band);
     band(plan.roof);
     band(plan.ranges?.rearRoof);
     const { finishes } = plan;
-    if (!finishes) return;
+    if (!finishes) continue;
     const seen = new Set<string>();
     for (const [i, { finish }] of finishes.entries()) {
       const place = `"${finish}" at ${path}/finishes/${i}`;
@@ -138,15 +180,7 @@ export function checkFinishes(catalogue: Catalogue) {
           faults.push(
             `No finish for ${wall} and ${roof} at ${path}/finishes: add one, or limit the rule's \`when\``,
           );
-  };
-  for (const [kind, rules] of Object.entries(buildings))
-    for (const [i, rule] of rules.entries()) {
-      const path = `/${kind}/${i}`;
-      if (!("grades" in rule)) check(rule, path);
-      else
-        for (const [j, { plan }] of rule.grades.entries())
-          check(plan, `${path}/grades/${j}/plan`, rule.when);
-    }
+  }
   const shape = (id: string) => {
     const part = own(catalogue.parts, id);
     if (!part) return undefined;

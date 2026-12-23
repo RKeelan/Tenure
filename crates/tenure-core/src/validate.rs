@@ -27,14 +27,17 @@ pub mod geometry;
 pub mod plausibility;
 pub mod topology;
 
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::document::Id;
 use crate::finding::Finding;
 use crate::geom::{Rect, SpatialIndex};
-use crate::layers::holdings::{Holder, Party};
+use crate::layers::actors::Household;
+use crate::layers::holdings::{Holder, Holding, HoldingRow, Party};
 use crate::layers::{LAYERS, Layers};
 use crate::ruleset::Ruleset;
+use crate::table::Handle;
 
 pub use self::context::Context;
 pub use self::features::FeatureHandle;
@@ -569,6 +572,70 @@ fn difference(a: &[Finding], b: &[Finding]) -> Vec<Finding> {
 #[must_use]
 pub fn validate(layers: &Layers, ruleset: Option<&Ruleset>) -> Vec<Finding> {
     Validation::new(layers, ruleset).findings()
+}
+
+/// Works out who lives in each dwelling, asked of the dwellings in identifier order, and then in
+/// each building not yet divided into dwellings, if those are asked of. A household lives in one
+/// home, the first, however many it holds.
+#[derive(Default)]
+pub(crate) struct Residents {
+    open_holdings: BTreeSet<Handle<Holding>>,
+    households: BTreeSet<Handle<Household>>,
+}
+
+impl Residents {
+    /// The household that lives in the next dwelling: an open holder or an authored household.
+    /// `held` are the holdings of the dwelling or, if it has none, of the parcel it stands on.
+    /// `None` where the document does not give who lives there, as where an actor or a landlord
+    /// holds it, or a household that lives in an earlier dwelling.
+    pub(crate) fn resident<'h>(
+        &mut self,
+        ruleset: &Ruleset,
+        held: &'h [(Handle<Holding>, HoldingRow)],
+    ) -> Option<&'h Holder> {
+        let (holding, holder) = occupier(ruleset, held)?;
+        let first = match holder {
+            Holder::Open(_) => self.open_holdings.insert(holding),
+            Holder::Party(Party::Household(household)) => self.households.insert(*household),
+            Holder::Party(Party::Actor(_)) => false,
+        };
+        first.then_some(holder)
+    }
+}
+
+/// The holding whose holder occupies what `held` are the holdings of, and that holder, one at the
+/// bottom of a chain and not a landlord, who lets it to a household the document does not give.
+/// Of several, it is the likeliest by [`occupier_rank`], and then the first.
+fn occupier<'h>(
+    ruleset: &Ruleset,
+    held: &'h [(Handle<Holding>, HoldingRow)],
+) -> Option<(Handle<Holding>, &'h Holder)> {
+    let owners = &ruleset.mechanisms.holdings.owner_kinds;
+    likeliest(held, |holder| match holder {
+        Holder::Open(open) => owners
+            .get(open.owner_kind.as_str())
+            .is_some_and(|owner| !owner.lets),
+        Holder::Party(_) => true,
+    })
+}
+
+/// Who holds what `held` are the holdings of, landlords included: the holder at the bottom of a
+/// chain, and of several, the one [`occupier`] would take.
+pub(crate) fn last_holder(held: &[(Handle<Holding>, HoldingRow)]) -> Option<&Holder> {
+    likeliest(held, |_| true).map(|(_, holder)| holder)
+}
+
+/// Of the holdings of `held` at the bottom of a chain whose holders `admit` accepts, the likeliest
+/// by [`occupier_rank`], and then the first.
+fn likeliest(
+    held: &[(Handle<Holding>, HoldingRow)],
+    admit: impl Fn(&Holder) -> bool,
+) -> Option<(Handle<Holding>, &Holder)> {
+    held.iter()
+        .filter(|(handle, _)| held.iter().all(|(_, row)| row.held_of != Some(*handle)))
+        .filter(|(_, row)| admit(&row.holder))
+        .min_by_key(|(_, row)| Reverse(occupier_rank(&row.holder)))
+        .map(|(handle, row)| (*handle, &row.holder))
 }
 
 /// How likely a holder of a dwelling, or of the parcel it stands on, is to live there, the higher

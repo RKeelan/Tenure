@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import {
+  checkBands,
   checkFinishes,
   unknownFinishes,
   type Catalogue,
@@ -24,9 +25,12 @@ function choose(
 ) {
   const names = finishes.map((f) => [f.finish, {}]);
   const library = { finishes: Object.fromEntries(names) };
-  const site = { seed, wall, wealthBand, roof: "tile" } as Parameters<
-    typeof chooseFinish
-  >[1];
+  const site = {
+    seed,
+    wall,
+    wealthBand,
+    roof: "tile",
+  } as Parameters<typeof chooseFinish>[1];
   const plan = { ...rule, finishes };
   return chooseFinish({ library } as Catalogue, site, plan, factors);
 }
@@ -263,5 +267,42 @@ test("faults in finishes are reported with their places", () => {
     '"plain" has no region "stud" at /finishes/pink/surfaces/frame',
     'Unknown surface "slate" at /finishes/pink/surfaces/tile',
     '"blank" has no base colour image for regions at /finishes/red/surfaces/frame',
+  ]);
+});
+
+test("a weight for a band that the ruleset lacks is reported with its place", () => {
+  const weighted = (...bands: string[]) => ({
+    ...rule,
+    finishes: [
+      { finish: "pink" },
+      { finish: "blue", weights: Object.fromEntries(bands.map((b) => [b, 2])) },
+    ],
+  });
+  const buildings = {
+    house: [weighted("rich", "wealthy")],
+    barn: [
+      {
+        grades: [{ weight: 1, plan: weighted("poor", "constructor") }],
+        weights: { rich: [1], grand: [2] },
+      },
+    ],
+  } as Catalogue["buildings"];
+  expect(checkBands({ buildings }, ["poor", "rich"])).toEqual([
+    'Unknown band "grand" at /barn/0/weights',
+    'Unknown band "wealthy" at /house/0/finishes/1/weights',
+    'Unknown band "constructor" at /barn/0/grades/0/plan/finishes/1/weights',
+  ]);
+});
+
+test("weights for a band that are not one for each grade are reported", () => {
+  const grades = [1, 1].map((weight) => ({ weight, plan: rule }));
+  const buildings = {
+    house: [
+      { grades, weights: { poor: [2], middling: [2, 1], rich: [1, 2, 3] } },
+    ],
+  } as Catalogue["buildings"];
+  expect(checkBands({ buildings }, ["poor", "middling", "rich"])).toEqual([
+    "Expected 2 weights, found 1, at /house/0/weights/poor",
+    "Expected 2 weights, found 3, at /house/0/weights/rich",
   ]);
 });

@@ -22,6 +22,8 @@ Measure design height from that floor to the highest finished roof surface, excl
 
 Resolve the type's storey range and the applicable rank, status and other building restrictions at design time. Intersect the applicable limits, using the tightest on multiple fronts. Record the actual count when generation chooses one, a rule needs it, a model fixes it or a breach is intentional. Check a breach against the ordinance using the actual design. Draw that count even when it exceeds the ordinance. A change in law or holder does not rebuild a house.
 
+A building has the [band of wealth](ruleset.md#bands-of-wealth) that it was built for, `wealthBand`, or none. It is set when the building is built and never changes, whoever lives there later. It weights a tileset's [grades](tileset.md#choosing-a-drawing), which can differ in storeys and layout, and its [finishes](tileset.md#finishes). A building of the city document has the band that the [query](queries.md#bands-of-wealth) gives.
+
 Without a count, send the resolved range. The detailed worker may infer a count within it for drawing alone. An empty range or no fitting design calls for plain massing and a diagnostic.
 
 At design or import, sum usable floor plates per structure excluding voids and absent upper floors, then round down once to whole square metres. For a landmark take that sum from each member's `floorArea`. Persist it with the structure, including in snapshots. An unknown area remains absent, distinct from zero. Only an explicit change of design can revise it. Loss, replacement or reordering of assets cannot change the stored area.

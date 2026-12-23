@@ -163,7 +163,7 @@ A class belongs to an estate where the ruleset has estates, and is defined by oc
 * its ladder of wants;
 * the dwellings it seeks, each a kind of building and a share of one: a whole house, a floor, a room or a bed in a lodging house;
 * where it tends to live: on a main street's frontage, in the back lanes, in the outer wards or outside the walls;
-* a band of wealth, such as poor, middling or rich, which the buildings its households live in show.
+* a band of wealth, such as poor, middling or rich, which the buildings built for its households have.
 
 The ruleset sets how a household's class is fixed: by birth, with very little movement between classes, or by one ordered rule that combines occupation, tenure and wealth, tried from the highest precedence down within what the household's status allows, as when a rich merchant enters a town's patriciate above the classes defined by craft. Wealth is money, goods at their reference prices and holdings at their value, with debts owed to the household added and debts it owes taken away. It and the household's yearly income are read only at an assessment and in the yearly test of class. Where class can change, it is re-evaluated yearly, and a household whose class changes looks for a dwelling to match. Moving house and crowding follow from this rather than being set.
 

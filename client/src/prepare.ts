@@ -3,7 +3,13 @@ import { frenchTown } from "./towns/french";
 import { join, resolve } from "node:path";
 import Ajv from "ajv/dist/2020";
 import schema from "../../schema/tileset-v1.json";
-import { checkFinishes, generateBuilding, unknownFinishes } from "./buildings";
+import society from "../../rulesets/high-medieval-france/society.json";
+import {
+  checkBands,
+  checkFinishes,
+  generateBuilding,
+  unknownFinishes,
+} from "./buildings";
 import { project, type Fixture } from "./project";
 import { locateWorks, type Package } from "./town";
 
@@ -76,7 +82,8 @@ export async function prepare(folder: string, fixture?: Fixture) {
     pkg.parts,
     (owner, message) => console.warn(`${owner}: ${message}`),
   );
-  const faults = checkFinishes(pkg);
+  const bands = society.wealth_bands.map((band) => band.id);
+  const faults = [...checkFinishes(pkg), ...checkBands(pkg, bands)];
   if (faults.length) throw Error(faults.join("\n"));
   for (const name of unknownFinishes(pkg, town.finishes))
     console.warn(`Unknown finish "${name}" in the town's factors`);

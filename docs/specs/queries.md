@@ -1,6 +1,6 @@
 # Queries
 
-The queries answer three questions about a city from its physical layers: what is at a point, where a point lies along a street, and the distance and walking time between two places ([Design](../Design.md), "Modes"). They read a city directory and need neither the server nor the simulation. Every answer is computed in integers, and every choice between equals is made by identifier, so the same document always gives the same answer on every platform. This document specifies the queries, the measuring rule for distances along lines, the search for the shortest walk, and the command `tenure query`. The code is in `crates/tenure-core/src/query.rs` and `crates/tenure/src/commands/query.rs`.
+The queries answer questions about a city. Three read its physical layers: what is at a point, where a point lies along a street, and the distance and walking time between two places ([Design](../Design.md), "Modes"). The fourth, the band of wealth that each building of the document has, reads its upper layers and its ruleset too, and has no command. They read a city directory and need neither the server nor the simulation. Every answer is computed in integers, and every choice between equals is made by identifier, so the same document always gives the same answer on every platform. A choice between bands follows the ruleset's order instead. This document specifies the queries, the measuring rule for distances along lines, the search for the shortest walk, and the command `tenure query`. The code is in `crates/tenure-core/src/query.rs`, `crates/tenure-core/src/query/bands.rs` and `crates/tenure/src/commands/query.rs`.
 
 ## Measuring along a line
 
@@ -101,9 +101,23 @@ The answer lists the walk's steps, each with the distance walked from the start 
 - the position at which it leaves its last segment, if it ends along one;
 - the end's point, if the end is a point.
 
+## Bands of wealth
+
+`starting_bands` gives the [band of wealth](ruleset.md#bands-of-wealth) that each building of the document has. A building is taken to have been built for those who hold or live in it. It leaves out a building that has none.
+
+A band comes from who occupies or holds something, by its [holdings](upper-layers.md#holdings). A holding at the bottom of a chain counts, being one that no other holding of the same object is held of. Of several, an authored household comes before an open holder and that before an actor, and then the first in identifier order is taken. A holder's band is:
+
+- for an open holding, the band of its `class`;
+- for an authored household, the band of its class, or of its keeper if it is institutional;
+- for an actor, the band of its kind.
+
+A building with dwellings has the band with the most dwelling floor area, the poorer on a tie. Each dwelling has the band of the household that lives in it, worked out as for the [shares of the classes](validation.md#shares-of-the-city): the holder of the dwelling, or of the parcel if the dwelling has no holding, counted once, in the first of the dwellings it holds. A dwelling whose household is not given has no band and its floor area does not count, as where a landlord or an actor holds it. If no dwelling has a band, the building has none.
+
+A building with no dwellings has the band of the holder of its parcel, landlords included. But if the ruleset gives its type [dwelling shares](ruleset.md#dwelling-shares), it is a home, and has the band of the household that holds the parcel to live there, worked out as for a dwelling with no holding. These buildings are taken after every dwelling, in identifier order, so a household that lives in a dwelling does not live in one of them too. With no such household the building has no band. A palace held by an actor therefore has none, since the document does not tell an actor's residence from a house that the actor lets. One held by an institutional household has the band of the household's keeper.
+
 ## The command
 
-`tenure query` has a subcommand for each query, each taking the city directory first:
+`tenure query` has a subcommand for each query of the physical layers, each taking the city directory first:
 
 ```
 tenure query at <city> <x,y>

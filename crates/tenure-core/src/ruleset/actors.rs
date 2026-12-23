@@ -86,8 +86,8 @@ pub struct ActorKind {
     /// The funds (M37) of each actor of the kind. Absent, none.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub funds: Declarations<Fund>,
-    /// The band of wealth, declared in `society.json`, that the buildings of an actor of the kind
-    /// show. Absent, none.
+    /// The band of wealth, declared in `society.json`, that buildings built for an actor of the
+    /// kind have. Absent, none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wealth_band: Option<Id>,
 }

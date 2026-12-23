@@ -38,6 +38,7 @@ export interface Site {
   wall: string;
   storeys?: number;
   permitted?: Point;
+  /** The band of wealth it was built for, which weights its grades and finishes. It never changes. */
   wealthBand?: string;
   streets?: Street[];
   entrances?: Entrance[];

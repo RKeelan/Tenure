@@ -255,8 +255,8 @@ pub struct Class {
     /// back.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub balance: Option<Number<Money>>,
-    /// The band of wealth its households typically fall in, which the buildings they live in show.
-    /// Given if and only if the section declares bands.
+    /// The band of wealth its households typically fall in, which the buildings built for them
+    /// have. Given if and only if the section declares bands.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wealth_band: Option<Id>,
 }
