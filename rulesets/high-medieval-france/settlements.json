@@ -1116,7 +1116,7 @@
       "days": { "value": 40, "source": "High Medieval France sketch, Military service", "note": "Customary host service." },
       "service": [
         { "obligation": "host-service", "group": "man", "share": 1000 },
-        { "obligation": "town-contingent", "group": "man", "share": { "value": 50, "note": "Placeholder: roughly thirty foot sergeants from six hundred eligible households." } }
+        { "obligation": "town-contingent", "group": "man", "share": 1000 }
       ],
       "rations": [{ "good": "rye-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head" }, "source": { "kind": "household" } }],
       "deaths": { "value": 25, "note": "Placeholder: allow illness and combat losses on a long campaign." },

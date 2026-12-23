@@ -26,6 +26,16 @@
       "to": "free",
       "when": { "switch": "franchise", "values": ["granted"] },
       "prompt": { "kind": "residence", "days": { "value": 366, "source": "Customs of Lorris 1155", "note": "Year and a day expressed as a fixed number of days." } }
+    },
+    {
+      "id": "burgess-admission",
+      "from": "inhabitant",
+      "to": "burgess",
+      "when": { "switch": "communal-charter", "values": ["granted"] },
+      "prompt": { "kind": "residence", "days": { "value": 366, "source": "High Medieval France sketch, Statuses of person", "note": "Year and a day expressed as a fixed number of days." } },
+      "age": { "at_least": { "value": 15, "note": "Placeholder: the age at which a person counts as an adult in the scale of rations." } },
+      "wealth": { "at_least": { "value": 24000, "note": "Placeholder: a livre of household wealth stands for the property or hearth that the sketch has a burgess hold. It leaves out the destitute, who have none." } },
+      "statuses": ["free", "commoner"]
     }
   ],
   "scale": [

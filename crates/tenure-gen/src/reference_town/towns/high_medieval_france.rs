@@ -55,7 +55,9 @@ const GREAT_HOUSE: u32 = 120;
 ///   the town drinks brings about 5, which leaves a taille of 20: 4 sous from each household but
 ///   the three great ones, or 6 if the labourers and the destitute pay nothing. The document has no
 ///   place for the sum, so the scenario sets it, and grants the charter under which it is levied.
-///   Only burgesses owe it, and the document names one, the mayor.
+///   Only the households of burgesses owe it. The document names one burgess, the mayor. Once the
+///   charter is granted, a free commoner of 15 or over, who has lived in the town for a year and a
+///   day and whose household has a livre of wealth, becomes one.
 /// - The Crown needs 0.13 livres for the prévôté. The tolls on some 350 t a year through the gates
 ///   and the payments of a baker and a butcher bring about 5 livres, and the rest of the domain,
 ///   outside the map, 2,100. The court at its full strength takes 1,750 and the prince's family

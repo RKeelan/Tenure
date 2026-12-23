@@ -101,6 +101,34 @@
     },
     {
       "settlement_kind": "commune",
+      "people": {
+        "statuses": [
+          {
+            "id": "burgess",
+            "range": {
+              "least": { "value": 400, "note": "Placeholder: the sketch gives the conditions of admission but no share. About two thirds of residents are adults, and two thirds of the reference town's households rank above the labourers and below the great, which makes about 450 in a thousand, less some newcomers." },
+              "most": { "value": 600, "note": "Placeholder: the same adults, with the labourers' households as well, which makes about 610 in a thousand." }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "settlement_kind": "cite",
+      "people": {
+        "statuses": [
+          {
+            "id": "burgess",
+            "range": {
+              "least": { "value": 400, "note": "Placeholder: as for a commune, since the sketch gives a cathedral city no classes of its own. In one without a charter, the share stands for townspeople of the same standing, who owe no taille." },
+              "most": { "value": 600, "note": "Placeholder: as for a commune." }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "settlement_kind": "commune",
       "location": { "enclosure": { "work": "town-wall", "inside": true } },
       "plan": {
         "people_per_hectare": {
@@ -160,6 +188,15 @@
           { "id": "artisans", "range": { "least": { "value": 380, "source": "High Medieval France sketch, Classes" }, "most": { "value": 430, "source": "High Medieval France sketch, Classes" } } },
           { "id": "notables", "range": { "least": { "value": 100, "source": "High Medieval France sketch, Classes" }, "most": { "value": 120, "source": "High Medieval France sketch, Classes" } } },
           { "id": "great", "range": { "least": { "value": 10, "source": "High Medieval France sketch, Classes" }, "most": { "value": 20, "source": "High Medieval France sketch, Classes" } } }
+        ],
+        "statuses": [
+          {
+            "id": "burgess",
+            "range": {
+              "least": { "value": 300, "note": "Placeholder: Paris had burgesses but no commune. Two thirds of residents are taken to be adults, and about half of households are artisans or notables, which makes about 330 in a thousand, less some newcomers." },
+              "most": { "value": 600, "note": "Placeholder: the same adults, with the labourers' households as well, which makes 520 to 600 in a thousand." }
+            }
+          }
         ]
       },
       "per_thousand_residents": {
