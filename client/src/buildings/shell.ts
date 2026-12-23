@@ -373,8 +373,7 @@ function roof(b: Builder, r: Range) {
         dot(sub(p, low), [-axis[1], axis[0]]),
         height(p) - height(low),
       );
-    const repeat = strip?.repeat ??
-      b.catalogue.materials.surfaces[spec.surface]?.repeat ?? [1, 1];
+    const repeat = strip?.repeat ?? metres(b, spec.surface);
     const v = (p: Point) =>
       (height(high) - height(low) > 1e-9
         ? slope(p)

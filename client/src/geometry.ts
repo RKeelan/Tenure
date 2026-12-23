@@ -305,7 +305,7 @@ export function drawTown(pkg: Package, town: Town, detail?: Detail) {
   }
   for (const site of town.sites) {
     if (reserved.has(site.id)) continue;
-    const result = generateBuilding(pkg, site);
+    const result = generateBuilding(pkg, site, town.finishes);
     if (result.mode !== "planned") failures.push(site.id);
     const subject = subjects.push(envelope([site])) - 1;
     for (const level of levels) {

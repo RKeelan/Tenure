@@ -1,5 +1,6 @@
 import { drawParts } from "./draw-parts";
 import { Builder, type Drawing, vertex } from "./drawing";
+import { chooseFinish, type Swaps, swaps } from "./finishes";
 import { type Footprint, matches, orient, sides } from "./footprint";
 import { at, draw, micro, Rejection, requireFit, weighted } from "./geometry";
 import { resolveRows } from "./library";
@@ -7,7 +8,15 @@ import { eligible, planOpenings } from "./openings";
 import { planParts, wallPoint } from "./parts";
 import { planRanges } from "./ranges";
 import { cap, drawShell, foundation } from "./shell";
-import type { Catalogue, Detail, Reduction, Rule, Site, When } from "./types";
+import type {
+  Catalogue,
+  Detail,
+  Factors,
+  Reduction,
+  Rule,
+  Site,
+  When,
+} from "./types";
 
 export type * from "./types";
 export type { Batch, Drawing, Instance } from "./drawing";
@@ -15,6 +24,7 @@ export type { Attachment } from "./parts";
 export type { Opening, Balcony } from "./openings";
 export type { Side, Span } from "./footprint";
 export type { Floor, Range, RoofPlan } from "./ranges";
+export { checkFinishes } from "./finishes";
 export { roofHeight } from "./ranges";
 
 export interface Diagnostic {
@@ -24,6 +34,7 @@ export interface Diagnostic {
   reason: string;
   rule?: number;
   grade?: number;
+  finish?: string;
   storeys?: number;
   feature?: string;
   counts?: Record<Detail, { triangles: number; materials: number }>;
@@ -71,13 +82,30 @@ function plan(
   rule: Rule,
   count: number,
   ruleIndex: number,
-  grade?: number,
+  grade: number | undefined,
+  finish: string | undefined,
+  swaps: Swaps,
 ) {
   const ranges = planRanges(f, rule, count);
   const layOut = (site: Site) => {
-    const { openings, galleries } = planOpenings(catalogue, site, rule, ranges);
-    const parts = planParts(catalogue, f, rule, ranges, openings);
-    return { ruleIndex, grade, count, ranges, openings, galleries, parts };
+    const { openings, galleries } = planOpenings(
+      catalogue,
+      site,
+      rule,
+      ranges,
+      swaps,
+    );
+    const parts = planParts(catalogue, f, rule, ranges, openings, swaps);
+    return {
+      ruleIndex,
+      grade,
+      finish,
+      count,
+      ranges,
+      openings,
+      galleries,
+      parts,
+    };
   };
   try {
     return layOut(f.site);
@@ -96,16 +124,12 @@ function drawLevel(
   rule: Rule,
   p: ReturnType<typeof plan>,
   detail: Detail,
+  swaps: Swaps,
 ) {
   const limits = { ...catalogue.limits, ...rule.limits };
   const reductions: Reduction[] = [];
   for (let i = 0; ; i++) {
-    const builder = new Builder(
-      site,
-      catalogue,
-      reductions,
-      site.derelict ? rule.states?.derelict : undefined,
-    );
+    const builder = new Builder(site, catalogue, reductions, swaps.surfaces);
     drawShell(builder, p.ranges, p.openings, p.galleries);
     drawParts(builder, p.parts, detail);
     const drawing = builder.finish();
@@ -191,8 +215,14 @@ function massing(
  *
  * Don't edit the catalogue's rules or the library's row lists in place, because rules that name
  * lists are resolved once. To change them, replace `buildings` or `library` with a new object.
+ *
+ * `factors` are the town's percentages of the plans' weights for finishes.
  */
-export function generateBuilding(source: Catalogue, site: Site): Building {
+export function generateBuilding(
+  source: Catalogue,
+  site: Site,
+  factors?: Factors,
+): Building {
   const catalogue = { ...source, buildings: resolveRows(source) };
   const diagnostics: Diagnostic[] = [];
   const owner = { owner: site.id, kind: site.kind, seed: site.seed };
@@ -231,14 +261,26 @@ export function generateBuilding(source: Catalogue, site: Site): Building {
         info.grade = weighted(weights, draw(site.seed, "grade"));
         rule = at(candidate.grades, info.grade).plan;
       } else rule = candidate;
+      const finish = chooseFinish(catalogue, site, rule, factors);
+      if (finish !== undefined) info.finish = finish;
+      const maps = swaps(catalogue, site, rule, finish);
       const options = counts(f, rule, candidate.when);
       requireFit(options.length, "No permitted storey count");
       for (const count of options) {
         const attempt = { ...info, storeys: count };
         try {
-          const p = plan(catalogue, f, rule, count, index, info.grade);
-          const near = drawLevel(catalogue, site, rule, p, "near"),
-            middle = drawLevel(catalogue, site, rule, p, "middle");
+          const p = plan(
+            catalogue,
+            f,
+            rule,
+            count,
+            index,
+            info.grade,
+            finish,
+            maps,
+          );
+          const near = drawLevel(catalogue, site, rule, p, "near", maps),
+            middle = drawLevel(catalogue, site, rule, p, "middle", maps);
           if (near.fits && middle.fits)
             return {
               mode: "planned",

@@ -48,7 +48,10 @@ type Gate = {
   on: { along: string; side: "centre"; offset: number };
 };
 type Tower = { id: string; kind: "tower"; at: Point };
-export interface Fixture extends Pick<Town, "views" | "terrain" | "markets"> {
+export interface Fixture extends Pick<
+  Town,
+  "views" | "terrain" | "markets" | "finishes"
+> {
   works?: Work[];
   walkStairs?: boolean;
 
@@ -724,6 +727,7 @@ export function project(
     works: [...works, ...(fixture.works ?? [])],
     views,
     markets: fixture.markets,
+    finishes: fixture.finishes,
     terrain,
     reservations,
   };

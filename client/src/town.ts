@@ -6,6 +6,7 @@ import type {
   Site,
   Vector,
   Detail,
+  Factors,
   Surface,
 } from "./buildings";
 
@@ -81,6 +82,7 @@ export interface Town {
   /** Target (east, elevation, north), then camera offset (east, up, south). */
   views?: Record<string, [number, number, number, number, number, number]>;
   markets?: { label: string; groups: string[] }[];
+  finishes?: Factors;
 
   city: string;
   ruleset: string;

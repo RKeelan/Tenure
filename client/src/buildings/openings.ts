@@ -1,3 +1,4 @@
+import { type Swaps, swap } from "./finishes";
 import { allowance, selects, type Side } from "./footprint";
 import {
   at,
@@ -50,13 +51,8 @@ interface Target extends Location {
   start: number;
   end: number;
 }
-export function resolvePart(
-  catalogue: Catalogue,
-  site: Site,
-  rule: Rule,
-  name: string,
-) {
-  const id = site.vacant ? (rule.states?.vacant?.[name] ?? name) : name;
+export function resolvePart(catalogue: Catalogue, swaps: Swaps, name: string) {
+  const id = swap(swaps.parts, name);
   const part = catalogue.parts[id];
   requireFit(part, `Unknown part ${id}`);
   return { id, part };
@@ -430,8 +426,9 @@ export function planOpenings(
   site: Site,
   rule: Rule,
   ranges: Range[],
+  swaps: Swaps,
 ) {
-  const get = (id: string) => resolvePart(catalogue, site, rule, id).part;
+  const get = (id: string) => resolvePart(catalogue, swaps, id).part;
   const list = targets(ranges, rule);
   const openings = reserve(site, list, get),
     galleries: Balcony[] = [];
