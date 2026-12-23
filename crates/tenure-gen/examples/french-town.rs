@@ -4,15 +4,16 @@
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, error::Error, path::Path};
 use tenure_core::{
-    document::ParsedDocument,
+    document::{Id, ParsedDocument},
     geom::Point,
     layers::{LAYERS, Layers},
+    query::starting_bands,
     random::text_key,
     ruleset::Ruleset,
     validate::validate,
 };
 use tenure_gen::reference_town::{
-    Block, Building, Face, Layout, Lot, Street, Town, Water, WaterSite,
+    Block, Building, Face, Holder, Layout, Lot, Street, Tenancy, Town, Water, WaterSite,
 };
 
 const CITY: &str = "french-market-town";
@@ -20,6 +21,12 @@ type Records = BTreeMap<String, Vec<Value>>;
 
 fn building(kind: &str, height: u32, depth: u32) -> Lot {
     Lot::new().building(Building::new(kind, height).depth(depth))
+}
+
+/// The lot held by a household of `class` that lives there or uses it.
+fn owned(lot: Lot, class: &str) -> Lot {
+    let holder = Holder::open_to("owner-occupied", class);
+    lot.held(Tenancy::new("burgage", holder))
 }
 
 fn grid() -> Town {
@@ -62,6 +69,7 @@ fn grid() -> Town {
         water,
         ..Town::default()
     };
+    let farmers = "substantial-peasants";
     for row in 0..5 {
         for col in 0..6 {
             let row_of = |lots| Layout::Row {
@@ -88,7 +96,7 @@ fn grid() -> Town {
                 (3, 1) => row_of(vec![
                     building("town-hall", 1310, 90).width(200),
                     blank("court").width(60),
-                    building("great-house", 1310, 100).width(190),
+                    owned(building("great-house", 1310, 100).width(190), "great"),
                     blank("lane").width(50),
                     building("granary", 1290, 200).width(100),
                     building("bakehouse", 575, 80),
@@ -98,12 +106,12 @@ fn grid() -> Town {
                     blank("garden"),
                 ]),
                 (5, 4) => row_of(vec![
-                    building("farmhouse", 1060, 80).width(120),
+                    owned(building("farmhouse", 1060, 80).width(120), farmers),
                     blank("farmyard").width(40),
-                    building("barn", 1230, 300).width(100),
+                    owned(building("barn", 1230, 300).width(100), farmers),
                     blank("field").width(60),
-                    building("cottage", 765, 70).width(90),
-                    building("cottage", 765, 70),
+                    owned(building("cottage", 765, 70).width(90), "smallholders"),
+                    owned(building("cottage", 765, 70), "smallholders"),
                 ]),
                 _ => {
                     let count = [9, 8, 8, 10, 8, 8][col];
@@ -111,14 +119,14 @@ fn grid() -> Town {
                         (0..count)
                             .map(|i| {
                                 let n = (i + col * 3 + row * 7 + side * 5) % 13;
-                                let (kind, height) = match n {
-                                    0 => ("lodging-house", 930),
-                                    1..=3 => ("small-house", 650),
-                                    4..=6 => ("house", 1200),
-                                    7 => ("house", 1480),
-                                    _ => ("house", 940),
+                                let (kind, height, class) = match n {
+                                    0 => ("lodging-house", 930, "artisans"),
+                                    1..=3 => ("small-house", 650, "labourers"),
+                                    4..=6 => ("house", 1200, "artisans"),
+                                    7 => ("house", 1480, "notables"),
+                                    _ => ("house", 940, "artisans"),
                                 };
-                                building(kind, height, 95 + (n as u32 % 4) * 7)
+                                owned(building(kind, height, 95 + (n as u32 % 4) * 7), class)
                             })
                             .collect()
                     };
@@ -351,7 +359,8 @@ fn records() -> Records {
     r
 }
 
-fn check(r: &Records) -> Result<(), Box<dyn Error>> {
+/// Checks that the town has no findings, and gives the band of wealth of each building with one.
+fn check(r: &Records) -> Result<BTreeMap<Id, Id>, Box<dyn Error>> {
     let mut files = BTreeMap::new();
     for (layer, rows) in r {
         let mut bytes = Vec::new();
@@ -377,7 +386,7 @@ fn check(r: &Records) -> Result<(), Box<dyn Error>> {
         )
         .into());
     }
-    Ok(())
+    Ok(starting_bands(&layers, &rules))
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -396,7 +405,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         ),
         reserve(&mut r, "priory", "cloister", &landmarks["models"]["priory"]),
     ];
-    check(&r)?;
+    let bands = check(&r)?;
     let mut seeds = BTreeMap::new();
     for row in &r["structures"] {
         let id = row["id"].as_str().unwrap();
@@ -404,12 +413,27 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     serde_json::to_writer(
         std::io::stdout().lock(),
-        &json!({"city":CITY,"layers":r,"reservations":reservations,"seeds":seeds}),
+        &json!({"city":CITY,"layers":r,"reservations":reservations,"seeds":seeds,"bands":bands}),
     )?;
     Ok(())
 }
 
 #[test]
-fn french_streets_and_works_validate() {
-    check(&records()).unwrap();
+fn french_streets_and_works_validate_and_homes_have_bands() {
+    let records = records();
+    let bands = check(&records).unwrap();
+    for (kind, expected) in [
+        ("small-house", &["poor"][..]),
+        ("cottage", &["poor"]),
+        ("farmhouse", &["middling"]),
+        ("house", &["middling", "rich"]),
+        ("great-house", &["rich"]),
+    ] {
+        let homes = records["structures"].iter().filter(|r| r["kind"] == kind);
+        let shown = homes.map(|r| bands[r["id"].as_str().unwrap()].as_str());
+        assert_eq!(
+            shown.collect::<std::collections::BTreeSet<_>>(),
+            expected.iter().copied().collect()
+        );
+    }
 }

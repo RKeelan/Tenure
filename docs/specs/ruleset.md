@@ -2064,16 +2064,18 @@ A dwelling share is a share of a structure that a dwelling may be: a whole house
 
 ### Bands of wealth
 
-A band of wealth, such as `poor` or `rich`, stands for the wealth of a building's residents or holder. A [tileset](tileset.md#finishes) weights its finishes and grades by band. Each band has only an `id`, and they are listed from the poorest up.
+A band of wealth, such as `poor` or `rich`, stands for the wealth of those a building was built for. A [tileset](tileset.md#finishes) weights its finishes and grades by band. Each band has only an `id`, and they are listed from the poorest up.
 
 Each class names the band that its households typically fall in, and a [kind of actor](#kinds-of-actor) may name one for the buildings that its actors hold. A class's band is separate from its precedence, since a class may rank above a richer one, and from any household's own wealth, which changes from day to day. Nothing but the look of buildings depends on it.
 
-A building shows one band, by the first of these that applies:
+A building has one band, set when it is built and kept for as long as it stands. A household that grows richer or poorer does not change its house: it moves to one that suits it, or builds one, on an empty lot or in place of a building that it buys and clears. The band is the first of these that applies when the building is built:
 
 - One or more households live in it: the band with the most dwelling floor area among them, or the poorer band on a tie, whoever holds the building. An institutional household has the band of its keeper. So a house that a lordship lets to labourers is poor, and so is a Roman insula with shopkeepers below and more floor area of labourers above.
 - Nobody lives in it: the band of the actor or household that holds it, so a mill follows its lord and a temple its town.
 
-A building to which neither gives a band shows none, and the tileset's ordinary weights apply.
+A building of the city document is taken to have been built for those it houses at the start. When no ordinary household has a home yet, its band comes from the document as [queries.md](queries.md#bands-of-wealth) describes.
+
+A building to which neither gives a band has none, and the tileset's ordinary weights apply.
 
 ### Checks
 
@@ -2574,7 +2576,7 @@ A kind of actor is what every corporate actor of the kind shares, such as a crow
     - `dissolved`: optional. The `switch` and its `values` under which the actors of the kind without authorisation are dissolved, as a sworn association was when a ruler suppressed unchartered ones. Absent, they are never dissolved, and authorisation is a record only.
 - `offices`: optional. The [offices](#offices) of each actor of the kind.
 - `funds`: optional. The [funds](#funds) of each actor of the kind.
-- `wealth_band`: optional. The [band of wealth](#bands-of-wealth), declared in `society.json`, that the buildings of its actors show. Absent, none.
+- `wealth_band`: optional. The [band of wealth](#bands-of-wealth), declared in `society.json`, that buildings built for its actors have. Absent, none.
 
 A field of another section that names a body, such as the body an occupation requires or the members a restriction favours, names a kind with members. A `dues` rung of a ladder of wants names a body that households join by choice, and each such body is named by one, so that a household can join it.
 

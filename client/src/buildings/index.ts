@@ -24,7 +24,7 @@ export type { Attachment } from "./parts";
 export type { Opening, Balcony } from "./openings";
 export type { Side, Span } from "./footprint";
 export type { Floor, Range, RoofPlan } from "./ranges";
-export { checkFinishes, unknownFinishes } from "./finishes";
+export { checkBands, checkFinishes, unknownFinishes } from "./finishes";
 export { roofHeight } from "./ranges";
 
 export interface Diagnostic {

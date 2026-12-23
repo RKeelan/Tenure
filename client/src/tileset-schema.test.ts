@@ -13,7 +13,11 @@ import manifest from "../../docs/examples/tileset/tileset.json";
 import works from "../../docs/examples/tileset/works.json";
 import french from "../../rulesets/high-medieval-france/settlements.json";
 import roman from "../../rulesets/imperial-rome/settlements.json";
+import frenchSociety from "../../rulesets/high-medieval-france/society.json";
+import romanSociety from "../../rulesets/imperial-rome/society.json";
 import schema from "../../schema/tileset-v1.json";
+import { checkBands } from "./buildings";
+import type { Catalogue } from "./buildings/types";
 
 const ajv = new Ajv2020().addSchema(schema, "tileset");
 
@@ -60,6 +64,18 @@ test("the building catalogues describe all five example plans", () => {
         expect(form.roof.allowed).toContain(roof.surface);
       }
     }
+  }
+});
+
+test("the example rules weigh only bands that their ruleset declares", () => {
+  for (const [rules, society] of [
+    [france, frenchSociety],
+    [fourStoreys, frenchSociety],
+    [rome, romanSociety],
+  ] as const) {
+    const buildings = rules as unknown as Catalogue["buildings"];
+    const bands = society.wealth_bands.map((band) => band.id);
+    expect(checkBands({ buildings }, bands)).toEqual([]);
   }
 });
 

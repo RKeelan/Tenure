@@ -56,6 +56,8 @@ export interface Fixture extends Pick<Town, "views" | "terrain" | "markets"> {
 
   city: string;
   seeds: Record<string, number>;
+  /** The band of wealth of each building that has one when a run starts. */
+  bands?: Record<string, string>;
   reservations: Reservation[];
   layers: {
     structures: Structure[];
@@ -725,7 +727,7 @@ export function project(
   parts?: Package["parts"],
   report?: Report,
 ): Town {
-  const { city, seeds, reservations } = fixture;
+  const { city, seeds, reservations, bands } = fixture;
   const { layers, held } = align(fixture.layers);
   const node = byId(layers["street-nodes"]),
     segment = byId(layers["street-segments"]),
@@ -764,6 +766,7 @@ export function project(
       id,
       kind,
       seed,
+      wealthBand: bands?.[id],
       ring,
       height: s.height / 100,
       floor: m?.floor ?? s.floor ?? 0,

@@ -14,6 +14,7 @@ use tenure_core::directory::CityDirectory;
 use tenure_core::document::{DocumentWriter, ParsedDocument};
 use tenure_core::finding::Finding;
 use tenure_core::layers::{LAYERS, Layers};
+use tenure_core::query::starting_bands;
 use tenure_core::ruleset::Ruleset;
 use tenure_core::validate::balance::{FOOD_SHORT_OF_LAND, WATER_SHORT};
 use tenure_core::validate::geometry::RING_CLOCKWISE;
@@ -159,6 +160,26 @@ fn each_town_validates_against_its_ruleset_with_no_findings() {
         let ruleset = Ruleset::read_dir(&town.ruleset()).unwrap();
         let findings = validate(&layers, Some(&ruleset));
         assert!(findings.is_empty(), "{}: {findings:#?}", town.name);
+    }
+}
+
+#[test]
+fn every_building_of_each_town_shows_a_band_of_wealth() {
+    for town in CHECKED_IN {
+        checked_in(town);
+        let mut document = ParsedDocument::read_dir(&town.directory(), &LAYERS).unwrap();
+        let layers = Layers::load(&mut document).unwrap();
+        let ruleset = Ruleset::read_dir(&town.ruleset()).unwrap();
+        let bands = starting_bands(&layers, &ruleset);
+        let expected = match town.name {
+            "high-medieval-france" => [("middling", 45), ("poor", 24), ("rich", 24)],
+            "imperial-rome" => [("middling", 51), ("poor", 6), ("rich", 19)],
+            name => panic!("nothing says which bands {name} has"),
+        };
+        let counts = tally(bands.values().map(|band| band.as_str()));
+        assert_eq!(counts, BTreeMap::from(expected), "{}", town.name);
+        let structures = layers.physical.structures.index().iter().count();
+        assert_eq!(bands.len(), structures, "{}", town.name);
     }
 }
 

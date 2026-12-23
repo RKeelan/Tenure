@@ -459,7 +459,7 @@ Precedence and wealth diverge in cases the period offers, and the ruleset keeps 
 - A rich merchant ranks below the nobility, and enters the great class only through the patriciate, where his grade still ranks below a noble's.
 - A notary or physician ranks with merchants who may earn several times as much, and above a master of a common craft who may earn more.
 
-Bands of wealth. Each class falls in one of three bands, which the buildings its households live in show. The bands are judgements from the incomes and wealth given above, not from precedence:
+Bands of wealth. Each class falls in one of three bands, which the buildings built for its households have. The bands are judgements from the incomes and wealth given above, not from precedence:
 
 - Rich: the great, and the notables, who have 40 to 400 livres a year and from a few hundred to a few thousand livres of property. A poor knight, with about 50 livres a year, has as much as a lesser notable.
 - Middling: the artisans and the substantial peasants, since a master of a common craft and a peasant with a plough team both have 10 to 40 livres a year.

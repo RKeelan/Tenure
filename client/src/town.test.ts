@@ -3708,3 +3708,12 @@ test("a town's finishes reach its buildings, and one the tileset lacks is ignore
     expect(buffers.has(names[1 - index] ?? "")).toBe(false);
   }
 });
+
+test("a building starts with the band it was built for", () => {
+  const f = fixture();
+  f.bands = { [at(f.layers.structures, 0).id]: "rich" };
+  const [first, ...others] = project(f).sites;
+  expect(first).toMatchObject({ wealthBand: "rich" });
+  expect(others.length).toBeGreaterThan(0);
+  for (const site of others) expect(site.wealthBand).toBeUndefined();
+});

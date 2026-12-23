@@ -5,7 +5,6 @@
 //! The city is measured against each kind of settlement, and reported as the kind it breaches the
 //! fewest shares of, since the document does not say which it is.
 
-use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::priors::{Fit, Site};
@@ -24,7 +23,7 @@ use crate::ruleset::generation::{KindRange, Location, Prior, Range};
 use crate::ruleset::holdings::ObjectKind;
 use crate::table::Handle;
 use crate::validate::topology::count;
-use crate::validate::{Context, occupier_rank};
+use crate::validate::{Context, Residents};
 
 /// The fewest features of which a share is measured.
 const LEAST_FEATURES: usize = 50;
@@ -341,8 +340,7 @@ fn classes(
 ) -> Vec<Option<Id>> {
     let layers = context.layers();
     let mut classes = Vec::new();
-    let mut open_holdings = BTreeSet::new();
-    let mut households = BTreeSet::new();
+    let mut residents = Residents::default();
     for (_, handle) in layers.dwellings.index().iter() {
         let Some((_, dwelling)) = context.get(&layers.dwellings, handle) else {
             continue;
@@ -351,42 +349,16 @@ fn classes(
             let (_, structure) = context.get(&layers.physical.structures, dwelling.structure)?;
             lots.get(&structure.parcel)
         });
-        let class = match held.and_then(|held| occupier(ruleset, held)) {
-            Some((holding, Holder::Open(open))) => open_holdings
-                .insert(holding)
-                .then(|| open.class.clone())
-                .flatten(),
-            Some((_, Holder::Party(Party::Household(household)))) => households
-                .insert(*household)
-                .then(|| context.get(&layers.actors.households, *household))
-                .flatten()
+        let class = match held.and_then(|held| residents.resident(ruleset, held)) {
+            Some(Holder::Open(open)) => open.class.clone(),
+            Some(Holder::Party(Party::Household(household))) => context
+                .get(&layers.actors.households, *household)
                 .and_then(|(_, row)| row.class),
-            Some((_, Holder::Party(Party::Actor(_)))) | None => None,
+            Some(Holder::Party(Party::Actor(_))) | None => None,
         };
         classes.push(class);
     }
     classes
-}
-
-/// The holding whose holder occupies what `held` are the holdings of, and that holder, one at the
-/// bottom of a chain and not a landlord, who lets it to a household the document does not give.
-/// Of several, it is the likeliest by [`occupier_rank`], and then the first.
-fn occupier<'h>(
-    ruleset: &Ruleset,
-    held: &'h [(Handle<Holding>, HoldingRow)],
-) -> Option<(Handle<Holding>, &'h Holder)> {
-    let owners = &ruleset.mechanisms.holdings.owner_kinds;
-    let bottom = held
-        .iter()
-        .filter(|(handle, _)| held.iter().all(|(_, row)| row.held_of != Some(*handle)));
-    let occupiers = bottom.filter(|(_, row)| match &row.holder {
-        Holder::Open(open) => owners
-            .get(open.owner_kind.as_str())
-            .is_some_and(|owner| !owner.lets),
-        Holder::Party(_) => true,
-    });
-    let likeliest = occupiers.min_by_key(|(_, row)| Reverse(occupier_rank(&row.holder)));
-    likeliest.map(|(handle, row)| (*handle, &row.holder))
 }
 
 /// The tenures of `held`.
