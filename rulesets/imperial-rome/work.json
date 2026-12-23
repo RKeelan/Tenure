@@ -21,6 +21,13 @@
     { "id": "tavern-keeper" },
     { "id": "fish-curer" },
     { "id": "weaver" },
+    { "id": "fuller" },
+    { "id": "tanner" },
+    { "id": "shoemaker" },
+    { "id": "potter" },
+    { "id": "smith" },
+    { "id": "carpenter" },
+    { "id": "building-contractor" },
     { "id": "builder" },
     { "id": "quarryman" },
     { "id": "farmer" },
@@ -199,6 +206,78 @@
       }
     },
     {
+      "id": "fuller-by-day",
+      "occupation": "fuller",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 2400, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the Rome day wage." } },
+          { "amount": { "value": 1800, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the reference-town day wage." } }
+        ]
+      }
+    },
+    {
+      "id": "tanner-by-day",
+      "occupation": "tanner",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 2400, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the Rome day wage." } },
+          { "amount": { "value": 1800, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the reference-town day wage." } }
+        ]
+      }
+    },
+    {
+      "id": "shoemaker-by-day",
+      "occupation": "shoemaker",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 2400, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the Rome day wage." } },
+          { "amount": { "value": 1800, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the reference-town day wage." } }
+        ]
+      }
+    },
+    {
+      "id": "potter-by-day",
+      "occupation": "potter",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 2400, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the Rome day wage." } },
+          { "amount": { "value": 1800, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the reference-town day wage." } }
+        ]
+      }
+    },
+    {
+      "id": "smith-by-day",
+      "occupation": "smith",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 2400, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the Rome day wage." } },
+          { "amount": { "value": 1800, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the reference-town day wage." } }
+        ]
+      }
+    },
+    {
+      "id": "carpenter-by-day",
+      "occupation": "carpenter",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 2400, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the Rome day wage." } },
+          { "amount": { "value": 1800, "source": "Imperial Rome sketch, Wages", "note": "One and a half times the reference-town day wage." } }
+        ]
+      }
+    },
+    {
       "id": "builder-by-day",
       "occupation": "builder",
       "period": { "kind": "day" },
@@ -344,6 +423,44 @@
       "id": "weaving-shop",
       "working_capital": { "value": 2, "note": "Placeholder: two weeks of ordinary operating cash." },
       "posts": [{ "occupation": "weaver", "number": { "kind": "fixed", "count": { "value": 1, "note": "Placeholder: one operator for a small shop." } }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "fullery",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of ordinary operating cash." },
+      "posts": [{ "occupation": "fuller", "number": { "kind": "output", "most": { "value": 15, "source": "Imperial Rome sketch, Occupations and establishments", "note": "The upper end of the 4 to 15 of a fullery." } }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "tannery",
+      "working_capital": { "value": 26, "note": "Placeholder: hides lie in the pits for about half a year." },
+      "posts": [{ "occupation": "tanner", "number": { "kind": "output", "most": { "value": 4, "source": "Imperial Rome sketch, Occupations and establishments", "note": "The upper end of the 1 to 4 of a shop or workshop, since the sketch gives no size for a tannery." } }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "shoemaker-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of ordinary operating cash." },
+      "posts": [{ "occupation": "shoemaker", "number": { "kind": "output", "most": { "value": 4, "source": "Imperial Rome sketch, Occupations and establishments", "note": "The upper end of the 1 to 4 of a shop or workshop." } }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "pottery",
+      "working_capital": { "value": 4, "note": "Placeholder: a month to throw, dry and fire a kiln load." },
+      "posts": [{ "occupation": "potter", "number": { "kind": "output", "most": { "value": 10, "source": "Imperial Rome sketch, Occupations and establishments", "note": "The upper end of the 2 to 10 of a potter's workshop." } }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "smithy",
+      "working_capital": { "value": 4, "note": "Placeholder: a month, since the iron comes from far away." },
+      "posts": [{ "occupation": "smith", "number": { "kind": "output", "most": { "value": 10, "source": "Imperial Rome sketch, Occupations and establishments", "note": "The upper end of the 2 to 10 of a smith's workshop." } }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "carpenter-shop",
+      "working_capital": { "value": 2, "note": "Placeholder: two weeks of ordinary operating cash." },
+      "posts": [{ "occupation": "carpenter", "number": { "kind": "output", "most": { "value": 10, "source": "Imperial Rome sketch, Occupations and establishments", "note": "The upper end of the 2 to 10 of a carpenter's workshop." } }, "sources": ["household", "hire"] }]
+    },
+    {
+      "id": "builders-yard",
+      "working_capital": { "value": 4, "note": "Placeholder: a month of wages, since the yard makes no goods and is paid for the works it contracts for." },
+      "posts": [
+        { "occupation": "building-contractor", "number": { "kind": "fixed", "count": { "value": 1, "source": "Imperial Rome sketch, Occupations and establishments", "note": "A gang works under a contractor." } }, "sources": ["household"] },
+        { "occupation": "builder", "number": { "kind": "fixed", "count": { "value": 10, "source": "Imperial Rome sketch, Occupations and establishments", "note": "The lower end of the 10 to 100 of a gang." } }, "sources": ["household", "hire"] }
+      ]
     },
     {
       "id": "grain-shop",

@@ -1,5 +1,6 @@
 {"id":"baths-block-1-establishment-1","status":"canon","kind":"weaving-shop","structure":"baths-block-1-building","tenure":"dwelling-lease","owner_kind":"owner-occupied"}
 {"id":"baths-block-2-establishment-1","status":"canon","kind":"tavern","structure":"baths-block-2-building","tenure":"urban-ownership","owner_kind":"owner-occupied"}
+{"id":"baths-block-8-establishment-1","status":"canon","kind":"fullery","structure":"baths-block-8-building","tenure":"dwelling-lease","owner_kind":"owner-occupied"}
 {"id":"forum-west-1-establishment-1","status":"canon","kind":"butchery","structure":"forum-west-1-building","tenure":"urban-ownership","owner_kind":"owner-occupied"}
 {"id":"forum-west-2-establishment-1","status":"canon","kind":"weaving-shop","structure":"forum-west-2-building","tenure":"dwelling-lease","owner_kind":"owner-occupied"}
 {"id":"forum-west-6-establishment-1","status":"canon","kind":"tavern","structure":"forum-west-6-building","tenure":"dwelling-lease","owner_kind":"owner-occupied"}
@@ -8,11 +9,16 @@
 {"id":"south-east-2-establishment-1","status":"canon","kind":"tavern","structure":"south-east-2-building","tenure":"dwelling-lease","owner_kind":"owner-occupied"}
 {"id":"south-east-3-establishment-1","status":"canon","kind":"bank","structure":"south-east-3-building","tenure":"urban-ownership","owner_kind":"owner-occupied"}
 {"id":"south-east-4-establishment-1","status":"canon","kind":"weaving-shop","structure":"south-east-4-building","tenure":"urban-ownership","owner_kind":"owner-occupied"}
+{"id":"south-east-5-establishment-1","status":"canon","kind":"shoemaker-shop","structure":"south-east-5-building","tenure":"dwelling-lease","owner_kind":"owner-occupied"}
+{"id":"south-east-6-establishment-1","status":"canon","kind":"builders-yard","structure":"south-east-6-building","tenure":"urban-ownership","owner_kind":"owner-occupied"}
 {"id":"south-middle-1-establishment-1","status":"canon","kind":"bakery","structure":"south-middle-1-building","tenure":"urban-ownership","owner_kind":"owner-occupied"}
 {"id":"south-middle-2-establishment-1","status":"canon","kind":"tax-office","structure":"south-middle-2-building","tenure":"urban-ownership","owner_kind":"owner-occupied"}
 {"id":"south-middle-4-establishment-1","status":"canon","kind":"tavern","structure":"south-middle-4-building","tenure":"dwelling-lease","owner_kind":"owner-occupied"}
+{"id":"south-middle-5-establishment-1","status":"canon","kind":"pottery","structure":"south-middle-5-building","tenure":"dwelling-lease","owner_kind":"owner-occupied"}
 {"id":"south-middle-6-establishment-1","status":"canon","kind":"tavern","structure":"south-middle-6-building","tenure":"dwelling-lease","owner_kind":"owner-occupied"}
 {"id":"south-west-1-establishment-1","status":"canon","kind":"tavern","structure":"south-west-1-building","tenure":"urban-ownership","owner_kind":"owner-occupied"}
 {"id":"south-west-2-establishment-1","status":"canon","kind":"weaving-shop","structure":"south-west-2-building","tenure":"dwelling-lease","owner_kind":"owner-occupied"}
 {"id":"south-west-3-establishment-1","status":"canon","kind":"tavern","structure":"south-west-3-building","tenure":"dwelling-lease","owner_kind":"owner-occupied"}
+{"id":"south-west-4-establishment-1","status":"canon","kind":"smithy","structure":"south-west-4-building","tenure":"dwelling-lease","owner_kind":"owner-occupied"}
+{"id":"south-west-5-establishment-1","status":"canon","kind":"carpenter-shop","structure":"south-west-5-building","tenure":"urban-ownership","owner_kind":"owner-occupied"}
 {"id":"south-west-6-establishment-1","status":"canon","kind":"grain-shop","structure":"south-west-6-building","operator":"merchant-household"}
