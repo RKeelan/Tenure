@@ -241,7 +241,9 @@ fn no_well_is_within_ten_metres_of_a_cesspit() {
             Some((at[0].as_i64()?, at[1].as_i64()?))
         };
         let water = features(&files, "water");
-        let wells = water.iter().filter(|water| water["kind"] == "well");
+        let wells = water
+            .iter()
+            .filter(|water| ["well", "public-well"].contains(&text(water, "kind")));
         let wells: Vec<_> = wells.filter_map(at).collect();
         assert!(!wells.is_empty());
         for parcel in features(&files, "parcels") {
@@ -663,8 +665,9 @@ fn the_roman_town_is_the_size_and_make_up_documented() {
         ("fountain", 3),
         ("private-pipe", 2),
         ("water-tower", 1),
-        // Two in the streets and one behind each atrium house.
-        ("well", 9),
+        ("public-well", 2),
+        // One behind each atrium house.
+        ("well", 7),
     ];
     assert_eq!(supply, BTreeMap::from(expected));
 
@@ -673,6 +676,11 @@ fn the_roman_town_is_the_size_and_make_up_documented() {
     let wheat = wheat.filter(|land| land["kind"] == "wheat-arable");
     let area: u64 = wheat.filter_map(|land| land["area"].as_u64()).sum();
     assert_eq!(area / 10_000, 865);
+    // One site, which yields the stone that the upkeep of the town takes.
+    let quarries = units.iter().flat_map(|unit| items(&unit["land"]));
+    let quarries = quarries.filter(|land| land["kind"] == "quarry");
+    let areas: Vec<_> = quarries.map(|land| land["area"].as_u64()).collect();
+    assert_eq!(areas, [Some(10_000)]);
 }
 
 /// Every house of the Roman town is within 80 m of a fountain or a public well, the most the
@@ -686,10 +694,9 @@ fn no_house_of_the_roman_town_is_far_from_water() {
         Some((at[0].as_i64()?, at[1].as_i64()?))
     };
     let water = features(&files, "water");
-    let public = water.iter().filter(|water| {
-        let private = text(water, "id").contains("-water-");
-        ["fountain", "well"].contains(&text(water, "kind")) && !private
-    });
+    let public = water
+        .iter()
+        .filter(|water| ["fountain", "public-well"].contains(&text(water, "kind")));
     let public: Vec<_> = public.filter_map(at).collect();
     assert_eq!(public.len(), 5);
     let homes: BTreeSet<String> = features(&files, "dwellings")
@@ -709,4 +716,168 @@ fn no_house_of_the_roman_town_is_far_from_water() {
         });
         assert!(near.min().unwrap() <= 800 * 800, "{}", structure["id"]);
     }
+}
+
+/// The chests of the Roman town and of its Augustales can each pay, from what comes in every year,
+/// for the upkeep of the works it keeps, and each charge for upkeep covers the works it is for. The
+/// fees of new magistrates, which come only as offices are filled, are not counted.
+#[test]
+fn the_roman_towns_chests_pay_for_the_upkeep_of_its_works() {
+    let town = CHECKED_IN.iter().find(|town| town.name == "imperial-rome");
+    let files = checked_in(town.unwrap());
+    let ruleset = |section: &str| -> Value {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../rulesets/imperial-rome");
+        let file = std::fs::read(path.join(format!("{section}.json"))).unwrap();
+        serde_json::from_slice(&file).unwrap()
+    };
+    let [settlements, actors, levies, markets, terms, classes] = [
+        "settlements",
+        "actors",
+        "levies",
+        "markets",
+        "work",
+        "society",
+    ]
+    .map(ruleset);
+    // A number of the ruleset, which may be given with its source and note.
+    let number = |value: &Value| value.as_f64().or(value["value"].as_f64()).unwrap();
+    let find = |list: &Value, field: &str, id: &str| -> Value {
+        let found = items(list).find(|item| item[field] == id);
+        found.unwrap_or_else(|| panic!("no {id}")).clone()
+    };
+
+    // The upkeep of a unit of each kind of work, at the reference prices and the town's wage.
+    let builder = find(&terms["terms_of_hire"], "id", "builder-by-day");
+    let wage = number(&items(&builder["pay"]["rates"]).last().unwrap()["amount"]);
+    let upkeep = |work: &Value| {
+        let cost = &work["cost"];
+        let goods = items(&cost["goods"]).map(|input| {
+            let price = find(&markets["prices"], "good", text(input, "good"));
+            number(&input["quantity"]) * number(&price["reference"])
+        });
+        let labour = items(&cost["labour"]).map(|input| {
+            assert_eq!(input["occupation"], "builder");
+            number(&input["days"]) * wage
+        });
+        let build = (goods.sum::<f64>() + labour.sum::<f64>()) / 1000.0;
+        build * number(&work["upkeep"]["share"]) / 1000.0
+    };
+
+    // How many units of each kind of work each kind of actor keeps.
+    let point = |at: &Value| {
+        (
+            at[0].as_f64().unwrap() / 10.0,
+            at[1].as_f64().unwrap() / 10.0,
+        )
+    };
+    let mut kept: BTreeMap<(String, String), f64> = BTreeMap::new();
+    let [structures, water, seated, households, holdings] =
+        ["structures", "water", "actors", "households", "holdings"]
+            .map(|layer| features(&files, layer));
+    let kind_of = |id: &str| seated.iter().find(|actor| actor["id"] == id);
+    let mut works: Vec<(String, &Value)> = Vec::new();
+    works.extend(structures.iter().map(|s| (text(s, "kind").to_owned(), s)));
+    let walls = features(&files, "fortifications");
+    works.extend(walls.iter().map(|w| (text(w, "kind").to_owned(), w)));
+    for water in &water {
+        works.extend(items(&water["works"]).map(|w| (w.as_str().unwrap().to_owned(), water)));
+    }
+    for (kind, feature) in works {
+        let work = find(&settlements["works"], "id", &kind);
+        if work["upkeep"].is_null() {
+            continue;
+        }
+        let keeper = if work["keeper"]["kind"] == "fund" {
+            text(&work["keeper"], "actor_kind").to_owned()
+        } else {
+            let lot = feature["parcel"].as_str();
+            let holding = lot.and_then(|lot| holdings.iter().find(|h| h["parcel"] == lot));
+            // A household keeps what no actor holds.
+            let Some(actor) = holding.and_then(|h| kind_of(text(h, "holder"))) else {
+                continue;
+            };
+            text(actor, "kind").to_owned()
+        };
+        let size = match text(&work["cost"], "unit") {
+            "each" => 1.0,
+            "metre" => {
+                let line: Vec<_> = items(&feature["line"]).map(point).collect();
+                let lengths = line.windows(2).map(|ends| {
+                    let ((a, b), (x, y)) = (ends[0], ends[1]);
+                    (x - a).hypot(y - b)
+                });
+                lengths.sum()
+            }
+            "square-metre" => {
+                let ring: Vec<_> = items(&feature["footprint"]).map(point).collect();
+                let next = ring.iter().cycle().skip(1);
+                let doubled = ring.iter().zip(next).map(|((a, b), (x, y))| a * y - x * b);
+                doubled.sum::<f64>() / 2.0
+            }
+            unit => panic!("{kind} is measured by the {unit}"),
+        };
+        *kept.entry((keeper, kind)).or_default() += size;
+    }
+
+    // What the municipality's leases of public land bring, and the dues of every rich trader.
+    let rents = find(&levies["levies"], "id", "public-land-lease-rent");
+    let leases = holdings
+        .iter()
+        .filter(|h| h["tenure"] == "public-land-lease");
+    let leases = leases.map(|holding| {
+        let rate = find(
+            &rents["base"]["amount"]["rates"],
+            "land",
+            text(holding, "land"),
+        );
+        holding["area"].as_f64().unwrap() / 10_000.0 * number(&rate["amount"])
+    });
+    let traders = find(&classes["classes"], "id", "rich-traders");
+    let dues = find(&traders["ladder"]["rungs"], "id", "augustales-dues");
+    let members = homes_by_class(&files)["rich-traders"];
+    let dues = number(&dues["want"]["amount"]) * f64::from(u32::try_from(members).unwrap());
+
+    let mut checked = 0;
+    for (actor_kind, fund, revenue) in [
+        ("municipality", "town-chest", leases.sum::<f64>()),
+        ("augustales", "cult-chest", dues),
+    ] {
+        let actor = find(&actors["actors"], "id", actor_kind);
+        let fund = find(&actor["funds"], "id", fund);
+        let mut spent = 0.0;
+        let mut covered = BTreeMap::new();
+        for charge in items(&fund["charges"]) {
+            let (amount, purpose) = (&charge["amount"], &charge["purpose"]);
+            let sum = match text(amount, "kind") {
+                "share" => revenue * number(&amount["share"]) / 1000.0,
+                "fixed" => number(&amount["money"]),
+                "head" => {
+                    let paid = households
+                        .iter()
+                        .filter(|h| h["kind"] == purpose["institution"]);
+                    let heads: f64 = paid.filter_map(|h| h["size"].as_f64()).sum();
+                    number(&amount["money"]) * heads
+                }
+                _ => continue,
+            };
+            spent += sum;
+            if purpose["kind"] == "upkeep" {
+                covered.insert(text(purpose, "work").to_owned(), sum);
+            }
+        }
+        for office in items(&actor["offices"]) {
+            let allowance = &office["spending"]["allowance"];
+            if !allowance.is_null() {
+                spent += number(&office["number"]["count"]) * number(&allowance["amount"]);
+            }
+        }
+        assert!(spent <= revenue, "{actor_kind}: {spent} of {revenue}");
+        for ((_, kind), size) in kept.iter().filter(|((keeper, _), _)| keeper == actor_kind) {
+            let needed = size * upkeep(&find(&settlements["works"], "id", kind));
+            let paid = covered.get(kind).copied().unwrap_or_default();
+            assert!(paid >= needed, "{kind}: {paid} of the {needed} it needs");
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, kept.len(), "{kept:?}");
 }

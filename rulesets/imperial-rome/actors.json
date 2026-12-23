@@ -5,7 +5,7 @@
       "offices": [
         {
           "id": "councillor",
-          "number": { "kind": "actor", "count": { "value": 100, "source": "Imperial Rome sketch, Classes", "note": "Example council size in the reference town." } },
+          "number": { "kind": "households", "households": { "value": 40, "note": "Placeholder: the sketch gives councils of about 100 in Italy and 63 at Irni, but no rate. 10,000 people in 2,500 households, with 1,500 households in the territory, have 100 councillors." } },
           "eligible": { "sex": "male", "classes": ["notables"] },
           "filling": { "kind": "draw" },
           "term": { "kind": "life" }
@@ -60,25 +60,29 @@
           "charges": [
             { "id": "public-slaves", "amount": { "kind": "head", "money": { "value": 160000, "note": "Placeholder: 400 HS a year for the bread, oil, clothing and allowance of each slave." } }, "purpose": { "kind": "institution", "institution": "public-slaves" } },
             { "id": "aqueduct", "amount": { "kind": "share", "share": { "value": 160, "note": "Placeholder: the stone for 10 km of channel costs 16,000 HS a year, about a sixth of 100,000 HS, the lower end of the sketch's revenue. Labour is owed or done by the public slaves." } }, "purpose": { "kind": "upkeep", "work": "aqueduct" } },
-            { "id": "distribution-tanks", "amount": { "kind": "share", "share": { "value": 1, "note": "Placeholder: one tank, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "distribution-tank" } },
+            { "id": "distribution-tanks", "amount": { "kind": "share", "share": { "value": 2, "note": "Placeholder: one tank, at 42 HS a year, on the revenue of a town of 500 people, whose leases bring 36,000 HS a year." } }, "purpose": { "kind": "upkeep", "work": "distribution-tank" } },
             { "id": "water-towers", "amount": { "kind": "share", "share": { "value": 2, "note": "Placeholder: twelve towers, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "water-tower" } },
             { "id": "fountains", "amount": { "kind": "share", "share": { "value": 2, "note": "Placeholder: forty street fountains, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "fountain" } },
             { "id": "sewers", "amount": { "kind": "share", "share": { "value": 10, "note": "Placeholder: 3 km of sewer, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "sewer" } },
             { "id": "baths", "amount": { "kind": "share", "share": { "value": 70, "note": "Placeholder: three public baths, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "baths" } },
             { "id": "latrines", "amount": { "kind": "share", "share": { "value": 2, "note": "Placeholder: three latrines, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "latrine" } },
             { "id": "market-place", "amount": { "kind": "share", "share": { "value": 4, "note": "Placeholder: a forum of 5,000 square metres, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "market-place" } },
-            { "id": "market-hall", "amount": { "kind": "share", "share": { "value": 6, "note": "Placeholder: one market hall, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "market-hall" } },
-            { "id": "basilica", "amount": { "kind": "share", "share": { "value": 16, "note": "Placeholder: one basilica, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "basilica" } },
-            { "id": "town-hall", "amount": { "kind": "share", "share": { "value": 4, "note": "Placeholder: one town hall, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "town-hall" } },
+            { "id": "market-hall", "amount": { "kind": "share", "share": { "value": 16, "note": "Placeholder: one market hall, at 560 HS a year, on the revenue of a town of 500 people, whose leases bring 36,000 HS a year." } }, "purpose": { "kind": "upkeep", "work": "market-hall" } },
+            { "id": "basilica", "amount": { "kind": "share", "share": { "value": 43, "note": "Placeholder: one basilica, at 1,540 HS a year, on the revenue of a town of 500 people, whose leases bring 36,000 HS a year." } }, "purpose": { "kind": "upkeep", "work": "basilica" } },
+            { "id": "town-hall", "amount": { "kind": "share", "share": { "value": 10, "note": "Placeholder: one town hall, at 335 HS a year, on the revenue of a town of 500 people, whose leases bring 36,000 HS a year." } }, "purpose": { "kind": "upkeep", "work": "town-hall" } },
             { "id": "bridges", "amount": { "kind": "share", "share": { "value": 2, "note": "Placeholder: 20 m of bridge, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "bridge" } },
             { "id": "quays", "amount": { "kind": "share", "share": { "value": 3, "note": "Placeholder: 100 m of quay, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "quay" } },
             { "id": "harbour", "amount": { "kind": "share", "share": { "value": 7, "note": "Placeholder: 100 m of harbour works, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "harbour" } },
-            { "id": "gates", "amount": { "kind": "share", "share": { "value": 4, "note": "Placeholder: seven gates, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "gate" } },
-            { "id": "towers", "amount": { "kind": "share", "share": { "value": 8, "note": "Placeholder: twelve wall towers, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "tower" } },
+            { "id": "gates", "amount": { "kind": "share", "share": { "value": 6, "note": "Placeholder: four gates, at 184 HS a year, on the revenue of a town of 500 people, whose leases bring 36,000 HS a year." } }, "purpose": { "kind": "upkeep", "work": "gate" } },
+            { "id": "towers", "amount": { "kind": "share", "share": { "value": 14, "note": "Placeholder: eight wall towers, at 499 HS a year, on the revenue of a town of 500 people, whose leases bring 36,000 HS a year." } }, "purpose": { "kind": "upkeep", "work": "tower" } },
             { "id": "porticoes", "amount": { "kind": "share", "share": { "value": 20, "note": "Placeholder: four porticoes, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "portico" } },
-            { "id": "palaestra", "amount": { "kind": "share", "share": { "value": 5, "note": "Placeholder: one palaestra, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "palaestra" } },
-            { "id": "theatre", "amount": { "kind": "share", "share": { "value": 105, "note": "Placeholder: two theatres, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "theatre" } },
+            { "id": "palaestra", "amount": { "kind": "share", "share": { "value": 13, "note": "Placeholder: one palaestra, at 455 HS a year, on the revenue of a town of 500 people, whose leases bring 36,000 HS a year." } }, "purpose": { "kind": "upkeep", "work": "palaestra" } },
+            { "id": "theatre", "amount": { "kind": "share", "share": { "value": 53, "note": "Placeholder: one theatre, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "theatre" } },
             { "id": "amphitheatre", "amount": { "kind": "share", "share": { "value": 80, "note": "Placeholder: one amphitheatre, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "amphitheatre" } },
+            { "id": "temples", "amount": { "kind": "share", "share": { "value": 108, "note": "Placeholder: eight temples, on the lower end of the revenue." } }, "purpose": { "kind": "upkeep", "work": "temple" } },
+            { "id": "shrines", "amount": { "kind": "share", "share": { "value": 2, "note": "Placeholder: forty shrines, on the lower end of the revenue. In the country the sketch has the officials of a pagus keep them, who answer to the town." } }, "purpose": { "kind": "upkeep", "work": "shrine" } },
+            { "id": "warehouses", "amount": { "kind": "share", "share": { "value": 21, "note": "Placeholder: three warehouses, on the lower end of the revenue. The sketch gives a town few or none." } }, "purpose": { "kind": "upkeep", "work": "warehouse" } },
+            { "id": "public-wells", "amount": { "kind": "share", "share": { "value": 3, "note": "Placeholder: forty wells in the streets, on the lower end of the revenue. The sketch does not say who keeps them." } }, "purpose": { "kind": "upkeep", "work": "public-well" } },
             { "id": "games", "amount": { "kind": "share", "share": { "value": 100, "note": "Placeholder: a tenth of revenue for the public part of cults and games." } }, "purpose": { "kind": "mark", "mark": "town-games", "goods": ["wine", "bread", "fresh-meat"] } }
           ],
           "surplus": [
@@ -122,7 +126,11 @@
       "funds": [
         {
           "id": "cult-chest",
-          "charges": [{ "id": "cult-games", "amount": { "kind": "remainder" }, "purpose": { "kind": "mark", "mark": "town-games", "goods": ["wine", "bread"] } }]
+          "revenues": [{ "kind": "dues" }],
+          "charges": [
+            { "id": "hall", "amount": { "kind": "fixed", "money": { "value": 118000, "note": "Placeholder: 295 HS a year, one per cent of the cost of one hall. The sketch does not say who keeps it." } }, "purpose": { "kind": "upkeep", "work": "guild-hall" } },
+            { "id": "cult-games", "amount": { "kind": "remainder" }, "purpose": { "kind": "mark", "mark": "town-games", "goods": ["wine", "bread"] } }
+          ]
         }
       ]
     },

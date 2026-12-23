@@ -6,9 +6,9 @@
 {"id":"east-fountain","status":"canon","kind":"fountain","works":["fountain"],"fed_by":["water-tower"],"at":[1560,565]}
 {"id":"forum-west-3-water-1","status":"canon","kind":"well","works":["well"],"at":[230,775]}
 {"id":"forum-west-3-water-2","status":"canon","kind":"private-pipe","fed_by":["water-tower"],"at":[265,625]}
-{"id":"north-east-well","status":"canon","kind":"well","works":["well"],"at":[1650,1540]}
+{"id":"north-east-well","status":"canon","kind":"public-well","works":["public-well"],"at":[1650,1540]}
 {"id":"north-west-4-water-1","status":"canon","kind":"well","works":["well"],"at":[385,1275]}
-{"id":"north-west-well","status":"canon","kind":"well","works":["well"],"at":[250,1540]}
+{"id":"north-west-well","status":"canon","kind":"public-well","works":["public-well"],"at":[250,1540]}
 {"id":"south-east-3-water-1","status":"canon","kind":"well","works":["well"],"at":[1580,265]}
 {"id":"south-middle-3-water-1","status":"canon","kind":"well","works":["well"],"at":[865,265]}
 {"id":"south-middle-3-water-2","status":"canon","kind":"private-pipe","fed_by":["water-tower"],"at":[900,415]}

@@ -120,8 +120,20 @@ fn water() -> Vec<Water<WaterSite>> {
         fountain("west-fountain", "forum-street", 500, Side::Left),
         fountain("east-fountain", "forum-street", 1560, Side::Left),
         fountain("baths-fountain", "baths-street", 970, Side::Right),
-        public_well("north-west-well", "north-street", 250, Side::Centre),
-        public_well("north-east-well", "north-street", 1650, Side::Centre),
+        public_well(
+            "public-well",
+            "north-west-well",
+            "north-street",
+            250,
+            Side::Centre,
+        ),
+        public_well(
+            "public-well",
+            "north-east-well",
+            "north-street",
+            1650,
+            Side::Centre,
+        ),
     ]
 }
 
@@ -546,6 +558,12 @@ fn persons() -> Vec<Authored<PersonRecord>> {
 /// about 129,000 litres a year, and the rest is sold through the gateways. The town wants about
 /// 1,090 kg of cloth a year, from 1,310 kg of wool. The 390 ha of pasture carry the sheep for that
 /// on 156 ha, at 6 to a hectare and 1.4 kg of wool from each.
+///
+/// # Its stone
+///
+/// At one per cent of what they took to build, the upkeep of the town's buildings and works takes
+/// about 300 cubic metres of stone a year. The estate's quarry is one site, of a hectare, which
+/// yields up to 2 cubic metres a day, so 150 days' work supplies the town.
 fn region() -> Region {
     let (west, east) = ("forum-street-west-gateway", "forum-street-east-gateway");
     let (south, north) = ("cross-street-south-gateway", "cross-street-north-gateway");
@@ -590,6 +608,7 @@ fn region() -> Region {
             ("pasture", 400_000),
             ("wood-pasture", 200_000),
             ("woodland", 400_000),
+            ("quarry", 10_000),
         ],
         gateway: north,
         legs: &["hill-road"],

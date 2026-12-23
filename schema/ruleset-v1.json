@@ -27870,6 +27870,20 @@
         },
         {
           "additionalProperties": false,
+          "description": "The dues that households pay the actor, a body they join by choice, at the rungs of their ladders of wants (M28) that name it.",
+          "properties": {
+            "kind": {
+              "const": "dues",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
           "description": "Gifts (M47) to the actor.",
           "properties": {
             "kind": {

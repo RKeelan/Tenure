@@ -85,8 +85,10 @@ pub fn high_medieval_france() -> Town {
             )
             .id("mill-stream")
             .name("The Mill Stream"),
-            public_well("market-well", "market-street", 900, Side::Left).name("Market Well"),
-            public_well("priory-well", "priory-street", 1500, Side::Centre).name("Priory Well"),
+            public_well("well", "market-well", "market-street", 900, Side::Left)
+                .name("Market Well"),
+            public_well("well", "priory-well", "priory-street", 1500, Side::Centre)
+                .name("Priory Well"),
         ],
         actors: actors(),
         households: households(),

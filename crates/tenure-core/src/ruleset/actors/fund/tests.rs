@@ -186,6 +186,19 @@ fn the_revenues_of_a_fund_are_checked() {
             "there is no kind of establishment `nowhere`"
         )
     );
+    let confraternity = json!({
+        "id": "confraternity",
+        "members": {"kind": "choice"},
+        "funds": [{"id": "chest", "revenues": [{"kind": "dues"}]}],
+    });
+    assert_eq!(with("actors.json", "/actors/15", confraternity), Ok(()));
+    assert_eq!(
+        revenue(json!({"kind": "dues"})),
+        failure(
+            "revenues[0]",
+            "`crown` is not a body that households join by choice, so none pay it dues"
+        )
+    );
     assert_eq!(
         with("actors.json", &commune(1, "/revenues/0/share"), json!(201)),
         Err(

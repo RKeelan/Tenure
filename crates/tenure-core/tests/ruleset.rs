@@ -150,6 +150,7 @@ fn historical_rulesets_declare_their_tileset_works() {
             "water",
             &[
                 "well",
+                "public-well",
                 "fountain",
                 "water-tower",
                 "distribution-tank",
@@ -480,6 +481,106 @@ fn historical_rulesets() -> [(Ruleset, &'static [&'static str]); 2] {
             &["soldier", "watchman", "water-worker"],
         ),
     ]
+}
+
+#[test]
+fn rome_pays_for_the_upkeep_of_every_kind_of_work_a_town_holds() {
+    let ruleset = Ruleset::read_dir(&manifest_dir().join("../../rulesets/imperial-rome")).unwrap();
+    let actors = &ruleset.mechanisms.actors.actors;
+    let settlements = &ruleset.mechanisms.settlements;
+    let pays = |actor_kind: &str, fund: Option<&str>, work: &str| {
+        let funds = &actors.get(actor_kind).unwrap().funds;
+        funds
+            .iter()
+            .filter(|row| fund.is_none_or(|fund| row.id.as_str() == fund))
+            .flat_map(|row| row.charges.iter())
+            .any(|charge| {
+                matches!(&charge.purpose, Purpose::Upkeep { work: kept } if kept.as_str() == work)
+            })
+    };
+
+    for work in settlements
+        .works
+        .iter()
+        .filter(|work| work.upkeep.is_some())
+    {
+        let id = work.id.as_str();
+        let paid = match &work.keeper {
+            Keeper::Fund { actor_kind, fund } => pays(actor_kind.as_str(), Some(fund.as_str()), id),
+            Keeper::Frontage {} => true,
+            Keeper::Holder {} => match id {
+                "temple" | "market-hall" | "basilica" | "town-hall" | "baths" | "palaestra"
+                | "theatre" | "amphitheatre" | "portico" | "shrine" | "latrine" | "warehouse"
+                | "market-place" => pays("municipality", None, id),
+                "guild-hall" => pays("augustales", None, id),
+                // A household holds these, and pays from its own money.
+                "domus" | "house" | "insula" | "lodging-house" | "tomb" | "farmhouse" | "villa"
+                | "well" => true,
+                // The state holds these, not the town.
+                "road-station" | "barracks" | "fort" | "palace" => true,
+                _ => panic!("{id}: state who holds works of the kind"),
+            },
+            keeper => panic!("{id}: {keeper:?} is not a keeper of the ruleset's works"),
+        };
+        assert!(paid, "{id}: no fund pays for its upkeep");
+    }
+
+    // Nobody holds a street, so a well there is of a kind that a fund keeps.
+    let water = settlements.water.as_ref().unwrap();
+    let kept_well = water.kinds.iter().any(|kind| {
+        matches!(kind.role, WaterRole::Source { well: true, .. })
+            && settlements
+                .works
+                .get(kind.id.as_str())
+                .is_some_and(|work| matches!(work.keeper, Keeper::Fund { .. }))
+    });
+    assert!(kept_well, "no fund keeps the wells in the streets");
+}
+
+#[test]
+fn historical_rulesets_supply_the_goods_that_upkeep_needs() {
+    for (ruleset, _) in historical_rulesets() {
+        let mechanisms = &ruleset.mechanisms;
+        let production = &mechanisms.production;
+        let land_kinds = &production.land_use.as_ref().unwrap().kinds;
+        let works = &mechanisms.settlements.works;
+        let worked = |venue: &Venue| match venue {
+            Venue::Household {} | Venue::RuralUnit {} => true,
+            Venue::Establishment { establishment_kind } => works
+                .iter()
+                .any(|work| work.establishments().contains(establishment_kind)),
+            Venue::Site { site_kind, .. } => land_kinds
+                .iter()
+                .filter_map(|kind| kind.site.as_ref())
+                .any(|site| site.site_kind == *site_kind),
+        };
+        let supplied = |good: &Id| {
+            production.recipes.iter().any(|recipe| {
+                worked(&recipe.venue) && recipe.outputs.iter().any(|output| output.good == *good)
+            }) || mechanisms
+                .markets
+                .outside_markets
+                .iter()
+                .flat_map(|market| &market.goods)
+                .any(|row| row.good == *good && row.sells.is_some())
+        };
+        for work in works {
+            let goods = match &work.upkeep {
+                None => continue,
+                Some(Outlay::Fixed { goods, .. }) => goods,
+                Some(Outlay::Share { .. }) => &work.cost.goods,
+            };
+            for input in goods {
+                assert!(
+                    supplied(&input.good),
+                    "{}: nothing supplies {} for the upkeep of {}",
+                    ruleset.manifest.name.as_str(),
+                    input.good,
+                    work.id
+                );
+            }
+        }
+    }
 }
 
 #[test]

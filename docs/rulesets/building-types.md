@@ -88,7 +88,8 @@ Each ruleset's types and works are divided into those its reference town needs, 
 - `town-wall`: a fortification along a line; in the interior of the empire it has no upkeep and is often built against.
 - `tower`: a fortification at a point, on or beside the wall.
 - `gate`: a fortification placed in the wall, where a street passes through it; it is a gateway with a capacity and a toll.
-- `well`: a water feature at a point, a deep well in a house or street.
+- `well`: a water feature at a point, a deep well on a private lot, kept by the holder of the lot.
+- `public-well`: a water feature at a point, a deep well in a street, kept by the town.
 - `fountain`: a water feature at a point, a street fountain fed by the aqueduct, about one to every 200 to 300 people.
 - `water-tower`: a water feature at a point, a pier with a tank that lowers the pressure between the distribution tank and the fountains.
 - `distribution-tank`: a water feature at a point (castellum aquae), where the aqueduct's water is divided among the town's pipes.
