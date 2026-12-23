@@ -98,7 +98,16 @@ Each ruleset's types and works are divided into those its reference town needs, 
 ### Other kinds of work
 
 - `aqueduct`: a channel bringing water from springs to a town's distribution tanks, carried on arches or underground.
+- `imperial-aqueduct`: an aqueduct at Rome, larger than a town's and kept by the emperor's fund and the water commissioner's gangs.
+- `imperial-tower`: a wall tower at Rome, kept by the emperor's fund.
+- `imperial-gate`: a gate at Rome, kept by the emperor's fund.
+- `imperial-tank`: a distribution tank at Rome, kept by the emperor's fund; Rome had 247 of them.
+- `street-basin`: a water feature at a point, a public basin at Rome fed by the aqueducts and kept by the emperor's fund, about one to every 1,500 people.
 - `sewer`: a covered sewer under a street segment, such as Rome's; it lowers contamination.
+- `imperial-sewer`: a covered sewer at Rome, kept by the emperor's fund.
 - `bridge`: a work on a street segment over water, with a capacity and a toll.
+- `imperial-bridge`: a bridge at Rome, kept by the emperor's fund; it has a capacity and no toll.
 - `quay`: a landing on a river or harbour where goods arrive from outside; it is a gateway.
+- `imperial-quay`: a landing on the river at Rome, kept by the emperor's fund; it is a gateway.
 - `harbour`: a water feature over an area, a harbour basin with its moles, such as Portus; it is a gateway with a seasonal capacity.
+- `imperial-harbour`: the harbour basin that serves Rome, kept by the emperor's fund; it is a gateway with a seasonal capacity.
