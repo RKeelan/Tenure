@@ -30,12 +30,18 @@ pub fn fortification(kind: &str) -> &'static str {
     }
 }
 
+/// Whether a street segment of a kind is on water, for boats.
+#[must_use]
+pub fn is_waterway(kind: &str) -> bool {
+    matches!(kind, "canal" | "river")
+}
+
 /// The colour a street segment is filled with, by its kind and rank: a segment for boats as
 /// water, a main street in yellow, and other streets in light grey.
 #[must_use]
 pub fn street(kind: &str, rank: Option<&str>) -> &'static str {
     match (kind, rank) {
-        ("canal" | "river", _) => water("canal"),
+        _ if is_waterway(kind) => water("canal"),
         ("footpath", _) => "#efe6d2",
         (_, Some("main" | "high")) => "#f6dc8c",
         _ => "#d9d4c9",
