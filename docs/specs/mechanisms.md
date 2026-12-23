@@ -622,7 +622,7 @@ Hours of labour, and sometimes the use of animals, carts or boats, owed by a per
     - with what: persons alone, or with the capital goods named;
     - a duty of keep in place of hours: an animal of the creditor's placed with the household, which feeds it from its own stock and makes good its death, with relief from named dues in return;
     - when: the season in which it may be called, the marks on which it may not, and a task's own dates;
-    - exemptions and reduced rates: by status, class, age, sex, the make-up of the household, an office held, or the same service owed to another creditor;
+    - exemptions and reduced rates: by status, class, age, sex, the make-up of the household, an office held, or the same service owed to another creditor. Where a household owes, an exemption by person covers it only if every member of the labour group owed is exempt, and it then owes nothing;
     - commutation: none; into money or a good at a price a day, at the debtor's choice, at the creditor's, or wholly, by a grant or switch; by a substitute the debtor hires; whether the creditor spends the proceeds on hire for the same use;
     - during service: no keep; a ration from the creditor for each day; or a fare below the wage ([M21](#m21-carriage-mode)'s official rate, for carriage);
     - default: days not served are carried as arrears, fined ([M42](#m42-levy)), or forfeit the holding ([M38](#m38-tenure)).

@@ -1094,8 +1094,8 @@
       "command": true,
       "days": { "value": 40, "source": "High Medieval France sketch, Military service", "note": "Customary host service." },
       "service": [
-        { "obligation": "host-service", "group": "adult", "share": 1000 },
-        { "obligation": "town-contingent", "group": "adult", "share": { "value": 50, "note": "Placeholder: roughly thirty foot sergeants from six hundred eligible households." } }
+        { "obligation": "host-service", "group": "man", "share": 1000 },
+        { "obligation": "town-contingent", "group": "man", "share": { "value": 50, "note": "Placeholder: roughly thirty foot sergeants from six hundred eligible households." } }
       ],
       "rations": [{ "good": "rye-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head" }, "source": { "kind": "household" } }],
       "deaths": { "value": 25, "note": "Placeholder: allow illness and combat losses on a long campaign." },
@@ -1113,7 +1113,7 @@
       "season": "summer",
       "command": true,
       "days": { "value": 14, "note": "Placeholder: a mounted raid lasts about a fortnight." },
-      "service": [{ "obligation": "host-service", "group": "adult", "share": { "value": 300, "note": "Placeholder: a raid calls only part of the host." } }],
+      "service": [{ "obligation": "host-service", "group": "man", "share": { "value": 300, "note": "Placeholder: a raid calls only part of the host." } }],
       "rations": [{ "good": "rye-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head" }, "source": { "kind": "household" } }],
       "deaths": { "value": 12, "note": "Placeholder: fewer losses than on a full host campaign." },
       "captured": { "value": 8, "note": "Placeholder: limited loss to capture on a short raid." },
@@ -1125,7 +1125,7 @@
       "season": "summer",
       "command": true,
       "days": { "value": 10, "note": "Placeholder: a brief emergency muster." },
-      "service": [{ "obligation": "general-summons", "group": "adult", "share": 1000 }],
+      "service": [{ "obligation": "general-summons", "group": "man", "share": 1000 }],
       "rations": [{ "good": "rye-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head" }, "source": { "kind": "household" } }],
       "deaths": { "value": 10, "note": "Placeholder: a short call incurs relatively few losses." },
       "captured": { "value": 5, "note": "Placeholder: few participants are captured during a short call." }

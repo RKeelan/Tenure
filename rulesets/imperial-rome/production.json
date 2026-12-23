@@ -5,14 +5,14 @@
       "venue": { "kind": "rural-unit" },
       "inputs": [{ "good": "wheat-sheaves", "quantity": 10000 }],
       "outputs": [{ "good": "wheat", "quantity": 10000 }],
-      "labour": [{ "groups": ["adult"], "minutes": { "value": 65, "note": "Placeholder: roughly nine kilograms of grain-equivalent sheaves per hour." } }]
+      "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 65, "note": "Placeholder: roughly nine kilograms of grain-equivalent sheaves per hour." } }]
     },
     {
       "id": "thresh-coarse-grain",
       "venue": { "kind": "rural-unit" },
       "inputs": [{ "good": "coarse-grain-sheaves", "quantity": 10000 }],
       "outputs": [{ "good": "coarse-grain", "quantity": 10000 }],
-      "labour": [{ "groups": ["adult"], "minutes": { "value": 65, "note": "Placeholder: roughly nine kilograms of grain-equivalent sheaves per hour." } }]
+      "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 65, "note": "Placeholder: roughly nine kilograms of grain-equivalent sheaves per hour." } }]
     },
     {
       "id": "mill-wheat",
@@ -41,14 +41,14 @@
         { "good": "firewood", "quantity": { "value": 650, "note": "Placeholder: small household firings use more fuel per loaf." } }
       ],
       "outputs": [{ "good": "bread", "quantity": { "value": 1170, "note": "Placeholder: same extraction and bread yield as the bakery chain." } }],
-      "labour": [{ "groups": ["adult"], "minutes": { "value": 32, "note": "Placeholder: half an hour of hand milling and hands-on oven work per kilogram." } }]
+      "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 32, "note": "Placeholder: half an hour of hand milling and hands-on oven work per kilogram." } }]
     },
     {
       "id": "ferment-wine",
       "venue": { "kind": "rural-unit" },
       "inputs": [{ "good": "must", "quantity": 10000 }],
       "outputs": [{ "good": "wine", "quantity": { "value": 9600, "note": "Placeholder: allow four per cent for lees and transfers." } }],
-      "labour": [{ "groups": ["adult"], "minutes": { "value": 10, "note": "Placeholder: hands-on time for handling and racking the batch." } }]
+      "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 10, "note": "Placeholder: hands-on time for handling and racking the batch." } }]
     },
     {
       "id": "brew-beer",
@@ -69,7 +69,7 @@
         { "good": "salt", "quantity": { "value": 35, "note": "Placeholder: a small salting allowance." } }
       ],
       "outputs": [{ "good": "cheese", "quantity": 1000 }],
-      "labour": [{ "groups": ["adult"], "minutes": { "value": 28, "note": "Placeholder: hands-on time to drain and turn a small batch." } }]
+      "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 28, "note": "Placeholder: hands-on time to drain and turn a small batch." } }]
     },
     {
       "id": "cure-pork",
@@ -173,12 +173,12 @@
         {
           "id": "sow",
           "dates": { "kind": "mark", "mark": "winter-sowing" },
-          "labour": [{ "groups": ["adult"], "minutes": { "value": 1440, "note": "Placeholder: three eight-hour days of soil preparation and sowing per hectare." } }]
+          "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 1440, "note": "Placeholder: three eight-hour days of soil preparation and sowing per hectare." } }]
         },
         {
           "id": "gather",
           "dates": { "kind": "mark", "mark": "grain-harvest" },
-          "labour": [{ "groups": ["adult"], "minutes": { "value": 2400, "note": "Placeholder: five eight-hour days to reap and gather each hectare by hand." } }]
+          "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 2400, "note": "Placeholder: five eight-hour days to reap and gather each hectare by hand." } }]
         }
       ],
       "grades": [
@@ -199,12 +199,12 @@
         {
           "id": "sow",
           "dates": { "kind": "mark", "mark": "winter-sowing" },
-          "labour": [{ "groups": ["adult"], "minutes": { "value": 1440, "note": "Placeholder: three eight-hour days of soil preparation and sowing per hectare." } }]
+          "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 1440, "note": "Placeholder: three eight-hour days of soil preparation and sowing per hectare." } }]
         },
         {
           "id": "gather",
           "dates": { "kind": "mark", "mark": "grain-harvest" },
-          "labour": [{ "groups": ["adult"], "minutes": { "value": 2400, "note": "Placeholder: five eight-hour days to reap and gather each hectare by hand." } }]
+          "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 2400, "note": "Placeholder: five eight-hour days to reap and gather each hectare by hand." } }]
         }
       ]
     },
@@ -220,9 +220,9 @@
         {
           "id": "sow",
           "dates": { "kind": "mark", "mark": "winter-sowing" },
-          "labour": [{ "groups": ["adult"], "minutes": { "value": 1440, "note": "Placeholder: three eight-hour days of soil preparation and sowing per hectare." } }]
+          "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 1440, "note": "Placeholder: three eight-hour days of soil preparation and sowing per hectare." } }]
         },
-        { "id": "gather", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 2200, "note": "Placeholder: allow several days for hand gathering per hectare." } }] }
+        { "id": "gather", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 2200, "note": "Placeholder: allow several days for hand gathering per hectare." } }] }
       ]
     },
     {
@@ -240,12 +240,12 @@
             "from": { "kind": "date", "month": { "value": 1, "note": "Placeholder: start pruning during winter dormancy." }, "day": 1 },
             "to": { "kind": "date", "month": { "value": 2, "note": "Placeholder: finish pruning before the spring work." }, "day": 28 }
           },
-          "labour": [{ "groups": ["adult"], "minutes": { "value": 16800, "note": "Placeholder: 35 eight-hour days per hectare for pruning and tying. The annual split is 35 + 40 + 45 + 22 + 8 = 150 days, or 270 days for Columella's 1.8 hectares per vinedresser." } }]
+          "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 16800, "note": "Placeholder: 35 eight-hour days per hectare for pruning and tying. The annual split is 35 + 40 + 45 + 22 + 8 = 150 days, or 270 days for Columella's 1.8 hectares per vinedresser." } }]
         },
-        { "id": "dig", "dates": { "kind": "mark", "mark": "spring-sowing" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 19200, "note": "Placeholder: 40 eight-hour days per hectare for spring digging." } }] },
-        { "id": "tend", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 21600, "note": "Placeholder: 45 eight-hour days per hectare of early summer tending, including hoeing and training shoots." } }] },
-        { "id": "pick", "dates": { "kind": "mark", "mark": "vintage" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 10560, "note": "Placeholder: 22 eight-hour days per hectare for the vintage." } }] },
-        { "id": "press", "dates": { "kind": "mark", "mark": "vintage" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 3840, "note": "Placeholder: eight eight-hour days per hectare to tread and press grapes into must." } }] }
+        { "id": "dig", "dates": { "kind": "mark", "mark": "spring-sowing" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 19200, "note": "Placeholder: 40 eight-hour days per hectare for spring digging." } }] },
+        { "id": "tend", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 21600, "note": "Placeholder: 45 eight-hour days per hectare of early summer tending, including hoeing and training shoots." } }] },
+        { "id": "pick", "dates": { "kind": "mark", "mark": "vintage" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 10560, "note": "Placeholder: 22 eight-hour days per hectare for the vintage." } }] },
+        { "id": "press", "dates": { "kind": "mark", "mark": "vintage" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 3840, "note": "Placeholder: eight eight-hour days per hectare to tread and press grapes into must." } }] }
       ]
     },
     {
@@ -256,10 +256,10 @@
       "outputs": [{ "good": "olive-oil", "quantity": { "value": 290000, "note": "Placeholder: roughly two tonnes of olives per hectare with a modest press yield." } }],
       "harvest": { "kind": "mark", "mark": "olive-harvest" },
       "tasks": [
-        { "id": "prune", "dates": { "kind": "mark", "mark": "spring-sowing" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 4800, "note": "Placeholder: ten eight-hour days per hectare for pruning. At 240 workdays per person, Cato's 13 workers on 60 hectares give 52 days per hectare, split 10 + 14 + 22 + 6." } }] },
-        { "id": "tend", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 6720, "note": "Placeholder: 14 eight-hour days per hectare for working the soil and tending the trees." } }] },
-        { "id": "pick", "dates": { "kind": "mark", "mark": "olive-harvest" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 10560, "note": "Placeholder: 22 eight-hour days per hectare for hand picking." } }] },
-        { "id": "press", "dates": { "kind": "mark", "mark": "olive-harvest" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 2880, "note": "Placeholder: six eight-hour days per hectare to crush and press the olives." } }] }
+        { "id": "prune", "dates": { "kind": "mark", "mark": "spring-sowing" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 4800, "note": "Placeholder: ten eight-hour days per hectare for pruning. At 240 workdays per person, Cato's 13 workers on 60 hectares give 52 days per hectare, split 10 + 14 + 22 + 6." } }] },
+        { "id": "tend", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 6720, "note": "Placeholder: 14 eight-hour days per hectare for working the soil and tending the trees." } }] },
+        { "id": "pick", "dates": { "kind": "mark", "mark": "olive-harvest" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 10560, "note": "Placeholder: 22 eight-hour days per hectare for hand picking." } }] },
+        { "id": "press", "dates": { "kind": "mark", "mark": "olive-harvest" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 2880, "note": "Placeholder: six eight-hour days per hectare to crush and press the olives." } }] }
       ]
     },
     {
@@ -269,7 +269,7 @@
       "sowing": { "kind": "mark", "mark": "spring-sowing" },
       "outputs": [{ "good": "vegetables-and-fruit", "quantity": { "value": 5600000, "note": "Placeholder: a modest mixed harvest from intensively tended plots." } }],
       "harvest": { "kind": "mark", "mark": "vintage" },
-      "tasks": [{ "id": "gather", "dates": { "kind": "mark", "mark": "vintage" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 13000, "note": "Placeholder: allow repeated hand gathering per hectare." } }] }]
+      "tasks": [{ "id": "gather", "dates": { "kind": "mark", "mark": "vintage" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 13000, "note": "Placeholder: allow repeated hand gathering per hectare." } }] }]
     },
     {
       "id": "hay",
@@ -278,7 +278,7 @@
       "sowing": { "kind": "mark", "mark": "spring-sowing" },
       "outputs": [{ "good": "fodder", "quantity": { "value": 2100000, "note": "Placeholder: a little over two tonnes of dry fodder per hectare." } }],
       "harvest": { "kind": "mark", "mark": "grain-harvest" },
-      "tasks": [{ "id": "gather", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 1600, "note": "Placeholder: several short days mowing and stacking a hectare." } }] }]
+      "tasks": [{ "id": "gather", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 1600, "note": "Placeholder: several short days mowing and stacking a hectare." } }] }]
     }
   ],
   "herds": [
@@ -291,7 +291,7 @@
         { "good": "cattle", "quantity": { "value": 3, "note": "Placeholder: surviving young per ten head in a year." } },
         { "good": "milk-and-eggs", "quantity": { "value": 1700000, "note": "Placeholder: a low annual milk surplus from a mixed herd of ten." } }
       ],
-      "labour": [{ "groups": ["adult"], "minutes": { "value": 20300, "note": "Placeholder: shared daily care and seasonal handling for ten animals." } }],
+      "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 20300, "note": "Placeholder: shared daily care and seasonal handling for ten animals." } }],
       "per": 10
     },
     {
@@ -304,7 +304,7 @@
         { "good": "wool", "quantity": { "value": 14000, "note": "Placeholder: coarse fleece yield for a mixed flock of ten." } },
         { "good": "milk-and-eggs", "quantity": { "value": 420000, "note": "Placeholder: small seasonal milk surplus for the flock." } }
       ],
-      "labour": [{ "groups": ["adult"], "minutes": { "value": 10100, "note": "Placeholder: shared daily care and seasonal handling for ten animals." } }],
+      "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 10100, "note": "Placeholder: shared daily care and seasonal handling for ten animals." } }],
       "per": 10
     },
     {
@@ -313,7 +313,7 @@
       "livestock": "pigs",
       "stocking": { "head": { "value": 4, "note": "Placeholder: rough grazing capacity per hectare for animals of this size." }, "hectares": 1 },
       "outputs": [{ "good": "pigs", "quantity": { "value": 21, "note": "Placeholder: surviving young per ten head in a year." } }],
-      "labour": [{ "groups": ["adult"], "minutes": { "value": 11400, "note": "Placeholder: shared daily care and seasonal handling for ten animals." } }],
+      "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 11400, "note": "Placeholder: shared daily care and seasonal handling for ten animals." } }],
       "per": 10
     }
   ],
@@ -379,14 +379,14 @@
         "id": "plant-vines",
         "from": "wheat-arable",
         "to": "vineyard",
-        "labour": [{ "groups": ["adult"], "minutes": { "value": 21600, "note": "Placeholder: forty-five short workdays for preparation and planting." } }],
+        "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 21600, "note": "Placeholder: forty-five short workdays for preparation and planting." } }],
         "years": { "value": 4, "note": "Placeholder: match the vines' bearing age." }
       },
       {
         "id": "plant-olives",
         "from": "wheat-arable",
         "to": "olive-grove",
-        "labour": [{ "groups": ["adult"], "minutes": { "value": 14400, "note": "Placeholder: fewer holes to dig and plants to set than in a vineyard." } }],
+        "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 14400, "note": "Placeholder: fewer holes to dig and plants to set than in a vineyard." } }],
         "years": { "value": 7, "note": "Placeholder: match the olives' bearing age." }
       }
     ]

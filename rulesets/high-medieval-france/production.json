@@ -62,28 +62,28 @@
       "venue": { "kind": "household" },
       "inputs": [{ "good": "wheat-sheaves", "quantity": 10000 }],
       "outputs": [{ "good": "wheat", "quantity": 10000 }],
-      "labour": [{ "groups": ["adult"], "minutes": { "value": 55, "note": "Placeholder: about eleven kilograms of grain-equivalent sheaves threshed per hour." } }]
+      "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 55, "note": "Placeholder: about eleven kilograms of grain-equivalent sheaves threshed per hour." } }]
     },
     {
       "id": "thresh-rye",
       "venue": { "kind": "household" },
       "inputs": [{ "good": "rye-sheaves", "quantity": 10000 }],
       "outputs": [{ "good": "rye", "quantity": 10000 }],
-      "labour": [{ "groups": ["adult"], "minutes": { "value": 55, "note": "Placeholder: about eleven kilograms of grain-equivalent sheaves threshed per hour." } }]
+      "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 55, "note": "Placeholder: about eleven kilograms of grain-equivalent sheaves threshed per hour." } }]
     },
     {
       "id": "thresh-barley",
       "venue": { "kind": "household" },
       "inputs": [{ "good": "barley-sheaves", "quantity": 10000 }],
       "outputs": [{ "good": "barley", "quantity": 10000 }],
-      "labour": [{ "groups": ["adult"], "minutes": { "value": 55, "note": "Placeholder: about eleven kilograms of grain-equivalent sheaves threshed per hour." } }]
+      "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 55, "note": "Placeholder: about eleven kilograms of grain-equivalent sheaves threshed per hour." } }]
     },
     {
       "id": "thresh-oats",
       "venue": { "kind": "household" },
       "inputs": [{ "good": "oat-sheaves", "quantity": 10000 }],
       "outputs": [{ "good": "oats", "quantity": 10000 }],
-      "labour": [{ "groups": ["adult"], "minutes": { "value": 55, "note": "Placeholder: about eleven kilograms of grain-equivalent sheaves threshed per hour." } }]
+      "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 55, "note": "Placeholder: about eleven kilograms of grain-equivalent sheaves threshed per hour." } }]
     },
     {
       "id": "mill-wheat",
@@ -193,7 +193,7 @@
         { "good": "firewood", "quantity": { "value": 520, "note": "Placeholder: wood per kilogram of grain baked in a small batch." } }
       ],
       "outputs": [{ "good": "rye-bread", "quantity": { "value": 1105, "source": "High Medieval France sketch, Consumption per head", "note": "Sketch milling and baking yields combined." } }],
-      "labour": [{ "groups": ["adult"], "minutes": { "value": 68, "note": "Placeholder: active household labour for grinding, mixing and baking one batch." } }]
+      "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 68, "note": "Placeholder: active household labour for grinding, mixing and baking one batch." } }]
     }
   ],
   "crops": [
@@ -209,7 +209,7 @@
         {
           "id": "sow",
           "dates": { "kind": "mark", "mark": "winter-sowing" },
-          "labour": [{ "groups": ["adult"], "minutes": { "value": 960, "note": "Placeholder: two short days to prepare and sow a hectare." } }],
+          "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 960, "note": "Placeholder: two short days to prepare and sow a hectare." } }],
           "capital": [
             {
               "good": "ox",
@@ -220,7 +220,7 @@
             { "good": "plough", "quantity": 1, "hectares": { "value": 10, "note": "Placeholder: one implement per draught team." }, "hire": { "value": 70, "note": "Placeholder: a modest charge for the implement itself." } }
           ]
         },
-        { "id": "reap", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 2700, "note": "Placeholder: roughly five days to reap and bind each hectare by hand." } }] }
+        { "id": "reap", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 2700, "note": "Placeholder: roughly five days to reap and bind each hectare by hand." } }] }
       ],
       "grades": [
         {
@@ -245,7 +245,7 @@
         {
           "id": "sow",
           "dates": { "kind": "mark", "mark": "winter-sowing" },
-          "labour": [{ "groups": ["adult"], "minutes": { "value": 960, "note": "Placeholder: two short days to prepare and sow a hectare." } }],
+          "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 960, "note": "Placeholder: two short days to prepare and sow a hectare." } }],
           "capital": [
             {
               "good": "ox",
@@ -256,7 +256,7 @@
             { "good": "plough", "quantity": 1, "hectares": { "value": 10, "note": "Placeholder: one implement per draught team." }, "hire": { "value": 70, "note": "Placeholder: a modest charge for the implement itself." } }
           ]
         },
-        { "id": "reap", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 2700, "note": "Placeholder: roughly five days to reap and bind each hectare by hand." } }] }
+        { "id": "reap", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 2700, "note": "Placeholder: roughly five days to reap and bind each hectare by hand." } }] }
       ]
     },
     {
@@ -271,7 +271,7 @@
         {
           "id": "sow",
           "dates": { "kind": "mark", "mark": "spring-sowing" },
-          "labour": [{ "groups": ["adult"], "minutes": { "value": 960, "note": "Placeholder: two short days to prepare and sow a hectare." } }],
+          "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 960, "note": "Placeholder: two short days to prepare and sow a hectare." } }],
           "capital": [
             {
               "good": "ox",
@@ -282,7 +282,7 @@
             { "good": "plough", "quantity": 1, "hectares": { "value": 10, "note": "Placeholder: one implement per draught team." }, "hire": { "value": 70, "note": "Placeholder: a modest charge for the implement itself." } }
           ]
         },
-        { "id": "reap", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 2700, "note": "Placeholder: roughly five days to reap and bind each hectare by hand." } }] }
+        { "id": "reap", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 2700, "note": "Placeholder: roughly five days to reap and bind each hectare by hand." } }] }
       ]
     },
     {
@@ -297,7 +297,7 @@
         {
           "id": "sow",
           "dates": { "kind": "mark", "mark": "spring-sowing" },
-          "labour": [{ "groups": ["adult"], "minutes": { "value": 960, "note": "Placeholder: two short days to prepare and sow a hectare." } }],
+          "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 960, "note": "Placeholder: two short days to prepare and sow a hectare." } }],
           "capital": [
             {
               "good": "ox",
@@ -308,7 +308,7 @@
             { "good": "plough", "quantity": 1, "hectares": { "value": 10, "note": "Placeholder: one implement per draught team." }, "hire": { "value": 70, "note": "Placeholder: a modest charge for the implement itself." } }
           ]
         },
-        { "id": "reap", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 2700, "note": "Placeholder: roughly five days to reap and bind each hectare by hand." } }] }
+        { "id": "reap", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 2700, "note": "Placeholder: roughly five days to reap and bind each hectare by hand." } }] }
       ]
     },
     {
@@ -320,8 +320,8 @@
       "sowing": { "kind": "mark", "mark": "spring-sowing" },
       "harvest": { "kind": "mark", "mark": "grain-harvest" },
       "tasks": [
-        { "id": "sow", "dates": { "kind": "mark", "mark": "spring-sowing" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 800, "note": "Placeholder: less ground preparation than the grain crops." } }] },
-        { "id": "gather", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 2650, "note": "Placeholder: hand harvest comparable to grain." } }] }
+        { "id": "sow", "dates": { "kind": "mark", "mark": "spring-sowing" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 800, "note": "Placeholder: less ground preparation than the grain crops." } }] },
+        { "id": "gather", "dates": { "kind": "mark", "mark": "grain-harvest" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 2650, "note": "Placeholder: hand harvest comparable to grain." } }] }
       ]
     },
     {
@@ -332,8 +332,8 @@
       "sowing": { "kind": "mark", "mark": "spring-sowing" },
       "harvest": { "kind": "mark", "mark": "summer" },
       "tasks": [
-        { "id": "tend", "dates": { "kind": "mark", "mark": "spring-sowing" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 9600, "note": "Placeholder: twenty short days of garden work per hectare." } }] },
-        { "id": "gather", "dates": { "kind": "mark", "mark": "summer" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 6000, "note": "Placeholder: ten summer days gathering a hectare's produce." } }] }
+        { "id": "tend", "dates": { "kind": "mark", "mark": "spring-sowing" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 9600, "note": "Placeholder: twenty short days of garden work per hectare." } }] },
+        { "id": "gather", "dates": { "kind": "mark", "mark": "summer" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 6000, "note": "Placeholder: ten summer days gathering a hectare's produce." } }] }
       ]
     },
     {
@@ -343,7 +343,7 @@
       "outputs": [{ "good": "hay", "quantity": { "value": 1250000, "note": "Placeholder: a modest single cut of an unimproved meadow." } }],
       "sowing": { "kind": "mark", "mark": "spring-sowing" },
       "harvest": { "kind": "mark", "mark": "haymaking" },
-      "tasks": [{ "id": "mow", "dates": { "kind": "mark", "mark": "haymaking" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 2100, "note": "Placeholder: several long days for mowing, drying and gathering." } }] }]
+      "tasks": [{ "id": "mow", "dates": { "kind": "mark", "mark": "haymaking" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 2100, "note": "Placeholder: several long days for mowing, drying and gathering." } }] }]
     },
     {
       "id": "vines",
@@ -353,8 +353,8 @@
       "years_to_bearing": { "value": 3, "note": "Placeholder: allow three growing seasons for new vines to bear." },
       "harvest": { "kind": "mark", "mark": "vintage" },
       "tasks": [
-        { "id": "prune", "dates": { "kind": "mark", "mark": "winter" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 4800, "note": "Placeholder: ten winter days to prune a hectare." } }] },
-        { "id": "pick", "dates": { "kind": "mark", "mark": "vintage" }, "labour": [{ "groups": ["adult"], "minutes": { "value": 6000, "note": "Placeholder: ten days to pick a hectare." } }] }
+        { "id": "prune", "dates": { "kind": "mark", "mark": "winter" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 4800, "note": "Placeholder: ten winter days to prune a hectare." } }] },
+        { "id": "pick", "dates": { "kind": "mark", "mark": "vintage" }, "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 6000, "note": "Placeholder: ten days to pick a hectare." } }] }
       ]
     }
   ],
@@ -368,7 +368,7 @@
         { "good": "cow", "quantity": { "value": 4, "note": "Placeholder: surviving young per ten head over a year." } },
         { "good": "milk-butter-eggs", "quantity": { "value": 2200000, "note": "Placeholder: low annual output from ten animals on rough grazing." } }
       ],
-      "labour": [{ "groups": ["adult"], "minutes": { "value": 15500, "note": "Placeholder: shared routine care and seasonal handling of ten animals." } }],
+      "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 15500, "note": "Placeholder: shared routine care and seasonal handling of ten animals." } }],
       "per": 10,
       "grazing": "grazing"
     },
@@ -381,7 +381,7 @@
         { "good": "sheep", "quantity": { "value": 7, "note": "Placeholder: surviving young per ten head over a year." } },
         { "good": "wool", "quantity": { "value": 11500, "note": "Placeholder: low annual output from ten animals on rough grazing." } }
       ],
-      "labour": [{ "groups": ["adult"], "minutes": { "value": 12800, "note": "Placeholder: shared routine care and seasonal handling of ten animals." } }],
+      "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 12800, "note": "Placeholder: shared routine care and seasonal handling of ten animals." } }],
       "per": 10,
       "grazing": "grazing"
     },
@@ -391,7 +391,7 @@
       "livestock": "pig",
       "stocking": { "head": { "value": 3, "note": "Placeholder: modest stocking density for unimproved grazings." }, "hectares": 1 },
       "outputs": [{ "good": "pig", "quantity": { "value": 18, "note": "Placeholder: surviving young per ten head over a year." } }],
-      "labour": [{ "groups": ["adult"], "minutes": { "value": 9200, "note": "Placeholder: shared routine care and seasonal handling of ten animals." } }],
+      "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 9200, "note": "Placeholder: shared routine care and seasonal handling of ten animals." } }],
       "per": 10,
       "grazing": "grazing"
     }
@@ -465,13 +465,13 @@
         "id": "assart",
         "from": "woodland",
         "to": "wheat-arable",
-        "labour": [{ "groups": ["adult"], "minutes": { "value": 42000, "note": "Placeholder: allow about seventy workdays to clear and prepare a hectare." } }]
+        "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 42000, "note": "Placeholder: allow about seventy workdays to clear and prepare a hectare." } }]
       },
       {
         "id": "plant-vines",
         "from": "wheat-arable",
         "to": "vineyard",
-        "labour": [{ "groups": ["adult"], "minutes": { "value": 24000, "note": "Placeholder: roughly forty days to prepare and plant a hectare." } }],
+        "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 24000, "note": "Placeholder: roughly forty days to prepare and plant a hectare." } }],
         "years": { "value": 3, "note": "Placeholder: match the vines' first bearing year." }
       }
     ],

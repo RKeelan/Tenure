@@ -49,9 +49,9 @@ use tenure_core::ruleset::society::{
 };
 use tenure_core::ruleset::switch::TriggerCondition;
 use tenure_core::ruleset::work::{
-    Admission, AdvanceRecipient, Claim, Defaulting, DuringService, Funding, Keep, LabourBase,
-    LabourUse, Length, Lodging, Period, PostNumber, Residence, RuralClaim, Schedule, Source, Stay,
-    Workplace,
+    Admission, AdvanceRecipient, Claim, Defaulting, DuringService, Funding, Keep, LabourAmount,
+    LabourBase, LabourUse, Length, Lodging, Period, Places, PostNumber, Residence, RuralClaim,
+    Schedule, Source, Stay, Workplace,
 };
 use tenure_core::ruleset::{LoadError, Ruleset, schema_text};
 
@@ -463,6 +463,227 @@ fn france_vital_rates_match_the_sketch_ranges() {
             .sum();
         assert!((4500..=6000).contains(&births));
     }
+}
+
+/// The historical rulesets, each with the occupations that only men follow.
+fn historical_rulesets() -> [(Ruleset, &'static [&'static str]); 2] {
+    let read = |directory: &str| {
+        Ruleset::read_dir(&manifest_dir().join("../../rulesets").join(directory)).unwrap()
+    };
+    [
+        (
+            read("high-medieval-france"),
+            &["priest", "sergeant", "watchman", "castellan"],
+        ),
+        (
+            read("imperial-rome"),
+            &["soldier", "watchman", "water-worker"],
+        ),
+    ]
+}
+
+#[test]
+fn historical_armed_service_and_mens_occupations_admit_only_men() {
+    let only_men = |groups: &[Id]| groups.len() == 1 && groups[0].as_str() == "man";
+    for (ruleset, mens_occupations) in historical_rulesets() {
+        let work = &ruleset.mechanisms.work;
+        let groups: Vec<_> = work
+            .labour_groups
+            .iter()
+            .map(|group| (group.id.as_str(), group.sex))
+            .collect();
+        assert_eq!(
+            groups,
+            [("man", Some(Sex::Male)), ("woman", Some(Sex::Female))]
+        );
+        for occupation in &work.occupations {
+            let mens = mens_occupations.contains(&occupation.id.as_str());
+            assert_eq!(only_men(&occupation.groups), mens, "{}", occupation.id);
+        }
+        for obligation in &work.labour_obligations {
+            if obligation.use_ == (LabourUse::ArmedService {}) {
+                for (_, group) in obligation.terms.as_ref().unwrap().labour_groups() {
+                    assert_eq!(group.as_str(), "man", "{}", obligation.id);
+                }
+            }
+        }
+        for campaign in &ruleset.mechanisms.settlements.campaigns {
+            for service in &campaign.service {
+                let group = service.group.as_ref().map(Id::as_str);
+                assert_eq!(group, Some("man"), "{}", campaign.id);
+            }
+        }
+        for kind in &work.institutional_households {
+            let recruits = kind
+                .admission
+                .iter()
+                .any(|admission| matches!(admission, Admission::Recruitment(_)));
+            let mens_work = kind.work.as_ref().is_some_and(|work| {
+                work.occupations
+                    .iter()
+                    .all(|id| mens_occupations.contains(&id.as_str()))
+            });
+            if recruits || mens_work {
+                let members = kind.members.as_ref().unwrap();
+                assert!(only_men(&members.groups), "{}", kind.id);
+            }
+        }
+    }
+}
+
+#[test]
+fn historical_households_with_no_man_can_pay_a_mans_duty_or_are_exempt() {
+    let mut all_exempt = Vec::new();
+    for (ruleset, _) in historical_rulesets() {
+        for obligation in &ruleset.mechanisms.work.labour_obligations {
+            let terms = obligation.terms.as_ref().unwrap();
+            let mens = terms
+                .labour_groups()
+                .iter()
+                .any(|(_, group)| group.as_str() == "man");
+            // A duty on each person falls only on the persons of its labour group.
+            if !mens || obligation.base == (LabourBase::Person {}) {
+                continue;
+            }
+            let exempt = obligation.exemptions.iter().any(|exemption| {
+                exemption.rate.is_none()
+                    && matches!(&exemption.by, Exempted::Household { members }
+                        if members.at_least.is_none()
+                            && members.below.as_ref().map(Number::get) == Some(1))
+            });
+            assert_ne!(terms.pays_besides_labour(), exempt, "{}", obligation.id);
+            if exempt {
+                all_exempt.push(obligation.id.to_string());
+            }
+        }
+    }
+    // The sketches give no commutation for these. They do for armed service and the watch.
+    assert_eq!(
+        all_exempt,
+        ["franchise-carting", "town-carting", "town-sewer-carting"]
+    );
+}
+
+#[test]
+fn france_guild_watches_are_payable_and_exempt_only_men_over_sixty() {
+    let [(france, _), _] = historical_rulesets();
+    let watches: Vec<_> = france
+        .mechanisms
+        .work
+        .labour_obligations
+        .iter()
+        .filter(|obligation| obligation.id.as_str().ends_with("-guet"))
+        .collect();
+    assert_eq!(watches.len(), 9);
+    for watch in watches {
+        // The member is a household, so one whose every man is over sixty owes nothing.
+        assert_eq!(watch.base, LabourBase::Member {}, "{}", watch.id);
+        let [exemption] = &watch.exemptions[..] else {
+            panic!("{}: expected one exemption", watch.id);
+        };
+        assert!(exemption.rate.is_none(), "{}", watch.id);
+        let Exempted::Age { age } = &exemption.by else {
+            panic!("{}: expected an exemption by age", watch.id);
+        };
+        assert_eq!(age.at_least.as_ref().map(Number::get), Some(61));
+        assert!(age.below.is_none(), "{}", watch.id);
+        assert!(watch.terms.as_ref().unwrap().pays_besides_labour());
+    }
+}
+
+#[test]
+fn rome_freed_men_and_women_each_owe_their_patron_days() {
+    let [_, (rome, _)] = historical_rulesets();
+    let mut transitions = 0;
+    for transition in &rome.mechanisms.society.transitions {
+        if transition.labour.is_empty() {
+            continue;
+        }
+        transitions += 1;
+        let owed: Vec<_> = transition
+            .labour
+            .iter()
+            .map(|id| {
+                let obligation = rome
+                    .mechanisms
+                    .work
+                    .labour_obligations
+                    .get(id.as_str())
+                    .unwrap();
+                let amount = obligation.amount.as_ref().unwrap();
+                let Some(LabourAmount::Yearly { days }) = amount.branches().next() else {
+                    panic!("{id}: expected days a year");
+                };
+                let terms = obligation.terms.as_ref().unwrap();
+                (terms.labour_groups()[0].1.as_str(), days.get())
+            })
+            .collect();
+        assert_eq!(
+            owed,
+            [("man", 15_000), ("woman", 15_000)],
+            "{}",
+            transition.id
+        );
+    }
+    assert_eq!(transitions, 4);
+}
+
+#[test]
+fn rome_recruitment_matches_the_sketch() {
+    let [_, (rome, _)] = historical_rulesets();
+    let recruitment = |id: &str| {
+        let kind = rome.mechanisms.work.institutional_households.get(id);
+        let recruitment = kind.unwrap().admission.iter().find_map(|admission| {
+            if let Admission::Recruitment(recruitment) = admission {
+                Some(recruitment)
+            } else {
+                None
+            }
+        });
+        let recruitment = recruitment.unwrap();
+        let age = recruitment.age.as_ref().unwrap();
+        (
+            recruitment.rate.branches().next().unwrap().get(),
+            age.at_least.as_ref().unwrap().get(),
+            age.below.as_ref().unwrap().get(),
+        )
+    };
+    // One man in a thousand aged 18 to 25 in Italy, and one in two hundred on a frontier.
+    assert_eq!(recruitment("praetorian-cohorts"), (1, 18, 26));
+    assert_eq!(recruitment("auxiliary-cohort"), (5, 18, 26));
+
+    // About 17,500 freedmen at Rome are of the ages the vigiles recruit. Those recruited over a
+    // term, less those who die, fill the seven cohorts and keep within the sketch's 3,500 to
+    // 7,000 men.
+    let (rate, from, below) = recruitment("vigiles");
+    let vigiles = rome.mechanisms.work.institutional_households.get("vigiles");
+    let vigiles = vigiles.unwrap();
+    let Stay::Term { years } = &vigiles.stay else {
+        panic!("the vigiles serve a term");
+    };
+    let rates = &rome.mechanisms.population.vital_rates;
+    let factor = rates
+        .mortality_factors
+        .settlement_kinds
+        .iter()
+        .find(|entry| entry.settlement_kind.as_str() == "rome")
+        .map(|entry| f64::from(entry.factor.get()) / 1000.0)
+        .unwrap();
+    let mut serving = 17_500.0 * f64::from(rate) / 1000.0;
+    let mut strength = 0.0;
+    let entry = u32::midpoint(from, below);
+    for age in entry..entry + years.get() {
+        strength += serving;
+        let band = rates.mortality.iter().rfind(|band| band.age.get() <= age);
+        serving *= 1.0 - f64::from(band.unwrap().deaths.male.get()) * factor / 1000.0;
+    }
+    let Some(Places::Fixed { count }) = vigiles.places.branches().next() else {
+        panic!("the vigiles have a fixed strength");
+    };
+    assert!(
+        (f64::from(count.get())..=7000.0).contains(&strength),
+        "{strength}"
+    );
 }
 
 #[test]
