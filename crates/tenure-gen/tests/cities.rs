@@ -8,7 +8,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use tenure_core::directory::CityDirectory;
 use tenure_core::document::{DocumentWriter, ParsedDocument};
 use tenure_core::layers::{LAYERS, Layers};
@@ -153,6 +153,33 @@ fn each_town_validates_against_its_ruleset_with_no_findings() {
         let ruleset = Ruleset::read_dir(&town.ruleset()).unwrap();
         let findings = validate(&layers, Some(&ruleset));
         assert!(findings.is_empty(), "{}: {findings:#?}", town.name);
+    }
+}
+
+/// Every household of each town is measured against its ruleset's shares of the classes, which
+/// the test above shows it is within: with the shares replaced by one the town cannot have, the
+/// finding counts them all, and knows the class of each.
+#[test]
+fn the_classes_of_each_town_are_measured_over_all_its_households() {
+    for (town, households) in CHECKED_IN.iter().zip([100, 107]) {
+        checked_in(town);
+        let mut document = ParsedDocument::read_dir(&town.directory(), &LAYERS).unwrap();
+        let layers = Layers::load(&mut document).unwrap();
+        let mut ruleset = Ruleset::read_dir(&town.ruleset()).unwrap();
+        let priors = &mut ruleset.mechanisms.generation.priors;
+        let mut rows = serde_json::to_value(&*priors).unwrap();
+        let rows = rows.as_array_mut().unwrap();
+        rows.retain(|row| row["people"]["classes"].is_array());
+        for row in &mut *rows {
+            row["people"]["classes"] =
+                json!([{"id": "destitute", "range": {"least": 1000, "most": 1000}}]);
+        }
+        *priors = serde_json::from_value(Value::Array(rows.clone())).unwrap();
+        let findings = validate(&layers, Some(&ruleset));
+        let found = findings.iter().find(|f| f.code == "class-share-unusual");
+        let found = found.unwrap_or_else(|| panic!("{} is not measured", town.name));
+        let measured = (found.numbers["of"], found.numbers["unknown"]);
+        assert_eq!(measured, (households, 0), "{}", town.name);
     }
 }
 
@@ -608,7 +635,7 @@ fn the_roman_town_is_the_size_and_make_up_documented() {
 
     let expected = counts(&[
         ("destitute", 4),
-        ("labourers", 30),
+        ("labourers", 35),
         ("notables", 4),
         ("rich-traders", 3),
         ("shopkeepers", 32),

@@ -8,9 +8,10 @@ use super::priors::{Fit, Site};
 use super::*;
 use crate::document::{Frame, ParsedDocument, Status};
 use crate::geom::Point;
+use crate::layers::actors::{ActorRow, HouseholdRow};
 use crate::layers::dwellings::DwellingRow;
 use crate::layers::fortifications::FortificationShape;
-use crate::layers::holdings::{Holder, HoldingObject};
+use crate::layers::holdings::{Holder, HoldingObject, OpenHolder, Party};
 use crate::layers::position::Side;
 use crate::layers::{LAYERS, Layers};
 use crate::ruleset::Ruleset;
@@ -828,6 +829,204 @@ fn set_tenures(layers: &mut Layers, n: usize, tenure: &str) {
     }
 }
 
+/// The dwellings of artisans, all the dwellings and those whose class is not known, in a town
+/// whose holdings `f` changes.
+fn artisans(f: impl FnOnce(&mut Layers)) -> [i64; 3] {
+    let ruleset = with_priors(|rows| {
+        rows[0]["people"] = json!({
+            "classes": [{"id": "artisan", "range": {"least": 1000, "most": 1000}}]
+        });
+    });
+    let mut layers = town(LARGE);
+    f(&mut layers);
+    let found = found_with(&layers, &ruleset);
+    let [finding] = &found[..] else {
+        panic!("{found:#?}");
+    };
+    assert_eq!(finding.code, CLASS_SHARE_UNUSUAL);
+    ["count", "of", "unknown"].map(|name| finding.numbers[name])
+}
+
+/// Has the household that holds the plot of each dwelling live in it, as an artisan's where
+/// `artisan` of the dwelling's number says so and otherwise as a labourer's, with no holding of
+/// the dwelling.
+fn owner_occupy(layers: &mut Layers, artisan: impl Fn(usize) -> bool) {
+    for i in 0..108 {
+        let holding = format!("home-holding-{i:03}");
+        layers.holdings.remove_id(holding.as_str()).unwrap();
+        let class = if artisan(i) { "artisan" } else { "labourer" };
+        set_owner(layers, i, "owner-occupied", class);
+    }
+}
+
+/// Gives the open holding of plot `i` a kind of owner and a class.
+fn set_owner(layers: &mut Layers, i: usize, owner_kind: &str, class: &str) {
+    let holding = format!("plot-holding-{i:03}");
+    edit(&mut layers.holdings, &holding, |_, row| {
+        row.holder = Holder::Open(OpenHolder {
+            owner_kind: id(owner_kind),
+            class: Some(id(class)),
+        });
+    });
+}
+
+/// Adds a corporate actor.
+fn add_commune(layers: &mut Layers) -> Party {
+    let row = ActorRow {
+        kind: id("commune"),
+        overlord: None,
+        outside: false,
+        authorised: false,
+        jurisdiction: Vec::new(),
+    };
+    let actors = &mut layers.actors.actors;
+    Party::Actor(actors.insert(id("commune"), (canon(), row)).unwrap())
+}
+
+#[test]
+fn a_town_of_owner_occupiers_is_measured_by_its_owners() {
+    let mut layers = town(LARGE);
+    owner_occupy(&mut layers, |i| i % 3 == 0);
+    assert_eq!(found(&layers), Vec::new());
+
+    let mut layers = town(LARGE);
+    owner_occupy(&mut layers, |_| true);
+    let finding = only(&layers);
+    assert_eq!(finding.code, CLASS_SHARE_UNUSUAL);
+    assert_eq!(
+        (finding.numbers["count"], finding.numbers["of"]),
+        (108, 108)
+    );
+}
+
+#[test]
+fn a_dwelling_that_is_let_counts_for_its_tenant_and_not_its_landlord() {
+    // The tenants are artisans in every third dwelling.
+    let let_out = |owner_kind: &'static str| {
+        artisans(|layers| {
+            for i in 0..108 {
+                set_owner(layers, i, owner_kind, "artisan");
+            }
+        })
+    };
+    assert_eq!(let_out("private-landlord"), [36, 108, 0]);
+    assert_eq!(let_out("owner-occupied"), [36, 108, 0]);
+
+    // Without its tenant's holding, the document does not say who lives in a landlord's house.
+    let counted = artisans(|layers| {
+        for i in 0..30 {
+            let holding = format!("home-holding-{i:03}");
+            layers.holdings.remove_id(holding.as_str()).unwrap();
+            set_owner(layers, i, "private-landlord", "artisan");
+        }
+    });
+    assert_eq!(counted, [26, 108, 30]);
+
+    // A dwelling held in a chain counts for the holder at its bottom, though the one above comes
+    // first in identifier order.
+    let counted = artisans(|layers| {
+        let tenancy = layers.holdings.handle("home-holding-001").unwrap();
+        let (_, mut owner) = layers.holdings.get(tenancy).unwrap();
+        owner.holder = Holder::Open(OpenHolder {
+            owner_kind: id("owner-occupied"),
+            class: Some(id("artisan")),
+        });
+        let above = layers.holdings.insert(id("home-above"), (canon(), owner));
+        let above = above.unwrap();
+        edit(&mut layers.holdings, "home-holding-001", |_, row| {
+            row.held_of = Some(above);
+        });
+    });
+    assert_eq!(counted, [36, 108, 0]);
+
+    // Where neither holding of a dwelling is held of the other, the household lives there and not
+    // the actor, whose holding comes first.
+    let counted = artisans(|layers| {
+        let commune = add_commune(layers);
+        let tenancy = layers.holdings.handle("home-holding-000").unwrap();
+        let (_, mut row) = layers.holdings.get(tenancy).unwrap();
+        row.holder = Holder::Party(commune);
+        let holding = id("home-commune");
+        layers.holdings.insert(holding, (canon(), row)).unwrap();
+    });
+    assert_eq!(counted, [36, 108, 0]);
+}
+
+#[test]
+fn a_class_is_unusual_only_if_it_is_whoever_lives_where_the_document_does_not_say() {
+    // Of 120 houses, 60 are their owners' and 60 are let to tenants the document does not give.
+    // From 200 to 450 thousandths are usual, so at most 54 artisans, and 11 more by chance.
+    let half_let = |artisans: usize, owners: usize| {
+        let mut layers = town(10);
+        for i in 0..120 {
+            let holding = format!("home-holding-{i:03}");
+            layers.holdings.remove_id(holding.as_str()).unwrap();
+            let class = if i < artisans { "artisan" } else { "labourer" };
+            let owner_kind = if i < owners {
+                "owner-occupied"
+            } else {
+                "private-landlord"
+            };
+            set_owner(&mut layers, i, owner_kind, class);
+        }
+        found(&layers)
+    };
+    assert_eq!(half_let(60, 60), Vec::new());
+    assert_eq!(half_let(65, 70), Vec::new());
+    let too_many = half_let(66, 70);
+    assert_eq!(too_many.len(), 1, "{too_many:#?}");
+    assert_eq!(too_many[0].code, CLASS_SHARE_UNUSUAL);
+    assert_eq!(too_many[0].numbers["unknown"], 50);
+
+    // At least 24 are usual, or 15 by chance, which 15 tenants could be and 14 could not.
+    assert_eq!(half_let(0, 105), Vec::new());
+    let too_few = half_let(0, 106);
+    assert_eq!(too_few.len(), 1, "{too_few:#?}");
+    assert_eq!(too_few[0].numbers["unknown"], 14);
+}
+
+#[test]
+fn a_household_is_counted_once_and_an_authored_one_by_its_own_class() {
+    // The owner of a plot with two dwellings lives in one of them.
+    let counted = artisans(|layers| {
+        owner_occupy(layers, |i| i % 3 == 0);
+        add_dwelling(layers, "home-000-attic");
+    });
+    assert_eq!(counted, [36, 109, 1]);
+
+    // One artisan's household holds plots 0 to 2, a household of no class holds plot 3, and a
+    // corporate actor plot 4.
+    let counted = artisans(|layers| {
+        owner_occupy(layers, |i| i % 3 == 0);
+        let commune = add_commune(layers);
+        let mut household = |name: &str, class: Option<&str>| {
+            let row = HouseholdRow {
+                kind: None,
+                keeper: None,
+                family_of: None,
+                class: class.map(id),
+                size: None,
+            };
+            let households = &mut layers.actors.households;
+            Party::Household(households.insert(id(name), (canon(), row)).unwrap())
+        };
+        let weaver = household("weaver-household", Some("artisan"));
+        let other = household("other-household", None);
+        for (i, holder) in [weaver, weaver, weaver, other, commune]
+            .into_iter()
+            .enumerate()
+        {
+            let holding = format!("plot-holding-{i:03}");
+            edit(&mut layers.holdings, &holding, |_, row| {
+                row.holder = Holder::Party(holder);
+            });
+        }
+    });
+    // Of plots 0 to 4, two were artisans', and now one household of artisans is left. Who
+    // lives on the other four is not known.
+    assert_eq!(counted, [35, 108, 4]);
+}
+
 #[test]
 fn a_share_may_differ_from_its_range_by_chance() {
     // A quarter of the classes are artisans. Two standard deviations of a quarter of 100 are
@@ -840,6 +1039,8 @@ fn a_share_may_differ_from_its_range_by_chance() {
     for i in 100..108 {
         let holding = format!("home-holding-{i:03}");
         layers.holdings.remove_id(holding.as_str()).unwrap();
+        let dwelling = format!("home-{i:03}");
+        layers.dwellings.remove_id(dwelling.as_str()).unwrap();
     }
     for (artisans, unusual) in [
         (15, true),

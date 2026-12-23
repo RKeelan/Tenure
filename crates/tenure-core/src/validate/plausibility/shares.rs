@@ -1,10 +1,11 @@
 //! The city as a whole measured against the ruleset's shares: building types among its buildings,
-//! materials and dwelling shares within a type, classes among the open holdings of its dwellings,
-//! and tenures among its parcels and dwellings. It is a check of the city.
+//! materials and dwelling shares within a type, classes among the households of its
+//! dwellings, and tenures among its parcels and dwellings. It is a check of the city.
 //!
 //! The city is measured against each kind of settlement, and reported as the kind it breaches the
 //! fewest shares of, since the document does not say which it is.
 
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::priors::{Fit, Site};
@@ -14,14 +15,16 @@ use super::{
 };
 use crate::document::Id;
 use crate::finding::{Finding, Severity};
-use crate::layers::holdings::{Holder, HoldingObject};
+use crate::layers::cadastre::Parcel;
+use crate::layers::dwellings::Dwelling;
+use crate::layers::holdings::{Holder, Holding, HoldingObject, HoldingRow, Party};
 use crate::layers::structures::Structure;
 use crate::ruleset::Ruleset;
 use crate::ruleset::generation::{KindRange, Location, Prior, Range};
 use crate::ruleset::holdings::ObjectKind;
 use crate::table::Handle;
-use crate::validate::Context;
 use crate::validate::topology::count;
+use crate::validate::{Context, occupier_rank};
 
 /// The fewest features of which a share is measured.
 const LEAST_FEATURES: usize = 50;
@@ -42,8 +45,9 @@ struct Building {
 /// What the document holds of the features that shares are measured of.
 struct Drawn {
     buildings: Vec<Building>,
-    /// The class of each open holding of a dwelling whose holder lives in it, where given.
-    classes: Vec<Id>,
+    /// The class of the household that lives in each dwelling, `None` where the document does not
+    /// give it.
+    classes: Vec<Option<Id>>,
     /// For each parcel held, the tenures it is held under.
     parcels: Vec<BTreeSet<Id>>,
     /// For each dwelling held, the tenures it is held under.
@@ -58,19 +62,29 @@ struct Share<'r> {
     /// What the features counted are, as "of the type `house`".
     counted: String,
     count: usize,
+    /// The features among which they are counted, those that `unknown` counts included.
     of: usize,
+    /// Of a share by a property the document may leave out, the features it leaves it out of. Any
+    /// of them may be of the kind counted.
+    unknown: Option<usize>,
     range: &'r Range,
 }
 
 impl Share<'_> {
+    /// The features whose kind is known.
+    fn known(&self) -> usize {
+        self.of - self.unknown.unwrap_or(0)
+    }
+
     /// Whether the count lies outside the range, whose bounds are widened by [`chance`] and
-    /// rounded outward to whole features.
+    /// rounded outward to whole features, whatever the unknown features are.
     fn is_unusual(&self) -> bool {
         let of = self.of as u64;
         let count = self.count as u64;
         let least = u64::from(self.range.least.get());
         let most = u64::from(self.range.most.get());
-        count + chance(of, least) < least * of / 1000
+        let unknown = self.unknown.unwrap_or(0) as u64;
+        count + unknown + chance(of, least) < least * of / 1000
             || (most * of).div_ceil(1000) + chance(of, most) < count
     }
 
@@ -78,18 +92,28 @@ impl Share<'_> {
     fn finding(&self, kind: &Id) -> Finding {
         let (least, most) = (self.range.least.get(), self.range.most.get());
         let share = (1000 * self.count + self.of / 2) / self.of;
-        let message = format!(
+        let mut message = format!(
             "Of the city's {} {}, {} are {}: {share} in a thousand, where {least} to {most} is \
              usual in a `{kind}`, the kind of settlement whose shares the city comes nearest to. \
              Change some of them.",
             self.of, self.population, self.count, self.counted
         );
-        Finding::new(Severity::Warning, self.code, Vec::new(), message)
+        if let Some(unknown) = self.unknown.filter(|&unknown| unknown > 0) {
+            message.push_str(&format!(
+                " Whichever classes live in the {unknown} for which the document gives none, the \
+                 share is unusual."
+            ));
+        }
+        let finding = Finding::new(Severity::Warning, self.code, Vec::new(), message)
             .with("share", count(share))
             .with("least", least)
             .with("most", most)
             .with("count", count(self.count))
-            .with("of", count(self.of))
+            .with("of", count(self.of));
+        match self.unknown {
+            Some(unknown) => finding.with("unknown", count(unknown)),
+            None => finding,
+        }
     }
 }
 
@@ -127,7 +151,7 @@ pub(super) fn check(context: &mut Context<'_>) -> Vec<Finding> {
             .iter()
             .filter(|prior| prior.settlement_kind == kind.id)
             .flat_map(|prior| drawn.shares(prior))
-            .filter(|share| share.of >= LEAST_FEATURES)
+            .filter(|share| share.known() >= LEAST_FEATURES)
             .collect();
         // A kind that gives no share the city can be measured against says nothing of it.
         if shares.is_empty() {
@@ -183,37 +207,24 @@ impl Drawn {
                 dwellings: divided.remove(&handle).unwrap_or_default(),
             });
         }
-        let mut classes = Vec::new();
-        let mut parcels: BTreeMap<_, BTreeSet<Id>> = BTreeMap::new();
-        let mut dwellings: BTreeMap<_, BTreeSet<Id>> = BTreeMap::new();
+        let mut parcels: BTreeMap<_, Held> = BTreeMap::new();
+        let mut dwellings: BTreeMap<_, Held> = BTreeMap::new();
         for (_, handle) in layers.holdings.index().iter() {
             let Some((_, row)) = context.get(&layers.holdings, handle) else {
                 continue;
             };
-            match row.object {
-                HoldingObject::Parcel(h) => {
-                    parcels.entry(h).or_default().insert(row.tenure);
-                }
-                HoldingObject::Dwelling(h) => {
-                    dwellings.entry(h).or_default().insert(row.tenure);
-                    let owners = &ruleset.mechanisms.holdings.owner_kinds;
-                    if let Holder::Open(open) = row.holder
-                        && let Some(class) = open.class
-                        && owners
-                            .get(open.owner_kind.as_str())
-                            .is_some_and(|owner| !owner.lets)
-                    {
-                        classes.push(class);
-                    }
-                }
-                HoldingObject::RuralUnit(..) => {}
-            }
+            let held = match row.object {
+                HoldingObject::Parcel(h) => parcels.entry(h).or_default(),
+                HoldingObject::Dwelling(h) => dwellings.entry(h).or_default(),
+                HoldingObject::RuralUnit(..) => continue,
+            };
+            held.push((handle, row));
         }
         Self {
             buildings,
-            classes,
-            parcels: parcels.into_values().collect(),
-            dwellings: dwellings.into_values().collect(),
+            classes: classes(context, ruleset, &dwellings, &parcels),
+            parcels: parcels.into_values().map(tenures).collect(),
+            dwellings: dwellings.into_values().map(tenures).collect(),
         }
     }
 
@@ -236,6 +247,7 @@ impl Drawn {
                     counted: format!("of the type `{}`", row.id),
                     count: of_type.len(),
                     of: here.len(),
+                    unknown: None,
                     range: &row.share,
                 });
                 let of = format!("buildings of the type `{}`{at}", row.id);
@@ -275,15 +287,20 @@ impl Drawn {
         if let Some(people) = &prior.people
             && Site::unknown().fit(location) == Fit::Here
         {
-            let classes: Vec<&Id> = self.classes.iter().collect();
+            let known: Vec<&Id> = self.classes.iter().flatten().collect();
             for range in &people.classes {
-                shares.push(among(
+                let share = among(
                     CLASS_SHARE_UNUSUAL,
-                    "open holdings of dwellings with a class",
-                    "of the class",
+                    "dwellings",
+                    "home to the class",
                     range,
-                    &classes,
-                ));
+                    &known,
+                );
+                shares.push(Share {
+                    of: self.classes.len(),
+                    unknown: Some(self.classes.len() - known.len()),
+                    ..share
+                });
             }
             for row in &people.tenures {
                 let (held, what) = match row.object {
@@ -297,12 +314,84 @@ impl Drawn {
                     counted: format!("under the tenure `{}`", row.tenure),
                     count: held.iter().filter(|of| of.contains(&row.tenure)).count(),
                     of: held.len(),
+                    unknown: None,
                     range: &row.share,
                 });
             }
         }
         shares
     }
+}
+
+/// The holdings of one parcel or dwelling, in identifier order.
+type Held = Vec<(Handle<Holding>, HoldingRow)>;
+
+/// The class of the household that lives in each of the city's dwellings, `None` where the
+/// document does not give it, from the holdings of the dwellings, `homes`, and of the parcels
+/// they stand on, `lots`.
+///
+/// A dwelling with holdings of its own is lived in by who holds it, and one with none by who
+/// holds its parcel. A household lives in one dwelling, however many it holds, and who lives in
+/// the others is not given.
+fn classes(
+    context: &mut Context<'_>,
+    ruleset: &Ruleset,
+    homes: &BTreeMap<Handle<Dwelling>, Held>,
+    lots: &BTreeMap<Handle<Parcel>, Held>,
+) -> Vec<Option<Id>> {
+    let layers = context.layers();
+    let mut classes = Vec::new();
+    let mut open_holdings = BTreeSet::new();
+    let mut households = BTreeSet::new();
+    for (_, handle) in layers.dwellings.index().iter() {
+        let Some((_, dwelling)) = context.get(&layers.dwellings, handle) else {
+            continue;
+        };
+        let held = homes.get(&handle).or_else(|| {
+            let (_, structure) = context.get(&layers.physical.structures, dwelling.structure)?;
+            lots.get(&structure.parcel)
+        });
+        let class = match held.and_then(|held| occupier(ruleset, held)) {
+            Some((holding, Holder::Open(open))) => open_holdings
+                .insert(holding)
+                .then(|| open.class.clone())
+                .flatten(),
+            Some((_, Holder::Party(Party::Household(household)))) => households
+                .insert(*household)
+                .then(|| context.get(&layers.actors.households, *household))
+                .flatten()
+                .and_then(|(_, row)| row.class),
+            Some((_, Holder::Party(Party::Actor(_)))) | None => None,
+        };
+        classes.push(class);
+    }
+    classes
+}
+
+/// The holding whose holder occupies what `held` are the holdings of, and that holder, one at the
+/// bottom of a chain and not a landlord, who lets it to a household the document does not give.
+/// Of several, it is the likeliest by [`occupier_rank`], and then the first.
+fn occupier<'h>(
+    ruleset: &Ruleset,
+    held: &'h [(Handle<Holding>, HoldingRow)],
+) -> Option<(Handle<Holding>, &'h Holder)> {
+    let owners = &ruleset.mechanisms.holdings.owner_kinds;
+    let bottom = held
+        .iter()
+        .filter(|(handle, _)| held.iter().all(|(_, row)| row.held_of != Some(*handle)));
+    let occupiers = bottom.filter(|(_, row)| match &row.holder {
+        Holder::Open(open) => owners
+            .get(open.owner_kind.as_str())
+            .is_some_and(|owner| !owner.lets),
+        Holder::Party(_) => true,
+    });
+    let likeliest = occupiers.min_by_key(|(_, row)| Reverse(occupier_rank(&row.holder)));
+    likeliest.map(|(handle, row)| (*handle, &row.holder))
+}
+
+/// The tenures of `held`.
+fn tenures(held: Held) -> BTreeSet<Id> {
+    held.into_iter().map(|(_, row)| row.tenure).collect()
 }
 
 /// The share of `given` that is of the kind of `range`.
@@ -319,6 +408,7 @@ fn among<'r>(
         counted: format!("{counted} `{}`", range.id),
         count: given.iter().filter(|id| ***id == range.id).count(),
         of: given.len(),
+        unknown: None,
         range: &range.range,
     }
 }

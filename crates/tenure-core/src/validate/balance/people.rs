@@ -7,7 +7,7 @@ use super::RATION;
 use crate::layers::holdings::{Holder, HoldingObject, Party};
 use crate::ruleset::Ruleset;
 use crate::ruleset::work::Residence;
-use crate::validate::Context;
+use crate::validate::{Context, occupier_rank};
 
 /// What people consume in a day at the least, each in billionths of a ration.
 struct Appetite {
@@ -151,20 +151,14 @@ pub(super) fn of_dwellings(context: &mut Context<'_>, ruleset: &Ruleset) -> Opti
 }
 
 /// Records that `holder` holds `object`. Of several holders in a chain, the occupier is taken to be
-/// an authored household before an open one, whom an ordinary household fills, and that before an
-/// actor.
+/// the likeliest by [`occupier_rank`].
 fn occupy<K: Ord>(occupiers: &mut BTreeMap<K, Holder>, object: K, holder: Holder) {
-    let rank = |holder: &Holder| match holder {
-        Holder::Party(Party::Actor(_)) => 0,
-        Holder::Open(_) => 1,
-        Holder::Party(Party::Household(_)) => 2,
-    };
     match occupiers.entry(object) {
         Entry::Vacant(vacant) => {
             vacant.insert(holder);
         }
         Entry::Occupied(mut occupied) => {
-            if rank(&holder) > rank(occupied.get()) {
+            if occupier_rank(&holder) > occupier_rank(occupied.get()) {
                 occupied.insert(holder);
             }
         }

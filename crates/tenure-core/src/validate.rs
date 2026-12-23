@@ -32,6 +32,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::document::Id;
 use crate::finding::Finding;
 use crate::geom::{Rect, SpatialIndex};
+use crate::layers::holdings::{Holder, Party};
 use crate::layers::{LAYERS, Layers};
 use crate::ruleset::Ruleset;
 
@@ -568,6 +569,17 @@ fn difference(a: &[Finding], b: &[Finding]) -> Vec<Finding> {
 #[must_use]
 pub fn validate(layers: &Layers, ruleset: Option<&Ruleset>) -> Vec<Finding> {
     Validation::new(layers, ruleset).findings()
+}
+
+/// How likely a holder of a dwelling, or of the parcel it stands on, is to live there, the higher
+/// the likelier: an authored household before an open holder, whom an ordinary household fills, and
+/// that before an actor.
+fn occupier_rank(holder: &Holder) -> u8 {
+    match holder {
+        Holder::Party(Party::Actor(_)) => 0,
+        Holder::Open(_) => 1,
+        Holder::Party(Party::Household(_)) => 2,
+    }
 }
 
 #[cfg(test)]
