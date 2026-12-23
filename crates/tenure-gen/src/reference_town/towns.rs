@@ -1,5 +1,5 @@
-//! The reference towns checked in as city directories under `cities/`, one for each historical
-//! ruleset that has one, and what their descriptions share.
+//! The reference towns checked in as city directories under `cities/`, each a town of one of
+//! the historical rulesets, and what their descriptions share.
 //!
 //! `docs/specs/reference-towns.md` describes each town. Another crate's tests can load a town
 //! from its directory or build it from its description.
@@ -35,8 +35,12 @@ const LANDLORD: &str = "private-landlord";
 /// A reference town checked in as a city directory.
 #[derive(Clone, Copy, Debug)]
 pub struct CheckedIn {
-    /// The name of its directory under `cities/` and of its ruleset under `rulesets/`.
+    /// The name of its directory under `cities/`.
     pub name: &'static str,
+    /// The name of its ruleset's directory under `rulesets/`.
+    pub ruleset: &'static str,
+    /// How many dwellings it has, of one household each.
+    pub dwellings: usize,
     /// Its description.
     pub town: fn() -> Town,
 }
@@ -45,10 +49,14 @@ pub struct CheckedIn {
 pub const CHECKED_IN: &[CheckedIn] = &[
     CheckedIn {
         name: "high-medieval-france",
+        ruleset: "high-medieval-france",
+        dwellings: 100,
         town: high_medieval_france,
     },
     CheckedIn {
         name: "imperial-rome",
+        ruleset: "imperial-rome",
+        dwellings: 107,
         town: imperial_rome,
     },
 ];
@@ -64,7 +72,7 @@ impl CheckedIn {
     /// The directory of its ruleset.
     #[must_use]
     pub fn ruleset(&self) -> PathBuf {
-        repository().join("rulesets").join(self.name)
+        repository().join("rulesets").join(self.ruleset)
     }
 }
 

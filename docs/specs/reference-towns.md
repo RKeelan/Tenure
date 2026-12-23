@@ -138,7 +138,7 @@ A town can also be loaded into the layers of a place, as tests that need the pla
 
 ## The towns checked in
 
-Reference towns are checked in as city directories under `cities/`, each named after the ruleset it is a town of. Their descriptions are in `crates/tenure-gen/src/reference_town/towns/`, and `reference_town::towns::CHECKED_IN` lists them with the paths of their directories and rulesets, so that another crate's tests can load one from its files or build it from its description.
+Reference towns are checked in as city directories under `cities/`, each a town of one of the rulesets under `rulesets/`. Their descriptions are in `crates/tenure-gen/src/reference_town/towns/`, and `reference_town::towns::CHECKED_IN` lists them, each with the name of its directory, the name of its ruleset and the number of its dwellings, so that another crate's tests can load one from its files or build it from its description.
 
 A test builds each town and compares it with its directory byte for byte, and fails if a layer file is missing, differs or should not be there. To rewrite the directories after a change to a description or to the builder, run:
 
@@ -152,7 +152,15 @@ Other tests check that each directory loads and saves back with no change, that 
 - a due laid by a kind of actor has one with jurisdiction wherever the tenure or the crop it is charged on is found. A due that names no tenure, as a tithe or a champart does, is charged on single holdings, and a [holding](upper-layers.md#holdings) has no field that names its dues, so the check shows only who would lay it;
 - an establishment with recipes can get the inputs of one of them, from the land, from an outside market or from a recipe worked in the town;
 - each need of each class present has a good that can be had;
-- a building or fortification kept from a fund or a toll has an actor of the kind with jurisdiction over it.
+- a building or fortification kept from a fund or a toll has an actor of the kind with jurisdiction over it;
+- carts can reach the market hall, the market place and each establishment that takes goods in bulk from every gateway. The [street graph](validation.md#the-street-graph) that validation checks joins streets of every kind, so this check follows only the kinds of street that the ruleset's carts use. An establishment takes goods in bulk if it is a grain shop, or if a worker at one of its recipes uses up more in ten hours than a porter carries at once, not counting water.
+
+To show that validation measures these towns, tests break a copy of each in memory and expect a finding from every tier of [validation](validation.md):
+
+- geometry: `ring-clockwise`, with the ring of a city block reversed;
+- topology: `street-graph-disconnected`, with the street from a gateway stopping short of the rest of the streets;
+- plausibility: `class-share-unusual`, with every holding that gives a class given the class `destitute`;
+- balance: `food-short-of-land` for a town of `high-medieval-france`, with a hundredth of its region's land and at least 2,000 homes, since outside markets can feed a smaller town; and `water-short` for a town of `imperial-rome`, with no water, since outside markets there sell wheat without limit.
 
 ### high-medieval-france
 
