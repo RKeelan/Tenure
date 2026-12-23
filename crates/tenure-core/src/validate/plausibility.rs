@@ -56,7 +56,7 @@ pub const BUILDING_SHARE_UNUSUAL: &str = "building-share-unusual";
 pub const MATERIAL_SHARE_UNUSUAL: &str = "material-share-unusual";
 /// A dwelling share that is an unusual share of the dwellings of a building type.
 pub const DWELLING_SHARE_UNUSUAL: &str = "dwelling-share-unusual";
-/// A class given to an unusual share of the open holdings of dwellings.
+/// A class that is an unusual share of the households that live in the city's dwellings.
 pub const CLASS_SHARE_UNUSUAL: &str = "class-share-unusual";
 /// A tenure under which an unusual share of parcels or dwellings is held.
 pub const TENURE_SHARE_UNUSUAL: &str = "tenure-share-unusual";

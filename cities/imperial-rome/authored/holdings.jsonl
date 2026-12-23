@@ -6,6 +6,7 @@
 {"id":"baths-block-1-building-dwelling-6-holding","status":"canon","dwelling":"baths-block-1-building-dwelling-6","tenure":"dwelling-lease","held_of":"baths-block-1-holding","owner_kind":"owner-occupied","class":"labourers"}
 {"id":"baths-block-1-building-dwelling-7-holding","status":"canon","dwelling":"baths-block-1-building-dwelling-7","tenure":"dwelling-lease","held_of":"baths-block-1-holding","owner_kind":"owner-occupied","class":"labourers"}
 {"id":"baths-block-1-building-dwelling-8-holding","status":"canon","dwelling":"baths-block-1-building-dwelling-8","tenure":"dwelling-lease","held_of":"baths-block-1-holding","owner_kind":"owner-occupied","class":"labourers"}
+{"id":"baths-block-1-building-dwelling-9-holding","status":"canon","dwelling":"baths-block-1-building-dwelling-9","tenure":"dwelling-lease","held_of":"baths-block-1-holding","owner_kind":"owner-occupied","class":"labourers"}
 {"id":"baths-block-1-holding","status":"canon","parcel":"baths-block-1","tenure":"urban-ownership","owner_kind":"private-landlord"}
 {"id":"baths-block-2-holding","status":"canon","parcel":"baths-block-2","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"shopkeepers"}
 {"id":"baths-block-3-holding","status":"canon","parcel":"baths-block-3","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"notables"}
@@ -14,7 +15,8 @@
 {"id":"baths-block-5-holding","status":"canon","parcel":"baths-block-5","tenure":"urban-ownership","owner_kind":"private-landlord"}
 {"id":"baths-block-6-holding","status":"canon","parcel":"baths-block-6","tenure":"urban-ownership","holder":"municipality"}
 {"id":"baths-block-7-holding","status":"canon","parcel":"baths-block-7","tenure":"urban-ownership","holder":"municipality"}
-{"id":"baths-block-8-holding","status":"canon","parcel":"baths-block-8","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"shopkeepers"}
+{"id":"baths-block-8-building-dwelling-1-holding","status":"canon","dwelling":"baths-block-8-building-dwelling-1","tenure":"dwelling-lease","held_of":"baths-block-8-holding","owner_kind":"owner-occupied","class":"shopkeepers"}
+{"id":"baths-block-8-holding","status":"canon","parcel":"baths-block-8","tenure":"urban-ownership","owner_kind":"private-landlord"}
 {"id":"east-village-coarse-arable","status":"canon","rural_unit":"east-village","land":"coarse-arable","area":200000,"number":16,"tenure":"private-land","owner_kind":"owner-occupied","class":"smallholders"}
 {"id":"east-village-estate","status":"canon","rural_unit":"east-village","land":"wheat-arable","area":1000000,"tenure":"private-land","holder":"merchant-household"}
 {"id":"east-village-garden","status":"canon","rural_unit":"east-village","land":"garden","area":40000,"number":16,"tenure":"private-land","owner_kind":"owner-occupied","class":"smallholders"}
@@ -44,7 +46,8 @@
 {"id":"forum-west-2-building-dwelling-1-holding","status":"canon","dwelling":"forum-west-2-building-dwelling-1","tenure":"dwelling-lease","held_of":"forum-west-2-holding","owner_kind":"owner-occupied","class":"shopkeepers"}
 {"id":"forum-west-2-holding","status":"canon","parcel":"forum-west-2","tenure":"urban-ownership","owner_kind":"private-landlord"}
 {"id":"forum-west-3-holding","status":"canon","parcel":"forum-west-3","tenure":"urban-ownership","holder":"second-magistrate-household"}
-{"id":"forum-west-4-holding","status":"canon","parcel":"forum-west-4","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"shopkeepers"}
+{"id":"forum-west-4-building-dwelling-1-holding","status":"canon","dwelling":"forum-west-4-building-dwelling-1","tenure":"dwelling-lease","held_of":"forum-west-4-holding","owner_kind":"owner-occupied","class":"shopkeepers"}
+{"id":"forum-west-4-holding","status":"canon","parcel":"forum-west-4","tenure":"urban-ownership","owner_kind":"private-landlord"}
 {"id":"forum-west-5-holding","status":"canon","parcel":"forum-west-5","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"shopkeepers"}
 {"id":"forum-west-6-building-dwelling-1-holding","status":"canon","dwelling":"forum-west-6-building-dwelling-1","tenure":"dwelling-lease","held_of":"forum-west-6-holding","owner_kind":"owner-occupied","class":"shopkeepers"}
 {"id":"forum-west-6-building-dwelling-2-holding","status":"canon","dwelling":"forum-west-6-building-dwelling-2","tenure":"dwelling-lease","held_of":"forum-west-6-holding","owner_kind":"owner-occupied","class":"shopkeepers"}
@@ -54,12 +57,14 @@
 {"id":"forum-west-6-building-dwelling-6-holding","status":"canon","dwelling":"forum-west-6-building-dwelling-6","tenure":"dwelling-lease","held_of":"forum-west-6-holding","owner_kind":"owner-occupied","class":"labourers"}
 {"id":"forum-west-6-building-dwelling-7-holding","status":"canon","dwelling":"forum-west-6-building-dwelling-7","tenure":"dwelling-lease","held_of":"forum-west-6-holding","owner_kind":"owner-occupied","class":"labourers"}
 {"id":"forum-west-6-building-dwelling-8-holding","status":"canon","dwelling":"forum-west-6-building-dwelling-8","tenure":"dwelling-lease","held_of":"forum-west-6-holding","owner_kind":"owner-occupied","class":"labourers"}
+{"id":"forum-west-6-building-dwelling-9-holding","status":"canon","dwelling":"forum-west-6-building-dwelling-9","tenure":"dwelling-lease","held_of":"forum-west-6-holding","owner_kind":"owner-occupied","class":"labourers"}
 {"id":"forum-west-6-holding","status":"canon","parcel":"forum-west-6","tenure":"urban-ownership","owner_kind":"private-landlord"}
 {"id":"forum-west-7-holding","status":"canon","parcel":"forum-west-7","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"smallholders"}
 {"id":"forum-west-8-holding","status":"canon","parcel":"forum-west-8","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"smallholders"}
 {"id":"forum-west-9-holding","status":"canon","parcel":"forum-west-9","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"smallholders"}
 {"id":"hill-estate-holding","status":"canon","rural_unit":"hill-estate","tenure":"private-land","holder":"first-magistrate-household"}
-{"id":"north-east-1-holding","status":"canon","parcel":"north-east-1","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"shopkeepers"}
+{"id":"north-east-1-building-dwelling-1-holding","status":"canon","dwelling":"north-east-1-building-dwelling-1","tenure":"dwelling-lease","held_of":"north-east-1-holding","owner_kind":"owner-occupied","class":"shopkeepers"}
+{"id":"north-east-1-holding","status":"canon","parcel":"north-east-1","tenure":"urban-ownership","owner_kind":"private-landlord"}
 {"id":"north-east-2-holding","status":"canon","parcel":"north-east-2","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"smallholders"}
 {"id":"north-east-3-holding","status":"canon","parcel":"north-east-3","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"smallholders"}
 {"id":"north-east-4-holding","status":"canon","parcel":"north-east-4","tenure":"urban-ownership","owner_kind":"owner-occupied"}
@@ -92,10 +97,12 @@
 {"id":"south-east-1-building-dwelling-6-holding","status":"canon","dwelling":"south-east-1-building-dwelling-6","tenure":"dwelling-lease","held_of":"south-east-1-holding","owner_kind":"owner-occupied","class":"labourers"}
 {"id":"south-east-1-building-dwelling-7-holding","status":"canon","dwelling":"south-east-1-building-dwelling-7","tenure":"dwelling-lease","held_of":"south-east-1-holding","owner_kind":"owner-occupied","class":"labourers"}
 {"id":"south-east-1-building-dwelling-8-holding","status":"canon","dwelling":"south-east-1-building-dwelling-8","tenure":"dwelling-lease","held_of":"south-east-1-holding","owner_kind":"owner-occupied","class":"labourers"}
+{"id":"south-east-1-building-dwelling-9-holding","status":"canon","dwelling":"south-east-1-building-dwelling-9","tenure":"dwelling-lease","held_of":"south-east-1-holding","owner_kind":"owner-occupied","class":"labourers"}
 {"id":"south-east-1-holding","status":"canon","parcel":"south-east-1","tenure":"urban-ownership","owner_kind":"private-landlord"}
 {"id":"south-east-10-holding","status":"canon","parcel":"south-east-10","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"smallholders"}
 {"id":"south-east-11-holding","status":"canon","parcel":"south-east-11","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"smallholders"}
-{"id":"south-east-2-holding","status":"canon","parcel":"south-east-2","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"shopkeepers"}
+{"id":"south-east-2-building-dwelling-1-holding","status":"canon","dwelling":"south-east-2-building-dwelling-1","tenure":"dwelling-lease","held_of":"south-east-2-holding","owner_kind":"owner-occupied","class":"shopkeepers"}
+{"id":"south-east-2-holding","status":"canon","parcel":"south-east-2","tenure":"urban-ownership","owner_kind":"private-landlord"}
 {"id":"south-east-3-holding","status":"canon","parcel":"south-east-3","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"rich-traders"}
 {"id":"south-east-4-holding","status":"canon","parcel":"south-east-4","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"shopkeepers"}
 {"id":"south-east-5-building-dwelling-1-holding","status":"canon","dwelling":"south-east-5-building-dwelling-1","tenure":"dwelling-lease","held_of":"south-east-5-holding","owner_kind":"owner-occupied","class":"shopkeepers"}
@@ -115,7 +122,8 @@
 {"id":"south-middle-3-holding","status":"canon","parcel":"south-middle-3","tenure":"urban-ownership","holder":"first-magistrate-household"}
 {"id":"south-middle-4-building-dwelling-1-holding","status":"canon","dwelling":"south-middle-4-building-dwelling-1","tenure":"dwelling-lease","held_of":"south-middle-4-holding","owner_kind":"owner-occupied","class":"shopkeepers"}
 {"id":"south-middle-4-holding","status":"canon","parcel":"south-middle-4","tenure":"urban-ownership","owner_kind":"private-landlord"}
-{"id":"south-middle-5-holding","status":"canon","parcel":"south-middle-5","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"shopkeepers"}
+{"id":"south-middle-5-building-dwelling-1-holding","status":"canon","dwelling":"south-middle-5-building-dwelling-1","tenure":"dwelling-lease","held_of":"south-middle-5-holding","owner_kind":"owner-occupied","class":"shopkeepers"}
+{"id":"south-middle-5-holding","status":"canon","parcel":"south-middle-5","tenure":"urban-ownership","owner_kind":"private-landlord"}
 {"id":"south-middle-6-building-dwelling-1-holding","status":"canon","dwelling":"south-middle-6-building-dwelling-1","tenure":"dwelling-lease","held_of":"south-middle-6-holding","owner_kind":"owner-occupied","class":"shopkeepers"}
 {"id":"south-middle-6-building-dwelling-2-holding","status":"canon","dwelling":"south-middle-6-building-dwelling-2","tenure":"dwelling-lease","held_of":"south-middle-6-holding","owner_kind":"owner-occupied","class":"shopkeepers"}
 {"id":"south-middle-6-building-dwelling-3-holding","status":"canon","dwelling":"south-middle-6-building-dwelling-3","tenure":"dwelling-lease","held_of":"south-middle-6-holding","owner_kind":"owner-occupied","class":"labourers"}
@@ -124,6 +132,7 @@
 {"id":"south-middle-6-building-dwelling-6-holding","status":"canon","dwelling":"south-middle-6-building-dwelling-6","tenure":"dwelling-lease","held_of":"south-middle-6-holding","owner_kind":"owner-occupied","class":"labourers"}
 {"id":"south-middle-6-building-dwelling-7-holding","status":"canon","dwelling":"south-middle-6-building-dwelling-7","tenure":"dwelling-lease","held_of":"south-middle-6-holding","owner_kind":"owner-occupied","class":"labourers"}
 {"id":"south-middle-6-building-dwelling-8-holding","status":"canon","dwelling":"south-middle-6-building-dwelling-8","tenure":"dwelling-lease","held_of":"south-middle-6-holding","owner_kind":"owner-occupied","class":"labourers"}
+{"id":"south-middle-6-building-dwelling-9-holding","status":"canon","dwelling":"south-middle-6-building-dwelling-9","tenure":"dwelling-lease","held_of":"south-middle-6-holding","owner_kind":"owner-occupied","class":"labourers"}
 {"id":"south-middle-6-holding","status":"canon","parcel":"south-middle-6","tenure":"urban-ownership","owner_kind":"private-landlord"}
 {"id":"south-middle-7-holding","status":"canon","parcel":"south-middle-7","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"smallholders"}
 {"id":"south-middle-8-holding","status":"canon","parcel":"south-middle-8","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"smallholders"}
@@ -155,8 +164,10 @@
 {"id":"south-west-3-building-dwelling-6-holding","status":"canon","dwelling":"south-west-3-building-dwelling-6","tenure":"dwelling-lease","held_of":"south-west-3-holding","owner_kind":"owner-occupied","class":"labourers"}
 {"id":"south-west-3-building-dwelling-7-holding","status":"canon","dwelling":"south-west-3-building-dwelling-7","tenure":"dwelling-lease","held_of":"south-west-3-holding","owner_kind":"owner-occupied","class":"labourers"}
 {"id":"south-west-3-building-dwelling-8-holding","status":"canon","dwelling":"south-west-3-building-dwelling-8","tenure":"dwelling-lease","held_of":"south-west-3-holding","owner_kind":"owner-occupied","class":"labourers"}
+{"id":"south-west-3-building-dwelling-9-holding","status":"canon","dwelling":"south-west-3-building-dwelling-9","tenure":"dwelling-lease","held_of":"south-west-3-holding","owner_kind":"owner-occupied","class":"labourers"}
 {"id":"south-west-3-holding","status":"canon","parcel":"south-west-3","tenure":"urban-ownership","owner_kind":"private-landlord"}
-{"id":"south-west-4-holding","status":"canon","parcel":"south-west-4","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"shopkeepers"}
+{"id":"south-west-4-building-dwelling-1-holding","status":"canon","dwelling":"south-west-4-building-dwelling-1","tenure":"dwelling-lease","held_of":"south-west-4-holding","owner_kind":"owner-occupied","class":"shopkeepers"}
+{"id":"south-west-4-holding","status":"canon","parcel":"south-west-4","tenure":"urban-ownership","owner_kind":"private-landlord"}
 {"id":"south-west-5-holding","status":"canon","parcel":"south-west-5","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"shopkeepers"}
 {"id":"south-west-6-holding","status":"canon","parcel":"south-west-6","tenure":"urban-ownership","holder":"merchant-household"}
 {"id":"south-west-7-holding","status":"canon","parcel":"south-west-7","tenure":"urban-ownership","owner_kind":"owner-occupied","class":"smallholders"}

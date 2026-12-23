@@ -6,6 +6,7 @@
 {"id":"baths-block-1-building-dwelling-6","status":"canon","structure":"baths-block-1-building","share":"room","floor_area":30}
 {"id":"baths-block-1-building-dwelling-7","status":"canon","structure":"baths-block-1-building","share":"room","floor_area":30}
 {"id":"baths-block-1-building-dwelling-8","status":"canon","structure":"baths-block-1-building","share":"room","floor_area":30}
+{"id":"baths-block-1-building-dwelling-9","status":"canon","structure":"baths-block-1-building","share":"room","floor_area":30}
 {"id":"baths-block-2-building-dwelling-1","status":"canon","structure":"baths-block-2-building","share":"shop","floor_area":104}
 {"id":"baths-block-3-building-dwelling-1","status":"canon","structure":"baths-block-3-building","share":"whole","floor_area":300}
 {"id":"baths-block-4-building-dwelling-1","status":"canon","structure":"baths-block-4-building","share":"whole","floor_area":300}
@@ -25,6 +26,7 @@
 {"id":"forum-west-6-building-dwelling-6","status":"canon","structure":"forum-west-6-building","share":"room","floor_area":30}
 {"id":"forum-west-6-building-dwelling-7","status":"canon","structure":"forum-west-6-building","share":"room","floor_area":30}
 {"id":"forum-west-6-building-dwelling-8","status":"canon","structure":"forum-west-6-building","share":"room","floor_area":30}
+{"id":"forum-west-6-building-dwelling-9","status":"canon","structure":"forum-west-6-building","share":"room","floor_area":30}
 {"id":"forum-west-7-building-dwelling-1","status":"canon","structure":"forum-west-7-building","share":"whole","floor_area":156}
 {"id":"forum-west-8-building-dwelling-1","status":"canon","structure":"forum-west-8-building","share":"whole","floor_area":149}
 {"id":"forum-west-9-building-dwelling-1","status":"canon","structure":"forum-west-9-building","share":"whole","floor_area":156}
@@ -51,6 +53,7 @@
 {"id":"south-east-1-building-dwelling-6","status":"canon","structure":"south-east-1-building","share":"room","floor_area":30}
 {"id":"south-east-1-building-dwelling-7","status":"canon","structure":"south-east-1-building","share":"room","floor_area":30}
 {"id":"south-east-1-building-dwelling-8","status":"canon","structure":"south-east-1-building","share":"room","floor_area":30}
+{"id":"south-east-1-building-dwelling-9","status":"canon","structure":"south-east-1-building","share":"room","floor_area":30}
 {"id":"south-east-10-building-dwelling-1","status":"canon","structure":"south-east-10-building","share":"whole","floor_area":156}
 {"id":"south-east-11-building-dwelling-1","status":"canon","structure":"south-east-11-building","share":"whole","floor_area":156}
 {"id":"south-east-2-building-dwelling-1","status":"canon","structure":"south-east-2-building","share":"shop","floor_area":117}
@@ -79,6 +82,7 @@
 {"id":"south-middle-6-building-dwelling-6","status":"canon","structure":"south-middle-6-building","share":"room","floor_area":30}
 {"id":"south-middle-6-building-dwelling-7","status":"canon","structure":"south-middle-6-building","share":"room","floor_area":30}
 {"id":"south-middle-6-building-dwelling-8","status":"canon","structure":"south-middle-6-building","share":"room","floor_area":30}
+{"id":"south-middle-6-building-dwelling-9","status":"canon","structure":"south-middle-6-building","share":"room","floor_area":30}
 {"id":"south-middle-7-building-dwelling-1","status":"canon","structure":"south-middle-7-building","share":"whole","floor_area":153}
 {"id":"south-middle-8-building-dwelling-1","status":"canon","structure":"south-middle-8-building","share":"whole","floor_area":153}
 {"id":"south-middle-9-building-dwelling-1","status":"canon","structure":"south-middle-9-building","share":"whole","floor_area":153}
@@ -94,6 +98,7 @@
 {"id":"south-west-3-building-dwelling-6","status":"canon","structure":"south-west-3-building","share":"room","floor_area":30}
 {"id":"south-west-3-building-dwelling-7","status":"canon","structure":"south-west-3-building","share":"room","floor_area":30}
 {"id":"south-west-3-building-dwelling-8","status":"canon","structure":"south-west-3-building","share":"room","floor_area":30}
+{"id":"south-west-3-building-dwelling-9","status":"canon","structure":"south-west-3-building","share":"room","floor_area":30}
 {"id":"south-west-4-building-dwelling-1","status":"canon","structure":"south-west-4-building","share":"shop","floor_area":110}
 {"id":"south-west-5-building-dwelling-1","status":"canon","structure":"south-west-5-building","share":"shop","floor_area":110}
 {"id":"south-west-6-building-dwelling-1","status":"canon","structure":"south-west-6-building","share":"whole","floor_area":280}

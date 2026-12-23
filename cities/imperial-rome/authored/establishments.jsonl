@@ -5,7 +5,7 @@
 {"id":"forum-west-6-establishment-1","status":"canon","kind":"tavern","structure":"forum-west-6-building","tenure":"dwelling-lease","owner_kind":"owner-occupied"}
 {"id":"north-middle-1-establishment-1","status":"canon","kind":"weaving-shop","structure":"north-middle-1-building","tenure":"urban-ownership","owner_kind":"owner-occupied"}
 {"id":"north-west-3-establishment-1","status":"canon","kind":"bakery","structure":"north-west-3-building","tenure":"urban-ownership","owner_kind":"owner-occupied"}
-{"id":"south-east-2-establishment-1","status":"canon","kind":"tavern","structure":"south-east-2-building","tenure":"urban-ownership","owner_kind":"owner-occupied"}
+{"id":"south-east-2-establishment-1","status":"canon","kind":"tavern","structure":"south-east-2-building","tenure":"dwelling-lease","owner_kind":"owner-occupied"}
 {"id":"south-east-3-establishment-1","status":"canon","kind":"bank","structure":"south-east-3-building","tenure":"urban-ownership","owner_kind":"owner-occupied"}
 {"id":"south-east-4-establishment-1","status":"canon","kind":"weaving-shop","structure":"south-east-4-building","tenure":"urban-ownership","owner_kind":"owner-occupied"}
 {"id":"south-middle-1-establishment-1","status":"canon","kind":"bakery","structure":"south-middle-1-building","tenure":"urban-ownership","owner_kind":"owner-occupied"}

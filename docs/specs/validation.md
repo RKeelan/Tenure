@@ -265,13 +265,18 @@ Each finding has the numbers `share`, in thousandths, rounded half up; `least` a
 - `building-share-unusual`: the share of a building type among the structures that are buildings is outside its `share` in `buildings`.
 - `material-share-unusual`: the share of a material among the roofs or walls of a building type is outside its range in `roofs` or `walls`. A structure that gives no material has its type's default.
 - `dwelling-share-unusual`: the share of a dwelling share among the dwellings of a building type is outside its range in `dwellings`.
-- `class-share-unusual`: the share of a class among the open holdings of dwellings that give one is outside `classes`. Holdings of owner kinds that let the dwelling are left out, since their class is the landlord's.
+- `class-share-unusual`: the share of the city's dwellings that are home to a class is outside `classes`, whichever classes live in the dwellings for which the document gives none: the known homes of the class are more than the most of all the dwellings, or with every unknown one added are fewer than the least. The least of 50 is of the dwellings whose class is known, and the finding has one more number, `unknown`, the dwellings whose class is not. Who lives in a dwelling, and so whose class is counted, is worked out thus:
+    - A dwelling that has holdings is lived in by the holder of one of them, and a dwelling that has none by the holder of a holding of the parcel its structure stands on. Of a chain of holdings of one object, it is the holder at the bottom, so a tenant is counted and not the owner. Of several holdings at the bottom, as where none is held of another, landlords' are passed over, and the holder is an authored household before an open holder, and that before a corporate actor. Of several of one sort it is the first in identifier order.
+    - An open holding is of a household that lives there, and has the holding's `class`, unless its owner kind lets what it holds. It is then a landlord's, whose tenant the document does not give.
+    - An authored household has its own `class`. An institutional household has none.
+    - Each household is counted once, in one dwelling, though it holds several, as an owner may hold a parcel with several dwellings that have no holdings of their own. The class of the others is unknown.
+    - The class of a dwelling is unknown too if its holder is a landlord, a corporate actor or a household with no class, or if it has no holder.
 - `tenure-share-unusual`: the share of parcels or dwellings held under a tenure, among those with a holding, is outside `tenures`. One held under several tenures counts under each.
 
 ### Priors that no check reads
 
 - `people_per_hectare`, `per_thousand_residents` and `people_per_square_kilometre` need the number of residents. The document holds only the households and persons a builder names, and ordinary residents come with populating a run. The `spacing` of facilities is in this group of rows but needs no residents; it is not checked, since the document does not say what area the facilities are to cover.
-- `statuses` and `household_size` are shares and sizes of the whole population, and the persons and households a builder names are the exceptional ones. The same holds for the classes of authored households, so `classes` is measured from open holdings.
+- `statuses` and `household_size` are shares and sizes of the whole population, and the persons and households a builder names are the exceptional ones. `classes` is measured, since most holdings of homes give the class of the household that lives there.
 - `dwelling_holdings` and `land_in_hand` turn on who occupies a dwelling or works a superior's land, which the document gives only in part, through chains of holdings.
 - `land_use` and `land_by_status` are shares of the settlement's area, and the document gives neither the use nor the holder's status for all of it.
 - `field_aspect` and `animals_per_thousand_households` describe fields and herds, which the document does not hold.

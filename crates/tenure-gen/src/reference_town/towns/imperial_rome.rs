@@ -26,12 +26,12 @@ const DOMUS: u32 = 200;
 ///
 /// # People
 ///
-/// It has 102 dwellings, each of one household: 4 of notables, 3 of rich traders, 32 of
-/// shopkeepers, 29 of smallholders, 30 of labourers and 4 of the destitute, shares within the
+/// It has 107 dwellings, each of one household: 4 of notables, 3 of rich traders, 32 of
+/// shopkeepers, 29 of smallholders, 35 of labourers and 4 of the destitute, shares within the
 /// sketch's for a country town. The households of the notables and rich traders are taken at 15
 /// people, slaves included, the others at the sketch's mean of 4, and each of the destitute, who
-/// have a bed in the lodging house, is alone. With 4 slaves of the town, that is 105 + 364 + 4 + 4,
-/// or 477 people, about 140 a hectare on the 3.4 ha inside the wall. At 11 slaves to each of the
+/// have a bed in the lodging house, is alone. With 4 slaves of the town, that is 105 + 384 + 4 + 4,
+/// or 497 people, about 150 a hectare on the 3.4 ha inside the wall. At 11 slaves to each of the
 /// 7 rich households, one to every fourth shopkeeper and smallholder, and the town's 4, there are
 /// about 96 slaves, a fifth of the people. Only the two magistrates', a merchant's and the town
 /// slaves' households, and one or two persons of each, are in the document.
@@ -43,7 +43,7 @@ const DOMUS: u32 = 200;
 ///
 /// The sums of the grain, wine and wool its region can send it are in the documentation of the
 /// function `region`. A grown man drinks, cooks and washes with 10.5 L of water a day, so at the
-/// equivalent of three-quarters of a man to each of its people, the town needs about 3,800 L a
+/// equivalent of three-quarters of a man to each of its people, the town needs about 3,900 L a
 /// day. The ruleset gives an aqueduct, a fountain and a well no yield to set against that. The
 /// three fountains and two public wells leave no house more than 80 m from one of them, the
 /// sketch's limit.
@@ -139,7 +139,7 @@ fn blocks() -> Vec<Block> {
                     shop_house(Some("tavern")),
                     rented_shop(Some("weaving-shop")),
                     insula(Some("tavern")),
-                    shop_house(None),
+                    rented_shop(None),
                     shop_house(None),
                     shop(
                         merchant,
@@ -160,7 +160,7 @@ fn blocks() -> Vec<Block> {
                     shop_house(Some("tax-office")),
                     piped(domus(owned_by("first-magistrate-household"))),
                     rented_shop(Some("tavern")),
-                    shop_house(None),
+                    rented_shop(None),
                     insula(Some("tavern")),
                 ],
             ),
@@ -173,7 +173,7 @@ fn blocks() -> Vec<Block> {
                 [120, 90, 145, 80, 75, 75],
                 [
                     insula(None),
-                    shop_house(Some("tavern")),
+                    rented_shop(Some("tavern")),
                     shop(domus(owned("rich-traders")), "bank", banker),
                     shop_house(Some("weaving-shop")),
                     rented_shop(None),
@@ -194,7 +194,7 @@ fn blocks() -> Vec<Block> {
                     shop_house(Some("butchery")),
                     rented_shop(Some("weaving-shop")),
                     piped(domus(owned_by("second-magistrate-household"))),
-                    shop_house(None),
+                    rented_shop(None),
                     shop_house(None),
                     insula(Some("tavern")),
                 ],
@@ -248,7 +248,7 @@ fn blocks() -> Vec<Block> {
             (Face::South, FRONT),
             widths(
                 [85, 120, 125, 125, 130],
-                [shop_house(None), home(), home(), garden(), garden()],
+                [rented_shop(None), home(), home(), garden(), garden()],
             ),
             vec![garden(); 3],
         ),
@@ -318,7 +318,7 @@ fn baths_block() -> Block {
             [
                 held_by("municipality").water(pipe).building(baths),
                 held_by("municipality").building(court),
-                shop_house(None),
+                rented_shop(None),
             ],
         ),
     )
@@ -398,12 +398,12 @@ fn with_trade(lot: Lot, kind: Option<&str>, tenure: &str) -> Lot {
 }
 
 /// An insula of three storeys: two shops on the street, one of them with an establishment if
-/// `kind` is given, two flats above them and four rooms at the top, all let.
+/// `kind` is given, two flats above them and five rooms at the top, all let.
 fn insula(kind: Option<&str>) -> Lot {
     let homes = [
         ("shop", 60, "shopkeepers", 2),
         ("upper-floor", 70, "labourers", 2),
-        ("room", 30, "labourers", 4),
+        ("room", 30, "labourers", 5),
     ];
     let mut building = Building::new("insula", 900).depth(160);
     for (share, area, class, number) in homes {
@@ -536,16 +536,16 @@ fn persons() -> Vec<Authored<PersonRecord>> {
 ///   almost 20 t.
 /// - The town's own 90 ha give 29 t, or 26 t after losses.
 ///
-/// The 123 t covers the 95 t the town's 477 people eat, with 28 t to spare against a poor harvest.
+/// The 123 t covers the 99 t the town's 497 people eat, with 24 t to spare against a poor harvest.
 /// The pulses, 425 kg a hectare after seed, are not counted.
 ///
 /// # Its drink and cloth
 ///
 /// The 85 ha of vines give 178,000 litres of wine. At the equivalent of three-quarters of a man to
-/// each of 1,125 people, and the 410 mL a day the ruleset has a man want, the town and country drink
-/// about 126,000 litres a year, and the rest is sold through the gateways. The town wants about
-/// 1,050 kg of cloth a year, from 1,250 kg of wool. The 390 ha of pasture carry the sheep for that
-/// on 150 ha, at 6 to a hectare and 1.4 kg of wool from each.
+/// each of 1,145 people, and the 410 mL a day the ruleset has a man want, the town and country drink
+/// about 129,000 litres a year, and the rest is sold through the gateways. The town wants about
+/// 1,090 kg of cloth a year, from 1,310 kg of wool. The 390 ha of pasture carry the sheep for that
+/// on 156 ha, at 6 to a hectare and 1.4 kg of wool from each.
 fn region() -> Region {
     let (west, east) = ("forum-street-west-gateway", "forum-street-east-gateway");
     let (south, north) = ("cross-street-south-gateway", "cross-street-north-gateway");
