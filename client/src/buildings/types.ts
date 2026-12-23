@@ -193,9 +193,11 @@ export interface Rule {
   reductions?: Reduction[];
   limits?: Partial<Limits>;
 }
-export interface GradedRule {
+/** A rule as a package gives it, whose rows can include the names of lists in the library. */
+export type NamedRule = Omit<Rule, "rows"> & { rows?: (string | Row)[] };
+export interface GradedRule<R = Rule> {
   when?: When;
-  grades: { weight: number; plan: Rule }[];
+  grades: { weight: number; plan: R }[];
   weights?: Record<string, number[]>;
 }
 export interface Mesh {
@@ -224,8 +226,9 @@ export interface Surface {
   regions?: Record<string, { origin: Point; size: Point; repeat?: Point }>;
 }
 /** The building subset of a validated format 1 package. */
-export interface Catalogue {
-  buildings: Record<string, (Rule | GradedRule)[]>;
+export interface Catalogue<R = NamedRule> {
+  buildings: Record<string, (R | GradedRule<R>)[]>;
+  library?: { rows?: Record<string, Row[]> };
   parts: Record<string, Part>;
   materials: {
     roof: Record<string, string>;

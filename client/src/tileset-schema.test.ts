@@ -8,6 +8,7 @@ import materials from "../../docs/examples/tileset/materials.json";
 import parts from "../../docs/examples/tileset/parts.json";
 import rome from "../../docs/examples/tileset/rome.json";
 import romanPalette from "../../docs/examples/tileset/rome-far.json";
+import library from "../../docs/examples/tileset/library.json";
 import manifest from "../../docs/examples/tileset/tileset.json";
 import works from "../../docs/examples/tileset/works.json";
 import french from "../../rulesets/high-medieval-france/settlements.json";
@@ -60,6 +61,28 @@ test("the building catalogues describe all five example plans", () => {
       }
     }
   }
+});
+
+test("a library names lists of one or more rows", () => {
+  const validate = catalogue("Library");
+  const list = library.rows["upper-windows"];
+  expect(validate({})).toBe(true);
+  expect(validate(library), ajv.errorsText(validate.errors)).toBe(true);
+  for (const rows of [
+    { "upper-windows": [] },
+    { "upper-windows": list, all: ["upper-windows"] },
+    { "Upper windows": list },
+  ])
+    expect(validate({ rows })).toBe(false);
+  const rules = catalogue("Buildings");
+  for (const [rows, valid] of [
+    [["upper-windows", ...list], true],
+    [["Upper windows"], false],
+    ["upper-windows", false],
+  ] as const)
+    expect(rules({ house: [{ ...france.house[0], rows }] })).toBe(valid);
+  const { library: _, ...rest } = manifest;
+  expect(ajv.compile(schema)(rest)).toBe(true);
 });
 
 test("a tall rear atrium has one independent storey", () => {

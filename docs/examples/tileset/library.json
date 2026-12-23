@@ -1,0 +1,8 @@
+{
+  "rows": {
+    "upper-windows": [
+      { "edge": "principal", "storey": "upper", "spacing": 1.5, "pier": 0.4,
+        "sill": 0.9, "head": 2, "shape": "flat", "part": "window" }
+    ]
+  }
+}

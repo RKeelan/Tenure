@@ -2,6 +2,7 @@ import { drawParts } from "./draw-parts";
 import { Builder, type Drawing, vertex } from "./drawing";
 import { type Footprint, matches, orient, sides } from "./footprint";
 import { at, draw, micro, Rejection, requireFit, weighted } from "./geometry";
+import { resolveRows } from "./library";
 import { eligible, planOpenings } from "./openings";
 import { planParts, wallPoint } from "./parts";
 import { planRanges } from "./ranges";
@@ -185,8 +186,14 @@ function massing(
   return { mode: "massing", site, diagnostics, near: drawing, middle: drawing };
 }
 
-/** Generate both drawings in one operation. No city, camera or asset loader is required. */
-export function generateBuilding(catalogue: Catalogue, site: Site): Building {
+/**
+ * Generate both drawings in one operation. No city, camera or asset loader is required.
+ *
+ * Don't edit the catalogue's rules or the library's row lists in place, because rules that name
+ * lists are resolved once. To change them, replace `buildings` or `library` with a new object.
+ */
+export function generateBuilding(source: Catalogue, site: Site): Building {
+  const catalogue = { ...source, buildings: resolveRows(source) };
   const diagnostics: Diagnostic[] = [];
   const owner = { owner: site.id, kind: site.kind, seed: site.seed };
   const skipped: Building = { mode: "omitted", site, diagnostics };

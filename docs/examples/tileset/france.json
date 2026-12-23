@@ -11,10 +11,7 @@
         "jetty": { "edge": "principal", "mode": "along-sides", "distance": 0.25 } }
     ],
     "roof": { "family": "gable", "ridge": "front", "pitch": [30, 50], "surface": "tile", "band": "course" },
-    "rows": [
-      { "edge": "principal", "storey": "upper", "spacing": 1.5, "pier": 0.4,
-        "sill": 0.9, "head": 2, "shape": "flat", "part": "window" }
-    ],
+    "rows": ["upper-windows"],
     "reductions": ["bands", "flat-parts"]
   }],
   "market-hall": [{
