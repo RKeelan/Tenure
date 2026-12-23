@@ -624,7 +624,7 @@ const UPPER: [(&str, &str); 17] = [
         "authored/rural-units.jsonl",
         concat!(
             "{\"id\":\"hamlet\",\"status\":\"placeholder\",\"households\":3}\n",
-            "{\"id\":\"village\",\"status\":\"canon\",\"households\":30,\"land\":[{\"kind\":\"arable\",\"area\":900000},{\"kind\":\"wood\",\"area\":40000}]}\n",
+            "{\"id\":\"village\",\"status\":\"canon\",\"households\":30,\"people\":[{\"bond\":\"slavery\",\"number\":12},{\"status\":\"serf\",\"number\":40}],\"land\":[{\"kind\":\"arable\",\"area\":900000},{\"kind\":\"wood\",\"area\":40000}]}\n",
         ),
     ),
     (
@@ -1004,6 +1004,33 @@ fn the_region_checks_its_records() {
     assert_eq!(
         error_all(with_all("authored/rural-units.jsonl", land)),
         "authored/rural-units.jsonl line 1: `village`: it gives the land `wood` twice"
+    );
+    let one_of = "each entry of `people` gives exactly one of a `bond` and a `status`";
+    for (people, expected) in [
+        (
+            r#"{"bond":"slavery","number":1},{"status":"serf","number":2},{"bond":"slavery","number":3}"#,
+            "it gives the bond `slavery` twice in `people`",
+        ),
+        (
+            r#"{"status":"serf","number":1},{"status":"serf","number":2}"#,
+            "it gives the status `serf` twice in `people`",
+        ),
+        (r#"{"number":1}"#, one_of),
+        (r#"{"bond":"slavery","status":"slave","number":1}"#, one_of),
+    ] {
+        let unit = format!(
+            "{{\"id\":\"village\",\"status\":\"canon\",\"households\":0,\"people\":[{people}]}}\n"
+        );
+        assert_eq!(
+            error_all(with_all("authored/rural-units.jsonl", &unit)),
+            format!("authored/rural-units.jsonl line 1: `village`: {expected}")
+        );
+    }
+    let nobody = "{\"id\":\"village\",\"status\":\"canon\",\"households\":0,\"people\":[{\"bond\":\"slavery\",\"number\":0}]}\n";
+    let error = error_all(with_all("authored/rural-units.jsonl", nobody));
+    assert!(
+        error.starts_with("authored/rural-units.jsonl line 1: "),
+        "{error}"
     );
     let route = "{\"id\":\"village-route\",\"status\":\"canon\",\"rural_unit\":\"village\",\"gateway\":\"landing\",\"legs\":[]}\n";
     assert_eq!(

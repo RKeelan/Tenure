@@ -531,9 +531,9 @@ fn persons() -> Vec<Authored<PersonRecord>> {
 }
 
 /// The region: three villages of 150 households, an estate, and the fields the townspeople work.
-/// Its gateways are of the kind `road-gate`. The ruleset's `rome-gate` brings migrants to Rome from
-/// outside the map, so this town's come from its own villages, and the slaves it buys may come
-/// through a gateway of any kind.
+/// Its gateways are of the kind `road-gate`, which brings migrants from outside the map in proportion
+/// to the town's size, besides those who come from its villages. The slaves it buys may come through a
+/// gateway of any kind.
 ///
 /// # The town's bread
 ///

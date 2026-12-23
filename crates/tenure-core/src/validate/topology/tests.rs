@@ -1,6 +1,7 @@
 //! Tests of tier 2, topology.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::num::NonZeroU32;
 
 use super::*;
 use crate::document::{FeatureTable, Frame, Status};
@@ -14,7 +15,7 @@ use crate::layers::fortifications::FortificationShape;
 use crate::layers::gazetteer::Named;
 use crate::layers::holdings::{Holder, HoldingObject, Party};
 use crate::layers::position::{Position, Side, Span};
-use crate::layers::region::{LandArea, TractRow, TractWork};
+use crate::layers::region::{LandArea, RuralPeople, RuralStanding, TractRow, TractWork};
 use crate::layers::streets::StreetSegmentRow;
 use crate::ruleset::Ruleset;
 use crate::table::Columns;
@@ -839,6 +840,90 @@ fn ruleset_keys_are_resolved_against_the_ruleset() {
         "The establishment `forge` gives `tannery` in `kind`, which the ruleset does not declare \
          among its kinds of establishment in work.json. Use a declared key, or declare it."
     );
+}
+
+#[test]
+fn the_people_of_a_rural_unit_are_under_a_bond_or_of_a_status_and_the_bound_have_a_master() {
+    let people = |standing, number| RuralPeople {
+        standing,
+        number: NonZeroU32::new(number).unwrap(),
+    };
+    let bond = |bond| RuralStanding::Bond(id(bond));
+    let status = |status| RuralStanding::Status(id(status));
+    let ruleset = fixture_ruleset();
+    let mut layers = upper();
+    edit(&mut layers.region.rural_units, "vale", |_, row| {
+        row.people = vec![people(bond("slavery"), 20), people(status("serf"), 30)];
+    });
+    let mut validation = exact(&layers, Some(&ruleset));
+    assert_eq!(validation.findings(), Vec::new());
+
+    edit(&mut layers.region.rural_units, "vale", |_, row| {
+        row.people = vec![
+            people(bond("peonage"), 1),
+            people(status("slave"), 2),
+            people(status("thrall"), 3),
+            people(status("thrall"), 4),
+        ];
+    });
+    revalidate(&mut validation, &layers, Some(&ruleset), &["vale"]);
+    let found = validation.findings();
+    let mut codes: Vec<_> = found.iter().map(|finding| finding.code).collect();
+    codes.sort_unstable();
+    assert_eq!(
+        codes,
+        [
+            PEOPLE_GIVEN_TWICE,
+            PEOPLE_STATUS_BONDABLE,
+            UNKNOWN_RULESET_KEY,
+            UNKNOWN_RULESET_KEY,
+            UNKNOWN_RULESET_KEY,
+        ]
+    );
+    let of = |code| found.iter().find(|finding| finding.code == code).unwrap();
+    assert_eq!(
+        of(PEOPLE_GIVEN_TWICE).message,
+        "The rural unit `vale` gives the status `thrall` twice in `people`, at 2 and 3. Give each \
+         bond and status once, with all its people."
+    );
+    assert_eq!(
+        of(PEOPLE_STATUS_BONDABLE).message,
+        "The rural unit `vale` gives people of the status `slave` in `people`, which is held only \
+         under a bond. Give their `bond` in place of the status."
+    );
+    assert_eq!(
+        of(PEOPLE_STATUS_BONDABLE).numbers,
+        BTreeMap::from([("index", 1)])
+    );
+    assert_eq!(
+        of(UNKNOWN_RULESET_KEY).message,
+        "The rural unit `vale` gives `peonage` in `people`, which the ruleset does not declare \
+         among its bonds in society.json. Use a declared key, or declare it."
+    );
+
+    // A holding of land in the unit is enough for its people to have a master.
+    edit(&mut layers.region.rural_units, "vale", |_, row| {
+        row.people = vec![people(bond("slavery"), 20)];
+    });
+    edit(&mut layers.holdings, "vale-fields", |_, row| {
+        row.held_of = None;
+    });
+    layers.holdings.remove_id("vale-demesne").unwrap();
+    let edited = ["vale", "vale-demesne", "vale-fields"];
+    revalidate(&mut validation, &layers, Some(&ruleset), &edited);
+    assert_eq!(validation.findings(), Vec::new());
+    layers.holdings.remove_id("vale-fields").unwrap();
+    revalidate(&mut validation, &layers, Some(&ruleset), &["vale-fields"]);
+    assert_eq!(
+        summary(&validation.findings()),
+        [(BOUND_PEOPLE_WITHOUT_MASTER, vec!["vale"])]
+    );
+    // People of a status have no master.
+    edit(&mut layers.region.rural_units, "vale", |_, row| {
+        row.people = vec![people(status("serf"), 20)];
+    });
+    revalidate(&mut validation, &layers, Some(&ruleset), &["vale"]);
+    assert_eq!(validation.findings(), Vec::new());
 }
 
 #[test]

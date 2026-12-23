@@ -12,7 +12,7 @@ use crate::finding::Finding;
 use crate::geom::{Point, squared_distance_to_segment, twice_area};
 use crate::layers::cadastre::{CityBlock, Parcel, ParcelRow};
 use crate::layers::gazetteer::Named;
-use crate::layers::region::RuralUnit;
+use crate::layers::region::{RuralUnit, RuralUnitRow};
 use crate::layers::streets::StreetSegment;
 use crate::layers::structures::Structure;
 use crate::query::{line_length, pieces};
@@ -451,13 +451,33 @@ fn building(context: &mut Context<'_>, h: Handle<Structure>, findings: &mut Vec<
     }
 }
 
+/// The least and the most households a rural unit's people may be: its own, and the people it gives
+/// apart from them in households of the most and of the fewest persons usual by any row of priors.
+/// Where no row gives a size, they may be in one household or each in their own.
+fn rural_households(ruleset: &Ruleset, row: &RuralUnitRow) -> (u64, u64) {
+    let priors = ruleset.mechanisms.generation.priors.iter();
+    let sizes: Vec<(u32, u32)> = priors
+        .filter_map(|prior| prior.people.as_ref()?.household_size.as_ref())
+        .map(|size| (size.least.get(), size.most.get()))
+        .collect();
+    let least = sizes.iter().map(|size| size.0).min().unwrap_or(1).max(1);
+    let most = sizes.iter().map(|size| size.1).max().unwrap_or(u32::MAX);
+    let people: u64 = row.people.iter().map(|p| u64::from(p.number.get())).sum();
+    let own = u64::from(row.households);
+    (
+        own + people.div_ceil(u64::from(most.max(1))),
+        own + people.div_ceil(u64::from(least)),
+    )
+}
+
 /// Reports a rural unit of too few households for a village, or with an unusual area of a kind of
-/// land for each household. A rural unit may be a group of villages, so none has too many.
+/// land for each household. A rural unit may be a group of villages, so none has too many, and one
+/// with no households of its own, such as an estate worked by slaves, is not a village.
 fn rural_unit(context: &mut Context<'_>, h: Handle<RuralUnit>, findings: &mut Vec<Finding>) {
     let Some((_, row)) = context.layers().region.rural_units.get(h) else {
         return;
     };
-    if row.households == 0 {
+    if row.households == 0 && row.people.is_empty() {
         return;
     }
     let Some(ruleset) = context.ruleset() else {
@@ -465,29 +485,37 @@ fn rural_unit(context: &mut Context<'_>, h: Handle<RuralUnit>, findings: &mut Ve
     };
     let site = Site::unknown();
     let subject = subject_capitalised(context);
-    let households = u64::from(row.households);
-    if let Some(usual) = unusual(ruleset, &site, &[(1, households)], |prior| {
-        prior.country.as_ref()?.households_per_village.as_ref()
-    }) {
+    let (fewest, most) = rural_households(ruleset, &row);
+    let counting = if row.people.is_empty() {
+        ""
+    } else {
+        ", with those its `people` would make"
+    };
+    if row.households > 0
+        && let Some(usual) = unusual(ruleset, &site, &[(1, most)], |prior| {
+            prior.country.as_ref()?.households_per_village.as_ref()
+        })
+    {
         let message = format!(
-            "{subject} has {}, where {}. Give it more, or join it to another.",
-            counted(households, "household"),
+            "{subject} has {}{counting}, where {}. Give it more, or join it to another.",
+            counted(most, "household"),
             usual.in_units(" households")
         );
         let finding = warning(context, VILLAGE_HOUSEHOLDS_UNUSUAL, [], message);
         findings.push(usual.on(finding, "households"));
     }
     for (i, land) in row.land.iter().enumerate() {
-        let area = land.area / households;
-        let Some(usual) = unusual(ruleset, &site, &[(area, area)], |prior| {
+        let areas = (land.area / most, land.area / fewest);
+        let Some(usual) = unusual(ruleset, &site, &[areas], |prior| {
             let lands = &prior.country.as_ref()?.land_per_household;
             lands.get(land.kind.as_str()).map(|row| &row.range)
         }) else {
             continue;
         };
         let message = format!(
-            "{subject} has {area} m² of `{}` for each household, where {}. Change its land or its \
-             households.",
+            "{subject} has {} m² of `{}` for each household{counting}, where {}. Change its land \
+             or its households.",
+            usual.value,
             land.kind,
             usual.in_units(" m²")
         );

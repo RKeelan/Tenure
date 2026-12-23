@@ -1,6 +1,7 @@
 //! Tests of tier 3, plausibility.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::num::NonZeroU32;
 
 use serde_json::{Value, json};
 
@@ -13,6 +14,7 @@ use crate::layers::dwellings::DwellingRow;
 use crate::layers::fortifications::FortificationShape;
 use crate::layers::holdings::{Holder, HoldingObject, OpenHolder, Party};
 use crate::layers::position::Side;
+use crate::layers::region::{RuralPeople, RuralStanding};
 use crate::layers::{LAYERS, Layers};
 use crate::ruleset::Ruleset;
 use crate::ruleset::generation::Location;
@@ -616,6 +618,48 @@ fn a_building_is_divided_among_a_usual_number_of_households() {
         finding.numbers,
         numbers([("dwellings", 4), ("least", 1), ("most", 3)])
     );
+}
+
+#[test]
+fn people_apart_from_a_rural_units_households_are_counted_in_households_of_the_usual_sizes() {
+    let mut layers = town(1);
+    let mut set = |households, slaves| {
+        edit(&mut layers.region.rural_units, "vale", |_, row| {
+            row.households = households;
+            row.people = vec![RuralPeople {
+                standing: RuralStanding::Bond(id("slavery")),
+                number: NonZeroU32::new(slaves).unwrap(),
+            }];
+        });
+        found(&layers)
+    };
+    // At three to six in a household, 120 people make 20 to 40 households.
+    assert_eq!(set(10, 120), []);
+
+    let few = set(10, 15);
+    assert_eq!(
+        summary(&few),
+        [
+            (VILLAGE_HOUSEHOLDS_UNUSUAL, vec!["vale"]),
+            (LAND_PER_HOUSEHOLD_UNUSUAL, vec!["vale"]),
+        ]
+    );
+    assert_eq!(few[0].numbers["households"], 15);
+    assert!(
+        few[0]
+            .message
+            .contains("has 15 households, with those its `people` would make, where")
+    );
+    // The 13 households they are at the fewest have the most land each.
+    assert_eq!(few[1].numbers["area"], 80_000);
+
+    // An estate with no households of its own is not a village, but its people work its land.
+    let estate = set(0, 30);
+    assert_eq!(
+        summary(&estate),
+        [(LAND_PER_HOUSEHOLD_UNUSUAL, vec!["vale"])]
+    );
+    assert_eq!(estate[0].numbers["area"], 120_000);
 }
 
 #[test]

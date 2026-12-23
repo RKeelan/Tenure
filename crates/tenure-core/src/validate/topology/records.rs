@@ -3,14 +3,14 @@
 //! gazetteer.
 
 use super::{
-    AUTHORISED_WITHOUT_OVERLORD, Context, EXTERNAL_EMPTY, FEATURE_NAMED_TWICE,
-    GENERATED_OUTSIDE_SCOPE, GENERATION_NOT_REACHED, HOUSEHOLD_KEEPER_WITHOUT_KIND,
-    HOUSEHOLD_MORE_PERSONS_THAN_SIZE, HOUSEHOLD_SIZE_ZERO, HOUSEHOLD_TWO_HEADS,
-    IDENTIFIER_NOT_GENERATED_FORM, INSTITUTIONAL_HOUSEHOLD_WITH_CLASS,
+    AUTHORISED_WITHOUT_OVERLORD, BOUND_PEOPLE_WITHOUT_MASTER, Context, EXTERNAL_EMPTY,
+    FEATURE_NAMED_TWICE, GENERATED_OUTSIDE_SCOPE, GENERATION_NOT_REACHED,
+    HOUSEHOLD_KEEPER_WITHOUT_KIND, HOUSEHOLD_MORE_PERSONS_THAN_SIZE, HOUSEHOLD_SIZE_ZERO,
+    HOUSEHOLD_TWO_HEADS, IDENTIFIER_NOT_GENERATED_FORM, INSTITUTIONAL_HOUSEHOLD_WITH_CLASS,
     INSTITUTIONAL_HOUSEHOLD_WITH_FAMILY_OF, JURISDICTION_PLACE_TWICE, LAND_KIND_TWICE, NAME_EMPTY,
-    NAME_NAMES_NOTHING, ROUTE_WITHOUT_LEGS, SCOPE_NOT_A_CITY_BLOCK, STATUS_DIMENSION_TWICE,
-    TRACT_REFERENCE_TWICE, TRACT_WITHOUT_MEMBERS, WORK_KIND_TWICE, count, error,
-    subject_capitalised,
+    NAME_NAMES_NOTHING, PEOPLE_GIVEN_TWICE, ROUTE_WITHOUT_LEGS, SCOPE_NOT_A_CITY_BLOCK,
+    STATUS_DIMENSION_TWICE, TRACT_REFERENCE_TWICE, TRACT_WITHOUT_MEMBERS, WORK_KIND_TWICE, count,
+    error, subject_capitalised,
 };
 use crate::document::{FeatureTable, Frame, Id, Placement, Status};
 use crate::finding::Finding;
@@ -18,6 +18,8 @@ use crate::layers::actors::{Household, Person};
 use crate::layers::cadastre::{CityBlock, Parcel};
 use crate::layers::establishments::Premises;
 use crate::layers::gazetteer::Named;
+use crate::layers::holdings::Holding;
+use crate::layers::region::RuralStanding;
 use crate::layers::structures::Structure;
 use crate::layers::{LAYERS, Layers, RulesetKey, repeated_work};
 use crate::table::{Columns, Handle};
@@ -198,8 +200,17 @@ fn repeated<T: PartialEq>(items: &[T]) -> Option<(usize, usize)> {
     (1..items.len()).find_map(|j| (0..j).find(|&i| items[i] == items[j]).map(|i| (i, j)))
 }
 
-/// Reports what loading refuses of the subject's record: a kind of work or land, a place of a
-/// jurisdiction or a dimension of status given twice; a route with no legs; a household with
+/// Whether some holding is of the subject, or of a part of it.
+fn is_held(context: &mut Context<'_>) -> bool {
+    let holdings = layer_of::<Holding>();
+    let mut referrers = context.referrers().into_iter();
+    referrers
+        .any(|referrer| matches!(referrer, Subject::Feature { layer, .. } if layer == holdings))
+}
+
+/// Reports what loading refuses of the subject's record: a kind of work or land, the people under
+/// a bond or of a status, a place of a jurisdiction or a dimension of status given twice; a rural unit
+/// whose bound people have no master, which loading admits; a route with no legs; a household with
 /// fields of both kinds of household, a size of 0, two heads or more persons than its size; an
 /// entry of the gazetteer with an empty name or naming nothing; and a feature named twice.
 pub(super) fn rules(context: &mut Context<'_>, handle: FeatureHandle, findings: &mut Vec<Finding>) {
@@ -241,6 +252,37 @@ pub(super) fn rules(context: &mut Context<'_>, handle: FeatureHandle, findings: 
                     .with("first", count(first))
                     .with("second", count(second)),
                 );
+            }
+            let standings: Vec<&RuralStanding> =
+                row.people.iter().map(|people| &people.standing).collect();
+            if let Some((first, second)) = repeated(&standings) {
+                findings.push(
+                    error(
+                        context,
+                        PEOPLE_GIVEN_TWICE,
+                        [],
+                        format!(
+                            "{subject} gives the {} twice in `people`, at {first} and {second}. \
+                             Give each bond and status once, with all its people.",
+                            standings[first].described()
+                        ),
+                    )
+                    .with("first", count(first))
+                    .with("second", count(second)),
+                );
+            }
+            let bound = |standing: &&RuralStanding| matches!(standing, RuralStanding::Bond(_));
+            if standings.iter().any(bound) && !is_held(context) {
+                findings.push(error(
+                    context,
+                    BOUND_PEOPLE_WITHOUT_MASTER,
+                    [],
+                    format!(
+                        "{subject} has people under a bond in `people`, whose master is the \
+                         holder of its land, and no holding is of the rural unit or of land in \
+                         it. Add a holding, or remove the people."
+                    ),
+                ));
             }
         }
         FeatureHandle::Beneath(Named::Route(h)) => {

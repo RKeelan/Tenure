@@ -1,5 +1,6 @@
 //! The document's ruleset keys, resolved against the ruleset: a rural unit's kinds of land and a
-//! holding's land, declared in `production.json`; the kinds of street segments, route legs and
+//! holding's land, declared in `production.json`; the bonds and statuses of a rural unit's people,
+//! declared in `society.json`; the kinds of street segments, route legs and
 //! gateways, declared in `markets.json`; a dwelling's share, a household's class, a person's
 //! statuses with their dimensions, and an open holding's class, declared in `society.json`;
 //! an establishment's kind, a person's occupation and an institutional household's kind,
@@ -12,18 +13,19 @@
 
 use super::works;
 use super::{
-    AUTHORISATION_NOT_NEEDED, Context, STATUS_NOT_IN_DIMENSION, UNKNOWN_RULESET_KEY,
-    WATER_KIND_NOT_CHANNEL, count, error, subject_capitalised,
+    AUTHORISATION_NOT_NEEDED, Context, PEOPLE_STATUS_BONDABLE, STATUS_NOT_IN_DIMENSION,
+    UNKNOWN_RULESET_KEY, WATER_KIND_NOT_CHANNEL, count, error, subject_capitalised,
 };
 use crate::finding::Finding;
 use crate::layers::establishments::{Operator, Premises};
 use crate::layers::gazetteer::Named;
 use crate::layers::holdings::{Holder, HoldingObject};
+use crate::layers::region::RuralStanding;
 use crate::ruleset::settlements::{WaterRole, WorkForm};
 use crate::validate::features::FeatureHandle;
 
 /// Reports each ruleset key of the subject that the ruleset does not declare, and a status given
-/// in a dimension other than its own. Without a ruleset, it reports nothing. Only a subject with
+/// in a dimension other than its own or to people under no bond who need one. Without a ruleset, it reports nothing. Only a subject with
 /// a key to resolve reads the ruleset.
 pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: &mut Vec<Finding>) {
     let layers = context.layers();
@@ -152,7 +154,7 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
             let Some((_, row)) = layers.region.rural_units.get(h) else {
                 return;
             };
-            if row.land.is_empty() {
+            if row.land.is_empty() && row.people.is_empty() {
                 return;
             }
             let Some(ruleset) = context.ruleset() else {
@@ -170,6 +172,34 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
                         error(context, UNKNOWN_RULESET_KEY, [], message).with("index", count(i)),
                     );
                 }
+            }
+            let society = &ruleset.mechanisms.society;
+            for (i, people) in row.people.iter().enumerate() {
+                let (code, message) = match &people.standing {
+                    RuralStanding::Bond(bond) => match society.bonds.get(bond.as_str()) {
+                        Some(_) => continue,
+                        None => (
+                            UNKNOWN_RULESET_KEY,
+                            unknown("people", bond.as_str(), "bonds"),
+                        ),
+                    },
+                    RuralStanding::Status(status) => match society.statuses.get(status.as_str()) {
+                        Some(declared) if !declared.bondable => continue,
+                        Some(_) => (
+                            PEOPLE_STATUS_BONDABLE,
+                            format!(
+                                "{subject} gives people of the status `{status}` in `people`, \
+                                 which is held only under a bond. Give their `bond` in place of \
+                                 the status."
+                            ),
+                        ),
+                        None => (
+                            UNKNOWN_RULESET_KEY,
+                            unknown("people", status.as_str(), "statuses"),
+                        ),
+                    },
+                };
+                findings.push(error(context, code, [], message).with("index", count(i)));
             }
         }
         FeatureHandle::Beneath(Named::Gateway(h)) => {

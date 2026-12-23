@@ -234,7 +234,7 @@
   },
   "gateways": [
     { "id": "road-gate", "modes": ["ox-cart", "pack-mule", "porter"], "capacity": [{ "tonnes": { "value": 20, "note": "Placeholder: about fifty full carts in a day, before allowing for mixed traffic." } }] },
-    { "id": "rome-gate", "modes": ["ox-cart", "pack-mule", "porter"], "capacity": [{ "tonnes": { "value": 20, "note": "Placeholder: as for a road gate. Only Rome's roads use this kind, so that the arrivals from Italy and the provinces reach Rome alone." } }] },
+    { "id": "rome-gate", "modes": ["ox-cart", "pack-mule", "porter"], "capacity": [{ "tonnes": { "value": 20, "note": "Placeholder: as for a road gate. Only Rome's roads use this kind, so that its fixed number of arrivals from Italy and the provinces reaches Rome alone." } }] },
     {
       "id": "river-quay",
       "modes": ["river-upstream", "river-downstream", "ox-cart", "pack-mule", "porter"],

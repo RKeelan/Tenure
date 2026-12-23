@@ -46,6 +46,23 @@ fn movement_parameters_and_references_are_checked() {
 }
 
 #[test]
+fn arrivals_are_at_a_fixed_rate_or_in_proportion_to_the_residents() {
+    let gateway = "/movement/pull/gateways/0";
+    let proportional = json!({"gateway": "river-port", "per_thousand_residents": 750});
+    assert_eq!(with(POPULATION, gateway, proportional), Ok(()));
+    for arrivals in [
+        json!({"gateway": "river-port"}),
+        json!({"gateway": "river-port", "rate": 2500, "per_thousand_residents": 750}),
+    ] {
+        assert_eq!(
+            with(POPULATION, gateway, arrivals).unwrap_err(),
+            "population.json: movement.pull.gateways[0]: arrivals give a rate or a rate per \
+             thousand residents, exactly one"
+        );
+    }
+}
+
+#[test]
 fn harvest_refugees_use_the_rated_yield_of_land() {
     let mut files = fixture();
     let refugees = &mut files.get_mut(POPULATION).unwrap()["movement"]["refugees"];
