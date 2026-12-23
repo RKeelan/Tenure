@@ -1105,6 +1105,50 @@ fn france_has_a_payer_for_the_upkeep_of_every_kind_of_work() {
     assert!(matches!(keeper, Keeper::Fund { .. }));
 }
 
+/// The members of a commune, whose households pay its taille, are its burgesses.
+#[test]
+fn france_admits_burgesses_and_starts_chartered_towns_with_some() {
+    let path = manifest_dir().join("../../rulesets/high-medieval-france");
+    let ruleset = Ruleset::read_dir(&path).unwrap();
+    let society = &ruleset.mechanisms.society;
+    let admission = society.transitions.get("burgess-admission").unwrap();
+    let town = society.dimensions.get("town").unwrap();
+    assert_eq!(admission.from, town.default);
+    assert_eq!(admission.to.as_str(), "burgess");
+    assert!(matches!(&admission.prompt, Prompt::Residence { days } if days.get() == 366));
+
+    // The charter that admits burgesses is the one under which the taille is levied.
+    let charter = admission.when.as_ref().unwrap();
+    assert_eq!(charter.switch.as_str(), "communal-charter");
+    let taille = ruleset.mechanisms.levies.levies.get("town-taille").unwrap();
+    assert_eq!(taille.when.as_ref(), Some(charter));
+
+    // A place takes the first kind whose standings it holds, so one with the charter is a commune
+    // or of an earlier kind. Each has a share of burgesses throughout, walled or not.
+    let kinds = &ruleset.mechanisms.settlements.settlement_kinds;
+    let last = kinds
+        .iter()
+        .position(|kind| kind.standings.iter().all(|id| *id == charter.switch))
+        .unwrap();
+    let chartered: Vec<_> = kinds.iter().take(last + 1).map(|kind| &kind.id).collect();
+    assert!(chartered.iter().any(|id| id.as_str() == "commune"));
+    for id in chartered {
+        let mut rows = ruleset.mechanisms.generation.priors.iter();
+        let share = rows.any(|row| {
+            let people = row.people.as_ref();
+            row.settlement_kind == *id
+                && row.location.is_none()
+                && people.is_some_and(|people| people.statuses.get("burgess").is_some())
+        });
+        assert!(share, "{id} starts with no burgesses");
+    }
+
+    // The town owes a number of men together, not each burgess a term of service.
+    let obligations = &ruleset.mechanisms.work.labour_obligations;
+    let contingent = obligations.get("town-contingent").unwrap();
+    assert!(matches!(contingent.base, LabourBase::Community { .. }));
+}
+
 #[test]
 fn a_ruleset_directory_loads() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();

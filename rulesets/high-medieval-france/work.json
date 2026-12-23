@@ -965,10 +965,10 @@
       "id": "town-contingent",
       "when": { "switch": "communal-charter", "values": ["granted"] },
       "source": { "kind": "body", "actor_kind": "commune" },
-      "base": { "kind": "member" },
+      "base": { "kind": "community", "allot": "rotation" },
       "creditor": { "kind": "actor", "actor_kind": "crown" },
       "use": { "kind": "armed-service" },
-      "amount": { "kind": "yearly", "days": { "value": 40000, "note": "Placeholder: keep a summoned contingent for the length of the ost." } },
+      "amount": { "kind": "yearly", "days": { "value": 800000, "note": "Placeholder: twenty foot sergeants for the forty days of the ost, whatever the size of the commune. The sketch has the reference town owe tens of men." } },
       "terms": {
         "denomination": { "kind": "labour", "group": "man" },
         "settlement": {
