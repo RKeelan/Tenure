@@ -81,6 +81,28 @@ test("a tall rear atrium has one independent storey", () => {
   }
 });
 
+test("roof edges need an overhang, and soffits a thickness", () => {
+  const validate = catalogue("Roof");
+  const flat = { family: "flat", surface: "tile" };
+  const gable = { family: "gable", pitch: 45, surface: "tile" };
+  const edge = { surface: "oak" };
+  const eaves = { thickness: 0.1, overhang: 0.2 };
+  for (const [roof, valid] of [
+    [{ ...gable, ...eaves, edge }, true],
+    [{ ...gable, ...eaves, edge: { ...edge, at: "gable", drop: 0.1 } }, true],
+    [{ ...gable, thickness: 0.1, soffit: "oak" }, true],
+    [{ ...flat, ...eaves, edge: { ...edge, at: "eave" } }, true],
+    [{ ...flat, ...eaves, edge: { ...edge, at: "gable" } }, false],
+    [{ ...gable, ...eaves, edge: { at: "gable" } }, false],
+    [{ ...gable, ...eaves, edge: { ...edge, at: "ridge" } }, false],
+    [{ ...gable, ...eaves, edge: { ...edge, drop: -0.1 } }, false],
+    [{ ...gable, ...eaves, thickness: 0, edge }, false],
+    [{ ...gable, thickness: 0.1, edge }, false],
+    [{ ...gable, soffit: "oak" }, false],
+  ] as const)
+    expect(validate(roof), JSON.stringify(roof)).toBe(valid);
+});
+
 test("a frame row must fit within the atlas", () => {
   const validate = catalogue("Storey");
   const frame = france.house[0]?.storeys[1];

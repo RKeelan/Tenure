@@ -10,7 +10,9 @@
           { "height": 3, "support": "frame", "surface": "oak", "repeat": true,
             "jetty": { "edge": "principal", "mode": "perpendicular", "distance": 0.3 } }
         ],
-        "roof": { "family": "gable", "ridge": "long", "pitch": 45, "surface": "tile" },
+        "roof": { "family": "gable", "ridge": "long", "pitch": 45, "surface": "tile",
+                  "thickness": 0.14, "overhang": 0.2, "soffit": "oak",
+                  "edge": { "surface": "oak", "at": "gable", "drop": 0.06 } },
         "limits": { "near": 1500, "middle": 650 }
       } },
       { "weight": 1, "plan": {

@@ -42,6 +42,13 @@ export interface Floor {
   ring: Point[];
   sides: Side[];
 }
+export interface Board {
+  a: Point;
+  b: Point;
+  drop: number;
+  /** For a gable, how far the boards on the sides before and after it hang below the underside. */
+  ends?: Point;
+}
 export interface RoofPlan {
   spec: Roof;
   ring: Point[];
@@ -52,6 +59,8 @@ export interface RoofPlan {
   hips: Point;
   ridge?: [Point, Point];
   faces: Point[][];
+  /** Overhanging sides that take the edge surface, and how far each hangs below the underside. */
+  boards?: Board[];
   /** Normalised slope planes in the roof frame, as coefficients of u, v and 1. */
   planes: Vector[];
 }
@@ -146,15 +155,16 @@ function project(
   return original.map((s, i) => remap(s, at(points, i), at(points, i + 1)));
 }
 
+/** How far a side can still advance at a height above the original edge's rights. */
+function room(site: Site, source: Side, side: Side, z: number) {
+  const used = [side.a, side.b].map((p) => dot(sub(p, source.a), source.out));
+  return allowance(site, source, z) - Math.max(...used);
+}
 function overhang(site: Site, base: Side[], top: Floor, distance: number) {
   if (!distance) return top.ring;
   const offsets = top.sides.map((s, i) => {
-    const source = at(base, i);
-    const limit = allowance(site, source, top.base + top.height);
-    const used = Math.max(
-      ...[s.a, s.b].map((p) => dot(sub(p, source.a), source.out)),
-    );
-    return Math.max(0, Math.min(distance, limit - used));
+    const limit = room(site, at(base, i), s, top.base + top.height);
+    return Math.max(0, Math.min(distance, limit));
   });
   const ring = top.sides.map((s, i) => {
     const prev = at(top.sides, i - 1);
@@ -173,6 +183,45 @@ function overhang(site: Site, base: Side[], top: Floor, distance: number) {
     "Invalid overhang",
   );
   return ring;
+}
+
+/** The sides of a roof that take its edge surface. */
+function boards(site: Site, base: Side[], top: Floor, roof: RoofPlan) {
+  const { ring, box, planes, spec } = roof;
+  const { edge: board, thickness = 0 } = spec;
+  if (!board) return undefined;
+  const all = top.sides.map((s, i): Board | null => {
+    const a = at(ring, i),
+      b = at(ring, i + 1);
+    const out = dot(sub(a, s.a), s.out);
+    if (micro(out) <= 0) return null;
+    // Lots are rarely square, so an eave can slope a little. A side is a gable
+    // where the slope at its middle runs along it more than across it.
+    const middle = move(a, sub(b, a), 0.5);
+    const [x, y] = planes.reduce((p, q) =>
+      evaluate(box, q, middle) < evaluate(box, p, middle) ? q : p,
+    );
+    const fall = move(move([0, 0], box.x, x), box.y, y);
+    const along = Math.abs(dot(fall, s.axis)),
+      across = Math.abs(dot(fall, s.out));
+    const kind = along > across + 1e-9 ? "gable" : "eave";
+    if (board.at && board.at !== kind) return null;
+    const drop = board.drop ?? 0;
+    const low = Math.min(roofHeight(roof, a), roofHeight(roof, b));
+    const clear = room(site, at(base, i), s, low - thickness - drop) - out;
+    return {
+      a,
+      b,
+      drop: micro(clear) >= 0 ? drop : 0,
+      ends: kind === "gable" ? [0, 0] : undefined,
+    };
+  });
+  return all.flatMap((side, i) => {
+    if (!side) return [];
+    const { ends } = side;
+    const next = [at(all, i - 1), at(all, i + 1)].map((s) => s?.drop ?? 0);
+    return [{ ...side, ends: ends && ([at(next, 0), at(next, 1)] as Point) }];
+  });
 }
 
 function axis(ring: Point[], front: Point, ridge: Roof["ridge"] = "long") {
@@ -376,7 +425,7 @@ function roofPlan(
         if (face.length >= 3 && area(face) > 1e-10) faces.push(face);
       }
   }
-  const roof = {
+  const roof: RoofPlan = {
     spec,
     ring,
     box: { origin: box.origin, x: box.x, y: box.y, along, across },
@@ -392,6 +441,7 @@ function roofPlan(
     ),
     "Roof peak outside footprint",
   );
+  roof.boards = boards(f.site, base.sides, top, roof);
   return roof;
 }
 
