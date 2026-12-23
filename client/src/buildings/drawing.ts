@@ -1,3 +1,4 @@
+import { swap } from "./finishes";
 import { at, requireFit, sub } from "./geometry";
 import type { Location } from "./openings";
 import type { Attachment } from "./parts";
@@ -66,7 +67,7 @@ export class Builder {
     readonly site: Site,
     readonly catalogue: Catalogue,
     readonly reductions: Reduction[],
-    private substitutions: Record<string, string> = {},
+    private substitutions: Record<string, string>[] = [],
   ) {
     this.origin = [...at(site.ring, 0), site.floor];
   }
@@ -79,7 +80,7 @@ export class Builder {
     return `${prefix}/${n}`;
   }
   surface(id: string) {
-    return this.substitutions[id] ?? id;
+    return swap(this.substitutions, id);
   }
   instance(
     key: string,

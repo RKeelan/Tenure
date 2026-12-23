@@ -81,6 +81,16 @@ test("a library names lists of one or more rows", () => {
     ["upper-windows", false],
   ] as const)
     expect(rules({ house: [{ ...france.house[0], rows }] })).toBe(valid);
+  for (const [finishes, valid] of [
+    [[{ finish: "white", weight: 2, wall: ["timber"], roof: ["tile"] }], true],
+    [[{ finish: "white", weights: { rich: 65535 } }], true],
+    [[{ finish: "white", weights: { rich: 65536 } }], false],
+    [[{ finish: "white", weight: 0 }], false],
+    [[{ weight: 1 }], false],
+    [[], false],
+  ] as const)
+    expect(rules({ house: [{ ...france.house[0], finishes }] })).toBe(valid);
+  expect(validate({ finishes: { white: { rows: {} } } })).toBe(false);
   const { library: _, ...rest } = manifest;
   expect(ajv.compile(schema)(rest)).toBe(true);
 });

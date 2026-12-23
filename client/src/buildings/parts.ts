@@ -1,3 +1,4 @@
+import type { Swaps } from "./finishes";
 import { allowance, type Footprint, type Side } from "./footprint";
 import {
   at,
@@ -72,11 +73,12 @@ export function planParts(
   rule: Rule,
   ranges: Range[],
   openings: Opening[],
+  swaps: Swaps,
 ) {
   const { site } = f;
   const result: Attachment[] = [];
   function place(anchor: Anchor, p: Placement, role: string, o?: Opening) {
-    const { part, id } = resolvePart(catalogue, site, rule, p.part);
+    const { part, id } = resolvePart(catalogue, swaps, p.part);
     const { point, z, axis, wall, range, side, level, edge, bay } = anchor;
     const r = at(ranges, range);
     const [along, up, out] = p.offset ?? [0, 0, 0];

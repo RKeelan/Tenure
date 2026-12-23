@@ -226,6 +226,12 @@
         "items": {"oneOf": [{"$ref": "#/$defs/Rule"}, {"$ref": "#/$defs/GradedRule"}]}
       }
     },
+    "Weight": {"type": "integer", "minimum": 1, "maximum": 65535},
+    "Names": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/Id"},
+      "additionalProperties": {"$ref": "#/$defs/Id"}
+    },
     "Library": {
       "type": "object",
       "additionalProperties": false,
@@ -234,6 +240,18 @@
           "type": "object",
           "propertyNames": {"$ref": "#/$defs/Id"},
           "additionalProperties": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Row"}}
+        },
+        "finishes": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/Id"},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "surfaces": {"$ref": "#/$defs/Names"},
+              "parts": {"$ref": "#/$defs/Names"}
+            }
+          }
         }
       }
     },
@@ -296,6 +314,26 @@
           "type": "object",
           "propertyNames": {"$ref": "#/$defs/Id"},
           "additionalProperties": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Placement"}}
+        },
+        "finishes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["finish"],
+            "properties": {
+              "finish": {"$ref": "#/$defs/Id"},
+              "weight": {"$ref": "#/$defs/Weight"},
+              "weights": {
+                "type": "object",
+                "propertyNames": {"$ref": "#/$defs/Id"},
+                "additionalProperties": {"$ref": "#/$defs/Weight"}
+              },
+              "wall": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/Id"}},
+              "roof": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/Id"}}
+            }
+          }
         },
         "states": {"$ref": "#/$defs/States"},
         "reductions": {

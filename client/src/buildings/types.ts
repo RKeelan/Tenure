@@ -185,6 +185,15 @@ export interface Rule {
   rows?: Row[];
   placements?: Placement[];
   fittings?: Record<string, Placement[]>;
+  /** Finishes in the library, one of which each structure takes. */
+  finishes?: {
+    finish: string;
+    weight?: number;
+    /** Weights by wealth band, each in place of `weight`. */
+    weights?: Record<string, number>;
+    wall?: string[];
+    roof?: string[];
+  }[];
   states?: {
     vacant?: Record<string, string>;
     derelict?: Record<string, string>;
@@ -195,6 +204,13 @@ export interface Rule {
 }
 /** A rule as a package gives it, whose rows can include the names of lists in the library. */
 export type NamedRule = Omit<Rule, "rows"> & { rows?: (string | Row)[] };
+/** Replacements for the surfaces and parts that a plan names. */
+export interface Finish {
+  surfaces?: Record<string, string>;
+  parts?: Record<string, string>;
+}
+/** A town's percentages of the plans' weights for finishes, 100 for a name that is absent. */
+export type Factors = Record<string, number>;
 export interface GradedRule<R = Rule> {
   when?: When;
   grades: { weight: number; plan: R }[];
@@ -228,7 +244,10 @@ export interface Surface {
 /** The building subset of a validated format 1 package. */
 export interface Catalogue<R = NamedRule> {
   buildings: Record<string, (R | GradedRule<R>)[]>;
-  library?: { rows?: Record<string, Row[]> };
+  library?: {
+    rows?: Record<string, Row[]>;
+    finishes?: Record<string, Finish>;
+  };
   parts: Record<string, Part>;
   materials: {
     roof: Record<string, string>;

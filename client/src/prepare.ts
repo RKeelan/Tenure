@@ -3,7 +3,7 @@ import { frenchTown } from "./towns/french";
 import { join, resolve } from "node:path";
 import Ajv from "ajv/dist/2020";
 import schema from "../../schema/tileset-v1.json";
-import { generateBuilding } from "./buildings";
+import { checkFinishes, generateBuilding } from "./buildings";
 import { project, type Fixture } from "./project";
 import { locateWorks, type Package } from "./town";
 
@@ -76,6 +76,8 @@ export async function prepare(folder: string, fixture?: Fixture) {
     pkg.parts,
     (owner, message) => console.warn(`${owner}: ${message}`),
   );
+  const faults = checkFinishes(pkg, town.finishes);
+  if (faults.length) throw Error(faults.join("\n"));
   const assets = new Set<string>();
   for (const surface of Object.values(pkg.materials.surfaces)) {
     for (const map of [surface.baseColour, surface.normal, surface.orm])
@@ -92,7 +94,7 @@ export async function prepare(folder: string, fixture?: Fixture) {
   for (const site of town.sites) {
     if (reserved.has(site.id)) continue;
     kinds.add(site.kind);
-    const b = generateBuilding(pkg, site);
+    const b = generateBuilding(pkg, site, town.finishes);
     if (b.plan && "courtDoorOmitted" in b.plan)
       console.warn(`${site.id}: No room for a door at the end of its path`);
     if (b.mode !== "planned" || !b.near || !b.middle) {

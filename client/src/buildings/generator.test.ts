@@ -866,6 +866,68 @@ test("textures run on across the pieces of a soffit and of a board", () => {
   }
   expect(shared).toBe(strips.length - boards.length);
 });
+test("a finish reaches every surface and part, then the states of the structure apply", () => {
+  const { c, s } = boarded(box(6, 10), 6.5, {
+    pitch: 45,
+    surface: "slot",
+    soffit: "slot",
+    edge: { surface: "slot" },
+  });
+  const [house] = c.buildings.house as [Rule];
+  house.storeys = [{ support: "wall", surface: "slot", height: [2, 4] }];
+  house.rows = [row];
+  house.finishes = [{ finish: "limed" }];
+  house.states = { vacant: { glazed: "shut" }, derelict: { board: "grey" } };
+  c.library = {
+    finishes: {
+      limed: {
+        surfaces: { slot: "board", board: "lining" },
+        parts: { window: "glazed", glazed: "window" },
+      },
+    },
+  };
+  for (const id of ["window", "glazed", "shut"]) c.parts[id] = part("slot");
+  // Only the materials that are drawn count.
+  c.limits = { ...c.limits, materials: 1 };
+  const board = c.materials.surfaces.board;
+  if (!board) throw new Error("Missing surface");
+  board.regions = { panel: { origin: [0, 0], size: [128, 128] } };
+  board.baseColour = { width: 256, height: 256 };
+  c.materials.surfaces.grey = { ...board, repeat: [3, 3] };
+  const fresh = planned(c, s);
+  expect(fresh.finish).toBe("limed");
+  expect(fresh.near.materials).toEqual(["board"]);
+  expect(fresh.near.instances[0]?.mesh.bindings).toEqual({ wood: "board" });
+  expect(new Set(fresh.parts.map((p) => p.id))).toEqual(new Set(["glazed"]));
+  // The town's factors reach the choice.
+  c.library.finishes = { ...c.library.finishes, bare: {} };
+  house.finishes.push({ finish: "bare", weight: 9 });
+  for (const [limed, bare] of [
+    [100, 0],
+    [0, 100],
+  ] as const) {
+    const { diagnostics, plan } = generateBuilding(c, s, { limed, bare });
+    const finish = plan?.finish ?? diagnostics[0]?.finish;
+    expect(finish).toBe(limed ? "limed" : "bare");
+  }
+  house.finishes.pop();
+  s.vacant = s.derelict = true;
+  const old = planned(c, s);
+  expect(old.near.materials).toEqual(["grey"]);
+  expect(old.middle.materials).toEqual(["grey"]);
+  expect(new Set(old.parts.map((p) => p.id))).toEqual(new Set(["shut"]));
+  // Finished slopes take the scale of the surface they are drawn in.
+  const slope = (d: Drawing) => {
+    const batch = at(d.batches, 0);
+    const f = batch.features.find((f) => f.key.includes("/roof/"));
+    const vs = batch.indices.slice(f?.start, (f?.start ?? 0) + (f?.count ?? 0));
+    const us = vs.map((i) => batch.uv[2 * i] ?? 0);
+    return Math.max(...us) - Math.min(...us);
+  };
+  expect(slope(fresh.near) / slope(old.near)).toBeCloseTo(3);
+  c.library = { finishes: {} };
+  expect(() => generateBuilding(c, s)).toThrow('Unknown finish "limed"');
+});
 test("a board loses its drop rather than fail clearance, and a flush side has none", () => {
   const { c, s } = boarded(box(6, 10), 6.5, {
     pitch: 45,

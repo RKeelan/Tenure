@@ -34,6 +34,7 @@
           "choices": [{ "weight": 1, "form": "partial", "fraction": 0.5, "position": "centre" }]
         } }
     ],
+    "finishes": [{ "finish": "white", "weight": 3 }, { "finish": "ochre" }],
     "reductions": ["reveals", "facets", "flat-parts"],
     "limits": { "near": 5500, "middle": 1750 }
   }]

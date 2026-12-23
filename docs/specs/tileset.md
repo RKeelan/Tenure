@@ -12,7 +12,7 @@ Resolve the ruleset's opaque `tileset` through the [presentation registry](prese
 - `parts` → `#/$defs/Parts` supplies reusable objects such as posts and shutters.
 - `landmarks` → `#/$defs/Landmarks` supplies whole models, site data and lookup tables.
 - `far` → `#/$defs/Far` gives the independently readable palette.
-- `library` → `#/$defs/Library` gives named lists that building rules share. This file is optional.
+- `library` → `#/$defs/Library` gives the [finishes](#finishes) and named lists of rows that building rules share. This file is optional.
 
 The [examples](../examples/tileset/) illustrate individual documents. They omit some referenced surfaces, parts and assets. The palette examples cover whole rulesets. The client tests validate the JSON examples and compare the palettes with the two rulesets.
 
@@ -29,6 +29,7 @@ After checking the schema, check the following at package build time. Report the
 - Cover every permitted roof and wall material independently in the `roof` and `wall` maps of both materials and palette. In materials, each value names a surface. In the palette it gives unlit sRGB bytes. Verify the [palette groups and revision binding](presentation.md#palette) before publishing the table. See [France](../examples/tileset/france-far.json) and [Rome](../examples/tileset/rome-far.json).
 - The manifest's `fallback` names default surfaces for unassigned wall, roof and ground. A known construction always uses its own mapping. Each rule must depict every construction it accepts. For instance, restrict a tiled roof to tile if the type also permits thatch.
 - Check the [landmark](#landmarks) metadata and both drawings together. Publish placement and construction data separately from mesh bytes so that a site can be checked without loading graphics.
+- Reject an unknown finish, a plan that names the same finish twice and a construction that a plan's rule accepts but none of its finishes suits. If a plan's finishes don't suit every pair of wall and roof materials in the package, its rule's `when` must list the ones it accepts, even if the ruleset never gives that kind of building the others. This check doesn't use the ruleset. A replacement part must match the original in size, stretchable axes and clearance, so that a finish never affects whether a plan fits. A replacement surface needs each region that the package uses on the original, and a base colour image if there are any. The client's `checkFinishes` makes these checks.
 - Reject a package whose catalogues exceed either of their [size limits](#budgets), compressed or uncompressed.
 
 Empty building, work, part and landmark catalogues are `{}`. Omitted maps and lists are empty unless specified otherwise. Rules may override individual `limits` fields, inheriting the rest. The package can be read as metadata first, fetching each distinct image or mesh on demand. Format 1 covers buildings and works. Figures and animations have a separate budget.
@@ -40,6 +41,8 @@ Apply [stages and passage state](presentation.md#works-and-revisions) first. Omi
 For an ordinary structure look up only its own kind. Try rules in array order. Within a rule all `when` conditions must hold. A missing condition allows any value, an identifier list matches any member and an interval includes both ends. `party: "any"` requires at least one positive-length shared interval and `"none"` excludes all of them. A rectangle also matches `convex-quad` and `convex`. A convex quadrilateral also matches `convex`. Test shape on the sides defined under [Orientation](#orientation).
 
 A graded rule selects one complete plan from `grades`. Use the positive integer weights in declaration order, replacing the entire vector with `weights[wealthBand]` if present. Require one weight per grade. Make the choice once for the whole structure. Grades may coordinate finish, framing and storeys within a permitted construction. Keep all conditions on the outer rule. A failed grade fails the rule.
+
+Choose the plan's [finish](#finishes), if it has any, once for the whole structure. A failure for any reason, such as a finished drawing that exceeds its budget, fails the plan without trying another finish.
 
 Use the actual storey count when supplied, including a deliberate breach. Otherwise try counts in the resolved range that the rule accepts, in order of increasing absolute difference between design height and nominal height, fewer storeys first on a tie. Use mean dimensions and pitch for that estimate. Require a plan that fits the site, required openings, height and both drawing budgets. Take the first success. Drawing choices never affect capacity, occupancy, trip endpoints or the street graph.
 
@@ -67,6 +70,7 @@ For each choice use the low unsigned 32 bits of [`random::text_key`](../../crate
 
 - Use `grade` and `split.fraction` at structure scope. Use `bays.spacing`, `roof.pitch` and `roof.hipChance` per range. Use `height` per range and storey and `jetty.distance` per range, edge and storey.
 - Use `row.i.spacing` and `row.i.gallery` per range, edge and storey with the zero-based row index in place of `i`. For a side or merged span use the first original edge with positive overlap in plan order. Use the same draw across fragments of the same edge. Reserve the bay index for choices within a bay.
+- Use `finish.name` at structure scope with the name of the finish in place of `name`. [Finishes](#finishes) compare these words themselves instead of dividing them.
 - Divide the word by 2³² to get `u`. For a variable dimension `[a,b]` start at `a + u × (b − a)`. A scalar is fixed. A probability succeeds when `u < p`. Choose the first cumulative weight strictly greater than `u` times the total weight.
 
 For seed 517742415 the key `517742415/-/-/-/-/grade` gives 3012781590 and `517742415/0/-/-/-/roof.pitch` gives 1614204707. With weights [3, 1] the first draw selects the first grade.
@@ -116,13 +120,31 @@ A gallery follows the nearest lower shop row on the same edge. Subtract `inset` 
 
 Use the requested depth, joists or piers and surface. Check the envelope and vertical clearance over the street, paving and terrain, including supports. Lay out openings separately within each merged run, reserving the transition margin at each change of enclosure. Move the row openings on enclosed runs to the projecting face, leaving none behind. On open runs keep the wall and replace the first opening in each run with the optional gallery door down to floor level. Reject a conflict with a required opening.
 
+### Finishes
+
+A finish recolours a plan or varies its parts without changing its layout. The library's `finishes` maps each name to optional `surfaces` and `parts`, which map names to their replacements. A plan's `finishes` lists the ones it can take. Each entry has the name as `finish`, a `weight` from 1 to 65,535, default 1, and optional `wall` and `roof` lists of the construction materials it suits. An entry's optional `weights` gives weights by wealth band. `weights[wealthBand]` replaces `weight` if present, so that costly finishes can be common on wealthy buildings and rare on poor ones. The caller supplies a structure's `wealthBand`, as for grades. See the [library](../examples/tileset/library.json) used by the [Roman apartment block](../examples/tileset/rome.json).
+
+Apply `parts` to every part the plan names, then `surfaces` to every surface, including roof edges, soffits, galleries and the surfaces inside parts. Both apply simultaneously within each map, without chaining. Only surfaces that are drawn count towards the material limit, so a plan can name a surface that every finish replaces. Plain massing and the distant view ignore finishes, so keep them close to the palette's colours.
+
+A town can supply its own mix of finishes, so that two towns with the same tileset look different. It gives a table from finish names to factors, whole percentages from 0 to 1,000 that multiply the weights in every plan. A name that is absent has a factor of 100, and 0 leaves the finish out of the town. If that leaves out every finish that suits a structure, ignore the table for that structure. Reject a table with a name that the library lacks. The table comes from the town, not from the tileset or a structure. For example `{ "ochre": 250, "white": 40 }` makes a town more colourful.
+
+Multiply the weight of each entry that suits the structure's construction by the town's factor. Of those left, take the one with the least score divided by that product. On a tie take the name that comes first in ASCII order. The score comes from the finish's own [word](#repeatable-choices) w. It is the base-2 logarithm of 2³² / (w + 1), so each finish's share of structures is in proportion to its weight. Find it in whole numbers, which every browser computes alike:
+
+- Let n = w + 1 and k be the largest integer with 2ᵏ ≤ n. Start with x = n × 2³²⁻ᵏ and L = k.
+- Repeat 32 times: replace x with x² / 2³², rounded down, and double L. If x is then at least 2³³, halve it, rounding down, and add 1 to L.
+- The score is 2³⁷ − L. Compare two finishes by multiplying each score by the other's product of weight and factor. The limits on weights and factors keep these numbers below 2⁶³.
+
+For seed 517742415 the key `517742415/-/-/-/-/finish.oak` gives the word 741889083 and the score 10880748720.
+
+Adding a finish therefore changes only the structures that take it, and removing one changes only those that had it. A new weight or factor for one finish moves structures only to or from that finish. The order of entries has no effect. Renaming a finish removes it and adds another.
+
 ### Parts, fittings and state
 
 Place each part in its anchor frame. `offset` is [along, up, out] in metres, default zero. Filter by edge and storey when supplied. An edge or eave anchors at its midpoint, a bay at its centre along the row, an opening or shop at its sill midpoint and a bay boundary at the floor under each division including the ends. A storey anchors at the floor on the principal face. Use the ridge midpoint for a ridge, the range's plan centre at grade for ground and the corresponding finished surface for roof. Reject an anchor outside the intended face. Align non-wall anchors to the principal front. With `spacing` on a line use equally spaced bay centres, rounding the count as for a hall without a maximum. Reserve part clearance during planning. A stack, sign or counter must fit at both levels.
 
 Mark shop rows with `shop: true`. Honour explicit frontage assignments, then assign remaining establishments in identifier order to free shops in plan order. Apply the `fittings` list for the assigned establishment kind, once per assignment. Leave unmatched establishments without fittings. Keep a bakery in a house distinct from a bakehouse building.
 
-For standing buildings apply `states.vacant` (part substitutions), then `states.derelict` (surface substitutions), then `states.fire` (attachment placements). Apply substitutions simultaneously within each map, without chaining. Preserve feature positions and fit. Defaults are occupied, sound and no fire. The distant view ignores these details.
+States replace the names that the finish leaves. For standing buildings apply `states.vacant` (part substitutions), then `states.derelict` (surface substitutions), then `states.fire` (attachment placements). Apply substitutions simultaneously within each map, without chaining. Preserve feature positions and fit. Defaults are occupied, sound and no fire. The distant view ignores these details.
 
 ## Surfaces and parts
 
