@@ -4,7 +4,7 @@ A tileset gives a city its appearance. The [ruleset](ruleset.md) determines what
 
 ## Format 1
 
-Resolve the ruleset's opaque `tileset` through the [presentation registry](presentation.md#palette). Open [tileset.json](../examples/tileset/tileset.json) at the root of that immutable package. Validate it against the root of the [JSON Schema](../../schema/tileset-v1.json) (draft 2020-12). Each of the six file fields names a separate document. Validate that document against the corresponding definition in the same schema, retaining the schema root for references.
+Resolve the ruleset's opaque `tileset` through the [presentation registry](presentation.md#palette). Open [tileset.json](../examples/tileset/tileset.json) at the root of that immutable package. Validate it against the root of the [JSON Schema](../../schema/tileset-v1.json) (draft 2020-12). Each file field names a separate document. Validate that document against the corresponding definition in the same schema, retaining the schema root for references.
 
 - `buildings` → `#/$defs/Buildings` lists ordered rules by building kind.
 - `works` → `#/$defs/Works` gives drawings for other spatial works.
@@ -12,6 +12,7 @@ Resolve the ruleset's opaque `tileset` through the [presentation registry](prese
 - `parts` → `#/$defs/Parts` supplies reusable objects such as posts and shutters.
 - `landmarks` → `#/$defs/Landmarks` supplies whole models, site data and lookup tables.
 - `far` → `#/$defs/Far` gives the independently readable palette.
+- `library` → `#/$defs/Library` gives named lists that building rules share. This file is optional.
 
 The [examples](../examples/tileset/) illustrate individual documents. They omit some referenced surfaces, parts and assets. The palette examples cover whole rulesets. The client tests validate the JSON examples and compare the palettes with the two rulesets.
 
@@ -100,6 +101,8 @@ A side is a gable where the slope at the middle of its edge runs along the side 
 Clip slopes to their range, stop at higher walls and intersect stack footprints with slopes for flashing. Honour `maximumRise` when present. To fit design height, start with the drawn dimensions. Adjust pitch towards the required rise within its interval, then distribute the residual height among storeys in proportion to their remaining adjustment in that direction. Scalars cannot change. Fit the principal range to the design height and reject any secondary range higher than that height. Check the highest finished roof to the nearest centimetre, excluding fittings. Reject an infeasible count.
 
 ### Openings and galleries
+
+An entry in a plan's `rows` is either a row or the name of a list in the library's `rows`, which holds one or more rows and no names. Replace each name with its list, in place, before anything else. Row indices, and so the random draws, are those of the same rows written out. Reject an unknown name, reporting it and the rule that uses it. Apply every check on a plan's rows after the replacement. See the [library](../examples/tileset/library.json) used by the [French house](../examples/tileset/france.json).
 
 Process rows from the lowest floor up, in declaration order within a floor. `upper` applies to every floor above the first. Resolve required doors before discretionary openings. A ground row with `reserve` centres its part of the given width at each matching door offset. Merge touching eligible intervals on the same straight exterior side before spacing. For a door on a boundary retain the original edge and interval chosen by the server. Place it once and require the entire opening to fit the eligible span. Thus a door centred at [3, 0] in the subdivided example may straddle both exposed edges. Require exactly one reservation per supplied door across the plan. Retain the street stop independently. Without a supplied entrance a decorative door can use an ordinary row.
 

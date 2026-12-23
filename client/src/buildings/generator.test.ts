@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import four from "../../../docs/examples/tileset/four-storeys.json";
 import france from "../../../docs/examples/tileset/france.json";
 import rome from "../../../docs/examples/tileset/rome.json";
+import library from "../../../docs/examples/tileset/library.json";
 import manifest from "../../../docs/examples/tileset/tileset.json";
 import { area, at, on, word } from "./geometry";
 import {
@@ -9,8 +10,10 @@ import {
   roofHeight,
   type Catalogue,
   type Drawing,
+  type NamedRule,
   type Part,
   type Point,
+  type Row,
   type Rule,
   type Site,
 } from "tenure-client/buildings";
@@ -91,6 +94,7 @@ function catalogue(buildings: unknown): Catalogue {
   };
   return {
     buildings: structuredClone(buildings) as Catalogue["buildings"],
+    library: library as Catalogue["library"],
     limits: manifest.limits,
     fallback: manifest.fallback,
     parts: { ...parts, "oak-post": part("oak", 60) },
@@ -499,6 +503,70 @@ test("construction and ruins close to terrain with the wall material", () => {
   s.roof = "thatch";
   s.entrances = [{ stop: stair.stop }];
   expect(generateBuilding(rules(plain), s).near?.materials).toContain("straw");
+});
+test("named rows draw the same buildings as rows written out", () => {
+  const windows: Row = { ...row, storey: "upper", spacing: [1, 2], sill: 1 };
+  const door: Row = { ...row, spacing: [2, 3], shop: true };
+  const lists = { ground: [door], front: [{ ...door, sill: 1 }, windows] };
+  const flat = (rows: NamedRule["rows"], library?: Catalogue["library"]) => {
+    const plan: NamedRule = { ...plain, rows };
+    const grades = [{ weight: 1, plan }];
+    return { ...catalogue({ house: [{ grades }] }), library };
+  };
+  const named = flat(["ground", windows, "front", "ground"], { rows: lists });
+  const written = flat([door, windows, { ...door, sill: 1 }, windows, door]);
+  // In a package every row is an object of its own.
+  written.buildings = JSON.parse(JSON.stringify(written.buildings));
+  for (let seed = 0; seed < 8; seed++) {
+    const s = { ...site(box(9, 8), 6, 2), seed };
+    const p = planned(named, s);
+    expect(p.openings.length).toBeGreaterThan(4);
+    expect(p).toEqual(planned(written, s));
+  }
+});
+test("an unknown row list is reported with each place that names it", () => {
+  const c = catalogue({
+    house: [
+      { ...plain, rows: [row, "constructor"] },
+      { grades: [{ weight: 1, plan: { ...plain, rows: ["shops"] } }] },
+    ],
+  });
+  const message =
+    'Unknown row lists: "constructor" at /house/0/rows/1, "shops" at /house/1/grades/0/plan/rows/0';
+  expect(() => generateBuilding(c, site(box(6, 7), 3, 1))).toThrow(message);
+  c.library = undefined;
+  expect(() => generateBuilding(c, site(box(6, 7), 3, 1))).toThrow(message);
+});
+test("changes to a catalogue after its first use take effect", () => {
+  const s = site(box(9, 8), 3, 1);
+  const c = catalogue({ house: [{ ...plain, rows: ["shops"] }] });
+  c.library = { rows: { shops: [row] } };
+  const count = planned(c, s).openings.length;
+  expect(count).toBeGreaterThan(0);
+  c.limits = { ...c.limits, near: 1 };
+  expect(generateBuilding(c, s).mode).toBe("massing");
+  c.limits = manifest.limits;
+  const { surfaces } = c.materials;
+  const pine = surfaces.oak ?? {};
+  c.materials = { ...c.materials, surfaces: { ...surfaces, pine } };
+  c.parts = { ...c.parts, window: part("pine") };
+  expect(planned(c, s).near.instances[0]?.mesh.bindings).toEqual({
+    wood: "pine",
+  });
+  c.library = { rows: { shops: [{ ...row, edge: "court" }] } };
+  expect(planned(c, s).openings).toHaveLength(0);
+  c.buildings = { house: [{ ...plain, rows: [row, "shops"] }] };
+  expect(planned(c, s).openings).toHaveLength(count);
+});
+test("a name added to a catalogue already used without any is resolved", () => {
+  const s = site(box(9, 8), 3, 1);
+  const rule: NamedRule = { ...plain, rows: [] };
+  const c = catalogue({});
+  c.buildings = { house: [rule] };
+  c.library = { rows: { shops: [row] } };
+  expect(planned(c, s).openings).toHaveLength(0);
+  rule.rows = ["shops"];
+  expect(planned(c, s).openings.length).toBeGreaterThan(0);
 });
 test("fixed surrounds determine the width of centred fillings", () => {
   const s = site(box(5, 6), 3, 1);

@@ -16,6 +16,7 @@
         "buildings": {"$ref": "#/$defs/Path"},
         "works": {"$ref": "#/$defs/Path"},
         "landmarks": {"$ref": "#/$defs/Path"},
+        "library": {"$ref": "#/$defs/Path"},
         "fallback": {
           "type": "object",
           "additionalProperties": false,
@@ -225,6 +226,17 @@
         "items": {"oneOf": [{"$ref": "#/$defs/Rule"}, {"$ref": "#/$defs/GradedRule"}]}
       }
     },
+    "Library": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rows": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/Id"},
+          "additionalProperties": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Row"}}
+        }
+      }
+    },
     "When": {
       "type": "object",
       "additionalProperties": false,
@@ -278,7 +290,7 @@
         "storeys": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Storey"}},
         "bays": {"$ref": "#/$defs/Bays"},
         "roof": {"$ref": "#/$defs/Roof"},
-        "rows": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Row"}},
+        "rows": {"type": "array", "minItems": 1, "items": {"oneOf": [{"$ref": "#/$defs/Id"}, {"$ref": "#/$defs/Row"}]}},
         "placements": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Placement"}},
         "fittings": {
           "type": "object",

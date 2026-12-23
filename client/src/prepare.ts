@@ -59,8 +59,10 @@ export async function prepare(folder: string, fixture?: Fixture) {
     "Works",
     "Landmarks",
     "Far",
+    "Library",
   ]) {
     const key = name.toLowerCase();
+    if (key === "library" && !manifest.library) continue;
     data[key] = await read(manifest[key]);
     const validate = ajv.compile({ $ref: `tileset#/$defs/${name}` });
     if (!validate(data[key]))
