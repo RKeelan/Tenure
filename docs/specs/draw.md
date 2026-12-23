@@ -36,7 +36,7 @@ The review sheet's footer also has a key to the statuses, 70 mm from the left of
 
 ## The review sheet
 
-The review sheet draws every physical feature at its true size, with its status shown, and labels each by its identifier. The page is white with a line round the map. The features are drawn in this order, each layer's features in identifier order:
+The review sheet draws every physical feature at its true size, with its status shown, and labels each by its identifier. The page is white with a line round the map. The features are drawn in this order, each layer's features in identifier order except where the list says otherwise:
 
 - districts, outlined in purple;
 - terraces, outlined and lightly filled in brown;
@@ -44,7 +44,7 @@ The review sheet draws every physical feature at its true size, with its status 
 - water: areas filled and edged, and lines at their widths, in the colour of their kind;
 - city blocks, filled and outlined;
 - parcels, filled and outlined more lightly;
-- street segments, each a line at its width with round ends and joins, over a casing 0.3 mm wider on either side, all the casings first;
+- street segments, each a line at its width with round ends and joins, over a casing 0.3 mm wider on either side, all the casings first, and both in [the order of streets](#the-order-of-streets);
 - street nodes, as small dark discs;
 - frontages, as green lines along the edge of the street, half its width to the side the span names;
 - structures, filled in the colour of their kind and outlined;
@@ -82,19 +82,23 @@ Labels are not moved apart where they collide. The review sheet is for checking 
 
 ## The map
 
-The map draws the place as a reader would want to see it, without identifiers, statuses or the parts of the document that only matter for checking it. The page is the colour of the ground, with a line round the map. The features are drawn in this order, each layer's features in identifier order:
+The map draws the place as a reader would want to see it, without identifiers, statuses or the parts of the document that only matter for checking it. The page is the colour of the ground, with a line round the map. The features are drawn in this order, each layer's features in identifier order except where the list says otherwise:
 
 - terraces, as a slightly darker ground;
 - water: areas filled and edged, and lines at their widths;
 - city blocks, filled;
 - parcels, as fine lines;
-- street segments, at their widths with round ends and joins, over casings;
+- street segments, at their widths with round ends and joins, over casings, in [the order of streets](#the-order-of-streets);
 - structures, filled in the colour of their kind and finely outlined;
 - fortifications: lines at their widths, then areas, then points;
 - points of water;
 - the line round the map, and the footer.
 
 The map does not draw districts, breaklines, spot heights, street nodes, frontages or entrances, and has no labels.
+
+## The order of streets
+
+Street segments on water, of the kinds `canal` and `river`, are drawn first, so that a street that crosses a canal lies over it. The rest are drawn after them, from the narrowest to the widest, so that where a narrow street ends on a wide one its round end lies beneath the wide street. The segments on water are ordered by width in the same way, and segments of one width are in identifier order.
 
 ## Styles
 
@@ -121,7 +125,7 @@ The same physical layers at the same scale give the same bytes, on every platfor
 
 - Coordinates and lengths are whole millimetres on the ground, written as decimetres with at most two decimals and no trailing zeros, so a coordinate of the document is written as the same whole number, negated for y.
 - The only arithmetic that is not on integers is in finding points along lines, for positions, spans and the labels of lines. It uses `f64` addition, subtraction, multiplication, division and square roots, which IEEE 754 rounds correctly, and rounds each point to the nearest millimetre on the ground.
-- Features are drawn layer by layer in a fixed order, and within a layer in identifier order.
+- Features are drawn layer by layer in a fixed order, and within a layer in identifier order, except for street segments, which have [an order of their own](#the-order-of-streets).
 - The output holds no time, path or other fact about the run that drew it.
 
 Every element is written on a line of its own, and each layer is drawn in a group whose `id` names it, such as `parcels` or `street-casings`, so a change to the document shows as a change to a few lines.

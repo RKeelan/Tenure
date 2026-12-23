@@ -1,6 +1,6 @@
 //! The physical layers as the sheets draw them: each feature's identifier, status and geometry in
 //! millimetres on the ground, with references resolved to the points they name, in identifier
-//! order within each layer.
+//! order within each layer, but for street segments, which are in the order they are painted.
 
 use tenure_core::document::{FeatureTable, Id, Status};
 use tenure_core::geom::Point;
@@ -13,6 +13,7 @@ use tenure_core::table::{Columns, Handle};
 
 use crate::geometry::{length, point_along, stretch};
 use crate::page::Bounds;
+use crate::style;
 use crate::svg::{Mm, P};
 
 /// A feature to draw: its identifier, its status and what is drawn of it.
@@ -87,6 +88,10 @@ pub struct Scene {
     pub fortifications: Vec<Item<Kinded>>,
     /// Each street node's point.
     pub street_nodes: Vec<Item<P>>,
+    /// The street segments in the order they are painted: those on water first, so that a street
+    /// crosses over a canal, and then the rest, so that the round end of a narrow street does not
+    /// cover a wider one it meets. Each group runs from the narrowest to the widest, and in
+    /// identifier order among those of one width.
     pub streets: Vec<Item<Street>>,
     /// Each city block's edge.
     pub city_blocks: Vec<Item<Vec<P>>>,
@@ -180,6 +185,20 @@ impl Scene {
     #[must_use]
     pub fn of(layers: &PhysicalLayers) -> Self {
         let streets = &layers.streets;
+        let mut segments: Vec<Item<Street>> = rows(&streets.segments)
+            .filter_map(|(id, status, row)| {
+                let line = street_line(streets, &row)?;
+                let street = Street {
+                    kind: row.kind.as_str().to_owned(),
+                    rank: row.rank.map(|rank| rank.as_str().to_owned()),
+                    width: Mm::dm(i64::from(row.width)),
+                    line,
+                };
+                Some(item(id, status, street))
+            })
+            .collect();
+        // The sort is stable, so it keeps the identifier order of segments of one width.
+        segments.sort_by_key(|Item { data, .. }| (!style::is_waterway(&data.kind), data.width));
         Self {
             districts: rows(&layers.districts)
                 .map(|(id, status, row)| item(id, status, points(&row.ring)))
@@ -220,18 +239,7 @@ impl Scene {
             street_nodes: rows(&streets.nodes)
                 .map(|(id, status, (at, _))| item(id, status, P::from(at)))
                 .collect(),
-            streets: rows(&streets.segments)
-                .filter_map(|(id, status, row)| {
-                    let line = street_line(streets, &row)?;
-                    let street = Street {
-                        kind: row.kind.as_str().to_owned(),
-                        rank: row.rank.map(|rank| rank.as_str().to_owned()),
-                        width: Mm::dm(i64::from(row.width)),
-                        line,
-                    };
-                    Some(item(id, status, street))
-                })
-                .collect(),
+            streets: segments,
             city_blocks: rows(&layers.cadastre.city_blocks)
                 .map(|(id, status, row)| item(id, status, points(&row.ring)))
                 .collect(),
