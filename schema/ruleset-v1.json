@@ -14145,6 +14145,17 @@
             "kind": {
               "const": "fund",
               "type": "string"
+            },
+            "otherwise": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/KeeperFund"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The fund that keeps the works in a settlement with no actor of the kind. Absent, no one keeps them there."
             }
           },
           "required": [
@@ -14273,6 +14284,25 @@
           "type": "object"
         }
       ]
+    },
+    "KeeperFund": {
+      "additionalProperties": false,
+      "description": "The fund that keeps works where there is no actor of the kind that keeps them elsewhere.",
+      "properties": {
+        "actor_kind": {
+          "$ref": "#/$defs/Id",
+          "description": "The kind of actor, other than the one it stands in for."
+        },
+        "fund": {
+          "$ref": "#/$defs/Id",
+          "description": "The fund, which the kind of actor declares."
+        }
+      },
+      "required": [
+        "actor_kind",
+        "fund"
+      ],
+      "type": "object"
     },
     "Kept": {
       "description": "What an office keeps.",

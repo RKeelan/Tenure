@@ -154,6 +154,10 @@ fn a_kind_of_work_reads_and_writes_every_field() {
             json[field] = value.clone();
         }
         for keeper in [
+            json!({
+                "kind": "fund", "actor_kind": "town", "fund": "chamber",
+                "otherwise": {"actor_kind": "crown", "fund": "treasury"},
+            }),
             json!({"kind": "restricted", "actor_kind": "town"}),
             json!({"kind": "toll", "levy": "pontage"}),
             json!({"kind": "levy", "levy": "tallage"}),

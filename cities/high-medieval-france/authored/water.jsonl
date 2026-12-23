@@ -3,7 +3,7 @@
 {"id":"market-east-4-water-1","status":"canon","kind":"well","works":["well"],"at":[1869,760]}
 {"id":"market-east-6-water-1","status":"canon","kind":"well","works":["well"],"at":[1409,1055]}
 {"id":"market-east-7-water-1","status":"canon","kind":"well","works":["well"],"at":[1649,1055]}
-{"id":"market-well","status":"canon","kind":"well","works":["well"],"at":[900,650]}
+{"id":"market-well","status":"canon","kind":"public-well","works":["public-well"],"at":[900,650]}
 {"id":"market-west-4-water-1","status":"canon","kind":"well","works":["well"],"at":[420,760]}
 {"id":"market-west-6-water-1","status":"canon","kind":"well","works":["well"],"at":[590,760]}
 {"id":"mill-stream","status":"canon","kind":"river","line":[[-300,-20],[2340,-20]],"width":20}
@@ -14,7 +14,7 @@
 {"id":"north-west-3-water-1","status":"canon","kind":"well","works":["well"],"at":[105,1635]}
 {"id":"priory-close-1-water-1","status":"canon","kind":"well","works":["well"],"at":[750,1395]}
 {"id":"priory-close-3-water-1","status":"canon","kind":"well","works":["well"],"at":[750,1655]}
-{"id":"priory-well","status":"canon","kind":"well","works":["well"],"at":[1500,1210]}
+{"id":"priory-well","status":"canon","kind":"public-well","works":["public-well"],"at":[1500,1210]}
 {"id":"water-east-2-water-1","status":"canon","kind":"well","works":["well"],"at":[1483,440]}
 {"id":"water-east-5-water-1","status":"canon","kind":"well","works":["well"],"at":[1729,440]}
 {"id":"water-middle-1-water-1","status":"canon","kind":"well","works":["well"],"at":[750,440]}

@@ -27,7 +27,7 @@ pub use cost::{
     BuildCost, GoodsInput, LabourInput, Outlay, Ruin, RuinYears, WorkCondition, WorkUnit,
 };
 pub use effect::Effect;
-pub use keeping::{GoodsSupply, Keeper, LabourSupply, Starter};
+pub use keeping::{GoodsSupply, Keeper, KeeperFund, LabourSupply, Starter};
 
 /// A material of which a roof or a wall may be built, such as thatch, tile, timber or stone.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

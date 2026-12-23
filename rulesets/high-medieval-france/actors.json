@@ -24,6 +24,7 @@
         {
           "id": "domain",
           "revenues": [
+            { "kind": "remittance", "remittance": "domain-income" },
             { "kind": "levy", "levy": "gate-toll" },
             { "kind": "levy", "levy": "bridge-toll" },
             { "kind": "levy", "levy": "quint" },
@@ -48,7 +49,14 @@
           "charges": [
             { "id": "court", "amount": { "kind": "head", "money": { "value": 120000, "note": "Placeholder: five livres per person per year for the court's keep." } }, "purpose": { "kind": "institution", "institution": "travelling-court" } },
             { "id": "royal-household", "amount": { "kind": "fixed", "money": { "value": 2400000, "note": "Placeholder: a hundred livres for the prince's family." } }, "purpose": { "kind": "allowance" } },
-            { "id": "walls", "amount": { "kind": "share", "share": { "value": 250, "note": "Placeholder: reserve a quarter of domain revenue for town wall upkeep." } }, "purpose": { "kind": "upkeep", "work": "town-wall" } },
+            { "id": "town-hall", "amount": { "kind": "share", "share": { "value": 1, "note": "Placeholder: the halls of a dozen prévôts, on a revenue of about 2,100 livres." } }, "purpose": { "kind": "upkeep", "work": "town-hall" } },
+            { "id": "palace", "amount": { "kind": "share", "share": { "value": 1, "note": "Placeholder: one palace, on a revenue of about 2,100 livres. The sketch does not say who keeps it." } }, "purpose": { "kind": "upkeep", "work": "palace" } },
+            { "id": "castles", "amount": { "kind": "share", "share": { "value": 2, "note": "Placeholder: two castles, on a revenue of about 2,100 livres." } }, "purpose": { "kind": "upkeep", "work": "castle" } },
+            { "id": "walls", "amount": { "kind": "share", "share": { "value": 52, "note": "Placeholder: 5 kilometres of wall for a city without a commune, on a revenue of about 2,100 livres. The sketch has the prince build and keep walls as well as towns." } }, "purpose": { "kind": "upkeep", "work": "town-wall" } },
+            { "id": "towers", "amount": { "kind": "share", "share": { "value": 7, "note": "Placeholder: seventy towers for a city without a commune, on a revenue of about 2,100 livres." } }, "purpose": { "kind": "upkeep", "work": "tower" } },
+            { "id": "gates", "amount": { "kind": "share", "share": { "value": 2, "note": "Placeholder: a dozen gates for a city without a commune, on a revenue of about 2,100 livres." } }, "purpose": { "kind": "upkeep", "work": "gate" } },
+            { "id": "market-halls", "amount": { "kind": "share", "share": { "value": 1, "note": "Placeholder: two market halls for a city without a commune, on a revenue of about 2,100 livres. The sketch has the king build those of Paris." } }, "purpose": { "kind": "upkeep", "work": "market-hall" } },
+            { "id": "market-places", "amount": { "kind": "share", "share": { "value": 1, "note": "Placeholder: a hectare of market place for a city without a commune, on a revenue of about 2,100 livres. The sketch has the prince's officer run a town without a commune." } }, "purpose": { "kind": "upkeep", "work": "market-place" } },
             { "id": "dearth-alms", "amount": { "kind": "fixed", "money": { "value": 240000, "note": "Placeholder: ten livres for royal bread alms." } }, "purpose": { "kind": "distribution", "distribution": "royal-bread-alms" } }
           ],
           "surplus": [{ "kind": "build", "work": "palace" }],
@@ -101,7 +109,21 @@
           ],
           "charges": [
             { "id": "garrison", "amount": { "kind": "head", "money": { "value": 144000, "note": "Placeholder: six livres per person per year for pay and provisions." } }, "purpose": { "kind": "institution", "institution": "castle-garrison" } },
-            { "id": "household", "amount": { "kind": "share", "share": { "value": 300, "note": "Placeholder: about a third of receipts supports the lord's household." } }, "purpose": { "kind": "allowance" } }
+            { "id": "household", "amount": { "kind": "share", "share": { "value": 300, "note": "Placeholder: about a third of receipts supports the lord's household." } }, "purpose": { "kind": "allowance" } },
+            { "id": "castle", "amount": { "kind": "share", "share": { "value": 30, "note": "Placeholder: one castle on the revenue of a lord of a town and two villages." } }, "purpose": { "kind": "upkeep", "work": "castle" } },
+            { "id": "mill", "amount": { "kind": "share", "share": { "value": 5, "note": "Placeholder: one mill on the revenue of a lord of a town and two villages." } }, "purpose": { "kind": "upkeep", "work": "mill" } },
+            { "id": "bakehouse", "amount": { "kind": "share", "share": { "value": 1, "note": "Placeholder: one common oven on the revenue of a lord of a town and two villages." } }, "purpose": { "kind": "upkeep", "work": "bakehouse" } },
+            { "id": "press-house", "amount": { "kind": "share", "share": { "value": 3, "note": "Placeholder: one wine press on the revenue of a lord of a town and two villages." } }, "purpose": { "kind": "upkeep", "work": "press-house" } },
+            { "id": "granary", "amount": { "kind": "share", "share": { "value": 2, "note": "Placeholder: one granary on the revenue of a lord of a town and two villages." } }, "purpose": { "kind": "upkeep", "work": "granary" } },
+            { "id": "barns", "amount": { "kind": "share", "share": { "value": 2, "note": "Placeholder: two barns on the revenue of a lord of a town and two villages." } }, "purpose": { "kind": "upkeep", "work": "barn" } },
+            { "id": "town-hall", "amount": { "kind": "share", "share": { "value": 3, "note": "Placeholder: one hall of a lord's officer, in a town without a commune, on the revenue of a lord of a town and two villages." } }, "purpose": { "kind": "upkeep", "work": "town-hall" } },
+            { "id": "small-houses", "amount": { "kind": "share", "share": { "value": 2, "note": "Placeholder: one small house built to let, on the revenue of a lord of a town and two villages." } }, "purpose": { "kind": "upkeep", "work": "small-house" } },
+            { "id": "great-house", "amount": { "kind": "share", "share": { "value": 3, "note": "Placeholder: one great house kept in hand, on the revenue of a lord of a town and two villages." } }, "purpose": { "kind": "upkeep", "work": "great-house" } },
+            { "id": "public-wells", "amount": { "kind": "share", "share": { "value": 2, "note": "Placeholder: two wells in a town without a commune, on the revenue of a lord of a town and two villages. The sketch does not say who keeps them." } }, "purpose": { "kind": "upkeep", "work": "public-well" } },
+            { "id": "fountains", "amount": { "kind": "share", "share": { "value": 3, "note": "Placeholder: three fountains in a town without a commune, on the revenue of a lord of a town and two villages. The sketch names a lord among those who build them." } }, "purpose": { "kind": "upkeep", "work": "fountain" } },
+            { "id": "aqueducts", "amount": { "kind": "share", "share": { "value": 8, "note": "Placeholder: 100 metres of conduit in a town without a commune, on the revenue of a lord of a town and two villages. The sketch names a lord among those who build them." } }, "purpose": { "kind": "upkeep", "work": "aqueduct" } },
+            { "id": "quays", "amount": { "kind": "share", "share": { "value": 6, "note": "Placeholder: 40 metres of quay in a town without a commune, on the revenue of a lord of a town and two villages. The sketch does not say who keeps them." } }, "purpose": { "kind": "upkeep", "work": "quay" } },
+            { "id": "river-banks", "amount": { "kind": "share", "share": { "value": 4, "note": "Placeholder: 70 metres of bank in a town without a commune, on the revenue of a lord of a town and two villages. The sketch does not say who keeps them." } }, "purpose": { "kind": "upkeep", "work": "river-bank" } }
           ],
           "surplus": [{ "kind": "build", "work": "small-house" }, { "kind": "buy" }],
           "deficit": "lordship-deficit"
@@ -127,7 +149,19 @@
         {
           "id": "town-chest",
           "revenues": [{ "kind": "levy", "levy": "town-taille" }, { "kind": "levy", "levy": "drink-excise" }],
-          "charges": [{ "id": "bridge", "amount": { "kind": "share", "share": { "value": 100, "note": "Placeholder: a tenth of town revenue for bridge upkeep." } }, "purpose": { "kind": "upkeep", "work": "bridge" } }],
+          "charges": [
+            { "id": "walls", "amount": { "kind": "share", "share": { "value": 690, "note": "Placeholder: the 17 livres that 814 metres of wall need, out of 25 a year in a town of 100 households. Of those, the drink excise brings about 5, and the taille is taken to be set at 20: 4 sous a household, or 6 if labourers and the destitute pay nothing. The sketch has the commune keep the wall from its taille and tolls." } }, "purpose": { "kind": "upkeep", "work": "town-wall" } },
+            { "id": "towers", "amount": { "kind": "share", "share": { "value": 92, "note": "Placeholder: twelve towers on the revenue of a walled town of 400 people. The sketch has the commune keep the walls." } }, "purpose": { "kind": "upkeep", "work": "tower" } },
+            { "id": "gates", "amount": { "kind": "share", "share": { "value": 19, "note": "Placeholder: two gates on the revenue of a walled town of 400 people. The sketch has the commune keep the gates, and their toll is income of the crown's domain." } }, "purpose": { "kind": "upkeep", "work": "gate" } },
+            { "id": "market-hall", "amount": { "kind": "share", "share": { "value": 8, "note": "Placeholder: one market hall on the revenue of a walled town of 400 people. The sketch has the town keep it." } }, "purpose": { "kind": "upkeep", "work": "market-hall" } },
+            { "id": "market-place", "amount": { "kind": "share", "share": { "value": 4, "note": "Placeholder: 1,000 square metres on the revenue of a walled town of 400 people. The sketch has the commune pave and police the market." } }, "purpose": { "kind": "upkeep", "work": "market-place" } },
+            { "id": "town-hall", "amount": { "kind": "share", "share": { "value": 6, "note": "Placeholder: one town hall on the revenue of a walled town of 400 people." } }, "purpose": { "kind": "upkeep", "work": "town-hall" } },
+            { "id": "public-wells", "amount": { "kind": "share", "share": { "value": 4, "note": "Placeholder: two wells in the streets on the revenue of a walled town of 400 people. The sketch does not say who keeps them." } }, "purpose": { "kind": "upkeep", "work": "public-well" } },
+            { "id": "fountains", "amount": { "kind": "share", "share": { "value": 6, "note": "Placeholder: a few fountains. The sketch has them built by religious houses, a lord or the town, and does not say who keeps them." } }, "purpose": { "kind": "upkeep", "work": "fountain" } },
+            { "id": "aqueducts", "amount": { "kind": "share", "share": { "value": 20, "note": "Placeholder: about 100 metres of conduit. The sketch has them built by religious houses, a lord or the town, and does not say who keeps them." } }, "purpose": { "kind": "upkeep", "work": "aqueduct" } },
+            { "id": "quays", "amount": { "kind": "share", "share": { "value": 15, "note": "Placeholder: about 40 metres of quay. The sketch does not say who keeps them." } }, "purpose": { "kind": "upkeep", "work": "quay" } },
+            { "id": "river-banks", "amount": { "kind": "share", "share": { "value": 10, "note": "Placeholder: about 70 metres of bank. The sketch does not say who keeps them." } }, "purpose": { "kind": "upkeep", "work": "river-bank" } }
+          ],
           "surplus": [{ "kind": "debt" }, { "kind": "build", "work": "bridge" }],
           "deficit": "commune-deficit"
         }
@@ -153,7 +187,10 @@
           "id": "priory-chest",
           "revenues": [{ "kind": "holdings", "tenure": "farm-lease" }, { "kind": "gifts" }],
           "charges": [
-            { "id": "priory", "amount": { "kind": "head", "money": { "value": 48000, "note": "Placeholder: two livres per member annually, with support in kind from the land." } }, "purpose": { "kind": "institution", "institution": "priory-household" } },
+            { "id": "house", "amount": { "kind": "share", "share": { "value": 45, "note": "Placeholder: one religious house on the rents and gifts of a small priory." } }, "purpose": { "kind": "upkeep", "work": "religious-house" } },
+            { "id": "well", "amount": { "kind": "share", "share": { "value": 4, "note": "Placeholder: the well in the priory's yard, on the rents and gifts of a small priory." } }, "purpose": { "kind": "upkeep", "work": "well" } },
+            { "id": "cesspit", "amount": { "kind": "share", "share": { "value": 1, "note": "Placeholder: the priory's cesspit, on the rents and gifts of a small priory." } }, "purpose": { "kind": "upkeep", "work": "cesspit" } },
+            { "id": "priory", "amount": { "kind": "head", "money": { "value": 48000, "note": "Placeholder: two livres per member annually, with support in kind from the land. The rent of 40 hectares and alms do not cover it for eight members: the priory needs 17.9 livres a year, with its upkeep and its own alms, and has 12.9. The sketch gives such houses tithes too, but no share of them." } }, "purpose": { "kind": "institution", "institution": "priory-household" } },
             { "id": "alms", "amount": { "kind": "share", "share": { "value": 100, "note": "Placeholder: a tenth of receipts for bread alms." } }, "purpose": { "kind": "distribution", "distribution": "priory-bread-alms" } }
           ],
           "surplus": [{ "kind": "reserve", "target": { "kind": "stock", "good": "wheat", "quantity": { "value": 4000000, "note": "Placeholder: about a year's grain for a small priory." } } }],
@@ -168,7 +205,12 @@
           "id": "chapter-chest",
           "revenues": [{ "kind": "levy", "levy": "footbridge-toll" }, { "kind": "holdings", "tenure": "farm-lease" }, { "kind": "gifts" }],
           "charges": [
-            { "id": "hospital-keep", "amount": { "kind": "head", "money": { "value": 36000, "note": "Placeholder: allow a livre and a half per place per year for board and supplies." } }, "purpose": { "kind": "institution", "institution": "hospital-household" } },
+            { "id": "hospital", "amount": { "kind": "share", "share": { "value": 10, "note": "Placeholder: one hospital on the rents and gifts of its endowment. The sketch has its founder or a chapter run it." } }, "purpose": { "kind": "upkeep", "work": "hospital" } },
+            { "id": "well", "amount": { "kind": "share", "share": { "value": 3, "note": "Placeholder: the well in the hospital's yard, on the rents and gifts of its endowment." } }, "purpose": { "kind": "upkeep", "work": "well" } },
+            { "id": "cesspit", "amount": { "kind": "share", "share": { "value": 1, "note": "Placeholder: the hospital's cesspit, on the rents and gifts of its endowment." } }, "purpose": { "kind": "upkeep", "work": "cesspit" } },
+            { "id": "cathedral", "amount": { "kind": "share", "share": { "value": 100, "note": "Placeholder: a tenth of receipts for one cathedral, ahead of any new building. The sketch does not say who keeps it." } }, "purpose": { "kind": "upkeep", "work": "cathedral" } },
+            { "id": "college", "amount": { "kind": "share", "share": { "value": 10, "note": "Placeholder: one college on the receipts of a chapter. The sketch does not say who keeps it." } }, "purpose": { "kind": "upkeep", "work": "college" } },
+            { "id": "hospital-keep", "amount": { "kind": "head", "money": { "value": 36000, "note": "Placeholder: allow a livre and a half per place per year for board and supplies. The rent of 40 hectares and alms do not cover it for twelve places: the chapter needs 18.2 livres a year, with the hospital's upkeep, and has 14.4. The sketch gives chapters tithes too, but no share of them." } }, "purpose": { "kind": "institution", "institution": "hospital-household" } },
             { "id": "college-keep", "amount": { "kind": "head", "money": { "value": 48000, "note": "Placeholder: two livres per student annually for board and keep." } }, "purpose": { "kind": "institution", "institution": "college-household" } }
           ]
         }
@@ -480,6 +522,13 @@
             { "kind": "levy", "levy": "wine-tithe" },
             { "kind": "levy", "levy": "garden-tithe" },
             { "kind": "levy", "levy": "lamb-tithe" }
+          ],
+          "charges": [
+            { "id": "church", "amount": { "kind": "share", "share": { "value": 20, "note": "Placeholder: one church on the tithe of a small parish. The sketch gives a parish churchwardens but does not say who pays for the church." } }, "purpose": { "kind": "upkeep", "work": "parish-church" } },
+            { "id": "cemetery", "amount": { "kind": "share", "share": { "value": 3, "note": "Placeholder: one churchyard on the tithe of a small parish. The sketch does not say who keeps it." } }, "purpose": { "kind": "upkeep", "work": "cemetery" } },
+            { "id": "priests-house", "amount": { "kind": "share", "share": { "value": 8, "note": "Placeholder: the priest's house on the tithe of a small parish." } }, "purpose": { "kind": "upkeep", "work": "house" } },
+            { "id": "cesspit", "amount": { "kind": "share", "share": { "value": 1, "note": "Placeholder: the cesspit of the priest's house, on the tithe of a small parish." } }, "purpose": { "kind": "upkeep", "work": "cesspit" } },
+            { "id": "barn", "amount": { "kind": "share", "share": { "value": 6, "note": "Placeholder: one tithe barn on the tithe of a small parish." } }, "purpose": { "kind": "upkeep", "work": "barn" } }
           ]
         }
       ]

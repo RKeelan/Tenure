@@ -44,6 +44,32 @@ const GREAT_HOUSE: u32 = 120;
 /// # Food
 ///
 /// The sum of the grain its region can send it is in the documentation of the function `region`.
+///
+/// # Upkeep
+///
+/// At the ruleset's wages and prices, in livres of 24,000 units a year:
+///
+/// - The commune needs 20.2 livres: 17 for the 814 m of wall, 2.3 for the twelve towers, 0.5 for
+///   the two gates and 0.5 for the market hall, the market place, the town hall and the two public
+///   wells. Its charges cover that out of a revenue of 25 livres. The excise on the 80,000 litres
+///   the town drinks brings about 5, which leaves a taille of 20: 4 sous from each household but
+///   the three great ones, or 6 if the labourers and the destitute pay nothing. The document has no
+///   place for the sum, so the scenario sets it, and grants the charter under which it is levied.
+///   Only burgesses owe it, and the document names one, the mayor.
+/// - The Crown needs 0.13 livres for the prévôté. The tolls on some 350 t a year through the gates
+///   and the payments of a baker and a butcher bring about 5 livres, and the rest of the domain,
+///   outside the map, 2,100. The court at its full strength takes 1,750 and the prince's family
+///   100, which leaves enough for the prévôté's charge of 2.1. The Crown is seated outside the map,
+///   so the outside world's account receives these sums and pays for the prévôté.
+/// - The lordship needs 0.35 livres for the mill, the oven, the press and the granary. Its wheat
+///   champart alone is worth about 60 livres.
+/// - The parish needs 0.37 livres for the church, the cemetery, the tithe barn, and the priest's
+///   house and cesspit. The tithe of the town's fields is worth about 19 livres.
+/// - The priory needs 0.57 livres for its house, and the chapter 0.16 for the hospital, each with
+///   a well and a cesspit. The rent of a farm of 40 ha brings each 11.4 livres, and alms bring 1.5
+///   and 3. That covers the upkeep, but not the 16 and 18 livres that the ruleset gives their
+///   households a year as well, so the income of both falls short, by 5 and 3.8 livres. The sketch
+///   gives such houses tithes, but no share.
 #[must_use]
 pub fn high_medieval_france() -> Town {
     let street = |id: &str, at, width, rank: &str, name: &str| {
@@ -85,10 +111,22 @@ pub fn high_medieval_france() -> Town {
             )
             .id("mill-stream")
             .name("The Mill Stream"),
-            public_well("well", "market-well", "market-street", 900, Side::Left)
-                .name("Market Well"),
-            public_well("well", "priory-well", "priory-street", 1500, Side::Centre)
-                .name("Priory Well"),
+            public_well(
+                "public-well",
+                "market-well",
+                "market-street",
+                900,
+                Side::Left,
+            )
+            .name("Market Well"),
+            public_well(
+                "public-well",
+                "priory-well",
+                "priory-street",
+                1500,
+                Side::Centre,
+            )
+            .name("Priory Well"),
         ],
         actors: actors(),
         households: households(),

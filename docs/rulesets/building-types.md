@@ -41,7 +41,8 @@ Each ruleset's types and works are divided into those its reference town needs, 
 - `tower`: a fortification at a point, on or beside the wall.
 - `gate`: a fortification placed in the wall, where a street passes through it; it is a gateway with a capacity and a toll.
 - `bridge`: a work on a street segment over water, with a capacity and a toll, held by a lord or the town; a flood that destroys it closes the route. A footbridge is a bridge on a footpath.
-- `well`: a water feature at a point, public at a street corner or private in a courtyard; it is a source of water that a nearby cesspit can foul.
+- `well`: a water feature at a point, a well in a private courtyard, kept by the holder of the lot; it is a source of water that a nearby cesspit can foul.
+- `public-well`: a water feature at a point, a well at a street corner, kept by the commune, or by the lord where there is none; it is a source of water like any other well.
 - `market-place`: the open ground where the market is held; it is public ground, on which building is fined or licensed.
 
 ### Other kinds of work

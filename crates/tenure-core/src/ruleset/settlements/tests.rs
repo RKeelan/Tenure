@@ -353,12 +353,12 @@ fn upkeep_references_require_yearly_upkeep() {
         Err("settlements.json: works[town-wall].keeper.obligation: a labour keeper requires yearly upkeep".into())
     );
 
-    let deficit = |fund| {
+    let kept_by = |keeper: Value, fund| {
         without_upkeep(&|files| {
             item(
                 &mut files.get_mut("settlements.json").unwrap()["works"],
                 "town-wall",
-            )["keeper"]["fund"] = json!(fund);
+            )["keeper"] = keeper.clone();
             let deficits = &mut files.get_mut("credit.json").unwrap()["deficits"];
             let rule = if fund == "granary" {
                 "granary-recourse"
@@ -371,11 +371,18 @@ fn upkeep_references_require_yearly_upkeep() {
                 .push(json!({"kind": "upkeep"}));
         })
     };
+    let deficit = |fund| {
+        let keeper = json!({"kind": "fund", "actor_kind": "commune", "fund": fund});
+        kept_by(keeper, fund)
+    };
+    let unkept = Err("credit.json: deficits[granary-recourse].steps[2]: `granary` follows the rule but its works have no yearly upkeep".into());
     assert_eq!(deficit("chamber"), Ok(()));
-    assert_eq!(
-        deficit("granary"),
-        Err("credit.json: deficits[granary-recourse].steps[2]: `granary` follows the rule but its works have no yearly upkeep".into())
-    );
+    assert_eq!(deficit("granary"), unkept);
+    let second = json!({
+        "kind": "fund", "actor_kind": "crown", "fund": "treasury",
+        "otherwise": {"actor_kind": "commune", "fund": "granary"},
+    });
+    assert_eq!(kept_by(second, "granary"), unkept);
 }
 
 #[test]

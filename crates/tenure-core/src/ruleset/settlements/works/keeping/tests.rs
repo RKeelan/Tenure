@@ -74,6 +74,40 @@ fn a_fund_that_keeps_works_is_declared() {
 }
 
 #[test]
+fn a_second_fund_that_keeps_works_is_declared_and_of_another_kind_of_actor() {
+    let otherwise = |actor_kind: &str, fund: &str| {
+        fortification(json!({"keeper": {
+            "kind": "fund",
+            "actor_kind": "commune",
+            "fund": "chamber",
+            "otherwise": {"actor_kind": actor_kind, "fund": fund},
+        }}))
+    };
+    assert_eq!(otherwise("crown", "treasury"), Ok(()));
+    assert_eq!(
+        otherwise("town", "treasury"),
+        failure(
+            "keeper.otherwise.actor_kind",
+            "there is no kind of actor `town`"
+        )
+    );
+    assert_eq!(
+        otherwise("crown", "chamber"),
+        failure(
+            "keeper.otherwise.fund",
+            "the kind of actor `crown` has no fund `chamber`"
+        )
+    );
+    assert_eq!(
+        otherwise("commune", "chamber"),
+        failure(
+            "keeper.otherwise.actor_kind",
+            "`commune` is the kind of actor it stands in for"
+        )
+    );
+}
+
+#[test]
 fn a_restricted_fund_that_keeps_works_is_founded_by_an_endowment_for_them() {
     let restricted = json!({"keeper": {"kind": "restricted", "actor_kind": "church"}});
     let endowed = |kind: Value, recipient: Value| {
@@ -240,6 +274,16 @@ fn the_sources_of_labour_are_needed_given_once_and_can_supply_it() {
         }))
     };
     assert_eq!(institution("abbey", "cellarer"), Ok(()));
+    assert_eq!(
+        kept(json!({
+            "keeper": {
+                "kind": "fund", "actor_kind": "lord", "fund": "purse",
+                "otherwise": {"actor_kind": "abbey", "fund": "cellarer"},
+            },
+            "labour_sources": [{"kind": "institution"}],
+        })),
+        Ok(())
+    );
     assert_eq!(
         institution("lord", "purse"),
         failure(
