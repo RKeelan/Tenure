@@ -36,6 +36,12 @@ Client, from `client/`:
 - `bun test`—run the tests, failing below 75% coverage
 - `bun run build`—bundle into `client/dist/`
 
+## Presenting visual changes
+
+Present a change to how buildings or towns are drawn in the client whenever it can show it, in a [prepared town](README.md#french-reference-town). This includes a change to the shape or materials of a single building. Use the [Precinct](https://github.com/RKeelan/Precinct) viewer for a building made from a building file, and for interiors. Fall back to the viewer of the project that makes the tileset only when neither can show the change, such as for a tileset that the reference towns don't take, or a size or construction of building that they don't include.
+
+Rebuild the client and prepare the town again after changing the client, fixture or tileset. To publish the preview, copy `client/dist/` to a static web server, with `index.html` last so that an open page never loads a mixture of versions. The address can't select a view, so give the link with the Location and Detail to choose, and check them in a fresh tab first. Keep the generated files, and any screenshots that show a private tileset, out of the repository.
+
 ## Dependency Policy
 
 All dependencies are pinned to exact versions. In `Cargo.toml`, give the full version (`serde = "1.0.210"`, not `serde = "1"`), and keep `Cargo.lock` checked in; `cargo-deny` rejects wildcard requirements. In `client/package.json`, versions have no `^` or `~`: `client/bunfig.toml` makes `bun add` write exact versions, and `npm-package-json-lint` enforces it in CI. Dependabot handles upgrades.
