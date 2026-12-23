@@ -67,7 +67,7 @@
           }
         ],
         "facilities": [
-          { "id": "well", "count": { "least": { "value": 3, "source": "High Medieval France sketch, Wells, fountains and the river", "note": "Rounded from one public well per 400 people." }, "most": { "value": 5, "source": "High Medieval France sketch, Wells, fountains and the river", "note": "One public well per 200 people." } } }
+          { "id": "public-well", "count": { "least": { "value": 3, "source": "High Medieval France sketch, Wells, fountains and the river", "note": "Rounded from one public well per 400 people." }, "most": { "value": 5, "source": "High Medieval France sketch, Wells, fountains and the river", "note": "One public well per 200 people." } } }
         ]
       },
       "people": {
@@ -114,7 +114,7 @@
       },
       "per_thousand_residents": {
         "facilities": [
-          { "id": "well", "count": { "least": { "value": 3, "source": "High Medieval France sketch, Wells, fountains and the river", "note": "Rounded from one public well per 400 people." }, "most": { "value": 5, "source": "High Medieval France sketch, Wells, fountains and the river" } } }
+          { "id": "public-well", "count": { "least": { "value": 3, "source": "High Medieval France sketch, Wells, fountains and the river", "note": "Rounded from one public well per 400 people." }, "most": { "value": 5, "source": "High Medieval France sketch, Wells, fountains and the river" } } }
         ]
       }
     },
@@ -164,7 +164,7 @@
       },
       "per_thousand_residents": {
         "facilities": [
-          { "id": "well", "count": { "least": { "value": 3, "source": "High Medieval France sketch, Wells, fountains and the river", "note": "Rounded from one public well per 400 people." }, "most": { "value": 5, "source": "High Medieval France sketch, Wells, fountains and the river" } } }
+          { "id": "public-well", "count": { "least": { "value": 3, "source": "High Medieval France sketch, Wells, fountains and the river", "note": "Rounded from one public well per 400 people." }, "most": { "value": 5, "source": "High Medieval France sketch, Wells, fountains and the river" } } }
         ]
       }
     },

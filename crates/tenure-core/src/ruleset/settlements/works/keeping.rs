@@ -27,6 +27,10 @@ pub enum Keeper {
         actor_kind: Id,
         /// The fund, which the kind of actor declares.
         fund: Id,
+        /// The fund that keeps the works in a settlement with no actor of the kind. Absent, no one
+        /// keeps them there.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        otherwise: Option<KeeperFund>,
     },
     /// A restricted fund of an actor, which an endowment (M47) restricted to works of the kind
     /// founds during a run.
@@ -57,12 +61,47 @@ pub enum Keeper {
     None {},
 }
 
+/// The fund that keeps works where there is no actor of the kind that keeps them elsewhere.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct KeeperFund {
+    /// The kind of actor, other than the one it stands in for.
+    pub actor_kind: Id,
+    /// The fund, which the kind of actor declares.
+    pub fund: Id,
+}
+
 impl Keeper {
-    /// The kind of actor whose fund keeps the works, if a fund does.
-    fn actor_kind(&self) -> Option<&Id> {
+    /// The kinds of actor whose funds keep the works, if funds do.
+    fn actor_kinds(&self) -> impl Iterator<Item = &Id> {
+        let (first, otherwise) = match self {
+            Self::Fund {
+                actor_kind,
+                otherwise,
+                ..
+            } => (Some(actor_kind), otherwise.as_ref()),
+            Self::Restricted { actor_kind } => (Some(actor_kind), None),
+            _ => (None, None),
+        };
+        first
+            .into_iter()
+            .chain(otherwise.map(|other| &other.actor_kind))
+    }
+
+    /// Whether the fund `of` of the kind of actor `kind` keeps the works in some settlement.
+    pub(in crate::ruleset::settlements) fn is_fund(&self, kind: &Id, of: &Id) -> bool {
         match self {
-            Self::Fund { actor_kind, .. } | Self::Restricted { actor_kind } => Some(actor_kind),
-            _ => None,
+            Self::Fund {
+                actor_kind,
+                fund,
+                otherwise,
+            } => {
+                (actor_kind, fund) == (kind, of)
+                    || otherwise
+                        .as_ref()
+                        .is_some_and(|other| (&other.actor_kind, &other.fund) == (kind, of))
+            }
+            _ => false,
         }
     }
 }
@@ -166,10 +205,27 @@ pub(super) fn check_keeping(work: &WorkKind, sections: &Sections<'_>) -> Result<
 /// the form of the kind.
 fn check_keeper(work: &WorkKind, sections: &Sections<'_>) -> Result<(), FieldError> {
     match &work.keeper {
-        Keeper::Fund { actor_kind, fund } => sections
-            .actors
-            .fund(actor_kind, fund, "actor_kind", "fund")
-            .map(|_| ()),
+        Keeper::Fund {
+            actor_kind,
+            fund,
+            otherwise,
+        } => {
+            let actors = sections.actors;
+            actors.fund(actor_kind, fund, "actor_kind", "fund")?;
+            let Some(other) = otherwise else {
+                return Ok(());
+            };
+            if other.actor_kind == *actor_kind {
+                return Err(FieldError::new(
+                    "otherwise.actor_kind",
+                    format!("`{actor_kind}` is the kind of actor it stands in for"),
+                ));
+            }
+            actors
+                .fund(&other.actor_kind, &other.fund, "actor_kind", "fund")
+                .map_err(|error| error.within("otherwise"))?;
+            Ok(())
+        }
         Keeper::Restricted { actor_kind } => {
             sections.actors.actor_kind(actor_kind, "actor_kind")?;
             if endowed(work, actor_kind, sections) {
@@ -308,7 +364,7 @@ fn check_labour_sources(work: &WorkKind, sections: &Sections<'_>) -> Result<(), 
         let within = |error: FieldError| error.within(&field);
         match source {
             LabourSupply::Institution {} => {
-                let keeps = work.keeper.actor_kind().is_some_and(|actor_kind| {
+                let keeps = work.keeper.actor_kinds().any(|actor_kind| {
                     sections
                         .work
                         .institutional_households

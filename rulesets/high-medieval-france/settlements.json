@@ -302,7 +302,7 @@
         "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
         "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
       },
-      "keeper": { "kind": "fund", "actor_kind": "crown", "fund": "domain" },
+      "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "town-chest", "otherwise": { "actor_kind": "crown", "fund": "domain" } },
       "labour_sources": [{ "kind": "hire" }],
       "started_by": ["planned"]
     },
@@ -405,7 +405,7 @@
         "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
         "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
       },
-      "keeper": { "kind": "fund", "actor_kind": "crown", "fund": "domain" },
+      "keeper": { "kind": "holder" },
       "labour_sources": [{ "kind": "hire" }],
       "started_by": ["planned"]
     },
@@ -575,7 +575,7 @@
         "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
         "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
       },
-      "keeper": { "kind": "fund", "actor_kind": "crown", "fund": "domain" },
+      "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "town-chest", "otherwise": { "actor_kind": "crown", "fund": "domain" } },
       "labour_sources": [{ "kind": "hire" }],
       "started_by": ["planned"]
     },
@@ -599,7 +599,7 @@
         "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
         "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
       },
-      "keeper": { "kind": "fund", "actor_kind": "crown", "fund": "domain" },
+      "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "town-chest", "otherwise": { "actor_kind": "crown", "fund": "domain" } },
       "labour_sources": [{ "kind": "hire" }],
       "goods_sources": [{ "kind": "stock" }, { "kind": "purchase" }],
       "started_by": ["planned"],
@@ -620,7 +620,7 @@
         "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
         "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
       },
-      "keeper": { "kind": "fund", "actor_kind": "crown", "fund": "domain" },
+      "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "town-chest", "otherwise": { "actor_kind": "crown", "fund": "domain" } },
       "labour_sources": [{ "kind": "hire" }],
       "started_by": ["planned"]
     },
@@ -639,7 +639,7 @@
         "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
         "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
       },
-      "keeper": { "kind": "toll", "levy": "gate-toll" },
+      "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "town-chest", "otherwise": { "actor_kind": "crown", "fund": "domain" } },
       "labour_sources": [{ "kind": "hire" }],
       "started_by": ["planned"],
       "effects": [{ "kind": "gateway", "tonnes": { "value": 18, "note": "Placeholder: several small cartloads per hour." } }]
@@ -652,7 +652,7 @@
         "labour": [{ "occupation": "carpenter", "days": { "value": 13000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
         "per_season": { "value": 28, "note": "Placeholder: one crew's seasonal output." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 34, "note": "Placeholder: annual maintenance fraction." } },
+      "upkeep": { "kind": "share", "share": { "value": 34, "note": "Placeholder: annual maintenance fraction. The bridge's toll alone pays it, as the sketch has the holder of a crossing keep it and take its toll." } },
       "condition": {
         "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
         "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
@@ -718,6 +718,26 @@
       "effects": [{ "kind": "source", "source": "well" }]
     },
     {
+      "id": "public-well",
+      "form": { "kind": "water" },
+      "cost": {
+        "unit": "each",
+        "labour": [{ "occupation": "mason", "days": { "value": 38000, "note": "Placeholder: worker-days per unit, based on scale and materials." } }],
+        "per_season": { "value": 4, "note": "Placeholder: one crew's seasonal output." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 21, "note": "Placeholder: annual maintenance fraction." } },
+      "condition": {
+        "fall": { "value": 85, "note": "Placeholder: slow decay without annual upkeep." },
+        "restore": { "kind": "share", "share": { "value": 350, "note": "Placeholder: repairs take roughly a third of the original work." } },
+        "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
+        "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "town-chest", "otherwise": { "actor_kind": "lordship", "fund": "lordship-chest" } },
+      "labour_sources": [{ "kind": "hire" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "source", "source": "public-well" }]
+    },
+    {
       "id": "paving",
       "form": { "kind": "segment" },
       "cost": {
@@ -755,7 +775,7 @@
         "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
         "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
       },
-      "keeper": { "kind": "holder" },
+      "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "town-chest", "otherwise": { "actor_kind": "lordship", "fund": "lordship-chest" } },
       "labour_sources": [{ "kind": "hire" }],
       "started_by": ["planned"]
     },
@@ -774,7 +794,7 @@
         "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
         "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
       },
-      "keeper": { "kind": "holder" },
+      "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "town-chest", "otherwise": { "actor_kind": "lordship", "fund": "lordship-chest" } },
       "labour_sources": [{ "kind": "hire" }],
       "started_by": ["planned"],
       "effects": [{ "kind": "channel", "channel": "aqueduct" }]
@@ -794,7 +814,7 @@
         "scaled": { "value": 650, "note": "Placeholder: capacity falls below two-thirds condition." },
         "failed": { "value": 180, "note": "Placeholder: failure follows loss of most condition." }
       },
-      "keeper": { "kind": "holder" },
+      "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "town-chest", "otherwise": { "actor_kind": "lordship", "fund": "lordship-chest" } },
       "labour_sources": [{ "kind": "hire" }],
       "started_by": ["planned"],
       "effects": [{ "kind": "gateway", "tonnes": { "value": 25, "note": "Placeholder: extra loading from a secondary river berth." } }]
@@ -833,7 +853,7 @@
         "scaled": { "value": 750, "note": "Placeholder: erosion reduces protection early." },
         "failed": { "value": 300, "note": "Placeholder: a breached bank offers little protection." }
       },
-      "keeper": { "kind": "holder" },
+      "keeper": { "kind": "fund", "actor_kind": "commune", "fund": "town-chest", "otherwise": { "actor_kind": "lordship", "fund": "lordship-chest" } },
       "labour_sources": [{ "kind": "hire" }],
       "started_by": ["planned"],
       "effects": [{ "kind": "protection", "hazard": "river-flood", "share": { "value": 650, "note": "Placeholder: an intact bank prevents most ordinary inundations." } }]
@@ -999,6 +1019,7 @@
   "water": {
     "kinds": [
       { "id": "well", "role": { "kind": "source", "drinkable": true, "well": true } },
+      { "id": "public-well", "role": { "kind": "source", "drinkable": true, "well": true } },
       { "id": "spring", "role": { "kind": "source", "drinkable": true } },
       { "id": "aqueduct", "role": { "kind": "channel", "loss": { "value": 150, "note": "Placeholder: a modest loss through leakage along a gravity conduit." } } },
       { "id": "river", "role": { "kind": "body" } },

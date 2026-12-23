@@ -792,5 +792,26 @@
       "terms": { "denomination": { "kind": "money" } },
       "dates": [{ "kind": "mark", "mark": "st-martin" }]
     }
+  ],
+  "remittances": [
+    {
+      "id": "domain-income",
+      "payer": { "kind": "outside" },
+      "payee": { "kind": "actor", "actor_kind": "crown" },
+      "amount": {
+        "kind": "fixed",
+        "amount": {
+          "value": 12600000,
+          "note": "Placeholder: 525 livres a quarter, from the prince's prévôtés, tolls and manors in the rest of the domain, outside the map. The sketch names these revenues but gives no sum. The 2,100 livres a year pay 1,750 for the court of 350, 100 for the prince's family, 10 for bread alms and about 140 for upkeep, and leave about 100 for building."
+        }
+      },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [
+        { "kind": "date", "month": 1, "day": 1 },
+        { "kind": "date", "month": 4, "day": 1 },
+        { "kind": "date", "month": 7, "day": 1 },
+        { "kind": "date", "month": 10, "day": 1 }
+      ]
+    }
   ]
 }

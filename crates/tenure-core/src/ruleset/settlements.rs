@@ -79,9 +79,9 @@ pub use standings::{
 };
 
 pub use works::{
-    BuildCost, BuildingType, Effect, FlowCapacity, GoodsInput, GoodsSupply, Keeper, LabourInput,
-    LabourSupply, Material, Materials, Outlay, Part, Ruin, RuinYears, Starter, Stores, Storeys,
-    WorkCondition, WorkForm, WorkKind, WorkUnit,
+    BuildCost, BuildingType, Effect, FlowCapacity, GoodsInput, GoodsSupply, Keeper, KeeperFund,
+    LabourInput, LabourSupply, Material, Materials, Outlay, Part, Ruin, RuinYears, Starter, Stores,
+    Storeys, WorkCondition, WorkForm, WorkKind, WorkUnit,
 };
 
 /// The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of
@@ -808,10 +808,10 @@ impl SettlementsSection {
                 else {
                     continue;
                 };
-                let mut works = self.works.iter().filter(|work| {
-                    matches!(&work.keeper, Keeper::Fund { actor_kind, fund: keeper }
-                        if *actor_kind == actor.id && *keeper == fund.id)
-                });
+                let mut works = self
+                    .works
+                    .iter()
+                    .filter(|work| work.keeper.is_fund(&actor.id, &fund.id));
                 if let Some(first) = works.next()
                     && first.upkeep.is_none()
                     && works.all(|work| work.upkeep.is_none())

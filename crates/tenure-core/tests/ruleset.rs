@@ -91,7 +91,7 @@ fn historical_rulesets_declare_their_tileset_works() {
         ("ground", &["cemetery", "market-place"]),
         ("fortification", &["town-wall", "tower", "gate"]),
         ("segment", &["bridge", "paving"]),
-        ("water", &["well", "fountain", "aqueduct"]),
+        ("water", &["well", "public-well", "fountain", "aqueduct"]),
         ("leg", &["quay"]),
     ];
 
@@ -506,7 +506,9 @@ fn rome_pays_for_the_upkeep_of_every_kind_of_work_a_town_holds() {
     {
         let id = work.id.as_str();
         let paid = match &work.keeper {
-            Keeper::Fund { actor_kind, fund } => pays(actor_kind.as_str(), Some(fund.as_str()), id),
+            Keeper::Fund {
+                actor_kind, fund, ..
+            } => pays(actor_kind.as_str(), Some(fund.as_str()), id),
             Keeper::Frontage {} => true,
             Keeper::Holder {} => match id {
                 "temple" | "market-hall" | "basilica" | "town-hall" | "baths" | "palaestra"
@@ -807,6 +809,86 @@ fn france_champart_is_taken_after_the_tithe() {
         assert_eq!(after.len(), 1, "{id}");
         assert_eq!(after[0].as_str(), format!("{grain}-tithe"));
     }
+}
+
+#[test]
+fn france_has_a_payer_for_the_upkeep_of_every_kind_of_work() {
+    let path = manifest_dir().join("../../rulesets/high-medieval-france");
+    let ruleset = Ruleset::read_dir(&path).unwrap();
+    let actors = &ruleset.mechanisms.actors.actors;
+    let settlements = &ruleset.mechanisms.settlements;
+    let charged = |actor_kind: &str, fund: Option<&str>, id: &str| {
+        let funds = actors.get(actor_kind).unwrap().funds.iter();
+        funds
+            .filter(|row| fund.is_none_or(|fund| row.id.as_str() == fund))
+            .flat_map(|row| row.charges.iter())
+            .any(
+                |charge| matches!(&charge.purpose, Purpose::Upkeep { work } if work.as_str() == id),
+            )
+    };
+
+    for work in settlements
+        .works
+        .iter()
+        .filter(|work| work.upkeep.is_some())
+    {
+        let id = work.id.as_str();
+        let holders: &[&str] = match &work.keeper {
+            Keeper::Fund {
+                actor_kind,
+                fund,
+                otherwise,
+            } => {
+                let paid = charged(actor_kind.as_str(), Some(fund.as_str()), id);
+                assert!(paid, "{id}: the fund that keeps it has no charge for it");
+                let other = otherwise.as_ref().expect("a town may have no commune");
+                let paid = charged(other.actor_kind.as_str(), Some(other.fund.as_str()), id);
+                assert!(paid, "{id}: the second fund has no charge for it");
+                continue;
+            }
+            // The toll or the owners along the street pay, so a charge on a fund would pay twice.
+            Keeper::Toll { .. } | Keeper::Frontage {} => {
+                let twice = actors
+                    .iter()
+                    .any(|kind| charged(kind.id.as_str(), None, id));
+                assert!(!twice, "{id}: a fund has a charge for it as well");
+                continue;
+            }
+            Keeper::Holder {} => match id {
+                "parish-church" | "cemetery" => &["parish"],
+                "barn" => &["parish", "lordship"],
+                "religious-house" => &["priory"],
+                "hospital" | "cathedral" | "college" => &["chapter"],
+                "granary" | "bakehouse" | "mill" | "press-house" => &["lordship"],
+                "castle" => &["lordship", "crown"],
+                "palace" => &["crown"],
+                "town-hall" => &["commune", "crown", "lordship"],
+                // Households hold most of these, and pay from their own money.
+                "house" => &["parish"],
+                "small-house" | "great-house" => &["lordship"],
+                "well" => &["priory", "chapter"],
+                "cesspit" => &["priory", "chapter", "parish"],
+                "lodging-house" | "cottage" | "farmhouse" => &[],
+                _ => panic!("{id}: state who holds works of the kind"),
+            },
+            keeper => panic!("{id}: {keeper:?} is not a keeper of the ruleset's works"),
+        };
+        for holder in holders {
+            assert!(
+                charged(holder, None, id),
+                "{id}: the {holder} has no charge"
+            );
+        }
+    }
+
+    // Nobody holds a street, so a well there is of a kind that a fund keeps.
+    let well = settlements.water.as_ref().unwrap().kinds.get("public-well");
+    assert!(matches!(
+        well.unwrap().role,
+        WaterRole::Source { well: true, .. }
+    ));
+    let keeper = &settlements.works.get("public-well").unwrap().keeper;
+    assert!(matches!(keeper, Keeper::Fund { .. }));
 }
 
 #[test]
@@ -2492,7 +2574,8 @@ fn the_fixture_has_kinds_of_work() {
         settlements.work(&id("bridge"), "").unwrap().keeper,
         Keeper::Fund {
             actor_kind: id("commune"),
-            fund: id("chamber")
+            fund: id("chamber"),
+            otherwise: None,
         }
     );
     assert_eq!(
