@@ -5,38 +5,135 @@
       {
         "age": 1,
         "deaths": {
-          "female": { "value": 35, "note": "Placeholder: coarse childhood rate approximating survival to age ten in the sketch." },
-          "male": { "value": 35, "note": "Placeholder: use the same coarse childhood rate for both sexes." }
+          "female": { "value": 34, "note": "Placeholder: coarse childhood rate approximating survival to age ten in the sketch." },
+          "male": { "value": 34, "note": "Placeholder: use the same coarse childhood rate for both sexes." }
         }
       },
       {
         "age": 10,
-        "deaths": { "female": { "value": 13, "note": "Placeholder: keep younger adult mortality below middle-age mortality. Compounding annual survival and summing mid-year survivors through age 149 gives 25.5 years at birth in the reference town." }, "male": { "value": 13, "note": "Placeholder: use the same bare rate for both sexes." } }
+        "deaths": { "female": { "value": 11, "note": "Placeholder: one below the men's rate, since deaths in childbirth are counted apart. Compounding annual survival and summing mid-year survivors through age 149 gives about 26.2 years at birth for either sex, with deaths in childbirth but without disease. With a tenth of the reference town on a river's flood plain and a fifth drawing fouled water, malaria and gut disease take 1.0 in 1,000 people a year, and with epidemics life expectancy is 25.5 years." }, "male": { "value": 12, "note": "Placeholder: keep younger adult mortality below middle-age mortality." } }
       },
       {
         "age": { "value": 40, "note": "Placeholder: start the middle-age band at forty." },
-        "deaths": { "female": { "value": 26, "note": "Placeholder: double the younger adult rate to fit the reference-town life expectancy." }, "male": { "value": 26, "note": "Placeholder: use the same bare rate for both sexes." } }
+        "deaths": { "female": { "value": 23, "note": "Placeholder: about double the younger adult rate, to fit the reference-town life expectancy." }, "male": { "value": 24, "note": "Placeholder: double the younger adult rate." } }
       },
       {
         "age": 60,
-        "deaths": { "female": { "value": 140, "note": "Placeholder: raise mortality in the oldest broad band." }, "male": { "value": 140, "note": "Placeholder: use the same oldest-age rate for both sexes." } }
+        "deaths": { "female": { "value": 138, "note": "Placeholder: raise mortality in the oldest broad band." }, "male": { "value": 138, "note": "Placeholder: use the same oldest-age rate for both sexes." } }
       }
     ],
     "mortality_factors": {
-      "settlement_kinds": [{ "settlement_kind": "rome", "factor": { "value": 1122, "note": "Placeholder: scaling each annual death probability by 1.122 gives about 22.5 years at birth, the sketch's target for Rome." } }]
+      "months": [
+        { "month": 1, "factor": { "value": 905, "note": "Placeholder: the months left over, set so that the twelve average one." } },
+        { "month": 2, "factor": { "value": 905, "note": "Placeholder: the months left over, set so that the twelve average one." } },
+        { "month": 3, "factor": { "value": 850, "note": "Placeholder: with the deaths from disease in late summer counted, about 0.8 of the year's average, the sketch's figure." } },
+        { "month": 4, "factor": { "value": 850, "note": "Placeholder: with the deaths from disease in late summer counted, about 0.8 of the year's average, the sketch's figure." } },
+        { "month": 5, "factor": { "value": 850, "note": "Placeholder: with the deaths from disease in late summer counted, about 0.8 of the year's average, the sketch's figure." } },
+        { "month": 6, "factor": { "value": 905, "note": "Placeholder: the months left over, set so that the twelve average one." } },
+        { "month": 7, "factor": { "value": 905, "note": "Placeholder: the months left over, set so that the twelve average one." } },
+        { "month": 8, "factor": { "value": 1340, "note": "Placeholder: with the malaria, gut disease and epidemics of the season, deaths at Rome come to about half again the year's average, the sketch's figure (Shaw 1996; Scheidel 2001)." } },
+        { "month": 9, "factor": { "value": 1340, "note": "Placeholder: with the malaria, gut disease and epidemics of the season, deaths at Rome come to about half again the year's average, the sketch's figure (Shaw 1996; Scheidel 2001)." } },
+        { "month": 10, "factor": { "value": 1340, "note": "Placeholder: with the malaria, gut disease and epidemics of the season, deaths at Rome come to about half again the year's average, the sketch's figure (Shaw 1996; Scheidel 2001)." } },
+        { "month": 11, "factor": { "value": 905, "note": "Placeholder: the months left over, set so that the twelve average one." } },
+        { "month": 12, "factor": { "value": 905, "note": "Placeholder: the months left over, set so that the twelve average one." } }
+      ],
+      "settlement_kinds": [{ "settlement_kind": "rome", "factor": { "value": 1085, "note": "Placeholder: what crowding adds beyond the diseases below. With three tenths of Rome on the river's flood plain, a tenth near a marsh and a fifth drawing fouled water, malaria and gut disease take 2.6 in 1,000 people a year, and with epidemics life expectancy is 22.5 years, the sketch's target for Rome." } }]
     },
     "childbirth": { "value": 10, "note": "Placeholder: one maternal death per hundred births until a full schedule is specified." },
     "fertility": {
       "bands": [
-        { "age": 18, "births": { "value": 220, "note": "Placeholder: 25 years at 0.22 births give 5.5 births for a woman who survives and is married throughout. Weighting births by mid-year survival and assuming half are daughters gives 1.07 daughters per newborn girl in the reference town and 0.94 in Rome, using the life table and settlement factor alone." } },
+        { "age": 18, "births": { "value": 220, "note": "Placeholder: 25 years at 0.22 births give 5.5 births for a woman who survives and is married throughout. Weighting births by mid-year survival and assuming half are daughters gives 1.06 daughters per newborn girl in the reference town and 0.93 in Rome, with deaths from disease and in childbirth counted." } },
         { "age": { "value": 43, "note": "Placeholder: end the coarse schedule in the early forties." }, "births": 0 }
-      ]
+      ],
+      "statuses": [{ "status": "slave", "factor": { "value": 727, "source": "Imperial Rome sketch, Demography and health", "note": "4.0 births for a slave woman against 5.5 for a free woman." } }]
     },
     "marriage": { "age": { "female": { "value": 18, "source": "Saller 1987; Shaw 1987" }, "male": { "value": 28, "source": "Saller 1987; Shaw 1987" } } },
     "household_formation": "new-household"
   },
+  "diseases": [
+    {
+      "id": "malaria",
+      "occurrence": {
+        "kind": "endemic",
+        "case_fatality": { "value": 50, "note": "Placeholder: one case in twenty is fatal." },
+        "seasons": [
+          {
+            "season": "sickly-season",
+            "exposure": {
+              "kind": "field",
+              "field": "standing-water",
+              "at": "dwelling",
+              "bands": [
+                { "at_least": { "value": 20, "note": "Placeholder: the edge of a river's flood plain." }, "factor": { "value": 60000, "note": "Placeholder: six cases a year for every hundred people." } },
+                { "at_least": { "value": 45, "note": "Placeholder: low ground near a marsh." }, "factor": { "value": 200000, "note": "Placeholder: one person in five falls sick each year, adding about 10 deaths a year for every 1,000 people." } }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "gut-disease",
+      "occurrence": {
+        "kind": "endemic",
+        "case_fatality": { "value": 60, "note": "Placeholder: slightly more deadly than malaria." },
+        "seasons": [
+          {
+            "season": "sickly-season",
+            "exposure": {
+              "kind": "field",
+              "field": "contamination",
+              "at": "water",
+              "bands": [{ "at_least": { "value": 40, "note": "Placeholder: a well fouled by a latrine or a butcher's yard. A piped fountain on a paved street stays below it." }, "factor": { "value": 60000, "note": "Placeholder: six cases a year for every hundred people who draw there." } }]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "epidemic",
+      "occurrence": {
+        "kind": "epidemic",
+        "entry": { "yearly_chance": { "value": 50, "source": "Imperial Rome sketch, Demography and health" } },
+        "course": {
+          "months": { "value": 3, "source": "Suetonius, Nero 39.1", "note": "One autumn." },
+          "peak": "autumn",
+          "ages": [
+            { "age": 0, "sick": { "value": 75, "note": "Placeholder: five cases for each death." }, "deaths": { "value": 15, "source": "Imperial Rome sketch, Demography and health", "note": "A fifth more than the usual deaths of a quarter, the midpoint of 10 to 30 per cent." } },
+            { "age": 1, "sick": { "value": 10, "note": "Placeholder: five cases for each death." }, "deaths": { "value": 2, "source": "Imperial Rome sketch, Demography and health", "note": "A fifth more than the usual deaths of a quarter, rounded." } },
+            { "age": 10, "sick": { "value": 5, "note": "Placeholder: five cases for each death." }, "deaths": { "value": 1, "source": "Imperial Rome sketch, Demography and health", "note": "A fifth more than the usual deaths of a quarter, rounded." } },
+            { "age": 60, "sick": { "value": 35, "note": "Placeholder: five cases for each death." }, "deaths": { "value": 7, "source": "Imperial Rome sketch, Demography and health", "note": "A fifth more than the usual deaths of a quarter." } }
+          ]
+        }
+      }
+    }
+  ],
   "movement": {
     "attached": {},
+    "directed": {},
+    "displacement": {},
+    "pull": {
+      "base_rate": { "value": 1, "note": "Placeholder: a small monthly draw from each rural unit before travel and opportunity weights." },
+      "wage_gap": { "value": 1000, "note": "Placeholder: give a wage advantage full weight." },
+      "open_places": { "value": 300, "note": "Placeholder: the dole is a weaker pull than wages, since a newcomer waits for a place." },
+      "land_shortage": { "value": 800, "note": "Placeholder: land hunger weighs a little less than wages." },
+      "food_shortage": { "value": 900, "note": "Placeholder: a food deficit is a strong reason to go." },
+      "distributions": ["grain-dole"],
+      "gateways": [{ "gateway": "rome-gate", "rate": { "value": 500000, "note": "Placeholder: 500 people a month, 6,000 a year, within the sketch's several thousand a year for Rome." } }],
+      "unfree_share": 0,
+      "singles": {
+        "share": { "value": 500, "note": "Placeholder: half of the migrants are single." },
+        "hire": ["auxiliary-service", "urban-cohort-service", "praetorian-service", "weaver-apprenticeship"],
+        "marriage_return": { "value": 30, "note": "Placeholder: a few go home to marry each year." }
+      }
+    },
+    "arrival": {
+      "days": { "value": 40, "note": "Placeholder: five market intervals to find a dwelling or a post." },
+      "idle_class": "destitute",
+      "join": { "value": 700, "note": "Placeholder: most of those who find nothing stay as poor households." },
+      "turn_away": { "value": 100, "note": "Placeholder: some move on." },
+      "send_home": { "value": 200, "note": "Placeholder: the rest go home." }
+    },
     "leaving_in_deficit": {
       "destination": "origin",
       "money": { "value": 1000, "note": "Placeholder: departing households keep their cash." },

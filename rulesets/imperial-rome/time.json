@@ -2,6 +2,12 @@
   "switches": [
     { "id": "city-scale", "values": ["reference-town", "rome"], "default": "reference-town", "scope": "place", "set_by": ["scenario-start"] },
     { "id": "region", "values": ["italy", "province"], "default": "italy", "scope": "place", "set_by": ["scenario-start"] },
+    { "id": "garrison", "values": ["none", "auxiliary-cohort"], "default": "none", "scope": "place", "set_by": ["scenario-start"] },
+    { "id": "latin-rights", "values": ["none", "granted"], "default": "none", "scope": "place", "set_by": ["scenario-start", "command"] },
+    { "id": "citizen-municipium", "values": ["none", "granted"], "default": "none", "scope": "place", "set_by": ["scenario-start", "command"] },
+    { "id": "colonia", "values": ["none", "granted"], "default": "none", "scope": "place", "set_by": ["scenario-start", "command"] },
+    { "id": "honorary-colony", "values": ["none", "granted"], "default": "none", "scope": "place", "set_by": ["scenario-start", "command"] },
+    { "id": "ius-italicum", "values": ["none", "granted"], "default": "none", "scope": "place", "set_by": ["scenario-start", "command"] },
     { "id": "collection", "values": ["farmed", "direct"], "default": "farmed", "scope": "run", "set_by": ["scenario-start", "scenario-schedule", "command"] },
     { "id": "auction-tax", "values": ["remitted", "levied"], "default": "remitted", "scope": "run", "set_by": ["scenario-start", "scenario-schedule", "command"] },
     {
@@ -79,6 +85,11 @@
         "id": "nundinae",
         "length": { "value": 8, "source": "Laurence 2007" },
         "epoch": { "year": { "value": 1970, "note": "Placeholder: an arbitrary cycle origin. Settlements choose their phase through the market-day slot." }, "month": 1, "day": 1 }
+      },
+      {
+        "id": "pay-term",
+        "length": { "value": 122, "note": "Placeholder: a third of a year between instalments of soldiers' pay. The sketch says only that pay comes in instalments through the year." },
+        "epoch": { "year": 1970, "month": 1, "day": 1 }
       },
       { "id": "day", "length": 1, "epoch": { "year": 1970, "month": 1, "day": 1 } }
     ],
@@ -205,6 +216,23 @@
           "kind": "range",
           "from": { "kind": "date", "month": { "value": 3, "source": "Vegetius 4.39" }, "day": { "value": 9, "source": "Vegetius 4.39" } },
           "to": { "kind": "date", "month": { "value": 11, "source": "Vegetius 4.39" }, "day": { "value": 8, "source": "Vegetius 4.39" } }
+        }
+      },
+      { "id": "army-pay-day", "date": { "kind": "cycle-day", "cycle": "pay-term", "day": 1 } },
+      {
+        "id": "sickly-season",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 8, "source": "Shaw 1996; Scheidel 2001" }, "day": 1 },
+          "to": { "kind": "date", "month": { "value": 10, "source": "Shaw 1996; Scheidel 2001" }, "day": 31 }
+        }
+      },
+      {
+        "id": "autumn",
+        "date": {
+          "kind": "range",
+          "from": { "kind": "date", "month": { "value": 9, "source": "Suetonius, Nero 39.1", "note": "The epidemic of AD 65 fell in one autumn." }, "day": 1 },
+          "to": { "kind": "date", "month": { "value": 11, "source": "Suetonius, Nero 39.1" }, "day": 30 }
         }
       },
       {

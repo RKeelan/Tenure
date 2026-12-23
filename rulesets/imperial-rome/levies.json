@@ -595,6 +595,7 @@
         }
       },
       "terms": { "denomination": { "kind": "money" } },
+      "exemptions": [{ "by": { "kind": "status", "status": "italian-right" } }],
       "dates": [{ "kind": "date", "month": { "value": 9, "note": "Placeholder: collect after the grain harvest is sold." }, "day": 1 }],
       "collection": [{ "way": { "kind": "officers" } }]
     },
@@ -610,6 +611,7 @@
       "terms": { "denomination": { "kind": "money" } },
       "dates": [{ "kind": "date", "month": { "value": 9, "note": "Placeholder: collect with the land tax." }, "day": 1 }],
       "liable": { "key": "poll-tax" },
+      "exemptions": [{ "by": { "kind": "status", "status": "italian-right" } }],
       "collection": [{ "way": { "kind": "officers" } }]
     },
     {
@@ -624,6 +626,20 @@
       "dates": [{ "kind": "date", "month": { "value": 7, "note": "Placeholder: the sources give no day." }, "day": 1 }],
       "liable": { "key": "jewish-tax" },
       "collection": [{ "way": { "kind": "officers" } }]
+    }
+  ],
+  "compulsions": [
+    {
+      "id": "garrison-wheat",
+      "when": { "switch": "garrison", "values": ["auxiliary-cohort"] },
+      "actor_kind": "emperor",
+      "direction": "purchase",
+      "good": "wheat",
+      "parties": { "kind": "stock", "place": { "kind": "market", "form": "nundinal-market" }, "kilometres": { "value": 30, "note": "Placeholder: owners within a day's journey of the market by cart." } },
+      "quantity": { "kind": "need" },
+      "price": { "kind": "market", "share": { "value": 800, "source": "Imperial Rome sketch, The army as a buyer", "note": "Compulsory purchase pays 80 per cent of the market price." } },
+      "delivery": { "place": { "kind": "institution" }, "carriage": "party" },
+      "during": { "kind": "institution", "institution_kind": "auxiliary-cohort" }
     }
   ],
   "remittances": [
@@ -645,8 +661,8 @@
       "amount": {
         "kind": "fixed",
         "amount": {
-          "value": 2000000000,
-          "note": "Placeholder: 5 million HS a quarter, net of the armies, the garrisons and the provinces, which are paid before the money reaches the city. The gross revenue of the empire is 800 to 1,000 million HS a year (Hopkins 1980; Duncan-Jones 1994). The 20 million HS a year pays for the court, the state's staff, building and games, about 6.7 million HS, sets aside 8 million HS toward a handout of 64 million HS every eight years, and leaves about 5 million HS for the water supply and a margin. The grain supply's 9 million HS a year is sent separately. Garrisons and other military institutions kept in the city need a larger sum."
+          "value": 5800000000,
+          "note": "Placeholder: 14.5 million HS a quarter, net of the armies outside the city and the provinces, which are paid before the money reaches it. The gross revenue of the empire is 800 to 1,000 million HS a year (Hopkins 1980; Duncan-Jones 1994). The 58 million HS a year pays 1.7 million for the court and the state's staff, 34.5 million for the praetorian and urban cohorts and the vigiles, 3.4 million for the water supply, 0.4 million for the upkeep of the palace, barracks, public buildings, sewers, bridges, quays, harbour and walls, and 5 million for building and games, about 45 million HS in all. It sets aside 8 million HS toward a handout of 64 million HS every eight years, and leaves about 5 million HS as a margin. The grain supply's 9 million HS a year is sent separately."
         }
       },
       "terms": { "denomination": { "kind": "money" } },
@@ -719,6 +735,24 @@
         { "kind": "date", "month": 8, "day": 10 },
         { "kind": "date", "month": 9, "day": 1 }
       ]
+    },
+    {
+      "id": "garrison-pay",
+      "when": { "switch": "garrison", "values": ["auxiliary-cohort"] },
+      "payer": { "kind": "outside" },
+      "payee": { "kind": "actor", "actor_kind": "emperor" },
+      "amount": { "kind": "fixed", "amount": { "value": 50800000, "note": "Placeholder: 127,000 HS three times a year, 381,000 HS for the pay of 500 auxiliaries at 750 HS and the upkeep of their fort. It brings coin into the town from outside." } },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "date", "month": 1, "day": 1 }, { "kind": "date", "month": 5, "day": 1 }, { "kind": "date", "month": 9, "day": 1 }]
+    },
+    {
+      "id": "garrison-tax-grain",
+      "when": { "switch": "garrison", "values": ["auxiliary-cohort"] },
+      "payer": { "kind": "outside" },
+      "payee": { "kind": "actor", "actor_kind": "emperor" },
+      "amount": { "kind": "fixed", "amount": { "value": 20550000, "source": "Imperial Rome sketch, The army as a buyer", "note": "About 20.5 tonnes a quarter, half of the 164 tonnes that 500 men eat in a year." } },
+      "terms": { "denomination": { "kind": "good", "good": "wheat" } },
+      "dates": [{ "kind": "date", "month": 1, "day": 1 }, { "kind": "date", "month": 4, "day": 1 }, { "kind": "date", "month": 7, "day": 1 }, { "kind": "date", "month": 10, "day": 1 }]
     },
     {
       "id": "discharge-bonuses",

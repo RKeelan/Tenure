@@ -29,7 +29,10 @@
     { "id": "tax-contractor" },
     { "id": "clerk" },
     { "id": "vinedresser" },
-    { "id": "grain-measurer" }
+    { "id": "grain-measurer" },
+    { "id": "soldier" },
+    { "id": "watchman" },
+    { "id": "water-worker" }
   ],
   "terms_of_hire": [
     {
@@ -67,6 +70,58 @@
           { "amount": { "value": 1200, "source": "Imperial Rome sketch, Wages", "note": "Three HS per day in the reference town." } }
         ]
       }
+    },
+    {
+      "id": "praetorian-service",
+      "occupation": "soldier",
+      "period": { "kind": "term", "length": { "kind": "years", "years": { "value": 20, "source": "Imperial Rome sketch, Veterans", "note": "The legionary term of twenty years." } } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 3288, "note": "Placeholder: 3,000 HS a year, more than three times the legionary's 900 HS (Suetonius, Dom. 7.3), for the emperor's own guard." } }],
+        "paid": { "kind": "mark", "mark": "army-pay-day" }
+      },
+      "keep": "resident",
+      "deductions": [{ "good": "wheat", "quantity": { "value": 900, "source": "Imperial Rome sketch, The army as a buyer", "note": "About 0.9 kg of wheat a day." } }, { "good": "olive-oil", "quantity": { "value": 55, "note": "Placeholder: the ordinary household allowance." } }, { "good": "wine", "quantity": { "value": 275, "note": "Placeholder: the allowance of a labouring household." } }],
+      "may_leave": false
+    },
+    {
+      "id": "urban-cohort-service",
+      "occupation": "soldier",
+      "period": { "kind": "term", "length": { "kind": "years", "years": { "value": 20, "source": "Imperial Rome sketch, Veterans", "note": "The legionary term of twenty years." } } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 1644, "note": "Placeholder: 1,500 HS a year, half the praetorian rate and above the legionary's 900 HS (Suetonius, Dom. 7.3)." } }],
+        "paid": { "kind": "mark", "mark": "army-pay-day" }
+      },
+      "keep": "resident",
+      "deductions": [{ "good": "wheat", "quantity": { "value": 900, "source": "Imperial Rome sketch, The army as a buyer", "note": "About 0.9 kg of wheat a day." } }, { "good": "olive-oil", "quantity": { "value": 55, "note": "Placeholder: the ordinary household allowance." } }, { "good": "wine", "quantity": { "value": 275, "note": "Placeholder: the allowance of a labouring household." } }],
+      "may_leave": false
+    },
+    {
+      "id": "vigiles-service",
+      "occupation": "watchman",
+      "period": { "kind": "term", "length": { "kind": "years", "years": { "value": 16, "note": "Placeholder: long enough that most Junian Latins earn citizenship and go on serving." } } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 822, "note": "Placeholder: 750 HS a year, the auxiliary's rate, below an unskilled labourer's 1,000 HS because lodging is given." } }],
+        "paid": { "kind": "mark", "mark": "army-pay-day" }
+      },
+      "keep": "resident",
+      "deductions": [{ "good": "wheat", "quantity": { "value": 900, "source": "Imperial Rome sketch, The army as a buyer", "note": "About 0.9 kg of wheat a day." } }, { "good": "olive-oil", "quantity": { "value": 55, "note": "Placeholder: the ordinary household allowance." } }, { "good": "wine", "quantity": { "value": 275, "note": "Placeholder: the allowance of a labouring household." } }],
+      "may_leave": false
+    },
+    {
+      "id": "auxiliary-service",
+      "occupation": "soldier",
+      "period": { "kind": "term", "length": { "kind": "years", "years": { "value": 25, "source": "Imperial Rome sketch, Veterans" } } },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [{ "amount": { "value": 822, "source": "Imperial Rome sketch, Garrisons", "note": "Five sixths of a legionary's 900 HS, 750 HS a year." } }],
+        "paid": { "kind": "mark", "mark": "army-pay-day" }
+      },
+      "keep": "resident",
+      "deductions": [{ "good": "wheat", "quantity": { "value": 900, "source": "Imperial Rome sketch, The army as a buyer", "note": "About 0.9 kg of wheat a day." } }, { "good": "cured-pork", "quantity": { "value": 50, "note": "Placeholder: a small daily piece of bacon or ham." } }, { "good": "wine", "quantity": { "value": 275, "note": "Placeholder: the allowance of a labouring household." } }],
+      "may_leave": false
     },
     {
       "id": "weaver-apprenticeship",
@@ -385,7 +440,7 @@
         ],
         "supply": [{ "kind": "market" }]
       },
-      "work": { "occupations": ["labourer", "builder", "clerk", "servant"], "assign": true },
+      "work": { "occupations": ["labourer", "builder", "clerk", "servant", "water-worker", "watchman"], "assign": true },
       "presence": { "schedule": { "kind": "permanent" }, "lodging": [{ "kind": "keeper" }], "funding": { "kind": "keeper", "fund": "town-chest" } }
     },
     {
@@ -437,6 +492,121 @@
       },
       "work": { "occupations": ["clerk", "grain-measurer", "labourer"], "assign": true },
       "presence": { "schedule": { "kind": "permanent" }, "lodging": [{ "kind": "keeper" }], "funding": { "kind": "keeper", "fund": "fiscus" } }
+    },
+    {
+      "id": "praetorian-cohorts",
+      "keeper": "emperor",
+      "building": "barracks",
+      "places": { "kind": "fixed", "count": { "value": 6750, "source": "Imperial Rome sketch, Institutional households", "note": "Nine cohorts of 750 men, the midpoint of 500 to 1,000." } },
+      "members": { "statuses": ["citizen"] },
+      "admission": [
+        { "kind": "recruitment", "when": { "switch": "region", "values": ["italy"] }, "rate": { "value": 1, "source": "Imperial Rome sketch, Recruitment", "note": "One in a thousand men of recruiting age in Italy each year. Hire fills the other places." }, "age": { "at_least": { "value": 18, "source": "Imperial Rome sketch, Recruitment" }, "below": { "value": 22, "note": "Placeholder: ages 18 to 21, half of the sketch's 18 to 25. The rate applies to women as well as men, so half the ages give as many recruits as the sketch's share of men." } }, "statuses": ["citizen"] },
+        { "kind": "hire", "hire": "praetorian-service" }
+      ],
+      "stay": { "kind": "term", "years": { "value": 20, "source": "Imperial Rome sketch, Veterans" } },
+      "exit": { "to": { "kind": "household" }, "bounty": { "value": 4800000, "source": "Dio 55.23.1", "note": "A legionary's discharge bounty of 12,000 HS, taken for every soldier." } },
+      "support": {
+        "rations": [{ "group": "adult", "goods": [{ "good": "wheat", "quantity": { "value": 900, "source": "Imperial Rome sketch, The army as a buyer", "note": "About 0.9 kg of wheat a day." } }, { "good": "olive-oil", "quantity": { "value": 55, "note": "Placeholder: the ordinary household allowance." } }, { "good": "wine", "quantity": { "value": 275, "note": "Placeholder: the allowance of a labouring household." } }] }],
+        "pay": ["praetorian-service"],
+        "supply": [{ "kind": "market" }]
+      },
+      "work": { "occupations": ["soldier"], "assign": true },
+      "presence": { "schedule": { "kind": "permanent" }, "funding": { "kind": "keeper", "fund": "fiscus" } }
+    },
+    {
+      "id": "urban-cohorts",
+      "keeper": "emperor",
+      "building": "barracks",
+      "places": { "kind": "fixed", "count": { "value": 3000, "source": "Imperial Rome sketch, Institutional households", "note": "Four cohorts of 750 men, the midpoint of 500 to 1,000." } },
+      "members": { "statuses": ["citizen"] },
+      "admission": [
+        { "kind": "hire", "hire": "urban-cohort-service" }
+      ],
+      "stay": { "kind": "term", "years": { "value": 20, "source": "Imperial Rome sketch, Veterans" } },
+      "exit": { "to": { "kind": "household" }, "bounty": { "value": 4800000, "source": "Dio 55.23.1", "note": "A legionary's discharge bounty of 12,000 HS, taken for every soldier." } },
+      "support": {
+        "rations": [{ "group": "adult", "goods": [{ "good": "wheat", "quantity": { "value": 900, "source": "Imperial Rome sketch, The army as a buyer", "note": "About 0.9 kg of wheat a day." } }, { "good": "olive-oil", "quantity": { "value": 55, "note": "Placeholder: the ordinary household allowance." } }, { "good": "wine", "quantity": { "value": 275, "note": "Placeholder: the allowance of a labouring household." } }] }],
+        "pay": ["urban-cohort-service"],
+        "supply": [{ "kind": "market" }]
+      },
+      "work": { "occupations": ["soldier"], "assign": true },
+      "presence": { "schedule": { "kind": "permanent" }, "funding": { "kind": "keeper", "fund": "fiscus" } }
+    },
+    {
+      "id": "vigiles",
+      "keeper": "emperor",
+      "building": "barracks",
+      "places": { "kind": "fixed", "count": { "value": 5250, "source": "Imperial Rome sketch, Fire and the vigiles", "note": "Seven cohorts of 750 men, the midpoint of 3,500 to 7,000 men." } },
+      "members": { "statuses": ["freedman", "junian-latin"] },
+      "admission": [
+        { "kind": "recruitment", "when": { "switch": "city-scale", "values": ["rome"] }, "rate": { "value": 12, "note": "Placeholder: about 420 recruits a year from some 35,000 freed people of these ages at Rome, enough to replace those who leave after sixteen years and those who die." }, "age": { "at_least": { "value": 25, "note": "Placeholder: the age from which the sketch's manumission rate applies." }, "below": { "value": 41, "note": "Placeholder: young enough to serve out most of the term." } }, "statuses": ["freedman", "junian-latin"] },
+        { "kind": "hire", "hire": "vigiles-service" }
+      ],
+      "stay": { "kind": "term", "years": { "value": 16, "note": "Placeholder: long enough that most Junian Latins earn citizenship and go on serving." } },
+      "exit": { "to": { "kind": "household" } },
+      "support": {
+        "rations": [{ "group": "adult", "goods": [{ "good": "wheat", "quantity": { "value": 900, "source": "Imperial Rome sketch, The army as a buyer", "note": "About 0.9 kg of wheat a day." } }, { "good": "olive-oil", "quantity": { "value": 55, "note": "Placeholder: the ordinary household allowance." } }, { "good": "wine", "quantity": { "value": 275, "note": "Placeholder: the allowance of a labouring household." } }] }],
+        "pay": ["vigiles-service"],
+        "supply": [{ "kind": "market" }]
+      },
+      "work": { "occupations": ["watchman"], "assign": true },
+      "presence": { "schedule": { "kind": "permanent" }, "funding": { "kind": "keeper", "fund": "fiscus" } }
+    },
+    {
+      "id": "imperial-water-gang",
+      "keeper": "emperor",
+      "places": { "kind": "fixed", "count": { "value": 460, "source": "Frontinus, Aq. 116", "note": "The imperial gang that Claudius created." } },
+      "members": { "statuses": ["slave"] },
+      "admission": [{ "kind": "bond", "bond": "slavery" }],
+      "stay": { "kind": "life" },
+      "support": { "rations": [{ "group": "adult", "goods": [{ "good": "bread", "quantity": { "value": 1000, "source": "Cato, Agr. 56", "note": "About 0.85 kg of wheat a day, the lower end of a farm slave's ration of 4 to 4½ modii a month, as bread." } }, { "good": "olive-oil", "quantity": { "value": 20, "note": "Placeholder: under half the ordinary household allowance." } }] }], "supply": [{ "kind": "market" }] },
+      "work": { "occupations": ["water-worker", "builder"], "assign": true },
+      "presence": { "schedule": { "kind": "permanent" }, "lodging": [{ "kind": "keeper" }], "funding": { "kind": "keeper", "fund": "fiscus" } }
+    },
+    {
+      "id": "public-water-gang",
+      "keeper": "emperor",
+      "places": { "kind": "fixed", "count": { "value": 240, "source": "Frontinus, Aq. 116", "note": "The public gang inherited from Agrippa, about 240 slaves." } },
+      "members": { "statuses": ["slave"] },
+      "admission": [{ "kind": "bond", "bond": "slavery" }],
+      "stay": { "kind": "life" },
+      "support": { "rations": [{ "group": "adult", "goods": [{ "good": "bread", "quantity": { "value": 1000, "source": "Cato, Agr. 56", "note": "About 0.85 kg of wheat a day, the lower end of a farm slave's ration of 4 to 4½ modii a month, as bread." } }, { "good": "olive-oil", "quantity": { "value": 20, "note": "Placeholder: under half the ordinary household allowance." } }] }], "supply": [{ "kind": "market" }] },
+      "work": { "occupations": ["water-worker", "builder"], "assign": true },
+      "presence": { "schedule": { "kind": "permanent" }, "lodging": [{ "kind": "keeper" }], "funding": { "kind": "keeper", "fund": "aerarium-saturni" } }
+    },
+    {
+      "id": "auxiliary-cohort",
+      "keeper": "emperor",
+      "building": "fort",
+      "places": { "kind": "fixed", "count": { "value": 500, "source": "Imperial Rome sketch, Garrisons", "note": "The smaller of the two paper strengths of an auxiliary unit." } },
+      "members": { "statuses": ["peregrine", "auxiliary-soldier"] },
+      "admission": [
+        { "kind": "recruitment", "when": { "switch": "garrison", "values": ["auxiliary-cohort"] }, "rate": { "value": 5, "source": "Imperial Rome sketch, Recruitment", "note": "One in two hundred men of recruiting age in a frontier province each year. Hire fills the other places." }, "age": { "at_least": { "value": 18, "source": "Imperial Rome sketch, Recruitment" }, "below": { "value": 22, "note": "Placeholder: ages 18 to 21, half of the sketch's 18 to 25. The rate applies to women as well as men, so half the ages give as many recruits as the sketch's share of men." } }, "statuses": ["peregrine"] },
+        { "kind": "hire", "hire": "auxiliary-service" }
+      ],
+      "stay": { "kind": "term", "years": { "value": 25, "source": "Imperial Rome sketch, Veterans" } },
+      "exit": { "to": { "kind": "household" } },
+      "support": {
+        "rations": [{ "group": "adult", "goods": [{ "good": "wheat", "quantity": { "value": 900, "source": "Imperial Rome sketch, The army as a buyer", "note": "About 0.9 kg of wheat a day." } }, { "good": "cured-pork", "quantity": { "value": 50, "note": "Placeholder: a small daily piece of bacon or ham." } }, { "good": "wine", "quantity": { "value": 275, "note": "Placeholder: the allowance of a labouring household." } }] }],
+        "pay": ["auxiliary-service"],
+        "supply": [{ "kind": "stores" }, { "kind": "compulsory", "purchase": "garrison-wheat" }, { "kind": "market" }]
+      },
+      "work": { "occupations": ["soldier"], "assign": true },
+      "presence": { "schedule": { "kind": "permanent" }, "funding": { "kind": "keeper", "fund": "garrison-chest" } }
+    },
+    {
+      "id": "governors-assize",
+      "places": { "kind": "fixed", "count": { "value": 200, "source": "Imperial Rome sketch, Requisitions and billeting", "note": "Midpoint of a retinue of 100 to 300, with the litigants who come for the court." } },
+      "stay": { "kind": "term", "years": 1 },
+      "presence": {
+        "schedule": {
+          "kind": "drawn",
+          "visits": { "value": 1000, "source": "Imperial Rome sketch, Requisitions and billeting", "note": "Once a year in an assize town of a province." },
+          "days": { "value": 14, "source": "Imperial Rome sketch, Requisitions and billeting", "note": "Midpoint of one to three weeks." }
+        },
+        "lodging": [{ "kind": "hosts", "class": "notables", "persons": { "value": 3, "note": "Placeholder: some seventy of the hundred councillors' houses lodge the retinue." }, "days": { "value": 21, "source": "Imperial Rome sketch, Requisitions and billeting", "note": "The longest stay." } }],
+        "funding": { "kind": "outside", "per_day": { "value": 1600, "note": "Placeholder: 4 HS a day for each visitor's food and small expenses." } }
+      }
     }
   ]
 }

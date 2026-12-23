@@ -138,6 +138,6 @@
       "steps": [{ "kind": "press", "default": "distraint" }, { "kind": "transfer", "fund": "town-chest" }, { "kind": "officers" }, { "kind": "arrears" }]
     },
     { "id": "fiscus-deficit", "actor_kind": "emperor", "steps": [{ "kind": "reserve" }, { "kind": "charges" }, { "kind": "draw" }] },
-    { "id": "annona-deficit", "actor_kind": "emperor", "steps": [{ "kind": "reserve" }, { "kind": "transfer", "fund": "fiscus" }, { "kind": "draw" }] }
+    { "id": "treasury-deficit", "actor_kind": "emperor", "steps": [{ "kind": "reserve" }, { "kind": "transfer", "fund": "fiscus" }, { "kind": "draw" }] }
   ]
 }

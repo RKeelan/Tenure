@@ -2,7 +2,8 @@
   "dimensions": [
     { "id": "legal-status", "birth": { "kind": "mother" }, "default": "citizen" },
     { "id": "order", "birth": { "kind": "father" }, "default": "no-order" },
-    { "id": "people", "birth": { "kind": "father" }, "default": "other-people" }
+    { "id": "people", "birth": { "kind": "father" }, "default": "other-people" },
+    { "id": "soil", "birth": { "kind": "household" }, "default": "ordinary-soil" }
   ],
   "statuses": [
     { "id": "citizen", "dimension": "legal-status", "keys": [{ "id": "roman-citizen" }, { "id": "town-labour" }] },
@@ -22,6 +23,12 @@
     },
     { "id": "peregrine", "dimension": "legal-status", "keys": [{ "id": "poll-tax" }, { "id": "town-labour" }] },
     {
+      "id": "auxiliary-soldier",
+      "dimension": "legal-status",
+      "offices": { "closed": ["councillor", "duumvir", "aedile", "quaestor"] },
+      "keys": [{ "id": "poll-tax" }, { "id": "town-labour" }]
+    },
+    {
       "id": "slave",
       "dimension": "legal-status",
       "holds_property": false,
@@ -30,18 +37,20 @@
       "own_wages": false,
       "offices": { "closed": ["councillor", "duumvir", "aedile", "quaestor"] }
     },
-    { "id": "no-order", "dimension": "order", "offices": { "closed": ["councillor", "praefectus-annonae", "procurator", "treasury-prefect", "grain-distribution-prefect"] } },
-    { "id": "senatorial", "dimension": "order", "offices": { "closed": ["councillor", "praefectus-annonae", "procurator"] } },
-    { "id": "equestrian", "dimension": "order", "passes_to_children": false, "offices": { "closed": ["councillor", "treasury-prefect", "grain-distribution-prefect"] } },
+    { "id": "no-order", "dimension": "order", "offices": { "closed": ["councillor", "praefectus-annonae", "procurator", "treasury-prefect", "grain-distribution-prefect", "praetorian-prefect", "city-prefect", "vigiles-prefect", "water-commissioner"] } },
+    { "id": "senatorial", "dimension": "order", "offices": { "closed": ["councillor", "praefectus-annonae", "procurator", "praetorian-prefect", "vigiles-prefect"] } },
+    { "id": "equestrian", "dimension": "order", "passes_to_children": false, "offices": { "closed": ["councillor", "treasury-prefect", "grain-distribution-prefect", "city-prefect", "water-commissioner"] } },
     {
       "id": "decurion",
       "dimension": "order",
       "passes_to_children": false,
-      "offices": { "closed": ["praefectus-annonae", "procurator", "treasury-prefect", "grain-distribution-prefect"] }
+      "offices": { "closed": ["praefectus-annonae", "procurator", "treasury-prefect", "grain-distribution-prefect", "praetorian-prefect", "city-prefect", "vigiles-prefect", "water-commissioner"] }
     },
     { "id": "imperial", "dimension": "order", "offices": { "closed": ["councillor"] } },
     { "id": "other-people", "dimension": "people" },
-    { "id": "jewish", "dimension": "people", "keys": [{ "id": "jewish-tax" }] }
+    { "id": "jewish", "dimension": "people", "keys": [{ "id": "jewish-tax" }] },
+    { "id": "ordinary-soil", "dimension": "soil" },
+    { "id": "italian-right", "dimension": "soil" }
   ],
   "bonds": [
     {
@@ -158,6 +167,53 @@
       },
       "household": true
     },
+    {
+      "id": "latin-by-watch",
+      "when": { "switch": "city-scale", "values": ["rome"] },
+      "from": "junian-latin",
+      "to": "freedman",
+      "prompt": { "kind": "served", "service": { "kind": "institution", "institution": "vigiles" }, "years": { "value": 6, "source": "Gaius, Inst. 1.32b" } }
+    },
+    {
+      "id": "enlist-auxiliary",
+      "when": { "switch": "garrison", "values": ["auxiliary-cohort"] },
+      "from": "peregrine",
+      "to": "auxiliary-soldier",
+      "prompt": { "kind": "occupation-taken", "occupations": ["soldier"] }
+    },
+    {
+      "id": "auxiliary-discharge",
+      "from": "auxiliary-soldier",
+      "to": "citizen",
+      "prompt": { "kind": "served", "service": { "kind": "institution", "institution": "auxiliary-cohort" } }
+    },
+    {
+      "id": "latin-quaestor",
+      "when": { "switch": "latin-rights", "values": ["granted"] },
+      "from": "peregrine",
+      "to": "citizen",
+      "prompt": { "kind": "office-ended", "office": "quaestor" },
+      "household": true
+    },
+    {
+      "id": "latin-aedile",
+      "when": { "switch": "latin-rights", "values": ["granted"] },
+      "from": "peregrine",
+      "to": "citizen",
+      "prompt": { "kind": "office-ended", "office": "aedile" },
+      "household": true
+    },
+    {
+      "id": "latin-duumvir",
+      "when": { "switch": "latin-rights", "values": ["granted"] },
+      "from": "peregrine",
+      "to": "citizen",
+      "prompt": { "kind": "office-ended", "office": "duumvir" },
+      "household": true
+    },
+    { "id": "citizens-by-charter", "from": "peregrine", "to": "citizen", "prompt": { "kind": "act", "on": { "switch": "citizen-municipium", "values": ["granted"] } } },
+    { "id": "settle-on-italian-soil", "when": { "switch": "ius-italicum", "values": ["granted"] }, "from": "ordinary-soil", "to": "italian-right", "prompt": { "kind": "residence", "days": 1 } },
+    { "id": "leave-italian-soil", "when": { "switch": "ius-italicum", "values": ["none"] }, "from": "italian-right", "to": "ordinary-soil", "prompt": { "kind": "residence", "days": 1 } },
     {
       "id": "free-court-slave",
       "from": "slave",
@@ -291,7 +347,8 @@
           { "id": "slaves", "want": { "kind": "dependant", "bond": "slavery" } },
           { "id": "games", "want": { "kind": "gift", "gift": "games-gift", "amount": { "value": 80000, "note": "Placeholder: 200 HS a year toward the town's games, a few per cent of a decurion's income from land." } } },
           { "id": "grain-relief", "want": { "kind": "gift", "gift": "grain-relief-gift", "amount": { "value": 80000, "note": "Placeholder: 200 HS a year, given while relief grain is sold." } } },
-          { "id": "public-building", "want": { "kind": "gift", "gift": "building-gift", "amount": { "value": 120000, "note": "Placeholder: 300 HS a year toward public building." } } }
+          { "id": "public-building", "want": { "kind": "gift", "gift": "building-gift", "amount": { "value": 120000, "note": "Placeholder: 300 HS a year toward public building." } } },
+          { "id": "building", "want": { "kind": "asset", "asset": "building", "amount": { "value": 2000000, "note": "Placeholder: 5,000 HS a year, so that twenty years of saving pay for a large house at Rome." } } }
         ]
       }
     },
@@ -330,7 +387,8 @@
           {
             "id": "augustales-dues",
             "want": { "kind": "dues", "actor": "augustales", "amount": { "value": 40000, "note": "Placeholder: 100 HS a year toward the emperor's cult, beside the entry fee." } }
-          }
+          },
+          { "id": "building", "want": { "kind": "asset", "asset": "building", "amount": { "value": 2000000, "note": "Placeholder: 5,000 HS a year, so that twenty years of saving pay for a large house at Rome." } } }
         ]
       }
     },
@@ -395,7 +453,7 @@
     },
     {
       "id": "labourers",
-      "tests": [{ "occupations": ["labourer", "carter", "porter", "boatman", "builder", "quarryman", "fisher", "salt-worker", "woodcutter", "servant", "vinedresser", "grain-measurer"] }],
+      "tests": [{ "occupations": ["labourer", "carter", "porter", "boatman", "builder", "quarryman", "fisher", "salt-worker", "woodcutter", "servant", "vinedresser", "grain-measurer", "soldier", "watchman", "water-worker"] }],
       "dwellings": [{ "building_type": "insula", "share": "room" }, { "building_type": "insula", "share": "upper-floor" }],
       "ladder": {
         "protected": "salt",

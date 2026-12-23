@@ -126,8 +126,26 @@ fn historical_rulesets_declare_their_tileset_works() {
             ],
         ),
         ("ground", &["market-place"]),
-        ("fortification", &["town-wall", "tower", "gate"]),
-        ("segment", &["paving", "sewer", "bridge"]),
+        (
+            "fortification",
+            &[
+                "town-wall",
+                "tower",
+                "gate",
+                "imperial-tower",
+                "imperial-gate",
+            ],
+        ),
+        (
+            "segment",
+            &[
+                "paving",
+                "sewer",
+                "bridge",
+                "imperial-sewer",
+                "imperial-bridge",
+            ],
+        ),
         (
             "water",
             &[
@@ -136,10 +154,14 @@ fn historical_rulesets_declare_their_tileset_works() {
                 "water-tower",
                 "distribution-tank",
                 "aqueduct",
+                "imperial-aqueduct",
+                "imperial-tank",
+                "street-basin",
                 "harbour",
+                "imperial-harbour",
             ],
         ),
-        ("leg", &["quay"]),
+        ("leg", &["quay", "imperial-quay"]),
     ];
 
     let root = manifest_dir().join("../../rulesets");
@@ -175,58 +197,150 @@ fn historical_rulesets_declare_their_tileset_works() {
 
 #[test]
 fn rome_vital_rates_match_the_sketch_ranges() {
+    use tenure_core::ruleset::population::disease::{Exposure, Occurrence};
+
+    /// The shares of a place's people on a river's flood plain, near a marsh and drawing fouled
+    /// water.
+    struct Exposed {
+        flood_plain: f64,
+        marsh: f64,
+        fouled_water: f64,
+    }
+
     let path = manifest_dir().join("../../rulesets/imperial-rome");
     let ruleset = Ruleset::read_dir(&path).unwrap();
-    let rates = &ruleset.mechanisms.population.vital_rates;
-    let rome_factor = rates
-        .mortality_factors
+    let population = &ruleset.mechanisms.population;
+    let rates = &population.vital_rates;
+    let factors = &rates.mortality_factors;
+    let rome_factor = factors
         .settlement_kinds
         .iter()
         .find(|entry| entry.settlement_kind.as_str() == "rome")
-        .unwrap()
-        .factor
-        .get();
-
-    // Check the life table and settlement multiplier alone. M3.3h adds the
-    // environmental and disease burdens.
-    let life_table = |factor: f64| {
-        let mut survival = 1.0;
-        let mut person_years = 0.0;
-        let mut daughters = 0.0;
-        let mut total_fertility = 0.0;
-        for age in 0..150 {
-            let mortality = rates
-                .mortality
+        .map(|entry| f64::from(entry.factor.get()) / 1000.0)
+        .unwrap();
+    let month_factors: Vec<f64> = (1..=12)
+        .map(|month| {
+            factors
+                .months
                 .iter()
-                .rfind(|band| band.age.get() <= age)
-                .unwrap();
-            let risk = (f64::from(mortality.deaths.female.get()) * factor / 1000.0).min(1.0);
-            let next_survival = survival * (1.0 - risk);
-            let midyear_survival = (survival + next_survival) / 2.0;
-            person_years += midyear_survival;
-            if age >= rates.marriage.age.female.get()
-                && let Some(band) = rates
-                    .fertility
-                    .bands
-                    .iter()
-                    .rfind(|band| band.age.get() <= age)
-            {
-                let births = f64::from(band.births.get()) / 1000.0;
-                total_fertility += births;
-                daughters += midyear_survival * births / 2.0;
+                .find(|entry| entry.month.get() == month)
+                .map_or(1.0, |entry| f64::from(entry.factor.get()) / 1000.0)
+        })
+        .collect();
+    let year_factor = month_factors.iter().sum::<f64>() / 12.0;
+
+    // The yearly chance of death from the endemic diseases, averaged over a place's people.
+    let endemic = |exposed: &Exposed| {
+        let mut chance = 0.0;
+        for disease in &population.diseases {
+            let Occurrence::Endemic {
+                seasons,
+                case_fatality,
+            } = &disease.occurrence
+            else {
+                continue;
+            };
+            for season in seasons {
+                assert_eq!(season.season.as_str(), "sickly-season");
+                let Exposure::Field { field, bands, .. } = &season.exposure else {
+                    panic!("expected a field-based hazard for {}", disease.id);
+                };
+                let shares = match field.as_str() {
+                    "standing-water" => vec![exposed.flood_plain, exposed.marsh],
+                    "contamination" => vec![exposed.fouled_water],
+                    other => panic!("unexpected field {other}"),
+                };
+                assert_eq!(bands.len(), shares.len());
+                for (band, share) in bands.iter().zip(shares) {
+                    let sick = f64::from(band.factor.get()) / 1_000_000.0;
+                    chance += share * sick * f64::from(case_fatality.get()) / 1000.0;
+                }
             }
-            survival = next_survival;
         }
-        (person_years, daughters, total_fertility)
+        chance
+    };
+    // The yearly chance of death in an epidemic at an age, averaged over the years.
+    let epidemic = |age: u32| {
+        let mut chance = 0.0;
+        for disease in &population.diseases {
+            if let Occurrence::Epidemic { entry, course, .. } = &disease.occurrence {
+                let outbreak = f64::from(entry.yearly_chance.as_ref().unwrap().get()) / 1000.0;
+                let band = course.ages.iter().rfind(|band| band.age.get() <= age);
+                chance += outbreak * f64::from(band.unwrap().deaths.get()) / 1000.0;
+            }
+        }
+        chance
+    };
+    let births_at = |age: u32| {
+        let band = rates.fertility.bands.iter().rfind(|b| b.age.get() <= age);
+        if age < rates.marriage.age.female.get() {
+            0.0
+        } else {
+            band.map_or(0.0, |band| f64::from(band.births.get()) / 1000.0)
+        }
     };
 
-    let (town_years, town_daughters, fertility) = life_table(1.0);
-    let (rome_years, rome_daughters, _) = life_table(f64::from(rome_factor) / 1000.0);
-    assert!((25.0..26.0).contains(&town_years), "{town_years}");
-    assert!((22.0..23.0).contains(&rome_years), "{rome_years}");
+    // Life expectancy, daughters per newborn girl, and deaths from the life table and from
+    // epidemics per newborn, for one sex.
+    let life_table = |female: bool, settlement_factor: f64, endemic: f64| {
+        let mut survival = 1.0;
+        let (mut person_years, mut daughters) = (0.0, 0.0);
+        let (mut baseline_deaths, mut epidemic_deaths) = (0.0, 0.0);
+        for age in 0..150 {
+            let mortality = rates.mortality.iter().rfind(|b| b.age.get() <= age);
+            let deaths = &mortality.unwrap().deaths;
+            let deaths = if female { &deaths.female } else { &deaths.male };
+            let factor = settlement_factor * year_factor;
+            let baseline = (f64::from(deaths.get()) * factor / 1000.0).min(1.0);
+            let births = if female { births_at(age) } else { 0.0 };
+            let childbirth = births * f64::from(rates.childbirth.get()) / 1000.0;
+            let next_survival = survival
+                * (1.0 - baseline)
+                * (1.0 - childbirth)
+                * (1.0 - endemic)
+                * (1.0 - epidemic(age));
+            let midyear_survival = (survival + next_survival) / 2.0;
+            person_years += midyear_survival;
+            daughters += midyear_survival * births / 2.0;
+            baseline_deaths += survival * baseline;
+            epidemic_deaths += survival * epidemic(age);
+            survival = next_survival;
+        }
+        (person_years, daughters, baseline_deaths, epidemic_deaths)
+    };
+
+    let town = endemic(&Exposed {
+        flood_plain: 0.1,
+        marsh: 0.0,
+        fouled_water: 0.2,
+    });
+    let rome = endemic(&Exposed {
+        flood_plain: 0.3,
+        marsh: 0.1,
+        fouled_water: 0.2,
+    });
+    for female in [true, false] {
+        let (town_years, town_daughters, ..) = life_table(female, 1.0, town);
+        let (rome_years, rome_daughters, ..) = life_table(female, rome_factor, rome);
+        assert!((25.25..25.75).contains(&town_years), "{town_years}");
+        assert!((22.25..22.75).contains(&rome_years), "{rome_years}");
+        if female {
+            assert!(town_daughters >= 1.0, "{town_daughters}");
+            assert!(rome_daughters < 1.0, "{rome_daughters}");
+        }
+    }
+
+    let fertility: f64 = (0..150).map(births_at).sum();
     assert!((5.0..=6.0).contains(&fertility), "{fertility}");
-    assert!(town_daughters >= 1.0, "{town_daughters}");
-    assert!(rome_daughters < 1.0, "{rome_daughters}");
+
+    // Deaths at Rome from August to October, against the year's average. The epidemic's autumn,
+    // September to November, has two of its three months in that season.
+    let (years, _, baseline, epidemics) = life_table(false, rome_factor, rome);
+    let endemic_deaths = rome * years;
+    let late_summer = month_factors[7..10].iter().sum::<f64>() / (12.0 * year_factor);
+    let in_season = baseline * late_summer + endemic_deaths + epidemics * 2.0 / 3.0;
+    let peak = 4.0 * in_season / (baseline + endemic_deaths + epidemics);
+    assert!((1.45..1.55).contains(&peak), "{peak}");
 }
 
 #[test]

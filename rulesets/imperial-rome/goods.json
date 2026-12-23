@@ -70,6 +70,7 @@
     { "id": "cloth", "unit": "kilogram", "mass": 1000 },
     { "id": "building-stone", "unit": "cubic-metre", "mass": { "value": 2300000, "note": "Placeholder: representative chargeable mass for ordinary carriage." } },
     { "id": "hides", "unit": { "count": "hide" }, "mass": { "value": 8000, "note": "Placeholder: representative chargeable mass for ordinary carriage." } },
+    { "id": "bucket", "unit": { "count": "bucket" }, "mass": { "value": 2000, "note": "Placeholder: a small empty wooden bucket with fittings." } },
     {
       "id": "cattle",
       "unit": { "count": "head" },

@@ -6,7 +6,7 @@
       "id": "victuals",
       "goods": ["flour", "bread", "vegetables-and-fruit", "fresh-meat", "cured-pork", "fresh-fish", "salt-fish", "milk-and-eggs", "cheese", "animal-fat", "salt", "dried-fruit-and-nuts", "honey", "wine", "must", "olive-oil", "beer", "fish-sauce"]
     },
-    { "id": "supplies", "goods": ["firewood", "fodder", "wool", "cloth", "building-stone", "hides"] },
+    { "id": "supplies", "goods": ["firewood", "fodder", "wool", "cloth", "building-stone", "hides", "bucket"] },
     { "id": "livestock", "goods": ["cattle", "mules-and-donkeys", "sheep-and-goats", "pigs"] }
   ],
   "forms": [
@@ -61,6 +61,7 @@
     { "good": "cloth", "reference": { "value": 3000, "note": "Placeholder: allow a return above the 2,700 base units for 1.2 kg of wool and a skilled day's labour per kilogram of cloth." } },
     { "good": "building-stone", "reference": { "value": 16000, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
     { "good": "hides", "reference": { "value": 1200, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
+    { "good": "bucket", "reference": { "value": 1200, "note": "Placeholder: a day's unskilled wage for a small wooden bucket." } },
     { "good": "cattle", "reference": { "value": 150000, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
     { "good": "mules-and-donkeys", "reference": { "value": 185000, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
     { "good": "sheep-and-goats", "reference": { "value": 14000, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
@@ -75,6 +76,7 @@
       { "id": "farm-wheat-sheaves", "owner": { "kind": "rural-unit" }, "good": "wheat-sheaves", "keep": { "consumption": true } },
       { "id": "farm-coarse-grain-sheaves", "owner": { "kind": "rural-unit" }, "good": "coarse-grain-sheaves", "keep": { "consumption": true } },
       { "id": "bakers-wheat", "owner": { "kind": "establishment", "establishment_kind": "bakery" }, "good": "wheat", "buy": [{ "kind": "gateway" }] },
+      { "id": "garrison-store", "owner": { "kind": "fund", "actor_kind": "emperor", "fund": "garrison-chest" }, "good": "wheat", "keep": { "consumption": true } },
       {
         "id": "dole-wheat",
         "when": { "switch": "dole-grain", "values": ["enough"] },
@@ -232,6 +234,7 @@
   },
   "gateways": [
     { "id": "road-gate", "modes": ["ox-cart", "pack-mule", "porter"], "capacity": [{ "tonnes": { "value": 20, "note": "Placeholder: about fifty full carts in a day, before allowing for mixed traffic." } }] },
+    { "id": "rome-gate", "modes": ["ox-cart", "pack-mule", "porter"], "capacity": [{ "tonnes": { "value": 20, "note": "Placeholder: as for a road gate. Only Rome's roads use this kind, so that the arrivals from Italy and the provinces reach Rome alone." } }] },
     {
       "id": "river-quay",
       "modes": ["river-upstream", "river-downstream", "ox-cart", "pack-mule", "porter"],
@@ -257,7 +260,14 @@
         },
         { "good": "wine", "buys": { "price": { "kind": "fixed", "price": { "value": 220, "note": "Placeholder: a modest wholesale discount on the local retail price." } } } },
         { "good": "salt-fish", "sells": { "price": { "kind": "fixed", "price": { "value": 450, "note": "Placeholder: wholesale salt fish is cheaper before local handling." } } } },
-        { "good": "salt", "sells": { "price": { "kind": "fixed", "price": { "value": 140, "note": "Placeholder: allow a margin over wholesale for carriage and retail." } } } }
+        { "good": "salt", "sells": { "price": { "kind": "fixed", "price": { "value": 140, "note": "Placeholder: allow a margin over wholesale for carriage and retail." } } } },
+        {
+          "good": "bucket",
+          "sells": {
+            "quantity": { "value": 20000, "note": "Placeholder: Campanian coopers supply enough to replace a tenth of the buckets that Rome's householders keep each year." },
+            "price": { "kind": "fixed", "price": { "value": 1000, "note": "Placeholder: a modest wholesale discount on the local retail price." } }
+          }
+        }
       ]
     },
     {
@@ -266,7 +276,7 @@
       "goods": [{
         "good": "wheat",
         "sells": { "price": { "kind": "harvest", "group": "grain", "factor": { "value": 778, "note": "Placeholder: about 140 base units per kilogram before sea carriage in a normal year." }, "response": { "value": 800, "note": "Placeholder: the price rises less than proportionally to the crop shortfall." } } }
-      }]
+      }, { "good": "bucket", "sells": { "quantity": { "value": 20000, "note": "Placeholder: as much as Campania sells." }, "price": { "kind": "fixed", "price": { "value": 1000, "note": "Placeholder: the Campanian price." } } } }]
     },
     {
       "id": "north-africa",
@@ -276,7 +286,8 @@
           "good": "wheat",
           "sells": { "price": { "kind": "harvest", "group": "grain", "factor": { "value": 861, "note": "Placeholder: about 155 base units per kilogram before sea carriage in a normal year." }, "response": { "value": 800, "note": "Placeholder: use the same harvest response as at Alexandria." } } }
         },
-        { "good": "olive-oil", "sells": { "price": { "kind": "fixed", "price": { "value": 410, "note": "Placeholder: allow a margin for carriage and retail." } } } }
+        { "good": "olive-oil", "sells": { "price": { "kind": "fixed", "price": { "value": 410, "note": "Placeholder: allow a margin for carriage and retail." } } } },
+        { "good": "bucket", "sells": { "quantity": { "value": 20000, "note": "Placeholder: as much as Campania sells." }, "price": { "kind": "fixed", "price": { "value": 1000, "note": "Placeholder: the Campanian price." } } } }
       ]
     }
   ],

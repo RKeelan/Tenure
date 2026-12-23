@@ -26,11 +26,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 95000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 340000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 625000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 81,250 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 12500000, "note": "Placeholder: about 20 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -39,7 +39,7 @@
       },
       "keeper": { "kind": "holder" },
       "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
-      "started_by": ["planned"]
+      "started_by": ["planned", "private"]
     },
     {
       "id": "house",
@@ -62,11 +62,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 32000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 115000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 100000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 8,050 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 900000, "note": "Placeholder: about 9 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -75,7 +75,7 @@
       },
       "keeper": { "kind": "holder" },
       "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
-      "started_by": ["planned"]
+      "started_by": ["planned", "private"]
     },
     {
       "id": "insula",
@@ -96,11 +96,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 120000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 440000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 1000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 130,000 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 20000000, "note": "Placeholder: about 20 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -109,7 +109,7 @@
       },
       "keeper": { "kind": "holder" },
       "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
-      "started_by": ["planned"]
+      "started_by": ["planned", "private"]
     },
     {
       "id": "lodging-house",
@@ -132,11 +132,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 33000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 128000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 150000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 12,750 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 1500000, "note": "Placeholder: about 10 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -145,7 +145,7 @@
       },
       "keeper": { "kind": "holder" },
       "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
-      "started_by": ["planned"]
+      "started_by": ["planned", "private"]
     },
     {
       "id": "market-hall",
@@ -164,19 +164,19 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 200000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 490000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 1000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 55,750 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 3500000, "note": "Placeholder: about 3 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
         "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
-      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -196,11 +196,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 450000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 800000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 2000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 134,000 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 12000000, "note": "Placeholder: about 6 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -228,19 +228,19 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 580000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 1200000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 2500000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 154,000 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 12000000, "note": "Placeholder: about 4 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
         "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
-      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -260,19 +260,19 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 125000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 350000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 500000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 33,500 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 3000000, "note": "Placeholder: about 6 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
         "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
-      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -292,11 +292,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 65000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 190000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 400000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 29,500 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 3000000, "note": "Placeholder: about 7 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -324,19 +324,19 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 460000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 1050000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 2500000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 154,000 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 12000000, "note": "Placeholder: about 4 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 60, "note": "Placeholder: allow more upkeep for the heated rooms." } },
+      "upkeep": { "kind": "share", "share": { "value": 15, "note": "Placeholder: half as much again as other works, for the heated rooms." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
         "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
-      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -356,19 +356,19 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 170000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 370000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 800000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 45,500 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 3000000, "note": "Placeholder: about 3 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
         "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
-      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -388,19 +388,19 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 1100000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 2500000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 8000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 522,500 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 45000000, "note": "Placeholder: about 5 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
         "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
-      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -420,19 +420,19 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 2200000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 4100000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 12000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 795,000 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 70000000, "note": "Placeholder: about 5 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
         "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
-      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -452,19 +452,19 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 190000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 470000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 800000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 50,000 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 4000000, "note": "Placeholder: about 5 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
         "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
-      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -488,7 +488,7 @@
         "labour": [{ "occupation": "builder", "days": { "value": 24000, "note": "Placeholder: worker-days scaled to the build unit." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -516,11 +516,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 19000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 58000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 100000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 6,700 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 600000, "note": "Placeholder: about 6 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -548,19 +548,19 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 14000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 48000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 60000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 3,750 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 300000, "note": "Placeholder: about 5 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
         "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
-      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -584,11 +584,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 27000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 105000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 80000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 6,350 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 700000, "note": "Placeholder: about 8 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -618,11 +618,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 170000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 560000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 800000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 95,000 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 14000000, "note": "Placeholder: about 17 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -652,11 +652,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 110000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 220000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 1000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 67,000 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 6000000, "note": "Placeholder: about 6 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -687,11 +687,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 68000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 240000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 300000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 23,250 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 2500000, "note": "Placeholder: about 8 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -719,11 +719,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 115000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 510000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 3000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 210,000 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 20000000, "note": "Placeholder: about 6 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -754,11 +754,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 870000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 2950000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 5000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 357,500 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 35000000, "note": "Placeholder: about 7 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -787,11 +787,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 1900000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 4900000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 20000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 1,700,000 HS in the reference town." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 200000000, "note": "Placeholder: about 10 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -830,7 +830,7 @@
         "labour": [{ "occupation": "builder", "days": { "value": 230000, "note": "Placeholder: worker-days scaled to the build unit." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -838,6 +838,26 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "imperial-tower",
+      "form": { "kind": "fortification" },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 130000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 230000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "emperor", "fund": "fiscus" },
       "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
@@ -850,7 +870,7 @@
         "labour": [{ "occupation": "builder", "days": { "value": 180000, "note": "Placeholder: worker-days scaled to the build unit." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -858,6 +878,27 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "gateway", "tonnes": { "value": 12, "note": "Placeholder: enough extra passage for roughly thirty wagonloads per day." } }]
+    },
+    {
+      "id": "imperial-gate",
+      "form": { "kind": "fortification" },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 95000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 180000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "emperor", "fund": "fiscus" },
       "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"],
       "effects": [{ "kind": "gateway", "tonnes": { "value": 12, "note": "Placeholder: enough extra passage for roughly thirty wagonloads per day." } }]
@@ -871,15 +912,15 @@
         "labour": [{ "occupation": "builder", "days": { "value": 450, "note": "Placeholder: worker-days scaled to the build unit." } }],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
         "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
-      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
-      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "keeper": { "kind": "holder" },
+      "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"]
     },
     {
@@ -891,7 +932,7 @@
         "labour": [{ "occupation": "builder", "days": { "value": 800, "note": "Placeholder: worker-days scaled to the build unit." } }],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -901,7 +942,7 @@
       "keeper": { "kind": "frontage" },
       "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"],
-      "effects": [{ "kind": "route", "time": { "value": 820, "note": "Placeholder: paving saves some time compared with an unpaved route." } }]
+      "effects": [{ "kind": "route", "time": { "value": 820, "note": "Placeholder: paving saves some time compared with an unpaved route." } }, { "kind": "mitigation", "field": "contamination", "share": { "value": 300, "note": "Placeholder: firm paving sheds part of the filth." } }]
     },
     {
       "id": "sewer",
@@ -912,7 +953,7 @@
         "labour": [{ "occupation": "builder", "days": { "value": 5000, "note": "Placeholder: worker-days scaled to the build unit." } }],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -921,7 +962,29 @@
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
       "labour_sources": [{ "kind": "owed" }, { "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
-      "started_by": ["planned"]
+      "started_by": ["planned"],
+      "effects": [{ "kind": "mitigation", "field": "contamination", "share": { "value": 500, "note": "Placeholder: a sewer carries off half of the filth beside it." } }]
+    },
+    {
+      "id": "imperial-sewer",
+      "form": { "kind": "segment" },
+      "cost": {
+        "unit": "metre",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 800, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 5000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "emperor", "fund": "fiscus" },
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "mitigation", "field": "contamination", "share": { "value": 500, "note": "Placeholder: a sewer carries off half of the filth beside it." } }]
     },
     {
       "id": "bridge",
@@ -932,7 +995,7 @@
         "labour": [{ "occupation": "builder", "days": { "value": 38000, "note": "Placeholder: worker-days scaled to the build unit." } }],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -940,6 +1003,27 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "route", "capacity": { "value": 55, "note": "Placeholder: a bridge can carry well over a hundred cartloads a day." }, "closes": true }]
+    },
+    {
+      "id": "imperial-bridge",
+      "form": { "kind": "segment" },
+      "cost": {
+        "unit": "metre",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 9000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 38000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "emperor", "fund": "fiscus" },
       "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"],
       "effects": [{ "kind": "route", "capacity": { "value": 55, "note": "Placeholder: a bridge can carry well over a hundred cartloads a day." }, "closes": true }]
@@ -953,7 +1037,7 @@
         "labour": [{ "occupation": "builder", "days": { "value": 37000, "note": "Placeholder: worker-days scaled to the build unit." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -973,7 +1057,7 @@
         "labour": [{ "occupation": "builder", "days": { "value": 31000, "note": "Placeholder: worker-days scaled to the build unit." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -993,7 +1077,7 @@
         "labour": [{ "occupation": "builder", "days": { "value": 60000, "note": "Placeholder: worker-days scaled to the build unit." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -1013,7 +1097,7 @@
         "labour": [{ "occupation": "builder", "days": { "value": 220000, "note": "Placeholder: worker-days scaled to the build unit." } }],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -1033,7 +1117,7 @@
         "labour": [{ "occupation": "builder", "days": { "value": 14000, "note": "Placeholder: worker-days scaled to the build unit." } }],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -1045,6 +1129,66 @@
       "started_by": ["planned"]
     },
     {
+      "id": "imperial-aqueduct",
+      "form": { "kind": "water" },
+      "cost": {
+        "unit": "metre",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 10000, "note": "Placeholder: more masonry than a town's channel, for longer arches and tunnels. With its labour a metre costs about 700 HS at Rome." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 50000, "note": "Placeholder: worker-days for a metre of channel, arches and tunnels." } }],
+        "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "emperor", "fund": "fiscus" },
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "imperial-tank",
+      "form": { "kind": "water" },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 80000, "note": "Placeholder: the size of a town's distribution tank." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 220000, "note": "Placeholder: the labour of a town's distribution tank." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "emperor", "fund": "fiscus" },
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
+      "id": "street-basin",
+      "form": { "kind": "water" },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 7000, "note": "Placeholder: the size of a town's street fountain." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 31000, "note": "Placeholder: the labour of a town's street fountain." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "emperor", "fund": "fiscus" },
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"]
+    },
+    {
       "id": "harbour",
       "form": { "kind": "water" },
       "cost": {
@@ -1053,7 +1197,7 @@
         "labour": [{ "occupation": "builder", "days": { "value": 36000, "note": "Placeholder: worker-days scaled to the build unit." } }],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -1061,6 +1205,27 @@
         "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "gateway", "tonnes": { "value": 220, "note": "Placeholder: the basin adds berths for two ordinary merchant ships." } }]
+    },
+    {
+      "id": "imperial-harbour",
+      "form": { "kind": "water" },
+      "cost": {
+        "unit": "metre",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 12000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 36000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "emperor", "fund": "fiscus" },
       "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"],
       "effects": [{ "kind": "gateway", "tonnes": { "value": 220, "note": "Placeholder: the basin adds berths for two ordinary merchant ships." } }]
@@ -1074,7 +1239,7 @@
         "labour": [{ "occupation": "builder", "days": { "value": 13000, "note": "Placeholder: worker-days scaled to the build unit." } }],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
-      "upkeep": { "kind": "share", "share": { "value": 25, "note": "Placeholder: annual patching at 2.5% of build cost." } },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
       "condition": {
         "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
         "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
@@ -1085,19 +1250,73 @@
       "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
       "started_by": ["planned"],
       "effects": [{ "kind": "gateway", "tonnes": { "value": 22, "note": "Placeholder: a landing adds about one barge load per day." } }]
+    },
+    {
+      "id": "imperial-quay",
+      "form": { "kind": "leg" },
+      "cost": {
+        "unit": "metre",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 5000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 13000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "emperor", "fund": "fiscus" },
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "gateway", "tonnes": { "value": 22, "note": "Placeholder: a landing adds about one barge load per day." } }]
     }
   ],
   "water": {
     "kinds": [
       { "id": "well", "role": { "kind": "source", "drinkable": true, "well": true } },
       { "id": "spring", "role": { "kind": "source", "drinkable": true } },
-      { "id": "aqueduct", "role": { "kind": "channel" } },
+      {
+        "id": "aqueduct",
+        "role": {
+          "kind": "channel",
+          "loss": { "value": 211, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "The share lost at Rome, taken for a town." },
+          "staffed": {
+            "share": { "value": 211, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "The share lost at Rome to fraud and tapping, taken for a town." },
+            "posts": { "value": 1, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "Rome's 1.2 for every 1,000 cubic metres a day delivered, rounded." },
+            "occupation": "water-worker"
+          }
+        }
+      },
+      {
+        "id": "imperial-aqueduct",
+        "role": {
+          "kind": "channel",
+          "loss": { "value": 211, "source": "Frontinus, Aq. 64–78; Imperial Rome sketch, The aqueducts of Rome", "note": "Of 970,000 cubic metres a day taken in, 561,000 are delivered, a loss of 42.2 per cent. Half of it is leakage that no staff can stop." },
+          "staffed": {
+            "share": { "value": 211, "source": "Frontinus, Aq. 64–78; Imperial Rome sketch, The aqueducts of Rome", "note": "The other half of the loss, to fraud and tapping, which the staff can recover." },
+            "posts": { "value": 1, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "Rome's 1.2 for every 1,000 cubic metres a day delivered, rounded." },
+            "occupation": "water-worker"
+          }
+        }
+      },
       { "id": "fountain", "role": { "kind": "outlet", "serves": { "kind": "facility", "good": "water" }, "class": "public" } },
       { "id": "distribution-tank", "role": { "kind": "outlet", "serves": { "kind": "facility", "good": "water" }, "class": "public" } },
       { "id": "water-tower", "role": { "kind": "outlet", "serves": { "kind": "facility", "good": "water" }, "class": "public" } },
-      { "id": "harbour", "role": { "kind": "body" } }
+      { "id": "imperial-tank", "role": { "kind": "outlet", "serves": { "kind": "facility", "good": "water" }, "class": "public" } },
+      { "id": "street-basin", "role": { "kind": "outlet", "serves": { "kind": "facility", "good": "water" }, "class": "public" } },
+      { "id": "bath-pipe", "role": { "kind": "outlet", "serves": { "kind": "facility", "good": "water" }, "class": "public" } },
+      { "id": "camp-pipe", "role": { "kind": "outlet", "serves": { "kind": "facility", "good": "water" }, "class": "institution" } },
+      { "id": "private-pipe", "role": { "kind": "outlet", "serves": { "kind": "facility", "good": "water" }, "class": "grant" } },
+      { "id": "harbour", "role": { "kind": "body" } },
+      { "id": "imperial-harbour", "role": { "kind": "body" } },
+      { "id": "river", "role": { "kind": "body" } },
+      { "id": "marsh", "role": { "kind": "body" } }
     ],
-    "allotment": { "kind": "priority", "classes": ["public"] }
+    "allotment": { "kind": "priority", "classes": ["public", "institution", "grant"] },
+    "grants": { "lapses": ["death", "sale"] },
+    "cut": ["command", "scenario"]
   },
   "street_ranks": [
     { "id": "main" },
@@ -1105,10 +1324,187 @@
     { "id": "lane" }
   ],
   "standings": [
-    { "id": "city-scale", "held": ["rome"], "scope": "settlement" }
+    { "id": "city-scale", "held": ["rome"], "scope": "settlement" },
+    {
+      "id": "latin-rights",
+      "held": ["granted"],
+      "scope": "settlement",
+      "grantor": "emperor",
+      "grantee": { "kind": "actor", "actor_kind": "municipality" },
+      "gained": [{ "kind": "petition", "price": { "kind": "lump", "money": { "value": 8000000, "note": "Placeholder: 20,000 HS, a fifth of a small town's yearly revenue, for the envoys and gifts of a petition. The sketch records no fee." }, "from": { "kind": "fund", "fund": "town-chest" }, "fund": "fiscus" } }],
+      "requires": { "households": { "value": 500, "note": "Placeholder: enough households for a council of notables and the town beneath it." } },
+      "lost": [{ "kind": "revoked" }],
+      "player": ["seek"]
+    },
+    {
+      "id": "citizen-municipium",
+      "held": ["granted"],
+      "scope": "settlement",
+      "grantor": "emperor",
+      "grantee": { "kind": "actor", "actor_kind": "municipality" },
+      "gained": [{ "kind": "petition", "price": { "kind": "lump", "money": { "value": 12000000, "note": "Placeholder: 30,000 HS, half as much again as for Latin rights." }, "from": { "kind": "fund", "fund": "town-chest" }, "fund": "fiscus" } }],
+      "requires": { "standings": ["latin-rights"], "households": { "value": 1000, "note": "Placeholder: twice the households that Latin rights need." } },
+      "lost": [{ "kind": "revoked" }],
+      "player": ["seek"]
+    },
+    {
+      "id": "colonia",
+      "held": ["granted"],
+      "scope": "settlement",
+      "grantor": "emperor",
+      "grantee": { "kind": "actor", "actor_kind": "municipality" },
+      "gained": [{ "kind": "foundation" }],
+      "lost": [{ "kind": "revoked" }]
+    },
+    {
+      "id": "honorary-colony",
+      "held": ["granted"],
+      "scope": "settlement",
+      "grantor": "emperor",
+      "grantee": { "kind": "actor", "actor_kind": "municipality" },
+      "gained": [{ "kind": "petition", "price": { "kind": "lump", "money": { "value": 16000000, "note": "Placeholder: 40,000 HS, twice the price of Latin rights, for an honorary title." }, "from": { "kind": "fund", "fund": "town-chest" }, "fund": "fiscus" } }],
+      "requires": { "standings": ["citizen-municipium"] },
+      "lost": [{ "kind": "revoked" }],
+      "player": ["seek"]
+    },
+    {
+      "id": "ius-italicum",
+      "held": ["granted"],
+      "scope": "settlement",
+      "grantor": "emperor",
+      "grantee": { "kind": "actor", "actor_kind": "municipality" },
+      "gained": [{ "kind": "petition", "price": { "kind": "lump", "money": { "value": 32000000, "note": "Placeholder: 80,000 HS, the dearest grant, since the emperor gives up the town's land and poll taxes for good." }, "from": { "kind": "fund", "fund": "town-chest" }, "fund": "fiscus" } }],
+      "requires": { "standings": ["colonia"] },
+      "lost": [{ "kind": "revoked" }],
+      "player": ["seek"]
+    }
   ],
   "settlement_kinds": [
     { "id": "rome", "standings": ["city-scale"] },
     { "id": "other-settlement" }
-  ]
+  ],
+  "building_rules": [
+    {
+      "id": "rome-building-rules",
+      "when": { "switch": "city-scale", "values": ["rome"] },
+      "over": { "kind": "jurisdiction", "actor_kind": "emperor" },
+      "limits": {
+        "heights": [
+          { "rank": "main", "centimetres": { "value": 2100, "source": "Strabo 5.3.7", "note": "The limit of 70 feet that Augustus set." } },
+          { "rank": "street", "centimetres": { "value": 1800, "note": "Placeholder: Nero lowered the limit (Tacitus, Ann. 15.43) by an amount that the sketch does not give, taken here as one storey on ordinary streets." } },
+          { "rank": "lane", "centimetres": { "value": 1200, "note": "Placeholder: three to four storeys on a lane, lower than on a street." } }
+        ],
+        "wall": ["stone", "brick"],
+        "separation": { "kind": "detached" },
+        "equipment": [{ "by": "household", "good": "bucket", "quantity": { "value": 1, "source": "Tacitus, Ann. 15.43", "note": "Householders keep fire-fighting equipment, taken as one bucket." } }]
+      },
+      "changes": [{ "change": "over-street" }],
+      "after_hazard": { "kind": "replan", "widen": [{ "rank": "main", "decimetres": { "value": 80, "source": "Imperial Rome sketch, Numbers for plausibility and generation", "note": "Midpoint of the 6 to 10 m of a main street." } }] },
+      "compliance": { "value": 800, "note": "Placeholder: most new building keeps the rules." }
+    },
+    {
+      "id": "town-building-rules",
+      "when": { "switch": "city-scale", "values": ["reference-town"] },
+      "over": { "kind": "jurisdiction", "actor_kind": "municipality" },
+      "limits": { "equipment": [{ "by": "household", "good": "bucket", "quantity": { "value": 1, "note": "Placeholder: no law on fire equipment is recorded for a town. One bucket a household stands for the neighbours who turn out." } }] },
+      "changes": [{ "change": "demolition", "allowed": true, "security": true }],
+      "encroachment": {
+        "streets": [
+          { "rank": "street", "decade": { "value": 2, "note": "Placeholder: allow slow loss of passage width." }, "floor": { "value": 40, "source": "Imperial Rome sketch, Numbers for plausibility and generation", "note": "The least width of a street." } },
+          { "rank": "lane", "decade": { "value": 1, "note": "Placeholder: half the rate on a street." }, "floor": { "value": 25, "source": "Imperial Rome sketch, Numbers for plausibility and generation", "note": "The least width of a lane." } }
+        ],
+        "ground": { "share": { "value": 50, "note": "Placeholder: private holders occupy a small part of the public ground." }, "clearance": { "value": 4000, "note": "Placeholder: 10 HS a metre of frontage to survey and clear." } }
+      }
+    }
+  ],
+  "foundations": [
+    {
+      "id": "veterans-colony",
+      "founder": "emperor",
+      "founds": "settlement",
+      "land": [{ "kind": "bought" }, { "kind": "taken", "admitted": true }],
+      "layout": {
+        "grid": { "value": 350, "note": "Placeholder: town blocks of about one actus, 35 m. The 710 m squares of the territory are the scenario's rural units." },
+        "lots": { "unit": "house", "area": { "value": 370, "source": "Imperial Rome sketch, Numbers for plausibility and generation", "note": "The middle of a frontage of 8 to 15 m and a depth of 25 to 40 m." } },
+        "reserved": ["market-place", "temple", "basilica", "baths"]
+      },
+      "package": { "standings": ["colonia"], "build_within": { "value": 3, "note": "Placeholder: three building seasons." } },
+      "outlay": { "works": [{ "work": "market-place", "count": 1 }, { "work": "temple", "count": 1 }, { "work": "basilica", "count": 1 }, { "work": "gate", "count": { "value": 4, "note": "Placeholder: one gate for each end of the two main streets." } }] },
+      "settlers": [{ "kind": "movement" }, { "kind": "offer" }],
+      "allotment": "lot"
+    }
+  ],
+  "fields": [
+    {
+      "id": "contamination",
+      "sources": [
+        { "source": { "kind": "work", "work": "latrine" }, "strength": { "value": 60, "note": "Placeholder: seepage from a public latrine." }, "reach": { "value": 10, "note": "Placeholder: wells within a plot's width." } },
+        { "source": { "kind": "establishment", "establishment_kind": "butchery" }, "strength": { "value": 50, "note": "Placeholder: waste in a butcher's yard." }, "reach": { "value": 10, "note": "Placeholder: as for a latrine." } },
+        { "source": { "kind": "establishment", "establishment_kind": "fish-works" }, "strength": { "value": 60, "note": "Placeholder: offal from salting and sauce vats." }, "reach": { "value": 15, "note": "Placeholder: a little farther than a butcher's yard." } },
+        { "source": { "kind": "unpaved-street" }, "strength": { "value": 15, "note": "Placeholder: background filth along an unpaved street." }, "reach": { "value": 5, "note": "Placeholder: the street's edge and its frontage." } },
+        { "source": { "kind": "undrained-street" }, "strength": { "value": 25, "note": "Placeholder: fountain overflow and waste water along a street without a sewer." }, "reach": { "value": 5, "note": "Placeholder: the street's edge and its frontage." } }
+      ]
+    },
+    {
+      "id": "standing-water",
+      "sources": [
+        { "source": { "kind": "standing-water", "body": "marsh" }, "strength": { "value": 60, "note": "Placeholder: low, wet ground breeds mosquitoes." }, "reach": { "value": 1000, "note": "Placeholder: mosquitoes range about a kilometre." } },
+        { "source": { "kind": "standing-water", "body": "river" }, "strength": { "value": 30, "note": "Placeholder: half as strong on a river's flood plain as at a marsh." }, "reach": { "value": 500, "note": "Placeholder: the flood plain beside the river." } }
+      ]
+    },
+    {
+      "id": "fire-risk",
+      "sources": [
+        { "source": { "kind": "material", "material": "timber", "part": "wall" }, "strength": { "value": 40, "note": "Placeholder: exposed timber catches easily." }, "reach": { "value": 6, "note": "Placeholder: across a narrow street." } },
+        { "source": { "kind": "work", "work": "insula" }, "strength": { "value": 20, "note": "Placeholder: braziers and lamps on many wooden floors." }, "reach": 0 },
+        { "source": { "kind": "work", "work": "baths" }, "strength": { "value": 30, "note": "Placeholder: furnaces that burn all day." }, "reach": { "value": 6, "note": "Placeholder: the adjoining buildings." } },
+        { "source": { "kind": "establishment", "establishment_kind": "bakery" }, "strength": { "value": 50, "note": "Placeholder: an oven fired every day." }, "reach": { "value": 8, "note": "Placeholder: the nearest buildings." } }
+      ]
+    }
+  ],
+  "hazards": [
+    {
+      "id": "fire",
+      "event": {
+        "kind": "fire",
+        "field": "fire-risk",
+        "ignition": { "value": 1000, "note": "Placeholder: one building in a thousand catches fire each year where nothing raises the risk." },
+        "per_field_unit": { "value": 25, "note": "Placeholder: a bakery's field more than doubles the chance." },
+        "spread": { "value": 60, "note": "Placeholder: a small hourly chance across an ordinary gap." },
+        "spread_by": [
+          { "wall": "timber", "max_gap": { "value": 40, "note": "Placeholder: a lane's width." }, "chance": { "value": 400, "note": "Placeholder: strong spread to timber walls across a small gap." } },
+          { "max_gap": 0, "chance": { "value": 200, "note": "Placeholder: greater spread where buildings share walls." } }
+        ],
+        "response": [
+          { "from": { "kind": "institution", "institution": "vigiles" }, "delay": { "value": 1, "note": "Placeholder: patrols find a fire and call the nearest barracks." }, "method": { "kind": "water", "reach": { "value": 150, "note": "Placeholder: pumps and bucket chains reach across a block from a basin." } }, "reduction": { "value": 3, "note": "Placeholder: trained men with pumps, axes and mats." } },
+          { "from": { "kind": "institution", "institution": "public-slaves" }, "delay": { "value": 1, "note": "Placeholder: the magistrates call out the town's slaves." }, "method": { "kind": "water", "reach": { "value": 80, "note": "Placeholder: no house is more than 80 m from a fountain." } }, "reduction": { "value": 2, "note": "Placeholder: practised hands without pumps." } },
+          { "from": { "kind": "householders", "rule": "rome-building-rules" }, "delay": 0, "method": { "kind": "water", "reach": { "value": 80, "note": "Placeholder: a bucket chain from the street basin." } }, "reduction": { "value": 1, "note": "Placeholder: neighbours with buckets." } },
+          { "from": { "kind": "householders", "rule": "town-building-rules" }, "delay": 0, "method": { "kind": "water", "reach": { "value": 80, "note": "Placeholder: a bucket chain from the street fountain." } }, "reduction": { "value": 1, "note": "Placeholder: neighbours with buckets." } }
+        ],
+        "deaths": { "value": 20, "note": "Placeholder: most occupants escape a burning building." }
+      }
+    },
+    {
+      "id": "river-flood",
+      "event": {
+        "kind": "flood",
+        "chance": { "value": 50, "note": "Placeholder: a serious flood on a low tract once in twenty years. The sketch gives no figure." },
+        "damage": { "land": { "kind": "out-of-use", "years": { "value": 1, "note": "Placeholder: silt and wreckage cleared before the next sowing." } }, "displaced": { "value": 100, "note": "Placeholder: a tenth of the households on the tract." } }
+      }
+    }
+  ],
+  "private_building": {
+    "months": { "value": 6, "note": "Placeholder: average over half a year to filter brief shortages." },
+    "payback": { "value": 20, "note": "Placeholder: two decades of rent. A large house repays its cost in about 16 years in the reference town and 5 at Rome, a house with a shop in about 15 and 4. An apartment block repays in 7 or 8 years at Rome and more than 20 in a town, so few towns gain any." },
+    "households": ["notables", "rich-traders"],
+    "sites": ["vacant", "divide-building", "back", "storey", "divide-plot", "outside"],
+    "surplus": {
+      "share": { "value": 200, "note": "Placeholder: respond when one dwelling in five is empty." },
+      "months": { "value": 24, "note": "Placeholder: require two years of surplus." },
+      "responses": [
+        { "response": "join", "share": { "value": 300, "note": "Placeholder: some empty dwellings are joined to their neighbours." } },
+        { "response": "decay", "share": { "value": 500, "note": "Placeholder: letting empty dwellings decay is the usual response." } }
+      ]
+    }
+  }
 }

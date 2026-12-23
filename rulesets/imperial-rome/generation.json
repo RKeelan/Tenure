@@ -1,1 +1,156 @@
-{}
+{
+  "priors": [
+    {
+      "settlement_kind": "other-settlement",
+      "plan": {
+        "people_per_hectare": { "least": { "value": 120, "source": "Jongman 1988; Wallace-Hadrill 1994", "note": "8,000 people on Pompeii's 66 hectares." }, "most": { "value": 180, "source": "Jongman 1988; Wallace-Hadrill 1994", "note": "12,000 people on Pompeii's 66 hectares." } },
+        "plot_frontage": { "least": { "value": 30, "source": "Imperial Rome sketch, Numbers for plausibility and generation", "note": "The narrowest shop front, 3 m." }, "most": { "value": 150, "source": "Imperial Rome sketch, Numbers for plausibility and generation", "note": "The widest front of a large house, 15 m." } },
+        "plot_depth": { "least": { "value": 80, "note": "Placeholder: a shop with a small room behind it." }, "most": { "value": 400, "source": "Imperial Rome sketch, Numbers for plausibility and generation", "note": "The deepest plot of a large house, 40 m." } },
+        "street_widths": [
+          { "id": "main", "range": { "least": { "value": 60, "source": "Imperial Rome sketch, Numbers for plausibility and generation" }, "most": { "value": 100, "source": "Imperial Rome sketch, Numbers for plausibility and generation" } } },
+          { "id": "street", "range": { "least": { "value": 40, "source": "Imperial Rome sketch, Numbers for plausibility and generation" }, "most": { "value": 60, "source": "Imperial Rome sketch, Numbers for plausibility and generation" } } },
+          { "id": "lane", "range": { "least": { "value": 25, "source": "Imperial Rome sketch, Numbers for plausibility and generation" }, "most": { "value": 40, "source": "Imperial Rome sketch, Numbers for plausibility and generation" } } }
+        ],
+        "buildings": [
+          { "id": "domus", "share": { "least": { "value": 80, "note": "Placeholder: large houses are few beside houses with shops." }, "most": { "value": 200, "note": "Placeholder: Pompeii has a long tail of large houses." } }, "storeys": { "least": { "value": 1, "source": "Imperial Rome sketch, Numbers for plausibility and generation" }, "most": { "value": 2, "source": "Imperial Rome sketch, Numbers for plausibility and generation" } } },
+          { "id": "house", "share": { "least": { "value": 600, "note": "Placeholder: houses with shops are most of the buildings." }, "most": { "value": 800, "note": "Placeholder: leave room for large houses, public buildings and a few flats." } }, "storeys": { "least": { "value": 1, "source": "Imperial Rome sketch, Numbers for plausibility and generation" }, "most": { "value": 2, "source": "Imperial Rome sketch, Numbers for plausibility and generation" } } },
+          { "id": "insula", "share": { "least": { "value": 40, "note": "Placeholder: enough blocks for the labourers, whose dwellings are rooms and upper floors in them, at some twelve households to a block." }, "most": { "value": 100, "note": "Placeholder: a country town has few." } }, "storeys": { "least": { "value": 2, "source": "Imperial Rome sketch, Numbers for plausibility and generation" }, "most": { "value": 3, "source": "Imperial Rome sketch, Numbers for plausibility and generation" } } },
+          { "id": "lodging-house", "share": { "least": { "value": 5, "note": "Placeholder: beds for the destitute, some ten households to a house." }, "most": { "value": 20, "note": "Placeholder: beds for the destitute and for travellers." } }, "storeys": { "least": { "value": 1, "note": "Placeholder: as for a house." }, "most": { "value": 2, "note": "Placeholder: as for a house." } } }
+        ],
+        "households_per_building": { "least": { "value": 1, "note": "Placeholder: one household in a house of its own." }, "most": { "value": 12, "note": "Placeholder: a block of two or three storeys let by the room." } }
+      },
+      "per_thousand_residents": {
+        "establishments": [
+          { "id": "bakery", "count": { "least": { "value": 2, "note": "Placeholder: one below the three of Pompeii." }, "most": { "value": 4, "note": "Placeholder: one above the three of Pompeii." } }, "size": { "least": { "value": 2, "note": "Placeholder: the kind's fixed posts." }, "most": { "value": 2, "note": "Placeholder: the kind's fixed posts." } } },
+          { "id": "tavern", "count": { "least": { "value": 10, "source": "Imperial Rome sketch, Occupations and establishments", "note": "Pompeii has over ten bars and cookshops for every 1,000 people." }, "most": { "value": 15, "note": "Placeholder: half as many again as the least." } }, "size": { "least": { "value": 1, "note": "Placeholder: the kind's fixed posts." }, "most": { "value": 1, "note": "Placeholder: the kind's fixed posts." } } },
+          { "id": "butchery", "count": { "least": { "value": 1, "note": "Placeholder: a part of the few dozen shops for every 1,000 people." }, "most": { "value": 3, "note": "Placeholder: as for a bakery." } }, "size": { "least": { "value": 1, "note": "Placeholder: the kind's fixed posts." }, "most": { "value": 1, "note": "Placeholder: the kind's fixed posts." } } },
+          { "id": "weaving-shop", "count": { "least": { "value": 3, "note": "Placeholder: a part of the few dozen workshops for every 1,000 people." }, "most": { "value": 10, "note": "Placeholder: a town that sells cloth." } }, "size": { "least": { "value": 1, "note": "Placeholder: the kind's fixed posts." }, "most": { "value": 1, "note": "Placeholder: the kind's fixed posts." } } }
+        ],
+        "institutional_households": [
+          { "id": "public-slaves", "count": { "least": { "value": 0, "note": "Placeholder: one gang serves a whole town of up to 10,000 people." }, "most": { "value": 1, "note": "Placeholder: one gang in a town of 1,000 people." } }, "size": { "least": { "value": 4, "source": "Imperial Rome sketch, Institutional households", "note": "A town of 1,000 people at the midpoint of 2 to 6 for every 1,000 residents." }, "most": { "value": 40, "source": "Imperial Rome sketch, Institutional households", "note": "A town of 10,000 people at the midpoint of 2 to 6 for every 1,000 residents." } } }
+        ],
+        "facilities": [
+          {
+            "id": "fountain",
+            "count": { "least": { "value": 3, "source": "Imperial Rome sketch, The reference town's water", "note": "Rounded from one for every 300 people." }, "most": { "value": 5, "source": "Imperial Rome sketch, The reference town's water", "note": "One for every 200 people." } },
+            "spacing": { "least": { "value": 40, "note": "Placeholder: one at each crossing of a small block." }, "most": { "value": 160, "source": "Imperial Rome sketch, The reference town's water", "note": "Twice the 80 m that no house is farther than." } }
+          }
+        ]
+      },
+      "people": {
+        "household_size": { "least": { "value": 4, "source": "Imperial Rome sketch, Households" }, "most": { "value": 5, "source": "Bagnall and Frier 1994", "note": "The upper end of the mean in the census returns of Roman Egypt." } },
+        "classes": [
+          { "id": "notables", "range": { "least": { "value": 30, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 50, "source": "Imperial Rome sketch, Classes" } } },
+          { "id": "rich-traders", "range": { "least": { "value": 10, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 30, "source": "Imperial Rome sketch, Classes" } } },
+          { "id": "shopkeepers", "range": { "least": { "value": 250, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 350, "source": "Imperial Rome sketch, Classes" } } },
+          { "id": "smallholders", "range": { "least": { "value": 200, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 300, "source": "Imperial Rome sketch, Classes" } } },
+          { "id": "labourers", "range": { "least": { "value": 250, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 350, "source": "Imperial Rome sketch, Classes" } } },
+          { "id": "destitute", "range": { "least": { "value": 20, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 50, "source": "Imperial Rome sketch, Classes" } } }
+        ],
+        "statuses": [
+          { "id": "slave", "range": { "least": { "value": 150, "source": "Imperial Rome sketch, Slaves and freedmen in the population" }, "most": { "value": 250, "source": "Imperial Rome sketch, Slaves and freedmen in the population" } } },
+          { "id": "freedman", "range": { "least": { "value": 100, "note": "Placeholder: a fifth of the free adults, who are about half of all residents." }, "most": { "value": 150, "note": "Placeholder: three tenths of the free adults, who are about half of all residents." } } }
+        ]
+      },
+      "country": {
+        "land_per_household": [{ "id": "wheat-arable", "range": { "least": { "value": 20000, "source": "Imperial Rome sketch, Classes", "note": "2 hectares, the smallest holding of a smallholder." }, "most": { "value": 100000, "source": "Imperial Rome sketch, Classes", "note": "10 hectares, the largest." } } }]
+      }
+    },
+    {
+      "settlement_kind": "rome",
+      "plan": {
+        "people_per_hectare": { "least": { "value": 300, "source": "Storey 1997", "note": "Residential districts, for a low total population." }, "most": { "value": 700, "source": "Storey 1997", "note": "Residential districts, for a high total population." } },
+        "plot_frontage": { "least": { "value": 30, "source": "Imperial Rome sketch, Numbers for plausibility and generation", "note": "The narrowest shop front, 3 m." }, "most": { "value": 300, "note": "Placeholder: with a depth of 30 to 35 m, a block of about 1,000 square metres, the largest of the sketch." } },
+        "plot_depth": { "least": { "value": 80, "note": "Placeholder: a shop with a small room behind it." }, "most": { "value": 400, "source": "Imperial Rome sketch, Numbers for plausibility and generation", "note": "The deepest plot of a large house, 40 m." } },
+        "street_widths": [
+          { "id": "main", "range": { "least": { "value": 60, "source": "Imperial Rome sketch, Numbers for plausibility and generation" }, "most": { "value": 100, "source": "Imperial Rome sketch, Numbers for plausibility and generation" } } },
+          { "id": "street", "range": { "least": { "value": 40, "source": "Imperial Rome sketch, Numbers for plausibility and generation" }, "most": { "value": 60, "source": "Imperial Rome sketch, Numbers for plausibility and generation" } } },
+          { "id": "lane", "range": { "least": { "value": 25, "source": "Imperial Rome sketch, Numbers for plausibility and generation" }, "most": { "value": 40, "source": "Imperial Rome sketch, Numbers for plausibility and generation" } } }
+        ],
+        "buildings": [
+          { "id": "domus", "share": { "least": { "value": 30, "note": "Placeholder: large houses are fewer than in a town." }, "most": { "value": 100, "note": "Placeholder: the hills hold most of them." } }, "storeys": { "least": { "value": 1, "source": "Imperial Rome sketch, Numbers for plausibility and generation" }, "most": { "value": 2, "source": "Imperial Rome sketch, Numbers for plausibility and generation" } } },
+          { "id": "house", "share": { "least": { "value": 200, "note": "Placeholder: low houses with shops survive between the blocks." }, "most": { "value": 400, "note": "Placeholder: fewer than the apartment blocks." } }, "storeys": { "least": { "value": 1, "source": "Imperial Rome sketch, Numbers for plausibility and generation" }, "most": { "value": 2, "source": "Imperial Rome sketch, Numbers for plausibility and generation" } } },
+          { "id": "insula", "share": { "least": { "value": 400, "note": "Placeholder: apartment blocks are the largest group of buildings." }, "most": { "value": 700, "note": "Placeholder: leave room for houses and public buildings." } }, "storeys": { "least": { "value": 3, "source": "Imperial Rome sketch, Numbers for plausibility and generation" }, "most": { "value": 5, "source": "Imperial Rome sketch, Numbers for plausibility and generation" } } },
+          { "id": "lodging-house", "share": { "least": { "value": 20, "note": "Placeholder: beds for the destitute, some ten households to a house." }, "most": { "value": 60, "note": "Placeholder: beds for the destitute and for travellers." } }, "storeys": { "least": { "value": 1, "note": "Placeholder: as for a house." }, "most": { "value": 2, "note": "Placeholder: as for a house." } } }
+        ],
+        "households_per_building": { "least": { "value": 1, "note": "Placeholder: one household in a large house." }, "most": { "value": 20, "note": "Placeholder: about four on each floor of a block of five storeys." } }
+      },
+      "per_thousand_residents": {
+        "facilities": [
+          { "id": "street-basin", "count": { "least": { "value": 0, "source": "Frontinus, Aq. 78", "note": "591 basins for 900,000 people, one for every 1,500, rounded down." }, "most": { "value": 1, "source": "Frontinus, Aq. 78", "note": "591 basins for 900,000 people, one for every 1,500, rounded up." } } }
+        ]
+      },
+      "people": {
+        "household_size": { "least": { "value": 4, "source": "Imperial Rome sketch, Households" }, "most": { "value": 5, "source": "Bagnall and Frier 1994", "note": "The upper end of the mean in the census returns of Roman Egypt." } },
+        "classes": [
+          { "id": "notables", "range": { "least": { "value": 0, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 10, "source": "Imperial Rome sketch, Classes" } } },
+          { "id": "rich-traders", "range": { "least": { "value": 10, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 30, "source": "Imperial Rome sketch, Classes" } } },
+          { "id": "shopkeepers", "range": { "least": { "value": 200, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 300, "source": "Imperial Rome sketch, Classes" } } },
+          { "id": "smallholders", "range": { "least": { "value": 0, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 20, "note": "Placeholder: the sketch gives very few." } } },
+          { "id": "labourers", "range": { "least": { "value": 500, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 600, "source": "Imperial Rome sketch, Classes" } } },
+          { "id": "destitute", "range": { "least": { "value": 50, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 100, "source": "Imperial Rome sketch, Classes" } } }
+        ],
+        "statuses": [
+          { "id": "slave", "range": { "least": { "value": 150, "source": "Brunt 1971; Scheidel 2005a", "note": "Lower end of the sketch's estimate for the city." }, "most": { "value": 350, "source": "Brunt 1971; Scheidel 2005a", "note": "Upper end of the sketch's estimate for the city." } } },
+          { "id": "freedman", "range": { "least": { "value": 100, "note": "Placeholder: the share of a town, a fifth of the free adults." }, "most": { "value": 150, "note": "Placeholder: the share of a town, three tenths of the free adults." } } }
+        ]
+      }
+    }
+  ],
+  "thresholds": [
+    {
+      "metric": { "kind": "price-against-reference", "good": "wheat" },
+      "bounds": { "most": { "value": 2000, "source": "Imperial Rome sketch, The city's grain supply; Prices", "note": "Fifty per cent above Rome's normal price, or twice the reference price." } },
+      "severity": "warning",
+      "years": { "value": 1, "note": "Placeholder: an annual mean, so that a short price spike is not reported." }
+    },
+    {
+      "metric": { "kind": "stock-days", "good": "wheat" },
+      "bounds": { "least": { "value": 30, "note": "Placeholder: report a reserve below a month's supply." } },
+      "severity": "warning",
+      "years": { "value": 1, "note": "Placeholder: report over a harvest cycle." }
+    }
+  ],
+  "reference_ranges": [
+    {
+      "metric": { "kind": "density" },
+      "bounds": { "least": { "value": 120, "source": "Jongman 1988; Wallace-Hadrill 1994" }, "most": { "value": 180, "source": "Jongman 1988; Wallace-Hadrill 1994" } },
+      "severity": "warning",
+      "years": { "value": 1, "note": "Placeholder: a year averages the seasons." },
+      "place": "Pompeii, inside its walls",
+      "source": "Jongman 1988; Wallace-Hadrill 1994"
+    },
+    {
+      "metric": { "kind": "density" },
+      "bounds": { "least": { "value": 300, "source": "Storey 1997" }, "most": { "value": 700, "source": "Storey 1997" } },
+      "severity": "warning",
+      "years": { "value": 1, "note": "Placeholder: a year averages the seasons." },
+      "place": "Rome, residential districts",
+      "source": "Storey 1997"
+    },
+    {
+      "metric": { "kind": "water-delivered-per-head" },
+      "bounds": { "least": { "value": 400, "note": "Placeholder: a tenth below the 440 litres that Frontinus's deliveries give." }, "most": { "value": 610, "note": "Placeholder: what reaches the city when the gangs recover all of the loss that staff can." } },
+      "severity": "warning",
+      "years": { "value": 1, "note": "Placeholder: a year averages the seasons." },
+      "place": "Rome, inside the city",
+      "source": "Frontinus, Aq. 78, for 900,000 people"
+    },
+    {
+      "metric": { "kind": "life-expectancy" },
+      "bounds": { "least": { "value": 20, "source": "Frier 2000" }, "most": { "value": 30, "source": "Frier 2000" } },
+      "severity": "warning",
+      "years": { "value": 10, "note": "Placeholder: average across several birth cohorts." },
+      "place": "Italy",
+      "source": "Frier 2000"
+    },
+    {
+      "metric": { "kind": "net-migration" },
+      "bounds": { "least": { "value": 2, "note": "Placeholder: about 2,000 people a year in 900,000, the lower end of several thousand." }, "most": { "value": 10, "note": "Placeholder: about 9,000 people a year in 900,000, the upper end of several thousand." } },
+      "severity": "warning",
+      "years": { "value": 10, "note": "Placeholder: average over good and bad years." },
+      "place": "Rome, free migrants",
+      "source": "Scheidel 2004; Morley 1996"
+    }
+  ]
+}
