@@ -1,6 +1,6 @@
 # The upper layers
 
-The upper layers lie above [the physical layers](layers.md): the region, dwellings, actors, holdings, establishments and the gazetteer ([Design](../Design.md), "The city document"). This document specifies the record of each upper layer: its fields, the layers its references name, and where its features are stored. The envelope, identifiers, files and canonical lines are the frame's, specified in [the city document](document.md), and the conventions are those of the physical layers. The code is in `crates/tenure-core/src/layers/`.
+The upper layers lie above [the physical layers](layers.md): the region, dwellings, actors, holdings, establishments, the gazetteer and the town's finishes ([Design](../Design.md), "The city document"). This document specifies the record of each upper layer: its fields, the layers its references name, and where its features are stored. The envelope, identifiers, files and canonical lines are the frame's, specified in [the city document](document.md), and the conventions are those of the physical layers. The code is in `crates/tenure-core/src/layers/`.
 
 ## Layers
 
@@ -12,9 +12,10 @@ Every layer of the document, from the bottom, with the physical layers first:
 - `actors`, `households` and `persons`, the actors and authored households;
 - `holdings`;
 - `establishments`;
-- `names`, the gazetteer.
+- `names`, the gazetteer;
+- `finishes`, the town's mix of finishes.
 
-A feature refers only to its own layer and the layers listed before it. Dwellings and establishments lie inside city blocks, as the structures and parcels they are in do, so their generated features are stored in the file of the city block that generated them. No feature of the region, the actors and authored households or the gazetteer lies inside a city block, and a holding of a rural unit lies inside none, so the generated features of each of these layers and of holdings are stored in `generated/<layer>.jsonl`.
+A feature refers only to its own layer and the layers listed before it. Dwellings and establishments lie inside city blocks, as the structures and parcels they are in do, so their generated features are stored in the file of the city block that generated them. No feature of the region, the actors and authored households, the gazetteer or the finishes lies inside a city block, and a holding of a rural unit lies inside none, so the generated features of each of these layers and of holdings are stored in `generated/<layer>.jsonl`.
 
 The ruleset keys of the upper layers, such as a kind of land, a kind of route leg, a kind of actor, a class, a status, a tenure or a kind of establishment, are stored unresolved, as the physical layers' are. Checking them against a ruleset belongs to the ruleset.
 
@@ -223,6 +224,25 @@ A feature has at most one name: no entry names a feature twice, and no two entri
 
 An entry's identifier is its own, distinct from those of the features it names, since every identifier in the document is unique. An entry may take the kebab-case of the name, as `high-street` names the segments `high-street-1` and `high-street-2`.
 
+## Finishes
+
+A town can favour some of the [finishes](tileset.md#finishes) of its tileset over others, so that two towns drawn with the same tileset look different. Neither the simulation nor the ruleset reads them.
+
+### finishes
+
+Each feature gives the town's factor for one finish:
+
+- `finish`: the finish's name in the library of the tileset, in the form of an [identifier](document.md#identifiers).
+- `factor`: a whole percentage from 0 to 1,000, by which the town multiplies the weights of the finish. 0 leaves the finish out of the town.
+
+A finish is given at most once, and one that is not given has a factor of 100. The feature's identifier is its own, since a finish may share its name with another feature of the city.
+
+```
+{"id":"finish-ochre","status":"canon","finish":"ochre","factor":250}
+```
+
+Loading and validation read no tileset, so they can't tell whether the tileset has the finish, whether any plan uses it, or whether the factors leave out every finish of a plan. [Drawing the town](tileset.md#finishes) deals with each.
+
 ## Loading
 
 The upper layers are loaded after the physical layers, from the bottom, as the physical layers are. Loading reports the first of these it finds, naming the feature and its line:
@@ -240,6 +260,7 @@ The upper layers are loaded after the physical layers, from the bottom, as the p
 - a holding that does not give exactly one object or exactly one of a `holder` and an `owner_kind`, that gives `land`, `area` or `number` without a `rural_unit`, `land` without `area` or `area` without `land`, a `number` without `land`, a `number` of 0, or a `class` with a `holder`, or that names itself in `held_of`;
 - an establishment that does not give exactly one of a `structure` and a `parcel`, or that does not give either an `operator` or both a `tenure` and an `owner_kind`;
 - an entry of the gazetteer with an empty name or naming no feature, or a feature named twice, by one entry or by two;
+- a finish given twice, or with a `factor` above 1,000;
 - a generated feature whose scope is a city block and whose generation is later than that city block's counter, or a generated dwelling or establishment that lies in a city block other than its scope, the city block of its structure or parcel, since a city block's generation makes dwellings and establishments only inside it.
 
 An edit to the place can make most of what loading refuses, and static validation reports what it makes ([validation](validation.md#what-an-edit-can-break)).
@@ -252,7 +273,7 @@ Loading checks nothing else. These are static validation, which reports findings
 
 ## Saving
 
-Saving writes each row back as a feature, with each reference as the identifier of the feature it resolves to. A document in the canonical form saves back to the same bytes. Saving checks what loading checks of generated features, of actors, households and persons, of holdings, and of names, so that a document it writes loads again: a reference to a feature no longer in the place, a record of an actor, a household or a person that loading refuses, a second head of a household, a holding held of itself, a feature named twice, a generated feature whose scope is a city block that has not reached its generation, and a generated dwelling or establishment in a city block other than its scope are errors naming the feature that makes them.
+Saving writes each row back as a feature, with each reference as the identifier of the feature it resolves to. A document in the canonical form saves back to the same bytes. Saving checks what loading checks of generated features, of actors, households and persons, of holdings, of names and of finishes, so that a document it writes loads again: a reference to a feature no longer in the place, a record of an actor, a household or a person that loading refuses, a second head of a household, a holding held of itself, a feature named twice, a finish given twice or with too great a factor, a generated feature whose scope is a city block that has not reached its generation, and a generated dwelling or establishment in a city block other than its scope are errors naming the feature that makes them.
 
 ## Reordering
 

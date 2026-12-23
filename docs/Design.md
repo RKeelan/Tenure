@@ -74,7 +74,8 @@ The layers, from the bottom:
 * actors: the corporate bodies of the city with their offices and levies, and authored households, which are the named people of a setting and bodies such as a garrison of a stated size;
 * holdings: who owns each parcel, dwelling and rural unit and under what tenure, and who occupies it where an author has said so;
 * establishments: what is produced or done where, and who runs it;
-* the gazetteer of named places.
+* the gazetteer of named places;
+* the mix of finishes with which the town is drawn.
 
 The upper layers are in the document so that a builder can state specific facts: that a named family holds a named house, that a citadel has a garrison of four hundred, that these manors belong to that abbey, etc. For the rest of a city, `tenure-gen` generates the place up to its establishments and their owners. Ordinary households and people are never in the document. They are created when a run is populated, from the seed, and they are run state. So an owner or operator in the document is either an actor or left open with a tenure and a kind of owner, such as owner-occupied or let by a private landlord, and populating a run assigns ordinary households to the open ones.
 

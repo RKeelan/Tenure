@@ -5,6 +5,7 @@ use crate::document::{FeatureTable, Id, Layer};
 use crate::geom::{Point, Rect};
 use crate::layers::actors::Place;
 use crate::layers::establishments::{Operator, Premises};
+use crate::layers::finishes::Finish;
 use crate::layers::fortifications::FortificationShape;
 use crate::layers::gazetteer::{Name, Named};
 use crate::layers::holdings::{Holder, HoldingObject, Party};
@@ -13,8 +14,11 @@ use crate::table::{Columns, Handle};
 
 use super::{Context, Subject};
 
-/// The index in [`LAYERS`] of the gazetteer, the top layer.
-pub(crate) const NAMES: usize = LAYERS.len() - 1;
+/// The index in [`LAYERS`] of the gazetteer.
+pub(crate) const NAMES: usize = LAYERS.len() - 2;
+
+/// The index in [`LAYERS`] of the town's finishes, the top layer.
+pub(crate) const FINISHES: usize = LAYERS.len() - 1;
 
 /// The handle of a feature of any layer of the document.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -23,6 +27,8 @@ pub enum FeatureHandle {
     Beneath(Named),
     /// An entry of the gazetteer.
     Name(Handle<Name>),
+    /// One of the town's finishes.
+    Finish(Handle<Finish>),
 }
 
 impl FeatureHandle {
@@ -72,6 +78,7 @@ impl FeatureHandle {
             21 => layers.holdings.handle(id).map(Named::Holding),
             22 => layers.establishments.handle(id).map(Named::Establishment),
             NAMES => return layers.gazetteer.handle(id).map(Self::Name),
+            FINISHES => return layers.finishes.handle(id).map(Self::Finish),
             _ => unreachable!("there are {} layers", LAYERS.len()),
         };
         named.map(Self::Beneath)
@@ -145,6 +152,7 @@ pub(crate) fn layer_ids(layers: &Layers, layer: usize) -> Vec<Id> {
         21 => ids(&layers.holdings).collect(),
         22 => ids(&layers.establishments).collect(),
         NAMES => ids(&layers.gazetteer).collect(),
+        FINISHES => ids(&layers.finishes).collect(),
         _ => unreachable!("there are {} layers", LAYERS.len()),
     }
 }
@@ -344,6 +352,7 @@ pub(crate) fn references(layers: &Layers, handle: FeatureHandle) -> Vec<Subject>
                 }
             }
         }
+        FeatureHandle::Finish(_) => {}
     }
     out
 }

@@ -4,7 +4,8 @@
 //! The physical layers, from the bottom, are districts, terrain, water, fortifications, streets,
 //! the cadastre of city blocks and parcels, and structures. `docs/specs/layers.md` specifies their
 //! records. Above them are the upper layers: the region, dwellings, actors, holdings,
-//! establishments and the gazetteer, which `docs/specs/upper-layers.md` specifies.
+//! establishments, the gazetteer and the town's finishes, which `docs/specs/upper-layers.md`
+//! specifies.
 //!
 //! Each module of a layer defines its layers: a marker type that implements [`Layer`] and names
 //! the layer's rows, the record as it is written in a layer file, the columns of its table in the
@@ -22,11 +23,12 @@ pub mod structures;
 pub mod terrain;
 pub mod water;
 
-// The upper layers, from the bottom: the region, dwellings, actors, holdings, establishments and
-// the gazetteer.
+// The upper layers, from the bottom: the region, dwellings, actors, holdings, establishments,
+// the gazetteer and the town's finishes.
 pub mod actors;
 pub mod dwellings;
 pub mod establishments;
+pub mod finishes;
 pub mod gazetteer;
 pub mod holdings;
 pub mod region;
@@ -630,7 +632,7 @@ pub(crate) struct PhysicalRemaps {
 
 /// Every layer of the document, from the bottom, as the frame needs to know them: the physical
 /// layers of [`PHYSICAL_LAYERS`], then the upper layers.
-pub const LAYERS: [LayerSpec; 24] = [
+pub const LAYERS: [LayerSpec; 25] = [
     districts::District::SPEC,
     terrain::TerraceLayer::SPEC,
     terrain::SpotHeightLayer::SPEC,
@@ -655,6 +657,7 @@ pub const LAYERS: [LayerSpec; 24] = [
     holdings::Holding::SPEC,
     establishments::Establishment::SPEC,
     gazetteer::Name::SPEC,
+    finishes::Finish::SPEC,
 ];
 
 /// The tables of every layer of a city.
@@ -674,6 +677,8 @@ pub struct Layers {
     pub establishments: establishments::Establishments,
     /// The gazetteer.
     pub gazetteer: gazetteer::Gazetteer,
+    /// The town's finishes.
+    pub finishes: finishes::Finishes,
 }
 
 impl Layers {
@@ -691,9 +696,10 @@ impl Layers {
     /// an ordinary household or a size of 0, a person who gives a dimension of status twice, a
     /// household with two heads, a holding or an establishment that
     /// gives its object, place, holder or operator wrongly, an entry of the gazetteer with an
-    /// empty name or naming no feature, a feature named twice, or a generated feature from a
-    /// generation its city block has not reached, or a generated dwelling or establishment in a
-    /// city block other than its scope. Each names the feature.
+    /// empty name or naming no feature, a feature named twice, a finish given twice or
+    /// with too great a factor, a generated feature from a generation its city block has not
+    /// reached, or a generated dwelling or establishment in a city block other than its scope. Each
+    /// names the feature.
     pub fn load(document: &mut ParsedDocument) -> Result<Self, LoadError> {
         let physical = PhysicalLayers::load(document)?;
         let generations = Generations::of_table(&physical.cadastre.city_blocks);
@@ -732,6 +738,7 @@ impl Layers {
             establishments: &establishments,
         };
         let gazetteer = gazetteer::load(document, &generations, beneath)?;
+        let finishes = finishes::load(document, &generations)?;
         Ok(Self {
             physical,
             region,
@@ -740,20 +747,23 @@ impl Layers {
             holdings,
             establishments,
             gazetteer,
+            finishes,
         })
     }
 
     /// Adds every feature of every layer to `writer`, after checking what loading checks of
-    /// generated features and of the gazetteer, so that what is saved loads again.
+    /// generated features, of the gazetteer and of the finishes, so that what is saved loads
+    /// again.
     ///
     /// # Errors
     ///
     /// As [`PhysicalLayers::save`], and [`SaveError::Record`] naming a feature of an upper layer
     /// that refers to a feature no longer in the place, an actor, household or person that
     /// loading would refuse, a holding held of itself, an entry of the gazetteer that names a
-    /// feature another entry names, or a generated feature whose scope is a city block that has
-    /// not reached its generation, of a layer inside city blocks whose scope is not a city block,
-    /// or a generated dwelling or establishment in a city block other than its scope.
+    /// feature another entry names, a finish given twice or with too great a factor, a
+    /// generated feature whose scope is a city block that has not reached its generation, of a
+    /// layer inside city blocks whose scope is not a city block, or a generated dwelling or
+    /// establishment in a city block other than its scope.
     pub fn save(&self, writer: &mut DocumentWriter) -> Result<(), SaveError> {
         self.physical.save(writer)?;
         let generations = Generations::of_table(&self.physical.cadastre.city_blocks);
@@ -768,7 +778,8 @@ impl Layers {
         self.actors.save(&generations, writer, self.places())?;
         holdings::save(&self.holdings, &generations, writer, self.objects())?;
         establishments::save(&self.establishments, &generations, writer, self.sites())?;
-        gazetteer::save(&self.gazetteer, &generations, writer, self.beneath())
+        gazetteer::save(&self.gazetteer, &generations, writer, self.beneath())?;
+        finishes::save(&self.finishes, &generations, writer)
     }
 
     /// Puts every table in identifier order, as a load does after edits have freed and reused
@@ -785,6 +796,7 @@ impl Layers {
         let holdings =
             holdings::reorder(&mut self.holdings, &physical, &dwellings, &region, &actors)?;
         let establishments = establishments::reorder(&mut self.establishments, &physical, &actors)?;
+        self.finishes.reorder_by_id();
         gazetteer::reorder(
             &mut self.gazetteer,
             &gazetteer::Remaps {

@@ -1,22 +1,25 @@
 //! The rules of loading that an edit to the place can break: of the envelope and generated
-//! features, and of the records of works, the region, the actors and authored households, and the
-//! gazetteer.
+//! features, and of the records of works, the region, the actors and authored households, the
+//! gazetteer and the town's finishes.
+
+use std::collections::BTreeMap;
 
 use super::{
     AUTHORISED_WITHOUT_OVERLORD, BOUND_PEOPLE_WITHOUT_MASTER, Context, EXTERNAL_EMPTY,
-    FEATURE_NAMED_TWICE, GENERATED_OUTSIDE_SCOPE, GENERATION_NOT_REACHED,
-    HOUSEHOLD_KEEPER_WITHOUT_KIND, HOUSEHOLD_MORE_PERSONS_THAN_SIZE, HOUSEHOLD_SIZE_ZERO,
-    HOUSEHOLD_TWO_HEADS, IDENTIFIER_NOT_GENERATED_FORM, INSTITUTIONAL_HOUSEHOLD_WITH_CLASS,
-    INSTITUTIONAL_HOUSEHOLD_WITH_FAMILY_OF, JURISDICTION_PLACE_TWICE, LAND_KIND_TWICE, NAME_EMPTY,
-    NAME_NAMES_NOTHING, PEOPLE_GIVEN_TWICE, ROUTE_WITHOUT_LEGS, SCOPE_NOT_A_CITY_BLOCK,
-    STATUS_DIMENSION_TWICE, TRACT_REFERENCE_TWICE, TRACT_WITHOUT_MEMBERS, WORK_KIND_TWICE, count,
-    error, subject_capitalised,
+    FEATURE_NAMED_TWICE, FINISH_FACTOR_TOO_HIGH, FINISH_GIVEN_TWICE, GENERATED_OUTSIDE_SCOPE,
+    GENERATION_NOT_REACHED, HOUSEHOLD_KEEPER_WITHOUT_KIND, HOUSEHOLD_MORE_PERSONS_THAN_SIZE,
+    HOUSEHOLD_SIZE_ZERO, HOUSEHOLD_TWO_HEADS, IDENTIFIER_NOT_GENERATED_FORM,
+    INSTITUTIONAL_HOUSEHOLD_WITH_CLASS, INSTITUTIONAL_HOUSEHOLD_WITH_FAMILY_OF,
+    JURISDICTION_PLACE_TWICE, LAND_KIND_TWICE, NAME_EMPTY, NAME_NAMES_NOTHING, PEOPLE_GIVEN_TWICE,
+    ROUTE_WITHOUT_LEGS, SCOPE_NOT_A_CITY_BLOCK, STATUS_DIMENSION_TWICE, TRACT_REFERENCE_TWICE,
+    TRACT_WITHOUT_MEMBERS, WORK_KIND_TWICE, count, error, subject_capitalised,
 };
 use crate::document::{FeatureTable, Frame, Id, Placement, Status};
-use crate::finding::Finding;
+use crate::finding::{Finding, Severity};
 use crate::layers::actors::{Household, Person};
 use crate::layers::cadastre::{CityBlock, Parcel};
 use crate::layers::establishments::Premises;
+use crate::layers::finishes::MOST_FACTOR;
 use crate::layers::gazetteer::Named;
 use crate::layers::holdings::Holding;
 use crate::layers::region::RuralStanding;
@@ -37,6 +40,7 @@ fn frame(layers: &Layers, handle: FeatureHandle) -> Option<Frame> {
     let named = match handle {
         FeatureHandle::Beneath(named) => named,
         FeatureHandle::Name(h) => return of(&layers.gazetteer, h),
+        FeatureHandle::Finish(h) => return of(&layers.finishes, h),
     };
     match named {
         Named::District(h) => of(&physical.districts, h),
@@ -212,7 +216,8 @@ fn is_held(context: &mut Context<'_>) -> bool {
 /// a bond or of a status, a place of a jurisdiction or a dimension of status given twice; a rural unit
 /// whose bound people have no master, which loading admits; a route with no legs; a household with
 /// fields of both kinds of household, a size of 0, two heads or more persons than its size; an
-/// entry of the gazetteer with an empty name or naming nothing; and a feature named twice.
+/// entry of the gazetteer with an empty name or naming nothing; a feature named twice;
+/// and a finish with too great a factor.
 pub(super) fn rules(context: &mut Context<'_>, handle: FeatureHandle, findings: &mut Vec<Finding>) {
     let layers = context.layers();
     let subject = subject_capitalised(context);
@@ -415,6 +420,19 @@ pub(super) fn rules(context: &mut Context<'_>, handle: FeatureHandle, findings: 
                 ));
             }
         }
+        FeatureHandle::Finish(h) => {
+            let Some((_, row)) = layers.finishes.get(h) else {
+                return;
+            };
+            if row.factor > MOST_FACTOR {
+                let message = format!(
+                    "{subject} has a `factor` of {}, and the most is {MOST_FACTOR}. Lower it.",
+                    row.factor
+                );
+                let finding = error(context, FINISH_FACTOR_TOO_HIGH, [], message);
+                findings.push(finding.with("factor", i64::from(row.factor)));
+            }
+        }
         _ => {}
     }
     if let FeatureHandle::Beneath(named) = handle {
@@ -596,4 +614,27 @@ fn named_twice(context: &mut Context<'_>, named: Named, findings: &mut Vec<Findi
     );
     findings
         .push(error(context, FEATURE_NAMED_TWICE, entries, message).with("names", count(times)));
+}
+
+/// Reports each finish that more than one feature gives. It is a check of the city, since no
+/// feature refers to another that gives the same finish.
+pub(super) fn finishes_twice(context: &mut Context<'_>) -> Vec<Finding> {
+    let finishes = &context.layers().finishes;
+    let mut given: BTreeMap<Id, Vec<Id>> = BTreeMap::new();
+    for (id, handle) in finishes.index().iter() {
+        if let Some((_, row)) = context.get(finishes, handle) {
+            given.entry(row.finish).or_default().push(id.clone());
+        }
+    }
+    let repeated = given.into_iter().filter(|(_, ids)| ids.len() > 1);
+    let finding = |(finish, ids): (Id, Vec<Id>)| {
+        let list: Vec<String> = ids.iter().map(|id| format!("`{id}`")).collect();
+        let message = format!(
+            "The finish `{finish}` is given by {}, and a finish has at most one factor. Keep one, \
+             and remove the others.",
+            list.join(", ")
+        );
+        Finding::new(Severity::Error, FINISH_GIVEN_TWICE, ids, message)
+    };
+    repeated.map(finding).collect()
 }

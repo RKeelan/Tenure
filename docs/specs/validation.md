@@ -45,6 +45,7 @@ An edit changes the rows of the place, not the records of the document, so it ca
 - A route leg, street segment or water feature that gives a kind twice in `works`: topology.
 - A tract with no rural units, districts or parcels, or a feature given twice in one of its lists: topology.
 - An entry of the gazetteer with an empty name or naming no feature, and a feature named twice, by one entry or by two: topology.
+- A finish given twice, or with a `factor` above 1,000: topology.
 - A generated feature from a generation its city block has not reached, a generated feature of a layer inside city blocks whose scope is not a city block in the place, and a generated parcel, structure, dwelling or establishment that lies in a city block other than its scope: topology.
 - A generated feature whose identifier does not have the generated form, and a feature whose `external` is empty, which saving refuses: topology.
 
@@ -172,6 +173,8 @@ Each kind of land of a rural unit and a holding's `land` are resolved against th
 - `name-empty`: an entry of the gazetteer has an empty name. No numbers.
 - `name-names-nothing`: an entry of the gazetteer names no feature. No numbers.
 - `feature-named-twice`: the subject is named more than once by the gazetteer, by one entry or by several. It is found from the entries that name the subject. Its features are the subject and the entries that name it. Numbers: `names`, how many times it is named.
+- `finish-factor-too-high`: one of the town's [finishes](upper-layers.md#finishes) has a `factor` above 1,000. Numbers: `factor`.
+- `finish-given-twice`: more than one feature gives the same finish. It is a check of the city. Its features are those that give the finish. No numbers.
 
 ### Positions, spans and gates
 

@@ -9,6 +9,8 @@ use std::time::{Duration, SystemTime};
 
 use super::fs::Stat;
 use super::*;
+use crate::document::{DocumentWriter, ParsedDocument};
+use crate::layers::{LAYERS, Layers};
 
 /// A city directory in the system's temporary directory, removed when dropped.
 struct TestDir(PathBuf);
@@ -702,4 +704,49 @@ fn a_file_whose_name_is_not_utf8_is_neither_loaded_nor_reported() {
     let mut city = CityDirectory::open(&dir.0, None).unwrap();
     assert_eq!(city.load().unwrap(), old_files());
     assert!(city.check().unwrap().is_empty());
+}
+
+#[test]
+fn a_towns_finishes_are_saved_and_checked_as_any_layer_is() {
+    let file = "authored/finishes.jsonl";
+    let line = |factor| {
+        format!(
+            "{{\"id\":\"finish-ochre\",\"status\":\"canon\",\"finish\":\"ochre\",\"factor\":{factor}}}\n"
+        )
+    };
+    let city = |factor| files(&[(file, line(factor).as_str())]);
+    let load = |files: BTreeMap<String, Vec<u8>>| {
+        Layers::load(&mut ParsedDocument::from_files(files, &LAYERS).unwrap())
+    };
+
+    // An edit to the place, whose save stops at each step in turn.
+    for step in 0.. {
+        let dir = city_with("finishes", &city(250));
+        let fs = TestFs::new(usize::MAX);
+        let mut directory = open(&dir, &fs).unwrap();
+        let mut layers = load(directory.load().unwrap()).unwrap();
+        let handle = layers.finishes.handle("finish-ochre").unwrap();
+        let (frame, mut row) = layers.finishes.get(handle).unwrap();
+        row.factor = 40;
+        layers.finishes.set(handle, (frame, row));
+        let mut writer = DocumentWriter::new();
+        layers.save(&mut writer).unwrap();
+        fs.crash_after(step);
+        let saved = directory.save(&writer.finish().unwrap()).is_ok();
+        drop(directory);
+
+        let mut directory = CityDirectory::open(&dir.0, None).unwrap();
+        let contents = directory.load().unwrap();
+        assert!(contents == city(40) || (!saved && contents == city(250)));
+        if saved {
+            // An edit to the file is found, and refuses a save.
+            dir.write(file, line(1000).as_bytes());
+            assert_eq!(directory.check().unwrap().modified, [file]);
+            assert!(matches!(
+                directory.save(&city(40)),
+                Err(DirectoryError::Changed(_))
+            ));
+            return;
+        }
+    }
 }

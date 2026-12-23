@@ -24,6 +24,7 @@ import { selectDetail, selectIndices } from "./detail";
 import { terrainStrip } from "./geometry";
 import { test, expect } from "bun:test";
 import type { Mesh, Part, Point, Site } from "./buildings";
+import { unknownFinishes } from "./buildings";
 import { project, type Fixture } from "./project";
 import { locateWorks, type Town, type Package } from "./town";
 import { appendMesh, drawTown, empty, pool, river } from "./geometry";
@@ -2516,4 +2517,52 @@ test("a pond in a yard is open to view and has nothing planted in it", () => {
     expect(
       overlap(footprint(undefined, w.part ?? "", middle(w), w.axis), ring),
     ).toBe(false);
+});
+
+test("a town's finishes reach its buildings, and one the tileset lacks is ignored", () => {
+  expect(project(fixture()).finishes).toBeUndefined();
+  const pkg = catalogue();
+  const surface = {
+    colour: [1, 1, 1],
+    roughness: 1,
+    metalness: 0,
+    emissive: [0, 0, 0],
+    strength: 0,
+    opacity: 1,
+    cutoff: 0,
+    alpha: "opaque",
+    wrap: "repeat",
+    repeat: [2, 2],
+  } as Package["materials"]["surfaces"][string];
+  for (const name of ["plaster", "white", "ochre", "tile", "earth"])
+    pkg.materials.surfaces[name] = surface;
+  const names = ["white", "ochre"];
+  pkg.library = {
+    finishes: Object.fromEntries(
+      names.map((name) => [name, { surfaces: { plaster: name } }]),
+    ),
+  };
+  pkg.buildings = {
+    house: [
+      {
+        layout: "single",
+        storeys: [{ support: "wall", surface: "plaster", height: [2, 12] }],
+        roof: { family: "flat", surface: "tile" },
+        finishes: names.map((finish) => ({ finish })),
+      },
+    ],
+  };
+  for (const [index, name] of names.entries()) {
+    const f = fixture();
+    f.layers.finishes = [
+      { id: "none", finish: names[1 - index] ?? "", factor: 0 },
+      { id: "gone", finish: "umber", factor: 1000 },
+    ];
+    const town = project(f);
+    expect(town.finishes).toEqual({ [names[1 - index] ?? ""]: 0, umber: 1000 });
+    expect(unknownFinishes(pkg, town.finishes)).toEqual(["umber"]);
+    const { buffers } = drawTown(pkg, { ...town, works: [] }, "near");
+    expect(buffers.has(name)).toBe(true);
+    expect(buffers.has(names[1 - index] ?? "")).toBe(false);
+  }
 });

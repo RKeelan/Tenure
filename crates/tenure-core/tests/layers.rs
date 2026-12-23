@@ -216,6 +216,18 @@ fn the_gazetteer_names_features_of_every_layer_beneath_it() {
 }
 
 #[test]
+fn the_finishes_give_the_towns_factors_by_name() {
+    let finishes = load().finishes;
+    let factors: Vec<(String, u32)> = finishes
+        .index()
+        .iter()
+        .map(|(_, handle)| finishes.get(handle).unwrap().1)
+        .map(|row| (row.finish.to_string(), row.factor))
+        .collect();
+    assert_eq!(factors, [("ochre".into(), 250), ("white".into(), 40)]);
+}
+
+#[test]
 fn references_of_dwellings_resolve() {
     let layers = load();
     let structures = &layers.physical.structures;

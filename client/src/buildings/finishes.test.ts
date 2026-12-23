@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   checkFinishes,
+  unknownFinishes,
   type Catalogue,
   type Factors,
   type Rule,
@@ -230,10 +231,10 @@ test("faults in finishes are reported with their places", () => {
       house: [{ ...rule, finishes: [{ finish: "pink" }] }],
     },
   } as unknown as Catalogue;
-  expect(checkFinishes(catalogue, { pink: 1000 })).toEqual([]);
-  expect(checkFinishes(catalogue, { pink: 1.5, constructor: 0 })).toEqual([
-    'Invalid factor 1.5 for "pink" in the town\'s factors',
-    'Unknown finish "constructor" in the town\'s factors',
+  expect(checkFinishes(catalogue)).toEqual([]);
+  expect(unknownFinishes(catalogue)).toEqual([]);
+  expect(unknownFinishes(catalogue, { pink: 1000, constructor: 0 })).toEqual([
+    "constructor",
   ]);
   const plan = {
     ...rule,
