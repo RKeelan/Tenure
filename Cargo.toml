@@ -10,10 +10,9 @@ license-file = "LICENSE"
 repository = "https://github.com/RKeelan/Tenure"
 publish = false
 
-# Optimise the workspace a little and its dependencies more, so that debug builds of the
-# simulation run at a usable speed.
+# Leave the workspace itself unoptimised, because it compiles several times faster that way, and
+# optimise its dependencies, so that the tests run at a usable speed.
 [profile.dev]
-opt-level = 1
 debug = "line-tables-only"
 
 [profile.dev.package."*"]
