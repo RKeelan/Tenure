@@ -4,8 +4,11 @@ use tenure_core::geom::Point;
 use tenure_core::layers::position::Side;
 use tenure_core::layers::water::{self, WaterRecord};
 
-use super::super::{Error, Mark, Water, WaterSite};
-use super::{Builder, Grid, external, fault, id, key, point, work_keys};
+use super::super::{Error, Mark, Town, Water, WaterSite};
+use super::junctions::Route;
+use super::land::band;
+use super::{Builder, Grid, drawn, external, fault, id, key, point, work_keys};
+use crate::line::Line;
 
 /// The shape of a feature of water, placed on the plane.
 pub(super) enum Shape {
@@ -15,33 +18,105 @@ pub(super) enum Shape {
     Line(Vec<Point>, u32),
 }
 
-/// Adds the water the description gives of the town, apart from that on its lots.
-pub(super) fn add(builder: &mut Builder<'_>, grid: &Grid<'_>) -> Result<(), Error> {
+/// Water given as a line, placed on the plane.
+pub(super) struct WaterLine {
+    /// The place of the water in the description.
+    n: usize,
+    /// Its identifier.
+    pub(super) id: String,
+    /// The points of the line along its centre.
+    points: Vec<Point>,
+    /// The same, measured.
+    pub(super) line: Line,
+    /// Its width, in decimetres.
+    width: u32,
+    /// The land it covers, in convex parts.
+    pub(super) band: Vec<Vec<Point>>,
+    /// Whether it is carried above or below the ground, so that streets pass it without a bridge.
+    pub(super) conduit: bool,
+}
+
+/// The identifier of the water `water`, which is `n`th in the description.
+fn water_id<S>(n: usize, water: &Water<S>) -> String {
+    let own = water.id.clone();
+    own.unwrap_or_else(|| format!("water-{}", n + 1))
+}
+
+/// Places the water of the town that is given as lines.
+pub(super) fn lines(town: &Town) -> Result<Vec<WaterLine>, Error> {
+    let mut lines = Vec::new();
+    for (n, water) in town.water.iter().enumerate() {
+        let id = water_id(n, water);
+        let (points, width) = match &water.site {
+            WaterSite::Street { .. } | WaterSite::Point(_) => continue,
+            WaterSite::Line { line, width } => {
+                if line.iter().all(|at| *at == line[0]) {
+                    return Err(fault(format!("the line of the water `{id}` has no length")));
+                }
+                for at in line {
+                    checked(&id, *at)?;
+                }
+                (line.clone(), *width)
+            }
+            WaterSite::Along { centreline, width } => {
+                let parts = drawn(&format!("the water `{id}`"), centreline)?;
+                let mut points = parts.concat();
+                points.dedup();
+                (points, *width)
+            }
+        };
+        if width == 0 {
+            return Err(fault(format!("the water `{id}` has no width")));
+        }
+        let Some(line) = Line::new(&points) else {
+            return Err(fault(format!("the line of the water `{id}` is too long")));
+        };
+        let band = band(&points, width).map_err(|error| error.of(&format!("the water `{id}`")))?;
+        lines.push(WaterLine {
+            n,
+            id,
+            points,
+            line,
+            width,
+            band,
+            conduit: water.conduit,
+        });
+    }
+    Ok(lines)
+}
+
+/// Adds the water the description gives of the town, apart from that on its lots. Its lines are
+/// `lines`, and the streets off the grid are `routes`.
+pub(super) fn add(
+    builder: &mut Builder<'_>,
+    grid: &Grid<'_>,
+    routes: &[Route<'_>],
+    lines: &[WaterLine],
+) -> Result<(), Error> {
     let town = builder.town;
     for (n, water) in town.water.iter().enumerate() {
-        let made = format!("water-{}", n + 1);
-        let of = water.id.as_deref().unwrap_or(&made);
+        let of = water_id(n, water);
         let shape = match &water.site {
             WaterSite::Street {
                 street,
                 offset,
                 side,
-            } => Shape::Point(on_street(grid, of, street, *offset, *side)?),
-            WaterSite::Point(at) => Shape::Point(checked(of, *at)?),
-            WaterSite::Line { line, width } => {
-                if *width == 0 {
-                    return Err(fault(format!("the water `{of}` has no width")));
-                }
-                if line.iter().all(|at| *at == line[0]) {
-                    return Err(fault(format!("the line of the water `{of}` has no length")));
-                }
-                for at in line {
-                    checked(of, *at)?;
-                }
-                Shape::Line(line.clone(), *width)
+            } => {
+                let route = routes.iter().find(|route| route.way.id == *street);
+                Shape::Point(match route {
+                    Some(route) => on_way(route, &of, *offset, *side)?,
+                    None => on_street(grid, &of, street, *offset, *side)?,
+                })
+            }
+            WaterSite::Point(at) => Shape::Point(checked(&of, *at)?),
+            WaterSite::Line { .. } | WaterSite::Along { .. } => {
+                let Some(line) = lines.iter().find(|line| line.n == n) else {
+                    unreachable!("every line of water is placed")
+                };
+                Shape::Line(line.points.clone(), line.width)
             }
         };
-        feature(builder, &made, water, shape, town.mark)?;
+        feature(builder, &of, water, shape, town.mark)?;
     }
     Ok(())
 }
@@ -49,6 +124,25 @@ pub(super) fn add(builder: &mut Builder<'_>, grid: &Grid<'_>) -> Result<(), Erro
 /// The point `at`, which must lie within the coordinate limit.
 fn checked(of: &str, at: Point) -> Result<Point, Error> {
     point(of, i64::from(at.x), i64::from(at.y))
+}
+
+/// The error of the water `of` at the distance `offset` along the street `street`, which is `length`
+/// long.
+fn beyond(of: &str, offset: u32, street: &str, length: impl std::fmt::Display) -> Error {
+    fault(format!(
+        "the water `{of}` is {offset} dm along the street `{street}`, which is {length} dm long"
+    ))
+}
+
+/// The point `offset` along the street `route`, off the grid, from its start: on its centreline, or
+/// inside its edge on the side `side`.
+fn on_way(route: &Route<'_>, of: &str, offset: u32, side: Side) -> Result<Point, Error> {
+    let length = route.line.length();
+    if offset > length {
+        return Err(beyond(of, offset, &route.way.id, length));
+    }
+    let at = route.line.beside(offset, side, route.width_at(offset) / 2);
+    at.ok_or_else(|| fault(format!("`{of}` lies beyond the coordinate limit")))
 }
 
 /// The point `offset` along the street `street` from its first crossing: on its centreline, or
@@ -69,10 +163,7 @@ fn on_street(
     let start = i64::from(crossed[0].at);
     let length = i64::from(crossed[crossed.len() - 1].at) - start;
     if i64::from(offset) > length {
-        return Err(fault(format!(
-            "the water `{of}` is {offset} dm along the street `{}`, which is {length} dm long",
-            street.id
-        )));
+        return Err(beyond(of, offset, &street.id, length));
     }
     let along = start + i64::from(offset);
     let half = i64::from(street.width / 2);

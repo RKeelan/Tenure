@@ -1,3 +1,4 @@
+mod walls;
 mod ways;
 mod works;
 

@@ -14,7 +14,7 @@ use super::*;
 use crate::line::Line;
 
 /// A house 9 m deep, on a lot of its own.
-fn house() -> Lot {
+pub(super) fn house() -> Lot {
     let dwelling = Dwelling::new("floor", FloorArea::Storey);
     Lot::new().building(Building::new("house", 600).depth(90).dwelling(dwelling))
 }
@@ -173,7 +173,7 @@ fn a_lot_past_a_sharp_bend_fronts_only_the_stretch_it_lies_beside() {
 }
 
 /// The feature `id` of the layer `layer`.
-fn feature(town: &Town, layer: &str, id: &str) -> Value {
+pub(super) fn feature(town: &Town, layer: &str, id: &str) -> Value {
     let files = town.build().unwrap();
     text(&files, &format!("authored/{layer}.jsonl"))
         .lines()
@@ -340,7 +340,7 @@ fn streets_and_strips_that_cannot_be_laid_out_are_refused() {
             Box::new(move |t| course(t, Course::Curve(vec![p(300, 100).into()]))),
         ),
         (
-            "a district or a wall, but no grid",
+            "a district, but no grid",
             Box::new(|t| t.district = Some("town".into())),
         ),
         ("outside the grid", Box::new(|t| t.blocks = sample().blocks)),
@@ -363,7 +363,7 @@ fn meeting() -> Town {
 }
 
 /// The findings of `town` that are errors, or all of them if `all`.
-fn findings(town: &Town, all: bool) -> Vec<tenure_core::finding::Finding> {
+pub(super) fn findings(town: &Town, all: bool) -> Vec<tenure_core::finding::Finding> {
     let mut findings = validate(&town_layers(town), None);
     findings.retain(|finding| all || finding.severity == Severity::Error);
     findings
@@ -780,7 +780,7 @@ fn many_random_networks_of_streets_that_are_not_refused_validate() {
 }
 
 /// The features of the layer `layer` in `files`.
-fn features(files: &BTreeMap<String, Vec<u8>>, layer: &str) -> Vec<Value> {
+pub(super) fn features(files: &BTreeMap<String, Vec<u8>>, layer: &str) -> Vec<Value> {
     let file = format!("authored/{layer}.jsonl");
     let lines = files.get(&file).map(|_| text(files, &file));
     let lines = lines.unwrap_or_default();
@@ -791,28 +791,28 @@ fn features(files: &BTreeMap<String, Vec<u8>>, layer: &str) -> Vec<Value> {
 }
 
 /// The point written as `value`.
-fn point(value: &Value) -> Point {
+pub(super) fn point(value: &Value) -> Point {
     let part = |n: usize| i32::try_from(value[n].as_i64().unwrap()).unwrap();
     Point::new(part(0), part(1))
 }
 
 /// The points of the list `value`, which can be missing.
-fn points(value: &Value) -> Vec<Point> {
+pub(super) fn points(value: &Value) -> Vec<Point> {
     value.as_array().into_iter().flatten().map(point).collect()
 }
 
-/// Asserts that no lot of `town` stands in a street other than its own or in the wall, but for a
-/// decimetre of rounding. A street is measured along all of its line, junctions included, except
+/// Asserts that no lot of `town` stands in a street other than its own, in the wall or in a line of
+/// water, but for a decimetre of rounding. A street is measured along all of its line, junctions included, except
 /// near an end, which is square, and further from one on another street, since it can reach past that
 /// street there. Near a node where it becomes narrower, it is measured as that much narrower.
-fn assert_clear(town: &Town) {
+pub(super) fn assert_clear(town: &Town) {
     let files = town.build().unwrap();
     let nodes: BTreeMap<String, Point> = features(&files, "street-nodes")
         .iter()
         .map(|node| (node["id"].to_string(), point(&node["at"])))
         .collect();
     let of = |segment: &str| segment.rsplit_once('-').unwrap().0.to_owned();
-    // Each piece of a street or of the wall: what it is of, its line and its width.
+    // Each piece of a street, of the wall or of water: what it is of, its line and its width.
     let mut lines: Vec<(String, Vec<Point>, u32)> = Vec::new();
     // The number of segments of each street that end at each point.
     let mut ends: BTreeMap<(String, i32, i32), u32> = BTreeMap::new();
@@ -836,10 +836,20 @@ fn assert_clear(town: &Town) {
         }
         lines.push((street, line, width));
     }
-    for side in features(&files, "fortifications") {
-        if let Some(width) = side["width"].as_u64() {
-            let width = u32::try_from(width).unwrap();
-            lines.push(("the wall".into(), points(&side["line"]), width));
+    for layer in ["fortifications", "water"] {
+        for barrier in features(&files, layer) {
+            let Some(width) = barrier["width"].as_u64() else {
+                continue;
+            };
+            let name = match layer {
+                "water" => barrier["id"].to_string(),
+                _ => "the wall".into(),
+            };
+            let line = points(&barrier["line"]);
+            for end in [line[0], line[line.len() - 1]] {
+                *ends.entry((name.clone(), end.x, end.y)).or_default() += 1;
+            }
+            lines.push((name, line, u32::try_from(width).unwrap()));
         }
     }
     let parcels: Vec<_> = features(&files, "parcels")
@@ -852,7 +862,7 @@ fn assert_clear(town: &Town) {
     for (street, line, width) in &lines {
         let line = Line::new(line).unwrap();
         let half = width / 2;
-        // Each end of the street, and how much of it is left out there.
+        // Each end of the street or barrier, and how much of it is left out there.
         let ends: Vec<(Point, u32)> = ends
             .iter()
             .filter(|((of, _, _), count)| of == street && **count == 1)
@@ -1151,24 +1161,31 @@ fn many_random_strips_keep_clear_of_walls_and_the_roads_to_gates() {
     check_random_walled(500);
 }
 
+/// Takes the strips that have no room out of `town`. It gives the message if the town is refused for
+/// another reason.
+pub(super) fn without_refused_strips(town: &mut Town) -> Result<(), String> {
+    loop {
+        let message = match town.build() {
+            Ok(_) => return Ok(()),
+            Err(Error::Description(message)) => message,
+            Err(error) => return Err(error.to_string()),
+        };
+        let strip = message
+            .strip_suffix("` has no room beside its street")
+            .and_then(|message| message.strip_prefix("the strip `"));
+        let Some(strip) = strip else {
+            return Err(message);
+        };
+        town.strips.retain(|other| other.id != strip);
+    }
+}
+
 /// Checks the first `count` of the random walled towns.
 fn check_random_walled(count: u64) {
     let (mut built, mut shortened) = (0, 0);
     for n in 0..count {
         let mut town = random_walled(n);
-        loop {
-            match town.build() {
-                Ok(_) => break,
-                Err(Error::Description(message)) => {
-                    let strip = message
-                        .strip_suffix("` has no room beside its street")
-                        .and_then(|message| message.strip_prefix("the strip `"));
-                    let strip = strip.unwrap_or_else(|| panic!("{n}: {message}"));
-                    town.strips.retain(|other| other.id != strip);
-                }
-                Err(error) => panic!("{n}: {error}"),
-            }
-        }
+        without_refused_strips(&mut town).unwrap_or_else(|message| panic!("{n}: {message}"));
         built += u64::from(!town.strips.is_empty());
         shortened += u64::from(!town.shortened().unwrap().is_empty());
         let found = findings(&town, true);
@@ -1408,22 +1425,6 @@ fn a_duplicate_identifier_is_refused_though_its_lot_is_left_out() {
     let error = town.build().unwrap_err();
     assert!(
         matches!(&error, Error::Save(SaveError::Duplicate(id)) if id.as_str() == "corner"),
-        "{error}"
-    );
-}
-
-#[test]
-fn water_on_a_street_off_the_grid_is_refused() {
-    let mut town = curved();
-    let site = WaterSite::Street {
-        street: "bend".into(),
-        offset: 100,
-        side: Side::Left,
-    };
-    town.water = vec![Water::new("well", site)];
-    let error = description_error(&town);
-    assert!(
-        error.contains("`bend` is not a street of the grid"),
         "{error}"
     );
 }

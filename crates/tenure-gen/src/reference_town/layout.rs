@@ -1,6 +1,7 @@
 //! Lays a [`Town`] out as the features of a city document, following the rules of
 //! `docs/specs/reference-towns.md`.
 
+mod crossings;
 mod junctions;
 mod land;
 mod region;
@@ -26,9 +27,11 @@ use tenure_core::layers::streets::{
 use tenure_core::layers::structures::{Structure, StructureRecord};
 
 use super::{
-    Authored, Block, Building, Dwelling, Error, Establishment, Face, FloorArea, Holder, Layout,
-    Lot, Mark, Operator, Shortened, Spot, Street, StreetWork, Tenancy, Town,
+    Authored, Block, Building, Centreline, CentrelinePart, Dwelling, Error, Establishment, Face,
+    FloorArea, Holder, Layout, Lot, Mark, Operator, Shortened, Spot, Street, StreetWork, Tenancy,
+    Town,
 };
+use crate::line::{LONGEST_CURVE, LineError, Step, trace};
 use walls::PlacedGate;
 
 /// The error of a description that cannot be laid out.
@@ -72,6 +75,53 @@ fn point(of: &str, x: i64, y: i64) -> Result<Point, Error> {
         (Ok(x), Ok(y)) if Point::new(x, y).is_within_limit() => Ok(Point::new(x, y)),
         _ => Err(fault(format!("`{of}` lies beyond the coordinate limit"))),
     }
+}
+
+/// Why a line cannot be drawn, as a message about what it is the line of. Its points are counted from
+/// 1.
+fn undrawable(error: LineError) -> String {
+    match error {
+        LineError::NoLength(i) => format!("passes the point {} twice running", i + 1),
+        LineError::LongCurve(i) => format!(
+            "curves over more than {LONGEST_CURVE} dm after its point {}",
+            i + 1
+        ),
+        LineError::TurnsBack(i) => format!(
+            "turns by more than a right angle where its curve after the point {} meets a straight \
+             stretch",
+            i + 1
+        ),
+        LineError::BeyondLimit(_) => "lies beyond the coordinate limit".into(),
+    }
+}
+
+/// The points of each part of the line `centreline` of the feature `of`, both ends included.
+fn drawn(of: &str, centreline: &Centreline) -> Result<Vec<Vec<Point>>, Error> {
+    if centreline.parts.is_empty() {
+        return Err(fault(format!("{of} has a line with no parts")));
+    }
+    // The points it passes, and for each step between them, how it runs and the place of its part.
+    let (mut points, mut steps) = (vec![centreline.start], Vec::new());
+    for (n, part) in centreline.parts.iter().enumerate() {
+        let (through, step) = match part {
+            CentrelinePart::Straight(to) => (std::slice::from_ref(to), Step::Straight),
+            CentrelinePart::Curve(through) => (through.as_slice(), Step::Curved),
+        };
+        if through.is_empty() {
+            return Err(fault(format!("{of} has a curve through no points")));
+        }
+        points.extend(through);
+        steps.resize(points.len() - 1, (step, n));
+    }
+    let kinds: Vec<Step> = steps.iter().map(|&(step, _)| step).collect();
+    let lines =
+        trace(&points, &kinds).map_err(|error| fault(format!("{of} {}", undrawable(error))))?;
+    let mut parts: Vec<Vec<Point>> = vec![Vec::new(); centreline.parts.len()];
+    for (line, (_, n)) in lines.into_iter().zip(steps) {
+        parts[n].extend(line);
+        parts[n].dedup();
+    }
+    Ok(parts)
 }
 
 /// An external reference, which must not be empty.
@@ -237,7 +287,7 @@ impl<'a> Grid<'a> {
         } else if let Some(j) = among(self.east_west) {
             Ok((false, j))
         } else {
-            Err(fault(format!("`{id}` is not a street of the grid")))
+            Err(fault(format!("the town has no street `{id}`")))
         }
     }
 
@@ -307,8 +357,8 @@ pub(super) fn lay_out(town: &Town) -> Result<Builder<'_>, Error> {
     if town.ways.is_empty() || !town.north_south.is_empty() || !town.east_west.is_empty() {
         check_streets(&town.north_south, "north")?;
         check_streets(&town.east_west, "east")?;
-    } else if town.district.is_some() || town.wall.is_some() {
-        return Err(fault("the town has a district or a wall, but no grid"));
+    } else if town.district.is_some() {
+        return Err(fault("the town has a district, but no grid"));
     }
     let mut grid = Grid {
         north_south: &town.north_south,
@@ -325,15 +375,17 @@ pub(super) fn lay_out(town: &Town) -> Result<Builder<'_>, Error> {
         leaving_out: None,
     };
     district(&mut builder, &grid)?;
-    let wall = town
+    let mut wall = town
         .wall
         .as_ref()
         .map(|wall| walls::place(town, &grid, wall))
         .transpose()?;
+    let water = water::lines(town)?;
+    let network = junctions::network(town, &grid, wall.as_mut(), &water)?;
     let gates: &[PlacedGate<'_>] = wall.as_ref().map_or(&[], |wall| &wall.gates);
     streets(&mut builder, &grid, gates)?;
     if let Some(wall) = &wall {
-        walls::add(&mut builder, wall)?;
+        walls::add(&mut builder, wall, &network.routes)?;
     }
     let mut cells = BTreeSet::new();
     for block in &town.blocks {
@@ -345,10 +397,10 @@ pub(super) fn lay_out(town: &Town) -> Result<Builder<'_>, Error> {
         }
         city_block(&mut builder, &grid, block)?;
     }
-    ways::add(&mut builder, &grid, wall.as_ref())?;
-    water::add(&mut builder, &grid)?;
+    ways::add(&mut builder, &grid, wall.as_ref(), &network, &water)?;
+    water::add(&mut builder, &grid, &network.routes, &water)?;
     authored(&mut builder)?;
-    region::add(&mut builder, &grid, gates)?;
+    region::add(&mut builder, &grid, gates, &network.routes)?;
     Ok(builder)
 }
 
@@ -427,16 +479,17 @@ fn check_works(street: &str, works: &[StreetWork], count: usize) -> Result<(), E
 }
 
 /// The keys of those of `works` that stand on the segment `segment` of their street, whose number
-/// is `number` if it has one.
+/// is `number` if it has one, and of the bridge of the kind `bridge`, if the segment is one.
 fn segment_works(
     segment: &str,
     works: &[StreetWork],
     number: Option<usize>,
+    bridge: Option<&str>,
 ) -> Result<Vec<Id>, Error> {
     let on = works
         .iter()
         .filter(|work| work.segment.is_none() || work.segment == number);
-    work_keys(segment, on.map(|work| work.kind.as_str()))
+    work_keys(segment, on.map(|work| work.kind.as_str()).chain(bridge))
 }
 
 /// Adds the segments of `street` between each pair of consecutive nodes of `nodes` and from its
@@ -478,7 +531,7 @@ fn street_segments(
             from,
             to,
             kind: kind.clone(),
-            works: segment_works(&stretch, &street.works, number)?,
+            works: segment_works(&stretch, &street.works, number, None)?,
             rank: rank.clone(),
             width: street.width,
             via: Vec::new(),

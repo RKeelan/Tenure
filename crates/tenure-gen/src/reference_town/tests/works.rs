@@ -40,7 +40,8 @@ fn walled() -> Town {
                 width: 10,
             },
         )
-        .id("conduit"),
+        .id("conduit")
+        .conduit(),
         Water::new("fountain", street("market-street", 300, Side::Left))
             .fed_by("conduit")
             .name("The Conduit Head")
@@ -523,7 +524,7 @@ fn walls_water_works_and_gateways_that_cannot_be_laid_out_are_refused() {
         ),
         (
             "`wall` lies beyond the coordinate limit",
-            Box::new(|t| wall(t).distance = u32::MAX),
+            Box::new(|t| wall(t).course = WallCourse::AroundGrid { distance: u32::MAX }),
         ),
         (
             "is not a ruleset key",
@@ -535,12 +536,12 @@ fn walls_water_works_and_gateways_that_cannot_be_laid_out_are_refused() {
             Box::new(|t| wall(t).towers.as_mut().unwrap().spacing = 0),
         ),
         (
-            "`high-street` is not a street of the grid",
+            "the town has no street `high-street`",
             Box::new(|t| wall(t).gates[0].street = "high-street".into()),
         ),
         (
             "the street `middle-street` has no east end",
-            Box::new(|t| wall(t).gates[0].side = Face::East),
+            Box::new(|t| wall(t).gates[0].at = Face::East.into()),
         ),
         (
             "two gates at its south end",
@@ -558,7 +559,7 @@ fn walls_water_works_and_gateways_that_cannot_be_laid_out_are_refused() {
         ),
         (
             "the street `market-street` has no north end",
-            Box::new(|t| t.region.gateways[0].side = Face::North),
+            Box::new(|t| t.region.gateways[0].at = Face::North.into()),
         ),
         (
             "`middle-street-south` has the work `paving` twice",

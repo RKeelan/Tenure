@@ -108,6 +108,7 @@ fn water() -> Vec<Water<WaterSite>> {
     };
     vec![
         Water::new("aqueduct", aqueduct)
+            .conduit()
             .id("town-aqueduct")
             .name("The Aqueduct")
             .work("aqueduct"),
