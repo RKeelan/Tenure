@@ -72,6 +72,7 @@ pub fn imperial_rome() -> Town {
         blocks: blocks(),
         ways: vec![],
         junctions: vec![],
+        plots: vec![],
         strips: vec![],
         wall: Some(
             Wall::new("town-wall", "town-wall", 30, 20)

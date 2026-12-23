@@ -4,6 +4,7 @@
 mod crossings;
 mod junctions;
 mod land;
+mod plots;
 mod region;
 mod walls;
 mod water;
@@ -27,9 +28,9 @@ use tenure_core::layers::streets::{
 use tenure_core::layers::structures::{Structure, StructureRecord};
 
 use super::{
-    Authored, Block, Building, Centreline, CentrelinePart, Dwelling, Error, Establishment, Face,
-    FloorArea, Holder, Layout, Lot, Mark, Operator, Shortened, Spot, Street, StreetWork, Tenancy,
-    Town,
+    Authored, Block, Building, Centreline, CentrelinePart, CutReport, Dwelling, Error,
+    Establishment, Face, FloorArea, Holder, Layout, Lot, Mark, Operator, Shortened, Spot, Street,
+    StreetWork, Tenancy, Town,
 };
 use crate::line::{LONGEST_CURVE, LineError, Step, trace};
 use walls::PlacedGate;
@@ -155,6 +156,8 @@ pub(super) struct Builder<'a> {
     ids: BTreeSet<Id>,
     /// The lots of strips that were made narrower or left out.
     pub(super) shortened: Vec<Shortened>,
+    /// What was done where a block could not be cut into lots as the rules would have it.
+    pub(super) cut_reports: Vec<CutReport>,
     /// The features of the lots left out, by identifier, each with the parcel of its lot.
     pub(super) left_out: Vec<(Id, Id)>,
     /// The parcel of the lot being left out, if one is. Its features are not written.
@@ -231,6 +234,11 @@ impl<'a> Grid<'a> {
         } else {
             (&self.east_west[n], self.north_south)
         }
+    }
+
+    /// The identifier of the segment of `street` from the grid to its gate on the side `side`.
+    fn to_gate(street: &Street, side: Face) -> String {
+        format!("{}-{}", street.id, side.name())
     }
 
     /// The point at the distance `along` from the origin along the axis of a street of the grid,
@@ -371,6 +379,7 @@ pub(super) fn lay_out(town: &Town) -> Result<Builder<'_>, Error> {
         writer: DocumentWriter::new(),
         ids: BTreeSet::new(),
         shortened: Vec::new(),
+        cut_reports: Vec::new(),
         left_out: Vec::new(),
         leaving_out: None,
     };
@@ -507,23 +516,24 @@ fn street_segments(
     let last = nodes.len() - 1;
     let count = nodes[last].2 - 1;
     check_works(&street.id, &street.works, count)?;
-    let gate_at = |side: Face| {
-        let gate = gates.iter().find(|gate| gate.is_at(&street.id, side))?;
-        Some((format!("{}-{}", street.id, side.name()), &gate.node))
+    // The road to the gate on a side, from the node at that end of the grid.
+    let to_gate = |side: Face, end: &str| {
+        let gate = gates.iter().find(|gate| gate.is_at(&street.id, side));
+        gate.map(|gate| {
+            let [from, to] = side.road(id(end)?, gate.node.clone());
+            Ok((Grid::to_gate(street, side), from, to, None))
+        })
+        .transpose()
     };
     // Each stretch's identifier, its ends, and, if it lies within the grid, the number of the
     // crossing it starts at or after.
     let mut stretches = Vec::new();
-    if let Some((stretch, node)) = gate_at(ends.0) {
-        stretches.push((stretch, node.clone(), id(&nodes[0].1)?, None));
-    }
+    stretches.extend(to_gate(ends.0, &nodes[0].1)?);
     for (n, pair) in nodes.windows(2).enumerate() {
         let segment = Grid::segment(street, n);
         stretches.push((segment, id(&pair[0].1)?, id(&pair[1].1)?, Some(pair[0].2)));
     }
-    if let Some((stretch, node)) = gate_at(ends.1) {
-        stretches.push((stretch, id(&nodes[last].1)?, node.clone(), None));
-    }
+    stretches.extend(to_gate(ends.1, &nodes[last].1)?);
     let mut segments = Vec::new();
     for (stretch, from, to, number) in stretches {
         let segment = id(&stretch)?;

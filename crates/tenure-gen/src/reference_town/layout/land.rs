@@ -400,8 +400,12 @@ impl Taken {
         let in_street = |(street, land): &(Street, Land)| {
             (street.id != way && land.takes(ring)) || street.is_reached(ring)
         };
-        !self.streets.iter().any(in_street)
-            && !self.barriers.iter().any(|part| rings_overlap(part, ring))
+        !self.streets.iter().any(in_street) && self.is_free(ring)
+    }
+
+    /// Whether the land within `ring` is clear of the wall, of water and of the other blocks.
+    pub(super) fn is_free(&self, ring: &[Point]) -> bool {
+        !self.barriers.iter().any(|part| rings_overlap(part, ring))
             && !self
                 .wells
                 .iter()
