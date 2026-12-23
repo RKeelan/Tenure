@@ -1854,6 +1854,7 @@ fn incremental_validation_matches_a_full_validation_over_random_topological_edit
         STRUCTURE_OFF_PARCEL,
         FRONTAGE_OFF_PARCEL_EDGE,
         DWELLINGS_EXCEED_STRUCTURE,
+        NODE_WITHOUT_STREET,
         STREET_GRAPH_DISCONNECTED,
     ] {
         assert!(seen.contains(code), "{code} was never found");
@@ -2495,7 +2496,7 @@ fn gateways_gates_entrances_and_frontages_are_reached_through_one_street_graph()
             .contains("`a` are not joined by streets to `c` and 1 other.")
     );
 
-    // A third part, and a needed node with no segments, which is not reported.
+    // A third part. A needed node with no segments is not a part, and has a finding of its own.
     let mut layers = with_spur();
     let gate = layers.physical.fortifications.handle("gate").unwrap();
     let nodes = &mut layers.physical.streets.nodes;
@@ -2519,8 +2520,15 @@ fn gateways_gates_entrances_and_frontages_are_reached_through_one_street_graph()
     };
     let segments = &mut layers.physical.streets.segments;
     segments.insert(id("ferry"), (canon(), row)).unwrap();
-    let finding = only(&layers);
-    assert_eq!(finding.features, vec![id("a"), id("c")]);
+    let found = findings(&layers);
+    assert_eq!(
+        summary(&found),
+        [
+            (NODE_WITHOUT_STREET, vec!["lone", "gate"]),
+            (STREET_GRAPH_DISCONNECTED, vec!["a", "c"]),
+        ]
+    );
+    let finding = &found[1];
     assert_eq!(finding.numbers, BTreeMap::from([("parts", 3)]));
     assert!(
         finding
@@ -2531,10 +2539,76 @@ fn gateways_gates_entrances_and_frontages_are_reached_through_one_street_graph()
     // A segment of any kind joins the parts.
     let mut layers = with_spur();
     let b = layers.physical.streets.nodes.handle("b").unwrap();
+    let c = layers.physical.streets.nodes.handle("c").unwrap();
+    edit(&mut layers.physical.streets.segments, "spur", |_, row| {
+        row.from = b;
+        row.to = c;
+    });
+    assert_eq!(findings(&layers), Vec::new());
+}
+
+#[test]
+fn a_street_reaches_every_gate_and_gateway_of_a_city_with_streets() {
+    // The gate's node `c` has no segment when the spur leaves from `b`.
+    let mut layers = with_spur();
+    let nodes = &layers.physical.streets.nodes;
+    let (b, c) = (nodes.handle("b").unwrap(), nodes.handle("c").unwrap());
     edit(&mut layers.physical.streets.segments, "spur", |_, row| {
         row.from = b;
     });
+    let finding = only(&layers);
+    assert_eq!(finding.severity, Severity::Error);
+    assert_eq!(finding.code, NODE_WITHOUT_STREET);
+    assert_eq!(finding.features, vec![id("c"), id("gate")]);
+    assert!(finding.numbers.is_empty());
+    assert_eq!(
+        finding.message,
+        "No street segment starts or ends at the street node `c` of `gate`, so no street leads \
+         there. Join the node to the streets with a street segment."
+    );
+
+    // A gateway at the node is named with the gate, and is enough without it.
+    edit(&mut layers.region.gateways, "landing", |_, row| {
+        row.node = c;
+    });
+    let summary_of = |layers: &Layers| {
+        let found = findings(layers);
+        let features = found.iter().map(|f| f.features.clone());
+        assert!(found.iter().all(|f| f.code == NODE_WITHOUT_STREET));
+        features.collect::<Vec<_>>()
+    };
+    assert_eq!(
+        summary_of(&layers),
+        [vec![id("c"), id("gate"), id("landing")]]
+    );
+    edit(&mut layers.physical.streets.nodes, "c", |_, row| {
+        row.1 = None;
+    });
+    assert_eq!(summary_of(&layers), [vec![id("c"), id("landing")]]);
+
+    // A node without a gate or gateway may stand alone.
+    let a = layers.physical.streets.nodes.handle("a").unwrap();
+    edit(&mut layers.region.gateways, "landing", |_, row| {
+        row.node = a;
+    });
     assert_eq!(findings(&layers), Vec::new());
+
+    // A segment whose other node is gone still reaches the gate, and only its reference is wrong.
+    let mut layers = with_spur();
+    layers.physical.streets.nodes.remove_id("d").unwrap();
+    assert_eq!(
+        summary(&findings(&layers)),
+        [(DANGLING_REFERENCE, vec!["spur"])]
+    );
+
+    // A city without streets has no finding for its gates and gateways.
+    let mut layers = with_spur();
+    for segment in ["lane", "stub", "spur"] {
+        let segments = &mut layers.physical.streets.segments;
+        segments.remove_id(segment).unwrap();
+    }
+    let found = findings(&layers);
+    assert!(found.iter().all(|f| f.code != NODE_WITHOUT_STREET));
 }
 
 #[test]
@@ -2635,7 +2709,7 @@ fn incremental_validation_matches_a_full_validation_after_edits_to_lines_parcels
         !validation
             .findings()
             .iter()
-            .any(|f| f.code == STREET_GRAPH_DISCONNECTED)
+            .any(|f| [NODE_WITHOUT_STREET, STREET_GRAPH_DISCONNECTED].contains(&f.code))
     );
 }
 

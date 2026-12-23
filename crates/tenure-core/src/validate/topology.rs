@@ -129,6 +129,8 @@ pub const POINT_WORK_OFF_PARCEL: &str = "point-work-off-parcel";
 pub const FRONTAGE_OFF_PARCEL_EDGE: &str = "frontage-off-parcel-edge";
 /// A structure whose dwellings have more floor area than it holds.
 pub const DWELLINGS_EXCEED_STRUCTURE: &str = "dwellings-exceed-structure";
+/// A street node of a gate or gateway that no street segment reaches.
+pub const NODE_WITHOUT_STREET: &str = "node-without-street";
 /// A street graph whose gateways, gates, entrances and frontages are not all joined.
 pub const STREET_GRAPH_DISCONNECTED: &str = "street-graph-disconnected";
 
