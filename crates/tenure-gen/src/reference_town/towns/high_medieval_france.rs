@@ -716,6 +716,7 @@ fn region() -> Region {
             id,
             name,
             households,
+            slaves: 0,
             land: vec![
                 ("wheat-arable", of * 35_000),
                 ("maslin-arable", of * 9_000),
@@ -761,6 +762,7 @@ fn region() -> Region {
         name: "Town Fields",
         // Those who work them live in the town.
         households: 0,
+        slaves: 0,
         land: vec![
             ("wheat-arable", 840_000),
             ("maslin-arable", 300_000),

@@ -529,10 +529,34 @@ fn persons() -> Vec<Authored<PersonRecord>> {
     ]
 }
 
-/// The region: three villages with 150 households between them, an estate, and the fields the townspeople
-/// work. Its gateways are of the kind `road-gate`, which brings migrants from outside the map in
-/// proportion to the town's size, besides those who come from its villages. The slaves it buys may come
-/// through a gateway of any kind.
+/// The region: three villages with 150 households between them, an estate, and the fields the
+/// townspeople work. Its gateways are of the kind `road-gate`, which brings migrants from outside
+/// the map in proportion to the town's size, besides those who come from its villages. The slaves
+/// it buys may come through a gateway of any kind.
+///
+/// # The estate's slaves
+///
+/// The estate has no households: slaves of the first magistrate, who holds it, do all its work. By
+/// the ruleset's labour, in days of eight hours, a year of it takes:
+///
+/// - 1,513 days for the wheat, pulses, coarse grain and hay, threshing included;
+/// - 4,637 for 30 ha of vines and their wine;
+/// - 1,040 for 20 ha of olives, and 54 for the garden;
+/// - 578 for 240 sheep and goats on the pasture and their cheese, and 190 for 80 pigs;
+/// - 1,000 for the 300 cubic metres of stone the town needs from the quarry;
+/// - 907 to grind and bake the slaves' own bread;
+/// - 306 for a tenth of the firewood the town and country burn, since it has a tenth of the woods.
+///
+/// The firewood is about 367 t: 239 t for cooking and heating, 12.5 t for the bakeries, 102 t for
+/// bread baked at home by the country and the town's smallholders, and 13 t for the kiln, the
+/// smithy and the carpenter.
+///
+/// The 10,225 days are the work of 41 people at 250 days a year. At the grain harvest, when the
+/// vines and olives are tended too, they work about 12 hours a day with the baking and the
+/// animals, within the 14 of a summer day. The sketch agrees: its vinedresser to 1.8 ha and Cato's
+/// 13 people to 60 ha of olives make 21 for the vines and olives, where the ruleset's labour makes
+/// 22. Taking three in five of the slaves to be grown and fit for work, and the rest children, the
+/// old and the sick, the estate has 68.
 ///
 /// # The town's bread
 ///
@@ -543,20 +567,20 @@ fn persons() -> Vec<Authored<PersonRecord>> {
 ///
 /// - The villages' 675 ha give 219 t, or 197 t after losses. Their 600 people eat 120 t, which
 ///   leaves 77 t.
-/// - The estate's 100 ha give 32 t, or 29 t after losses. Its 48 people eat 10 t, which leaves
-///   almost 20 t.
+/// - The estate's 100 ha give 32 t, or 29 t after losses. Its 68 slaves eat 14 t, which leaves
+///   almost 16 t.
 /// - The town's own 90 ha give 29 t, or 26 t after losses.
 ///
-/// The 123 t covers the 99 t the town's 497 people eat, with 24 t to spare against a poor harvest.
+/// The 119 t covers the 99 t the town's 497 people eat, with 20 t to spare against a poor harvest.
 /// The pulses, 425 kg a hectare after seed, are not counted.
 ///
 /// # Its drink and cloth
 ///
 /// The 85 ha of vines give 178,000 litres of wine. At the equivalent of three-quarters of a man to
-/// each of 1,145 people, and the 410 mL a day the ruleset has a man want, the town and country drink
-/// about 129,000 litres a year, and the rest is sold through the gateways. The town wants about
-/// 1,090 kg of cloth a year, from 1,310 kg of wool. The 390 ha of pasture carry the sheep for that
-/// on 156 ha, at 6 to a hectare and 1.4 kg of wool from each.
+/// each of 1,165 people, and the 410 mL a day the ruleset has a man want, the town and country drink
+/// about 131,000 litres a year, and the rest is sold through the gateways. The town wants about
+/// 1,090 kg of cloth a year, and the estate's slaves 150 kg, from 1,490 kg of wool. The 390 ha of
+/// pasture carry the sheep for that on 177 ha, at 6 to a hectare and 1.4 kg of wool from each.
 ///
 /// # Its stone
 ///
@@ -590,6 +614,7 @@ fn region() -> Region {
             id,
             name,
             households,
+            slaves: 0,
             land: vec![
                 ("wheat-arable", of * 45_000),
                 ("coarse-arable", of * 5_000),
@@ -613,8 +638,9 @@ fn region() -> Region {
     let estate = Village {
         id: "hill-estate",
         name: "Hill Estate",
-        // The equivalent of its slaves in households of 4.
-        households: 12,
+        // Its slaves, whose number is worked out above, do all its work.
+        households: 0,
+        slaves: 68,
         land: vec![
             ("wheat-arable", 1_000_000),
             ("coarse-arable", 100_000),
@@ -635,6 +661,7 @@ fn region() -> Region {
         name: "Town Fields",
         // Those who work them live in the town.
         households: 0,
+        slaves: 0,
         land: vec![
             ("wheat-arable", 900_000),
             ("coarse-arable", 100_000),

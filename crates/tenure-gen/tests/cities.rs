@@ -681,6 +681,14 @@ fn the_roman_town_is_the_size_and_make_up_documented() {
     let wheat = wheat.filter(|land| land["kind"] == "wheat-arable");
     let area: u64 = wheat.filter_map(|land| land["area"].as_u64()).sum();
     assert_eq!(area / 10_000, 865);
+    // The slaves whose number the description works out, and the households of the villages.
+    let bound = units.iter().flat_map(|unit| items(&unit["people"]));
+    let bound: Vec<_> = bound
+        .map(|people| (text(people, "bond"), people["number"].as_u64()))
+        .collect();
+    assert_eq!(bound, [("slavery", Some(68))]);
+    let villagers = units.iter().filter_map(|unit| unit["households"].as_u64());
+    assert_eq!(villagers.sum::<u64>(), 150);
     // One site, which yields the stone that the upkeep of the town takes.
     let quarries = units.iter().flat_map(|unit| items(&unit["land"]));
     let quarries = quarries.filter(|land| land["kind"] == "quarry");
