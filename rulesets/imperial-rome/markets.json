@@ -6,7 +6,7 @@
       "id": "victuals",
       "goods": ["flour", "bread", "vegetables-and-fruit", "fresh-meat", "cured-pork", "fresh-fish", "salt-fish", "milk-and-eggs", "cheese", "animal-fat", "salt", "dried-fruit-and-nuts", "honey", "wine", "must", "olive-oil", "beer", "fish-sauce"]
     },
-    { "id": "supplies", "goods": ["firewood", "fodder", "wool", "cloth", "building-stone", "hides", "bucket"] },
+    { "id": "supplies", "goods": ["firewood", "fodder", "wool", "loom-cloth", "cloth", "building-stone", "hides", "leather", "shoes", "coarse-pottery", "iron", "iron-tools", "bucket"] },
     { "id": "livestock", "goods": ["cattle", "mules-and-donkeys", "sheep-and-goats", "pigs"] }
   ],
   "forms": [
@@ -58,10 +58,16 @@
     { "good": "firewood", "reference": { "value": 35, "note": "Placeholder: low value per kilogram for bulky local fuel." } },
     { "good": "fodder", "reference": { "value": 45, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
     { "good": "wool", "reference": { "value": 750, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
-    { "good": "cloth", "reference": { "value": 3000, "note": "Placeholder: allow a return above the 2,700 base units for 1.2 kg of wool and a skilled day's labour per kilogram of cloth." } },
+    { "good": "loom-cloth", "reference": { "value": 2750, "note": "Placeholder: a kilogram brings 2,750 base units against 2,700 for 1.2 kg of wool and a skilled day of labour." } },
+    { "good": "cloth", "reference": { "value": 3000, "note": "Placeholder: 10 kg bring 30,000 base units against 29,300 for loom cloth and a skilled day of fulling." } },
     { "good": "building-stone", "reference": { "value": 16000, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
     { "good": "hides", "reference": { "value": 1200, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
-    { "good": "bucket", "reference": { "value": 1200, "note": "Placeholder: a day's unskilled wage for a small wooden bucket." } },
+    { "good": "leather", "reference": { "value": 800, "note": "Placeholder: 20 kg bring 16,000 base units against 15,600 for ten hides and two skilled days." } },
+    { "good": "shoes", "reference": { "value": 1800, "note": "Placeholder: a pair brings 1,800 base units against about 1,653 for local leather and labour, or 1,693 before carriage for leather from outside." } },
+    { "good": "coarse-pottery", "reference": { "value": 100, "note": "Placeholder: an as a piece. A hundred bring 10,000 base units against 8,900 for firewood and labour, and the rest pays for clay, which is not tracked." } },
+    { "good": "iron", "reference": { "value": 1000, "note": "Placeholder: allow a margin over the import price for carriage and retail." } },
+    { "good": "iron-tools", "reference": { "value": 2500, "note": "Placeholder: 10 kg bring 25,000 base units against 24,000 for iron, firewood and labour." } },
+    { "good": "bucket", "reference": { "value": 1200, "note": "Placeholder: a day's unskilled wage for a small wooden bucket, against about 1,138 base units for wood and labour." } },
     { "good": "cattle", "reference": { "value": 150000, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
     { "good": "mules-and-donkeys", "reference": { "value": 185000, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
     { "good": "sheep-and-goats", "reference": { "value": 14000, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
@@ -261,11 +267,13 @@
         { "good": "wine", "buys": { "price": { "kind": "fixed", "price": { "value": 220, "note": "Placeholder: a modest wholesale discount on the local retail price." } } } },
         { "good": "salt-fish", "sells": { "price": { "kind": "fixed", "price": { "value": 450, "note": "Placeholder: wholesale salt fish is cheaper before local handling." } } } },
         { "good": "salt", "sells": { "price": { "kind": "fixed", "price": { "value": 140, "note": "Placeholder: allow a margin over wholesale for carriage and retail." } } } },
+        { "good": "iron", "sells": { "price": { "kind": "fixed", "price": { "value": 900, "note": "Placeholder: bars from Noricum, Gaul and Spain, sold on by the dealers of Puteoli." } } } },
+        { "good": "leather", "sells": { "price": { "kind": "fixed", "price": { "value": 850, "note": "Placeholder: above the 780 base units of hides and labour that a kilogram costs a tanner of the reference town, so that a town with a tannery of its own uses it." } } } },
         {
           "good": "bucket",
           "sells": {
             "quantity": { "value": 20000, "note": "Placeholder: Campanian coopers supply enough to replace a tenth of the buckets that Rome's householders keep each year." },
-            "price": { "kind": "fixed", "price": { "value": 1000, "note": "Placeholder: a modest wholesale discount on the local retail price." } }
+            "price": { "kind": "fixed", "price": { "value": 1200, "note": "Placeholder: about 1,138 base units of wood and labour, as for a carpenter of the reference town, and 54 to cart it 30 km to the port." } }
           }
         }
       ]
@@ -276,7 +284,7 @@
       "goods": [{
         "good": "wheat",
         "sells": { "price": { "kind": "harvest", "group": "grain", "factor": { "value": 778, "note": "Placeholder: about 140 base units per kilogram before sea carriage in a normal year." }, "response": { "value": 800, "note": "Placeholder: the price rises less than proportionally to the crop shortfall." } } }
-      }, { "good": "bucket", "sells": { "quantity": { "value": 20000, "note": "Placeholder: as much as Campania sells." }, "price": { "kind": "fixed", "price": { "value": 1000, "note": "Placeholder: the Campanian price." } } } }]
+      }, { "good": "bucket", "sells": { "quantity": { "value": 20000, "note": "Placeholder: as much as Campania sells." }, "price": { "kind": "fixed", "price": { "value": 1200, "note": "Placeholder: the Campanian price." } } } }]
     },
     {
       "id": "north-africa",
@@ -287,7 +295,7 @@
           "sells": { "price": { "kind": "harvest", "group": "grain", "factor": { "value": 861, "note": "Placeholder: about 155 base units per kilogram before sea carriage in a normal year." }, "response": { "value": 800, "note": "Placeholder: use the same harvest response as at Alexandria." } } }
         },
         { "good": "olive-oil", "sells": { "price": { "kind": "fixed", "price": { "value": 410, "note": "Placeholder: allow a margin for carriage and retail." } } } },
-        { "good": "bucket", "sells": { "quantity": { "value": 20000, "note": "Placeholder: as much as Campania sells." }, "price": { "kind": "fixed", "price": { "value": 1000, "note": "Placeholder: the Campanian price." } } } }
+        { "good": "bucket", "sells": { "quantity": { "value": 20000, "note": "Placeholder: as much as Campania sells." }, "price": { "kind": "fixed", "price": { "value": 1200, "note": "Placeholder: the Campanian price." } } } }
       ]
     }
   ],

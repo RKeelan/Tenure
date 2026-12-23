@@ -96,8 +96,53 @@
       "id": "weave-cloth",
       "venue": { "kind": "establishment", "establishment_kind": "weaving-shop" },
       "inputs": [{ "good": "wool", "quantity": { "value": 1200, "note": "Placeholder: allow one fifth extra for cleaning and weaving waste." } }],
-      "outputs": [{ "good": "cloth", "quantity": 1000 }],
+      "outputs": [{ "good": "loom-cloth", "quantity": 1000 }],
       "labour": [{ "occupation": "weaver", "minutes": { "value": 480, "note": "Placeholder: roughly a workday for spinning and weaving a kilogram of coarse cloth." } }]
+    },
+    {
+      "id": "full-cloth",
+      "venue": { "kind": "establishment", "establishment_kind": "fullery" },
+      "inputs": [{ "good": "loom-cloth", "quantity": 10000 }, { "good": "water", "quantity": { "value": 200000, "note": "Placeholder: twenty litres a kilogram to wash and rinse the cloth." } }],
+      "outputs": [{ "good": "cloth", "quantity": 10000 }],
+      "labour": [{ "occupation": "fuller", "minutes": { "value": 480, "note": "Placeholder: a workday to tread, rinse, brush and press the cloth." } }]
+    },
+    {
+      "id": "tan-hides",
+      "venue": { "kind": "establishment", "establishment_kind": "tannery" },
+      "inputs": [{ "good": "hides", "quantity": 10 }, { "good": "water", "quantity": { "value": 1000000, "note": "Placeholder: a hundred litres a hide for soaking and the pits." } }],
+      "outputs": [{ "good": "leather", "quantity": { "value": 20000, "note": "Placeholder: two kilograms a hide, since most hides are of sheep and goats." } }],
+      "labour": [{ "occupation": "tanner", "minutes": { "value": 960, "note": "Placeholder: about an hour and a half a hide to scrape, turn and dress it over the months in the pits." } }]
+    },
+    {
+      "id": "make-shoes",
+      "venue": { "kind": "establishment", "establishment_kind": "shoemaker-shop" },
+      "inputs": [{ "good": "leather", "quantity": { "value": 800, "note": "Placeholder: soles, uppers and waste for a pair." } }],
+      "outputs": [{ "good": "shoes", "quantity": 1 }],
+      "labour": [{ "occupation": "shoemaker", "minutes": { "value": 270, "note": "Placeholder: a little over half a workday a pair." } }]
+    },
+    {
+      "id": "fire-pottery",
+      "venue": { "kind": "establishment", "establishment_kind": "pottery" },
+      "inputs": [{ "good": "firewood", "quantity": { "value": 100000, "note": "Placeholder: a kilogram a piece in a full kiln. The clay is not tracked." } }],
+      "outputs": [{ "good": "coarse-pottery", "quantity": 100 }],
+      "labour": [{ "occupation": "potter", "minutes": { "value": 1440, "note": "Placeholder: three workdays to dig and prepare the clay, throw a hundred pieces and fire them." } }]
+    },
+    {
+      "id": "forge-tools",
+      "venue": { "kind": "establishment", "establishment_kind": "smithy" },
+      "inputs": [
+        { "good": "iron", "quantity": { "value": 12000, "note": "Placeholder: allow one fifth extra for scale and offcuts." } },
+        { "good": "firewood", "quantity": { "value": 150000, "note": "Placeholder: the wood for about 25 kilograms of charcoal, which is not tracked." } }
+      ],
+      "outputs": [{ "good": "iron-tools", "quantity": 10000 }],
+      "labour": [{ "occupation": "smith", "minutes": { "value": 1800, "note": "Placeholder: three hours a kilogram for small tools and fittings." } }]
+    },
+    {
+      "id": "make-bucket",
+      "venue": { "kind": "establishment", "establishment_kind": "carpenter-shop" },
+      "inputs": [{ "good": "firewood", "quantity": { "value": 10000, "note": "Placeholder: the wood of a two-kilogram bucket and its waste. Firewood stands for timber, which is not tracked." } }],
+      "outputs": [{ "good": "bucket", "quantity": 1 }],
+      "labour": [{ "occupation": "carpenter", "minutes": { "value": 210, "note": "Placeholder: less than half a workday to split, shape and hoop the staves." } }]
     },
     {
       "id": "slaughter-cattle",

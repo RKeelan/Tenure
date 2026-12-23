@@ -151,8 +151,8 @@ fn blocks() -> Vec<Block> {
                     shop_house(Some("tavern")),
                     rented_shop(Some("weaving-shop")),
                     insula(Some("tavern")),
-                    rented_shop(None),
-                    shop_house(None),
+                    rented_shop(Some("smithy")),
+                    shop_house(Some("carpenter-shop")),
                     shop(
                         merchant,
                         "grain-shop",
@@ -172,7 +172,7 @@ fn blocks() -> Vec<Block> {
                     shop_house(Some("tax-office")),
                     piped(domus(owned_by("first-magistrate-household"))),
                     rented_shop(Some("tavern")),
-                    rented_shop(None),
+                    rented_shop(Some("pottery")),
                     insula(Some("tavern")),
                 ],
             ),
@@ -188,8 +188,8 @@ fn blocks() -> Vec<Block> {
                     rented_shop(Some("tavern")),
                     shop(domus(owned("rich-traders")), "bank", banker),
                     shop_house(Some("weaving-shop")),
-                    rented_shop(None),
-                    shop_house(None),
+                    rented_shop(Some("shoemaker-shop")),
+                    shop_house(Some("builders-yard")),
                 ],
             ),
             widths(
@@ -330,7 +330,7 @@ fn baths_block() -> Block {
             [
                 held_by("municipality").water(pipe).building(baths),
                 held_by("municipality").building(court),
-                rented_shop(None),
+                rented_shop(Some("fullery")),
             ],
         ),
     )
@@ -385,8 +385,7 @@ fn shop_dwelling() -> Dwelling {
     Dwelling::new("shop", FloorArea::Storey)
 }
 
-/// The house of a shopkeeper who owns it, with an establishment if the ruleset has a kind for the
-/// trade.
+/// The house of a shopkeeper who owns it, with an establishment of the kind `kind`, if given.
 fn shop_house(kind: Option<&str>) -> Lot {
     let lot = Lot::new()
         .held(owned("shopkeepers"))
@@ -530,10 +529,10 @@ fn persons() -> Vec<Authored<PersonRecord>> {
     ]
 }
 
-/// The region: three villages of 150 households, an estate, and the fields the townspeople work.
-/// Its gateways are of the kind `road-gate`, which brings migrants from outside the map in proportion
-/// to the town's size, besides those who come from its villages. The slaves it buys may come through a
-/// gateway of any kind.
+/// The region: three villages with 150 households between them, an estate, and the fields the townspeople
+/// work. Its gateways are of the kind `road-gate`, which brings migrants from outside the map in
+/// proportion to the town's size, besides those who come from its villages. The slaves it buys may come
+/// through a gateway of any kind.
 ///
 /// # The town's bread
 ///
@@ -564,6 +563,24 @@ fn persons() -> Vec<Authored<PersonRecord>> {
 /// At one per cent of what they took to build, the upkeep of the town's buildings and works takes
 /// about 300 cubic metres of stone a year. The estate's quarry is one site, of a hectare, which
 /// yields up to 2 cubic metres a day, so 150 days' work supplies the town.
+///
+/// # Its trades
+///
+/// The sketch gives a few dozen shops and workshops for every 1,000 people, beside bakeries and
+/// bars. The town has 15, or 30 for every 1,000, and 10 of its 32 shops have no trade. If every
+/// household of the town, and each of the 150 in the villages as a smallholder's, buys what its
+/// ladder of wants gives in a year, the work at 250 days a year to a worker is:
+///
+/// - shoes: 787 pairs, or 443 days, for one shoemaker's shop of two workers;
+/// - iron tools: 436 kg, or 163 days, for a smith alone;
+/// - pots and lamps: 3,935, or 118 days, for a potter alone;
+/// - buckets: 260, or 114 days, for a carpenter alone;
+/// - cloth: the 1,250 kg that the five weavers can make, or 125 days, for a fuller alone.
+///
+/// So these workshops are at or below the least of the sketch's sizes, which suit a larger town.
+/// The shoes take 630 kg of leather. That is 63 days' work, too little for a tanner, so the town
+/// has no tannery and buys its leather from outside. The upkeep of the town's buildings and works
+/// takes about 3,000 days of builders a year, more than the 2,500 of the yard's ten.
 fn region() -> Region {
     let (west, east) = ("forum-street-west-gateway", "forum-street-east-gateway");
     let (south, north) = ("cross-street-south-gateway", "cross-street-north-gateway");

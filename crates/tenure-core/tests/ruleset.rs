@@ -3,6 +3,7 @@
 //!
 //! Run with `TENURE_UPDATE_FIXTURES=1` to rewrite the schema from the current types.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use tenure_core::document::Id;
@@ -38,7 +39,7 @@ use tenure_core::ruleset::markets::{
     Passage, Purchase, Release, Rule, Serve,
 };
 use tenure_core::ruleset::number::Number;
-use tenure_core::ruleset::production::{Course, Take, Venue};
+use tenure_core::ruleset::production::{Amount, Course, Take, Venue};
 use tenure_core::ruleset::settlements::{
     AfterHazard, Agent, Allotment, Change, Effect, FoundingLand, Gain, Grantee, Keeper, KeptBy,
     LabourSupply, Loss, LotUnit, Outlay, Part, PlayerRole, Response, RuleScope, Separation,
@@ -539,34 +540,49 @@ fn rome_pays_for_the_upkeep_of_every_kind_of_work_a_town_holds() {
     assert!(kept_well, "no fund keeps the wells in the streets");
 }
 
+/// Whether something makes a good: a recipe that has a place to be worked in, a crop, a herd or an
+/// outside market that sells it. `open` tells which kinds of establishment count as places.
+fn supplied_by(ruleset: &Ruleset, good: &Id, open: impl Fn(&Id) -> bool) -> bool {
+    let mechanisms = &ruleset.mechanisms;
+    let production = &mechanisms.production;
+    let land_kinds = &production.land_use.as_ref().unwrap().kinds;
+    let worked = |venue: &Venue| match venue {
+        Venue::Household {} | Venue::RuralUnit {} => true,
+        Venue::Establishment { establishment_kind } => open(establishment_kind),
+        Venue::Site { site_kind, .. } => land_kinds
+            .iter()
+            .filter_map(|kind| kind.site.as_ref())
+            .any(|site| site.site_kind == *site_kind),
+    };
+    let recipes = production.recipes.iter();
+    let made = recipes
+        .filter(|recipe| worked(&recipe.venue))
+        .flat_map(|recipe| &recipe.outputs);
+    let grown = production.crops.iter().flat_map(|crop| &crop.outputs);
+    let bred = production.herds.iter().flat_map(|herd| &herd.outputs);
+    made.chain(grown)
+        .chain(bred)
+        .any(|output| output.good == *good)
+        || mechanisms
+            .markets
+            .outside_markets
+            .iter()
+            .flat_map(|market| &market.goods)
+            .any(|row| row.good == *good && row.sells.is_some())
+}
+
+/// Whether something makes a good, counting every kind of establishment that a building may house.
+fn supplied(ruleset: &Ruleset, good: &Id) -> bool {
+    supplied_by(ruleset, good, |kind| {
+        let mut works = ruleset.mechanisms.settlements.works.iter();
+        works.any(|work| work.establishments().contains(kind))
+    })
+}
+
 #[test]
 fn historical_rulesets_supply_the_goods_that_upkeep_needs() {
     for (ruleset, _) in historical_rulesets() {
-        let mechanisms = &ruleset.mechanisms;
-        let production = &mechanisms.production;
-        let land_kinds = &production.land_use.as_ref().unwrap().kinds;
-        let works = &mechanisms.settlements.works;
-        let worked = |venue: &Venue| match venue {
-            Venue::Household {} | Venue::RuralUnit {} => true,
-            Venue::Establishment { establishment_kind } => works
-                .iter()
-                .any(|work| work.establishments().contains(establishment_kind)),
-            Venue::Site { site_kind, .. } => land_kinds
-                .iter()
-                .filter_map(|kind| kind.site.as_ref())
-                .any(|site| site.site_kind == *site_kind),
-        };
-        let supplied = |good: &Id| {
-            production.recipes.iter().any(|recipe| {
-                worked(&recipe.venue) && recipe.outputs.iter().any(|output| output.good == *good)
-            }) || mechanisms
-                .markets
-                .outside_markets
-                .iter()
-                .flat_map(|market| &market.goods)
-                .any(|row| row.good == *good && row.sells.is_some())
-        };
-        for work in works {
+        for work in &ruleset.mechanisms.settlements.works {
             let goods = match &work.upkeep {
                 None => continue,
                 Some(Outlay::Fixed { goods, .. }) => goods,
@@ -574,7 +590,7 @@ fn historical_rulesets_supply_the_goods_that_upkeep_needs() {
             };
             for input in goods {
                 assert!(
-                    supplied(&input.good),
+                    supplied(&ruleset, &input.good),
                     "{}: nothing supplies {} for the upkeep of {}",
                     ruleset.manifest.name.as_str(),
                     input.good,
@@ -583,6 +599,204 @@ fn historical_rulesets_supply_the_goods_that_upkeep_needs() {
             }
         }
     }
+}
+
+/// Every good of Rome that is stocked has a source and a use, except those listed here.
+#[test]
+fn rome_has_a_source_and_a_use_for_every_good() {
+    let [_, (ruleset, _)] = historical_rulesets();
+    let mechanisms = &ruleset.mechanisms;
+    let goods = &mechanisms.goods;
+    let mut used: BTreeSet<&Id> = BTreeSet::new();
+    for recipe in &mechanisms.production.recipes {
+        used.extend(recipe.inputs.iter().map(|input| &input.good));
+    }
+    for class in &mechanisms.society.classes {
+        for rung in class.ladder.iter().flat_map(|ladder| ladder.rungs.iter()) {
+            if let Want::Good { good, .. } = &rung.want {
+                used.insert(good);
+            }
+        }
+    }
+    for need in &goods.needs {
+        used.extend(need.members.iter().map(|member| &member.good));
+    }
+    for work in &mechanisms.settlements.works {
+        used.extend(work.goods().map(|input| &input.good));
+    }
+    let outside = mechanisms.markets.outside_markets.iter();
+    for row in outside.flat_map(|market| &market.goods) {
+        if row.buys.is_some() {
+            used.insert(&row.good);
+        }
+    }
+
+    let stocked = || goods.goods.iter().filter(|good| good.flow.is_none());
+    let unsupplied: Vec<_> = stocked()
+        .filter(|good| !supplied(&ruleset, &good.id))
+        .map(|good| good.id.as_str())
+        .collect();
+    // No kind of land has a fishery, and nothing gathers fruit, keeps bees or breeds draught
+    // animals.
+    assert_eq!(
+        unsupplied,
+        [
+            "fresh-fish",
+            "dried-fruit-and-nuts",
+            "honey",
+            "mules-and-donkeys"
+        ]
+    );
+    let unused: Vec<_> = stocked()
+        .filter(|good| !good.capital && !used.contains(&good.id))
+        .map(|good| good.id.as_str())
+        .collect();
+    // No need or recipe takes the sweetener or the condiment.
+    assert_eq!(unused, ["honey", "fish-sauce"]);
+}
+
+/// Every kind of establishment of Rome has a recipe, except those that sell a service, and a
+/// building that may house it.
+#[test]
+fn rome_has_a_recipe_and_a_building_for_every_kind_of_establishment() {
+    let [_, (ruleset, _)] = historical_rulesets();
+    let mechanisms = &ruleset.mechanisms;
+    let mut idle = Vec::new();
+    for kind in &mechanisms.work.establishments {
+        let mut works = mechanisms.settlements.works.iter();
+        assert!(
+            works.any(|work| work.establishments().contains(&kind.id)),
+            "no building houses {}",
+            kind.id
+        );
+        let mut recipes = mechanisms.production.recipes.iter();
+        if !recipes.any(|recipe| {
+            matches!(&recipe.venue, Venue::Establishment { establishment_kind }
+                if *establishment_kind == kind.id)
+        }) {
+            idle.push(kind.id.as_str());
+        }
+    }
+    // The yard is paid for the works it contracts for, the shop resells grain, the bank lends, one
+    // office farms taxes and the other hands out the dole.
+    let services = [
+        "builders-yard",
+        "grain-shop",
+        "bank",
+        "tax-office",
+        "grain-office",
+    ];
+    assert_eq!(idle, services);
+}
+
+/// At the reference prices and the reference town's skilled wage, what each recipe of an
+/// establishment of Rome makes is worth at least its inputs and labour, and no outside market sells
+/// it for less than they cost.
+#[test]
+fn rome_recipes_cover_their_inputs_and_labour() {
+    let [_, (ruleset, _)] = historical_rulesets();
+    let mechanisms = &ruleset.mechanisms;
+    let goods = &mechanisms.goods.goods;
+    let value = |amounts: &[Amount]| -> i64 {
+        let priced = amounts.iter().filter_map(|amount| {
+            let good = goods.get(amount.good.as_str()).unwrap();
+            let mut prices = mechanisms.markets.prices.iter();
+            // A flow good is not bought.
+            let price = prices.find(|price| price.good == amount.good)?;
+            let price = price.reference.to_price(good.unit.is_counted()).unwrap();
+            Some(price.cost(amount.quantity.get()).0)
+        });
+        priced.sum()
+    };
+    for recipe in &mechanisms.production.recipes {
+        if !matches!(recipe.venue, Venue::Establishment { .. }) {
+            continue;
+        }
+        let labour = recipe.labour.iter().map(|labour| {
+            let occupation = labour.occupation.as_ref().unwrap();
+            let mut terms = mechanisms.work.terms_of_hire.iter();
+            let by_day = terms
+                .find(|term| {
+                    term.occupation == *occupation && matches!(term.period, Period::Day { .. })
+                })
+                .unwrap();
+            let rates = &by_day.pay.as_ref().unwrap().rates;
+            rates.last().unwrap().amount.get() * i64::from(labour.minutes.get()) / 480
+        });
+        let cost = value(&recipe.inputs) + labour.sum::<i64>();
+        let made = value(&recipe.outputs);
+        assert!(made >= cost, "{}: {made} for {cost}", recipe.id);
+
+        // A recipe that lacks an input makes nothing for an import to undercut.
+        let mut inputs = recipe.inputs.iter().map(|input| &input.good);
+        let workable = inputs.all(|good| {
+            goods.get(good.as_str()).unwrap().flow.is_some() || supplied(&ruleset, good)
+        });
+        if !workable {
+            continue;
+        }
+        for output in &recipe.outputs {
+            let counted = goods.get(output.good.as_str()).unwrap().unit.is_counted();
+            let outside = mechanisms.markets.outside_markets.iter();
+            for row in outside.flat_map(|market| &market.goods) {
+                let Some(offer) = row.sells.as_ref().filter(|_| row.good == output.good) else {
+                    continue;
+                };
+                let OutsidePrice::Fixed { price } = &offer.price else {
+                    panic!("{}: compare the outside price with the cost", row.good);
+                };
+                let import = price
+                    .to_price(counted)
+                    .unwrap()
+                    .cost(output.quantity.get())
+                    .0;
+                let import = import + made - value(std::slice::from_ref(output));
+                assert!(
+                    import >= cost,
+                    "{}: {} costs {cost} to make and {import} to import",
+                    recipe.id,
+                    output.good
+                );
+            }
+        }
+    }
+}
+
+/// Every kind of establishment that a town of Rome's ruleset may have can get its inputs, without
+/// any other kind that the town may lack: from the land, from outside, from itself or from a kind
+/// that every such town has.
+#[test]
+fn rome_priors_allow_no_trade_without_a_supplier() {
+    let [_, (ruleset, _)] = historical_rulesets();
+    let mechanisms = &ruleset.mechanisms;
+    let mut trades = 0;
+    let priors = mechanisms.generation.priors.iter();
+    for counts in priors.filter_map(|prior| prior.per_thousand_residents.as_ref()) {
+        for trade in &counts.establishments {
+            if trade.count.most.get() == 0 {
+                continue;
+            }
+            trades += 1;
+            let present = |kind: &Id| {
+                let row = counts.establishments.get(kind.as_str());
+                *kind == trade.id || row.is_some_and(|row| row.count.least.get() > 0)
+            };
+            let recipes = mechanisms.production.recipes.iter().filter(|recipe| {
+                matches!(&recipe.venue, Venue::Establishment { establishment_kind }
+                    if *establishment_kind == trade.id)
+            });
+            for input in recipes.flat_map(|recipe| &recipe.inputs) {
+                let good = mechanisms.goods.goods.get(input.good.as_str()).unwrap();
+                assert!(
+                    good.flow.is_some() || supplied_by(&ruleset, &good.id, present),
+                    "a town may have a {} and nothing that supplies {}",
+                    trade.id,
+                    good.id
+                );
+            }
+        }
+    }
+    assert!(trades > 0, "no prior gives a trade");
 }
 
 #[test]
