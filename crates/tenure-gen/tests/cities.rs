@@ -1,7 +1,8 @@
 //! The reference towns checked in under `cities/`: each directory is what its description
 //! builds, loads, saves back unchanged, validates against its ruleset, and has what the ruleset's
 //! rules need: superiors and actors for its dues, inputs for its establishments, sources for its
-//! classes' needs and keepers for its works.
+//! classes' needs, keepers for its works and roads for its carts. Broken copies of each town show
+//! that each tier of validation finds what is wrong with one.
 //!
 //! Run with `TENURE_UPDATE_FIXTURES=1` to rewrite the directories from the descriptions.
 
@@ -11,8 +12,13 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 use tenure_core::directory::CityDirectory;
 use tenure_core::document::{DocumentWriter, ParsedDocument};
+use tenure_core::finding::Finding;
 use tenure_core::layers::{LAYERS, Layers};
 use tenure_core::ruleset::Ruleset;
+use tenure_core::validate::balance::{FOOD_SHORT_OF_LAND, WATER_SHORT};
+use tenure_core::validate::geometry::RING_CLOCKWISE;
+use tenure_core::validate::plausibility::CLASS_SHARE_UNUSUAL;
+use tenure_core::validate::topology::STREET_GRAPH_DISCONNECTED;
 use tenure_core::validate::validate;
 use tenure_gen::reference_town::towns::{CHECKED_IN, CheckedIn};
 
@@ -161,7 +167,7 @@ fn each_town_validates_against_its_ruleset_with_no_findings() {
 /// finding counts them all, and knows the class of each.
 #[test]
 fn the_classes_of_each_town_are_measured_over_all_its_households() {
-    for (town, households) in CHECKED_IN.iter().zip([100, 107]) {
+    for town in CHECKED_IN {
         checked_in(town);
         let mut document = ParsedDocument::read_dir(&town.directory(), &LAYERS).unwrap();
         let layers = Layers::load(&mut document).unwrap();
@@ -179,46 +185,64 @@ fn the_classes_of_each_town_are_measured_over_all_its_households() {
         let found = findings.iter().find(|f| f.code == "class-share-unusual");
         let found = found.unwrap_or_else(|| panic!("{} is not measured", town.name));
         let measured = (found.numbers["of"], found.numbers["unknown"]);
+        let households = i64::try_from(town.dwellings).unwrap();
         assert_eq!(measured, (households, 0), "{}", town.name);
     }
 }
 
-/// The codes of the findings about food of the French town with `times` as many homes in the same
-/// buildings, let as they are, and the land of its region divided by `divisor`.
-fn food_findings(times: usize, divisor: u64) -> Vec<&'static str> {
-    let town = CHECKED_IN
-        .iter()
-        .find(|town| town.name == "high-medieval-france")
-        .unwrap();
-    let mut files = checked_in(town);
+/// Replaces the features of a layer, which its file gives in the order of their identifiers.
+fn put(files: &mut Files, layer: &str, features: Vec<Value>) {
+    let lines: BTreeMap<String, String> = features
+        .into_iter()
+        .map(|feature| (text(&feature, "id").to_owned(), format!("{feature}\n")))
+        .collect();
+    let lines: String = lines.into_values().collect();
+    files.insert(format!("authored/{layer}.jsonl"), lines.into_bytes());
+}
+
+/// The findings of the document `files` against the ruleset of `town`.
+fn findings(town: &CheckedIn, files: Files) -> Vec<Finding> {
+    let mut document = ParsedDocument::from_files(files, &LAYERS).unwrap();
+    let layers = Layers::load(&mut document).unwrap();
+    let ruleset = Ruleset::read_dir(&town.ruleset()).unwrap();
+    validate(&layers, Some(&ruleset))
+}
+
+/// A town with `times` as many homes in the same buildings, let as they are, and the land of its
+/// region divided by `divisor`.
+fn outgrown(mut files: Files, times: usize, divisor: u64) -> Files {
     for layer in ["dwellings", "holdings", "rural-units"] {
-        let mut lines = BTreeMap::new();
+        let mut all = Vec::new();
         for mut feature in features(&files, layer) {
             let areas = feature.get_mut("land").and_then(Value::as_array_mut);
             for land in areas.into_iter().flatten() {
                 land["area"] = (land["area"].as_u64().unwrap() / divisor).into();
             }
-            lines.insert(text(&feature, "id").to_owned(), format!("{feature}\n"));
-            if layer != "dwellings" && feature["dwelling"].is_null() {
-                continue;
-            }
-            for n in 1..times {
-                let mut copy = feature.clone();
-                for field in ["id", "dwelling"] {
-                    if let Some(id) = feature[field].as_str() {
-                        copy[field] = format!("{id}-copy-{n}").into();
+            if layer == "dwellings" || !feature["dwelling"].is_null() {
+                for n in 1..times {
+                    let mut copy = feature.clone();
+                    for field in ["id", "dwelling"] {
+                        if let Some(id) = feature[field].as_str() {
+                            copy[field] = format!("{id}-copy-{n}").into();
+                        }
                     }
+                    all.push(copy);
                 }
-                lines.insert(text(&copy, "id").to_owned(), format!("{copy}\n"));
             }
+            all.push(feature);
         }
-        let lines: String = lines.into_values().collect();
-        files.insert(format!("authored/{layer}.jsonl"), lines.into_bytes());
+        put(&mut files, layer, all);
     }
-    let mut document = ParsedDocument::from_files(files, &LAYERS).unwrap();
-    let layers = Layers::load(&mut document).unwrap();
-    let ruleset = Ruleset::read_dir(&town.ruleset()).unwrap();
-    let findings = validate(&layers, Some(&ruleset));
+    files
+}
+
+/// The codes of the findings about food of the French town outgrown by `times` and `divisor`.
+fn food_findings(times: usize, divisor: u64) -> Vec<&'static str> {
+    let town = CHECKED_IN
+        .iter()
+        .find(|town| town.name == "high-medieval-france")
+        .unwrap();
+    let findings = findings(town, outgrown(checked_in(town), times, divisor));
     let codes = findings.iter().map(|finding| finding.code);
     codes.filter(|code| code.starts_with("food-")).collect()
 }
@@ -230,6 +254,119 @@ fn a_french_town_that_outgrows_its_region_is_short_of_food() {
     assert!(food_findings(20, 1).is_empty());
     assert_eq!(food_findings(40, 1), ["food-short-of-land"]);
     assert_eq!(food_findings(20, 10), ["food-short-of-land"]);
+}
+
+/// Checks that the document `files`, a broken copy of `town`, has a finding with the code `code`
+/// that names each of `features`.
+fn assert_found(town: &CheckedIn, files: Files, code: &str, features: &[&str]) {
+    let findings = findings(town, files);
+    let found = findings.iter().any(|finding| {
+        let named = |id: &&str| finding.features.iter().any(|f| f.as_str() == *id);
+        finding.code == code && features.iter().all(named)
+    });
+    assert!(
+        found,
+        "{}: no {code} of {features:?} in {findings:#?}",
+        town.name
+    );
+}
+
+#[test]
+fn a_town_with_a_ring_reversed_has_a_finding_of_geometry() {
+    for town in CHECKED_IN {
+        let mut files = checked_in(town);
+        let mut blocks = features(&files, "city-blocks");
+        blocks[0]["ring"].as_array_mut().unwrap().reverse();
+        let block = text(&blocks[0], "id").to_owned();
+        put(&mut files, "city-blocks", blocks);
+        assert_found(town, files, RING_CLOCKWISE, &[&block]);
+    }
+}
+
+/// The street from a gateway ends halfway along its last stretch. A gateway whose street is taken
+/// away altogether has no finding, since a node that no street joins is taken as not drawn yet.
+#[test]
+fn a_town_with_a_street_from_a_gateway_cut_has_a_finding_of_topology() {
+    for town in CHECKED_IN {
+        let mut files = checked_in(town);
+        let gateway = text(&features(&files, "gateways")[0], "node").to_owned();
+        let mut nodes = features(&files, "street-nodes");
+        let mut streets = features(&files, "street-segments");
+        let street = streets.iter_mut().find(|street| {
+            let ends = [&street["from"], &street["to"]];
+            ends.into_iter().any(|end| *end == gateway.as_str())
+        });
+        let street = street.unwrap();
+        let mut line: Vec<Value> = items(&street["via"]).cloned().collect();
+        let node = |id: &Value| nodes.iter().find(|node| node["id"] == *id).unwrap();
+        line.insert(0, node(&street["from"])["at"].clone());
+        line.push(node(&street["to"])["at"].clone());
+        let (end, stretch) = if street["from"] == gateway.as_str() {
+            ("to", &line[line.len() - 2..])
+        } else {
+            ("from", &line[..2])
+        };
+        let middle = |axis: usize| {
+            let along = stretch.iter().map(|at| at[axis].as_i64().unwrap());
+            along.sum::<i64>() / 2
+        };
+        let at = json!([middle(0), middle(1)]);
+        street[end] = "dead-end".into();
+        nodes.push(json!({"id": "dead-end", "status": "canon", "at": at}));
+        put(&mut files, "street-nodes", nodes);
+        put(&mut files, "street-segments", streets);
+        assert_found(town, files, STREET_GRAPH_DISCONNECTED, &[&gateway]);
+    }
+}
+
+#[test]
+fn a_town_whose_people_are_all_destitute_has_a_finding_of_plausibility() {
+    for town in CHECKED_IN {
+        let mut files = checked_in(town);
+        let mut holdings = features(&files, "holdings");
+        for holding in &mut holdings {
+            if holding["class"].is_string() {
+                holding["class"] = "destitute".into();
+            }
+        }
+        put(&mut files, "holdings", holdings);
+        assert_found(town, files, CLASS_SHARE_UNUSUAL, &[]);
+    }
+}
+
+/// `files` without their water, and without the channels and names that refer to it.
+fn dry(mut files: Files) -> Files {
+    let water = features(&files, "water");
+    let water: BTreeSet<&str> = water.iter().map(|water| text(water, "id")).collect();
+    let mut names = features(&files, "names");
+    names.retain(|name| {
+        items(&name["of"]).all(|id| !water.contains(id.as_str().unwrap_or_default()))
+    });
+    put(&mut files, "names", names);
+    for layer in ["water", "channels"] {
+        files.remove(&format!("authored/{layer}.jsonl"));
+    }
+    files
+}
+
+/// A town of high medieval France lacks food when its region has a hundredth of the land. The
+/// outside markets sell enough for about 1,500 homes, so a smaller town is given more of them. A
+/// Roman town can buy wheat without limit, so it is left without water instead.
+#[test]
+fn a_town_that_cannot_be_supplied_has_a_finding_of_balance() {
+    for town in CHECKED_IN {
+        let files = checked_in(town);
+        let (files, code) = match town.ruleset {
+            "high-medieval-france" => {
+                let homes = features(&files, "dwellings").len();
+                let times = 2_000_usize.div_ceil(homes);
+                (outgrown(files, times, 100), FOOD_SHORT_OF_LAND)
+            }
+            "imperial-rome" => (dry(files), WATER_SHORT),
+            ruleset => panic!("nothing says how a town of {ruleset} runs short"),
+        };
+        assert_found(town, files, code, &[]);
+    }
 }
 
 #[test]
@@ -1032,4 +1169,108 @@ fn the_french_towns_chests_pay_for_the_upkeep_of_its_works() {
         chest("priory", "priory-chest", priory, 121_000.0),
         chest("chapter", "chapter-chest", chapter, 92_000.0),
     ]);
+}
+
+impl Workings {
+    /// The kinds of establishment that take goods in bulk: grain dealers', which have no recipe,
+    /// and those with a recipe at which a worker uses up more in a day of ten hours than a porter
+    /// carries at once. Water does not count, since it is not brought by cart.
+    fn bulk_kinds(&self) -> BTreeSet<String> {
+        let (goods, markets) = (self.section("goods"), self.section("markets"));
+        let porter = find(&markets["carriage"]["modes"], "id", "porter");
+        let load = number(&porter["load"]["kilograms"]);
+        let kilograms = |input: &Value| {
+            let good = find(&goods["goods"], "id", text(input, "good"));
+            if good["flow"].is_object() {
+                return 0.0;
+            }
+            // A quantity is in items of a good that is counted, and otherwise in thousandths of
+            // its unit. The mass is in grams.
+            let thousandths = if good["unit"].is_object() {
+                1.0
+            } else {
+                1000.0
+            };
+            number(&input["quantity"]) * number(&good["mass"]) / thousandths / 1000.0
+        };
+        let mut kinds = BTreeSet::from(["grain-shop".to_owned()]);
+        for recipe in self.rules("production", "recipes") {
+            let Some(kind) = recipe["venue"]["establishment_kind"].as_str() else {
+                continue;
+            };
+            let used: f64 = items(&recipe["inputs"]).map(kilograms).sum();
+            let labour = items(&recipe["labour"]);
+            let minutes: f64 = labour.map(|labour| number(&labour["minutes"])).sum();
+            if used * 600.0 > load * minutes {
+                kinds.insert(kind.to_owned());
+            }
+        }
+        kinds
+    }
+
+    /// The kinds of street that carts can use.
+    fn cart_roads(&self) -> BTreeSet<String> {
+        let markets = self.section("markets");
+        let modes = items(&markets["carriage"]["modes"]);
+        let carts = modes.filter(|mode| text(mode, "id").ends_with("-cart"));
+        let legs = carts.flat_map(|cart| items(&cart["legs"]));
+        legs.map(|leg| leg.as_str().unwrap().to_owned()).collect()
+    }
+}
+
+/// The validator joins streets of every kind, so a town whose market could be reached only by
+/// footpath would have no finding.
+#[test]
+fn carts_can_reach_the_market_and_each_establishment_with_bulk_goods_from_every_gateway() {
+    for town in CHECKED_IN {
+        let workings = Workings::of(town);
+        let roads = workings.cart_roads();
+        let mut streets = workings.layer("street-segments");
+        streets.retain(|street| roads.contains(text(street, "kind")));
+        let kinds = workings.bulk_kinds();
+        let mut establishments = workings.layer("establishments");
+        establishments.retain(|e| kinds.contains(text(e, "kind")));
+        let mut places = workings.layer("structures");
+        places.retain(|place| {
+            ["market-hall", "market-place"].contains(&text(place, "kind"))
+                || establishments.iter().any(|e| e["structure"] == place["id"])
+        });
+        for kind in ["market-hall", "market-place"] {
+            let found = places.iter().any(|place| place["kind"] == kind);
+            assert!(found, "{} has no {kind}", town.name);
+        }
+        assert!(!establishments.is_empty(), "{}", town.name);
+        let gateways = workings.layer("gateways");
+        assert!(!gateways.is_empty(), "{}", town.name);
+        for gateway in &gateways {
+            let mut reached = BTreeSet::from([text(gateway, "node")]);
+            loop {
+                let before = reached.len();
+                for street in &streets {
+                    let ends = [text(street, "from"), text(street, "to")];
+                    if ends.iter().any(|end| reached.contains(end)) {
+                        reached.extend(ends);
+                    }
+                }
+                if reached.len() == before {
+                    break;
+                }
+            }
+            let mut cut_off = places.clone();
+            cut_off.retain(|place| {
+                !items(&place["entrances"]).any(|entrance| {
+                    streets.iter().any(|street| {
+                        street["id"] == entrance["along"] && reached.contains(text(street, "from"))
+                    })
+                })
+            });
+            let cut_off: Vec<&str> = cut_off.iter().map(|place| text(place, "id")).collect();
+            let gateway = text(gateway, "id");
+            assert!(
+                cut_off.is_empty(),
+                "{}: carts from {gateway} cannot reach {cut_off:?}",
+                town.name
+            );
+        }
+    }
 }
