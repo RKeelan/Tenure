@@ -22,6 +22,7 @@ import {
   triangles,
   unit,
 } from "./buildings/geometry";
+import { roundingOf } from "./align";
 import type { Lot } from "./lots";
 import type { outdoors } from "./outdoors";
 import type { Report, Reserved } from "./routes";
@@ -89,9 +90,11 @@ export function layFences(
     );
     if (tight.length) report(lot, "Fence left out beside a path");
     const gaps = [...open, ...tight];
+    // Rounding can part two records of one slanted boundary.
+    const same = Math.max(0.05, 0.11 * roundingOf(axis));
     for (const other of laid) {
       if (!meet(other.box, box)) continue;
-      if (other.line.some((p) => Math.abs(across(p)) >= 0.05)) continue;
+      if (other.line.some((p) => Math.abs(across(p)) >= same)) continue;
       const [p, q] = other.line;
       gaps.push([Math.min(along(p), along(q)), Math.max(along(p), along(q))]);
     }

@@ -1,3 +1,4 @@
+import { roundingOf } from "./align";
 import {
   approach,
   bounds,
@@ -18,10 +19,12 @@ import {
 import type { Interval, Point, Site } from "./buildings";
 import {
   at,
+  cross,
   dot,
   edge,
   frame,
   inside,
+  left,
   length,
   move,
   on,
@@ -50,6 +53,8 @@ export interface Home {
   width: number;
   /** Distance from the rear boundary to the longest rear wall. */
   depth: number;
+  /** How much of the size of the yard rounding can hide, in metres. */
+  slack: number;
   /** Distance from the rear boundary to the furthest rear wall. */
   limit: number;
   /** Middle of the longest rear wall. */
@@ -86,7 +91,8 @@ export interface Lot {
   reason?: string;
 }
 
-const homes = new Set(["house", "small-house", "lodging-house"]);
+/** Kinds of house that have a yard. */
+export const homes = new Set(["house", "small-house", "lodging-house"]);
 const dwellings = new Set([...homes, "cottage", "farmhouse", "great-house"]);
 // A well this close to the rear boundary serves the yards around it. One
 // further inside a yard belongs to the household, and one further outside
@@ -97,11 +103,92 @@ const outside = reach - shallowest;
 export const backLane = 1;
 const metres = ([x, y]: Point): Point => [x / 10, y / 10];
 
+type Frame = ReturnType<typeof frame>;
+
+/** Whether the corners are at whole decimetres. Any others are exact. */
+const whole = (ring: Point[]) =>
+  ring.flat().every((n) => Math.abs(n * 10 - Math.round(n * 10)) < 1e-6);
+
+/**
+ * A frame for a rectangular lot, seen from the side in direction x. On a
+ * slanted street rounding leaves a lot a little out of square. Its frame then
+ * follows the recorded sides, with the size that the lot has when squared.
+ */
+export function plotOf(ring: Point[], x: Point): Frame | undefined {
+  if (rectangle(ring)) return frame(ring, x);
+  if (ring.length !== 4) return;
+  if (!whole(ring)) return;
+  // The turns that make each side square, as far as rounding explains.
+  const turns = ring.map((_, i): Point => {
+    const d = edge(ring, i),
+      [c, s] = unit(d).map(Math.abs) as Point;
+    const slack = Math.asin(Math.min(1, (0.1 * (c + s)) / length(d)));
+    const angle = Math.atan2(d[1], d[0]) - Math.atan2(x[1], x[0]);
+    const off = angle - (Math.PI / 2) * Math.round(angle / (Math.PI / 2));
+    return [off - slack, off + slack];
+  });
+  const least = Math.max(...turns.map((t) => t[0])),
+    most = Math.min(...turns.map((t) => t[1]));
+  if (least > most) return;
+  // A lot that could be along the axes is recorded exactly.
+  const axes = Math.atan2(x[1], x[0]);
+  const lean = axes - (Math.PI / 2) * Math.round(axes / (Math.PI / 2));
+  if (lean + least <= 0 && lean + most >= 0) return;
+
+  const facing = ring.map((_, i) => dot(unit(edge(ring, i)), x));
+  const first = facing.indexOf(Math.max(...facing));
+  const [a, b, c, d] = [0, 1, 2, 3].map((k) => at(ring, first + k)) as [
+    Point,
+    Point,
+    Point,
+    Point,
+  ];
+  const mean = (p: Point, q: Point) =>
+    Math.round((length(p) + length(q)) * 5) / 10;
+  const along = mean(sub(b, a), sub(c, d)),
+    across = mean(sub(d, a), sub(c, b));
+  // The projective map from the rectangle to the lot keeps lines straight.
+  const [p, q] = [sub(b, c), sub(d, c)],
+    rest = sub(sub(a, b), sub(d, c));
+  const g = cross(rest, q) / cross(p, q),
+    h = cross(p, rest) / cross(p, q);
+  const right = sub(move([0, 0], b, 1 + g), a),
+    up = sub(move([0, 0], d, 1 + h), a);
+  const point = (u: number, v: number): Point => {
+    const [s, t] = [u / along, v / across];
+    const [px, py] = move(move(a, right, s), up, t);
+    const w = 1 + g * s + h * t;
+    return [px / w, py / w];
+  };
+  const inverse = (o: Point): Point => {
+    const e = sub(o, a),
+      i = move(right, o, -g),
+      j = move(up, o, -h);
+    const den = cross(i, j);
+    return [(along * cross(e, j)) / den, (across * cross(i, e)) / den];
+  };
+  const axis = unit(sub(b, a));
+  return {
+    x: axis,
+    y: left(axis),
+    origin: a,
+    along,
+    across,
+    point,
+    u: (o) => inverse(o)[0],
+    v: (o) => inverse(o)[1],
+  };
+}
+
 function findHome(site: Site, ring: Point[]): Home | undefined {
   const [first] = site.courtFaces ?? [];
   if (!homes.has(site.kind) || !first) return;
   const axis = unit(edge(site.ring, first.edge));
-  const box = frame(ring, axis);
+  const plot = plotOf(ring, axis),
+    box = plot ?? frame(ring, axis);
+  // Rounding to a decimetre recovers the depth of a squared lot.
+  const deep = (p: Point) =>
+    plot && !rectangle(ring) ? Math.round(box.v(p) * 10) / 10 : snap(box.v(p));
   // The order of the walls doesn't depend on where the footprint begins.
   const walls = (site.courtFaces ?? [])
     .map((face) => {
@@ -109,7 +196,7 @@ function findHome(site: Site, ring: Point[]): Home | undefined {
       const middle = (face.start + face.end) / 2;
       const door = move(at(site.ring, face.edge), side, middle);
       const size = snap(face.end - face.start);
-      return { face, door, size, u: snap(box.u(door)), v: snap(box.v(door)) };
+      return { face, door, size, u: snap(box.u(door)), v: deep(door) };
     })
     .sort((a, b) => b.size - a.size || b.v - a.v || a.u - b.u);
   const { door, v } = at(walls, 0);
@@ -121,6 +208,7 @@ function findHome(site: Site, ring: Point[]): Home | undefined {
     box,
     width: snap(box.along),
     depth: v,
+    slack: plot && whole(ring) ? 0.1 * roundingOf(axis) : 0,
     limit: Math.max(...walls.map((w) => w.v)),
     door,
   };
@@ -133,6 +221,7 @@ export function classify(
   sites: Site[],
   wells: Well[],
   surveys: Segment[],
+  held?: Map<string, boolean[]>,
 ): Lot {
   const ring = outline(lot.ring);
   const occupants = sites.filter((s) => lot.structures.includes(s.id));
@@ -164,10 +253,38 @@ export function classify(
     lot.use = !shared ? "yard" : well ? "well court" : "shared yard";
   const regular =
     !!home &&
-    rectangle(ring) &&
-    home.depth >= 4 &&
-    home.width >= 4 &&
-    home.faces.some((f) => Math.abs(home.box.along - f.end + f.start) <= 0.01);
+    home.depth + home.slack >= 4 &&
+    home.width + home.slack >= 4 &&
+    fills(home);
+  /** Whether a lot is a rectangle as wide as its house. */
+  function fills({ site, box, faces, axis, slack }: Home) {
+    if (
+      rectangle(ring) &&
+      faces.some((f) => Math.abs(box.along - f.end + f.start) <= 0.01)
+    )
+      return true;
+    if (!slack || !plotOf(ring, axis)) return false;
+    const walls = held?.get(site.id);
+    const corners = site.ring.length;
+    return faces.some((f) => {
+      const face = edge(site.ring, f.edge);
+      const size = length(face);
+      const point = (d: number) => move(at(site.ring, f.edge), unit(face), d);
+      const [p, q] = [point(f.start), point(f.end)];
+      // The wall that meets the face there is along the side of the lot, or
+      // the face ends on the side.
+      const ends = (corner: boolean, wall: number, off: number) => {
+        const k = (wall + corners) % corners;
+        const along = Math.abs(dot(unit(edge(site.ring, k)), box.y)) > 0.99;
+        return corner && along && walls ? !!walls[k] : Math.abs(off) < 0.05;
+      };
+      return (
+        ends(f.start < 1e-6, f.edge - 1, box.u(p)) &&
+        ends(size - f.end < 1e-6, f.edge + 1, box.u(q) - box.along) &&
+        Math.abs(box.v(p) - box.v(q)) < 0.3
+      );
+    });
+  }
   const plan: Lot = {
     lot,
     survey,
@@ -271,10 +388,12 @@ export function layLanes(
 ) {
   const lanes: Strip[] = [];
   for (const row of rows(lots)) {
-    const base = at(row, 0).home.box;
+    const base = rowFrame(row);
+    const slack = Math.max(...row.map((r) => r.home.slack));
     const spans = row.map(({ home: { box } }) => {
       const u = base.u(box.point(0, 0));
-      return [u, u + box.along] as Point;
+      const end = slack ? base.u(box.point(box.along, 0)) : u + box.along;
+      return [u, end] as Point;
     });
     const options = laneDepths(
       base,
@@ -286,7 +405,13 @@ export function layLanes(
       const yards = row.map(({ plan, home }, i) => ({
         plan,
         span: at(spans, i),
-        reason: obstacle(plan, home, v, wells),
+        reason: obstacle(
+          plan,
+          home,
+          v,
+          wells,
+          slack ? { box: base, span: at(spans, i) } : undefined,
+        ),
       }));
       const clear = yards
         .filter((y) => !y.reason)
@@ -302,7 +427,7 @@ export function layLanes(
         );
         if (
           last &&
-          Math.abs(from - last.to) < 0.05 &&
+          Math.abs(from - last.to) < 0.05 + slack &&
           !surveys.some((line) => meeting(seam, line))
         ) {
           last.to = to;
@@ -329,9 +454,10 @@ export function layLanes(
     for (const { plan, reason } of best.yards) plan.reason = reason;
     for (const { from, to, plans, end } of best.joined) {
       // Stop beside the fences at the two ends of the lane.
+      const inset = panel + 0.01 + slack;
       const lane = strip(
-        base.point(from + panel + 0.01, best.v),
-        base.point(to - panel - 0.01, best.v),
+        base.point(from + inset, best.v),
+        base.point(to - inset, best.v),
       );
       lanes.push(lane);
       for (const plan of plans) {
@@ -350,18 +476,45 @@ export function layLanes(
   return lanes;
 }
 
+type Row = { plan: Lot; home: Home }[];
+
+/** The rear corners of a lot, as they are recorded. */
+const rear = ({ box }: Home) => [box.point(0, 0), box.point(box.along, 0)];
+
+/**
+ * A frame along the rear of a row. On a slant, rounding turns each lot a
+ * little, so the frame runs between the corners that are furthest apart.
+ */
+function rowFrame(row: Row) {
+  const { home } = at(row, 0);
+  if (!row.some((r) => r.home.slack)) return home.box;
+  const corners = row
+    .flatMap((r) => rear(r.home))
+    .sort((a, b) => dot(sub(a, b), home.axis));
+  const [a, b] = [at(corners, 0), at(corners, -1)];
+  return frame([a, b], unit(sub(b, a)));
+}
+
 function rows(lots: Lot[]) {
-  const result: { plan: Lot; home: Home }[][] = [];
+  const result: Row[] = [];
   for (const plan of lots) {
     const [home] = plan.homes;
     if (!home || !plan.open || !plan.regular) continue;
     const row = result.find((r) => {
       const { plan: other, home: first } = at(r, 0);
+      if (!plan.well || other.well !== plan.well) return false;
+      if (!home.slack && !first.slack)
+        return (
+          dot(first.axis, home.axis) > 1 - 1e-6 &&
+          Math.abs(first.box.v(home.box.point(0, 0))) < 0.05
+        );
+      const all = [...r, { plan, home }];
+      const base = rowFrame(all);
       return (
-        plan.well &&
-        other.well === plan.well &&
-        dot(first.axis, home.axis) > 1 - 1e-6 &&
-        Math.abs(first.box.v(home.box.point(0, 0))) < 0.05
+        dot(first.axis, home.axis) > 0.99 &&
+        all.every(({ home }) =>
+          rear(home).every((p) => Math.abs(base.v(p)) < home.slack + 0.05),
+        )
       );
     });
     if (row) row.push({ plan, home });
@@ -370,11 +523,21 @@ function rows(lots: Lot[]) {
   return result;
 }
 
-function obstacle(plan: Lot, { box, depth }: Home, v: number, wells: Well[]) {
+/** What is in the way of a lane across a yard, at a depth in a frame for its row. */
+function obstacle(
+  plan: Lot,
+  { box, depth }: Home,
+  v: number,
+  wells: Well[],
+  row: { box: Pick<Frame, "point">; span: Point } = {
+    box,
+    span: [0, box.along],
+  },
+) {
   if (v > depth - walk / 2 - 0.1) return "Yard too shallow for a lane";
   const lane = strip(
-    box.point(panel + 0.01, v),
-    box.point(box.along - panel - 0.01, v),
+    row.box.point(row.span[0] + panel + 0.01, v),
+    row.box.point(row.span[1] - panel - 0.01, v),
   );
   if (hits(lane, plan.surveyed)) return "Path crosses fence";
   return obstruction(lane.shape, plan.occupants, wells);
@@ -431,8 +594,9 @@ export function streetDoors(occupants: Site[]) {
 
 /** The middle path of a rectangular garden. */
 export function gardenPath({ lot, ring }: Lot): Strip | undefined {
-  if (lot.use !== "garden" || !rectangle(ring)) return;
-  const { point, along, across } = frame(ring, unit(edge(ring, 0)));
+  const plot = plotOf(ring, unit(edge(ring, 0)));
+  if (lot.use !== "garden" || !plot) return;
+  const { point, along, across } = plot;
   if (across <= 1) return;
   const line: Segment = [point(along / 2, 0), point(along / 2, across - 1)];
   return { line, shape: corridor(...line, 1.5) };
