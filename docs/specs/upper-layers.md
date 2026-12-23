@@ -49,6 +49,15 @@ People under a bond live, eat and work in the rural unit, whatever their bond sa
 - Shares are of whole people. Those left over go one each to the holders with the largest remainders, and between equal ones to the holding that comes first in identifier order.
 - If no holding is of the rural unit or of land in it, the people have no master, which [validation](validation.md#the-rules-of-loading) reports.
 
+What people under a bond eat and use depends on who their master is, as it does for those under the bond who live with a master in the settlement:
+
+- A household's have the needs on the household's [ladder of wants](ruleset.md#ladders-of-wants), as its resident dependants do, scaled by their ages and sexes, up to the highest rung that the household reaches. The other rungs, such as a dwelling, a good for the house or a gift, are the household's own.
+- An actor's have the rations that the ruleset gives members admitted by the bond to the actor's [institutional households](ruleset.md#kinds-of-institutional-household), whatever their `supply`. Each has the ration of their labour group that is for no particular occupation, and of several the cheapest at the reference prices. One who has none by this, as a child has not, has instead the ration of the first declared labour group with one, times their fraction of an adult man's consumption.
+- An institutional household's have the rations of its own kind, chosen in the same way, or if it gives none, those of its keeper's.
+- Where none of these gives a ration, they have the needs on the ladder of the class last in precedence, or of its last grade if the class has no ladder of its own.
+
+These come from the unit's stores. A good counts as held if a recipe worked in a household or a rural unit makes it from what the stores hold, as bread is made from wheat, and they make it there. They fill a need with the first of its members, in its order of preference, that is held. What the stores lack is bought on the city's markets and brought home as a row's purchases are ([M29](mechanisms.md#m29-household-consumption)), but the master pays, and holds back no balance.
+
 ### gateways
 
 A gateway is where a route from outside the plane enters it ([M23](mechanisms.md#m23-gateway-and-outside-market)), at a road's edge of the plane or at a quay.

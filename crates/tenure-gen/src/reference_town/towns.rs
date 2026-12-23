@@ -7,13 +7,16 @@
 mod high_medieval_france;
 mod imperial_rome;
 
+use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 
 use tenure_core::document::Id;
 use tenure_core::layers::actors::{ActorRecord, HouseholdRecord, PersonRecord, PersonStatus, Sex};
 use tenure_core::layers::holdings::HoldingRecord;
 use tenure_core::layers::position::Side;
-use tenure_core::layers::region::{LandArea, RouteLegRecord, RouteRecord, RuralUnitRecord};
+use tenure_core::layers::region::{
+    LandArea, RouteLegRecord, RouteRecord, RuralPeopleRecord, RuralUnitRecord,
+};
 
 use super::{
     Authored, Block, Dwelling, Establishment, Face, FloorArea, Holder, Layout, Lot, Operator, Spot,
@@ -207,6 +210,8 @@ struct Village<'a> {
     id: &'a str,
     name: &'a str,
     households: u32,
+    /// The slaves who live in it and work its land, besides its households.
+    slaves: u32,
     /// Its land by kind, in square metres.
     land: Vec<(&'a str, u64)>,
     /// The gateway its route ends at.
@@ -222,9 +227,14 @@ impl Village<'_> {
             kind: key(kind),
             area,
         });
+        let people = NonZeroU32::new(self.slaves).map(|number| RuralPeopleRecord {
+            bond: Some(key("slavery")),
+            status: None,
+            number,
+        });
         let record = RuralUnitRecord {
             households: self.households,
-            people: Vec::new(),
+            people: people.into_iter().collect(),
             land: land.collect(),
         };
         Authored::new(self.id, record).name(self.name)
