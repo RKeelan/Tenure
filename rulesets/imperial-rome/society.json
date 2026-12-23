@@ -305,9 +305,11 @@
     { "sex": "female", "share": { "value": 750, "source": "Foxhall and Forbes 1982" } },
     { "share": 1000 }
   ],
+  "wealth_bands": [{ "id": "poor" }, { "id": "middling" }, { "id": "rich" }],
   "classes": [
     {
       "id": "notables",
+      "wealth_band": "rich",
       "statuses": ["citizen", "peregrine"],
       "grades": [
         { "id": "imperial", "by": { "kind": "status", "status": "imperial" } },
@@ -358,6 +360,7 @@
     },
     {
       "id": "rich-traders",
+      "wealth_band": "rich",
       "statuses": ["no-order"],
       "tests": [
         { "occupations": ["merchant", "banker", "tax-contractor", "building-contractor"], "wealth": { "at_least": { "value": 40000000, "source": "Imperial Rome sketch, Classes" } } },
@@ -402,6 +405,7 @@
     },
     {
       "id": "shopkeepers",
+      "wealth_band": "middling",
       "tests": [{ "occupations": ["baker", "butcher", "tavern-keeper", "fish-curer", "weaver", "fuller", "tanner", "shoemaker", "potter", "smith", "carpenter", "building-contractor", "merchant", "banker", "tax-contractor", "clerk"] }],
       "dependants": [{ "bond": "slavery", "number": { "value": 1, "source": "Imperial Rome sketch, Households", "note": "Lower end of the 1 to 3 of an artisan or shopkeeper." }, "cap": { "value": 3, "source": "Imperial Rome sketch, Households", "note": "Upper end of the range." } }],
       "dwellings": [{ "building_type": "house", "share": "shop" }, { "building_type": "insula", "share": "shop" }, { "building_type": "insula", "share": "lower-floor" }],
@@ -436,6 +440,7 @@
     },
     {
       "id": "smallholders",
+      "wealth_band": "middling",
       "staple": { "need": "home-staple", "good": "wheat", "recipe": "grind-and-bake", "fallback": "bread" },
       "tests": [{ "tenure": { "tenure": "private-land" } }, { "tenure": { "tenure": "cash-lease" } }, { "tenure": { "tenure": "share-lease" } }, { "tenure": { "tenure": "public-land-lease" } }],
       "dependants": [{ "bond": "slavery", "number": { "value": 1, "source": "Imperial Rome sketch, Classes", "note": "Within the 0 to 2 of a smallholder." }, "cap": { "value": 2, "source": "Imperial Rome sketch, Classes", "note": "Upper end of the range." } }],
@@ -469,6 +474,7 @@
     },
     {
       "id": "labourers",
+      "wealth_band": "poor",
       "tests": [{ "occupations": ["labourer", "carter", "porter", "boatman", "builder", "quarryman", "fisher", "salt-worker", "woodcutter", "servant", "vinedresser", "grain-measurer", "soldier", "watchman", "water-worker"] }],
       "dwellings": [{ "building_type": "insula", "share": "room" }, { "building_type": "insula", "share": "upper-floor" }],
       "ladder": {
@@ -499,6 +505,7 @@
     },
     {
       "id": "destitute",
+      "wealth_band": "poor",
       "tests": [{ "idle": true }],
       "dwellings": [{ "building_type": "lodging-house", "share": "bed" }],
       "ladder": {

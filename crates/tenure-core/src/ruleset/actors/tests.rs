@@ -69,7 +69,7 @@ fn no_body(file: &str, field: &str) -> Result<(), String> {
 fn the_section_reads_and_writes_every_form_of_members() {
     let json = json!({
         "actors": [
-            {"id": "crown"},
+            {"id": "crown", "wealth_band": "rich"},
             {"id": "church", "members": {"kind": "status", "status": "cleric"}},
             {"id": "ward", "members": {"kind": "residents"}},
             {"id": "village", "members": {"kind": "holders", "tenure": "villeinage"}},
@@ -184,6 +184,21 @@ fn the_members_of_a_body_are_checked() {
         Err(
             "actors.json: actors[confraternity].members: households join the body by choice at a \
              rung that pays its dues, and no ladder of wants has one"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
+fn a_kind_of_actor_may_name_a_declared_band_of_wealth() {
+    assert_eq!(
+        with("actors.json", "/actors/0/wealth_band", json!("middling")),
+        Ok(())
+    );
+    assert_eq!(
+        with("actors.json", "/actors/0/wealth_band", json!("comfortable")),
+        Err(
+            "actors.json: actors[crown].wealth_band: there is no band of wealth `comfortable`"
                 .to_owned()
         )
     );

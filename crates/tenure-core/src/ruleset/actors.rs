@@ -86,6 +86,10 @@ pub struct ActorKind {
     /// The funds (M37) of each actor of the kind. Absent, none.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub funds: Declarations<Fund>,
+    /// The band of wealth, declared in `society.json`, that the buildings of an actor of the kind
+    /// show. Absent, none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wealth_band: Option<Id>,
 }
 
 /// The authorisation that an actor of a kind needs from its overlord.
@@ -170,22 +174,23 @@ impl ActorsSection {
 
     /// Checks the section against the sections checked before it: the section of society,
     /// whose statuses bodies' members hold and bodies and offices confer, whose classes may hold
-    /// offices and whose ladders of wants pay the dues of bodies joined by choice; the section of
-    /// work, whose occupations bodies' members practise, and whose terms of hire, labour
-    /// obligations and kinds of institutional household offices name; the section of goods,
-    /// whose goods offices and funds spend on; the section of markets, whose kinds of store
-    /// offices keep and whose stockholding rules give funds their stocks; the calendar, on whose
-    /// marks funds spend and bodies close; and the switches, which dissolve actors without
-    /// authorisation and scale the places of bodies. Funds also name the kinds of establishment
-    /// of the section of work, whose takings they receive, and bodies' places the goods of the
-    /// section of goods, and bodies' reallotments the kinds of land of the section of production.
+    /// offices, whose bands of wealth kinds fall in and whose ladders of wants pay the dues of
+    /// bodies joined by choice; the section of work, whose occupations bodies' members
+    /// practise, and whose terms of hire, labour obligations and kinds of institutional household
+    /// offices name; the section of goods, whose goods offices and funds spend on; the section
+    /// of markets, whose kinds of store offices keep and whose stockholding rules give funds
+    /// their stocks; the calendar, on whose marks funds spend and bodies close; and
+    /// the switches, which dissolve actors without authorisation and scale the places of bodies.
+    /// Funds also name the kinds of establishment of the section of work, whose takings they
+    /// receive, and bodies' places the goods of the section of goods, and bodies' reallotments
+    /// the kinds of land of the section of production.
     ///
     /// # Errors
     ///
     /// The first field found that breaks a rule, with its path from the top of the file: each
-    /// kind's members, rules and authorisation, then that no two kinds declare an office with one
-    /// identifier, then each kind's offices, then each kind's funds, and then the revenues
-    /// assigned to each kind's funds.
+    /// kind's members, band of wealth, rules and authorisation, then that no two kinds declare an
+    /// office with one identifier, then each kind's offices, then each kind's funds, and then the
+    /// revenues assigned to each kind's funds.
     pub fn validate(
         &self,
         terms: &TermsContext<'_>,
@@ -208,6 +213,9 @@ impl ActorsSection {
         for kind in &self.actors {
             let within = |error: FieldError| error.within(&format!("actors[{}]", kind.id));
             check_members(kind, society, work).map_err(within)?;
+            if let Some(band) = &kind.wealth_band {
+                society.wealth_band(band, "wealth_band").map_err(within)?;
+            }
             if let Some(rules) = &kind.rules {
                 check_rules(kind, rules, &context)
                     .map_err(|error| within(error.within("rules")))?;

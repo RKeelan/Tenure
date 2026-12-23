@@ -1,7 +1,7 @@
 //! Society (mechanisms M25 to M29): the dimensions of status and the statuses within them, the
 //! bonds by which a master holds a person's labour, the transitions between statuses, the classes
-//! of households with their ladders of wants and what they consume, and the shares of a structure
-//! that a dwelling may be.
+//! of households with their ladders of wants, bands of wealth and what they consume, and the shares
+//! of a structure that a dwelling may be.
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! A status's identifier is unique across the ruleset, not only within its dimension, so that
@@ -41,8 +41,8 @@ pub use transition::{
 pub const MAX_DIMENSIONS: usize = 6;
 
 /// The section's dimensions of status, statuses and transitions (M25), bonds (M26), classes
-/// (M27) with their ladders of wants (M28), the scale of household consumption (M29), and the
-/// shares of a structure that a dwelling may be.
+/// (M27) with their ladders of wants (M28) and bands of wealth, the scale of household consumption
+/// (M29), and the shares of a structure that a dwelling may be.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SocietySection {
@@ -57,6 +57,10 @@ pub struct SocietySection {
     /// The transitions between statuses (M25).
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub transitions: Declarations<Transition>,
+    /// The bands of wealth that classes and kinds of actor fall in, poorest first. Absent, none
+    /// falls in one.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub wealth_bands: Declarations<WealthBand>,
     /// The classes (M27), in order of precedence, highest first.
     pub classes: Declarations<Class>,
     /// The shares of a structure that a dwelling may be, from the largest, such as a whole house,
@@ -251,6 +255,10 @@ pub struct Class {
     /// back.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub balance: Option<Number<Money>>,
+    /// The band of wealth its households typically fall in, which the buildings they live in show.
+    /// Given if and only if the section declares bands.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wealth_band: Option<Id>,
 }
 
 impl Declared for Class {
@@ -389,6 +397,20 @@ pub struct Dwelling {
     pub share: Id,
 }
 
+/// A band of wealth, such as poor or rich, by which a tileset chooses how a building looks.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WealthBand {
+    /// The band's identifier.
+    pub id: Id,
+}
+
+impl Declared for WealthBand {
+    fn id(&self) -> &Id {
+        &self.id
+    }
+}
+
 /// A share of a structure that a dwelling may be, such as a whole house, a floor, a room or a
 /// bed.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -465,6 +487,17 @@ impl SocietySection {
         self.classes
             .get(id.as_str())
             .ok_or_else(|| FieldError::new(field, format!("there is no class `{id}`")))
+    }
+
+    /// The declared band of wealth `id`, or an error in the field `field` if there is none.
+    ///
+    /// # Errors
+    ///
+    /// No band of wealth is declared with the identifier `id`.
+    pub fn wealth_band(&self, id: &Id, field: &str) -> Result<&WealthBand, FieldError> {
+        self.wealth_bands
+            .get(id.as_str())
+            .ok_or_else(|| FieldError::new(field, format!("there is no band of wealth `{id}`")))
     }
 
     /// Resolves the classes and statuses that the section of goods names: in the fees of flow
@@ -745,6 +778,18 @@ impl SocietySection {
             if class.dwellings[..at].contains(dwelling) {
                 return Err(FieldError::new(field, "the dwelling is given twice"));
             }
+        }
+        match &class.wealth_band {
+            Some(band) => {
+                self.wealth_band(band, "wealth_band")?;
+            }
+            None if !self.wealth_bands.is_empty() => {
+                return Err(FieldError::new(
+                    "wealth_band",
+                    "the ruleset declares bands of wealth, and the class names none",
+                ));
+            }
+            None => {}
         }
         Ok(())
     }

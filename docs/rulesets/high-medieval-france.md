@@ -459,6 +459,19 @@ Precedence and wealth diverge in cases the period offers, and the ruleset keeps 
 - A rich merchant ranks below the nobility, and enters the great class only through the patriciate, where his grade still ranks below a noble's.
 - A notary or physician ranks with merchants who may earn several times as much, and above a master of a common craft who may earn more.
 
+Bands of wealth. Each class falls in one of three bands, which the buildings its households live in show. The bands are judgements from the incomes and wealth given above, not from precedence:
+
+- Rich: the great, and the notables, who have 40 to 400 livres a year and from a few hundred to a few thousand livres of property. A poor knight, with about 50 livres a year, has as much as a lesser notable.
+- Middling: the artisans and the substantial peasants, since a master of a common craft and a peasant with a plough team both have 10 to 40 livres a year.
+- Poor: the labourers and the destitute, and the smallholders, whose holding feeds them only in part and who have 2 to 5 livres a year in money, no more than a labourer earns.
+
+The actors that keep up buildings of their own have a band too:
+
+- Rich: the Crown, a lord, a commune and a chapter. A lord's family is among the great, and the Crown's revenue is far above his. A commune raises about 25 livres a year from a town of 100 households, some 400 people, by the ruleset's taille and excise, so about 125 to 310 from the 2,000 to 5,000 people of the reference town, which is a notable's income (estimate). The canons of a cathedral chapter are among the great.
+- Middling: a priory and a parish. The ruleset gives a priory of eight members about 13 livres a year in rents and alms, so one of 5 to 20 has about 8 to 32 at the same rate, a master craftsman's income (estimate). The ruleset gives the parish the tithes but no figure for their yield, so its band is a guess. A great abbey was far richer than a priory, so a ruleset with one would give it a kind of its own.
+
+The merchants of the water, the guilds and the confraternities have none, since the ruleset gives them no building to keep up.
+
 ## Tenure
 
 The tenures, levies and obligations in this and the next two sections are stylised forms of those found across Latin Europe in the period. Each is given in its general form, with its parameters and the range they take across the region, and with the Paris basin as the worked example and the source of starting values. Regional variants that change the mechanism are named as variants. The names are those of northern France, with equivalents elsewhere where they help in reading sources.

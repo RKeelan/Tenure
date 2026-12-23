@@ -2,6 +2,7 @@
   "actors": [
     {
       "id": "municipality",
+      "wealth_band": "rich",
       "offices": [
         {
           "id": "councillor",
@@ -122,6 +123,7 @@
     },
     {
       "id": "augustales",
+      "wealth_band": "rich",
       "members": { "kind": "choice" },
       "funds": [
         {
@@ -136,6 +138,7 @@
     },
     {
       "id": "emperor",
+      "wealth_band": "rich",
       "offices": [
         {
           "id": "procurator",

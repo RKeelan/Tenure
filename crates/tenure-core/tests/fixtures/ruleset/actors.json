@@ -2,6 +2,7 @@
   "actors": [
     {
       "id": "crown",
+      "wealth_band": "rich",
       "funds": [
         {
           "id": "treasury",
