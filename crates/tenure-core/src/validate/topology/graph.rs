@@ -1,9 +1,10 @@
-//! The street graph as a whole: the nodes that must be reached, at gateways, gates, entrances and
-//! frontages, lie in one connected part of it. It is a check of the city.
+//! The street graph as a whole: a street reaches every gate and gateway, and the nodes that must
+//! be reached, at gateways, gates, entrances and frontages, lie in one connected part of it. It is
+//! a check of the city.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{Context, STREET_GRAPH_DISCONNECTED, count};
+use super::{Context, NODE_WITHOUT_STREET, STREET_GRAPH_DISCONNECTED, count};
 use crate::document::Id;
 use crate::finding::{Finding, Severity};
 use crate::layers::streets::StreetSegment;
@@ -29,9 +30,10 @@ impl Parts {
     }
 }
 
-/// Reports a street graph whose gateway nodes, gate nodes, and nodes of segments with entrances
-/// or frontage, lie in more than one connected part. Every segment joins its nodes, whatever its
-/// kind, and a node with no segments is not reported.
+/// Reports each node of a gate or gateway at which no segment starts or ends, in a city with
+/// segments, and a street graph whose gateway nodes, gate nodes, and nodes of segments with
+/// entrances or frontage, lie in more than one connected part. Every segment joins its nodes,
+/// whatever its kind, and a node with no segments is not a part.
 pub(super) fn check(context: &mut Context<'_>) -> Vec<Finding> {
     let layers = context.layers();
     let physical = &layers.physical;
@@ -43,21 +45,30 @@ pub(super) fn check(context: &mut Context<'_>) -> Vec<Finding> {
     let mut parts = Parts((0..ids.len()).collect());
     let mut joined = vec![false; ids.len()];
     let mut needed = vec![false; ids.len()];
+    // The nodes at which a segment starts or ends, even one whose other node is gone.
+    let mut reached = vec![false; ids.len()];
+    // The gate and the gateways of each node with any.
+    let mut ways: BTreeMap<usize, Vec<Id>> = BTreeMap::new();
     let node_of = |handle| nodes.id(handle).map(|id| index[id]);
 
     for (_, handle) in nodes.index().iter() {
         if let Some((_, (_, gate))) = context.get(nodes, handle)
-            && gate.is_some()
+            && let Some(gate) = gate
             && let Some(i) = node_of(handle)
         {
             needed[i] = true;
+            // A gate that is gone is a dangling reference.
+            if let Some(id) = physical.fortifications.id(gate) {
+                ways.entry(i).or_default().push(id.clone());
+            }
         }
     }
-    for (_, handle) in layers.region.gateways.index().iter() {
+    for (id, handle) in layers.region.gateways.index().iter() {
         if let Some((_, gateway)) = context.get(&layers.region.gateways, handle)
             && let Some(i) = node_of(gateway.node)
         {
             needed[i] = true;
+            ways.entry(i).or_default().push(id.clone());
         }
     }
     // The segments that entrances and frontages lie along.
@@ -76,7 +87,11 @@ pub(super) fn check(context: &mut Context<'_>) -> Vec<Finding> {
         let Some((_, row)) = context.get(segments, handle) else {
             continue;
         };
-        let (Some(from), Some(to)) = (node_of(row.from), node_of(row.to)) else {
+        let (from, to) = (node_of(row.from), node_of(row.to));
+        for i in [from, to].into_iter().flatten() {
+            reached[i] = true;
+        }
+        let (Some(from), Some(to)) = (from, to) else {
             continue;
         };
         parts.join(from, to);
@@ -88,13 +103,20 @@ pub(super) fn check(context: &mut Context<'_>) -> Vec<Finding> {
         }
     }
 
+    let mut findings = Vec::new();
+    // A city with no streets is drawn without them, as a hamlet may be.
+    if reached.contains(&true) {
+        let unreached = ways.into_iter().filter(|&(i, _)| !reached[i]);
+        findings.extend(unreached.map(|(i, ways)| without_street(&ids[i], ways)));
+    }
+
     // The needed nodes of each part, in identifier order, by the part's least node.
     let mut by_part: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
     for i in (0..ids.len()).filter(|&i| needed[i] && joined[i]) {
         by_part.entry(parts.find(i)).or_default().push(i);
     }
     if by_part.len() < 2 {
-        return Vec::new();
+        return findings;
     }
     let mut groups: Vec<Vec<usize>> = by_part.into_values().collect();
     groups.sort_by_key(|group| group[0]);
@@ -127,13 +149,25 @@ pub(super) fn check(context: &mut Context<'_>) -> Vec<Finding> {
         ids[kept[0]]
     );
     let features = groups.iter().flatten().map(|&i| ids[i].clone()).collect();
-    vec![
-        Finding::new(
-            Severity::Error,
-            STREET_GRAPH_DISCONNECTED,
-            features,
-            message,
-        )
-        .with("parts", count(groups.len() + 1)),
-    ]
+    let finding = Finding::new(
+        Severity::Error,
+        STREET_GRAPH_DISCONNECTED,
+        features,
+        message,
+    );
+    findings.push(finding.with("parts", count(groups.len() + 1)));
+    findings
+}
+
+/// The finding that no street segment reaches `node`, the street node of `ways`, a gate and
+/// gateways.
+fn without_street(node: &Id, ways: Vec<Id>) -> Finding {
+    let list: Vec<String> = ways.iter().map(|id| format!("`{id}`")).collect();
+    let message = format!(
+        "No street segment starts or ends at the street node `{node}` of {}, so no street leads \
+         there. Join the node to the streets with a street segment.",
+        list.join(", ")
+    );
+    let features = [node.clone()].into_iter().chain(ways).collect();
+    Finding::new(Severity::Error, NODE_WITHOUT_STREET, features, message)
 }
