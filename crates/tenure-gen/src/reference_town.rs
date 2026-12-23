@@ -61,9 +61,10 @@ use tenure_core::document::{LoadError, ParsedDocument, SaveError, Status};
 use tenure_core::layers::actors::{ActorRecord, HouseholdRecord, PersonRecord};
 use tenure_core::layers::{LAYERS, Layers};
 
-pub use ways::{Course, Junction, Place, Shortened, Stop, Stretch, Strip, Way};
+pub use ways::{Bridge, Course, Junction, Place, Shortened, Stop, Stretch, Strip, Way};
 pub use works::{
-    Gate, Gateway, PointWork, Region, Spot, StreetEnd, StreetWork, Towers, Wall, Water, WaterSite,
+    Centreline, CentrelinePart, Gate, GatePlace, Gateway, GatewayPlace, OnStreet, PointWork,
+    Region, Spot, StreetWork, Towers, Wall, WallCourse, Water, WaterSite,
 };
 
 /// Whether an authored feature is canon, true of the setting, or a placeholder that stands in
@@ -116,7 +117,7 @@ pub struct Town {
     pub ways: Vec<Way>,
     /// The strips of lots along those streets.
     pub strips: Vec<Strip>,
-    /// The wall around the grid, if the town has one.
+    /// The town's wall, if it has one.
     pub wall: Option<Wall>,
     /// The water that is not on a lot, such as street wells and fountains, rivers and channels.
     pub water: Vec<Water<WaterSite>>,
@@ -821,8 +822,8 @@ impl Town {
     }
 
     /// The lots of the town's strips that are narrower than their description says, or left out,
-    /// because other streets, the wall, blocks or other strips are in their way, or they reach too
-    /// far into their own street. A lot is also left out if it is parted from the rest of its strip
+    /// because other streets, the wall, water, blocks or other strips are in their way, or they
+    /// reach too far into their own street. A lot is also left out if it is parted from the rest of its strip
     /// by one of those, or if what is left of it would not hold its dwellings.
     ///
     /// # Errors

@@ -13,19 +13,21 @@ A town gives:
 - `north_south`: the streets running from south to north, in order from west to east, at least two.
 - `east_west`: the streets running from west to east, in order from south to north, at least two.
 - `blocks`: the city blocks, each in a cell of the grid.
-- `ways`: default empty, the streets off the grid, which follow any line. A town has a grid, streets off it, or both. One without a grid has no district, blocks or wall, and leaves out `north_south` and `east_west`.
+- `ways`: default empty, the streets off the grid, which follow any line. A town has a grid, streets off it, or both. One without a grid has no district or blocks, and leaves out `north_south` and `east_west`.
 - `junctions`: default empty, the places where streets off the grid meet other streets.
 - `strips`: default empty, the strips of lots along the streets off the grid.
-- `wall`: optional, a wall around the grid, with its towers and gates.
+- `wall`: optional, a wall around the grid or along any line, with its towers and gates.
 - `water`: default empty, the water that is not on a lot, such as street wells and fountains, rivers and channels.
 - `actors`, `households` and `persons`: the authored actors, households and persons, each given whole as its record in the document, with its identifier, and optionally a mark, a name and an external reference.
 - `region`: default empty, the [region](upper-layers.md#the-region) that feeds the town.
 
 A street of the grid gives its identifier, where its centreline is, in decimetres (the x of a street running north, the y of a street running east), its width in decimetres, its kind, a kind of leg of the ruleset, and optionally its rank, its works, its name and its mark. A work on a street, such as paving, a drain or a bridge, gives its kind, a [kind of work](ruleset.md#kinds-of-work) of the `segment` form, and stands on the whole street or on the part of it between two neighbouring crossings of the grid, given by its number, counting from 1.
 
-A street off the grid gives its identifier, the stop where it starts and its stretches, at least one, and optionally its rank, its works, its name and its mark. Each stretch runs from the end of the one before, either straight to a stop or along a smooth curve through a list of stops to the last of them, and gives its width in decimetres and its kind. A work can stand on one stretch, given by its number, counting from 1. A stop is a point, or the identifier of a junction or of a crossing of the grid.
+A street off the grid gives its identifier, the stop where it starts and its stretches, at least one, and optionally its rank, its works, its bridges, its name and its mark. Each stretch runs from the end of the one before, either straight to a stop or along a smooth curve through a list of stops to the last of them, and gives its width in decimetres and its kind. A work can stand on one stretch, given by its number, counting from 1. A stop is a point, or the identifier of a junction or of a crossing of the grid.
 
 A junction gives its identifier, its place and optionally its mark. Its place is a point, or a distance in decimetres along a street, measured from the start of a street off the grid and from the first crossing of a street of the grid. Every street that stops at the junction meets the others there.
+
+A bridge of a street off the grid gives the line of open water it crosses, by identifier, its kind, a kind of work of the `segment` form, and which of the street's crossings of that water it is at, counting from 1 at the street's start. It is at the first unless it says otherwise.
 
 A strip is a row of lots along one side of a street off the grid, with no other row behind it. It gives its identifier, its street, the side of the street it lies on, left or right, where it starts and ends along the street, in decimetres from the street's start, the depth of its lots and the lots, in order along the street, and optionally its mark and an external reference.
 
@@ -46,15 +48,17 @@ A dwelling gives its share, a dwelling share of the ruleset, its floor area, and
 
 A tenancy gives a tenure and a holder, which is an actor or authored household by identifier, or an open holder with a kind of owner and optionally a class, and optionally its mark and its superior, a holding by identifier. An establishment gives its kind and an operator, which is an actor or authored household by identifier, or an open operator with a tenure and a kind of owner, and optionally its mark.
 
-A wall gives its identifier, its kind, its distance outside the outer streets and its width in decimetres, and optionally its towers, its gates, its mark, its name and an external reference. Towers give their kind and their spacing, the most there is between one and the next, in decimetres. A gate gives the street of the grid that passes through it, the side of the grid it is on, north or south for a street running north and east or west for one running east, and its kind, and optionally an identifier, its mark, its name and an external reference.
+A wall gives its identifier, its kind, its course and its width in decimetres, and optionally its towers, its gates, its mark, its name and an external reference. Its course is either around the grid, at a distance in decimetres outside the outer streets, or a centreline of its own. A wall whose centreline ends where it starts is closed. Any other is open, such as one that ends at a river. Towers give their kind and their spacing, the most there is between one and the next, in decimetres. A gate gives the street that passes through it, where along the street it is, and its kind, and optionally an identifier, its mark, its name and an external reference. In a street of the grid it is at a side of the grid, north or south for a street running north and east or west for one running east. In a street off the grid it is at one of the street's crossings of the wall, given by its number, counting from 1 at the street's start.
+
+A centreline is a point where it starts and its parts, at least one, each running from the end of the one before, either straight to a point or along a smooth curve through a list of points to the last of them.
 
 A feature of water gives its kind, a kind of water of the ruleset, and where it is, and optionally an identifier, the kinds of work that stand on it, the water that feeds it, its mark, its name and an external reference. Water that is not on a lot is at one of:
 
-- a point on a street of the grid: the street, the distance along it from its first crossing in decimetres, and the side, left, right or centre;
+- a point on a street: the street, the distance along it in decimetres, from its first crossing if it is of the grid and otherwise from its start, and the side, left, right or centre;
 - a point of the plane, as a well on open ground is;
-- a line with a width in decimetres, as a river or a channel to a fountain is.
+- a line with a width in decimetres, as a river or a channel to a fountain is, given either as a list of points with straight pieces between them or as a centreline. It is open water at ground level unless the description says it is a conduit, carried above or below the ground, as an aqueduct is.
 
-A region gives its rural units, route legs, routes, channels and tracts, and the holdings of its rural units and their land, each whole as its record in the document, as the authored actors are, and its gateways. A gateway is described as a gate is: the street and the side of the grid at which it joins the town, and its kind.
+A region gives its rural units, route legs, routes, channels and tracts, and the holdings of its rural units and their land, each whole as its record in the document, as the authored actors are, and its gateways. A gateway is described as a gate is, with the street at whose end it is, and its kind. A street of the grid ends at sides of the grid, and a street off it at its start and its end.
 
 Ruleset keys are stored unresolved, as everywhere in the document ([the physical layers](layers.md#conventions)). The builder checks that they are written as identifiers are, and the topology tier of validation checks them against a ruleset.
 
@@ -62,7 +66,7 @@ Ruleset keys are stored unresolved, as everywhere in the document ([the physical
 
 Every feature the builder writes is authored, in `authored/<layer>.jsonl`, with the status `canon` or `placeholder` ([the city document](document.md#features)). A reference town has no generated features: it describes what a builder states of a town, and filling the rest is the generator's.
 
-A part of the description that is not given a mark takes the mark of the part that contains it: a street, a junction, a block, a strip, an authored feature, the wall, a gateway and water that is not on a lot take the town's; the towers and gates of the wall take the wall's; a lot takes its block's or its strip's; a building, the water on a lot, the tenancy of a lot and the establishments on its open ground take the lot's; a dwelling and the establishments in a building take the building's; and the tenancy of a dwelling takes the dwelling's. A street node is canon if both its streets are, or at a gate, if both the gate and its street are, and a placeholder otherwise. The nodes of a street off the grid that are not junctions, its segments, and the segments of any other, take their street's mark, and a work on a street or at a point on a lot, which is part of its segment or parcel, has no mark of its own. An entry of the gazetteer takes the mark of what it names, and the district the town's.
+A part of the description that is not given a mark takes the mark of the part that contains it: a street, a junction, a block, a strip, an authored feature, the wall, a gateway and water that is not on a lot take the town's; the towers and gates of the wall take the wall's; a lot takes its block's or its strip's; a building, the water on a lot, the tenancy of a lot and the establishments on its open ground take the lot's; a dwelling and the establishments in a building take the building's; and the tenancy of a dwelling takes the dwelling's. A street node is canon if both its streets are, or at a gate, if both the gate and its street are, and a placeholder otherwise. The nodes of a street off the grid that are not junctions or at gates, its segments, and the segments of any other, take their street's mark, and a work on a street or at a point on a lot, which is part of its segment or parcel, has no mark of its own. An entry of the gazetteer takes the mark of what it names, and the district the town's.
 
 ## Layout
 
@@ -76,11 +80,22 @@ Neighbouring streets must lie far enough apart that half of each one's width, ro
 
 ### Walls and gates
 
-A wall is a rectangle around the grid. Its inner face lies its distance outside the outer edge of each outer street, so its centreline lies half the street's width, the distance and half the wall's width from the street's centreline, each half rounded up. Each of its four sides is a fortification, a line with the wall's kind, width and external reference. The sides run counter-clockwise: the south side from west to east, the east side from south to north, the north side from east to west and the west side from north to south. A wall has some width.
+A wall around the grid is a rectangle. Its inner face lies its distance outside the outer edge of each outer street, so its centreline lies half the street's width, the distance and half the wall's width from the street's centreline, each half rounded up. Each of its four sides is a fortification, a line with the wall's kind, width and external reference. The sides run counter-clockwise: the south side from west to east, the east side from south to north, the north side from east to west and the west side from north to south.
 
-A gate is a fortification placed on the side of the wall its street meets, on its `centre`, at the point where the street's centreline crosses the wall's. A street node that names the gate stands at the same point, and the street runs out to it. A street has at most one gate at each end.
+A wall with a centreline of its own has a fortification for each part of it, in the same way. Its curves are drawn as those of [streets](#streets-off-the-grid) are. It does not cross or touch itself, except where a closed wall ends at its start, and does not run through a block of the grid or reach the line of a street of the grid. A wall has some width.
 
-Towers are fortifications at points on the wall's centreline. Each side is divided into the fewest equal parts no longer than the spacing, which is at least 1 dm, and a tower stands where each part starts, its distance along the side rounded down to the decimetre, so each corner has one tower. A tower that would stand within half the width of a gate's street, rounded up, of the gate is left out.
+A gate is a fortification placed on the part of the wall its street meets, on its `centre`, at the point where the street's centreline crosses the wall's. A street node that names the gate stands at the same point. A street of the grid runs out to its gates, and has at most one at each end.
+
+A street off the grid passes through its gates, and so goes on outside the wall. Its node at a gate is a vertex of its line, at the nearest whole point, and moves no other part of the street, as with a [junction](#junctions) at a distance along it. Where a bend is as far along the street, to the decimetre, the node is at the bend. It has a gate at each point where it crosses or touches the wall, which can be the wall around the grid. The builder refuses:
+
+- a crossing without a gate, a gate at a crossing the street does not have, and two gates at one crossing;
+- a gate at a junction, or at the same point as another street's gate, since one street passes through a gate;
+- a street that starts or ends with its centreline in the wall;
+- a street whose centreline is in the wall further from its gates than the wall's width, rounded up to an even number, and 1 m. So a street crosses a wall at no less than about 30°, though its edge can reach into the wall beside it.
+
+What is in a wall, and in water, is measured by its [land](#strips), which is square at the ends of an open wall and of water. A wall or water whose land lies beyond the coordinate limit is refused.
+
+Towers are fortifications at points on the wall's centreline. Each side or part is divided into the fewest equal parts no longer than the spacing, which is at least 1 dm, and a tower stands where each of these starts, its distance along the side rounded down to the decimetre, so each corner has one tower. An open wall has a further tower at its end. A tower that would stand within half the width of a gate's street, rounded up, of the gate is left out, and so is one that would stand as near to the line of any street off the grid.
 
 ### Blocks
 
@@ -114,7 +129,17 @@ Streets that stop at the same junction share its node. The width and the kind of
 
 A junction at a distance along a street becomes a vertex of that street's line, at the nearest whole point, and divides the segment there. A street can end at such a junction, as at a T, or go on past it, as at a crossing. Distances are measured along the line as it is before any of these junctions is added, so that adding one moves neither another nor a strip. A street is placed once every junction it stops at has been, so two streets cannot each stop at a junction along the other.
 
-The builder refuses two junctions at one point, a junction given as a point at which no street stops, streets that cross or touch where they share no junction, a street that runs through a block of the grid or reaches further into one than validation allows, a street that is not joined to the rest, and one whose edge lies beyond the coordinate limit. It does not check whether a street crosses itself, the wall, water or the road from a gate.
+The builder refuses two junctions at one point, a junction given as a point at which no street stops, streets that cross or touch where they share no junction, a street that runs through a block of the grid or reaches further into one than validation allows, a street that is not joined to the rest, and one whose edge lies beyond the coordinate limit. It does not check whether a street crosses itself or the road from the grid to a gate.
+
+### Rivers and bridges
+
+A street off the grid needs a bridge at each point where its centreline crosses or touches a line of open water. It passes a conduit without one. The bridge is a segment of its own, with the bridge's kind among its works. It runs from the nearest point along the street before the crossing to the nearest after it at which the street is clear of the water across its whole width, so that a street at a slant has a longer bridge. A street node stands at each end. A river that bends under a bridge can cross the street more than once there, and the bridge's crossings are counted as one.
+
+A bridge is straight, so the builder refuses one that does not reach both banks before the street bends, changes its width or kind, or ends. It also refuses a crossing without a bridge, a bridge at a crossing the street does not have, two bridges at one crossing, two bridges that overlap, a junction or a gate on a bridge, and a street whose centreline is in open water anywhere else.
+
+A street of the grid has no bridges, so the builder refuses one whose centreline is in open water, on the grid or between it and a gate.
+
+A river can run under the wall and through the town. The wall is unbroken across it. The builder does not check whether water crosses a block of the grid.
 
 ### Strips
 
@@ -124,7 +149,7 @@ The side between two lots starts at a front corner half the street's width, roun
 
 Where the street's width changes, its edge steps in or out. The side between two lots there starts at the edge of the narrower stretch, and each lot's front lies at the edge of its own, to the nearest whole step. Steps longer than 5 dm are not used for a side from which some front could then not lie within about a metre of the edge of a wider stretch; the direction of such a side is within about 7° of square. A lot that fronts stretches of different widths has the front that the widest needs. A strip is refused where the width changes by so much that two neighbouring lots share no side.
 
-A strip gives way to every other street, including the road from the grid to a gate, to the wall, to the blocks of the grid and to the strips given before it. The builder first checks every lot as it is described: a mistake in its shape, its building or a point on it is refused, whatever is in the lot's way. It then judges which lots are clear of all of these, reach no further into any street than [validation](validation.md#where-features-stand) allows, and front a segment of their own. The longest part of the strip that is clear is kept, measured along the street:
+A strip gives way to every other street, including the road from the grid to a gate, to the wall, to lines of water, to the blocks of the grid and to the strips given before it. No lot of a strip has inside it water that is given as a point of the plane. Water at a point on a street lies in the street, so no strip gives way to it. The builder first checks every lot as it is described: a mistake in its shape, its building or a point on it is refused, whatever is in the lot's way. It then judges which lots are clear of all of these, reach no further into any street than [validation](validation.md#where-features-stand) allows, and front a segment of their own. The longest part of the strip that is clear is kept, measured along the street:
 
 - It is a run of clear lots with the lot at each end of the run, which is made narrower from its far side, by as many steps of 2 dm as it takes to be clear. It can also be a single lot made narrower on both sides.
 - A lot is made narrower only if at least 3 m of it is left, if it still shares a side with the neighbour that is kept, and if its building still holds the dwellings described, in as many storeys as they need on the whole lot. Otherwise it is left out.
@@ -132,7 +157,7 @@ A strip gives way to every other street, including the road from the grid to a g
 
 The builder reports each lot that is narrower than described or left out, and refuses a strip with none left. It also refuses a town in which another feature names one of a lot that is left out, such as a holding of its parcel.
 
-The land of a street is a rectangle along each straight piece of its line, as wide as the street and square at both ends, with the corner on the outside of each bend filled out to where the edges meet, or not as far if the bend is more than a right angle. Where the width changes at a bend, the corner is that of the narrower stretch. A street that ends on another ends at that street's line, and takes nothing past it, though it is wide or meets it at a slant. Its end is square there too, so at a slant it leaves a small wedge between its corner and the edge of the other street, on one side, that is the land of neither. The land of a wall is made in the same way.
+The land of a street is a rectangle along each straight piece of its line, as wide as the street and square at both ends, with the corner on the outside of each bend filled out to where the edges meet, or not as far if the bend is more than a right angle. Where the width changes at a bend, the corner is that of the narrower stretch. A street that ends on another ends at that street's line, and takes nothing past it, though it is wide or meets it at a slant. Its end is square there too, so at a slant it leaves a small wedge between its corner and the edge of the other street, on one side, that is the land of neither. The land of a wall or a line of water is made in the same way.
 
 Validation measures a street's segments, and less of their width than this, but it rounds their ends, so a wide street that ends at a sharp angle on a narrow one can reach a little way past it by that measure. A lot must be clear by both.
 
@@ -146,7 +171,7 @@ A lot's frontage has a span for each segment it fronts, except those that valida
 
 ### Water and works on lots
 
-Only a street of the grid can have water at a point on it, a gate or a gateway. Water at a point on a street lies on its centreline if its side is the centre, and otherwise half the street's width, rounded down, to that side of it, so that it is in the street. It is no further along than the street's last crossing. Water given as a line has some width, and its vertices are not all at one point.
+Water at a point on a street lies on its centreline if its side is the centre, and otherwise half the street's width, rounded down, to that side of it, so that it is in the street. Where the width of a street off the grid changes, the lesser width is used. The water is no further along than the street's last crossing, or the end of a street off the grid. Water given as a line has some width, and its vertices are not all at one point.
 
 Water and works at a point on a lot lie within the lot or on its edge.
 
@@ -154,7 +179,7 @@ The features that feed water are named by identifier, as holders are, and loadin
 
 ### The region
 
-A gateway is at the street node of the gate at its street's end, or where there is no gate, at the street's outermost crossing at that end. An end of a street has at most one gateway. The other features of the region are written as they are given, and name the town's gateways, water, districts, parcels and works by the identifiers below.
+A gateway of a street of the grid is at the street node of the gate at that end, or where there is no gate, at the street's outermost crossing there. A gateway of a street off the grid is at the node where the street starts or ends. An end of a street has at most one gateway. The other features of the region are written as they are given, and name the town's gateways, water, districts, parcels and works by the identifiers below.
 
 ### Holdings and establishments
 
@@ -166,12 +191,12 @@ The description gives the identifiers of the streets, junctions, blocks, wall, d
 
 - the street node where the street running north `n` crosses the street running east `e`: `<n>-x-<e>`;
 - the segments of a street `s`: `<s>-1`, `<s>-2` and so on, in the street's direction;
-- the nodes of a street off the grid `s`: `<s>-node-1`, `<s>-node-2` and so on, counting the junctions it passes, which have their own identifiers, and its segments: `<s>-1`, `<s>-2` and so on, both from its start;
+- the nodes of a street off the grid `s`: `<s>-node-1`, `<s>-node-2` and so on, counting the junctions and gates it passes, whose nodes have their own identifiers, and its segments: `<s>-1`, `<s>-2` and so on, both from its start;
 - the segment of a street `s` to a gate on a side of the grid: `<s>-north`, `<s>-south`, `<s>-east` or `<s>-west`;
-- the sides of a wall `w`: `<w>-north`, `<w>-south`, `<w>-east` and `<w>-west`;
-- the towers of a side `d` of a wall: `<d>-tower-1`, `<d>-tower-2` and so on, in the side's direction, counting those left out at a gate;
-- a gate without an identifier of its own, at the north end of a street `s`: `<s>-north-gate`, and so for the other sides; and the street node at a gate `g`: `<g>-node`;
-- a gateway without an identifier of its own, at the north end of a street `s`: `<s>-north-gateway`, and so for the other sides;
+- the sides of a wall `w` around the grid: `<w>-north`, `<w>-south`, `<w>-east` and `<w>-west`; and the parts of any other: `<w>-1`, `<w>-2` and so on, from its start;
+- the towers of a side or part `d` of a wall: `<d>-tower-1`, `<d>-tower-2` and so on, in its direction, counting those left out at a street;
+- a gate without an identifier of its own, at the north end of a street `s`: `<s>-north-gate`, and so for the other sides; one at the crossing numbered `n` of a street `s` off the grid: `<s>-<n>-gate`; and the street node at a gate `g`: `<g>-node`;
+- a gateway without an identifier of its own, at the north end of a street `s`: `<s>-north-gateway`, and so for the other sides; and one at the start or the end of a street `s` off the grid: `<s>-start-gateway` or `<s>-end-gateway`;
 - water that is not on a lot, without an identifier of its own: `water-1`, `water-2` and so on, counting all such water whether it has its own identifier or not; and water on a lot whose parcel is `p`, in the same way: `<p>-water-1`, `<p>-water-2` and so on;
 - the parcel of a lot of block `b` without an identifier of its own: `<b>-1`, `<b>-2` and so on, through the front row and then the back row, counting every lot of the block whether it has its own identifier or not;
 - the parcel of a lot of a strip `s` without an identifier of its own: `<s>-1`, `<s>-2` and so on, in the same way;
@@ -179,7 +204,7 @@ The description gives the identifiers of the streets, junctions, blocks, wall, d
 - the structure of a building on a parcel `p`: `<p>-building`, and that of its open ground: `<p>-ground`;
 - the dwellings of a structure `s`: `<s>-dwelling-1`, `<s>-dwelling-2` and so on, in the order given, and the holding of a dwelling `d`: `<d>-holding`;
 - the establishments of a lot whose parcel is `p`: `<p>-establishment-1`, `<p>-establishment-2` and so on, those on its open ground first and then those in its building;
-- the entry of the gazetteer that names a street: the street's identifier, naming all its segments in order; the entry that names a wall: the wall's identifier, naming its four sides; and the entry that names a lot, a building, a gate, a gateway, water or an authored feature `f`: `<f>-name`.
+- the entry of the gazetteer that names a street: the street's identifier, naming all its segments in order; the entry that names a wall: the wall's identifier, naming its sides or parts; and the entry that names a lot, a building, a gate, a gateway, water or an authored feature `f`: `<f>-name`.
 
 Every identifier must follow the rules of the document's identifiers and must not have the generated form ([the city document](document.md#generated-identifiers)), since a later generation could make it, and no identifier may be used twice, even if one of the two features is on a lot that is left out.
 
@@ -203,6 +228,14 @@ cargo run -p tenure-gen --features test-support --example curved-street -- curve
 
 ```
 cargo run -p tenure-gen --features test-support --example street-junctions -- street-junctions.svg
+```
+
+## The walled town
+
+`crates/tenure-gen/examples/walled-town.rs` describes an invented small town with a wall of no regular shape, partly curved, and a gate for each of its three roads. The road to the east goes on from its gate over a bridge across a river. Strips of lots line the streets inside the wall and the roads outside it, and stop short of the wall and the river. It validates the town against the High Medieval France ruleset and draws its map as the others do:
+
+```
+cargo run -p tenure-gen --features test-support --example walled-town -- walled-town.svg
 ```
 
 ## The towns checked in

@@ -1,5 +1,5 @@
-//! The land that is taken before a strip is laid out: streets, the wall, the blocks of the grid and
-//! the strips before it.
+//! The land that is taken before a strip is laid out: streets, the wall, water, the blocks of the grid
+//! and the strips before it.
 //!
 //! A street takes a rectangle along each straight piece of its line, as wide as the street and
 //! square at both ends, and at a bend the corner between the edges of the two rectangles that meet
@@ -18,9 +18,10 @@ use tenure_core::geom::{
 use tenure_core::layers::position::Side;
 use tenure_core::validate::plausibility::reaches_carriageway;
 
-use super::super::{Error, Town};
+use super::super::{Error, Town, WaterSite};
 use super::junctions::Route;
 use super::walls::PlacedWall;
+use super::water::WaterLine;
 use super::{Face, Grid, cell, fault, rectangle};
 use crate::line::{Line, between, checked, round_div};
 
@@ -37,11 +38,11 @@ fn tolerance(width: u32) -> u32 {
 
 /// Why the land along a line cannot be laid out: some of it is beyond the coordinate limit.
 #[derive(Debug)]
-struct BeyondLimit;
+pub(super) struct BeyondLimit;
 
 impl BeyondLimit {
     /// The error of the feature `what`.
-    fn of(self, what: &str) -> Error {
+    pub(super) fn of(self, what: &str) -> Error {
         fault(format!("{what} lies beyond the coordinate limit"))
     }
 }
@@ -164,6 +165,19 @@ fn parts(stretches: &[Stretch], width: impl Fn(u32) -> u32) -> Result<Vec<Part>,
     Ok(parts)
 }
 
+/// The land of a wall or of water along `line`, `width` wide, in convex parts that are square at both
+/// ends of the line.
+pub(super) fn band(line: &[Point], width: u32) -> Result<Vec<Vec<Point>>, BeyondLimit> {
+    let mut line = line.to_vec();
+    line.dedup();
+    if line.len() > 2 && line[0] == line[line.len() - 1] {
+        // Past its first corner again, so that the corner there is filled too.
+        line.push(line[1]);
+    }
+    let parts = parts(&[Stretch { line, width }], |width| width)?;
+    Ok(parts.into_iter().map(|part| part.ring).collect())
+}
+
 /// The rectangle along the line from `a` to `b`, `width` wide, counter-clockwise.
 fn beside(a: Point, b: Point, width: u32) -> Result<Vec<Point>, BeyondLimit> {
     let line = Line::new(&[a, b]).ok_or(BeyondLimit)?;
@@ -260,7 +274,7 @@ fn across(streets: &[Street], n: usize, end: usize) -> Option<Vec<Point>> {
 }
 
 /// Whether the ring `ring` and the line `line` share a point.
-fn meets(ring: &[Point], line: &[Point]) -> bool {
+pub(super) fn meets(ring: &[Point], line: &[Point]) -> bool {
     let edges = || ring.iter().zip(ring.iter().cycle().skip(1));
     line.iter().any(|&p| locate(p, ring) != Location::Outside)
         || line.windows(2).any(|w| {
@@ -298,18 +312,23 @@ fn is_left(line: &[Point], p: Point) -> bool {
 /// The land that a strip must be clear of.
 pub(super) struct Taken {
     streets: Vec<(Street, Land)>,
-    wall: Vec<Part>,
+    /// The land of the wall and of lines of water, in convex parts.
+    barriers: Vec<Vec<Point>>,
+    /// The water at points of the plane, which no lot of a strip surrounds.
+    wells: Vec<Point>,
     /// The rings of the blocks of the grid and of the strips laid out.
     blocks: Vec<Vec<Point>>,
 }
 
 impl Taken {
-    /// The land taken by the grid, with the wall `wall` and its gates, and by the streets `routes`,
-    /// each given with its segments. A street off the grid must not run through a block of it.
+    /// The land taken by the grid, with the wall `wall` and its gates, by the water of the town,
+    /// whose lines are `water`, and by the streets `routes`, each given with its segments.
+    /// Neither a street off the grid nor the wall may run through a block of it.
     pub(super) fn new<'a>(
         town: &Town,
         grid: &Grid<'_>,
         wall: Option<&PlacedWall<'_>>,
+        water: &[WaterLine],
         routes: impl IntoIterator<Item = (&'a Route<'a>, Vec<Stretch>)>,
     ) -> Result<Self, Error> {
         let mut streets = on_grid(grid, wall);
@@ -341,19 +360,31 @@ impl Taken {
         let lands = (0..streets.len())
             .map(|n| Land::new(&streets, n, |width| width))
             .collect::<Result<Vec<_>, _>>()?;
-        let wall_line = wall.map(|wall| {
-            // Past its first corner again, so that the corner there is filled too.
-            let mut line = wall.line();
-            line.push(line[1]);
-            Stretch {
-                line,
-                width: wall.width(),
+        let mut barriers = Vec::new();
+        if let Some(wall) = wall {
+            barriers.extend(wall.band.iter().cloned());
+            let through = |ring: &Vec<Point>| {
+                let mut parts = barriers.iter();
+                parts.any(|part| rings_overlap(part, ring))
+            };
+            if let Some(n) = blocks.iter().position(through) {
+                return Err(fault(format!(
+                    "the wall `{}` runs through the block `{}`",
+                    wall.wall.id, town.blocks[n].id
+                )));
             }
+        }
+        for river in water {
+            barriers.extend(river.band.iter().cloned());
+        }
+        let wells = town.water.iter().filter_map(|water| match water.site {
+            WaterSite::Point(at) => Some(at),
+            _ => None,
         });
         Ok(Self {
             streets: streets.into_iter().zip(lands).collect(),
-            wall: parts(wall_line.as_slice(), |width| width)
-                .map_err(|error| error.of("the wall"))?,
+            barriers,
+            wells: wells.collect(),
             blocks,
         })
     }
@@ -370,7 +401,11 @@ impl Taken {
             (street.id != way && land.takes(ring)) || street.is_reached(ring)
         };
         !self.streets.iter().any(in_street)
-            && !self.wall.iter().any(|part| rings_overlap(&part.ring, ring))
+            && !self.barriers.iter().any(|part| rings_overlap(part, ring))
+            && !self
+                .wells
+                .iter()
+                .any(|&well| locate(well, ring) == Location::Inside)
             && !self.blocks.iter().any(|block| rings_overlap(block, ring))
     }
 }

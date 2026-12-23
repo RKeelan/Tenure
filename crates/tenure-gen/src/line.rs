@@ -243,6 +243,11 @@ impl Line {
         self.vertices[self.vertices.len() - 1].0
     }
 
+    /// Its vertices, each after its distance along the line.
+    pub(crate) fn vertices(&self) -> &[(u32, Point)] {
+        &self.vertices
+    }
+
     /// The distances along the line of its vertices between the distances `from` and `to`.
     pub fn bends(&self, from: u32, to: u32) -> impl Iterator<Item = u32> + '_ {
         let offsets = self.vertices.iter().map(|&(offset, _)| offset);

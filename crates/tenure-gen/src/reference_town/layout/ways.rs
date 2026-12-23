@@ -11,9 +11,10 @@ use tenure_core::validate::plausibility::{frontage_gap, side_of_street};
 use tenure_core::validate::topology::span_fault;
 
 use super::super::{Error, FloorArea, Lot, Shortened, Spot, Strip, Way};
-use super::junctions::{self, Node, Route};
+use super::junctions::{Network, Node, Route};
 use super::land::{Stretch, Taken};
 use super::walls::PlacedWall;
+use super::water::WaterLine;
 use super::{
     Builder, Grid, Ground, check_works, external, fault, id, key, lot_features, off_lot, parcel_id,
     segment_works, widths, wrong_depth,
@@ -101,14 +102,16 @@ impl PlacedWay<'_> {
     }
 }
 
-/// Adds the streets that are not of the grid, their junctions, and the strips along them.
+/// Adds the streets that are not of the grid and their junctions, which are `network`, and the strips
+/// along them, which give way to the wall `wall` and the lines of water `water`.
 pub(super) fn add(
     builder: &mut Builder<'_>,
     grid: &Grid<'_>,
     wall: Option<&PlacedWall<'_>>,
+    network: &Network<'_>,
+    water: &[WaterLine],
 ) -> Result<(), Error> {
     let town = builder.town;
-    let network = junctions::network(town, grid)?;
     for (junction, at) in &network.junctions {
         let mark = junction.mark.unwrap_or(town.mark);
         let record = StreetNodeRecord {
@@ -130,7 +133,7 @@ pub(super) fn add(
         });
         segments.collect()
     });
-    let mut taken = Taken::new(town, grid, wall, network.routes.iter().zip(segments))?;
+    let mut taken = Taken::new(town, grid, wall, water, network.routes.iter().zip(segments))?;
     for strip in &town.strips {
         let Some(way) = ways.iter().find(|placed| placed.way.id == strip.way) else {
             return Err(fault(format!(
@@ -144,7 +147,7 @@ pub(super) fn add(
     Ok(())
 }
 
-/// Adds the nodes of the street `route` that are not junctions, its segments and its name.
+/// Adds the nodes of the street `route` that are not junctions or at gates, its segments and its name.
 fn street<'a>(builder: &mut Builder<'_>, route: &'a Route<'_>) -> Result<PlacedWay<'a>, Error> {
     let way = route.way;
     let points: Vec<Point> = route.vertices.iter().map(|vertex| vertex.at).collect();
@@ -152,20 +155,15 @@ fn street<'a>(builder: &mut Builder<'_>, route: &'a Route<'_>) -> Result<PlacedW
     check_works(&way.id, &way.works, way.stretches.len())?;
     let rank = way.rank.as_deref().map(key).transpose()?;
     // The place of each node among the vertices, and its identifier.
-    let mut nodes: Vec<(usize, Id)> = Vec::new();
-    for (i, vertex) in route.vertices.iter().enumerate() {
-        match &vertex.node {
-            Node::None => {}
-            Node::Junction(junction) => nodes.push((i, id(junction)?)),
-            Node::Own => {
-                let node = id(&format!("{}-node-{}", way.id, nodes.len() + 1))?;
-                let record = StreetNodeRecord {
-                    gate: None,
-                    at: vertex.at,
-                };
-                builder.add::<StreetNode>(node.clone(), mark, None, record)?;
-                nodes.push((i, node));
-            }
+    let nodes = route.nodes()?;
+    for (i, node) in &nodes {
+        let vertex = &route.vertices[*i];
+        if vertex.node == Node::Own {
+            let record = StreetNodeRecord {
+                gate: None,
+                at: vertex.at,
+            };
+            builder.add::<StreetNode>(node.clone(), mark, None, record)?;
         }
     }
     let mut segments: Vec<Segment> = Vec::with_capacity(nodes.len());
@@ -174,14 +172,15 @@ fn street<'a>(builder: &mut Builder<'_>, route: &'a Route<'_>) -> Result<PlacedW
             unreachable!("a window of two")
         };
         let segment = id(&format!("{}-{}", way.id, n + 1))?;
-        let number = route.vertices[*first].stretch;
+        let start = &route.vertices[*first];
+        let number = start.stretch;
         let stretch = &way.stretches[number];
         let line = points[*first..=*last].to_vec();
         let record = StreetSegmentRecord {
             from: from.clone(),
             to: to.clone(),
             kind: key(&stretch.kind)?,
-            works: segment_works(segment.as_str(), &way.works, Some(number + 1))?,
+            works: segment_works(segment.as_str(), &way.works, Some(number + 1), start.bridge)?,
             rank: rank.clone(),
             width: stretch.width,
             via: line[1..line.len() - 1].to_vec(),
@@ -189,7 +188,7 @@ fn street<'a>(builder: &mut Builder<'_>, route: &'a Route<'_>) -> Result<PlacedW
         builder.add::<StreetSegment>(segment.clone(), mark, None, record)?;
         segments.push(Segment {
             id: segment,
-            along: (route.vertices[*first].offset, route.vertices[*last].offset),
+            along: (start.offset, route.vertices[*last].offset),
             width: stretch.width,
             length: Line::new(&line).map_or(0, |line| line.length()),
             line,

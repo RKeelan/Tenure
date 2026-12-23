@@ -90,6 +90,8 @@ pub struct Way {
     /// The works on it, such as paving. A work on one segment is on the whole of the stretch with
     /// that number.
     pub works: Vec<StreetWork>,
+    /// Its bridges, one for each time it crosses a line of open water.
+    pub bridges: Vec<Bridge>,
     /// Its name, if it has one.
     pub name: Option<String>,
     /// Its mark, if not its town's.
@@ -105,6 +107,7 @@ impl Way {
             stretches: Vec::new(),
             rank: None,
             works: Vec::new(),
+            bridges: Vec::new(),
             name: None,
             mark: None,
         }
@@ -159,10 +162,47 @@ impl Way {
         self
     }
 
+    /// The street with `bridge` on it.
+    #[must_use]
+    pub fn bridge(mut self, bridge: Bridge) -> Self {
+        self.bridges.push(bridge);
+        self
+    }
+
     /// The street with the name `name`.
     #[must_use]
     pub fn name(mut self, name: impl Into<String>) -> Self {
         self.name = Some(name.into());
+        self
+    }
+}
+
+/// A bridge that carries a [`Way`] over a line of open water. It is a street segment of its own, straight
+/// from bank to bank, with a work on it.
+#[derive(Clone, Debug)]
+pub struct Bridge {
+    /// The water it crosses, by identifier.
+    pub water: String,
+    /// Which of the street's crossings of that water it is at, counting from 1 at the street's start.
+    pub crossing: usize,
+    /// Its kind, a kind of work of the ruleset that stands on a street segment.
+    pub kind: String,
+}
+
+impl Bridge {
+    /// A bridge of the kind `kind` where its street first crosses the water `water`.
+    pub fn new(water: impl Into<String>, kind: impl Into<String>) -> Self {
+        Self {
+            water: water.into(),
+            crossing: 1,
+            kind: kind.into(),
+        }
+    }
+
+    /// The bridge at the crossing numbered `crossing`.
+    #[must_use]
+    pub fn crossing(mut self, crossing: usize) -> Self {
+        self.crossing = crossing;
         self
     }
 }
@@ -189,8 +229,8 @@ pub enum Course {
 
 /// A row of lots along one side of a [`Way`], with no other row behind it. It is a city block.
 ///
-/// A strip gives way to the streets it does not front, to the wall, to the blocks of the grid and to
-/// the strips before it. Its longest part that is clear of them, and no further into its own street
+/// A strip gives way to the streets it does not front, to the wall, to water, to the blocks of the
+/// grid and to the strips before it. Its longest part that is clear of them, and no further into its own street
 /// than validation allows, is kept, as [`Town::shortened`](super::Town::shortened) reports.
 #[derive(Clone, Debug)]
 pub struct Strip {
