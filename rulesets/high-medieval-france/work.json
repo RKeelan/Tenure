@@ -1,10 +1,18 @@
 {
   "labour_groups": [
     {
-      "id": "adult",
+      "id": "man",
+      "sex": "male",
       "age": { "at_least": { "value": 15, "note": "Placeholder: young people enter the general work pool at fifteen." } },
       "share": 1000,
       "day_wage": { "value": 500, "source": "Farmer 1988", "note": "Sketch unskilled wage, estimated from England." }
+    },
+    {
+      "id": "woman",
+      "sex": "female",
+      "age": { "at_least": { "value": 15, "note": "Placeholder: young people enter the general work pool at fifteen." } },
+      "share": 1000,
+      "day_wage": { "value": 500, "note": "Placeholder: the men's wage, since the sketch gives none for women." }
     }
   ],
   "occupations": [
@@ -35,7 +43,7 @@
     { "id": "porter" },
     { "id": "mason" },
     { "id": "carpenter" },
-    { "id": "priest" },
+    { "id": "priest", "groups": ["man"] },
     { "id": "servant" },
     { "id": "grain-merchant" },
     { "id": "fishmonger" },
@@ -126,12 +134,12 @@
     { "id": "demesne-carter" },
     { "id": "shepherd" },
     { "id": "religious-servant" },
-    { "id": "sergeant" },
+    { "id": "sergeant", "groups": ["man"] },
     { "id": "provost" },
     { "id": "receiver" },
-    { "id": "watchman" },
+    { "id": "watchman", "groups": ["man"] },
     { "id": "clerk" },
-    { "id": "castellan" },
+    { "id": "castellan", "groups": ["man"] },
     { "id": "seneschal" },
     { "id": "butler" },
     { "id": "chamberlain" },
@@ -801,7 +809,13 @@
       "use": { "kind": "office", "office": "baker-watch-duty" },
       "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
       "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
-      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+      "terms": {
+        "denomination": { "kind": "labour", "group": "man" },
+        "settlement": {
+          "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": { "value": 500, "note": "Placeholder: use an ordinary day wage as the price of replacing a watchman." } } }],
+          "chosen_by": "payer"
+        }
+      }
     },
     {
       "id": "butcher-guet",
@@ -811,7 +825,13 @@
       "use": { "kind": "office", "office": "butcher-watch-duty" },
       "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
       "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
-      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+      "terms": {
+        "denomination": { "kind": "labour", "group": "man" },
+        "settlement": {
+          "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": { "value": 500, "note": "Placeholder: use an ordinary day wage as the price of replacing a watchman." } } }],
+          "chosen_by": "payer"
+        }
+      }
     },
     {
       "id": "weaver-guet",
@@ -821,7 +841,13 @@
       "use": { "kind": "office", "office": "weaver-watch-duty" },
       "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
       "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
-      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+      "terms": {
+        "denomination": { "kind": "labour", "group": "man" },
+        "settlement": {
+          "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": { "value": 500, "note": "Placeholder: use an ordinary day wage as the price of replacing a watchman." } } }],
+          "chosen_by": "payer"
+        }
+      }
     },
     {
       "id": "fuller-guet",
@@ -831,7 +857,13 @@
       "use": { "kind": "office", "office": "fuller-watch-duty" },
       "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
       "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
-      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+      "terms": {
+        "denomination": { "kind": "labour", "group": "man" },
+        "settlement": {
+          "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": { "value": 500, "note": "Placeholder: use an ordinary day wage as the price of replacing a watchman." } } }],
+          "chosen_by": "payer"
+        }
+      }
     },
     {
       "id": "draper-guet",
@@ -841,7 +873,13 @@
       "use": { "kind": "office", "office": "draper-watch-duty" },
       "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
       "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
-      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+      "terms": {
+        "denomination": { "kind": "labour", "group": "man" },
+        "settlement": {
+          "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": { "value": 500, "note": "Placeholder: use an ordinary day wage as the price of replacing a watchman." } } }],
+          "chosen_by": "payer"
+        }
+      }
     },
     {
       "id": "mercer-guet",
@@ -851,7 +889,13 @@
       "use": { "kind": "office", "office": "mercer-watch-duty" },
       "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
       "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
-      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+      "terms": {
+        "denomination": { "kind": "labour", "group": "man" },
+        "settlement": {
+          "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": { "value": 500, "note": "Placeholder: use an ordinary day wage as the price of replacing a watchman." } } }],
+          "chosen_by": "payer"
+        }
+      }
     },
     {
       "id": "goldsmith-guet",
@@ -861,7 +905,13 @@
       "use": { "kind": "office", "office": "goldsmith-watch-duty" },
       "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
       "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
-      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+      "terms": {
+        "denomination": { "kind": "labour", "group": "man" },
+        "settlement": {
+          "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": { "value": 500, "note": "Placeholder: use an ordinary day wage as the price of replacing a watchman." } } }],
+          "chosen_by": "payer"
+        }
+      }
     },
     {
       "id": "locksmith-guet",
@@ -871,7 +921,13 @@
       "use": { "kind": "office", "office": "locksmith-watch-duty" },
       "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
       "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
-      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+      "terms": {
+        "denomination": { "kind": "labour", "group": "man" },
+        "settlement": {
+          "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": { "value": 500, "note": "Placeholder: use an ordinary day wage as the price of replacing a watchman." } } }],
+          "chosen_by": "payer"
+        }
+      }
     },
     {
       "id": "spicer-guet",
@@ -881,7 +937,13 @@
       "use": { "kind": "office", "office": "spicer-watch-duty" },
       "amount": { "kind": "turn", "days": 1, "every": { "value": 21, "source": "Millett 1915" } },
       "exemptions": [{ "by": { "kind": "age", "age": { "at_least": { "value": 61, "source": "Millett 1915", "note": "Exemption above sixty." } } } }],
-      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+      "terms": {
+        "denomination": { "kind": "labour", "group": "man" },
+        "settlement": {
+          "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": { "value": 500, "note": "Placeholder: use an ordinary day wage as the price of replacing a watchman." } } }],
+          "chosen_by": "payer"
+        }
+      }
     },
     {
       "id": "host-service",
@@ -891,7 +953,13 @@
       "use": { "kind": "armed-service" },
       "amount": { "kind": "yearly", "days": { "value": 40000, "source": "High Medieval France sketch, Military service", "note": "Forty customary days a year." } },
       "with": [{ "good": "horse", "number": 1 }],
-      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+      "terms": {
+        "denomination": { "kind": "labour", "group": "man" },
+        "settlement": {
+          "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": { "value": 500, "note": "Placeholder: use an ordinary day wage as the price of replacing a soldier, since the sketch gives no sum for scutage." } } }],
+          "chosen_by": "payer"
+        }
+      }
     },
     {
       "id": "town-contingent",
@@ -901,7 +969,13 @@
       "creditor": { "kind": "actor", "actor_kind": "crown" },
       "use": { "kind": "armed-service" },
       "amount": { "kind": "yearly", "days": { "value": 40000, "note": "Placeholder: keep a summoned contingent for the length of the ost." } },
-      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+      "terms": {
+        "denomination": { "kind": "labour", "group": "man" },
+        "settlement": {
+          "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": { "value": 500, "note": "Placeholder: use an ordinary day wage as the price of replacing a foot sergeant." } } }],
+          "chosen_by": "payer"
+        }
+      }
     },
     {
       "id": "general-summons",
@@ -911,13 +985,12 @@
       "use": { "kind": "armed-service" },
       "amount": { "kind": "yearly", "days": { "value": 10000, "note": "Placeholder: ten days when called to an emergency muster." } },
       "exemptions": [
-        { "by": { "kind": "sex", "sex": "female" } },
         { "by": { "kind": "age", "age": { "below": { "value": 16, "note": "Placeholder: treat sixteen as the beginning of fighting age." } } } },
         { "by": { "kind": "age", "age": { "at_least": { "value": 60, "note": "Placeholder: set a similar age limit to the urban watch." } } } },
         { "by": { "kind": "status", "status": "cleric" } }
       ],
       "terms": {
-        "denomination": { "kind": "labour", "group": "adult" },
+        "denomination": { "kind": "labour", "group": "man" },
         "settlement": {
           "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": { "value": 500, "note": "Placeholder: price commutation at a replacement worker's ordinary day wage." } } }],
           "chosen_by": "payer"
@@ -930,9 +1003,9 @@
       "base": { "kind": "household" },
       "creditor": { "kind": "actor", "actor_kind": "lordship" },
       "use": { "kind": "office", "office": "castle-guard-duty" },
-      "amount": { "kind": "turn", "days": 1, "every": { "value": 30, "note": "Placeholder: a tenant takes a shift roughly monthly." } },
+      "amount": { "kind": "turn", "days": 1, "every": { "value": 30, "note": "Placeholder: a tenant household takes a shift roughly monthly, in men's days, as the sketch's watch falls on men. A household with no man pays instead." } },
       "terms": {
-        "denomination": { "kind": "labour", "group": "adult" },
+        "denomination": { "kind": "labour", "group": "man" },
         "settlement": {
           "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": { "value": 500, "note": "Placeholder: use an ordinary day wage as the price of replacing a guard." } } }],
           "chosen_by": "payer"
@@ -946,9 +1019,10 @@
       "base": { "kind": "household" },
       "creditor": { "kind": "actor", "actor_kind": "lordship" },
       "use": { "kind": "holding" },
-      "amount": { "kind": "yearly", "days": { "value": 1000, "source": "Customs of Lorris 1155", "note": "One annual carting duty." } },
+      "amount": { "kind": "yearly", "days": { "value": 1000, "source": "Customs of Lorris 1155", "note": "One annual carting duty. It is in men's days, since the sketch speaks of the men of Lorris." } },
       "with": [{ "good": "horse", "number": 1 }],
-      "terms": { "denomination": { "kind": "labour", "group": "adult" } }
+      "exemptions": [{ "by": { "kind": "household", "members": { "below": { "value": 1, "note": "Placeholder: a household with no man has nobody to serve and cannot pay instead, so it is exempt." } } } }],
+      "terms": { "denomination": { "kind": "labour", "group": "man" } }
     },
     {
       "id": "corvee",
@@ -957,10 +1031,10 @@
       "base": { "kind": "holding" },
       "creditor": { "kind": "actor", "actor_kind": "lordship" },
       "use": { "kind": "holding" },
-      "amount": { "kind": "yearly", "days": { "value": 6000, "source": "Fourquin 1964", "note": "Six workdays within the Paris-basin range." } },
+      "amount": { "kind": "yearly", "days": { "value": 6000, "source": "Fourquin 1964", "note": "Six workdays within the Paris-basin range. Placeholder: they are in men's days, since the sketch says only that tenants owe them. A household with no man pays instead." } },
       "calls": { "season": "grain-harvest" },
       "terms": {
-        "denomination": { "kind": "labour", "group": "adult" },
+        "denomination": { "kind": "labour", "group": "man" },
         "settlement": {
           "media": [{ "denomination": { "kind": "money" }, "rate": { "kind": "day-rate", "per_day": { "value": 500, "source": "Farmer 1988", "note": "Commutation at the sketch's ordinary labourer's wage." } } }],
           "chosen_by": "payer"
@@ -978,7 +1052,10 @@
       "admission": [{ "kind": "hire", "hire": "clerk-by-year" }, { "kind": "hire", "hire": "sergeant-by-year" }, { "kind": "hire", "hire": "resident-service" }],
       "stay": { "kind": "term", "years": { "value": 1, "note": "Placeholder: an annual term of service to the court." } },
       "support": {
-        "rations": [{ "group": "adult", "goods": [{ "good": "wheat-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head", "note": "Bread from the sketch's normal adult grain ration." } }, { "good": "wine", "quantity": { "value": 1000, "source": "High Medieval France sketch, Consumption per head" } }] }],
+        "rations": [
+          { "group": "man", "goods": [{ "good": "wheat-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head", "note": "Bread from the sketch's normal adult grain ration." } }, { "good": "wine", "quantity": { "value": 1000, "source": "High Medieval France sketch, Consumption per head" } }] },
+          { "group": "woman", "goods": [{ "good": "wheat-bread", "quantity": { "value": 640, "note": "Placeholder: four fifths of the men's ration, as a woman's needs are of a man's." } }, { "good": "wine", "quantity": { "value": 800, "note": "Placeholder: four fifths of the men's ration, as a woman's needs are of a man's." } }] }
+        ],
         "pay": ["clerk-by-year", "sergeant-by-year", "resident-service"],
         "supply": [{ "kind": "compulsory", "purchase": "royal-prise-wine" }, { "kind": "market" }]
       },
@@ -993,11 +1070,12 @@
       "id": "priory-household",
       "keeper": "priory",
       "building": "religious-house",
-      "places": { "kind": "fixed", "count": { "value": 12, "source": "High Medieval France sketch, Institutional households", "note": "A small priory within the estimated range." } },
+      "places": { "kind": "fixed", "count": { "value": 12, "source": "High Medieval France sketch, Institutional households", "note": "A small priory within the estimated range of 5 to 20 monks or canons, who are men." } },
+      "members": { "groups": ["man"] },
       "admission": [{ "kind": "hire", "hire": "religious-servant-by-year" }],
       "stay": { "kind": "life" },
       "support": {
-        "rations": [{ "group": "adult", "goods": [{ "good": "rye-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head", "note": "Bread from the sketch's ordinary grain ration." } }] }],
+        "rations": [{ "group": "man", "goods": [{ "good": "rye-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head", "note": "Bread from the sketch's ordinary grain ration." } }] }],
         "pay": ["religious-servant-by-year"],
         "supply": [{ "kind": "land" }, { "kind": "market" }],
         "endowment": "priory-chest"
@@ -1009,10 +1087,11 @@
       "keeper": "lordship",
       "building": "castle",
       "places": { "kind": "fixed", "count": { "value": 21, "source": "High Medieval France sketch, Institutional households", "note": "A castellan and twenty sergeants." } },
+      "members": { "groups": ["man"] },
       "admission": [{ "kind": "hire", "hire": "sergeant-by-year" }, { "kind": "hire", "hire": "castellan-by-year" }],
       "stay": { "kind": "term", "years": { "value": 1, "note": "Placeholder: renew garrison contracts annually." } },
       "support": {
-        "rations": [{ "group": "adult", "goods": [{ "good": "rye-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head" } }] }],
+        "rations": [{ "group": "man", "goods": [{ "good": "rye-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head" } }] }],
         "pay": ["sergeant-by-year", "castellan-by-year"],
         "supply": [{ "kind": "stores" }, { "kind": "market" }],
         "endowment": "lordship-chest"
@@ -1031,7 +1110,10 @@
         "death": { "value": 65, "note": "Placeholder: allow deaths among seriously ill residents." }
       },
       "support": {
-        "rations": [{ "group": "adult", "goods": [{ "good": "rye-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head" } }] }],
+        "rations": [
+          { "group": "man", "goods": [{ "good": "rye-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head" } }] },
+          { "group": "woman", "goods": [{ "good": "rye-bread", "quantity": { "value": 640, "note": "Placeholder: four fifths of the men's ration, as a woman's needs are of a man's." } }] }
+        ],
         "supply": [{ "kind": "stores" }, { "kind": "market" }],
         "endowment": "chapter-chest"
       }
@@ -1040,13 +1122,14 @@
       "id": "college-household",
       "keeper": "chapter",
       "building": "college",
-      "places": { "kind": "fixed", "count": { "value": 18, "source": "High Medieval France sketch, Institutional households", "note": "The Paris Dix-Huit." } },
+      "places": { "kind": "fixed", "count": { "value": 18, "source": "High Medieval France sketch, Institutional households", "note": "The eighteen poor clerks of the Paris Dix-Huit, who are men." } },
+      "members": { "groups": ["man"] },
       "admission": [
         { "kind": "cohort", "status": "cleric", "age": { "value": 17, "note": "Placeholder: admit young clerks in their late teens." }, "share": { "value": 100, "note": "Placeholder: a minority of clerks seek endowed places." } }
       ],
       "stay": { "kind": "term", "years": { "value": 4, "note": "Placeholder: fund several years of study." } },
       "support": {
-        "rations": [{ "group": "adult", "goods": [{ "good": "rye-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head" } }] }],
+        "rations": [{ "group": "man", "goods": [{ "good": "rye-bread", "quantity": { "value": 800, "source": "High Medieval France sketch, Consumption per head" } }] }],
         "supply": [{ "kind": "stores" }, { "kind": "market" }],
         "endowment": "chapter-chest"
       }
