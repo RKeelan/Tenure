@@ -75,7 +75,8 @@
             { "land": "meadow", "amount": { "value": 31000, "note": "Placeholder: about a third of the hay output at its market price." } },
             { "land": "pasture", "amount": { "value": 16000, "note": "Placeholder: value pasture at about half the rent of a hay meadow." } },
             { "land": "wood-pasture", "amount": { "value": 14000, "note": "Placeholder: rent for grazing under trees is slightly below open pasture." } },
-            { "land": "woodland", "amount": { "value": 19000, "note": "Placeholder: allow for differences in land value and output relative to ordinary arable." } }
+            { "land": "woodland", "amount": { "value": 19000, "note": "Placeholder: allow for differences in land value and output relative to ordinary arable." } },
+            { "land": "quarry", "amount": { "value": 400000, "note": "Placeholder: 1,000 HS a year, about a tenth of the value of the stone a town of 500 people needs for upkeep." } }
           ]
         }
       },
@@ -101,7 +102,8 @@
             { "land": "meadow", "amount": { "value": 31000, "note": "Placeholder: about a third of the hay output at its market price." } },
             { "land": "pasture", "amount": { "value": 16000, "note": "Placeholder: value pasture at about half the rent of a hay meadow." } },
             { "land": "wood-pasture", "amount": { "value": 14000, "note": "Placeholder: rent for grazing under trees is slightly below open pasture." } },
-            { "land": "woodland", "amount": { "value": 19000, "note": "Placeholder: allow for differences in land value and output relative to ordinary arable." } }
+            { "land": "woodland", "amount": { "value": 19000, "note": "Placeholder: allow for differences in land value and output relative to ordinary arable." } },
+            { "land": "quarry", "amount": { "value": 400000, "note": "Placeholder: 1,000 HS a year, about a tenth of the value of the stone a town of 500 people needs for upkeep." } }
           ]
         }
       },
@@ -590,7 +592,8 @@
             { "land": "meadow", "amount": { "value": 9300, "note": "Placeholder: three tenths of the cash rent, as on arable land." } },
             { "land": "pasture", "amount": { "value": 4800, "note": "Placeholder: three tenths of the cash rent, as on arable land." } },
             { "land": "wood-pasture", "amount": { "value": 4200, "note": "Placeholder: three tenths of the cash rent, as on arable land." } },
-            { "land": "woodland", "amount": { "value": 5700, "note": "Placeholder: three tenths of the cash rent, as on arable land." } }
+            { "land": "woodland", "amount": { "value": 5700, "note": "Placeholder: three tenths of the cash rent, as on arable land." } },
+            { "land": "quarry", "amount": { "value": 120000, "note": "Placeholder: three tenths of the cash rent, as on arable land." } }
           ]
         }
       },

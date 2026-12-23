@@ -126,14 +126,15 @@ fn yard_well(lot: Lot, building: u32) -> Lot {
     lot.water(Water::new("well", spot).work("well"))
 }
 
-/// The public well `id`, `offset` decimetres along the street `street`.
-fn public_well(id: &str, street: &str, offset: u32, side: Side) -> Water<WaterSite> {
+/// The public well `id`, of the kind of water and of work `kind`, `offset` decimetres along the
+/// street `street`.
+fn public_well(kind: &str, id: &str, street: &str, offset: u32, side: Side) -> Water<WaterSite> {
     let site = WaterSite::Street {
         street: street.into(),
         offset,
         side,
     };
-    Water::new("well", site).id(id).work("well")
+    Water::new(kind, site).id(id).work(kind)
 }
 
 /// The actor `id` of the kind `kind`, with jurisdiction over `places`, seated on the map unless

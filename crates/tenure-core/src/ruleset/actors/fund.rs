@@ -5,7 +5,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::office::check_bought;
-use super::{ActorKind, ActorsSection, Context};
+use super::{ActorKind, ActorsSection, Context, Members};
 use crate::document::Id;
 use crate::fixed::{Money, Quantity};
 use crate::ruleset::FieldError;
@@ -80,6 +80,9 @@ pub enum Revenue {
         /// The remittance.
         remittance: Id,
     },
+    /// The dues that households pay the actor, a body they join by choice, at the rungs of their
+    /// ladders of wants (M28) that name it.
+    Dues {},
     /// Gifts (M47) to the actor.
     Gifts {},
     /// The charges on the actor's loans (M48) of a kind.
@@ -394,7 +397,7 @@ pub(super) fn check_fund(
                 format!("the fund is already assigned `{levy}`"),
             ));
         }
-        check_revenue(revenue, context)
+        check_revenue(kind, revenue, context)
             .map_err(|error| error.within(&format!("revenues[{at}]")))?;
     }
     let mut shares = 0;
@@ -423,7 +426,11 @@ pub(super) fn check_fund(
     Ok(())
 }
 
-fn check_revenue(revenue: &Revenue, context: &Context<'_>) -> Result<(), FieldError> {
+fn check_revenue(
+    kind: &ActorKind,
+    revenue: &Revenue,
+    context: &Context<'_>,
+) -> Result<(), FieldError> {
     match revenue {
         Revenue::Levy {
             share: Some(share), ..
@@ -435,6 +442,13 @@ fn check_revenue(revenue: &Revenue, context: &Context<'_>) -> Result<(), FieldEr
             .work
             .establishment_kind(establishment_kind, "establishment_kind")
             .map(|_| ()),
+        Revenue::Dues {} if kind.members != Some(Members::Choice {}) => Err(FieldError::new(
+            "",
+            format!(
+                "`{}` is not a body that households join by choice, so none pay it dues",
+                kind.id
+            ),
+        )),
         _ => Ok(()),
     }
 }

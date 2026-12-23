@@ -11,7 +11,7 @@ pub fn water(kind: &str) -> &'static str {
     match kind {
         "channel" | "leat" | "drain" => "#86bde0",
         "pond" | "fishpond" | "lake" => "#a8d3ec",
-        "well" | "spring" | "fountain" | "cistern" => "#2f74b0",
+        "well" | "public-well" | "spring" | "fountain" | "cistern" => "#2f74b0",
         _ => "#9cc8e6",
     }
 }
@@ -93,6 +93,7 @@ mod tests {
     #[test]
     fn listed_keys_differ_from_the_default() {
         assert_ne!(water("well"), water("river"));
+        assert_eq!(water("public-well"), water("well"));
         assert_ne!(fortification("gate"), fortification("wall"));
         assert_ne!(street("road", Some("main")), street("road", None));
         assert_eq!(street("canal", None), water("canal"));

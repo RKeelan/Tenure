@@ -709,7 +709,7 @@ An account of an actor with its own balance of money and stocks of goods, the re
 
 - Type: a fund declared on a kind of actor. A restricted fund may also be created during a run, by a gift ([M47](#m47-gift-and-offering)) or a bequest ([M41](#m41-succession)).
 - Parameters:
-    - revenues assigned: named levies or a share of one, dues and rents of holdings, the takings of establishments, remittances, gifts, loan charges;
+    - revenues assigned: named levies or a share of one, dues and rents of holdings, the takings of establishments, remittances, the dues of a body that households join by choice, gifts, loan charges;
     - charges in order, each a fixed sum, a sum a head, a share of revenue or what remains: the pay of offices; the support of an institutional household and an allowance to the family household; the upkeep of named works ([M55](#m55-work)); a remittance ([M45](#m45-remittance)); debt service ([M48](#m48-loan)); a distribution ([M46](#m46-distribution)); purchases for a stock ([M19](#m19-stockholding-rule)); spending on a mark, which is the purchase of stated goods and services used that day (games, a festival); building; gifts;
     - restriction: the purposes are fixed and the fund's holdings cannot be sold; or the fund and its revenue last for a term and one stated work;
     - the surplus rule, as steps in order: hold a reserve up to a target, in money or in a stock; pay down debt; build; buy holdings or rent charges ([M40](#m40-transfer-of-a-holding), [M48](#m48-loan)); lend; widen stated charges; pass the rest to another fund;

@@ -1046,7 +1046,29 @@
       },
       "keeper": { "kind": "holder" },
       "labour_sources": [{ "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
-      "started_by": ["planned"]
+      "started_by": ["planned"],
+      "effects": [{ "kind": "source", "source": "well" }]
+    },
+    {
+      "id": "public-well",
+      "form": { "kind": "water" },
+      "cost": {
+        "unit": "each",
+        "goods": [{ "good": "building-stone", "quantity": { "value": 9000, "note": "Placeholder: masonry volume per build unit." } }],
+        "labour": [{ "occupation": "builder", "days": { "value": 37000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
+      },
+      "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
+      "condition": {
+        "fall": { "value": 65, "note": "Placeholder: modest annual decay without upkeep." },
+        "restore": { "kind": "share", "share": { "value": 450, "note": "Placeholder: reuse sound masonry in repairs." } },
+        "scaled": { "value": 700, "note": "Placeholder: scale capacity after appreciable decay." },
+        "failed": { "value": 180, "note": "Placeholder: failure after heavy decay." }
+      },
+      "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
+      "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
+      "started_by": ["planned"],
+      "effects": [{ "kind": "source", "source": "public-well" }]
     },
     {
       "id": "fountain",
@@ -1126,7 +1148,8 @@
       },
       "keeper": { "kind": "fund", "actor_kind": "municipality", "fund": "town-chest" },
       "labour_sources": [{ "kind": "owed" }, { "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
-      "started_by": ["planned"]
+      "started_by": ["planned"],
+      "effects": [{ "kind": "channel", "channel": "aqueduct" }]
     },
     {
       "id": "imperial-aqueduct",
@@ -1146,7 +1169,8 @@
       },
       "keeper": { "kind": "fund", "actor_kind": "emperor", "fund": "fiscus" },
       "labour_sources": [{ "kind": "institution" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
-      "started_by": ["planned"]
+      "started_by": ["planned"],
+      "effects": [{ "kind": "channel", "channel": "imperial-aqueduct" }]
     },
     {
       "id": "imperial-tank",
@@ -1276,6 +1300,7 @@
   "water": {
     "kinds": [
       { "id": "well", "role": { "kind": "source", "drinkable": true, "well": true } },
+      { "id": "public-well", "role": { "kind": "source", "drinkable": true, "well": true } },
       { "id": "spring", "role": { "kind": "source", "drinkable": true } },
       {
         "id": "aqueduct",

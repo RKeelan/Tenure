@@ -371,7 +371,8 @@
       { "id": "meadow", "courses": [{ "kind": "crop", "crop": "hay", "share": 1000 }] },
       { "id": "pasture", "courses": [{ "kind": "grazing", "share": 1000 }] },
       { "id": "wood-pasture", "courses": [{ "kind": "grazing", "share": 1000 }] },
-      { "id": "woodland", "site": { "site_kind": "woodland", "hectares": { "value": 12, "note": "Placeholder: share one gathering site across a small woodland." } } }
+      { "id": "woodland", "site": { "site_kind": "woodland", "hectares": { "value": 12, "note": "Placeholder: share one gathering site across a small woodland." } } },
+      { "id": "quarry", "site": { "site_kind": "quarry", "hectares": { "value": 1, "note": "Placeholder: one working face to a hectare." } } }
     ],
     "grades": [{ "id": "poor" }, { "id": "ordinary" }, { "id": "campanian" }, { "id": "rich" }],
     "conversions": [
