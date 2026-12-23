@@ -96,6 +96,7 @@ pub fn high_medieval_france() -> Town {
         ],
         blocks: blocks(),
         ways: vec![],
+        junctions: vec![],
         strips: vec![],
         wall: Some(
             Wall::new("town-wall", "town-wall", 20, 20)

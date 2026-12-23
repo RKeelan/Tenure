@@ -27,6 +27,10 @@ required-features = ["test-support"]
 name = "french-town"
 required-features = ["test-support"]
 
+[[example]]
+name = "street-junctions"
+required-features = ["test-support"]
+
 [[test]]
 name = "cities"
 required-features = ["test-support"]

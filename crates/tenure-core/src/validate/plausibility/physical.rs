@@ -160,11 +160,13 @@ fn trimmed(line: &[Point], by: u64) -> Vec<Point> {
     out
 }
 
-/// Whether the land within `ring` reaches further into the carriageway of a street than
-/// [`CARRIAGEWAY_TOLERANCE`] allows. The street is its line less half its width at each end, so
-/// that a street that ends at another does not reach across it. One no longer than its width is
-/// the disc about its middle that lies within its ends.
-fn reaches_carriageway(ring: &[Point], line: &[Point], width: u32) -> bool {
+/// Whether the land within `ring` reaches further into the carriageway of a street `width` wide,
+/// with the centreline `line`, than a metre, or a quarter of its width if that is less. The street
+/// is its line less half its width at each end, so that a street that ends at another does not
+/// reach across it. One no longer than its width is the disc about its middle that lies within its
+/// ends.
+#[must_use]
+pub fn reaches_carriageway(ring: &[Point], line: &[Point], width: u32) -> bool {
     // Four times the reach from the centreline: half the width less the tolerance.
     let width = u128::from(width);
     let mut reach = (2 * width)
@@ -281,6 +283,32 @@ fn overlapping_parcels(context: &mut Context<'_>, row: &ParcelRow, findings: &mu
     }
 }
 
+/// The first point, of those a metre apart from the start, at which a span of frontage leaves the
+/// edge of its parcel, as an offset along the street segment, though its ends lie along it. The
+/// span runs between the offsets `from` and `to` of a segment with the line `line` and the width
+/// `width`, and the parcel has the ring `ring`.
+#[must_use]
+pub fn frontage_gap(
+    line: &[Point],
+    width: u32,
+    (from, to): (u32, u32),
+    ring: &[Point],
+) -> Option<u32> {
+    if from >= to || u64::from(to) > line_length(line) {
+        return None;
+    }
+    let twice_reach = u128::from(width) + 2 * u128::from(FRONTAGE_REACH);
+    let near = |offset: u32| {
+        point_at(line, u64::from(offset)).is_none_or(|p| near_ring(p, ring, twice_reach))
+    };
+    if !near(from) || !near(to) {
+        return None;
+    }
+    (from..to)
+        .step_by(FRONTAGE_STEP)
+        .find(|&offset| !near(offset))
+}
+
 /// Reports each span of frontage whose ends lie along the parcel's edge while a point between
 /// them does not. A span whose end does not has a finding of topology.
 fn frontage_gaps(context: &mut Context<'_>, row: &ParcelRow, findings: &mut Vec<Finding>) {
@@ -288,19 +316,7 @@ fn frontage_gaps(context: &mut Context<'_>, row: &ParcelRow, findings: &mut Vec<
         let Some((segment, street, line)) = segment_line(context, span.along) else {
             continue;
         };
-        if span.from >= span.to || u64::from(span.to) > line_length(&line) {
-            continue;
-        }
-        let twice_reach = u128::from(street.width) + 2 * u128::from(FRONTAGE_REACH);
-        let near = |offset: u32| {
-            point_at(&line, u64::from(offset)).is_none_or(|p| near_ring(p, &row.ring, twice_reach))
-        };
-        if !near(span.from) || !near(span.to) {
-            continue;
-        }
-        let Some(offset) = (span.from..span.to)
-            .step_by(FRONTAGE_STEP)
-            .find(|&offset| !near(offset))
+        let Some(offset) = frontage_gap(&line, street.width, (span.from, span.to), &row.ring)
         else {
             continue;
         };

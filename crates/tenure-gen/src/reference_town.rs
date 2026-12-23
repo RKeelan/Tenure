@@ -61,7 +61,7 @@ use tenure_core::document::{LoadError, ParsedDocument, SaveError, Status};
 use tenure_core::layers::actors::{ActorRecord, HouseholdRecord, PersonRecord};
 use tenure_core::layers::{LAYERS, Layers};
 
-pub use ways::{Course, Stretch, Strip, Way};
+pub use ways::{Course, Junction, Place, Shortened, Stop, Stretch, Strip, Way};
 pub use works::{
     Gate, Gateway, PointWork, Region, Spot, StreetEnd, StreetWork, Towers, Wall, Water, WaterSite,
 };
@@ -109,7 +109,10 @@ pub struct Town {
     pub east_west: Vec<Street>,
     /// The city blocks, each in a cell of the grid. A cell without a block is open ground.
     pub blocks: Vec<Block>,
-    /// The streets that are not of the grid: at most one, and none in a town with a grid.
+    /// The places where streets off the grid meet other streets.
+    pub junctions: Vec<Junction>,
+    /// The streets that are not of the grid. The streets of a town are all joined, by its junctions
+    /// and the crossings of its grid.
     pub ways: Vec<Way>,
     /// The strips of lots along those streets.
     pub strips: Vec<Strip>,
@@ -184,7 +187,8 @@ impl Street {
         self
     }
 
-    /// The street with a work of the kind `kind` on its segment `segment`, counting from 1.
+    /// The street with a work of the kind `kind` on its part `segment`, as [`StreetWork`] counts
+    /// them.
     #[must_use]
     pub fn work_on(mut self, kind: impl Into<String>, segment: usize) -> Self {
         self.works.push(StreetWork {
@@ -790,10 +794,42 @@ impl Town {
     ///
     /// # Errors
     ///
-    /// [`Error::Description`] if the description cannot be laid out, and [`Error::Save`] if two
-    /// features have one identifier.
+    /// [`Error::Description`] if the description cannot be laid out, or if another feature names one
+    /// of a lot that is left out because it has no room, and [`Error::Save`] if two features have
+    /// one identifier.
     pub fn build(&self) -> Result<BTreeMap<String, Vec<u8>>, Error> {
-        layout::lay_out(self)?.finish().map_err(Error::Save)
+        let laid_out = layout::lay_out(self)?;
+        let files = laid_out.writer.finish().map_err(Error::Save)?;
+        if laid_out.left_out.is_empty() {
+            return Ok(files);
+        }
+        // The files load only if every feature that another names is there.
+        let loaded = ParsedDocument::from_files(files.clone(), &LAYERS)
+            .and_then(|mut document| Layers::load(&mut document));
+        if let Err(LoadError::Record { id, message, .. }) = &loaded
+            && message.starts_with("there is no ")
+            && let Some((feature, lot)) = laid_out
+                .left_out
+                .iter()
+                .find(|(feature, _)| message.ends_with(&format!("`{feature}`")))
+        {
+            return Err(Error::Description(format!(
+                "there is no room for the lot `{lot}`, but `{id}` names its feature `{feature}`"
+            )));
+        }
+        Ok(files)
+    }
+
+    /// The lots of the town's strips that are narrower than their description says, or left out,
+    /// because other streets, the wall, blocks or other strips are in their way, or they reach too
+    /// far into their own street. A lot is also left out if it is parted from the rest of its strip
+    /// by one of those, or if what is left of it would not hold its dwellings.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Description`] if the description cannot be laid out.
+    pub fn shortened(&self) -> Result<Vec<Shortened>, Error> {
+        Ok(layout::lay_out(self)?.shortened)
     }
 
     /// Lays the town out and loads it into the layers of a place.

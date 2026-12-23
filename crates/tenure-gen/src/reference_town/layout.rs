@@ -1,14 +1,16 @@
 //! Lays a [`Town`] out as the features of a city document, following the rules of
 //! `docs/specs/reference-towns.md`.
 
+mod junctions;
+mod land;
 mod region;
 mod walls;
 mod water;
 mod ways;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use tenure_core::document::{DocumentWriter, Feature, Id, Layer};
+use tenure_core::document::{DocumentWriter, Feature, Id, Layer, SaveError};
 use tenure_core::geom::{Point, twice_area};
 use tenure_core::layers::actors::{Actor, Household, Person};
 use tenure_core::layers::cadastre::{CityBlock, CityBlockRecord, Parcel, ParcelRecord, PointWork};
@@ -25,7 +27,7 @@ use tenure_core::layers::structures::{Structure, StructureRecord};
 
 use super::{
     Authored, Block, Building, Dwelling, Error, Establishment, Face, FloorArea, Holder, Layout,
-    Lot, Mark, Operator, Spot, Street, StreetWork, Tenancy, Town,
+    Lot, Mark, Operator, Shortened, Spot, Street, StreetWork, Tenancy, Town,
 };
 use walls::PlacedGate;
 
@@ -96,13 +98,21 @@ fn rectangle(x0: i32, y0: i32, x1: i32, y1: i32) -> Vec<Point> {
 }
 
 /// The town being laid out, and the writer its features are added to as they are made.
-struct Builder<'a> {
+pub(super) struct Builder<'a> {
     town: &'a Town,
-    writer: DocumentWriter,
+    pub(super) writer: DocumentWriter,
+    /// The identifiers of all the features, those of the lots left out included.
+    ids: BTreeSet<Id>,
+    /// The lots of strips that were made narrower or left out.
+    pub(super) shortened: Vec<Shortened>,
+    /// The features of the lots left out, by identifier, each with the parcel of its lot.
+    pub(super) left_out: Vec<(Id, Id)>,
+    /// The parcel of the lot being left out, if one is. Its features are not written.
+    leaving_out: Option<Id>,
 }
 
 impl Builder<'_> {
-    /// Adds a feature of layer `L`.
+    /// Adds a feature of layer `L`, or notes its identifier if its lot is being left out.
     fn add<L: Layer>(
         &mut self,
         id: Id,
@@ -110,6 +120,13 @@ impl Builder<'_> {
         external: Option<String>,
         record: L::Record,
     ) -> Result<(), Error> {
+        if !self.ids.insert(id.clone()) {
+            return Err(Error::Save(SaveError::Duplicate(id)));
+        }
+        if let Some(lot) = &self.leaving_out {
+            self.left_out.push((id, lot.clone()));
+            return Ok(());
+        }
         let feature = Feature {
             id,
             status: mark.status(),
@@ -143,13 +160,75 @@ impl Builder<'_> {
     }
 }
 
+/// The junctions part-way along the streets of a grid, by the street's identifier: the distance of
+/// each from the origin along the street's axis, and its identifier.
+type Along<'a> = BTreeMap<&'a str, Vec<(i32, &'a str)>>;
+
 /// The grid of streets: where each street's centreline is and how wide it is.
 struct Grid<'a> {
     north_south: &'a [Street],
     east_west: &'a [Street],
+    /// The junctions part-way along the streets.
+    junctions: Along<'a>,
 }
 
 impl<'a> Grid<'a> {
+    /// The street that runs north, or else east, at the place `n` among those that run its way, and
+    /// the streets that cross it.
+    fn street(&self, runs_north: bool, n: usize) -> (&'a Street, &'a [Street]) {
+        if runs_north {
+            (&self.north_south[n], self.east_west)
+        } else {
+            (&self.east_west[n], self.north_south)
+        }
+    }
+
+    /// The point at the distance `along` from the origin along the axis of a street of the grid,
+    /// given as for [`Grid::street`].
+    fn point(&self, runs_north: bool, n: usize, along: i32) -> Point {
+        let (street, _) = self.street(runs_north, n);
+        if runs_north {
+            Point::new(street.at, along)
+        } else {
+            Point::new(along, street.at)
+        }
+    }
+
+    /// The nodes along a street of the grid, given as for [`Grid::street`]: the distance of each
+    /// from the origin along the street's axis, its identifier, and the number of crossings from
+    /// the street's start up to it.
+    fn nodes(&self, runs_north: bool, n: usize) -> Vec<(i32, String, usize)> {
+        let (street, crossed) = self.street(runs_north, n);
+        let crossings = crossed.iter().enumerate().map(|(i, other)| {
+            let node = if runs_north {
+                self.node(n, i)
+            } else {
+                self.node(i, n)
+            };
+            (other.at, node, i + 1)
+        });
+        let junctions = self.junctions.get(street.id.as_str());
+        let junctions = junctions.into_iter().flatten().map(|&(at, junction)| {
+            let number = crossed.iter().filter(|other| other.at < at).count();
+            (at, junction.to_owned(), number)
+        });
+        let mut nodes: Vec<_> = crossings.chain(junctions).collect();
+        nodes.sort_unstable();
+        nodes
+    }
+
+    /// The segments of a street of the grid, given as for [`Grid::street`], between its crossings
+    /// numbered `number` and the one after, counting from 1: the identifier of each, and where it
+    /// starts along the street's axis.
+    fn segments(&self, runs_north: bool, n: usize, number: usize) -> Result<Vec<(Id, i32)>, Error> {
+        let (street, _) = self.street(runs_north, n);
+        let nodes = self.nodes(runs_north, n).into_iter().enumerate();
+        nodes
+            .filter(|(_, (_, _, of))| *of == number)
+            .map(|(i, (at, _, _))| Ok((id(&Self::segment(street, i))?, at)))
+            .collect()
+    }
+
     /// The street `id`: whether it runs north, and its place among the streets that run its way.
     fn find(&self, id: &str) -> Result<(bool, usize), Error> {
         let among = |streets: &[Street]| streets.iter().position(|street| street.id == id);
@@ -158,7 +237,7 @@ impl<'a> Grid<'a> {
         } else if let Some(j) = among(self.east_west) {
             Ok((false, j))
         } else {
-            Err(fault(format!("the town has no street `{id}`")))
+            Err(fault(format!("`{id}` is not a street of the grid")))
         }
     }
 
@@ -177,12 +256,7 @@ impl<'a> Grid<'a> {
                 )));
             }
         };
-        let streets = if runs_north {
-            self.north_south
-        } else {
-            self.east_west
-        };
-        Ok((&streets[n], node))
+        Ok((self.street(runs_north, n).0, node))
     }
 
     /// The identifier of the node where the street running north `i` crosses the street running
@@ -227,31 +301,28 @@ fn check_streets(streets: &[Street], across: &str) -> Result<(), Error> {
     Ok(())
 }
 
-/// Lays the town out, giving a writer holding every feature.
-pub(super) fn lay_out(town: &Town) -> Result<DocumentWriter, Error> {
-    if town.ways.is_empty() {
+/// Lays the town out, giving a builder whose writer holds every feature, with the lots of its strips
+/// that were made narrower or left out.
+pub(super) fn lay_out(town: &Town) -> Result<Builder<'_>, Error> {
+    if town.ways.is_empty() || !town.north_south.is_empty() || !town.east_west.is_empty() {
         check_streets(&town.north_south, "north")?;
         check_streets(&town.east_west, "east")?;
-    } else if let [first, second, ..] = &town.ways[..] {
-        return Err(fault(format!(
-            "the streets `{}` and `{}` are both off the grid, and cannot meet",
-            first.id, second.id
-        )));
-    } else if !town.north_south.is_empty() || !town.east_west.is_empty() {
-        return Err(fault(format!(
-            "the town has a grid and the street `{}`, which cannot meet it",
-            town.ways[0].id
-        )));
     } else if town.district.is_some() || town.wall.is_some() {
         return Err(fault("the town has a district or a wall, but no grid"));
     }
-    let grid = Grid {
+    let mut grid = Grid {
         north_south: &town.north_south,
         east_west: &town.east_west,
+        junctions: Along::new(),
     };
+    grid.junctions = junctions::on_grid(town, &grid)?;
     let mut builder = Builder {
         town,
         writer: DocumentWriter::new(),
+        ids: BTreeSet::new(),
+        shortened: Vec::new(),
+        left_out: Vec::new(),
+        leaving_out: None,
     };
     district(&mut builder, &grid)?;
     let wall = town
@@ -274,11 +345,11 @@ pub(super) fn lay_out(town: &Town) -> Result<DocumentWriter, Error> {
         }
         city_block(&mut builder, &grid, block)?;
     }
-    ways::add(&mut builder)?;
+    ways::add(&mut builder, &grid, wall.as_ref())?;
     water::add(&mut builder, &grid)?;
     authored(&mut builder)?;
     region::add(&mut builder, &grid, gates)?;
-    Ok(builder.writer)
+    Ok(builder)
 }
 
 /// Adds the town's district, if it has one.
@@ -326,21 +397,19 @@ fn streets(
         }
     }
     for (i, street) in grid.north_south.iter().enumerate() {
-        let nodes: Vec<_> = (0..grid.east_west.len()).map(|j| grid.node(i, j)).collect();
+        let nodes = grid.nodes(true, i);
         let ends = (Face::South, Face::North);
         street_segments(builder, street, &nodes, ends, gates, mark(street))?;
     }
     for (j, street) in grid.east_west.iter().enumerate() {
-        let nodes: Vec<_> = (0..grid.north_south.len())
-            .map(|i| grid.node(i, j))
-            .collect();
+        let nodes = grid.nodes(false, j);
         let ends = (Face::West, Face::East);
         street_segments(builder, street, &nodes, ends, gates, mark(street))?;
     }
     Ok(())
 }
 
-/// Checks that the works `works` of the street `street` are on segments it has, of which there are
+/// Checks that the works `works` of the street `street` are on parts it has, of which there are
 /// `count`.
 fn check_works(street: &str, works: &[StreetWork], count: usize) -> Result<(), Error> {
     for work in works {
@@ -348,8 +417,8 @@ fn check_works(street: &str, works: &[StreetWork], count: usize) -> Result<(), E
             && !(1..=count).contains(&segment)
         {
             return Err(fault(format!(
-                "the street `{street}` has the work `{}` on its segment {segment}, but its \
-                 segments are 1 to {count}",
+                "the street `{street}` has the work `{}` on its part {segment}, but its parts \
+                 are 1 to {count}",
                 work.kind
             )));
         }
@@ -375,30 +444,32 @@ fn segment_works(
 fn street_segments(
     builder: &mut Builder<'_>,
     street: &Street,
-    nodes: &[String],
+    nodes: &[(i32, String, usize)],
     ends: (Face, Face),
     gates: &[PlacedGate<'_>],
     mark: Mark,
 ) -> Result<(), Error> {
     let kind = key(&street.kind)?;
     let rank = street.rank.as_deref().map(key).transpose()?;
-    let count = nodes.len() - 1;
+    let last = nodes.len() - 1;
+    let count = nodes[last].2 - 1;
     check_works(&street.id, &street.works, count)?;
     let gate_at = |side: Face| {
         let gate = gates.iter().find(|gate| gate.is_at(&street.id, side))?;
         Some((format!("{}-{}", street.id, side.name()), &gate.node))
     };
-    // Each stretch's identifier, its ends, and its number if it lies within the grid.
+    // Each stretch's identifier, its ends, and, if it lies within the grid, the number of the
+    // crossing it starts at or after.
     let mut stretches = Vec::new();
     if let Some((stretch, node)) = gate_at(ends.0) {
-        stretches.push((stretch, node.clone(), id(&nodes[0])?, None));
+        stretches.push((stretch, node.clone(), id(&nodes[0].1)?, None));
     }
     for (n, pair) in nodes.windows(2).enumerate() {
         let segment = Grid::segment(street, n);
-        stretches.push((segment, id(&pair[0])?, id(&pair[1])?, Some(n + 1)));
+        stretches.push((segment, id(&pair[0].1)?, id(&pair[1].1)?, Some(pair[0].2)));
     }
     if let Some((stretch, node)) = gate_at(ends.1) {
-        stretches.push((stretch, id(&nodes[count])?, node.clone(), None));
+        stretches.push((stretch, id(&nodes[last].1)?, node.clone(), None));
     }
     let mut segments = Vec::new();
     for (stretch, from, to, number) in stretches {
@@ -424,12 +495,11 @@ fn street_segments(
 /// A row of lots: the street it fronts, and how a point a distance along the street and a depth
 /// back from it maps onto the plane.
 struct Row {
-    /// The street segment the row fronts.
-    segment: Id,
-    /// The side of the segment the row lies on.
+    /// The street segments the row fronts, in order: each one's identifier, and where it starts
+    /// along its street.
+    segments: Vec<(Id, i32)>,
+    /// The side of the street the row lies on.
     side: Side,
-    /// Where the segment starts, along its street.
-    origin: i32,
     /// Where the row starts and ends along the street.
     along: (i32, i32),
     /// The block's edge on the street, across the street.
@@ -470,9 +540,32 @@ impl Row {
         }
     }
 
-    /// The distance along the segment of the point `along` the street.
-    fn offset(&self, along: i32) -> u32 {
-        u32::try_from(along - self.origin).expect("a row lies along its segment")
+    /// The position of the point `along` the street. One where two segments meet is at the start of
+    /// the second.
+    fn position(&self, along: i32) -> Position<Id> {
+        let after = self.segments.partition_point(|&(_, start)| start <= along);
+        let (segment, start) = &self.segments[after.saturating_sub(1)];
+        Position {
+            along: segment.clone(),
+            side: self.side,
+            offset: along.abs_diff(*start),
+        }
+    }
+
+    /// The spans of the street from `a` to `b` along it, one for each segment.
+    fn spans(&self, a: i32, b: i32) -> Vec<Span<Id>> {
+        let ends = self.segments.iter().skip(1).map(|&(_, start)| start);
+        self.segments
+            .iter()
+            .zip(ends.chain([i32::MAX]))
+            .filter(|&(&(_, start), end)| start < b && a < end)
+            .map(|((segment, start), end)| Span {
+                along: segment.clone(),
+                side: self.side,
+                from: a.max(*start).abs_diff(*start),
+                to: b.min(end).abs_diff(*start),
+            })
+            .collect()
     }
 }
 
@@ -499,22 +592,20 @@ fn cell(grid: &Grid<'_>, block: &Block) -> Result<(i32, i32, i32, i32), Error> {
 fn row(grid: &Grid<'_>, block: &Block, face: Face) -> Result<Row, Error> {
     let (west, south, east, north) = cell(grid, block)?;
     let (c, r) = (block.column, block.row);
-    let east_row = |street: &Street, side, edge, inward_negative| -> Result<Row, Error> {
+    let east_row = |n: usize, side, edge, inward_negative| -> Result<Row, Error> {
         Ok(Row {
-            segment: id(&Grid::segment(street, c))?,
+            segments: grid.segments(false, n, c + 1)?,
             side,
-            origin: grid.north_south[c].at,
             along: (west, east),
             edge,
             inward_negative,
             runs_east: true,
         })
     };
-    let north_row = |street: &Street, side, edge, inward_negative| -> Result<Row, Error> {
+    let north_row = |n: usize, side, edge, inward_negative| -> Result<Row, Error> {
         Ok(Row {
-            segment: id(&Grid::segment(street, r))?,
+            segments: grid.segments(true, n, r + 1)?,
             side,
-            origin: grid.east_west[r].at,
             along: (south, north),
             edge,
             inward_negative,
@@ -524,10 +615,10 @@ fn row(grid: &Grid<'_>, block: &Block, face: Face) -> Result<Row, Error> {
     // Streets run east and north, so a block lies to the left of the street on its south and
     // the street on its east, and to the right of the others.
     match face {
-        Face::South => east_row(&grid.east_west[r], Side::Left, south, false),
-        Face::North => east_row(&grid.east_west[r + 1], Side::Right, north, true),
-        Face::West => north_row(&grid.north_south[c], Side::Right, west, false),
-        Face::East => north_row(&grid.north_south[c + 1], Side::Left, east, true),
+        Face::South => east_row(r, Side::Left, south, false),
+        Face::North => east_row(r + 1, Side::Right, north, true),
+        Face::West => north_row(c, Side::Right, west, false),
+        Face::East => north_row(c + 1, Side::Left, east, true),
     }
 }
 
@@ -716,21 +807,12 @@ impl Ground for Place<'_> {
     }
 
     fn frontage(&self) -> Vec<Span<Id>> {
-        vec![Span {
-            along: self.row.segment.clone(),
-            side: self.row.side,
-            from: self.row.offset(self.along.0),
-            to: self.row.offset(self.along.1),
-        }]
+        self.row.spans(self.along.0, self.along.1)
     }
 
     fn entrance(&self, _: &Id, _: &[Point]) -> Result<Position<Id>, Error> {
         let (a, b) = self.along;
-        Ok(Position {
-            along: self.row.segment.clone(),
-            side: self.row.side,
-            offset: self.row.offset(a + (b - a) / 2),
-        })
+        Ok(self.row.position(a + (b - a) / 2))
     }
 
     fn footprint(&self, structure: &Id, depth: Option<u32>) -> Result<Vec<Point>, Error> {

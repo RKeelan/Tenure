@@ -31,7 +31,8 @@ pub(super) struct PlacedGate<'a> {
     id: Id,
     /// The street node at the gate.
     pub(super) node: Id,
-    at: Point,
+    /// Where its street meets the wall.
+    pub(super) at: Point,
 }
 
 impl PlacedGate<'_> {
@@ -42,6 +43,18 @@ impl PlacedGate<'_> {
 }
 
 impl PlacedWall<'_> {
+    /// Its centreline, all the way round.
+    pub(super) fn line(&self) -> Vec<Point> {
+        let mut line: Vec<Point> = SIDES.map(|side| self.ends(side).0).to_vec();
+        line.push(line[0]);
+        line
+    }
+
+    /// Its width, in decimetres.
+    pub(super) fn width(&self) -> u32 {
+        self.wall.width
+    }
+
     /// The ends of the wall's side `side`, in the direction that runs counter-clockwise.
     fn ends(&self, side: Face) -> (Point, Point) {
         let (sw, ne) = (self.south_west, self.north_east);

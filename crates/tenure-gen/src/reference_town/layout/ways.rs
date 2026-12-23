@@ -1,22 +1,25 @@
 //! The streets off the grid, and the strips of lots along them.
 
 use tenure_core::document::Id;
-use tenure_core::geom::{Point, centroid, rings_overlap};
+use tenure_core::geom::{Point, centroid, twice_area};
 use tenure_core::layers::cadastre::{CityBlock, CityBlockRecord};
 use tenure_core::layers::position::{Position, Side, Span};
 use tenure_core::layers::streets::{
     StreetNode, StreetNodeRecord, StreetSegment, StreetSegmentRecord,
 };
-use tenure_core::validate::plausibility::side_of_street;
+use tenure_core::validate::plausibility::{frontage_gap, side_of_street};
 use tenure_core::validate::topology::span_fault;
 
-use super::super::{Course, Error, Spot, Strip, Way};
+use super::super::{Error, FloorArea, Lot, Shortened, Spot, Strip, Way};
+use super::junctions::{self, Node, Route};
+use super::land::{Stretch, Taken};
+use super::walls::PlacedWall;
 use super::{
-    Builder, Ground, check_works, external, fault, id, key, lot_features, off_lot, parcel_id,
+    Builder, Grid, Ground, check_works, external, fault, id, key, lot_features, off_lot, parcel_id,
     segment_works, widths, wrong_depth,
 };
-use crate::line::{LONGEST_CURVE, Line, LineError, Step, trace};
-use crate::strip::{self, Plot, Refusal, Size};
+use crate::line::Line;
+use crate::strip::{self, Fault, Frontage, Judged, Plot, Refusal, Size};
 
 /// A segment of a street, placed.
 struct Segment {
@@ -26,25 +29,41 @@ struct Segment {
     width: u32,
     /// Its centreline.
     line: Vec<Point>,
+    /// The length of its centreline, which can differ from its length along its street by the
+    /// rounding of a junction.
+    length: u32,
 }
 
-/// A street, placed: its centreline, and the segments it is divided into.
+impl Segment {
+    /// The distance along the segment of the point `at` along its street.
+    fn offset(&self, at: u32) -> u32 {
+        let (start, end) = self.along;
+        let whole = u64::from(end - start).max(1);
+        let offset = u64::from(at - start) * u64::from(self.length) + whole / 2;
+        u32::try_from(offset / whole).unwrap_or(self.length)
+    }
+}
+
+/// A street, placed: its centreline as it is described, and the segments it is divided into.
 struct PlacedWay<'a> {
     way: &'a Way,
-    line: Line,
+    line: &'a Line,
     segments: Vec<Segment>,
 }
 
 /// A stretch of a street segment that a lot fronts.
 struct Fronted<'a> {
     segment: &'a Segment,
+    /// Where it starts and ends along the street.
+    along: (u32, u32),
     span: Span<Id>,
 }
 
 impl PlacedWay<'_> {
     /// The frontage of `plot` on the side `side` of the street, with a span for each segment it
     /// fronts. A lot at a sharp bend can reach past the line of a segment, and then lies on the
-    /// wrong side of it to front it.
+    /// wrong side of it to front it, and one set back to the edge of a wider segment
+    /// can lie too far from it.
     fn frontage(&self, side: Side, plot: &Plot) -> Vec<Fronted<'_>> {
         let Some(inside) = centroid(&plot.ring).map(|c| c.round()) else {
             return Vec::new();
@@ -54,30 +73,64 @@ impl PlacedWay<'_> {
             .iter()
             .filter(|segment| segment.along.0 < b && a < segment.along.1)
             .map(|segment| {
-                let (start, end) = segment.along;
+                let along = (a.max(segment.along.0), b.min(segment.along.1));
                 let span = Span {
                     along: segment.id.clone(),
                     side,
-                    from: a.max(start) - start,
-                    to: b.min(end) - start,
+                    from: segment.offset(along.0),
+                    to: segment.offset(along.1),
                 };
-                Fronted { segment, span }
+                Fronted {
+                    segment,
+                    along,
+                    span,
+                }
             })
-            .filter(|Fronted { segment, span }| {
-                span_fault(&segment.line, segment.width, span, &plot.ring, inside).is_none()
+            .filter(|Fronted { segment, span, .. }| {
+                span.from < span.to
+                    && span_fault(&segment.line, segment.width, span, &plot.ring, inside).is_none()
+                    && frontage_gap(
+                        &segment.line,
+                        segment.width,
+                        (span.from, span.to),
+                        &plot.ring,
+                    )
+                    .is_none()
             })
             .collect()
     }
 }
 
-/// Adds the streets that are not of the grid, and the strips along them.
-pub(super) fn add(builder: &mut Builder<'_>) -> Result<(), Error> {
+/// Adds the streets that are not of the grid, their junctions, and the strips along them.
+pub(super) fn add(
+    builder: &mut Builder<'_>,
+    grid: &Grid<'_>,
+    wall: Option<&PlacedWall<'_>>,
+) -> Result<(), Error> {
     let town = builder.town;
-    let mut ways = Vec::with_capacity(town.ways.len());
-    for way in &town.ways {
-        ways.push(street(builder, way)?);
+    let network = junctions::network(town, grid)?;
+    for (junction, at) in &network.junctions {
+        let mark = junction.mark.unwrap_or(town.mark);
+        let record = StreetNodeRecord {
+            gate: None,
+            at: *at,
+        };
+        builder.add::<StreetNode>(id(&junction.id)?, mark, None, record)?;
     }
-    let mut placed: Vec<(&str, Vec<Point>)> = Vec::with_capacity(town.strips.len());
+    let ways = network
+        .routes
+        .iter()
+        .map(|route| street(builder, route))
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let segments = ways.iter().map(|way| {
+        let segments = way.segments.iter().map(|segment| Stretch {
+            line: segment.line.clone(),
+            width: segment.width,
+        });
+        segments.collect()
+    });
+    let mut taken = Taken::new(town, grid, wall, network.routes.iter().zip(segments))?;
     for strip in &town.strips {
         let Some(way) = ways.iter().find(|placed| placed.way.id == strip.way) else {
             return Err(fault(format!(
@@ -85,104 +138,62 @@ pub(super) fn add(builder: &mut Builder<'_>) -> Result<(), Error> {
                 strip.id, strip.way
             )));
         };
-        let ring = lay_out(builder, way, strip)?;
-        if let Some((other, _)) = placed.iter().find(|(_, r)| rings_overlap(r, &ring)) {
-            return Err(fault(format!(
-                "the strips `{other}` and `{}` overlap",
-                strip.id
-            )));
-        }
-        placed.push((&strip.id, ring));
+        let ring = lay_out(builder, way, strip, &taken)?;
+        taken.take(ring);
     }
     Ok(())
 }
 
-/// Places the street `way`, and adds its nodes, its segments and its name.
-fn street<'a>(builder: &mut Builder<'_>, way: &'a Way) -> Result<PlacedWay<'a>, Error> {
-    let refuse = |what: String| Err(fault(format!("the street `{}` {what}", way.id)));
-    if way.stretches.is_empty() {
-        return refuse("has no stretches".into());
-    }
-    // The points the street passes, the steps between them, and the step at which each stretch
-    // ends.
-    let (mut points, mut steps, mut ends) = (vec![way.start], Vec::new(), Vec::new());
-    for stretch in &way.stretches {
-        if stretch.width == 0 {
-            return refuse("has a stretch of no width".into());
-        }
-        let (through, step) = match &stretch.course {
-            Course::Straight(to) => (std::slice::from_ref(to), Step::Straight),
-            Course::Curve(through) => (through.as_slice(), Step::Curved),
-        };
-        if through.is_empty() {
-            return refuse("has a curve through no points".into());
-        }
-        points.extend_from_slice(through);
-        steps.resize(points.len() - 1, step);
-        ends.push(steps.len());
-    }
-    let lines = match trace(&points, &steps) {
-        Ok(lines) => lines,
-        Err(LineError::NoLength(i)) => {
-            return refuse(format!("passes the point {} twice running", i + 1));
-        }
-        Err(LineError::LongCurve(i)) => {
-            return refuse(format!(
-                "curves over more than {LONGEST_CURVE} dm after its point {}",
-                i + 1
-            ));
-        }
-        Err(LineError::TurnsBack(i)) => {
-            return refuse(format!(
-                "turns by more than a right angle where its curve after the point {} meets a \
-                 straight stretch",
-                i + 1
-            ));
-        }
-        Err(LineError::BeyondLimit(_)) => {
-            return refuse("lies beyond the coordinate limit".into());
-        }
-    };
-    let Some(line) = Line::new(&lines.concat()) else {
-        return refuse("is too long".into());
-    };
-
+/// Adds the nodes of the street `route` that are not junctions, its segments and its name.
+fn street<'a>(builder: &mut Builder<'_>, route: &'a Route<'_>) -> Result<PlacedWay<'a>, Error> {
+    let way = route.way;
+    let points: Vec<Point> = route.vertices.iter().map(|vertex| vertex.at).collect();
     let mark = way.mark.unwrap_or(builder.town.mark);
     check_works(&way.id, &way.works, way.stretches.len())?;
     let rank = way.rank.as_deref().map(key).transpose()?;
-    let node = |n: usize| id(&format!("{}-node-{}", way.id, n + 1));
-    let bounds = std::iter::once(0).chain(ends.iter().copied());
-    for (n, step) in bounds.clone().enumerate() {
-        let record = StreetNodeRecord {
-            gate: None,
-            at: points[step],
-        };
-        builder.add::<StreetNode>(node(n)?, mark, None, record)?;
+    // The place of each node among the vertices, and its identifier.
+    let mut nodes: Vec<(usize, Id)> = Vec::new();
+    for (i, vertex) in route.vertices.iter().enumerate() {
+        match &vertex.node {
+            Node::None => {}
+            Node::Junction(junction) => nodes.push((i, id(junction)?)),
+            Node::Own => {
+                let node = id(&format!("{}-node-{}", way.id, nodes.len() + 1))?;
+                let record = StreetNodeRecord {
+                    gate: None,
+                    at: vertex.at,
+                };
+                builder.add::<StreetNode>(node.clone(), mark, None, record)?;
+                nodes.push((i, node));
+            }
+        }
     }
-    let mut segments: Vec<Segment> = Vec::with_capacity(way.stretches.len());
-    let mut start = 0;
-    for (n, (stretch, (first, last))) in way.stretches.iter().zip(bounds.zip(&ends)).enumerate() {
-        let mut via = lines[first..*last].concat();
-        via.dedup();
-        let length = Line::new(&via).map_or(0, |line| line.length());
+    let mut segments: Vec<Segment> = Vec::with_capacity(nodes.len());
+    for (n, pair) in nodes.windows(2).enumerate() {
+        let [(first, from), (last, to)] = pair else {
+            unreachable!("a window of two")
+        };
         let segment = id(&format!("{}-{}", way.id, n + 1))?;
+        let number = route.vertices[*first].stretch;
+        let stretch = &way.stretches[number];
+        let line = points[*first..=*last].to_vec();
         let record = StreetSegmentRecord {
-            from: node(n)?,
-            to: node(n + 1)?,
+            from: from.clone(),
+            to: to.clone(),
             kind: key(&stretch.kind)?,
-            works: segment_works(segment.as_str(), &way.works, Some(n + 1))?,
+            works: segment_works(segment.as_str(), &way.works, Some(number + 1))?,
             rank: rank.clone(),
             width: stretch.width,
-            via: via[1..via.len() - 1].to_vec(),
+            via: line[1..line.len() - 1].to_vec(),
         };
         builder.add::<StreetSegment>(segment.clone(), mark, None, record)?;
         segments.push(Segment {
             id: segment,
-            along: (start, start + length),
+            along: (route.vertices[*first].offset, route.vertices[*last].offset),
             width: stretch.width,
-            line: via,
+            length: Line::new(&line).map_or(0, |line| line.length()),
+            line,
         });
-        start += length;
     }
     if let Some(name) = &way.name {
         let of = segments.iter().map(|segment| segment.id.clone()).collect();
@@ -190,16 +201,18 @@ fn street<'a>(builder: &mut Builder<'_>, way: &'a Way) -> Result<PlacedWay<'a>, 
     }
     Ok(PlacedWay {
         way,
-        line,
+        line: &route.line,
         segments,
     })
 }
 
-/// Adds the strip `strip` on the street `way`, with every lot in it, and gives its ring.
+/// Adds the strip `strip` on the street `way`, shortened until it is clear of the land `taken`, with
+/// every lot left in it, and gives its ring.
 fn lay_out(
     builder: &mut Builder<'_>,
     way: &PlacedWay<'_>,
     strip: &Strip,
+    taken: &Taken,
 ) -> Result<Vec<Point>, Error> {
     let of = format!("the strip `{}`", strip.id);
     let (from, to) = strip.along;
@@ -211,15 +224,6 @@ fn lay_out(
             "{of} is not in order along its street, which is {} dm long",
             way.line.length()
         )));
-    }
-    let mut fronted = way
-        .segments
-        .iter()
-        .filter(|segment| segment.along.0 < to && from < segment.along.1)
-        .map(|segment| segment.width);
-    let width = fronted.next().unwrap_or_default();
-    if fronted.any(|other| other != width) {
-        return Err(fault(format!("{of} fronts stretches of different widths")));
     }
     let length = i32::try_from(to - from).map_err(|_| fault(format!("{of} is too long")))?;
     let sizes: Vec<Size> = strip
@@ -237,11 +241,56 @@ fn lay_out(
         .enumerate()
         .map(|(n, lot)| parcel_id(lot, &strip.id, n + 1))
         .collect::<Result<Vec<_>, _>>()?;
-    let cut = strip::Strip::cut(&way.line, strip.side, width, from, &sizes).map_err(
-        |Refusal { lot, fault: what }| fault(format!("the lot `{}` {what}", parcels[lot])),
-    )?;
-
+    let widths: Vec<(u32, u32)> = way
+        .segments
+        .iter()
+        .map(|segment| (segment.along.1, segment.width))
+        .collect();
+    let street = Frontage {
+        line: way.line,
+        side: strip.side,
+        widths: &widths,
+    };
     let block = id(&strip.id)?;
+    let refused = |Refusal { lot, fault: what }| match what {
+        Fault::NoRoom => fault(format!("{of} {what}")),
+        _ => fault(format!("the lot `{}` {what}", parcels[lot])),
+    };
+    let lots = strip::Strip::lots(&street, from, &sizes).map_err(refused)?;
+    // Whatever is in the way of a lot, a mistake in what is on it is an error.
+    for ((lot, parcel), plot) in strip.lots.iter().zip(&parcels).zip(&lots) {
+        let place = StripLot::new(&block, way, strip.side, plot, plot);
+        check_lot(&place, parcel, lot)?;
+    }
+    let cut = strip::Strip::fit(&street, &lots, |n, plot| {
+        if !taken.is_clear(&strip.way, &plot.ring) {
+            return Judged::Blocked;
+        }
+        let (lot, whole) = (&strip.lots[n], &lots[n]);
+        let place = StripLot::new(&block, way, strip.side, whole, plot);
+        if place.frontage.is_empty() {
+            Judged::Blocked
+        } else if plot == whole
+            || (holds_dwellings(lot, whole, plot) && check_lot(&place, &parcels[n], lot).is_ok())
+        {
+            Judged::Clear
+        } else {
+            Judged::TooSmall
+        }
+    })
+    .map_err(refused)?;
+    for (n, (parcel, size)) in parcels.iter().zip(&sizes).enumerate() {
+        let plot = n.checked_sub(cut.first).and_then(|n| cut.plots.get(n));
+        let width = plot.map(Plot::width);
+        if width != Some(size.width) {
+            builder.shortened.push(Shortened {
+                strip: strip.id.clone(),
+                lot: parcel.to_string(),
+                width,
+            });
+        }
+    }
+
     let mark = strip.mark.unwrap_or(builder.town.mark);
     let record = CityBlockRecord {
         generation: 0,
@@ -249,29 +298,135 @@ fn lay_out(
     };
     let reference = external(strip.external.as_ref())?;
     builder.add::<CityBlock>(block.clone(), mark, reference, record)?;
-    for ((lot, parcel), plot) in strip.lots.iter().zip(&parcels).zip(&cut.plots) {
-        let frontage = way.frontage(strip.side, plot);
-        if frontage.is_empty() {
-            return Err(fault(format!(
-                "the lot `{parcel}` is not beside the stretches of its street that it fronts"
-            )));
-        }
-        let place = StripLot {
-            block: &block,
-            frontage,
-            plot,
-        };
+    let lots = strip.lots.iter().zip(&parcels).zip(&lots).skip(cut.first);
+    for (((lot, parcel), whole), plot) in lots.zip(&cut.plots) {
+        let place = StripLot::new(&block, way, strip.side, whole, plot);
         lot_features(builder, &place, parcel, lot, lot.mark.unwrap_or(mark))?;
     }
+    for (n, (lot, parcel)) in strip.lots.iter().zip(&parcels).enumerate() {
+        if (cut.first..cut.first + cut.plots.len()).contains(&n) {
+            continue;
+        }
+        builder.leaving_out = Some(parcel.clone());
+        lot_features(builder, &LeftOut { block: &block }, parcel, lot, mark)?;
+        builder.leaving_out = None;
+    }
     Ok(cut.ring)
+}
+
+/// Checks that the building of `lot` and the points on it can be laid out on `place`, the land of
+/// the lot, whose parcel is `parcel`. A lot with no frontage has nowhere for an entrance.
+fn check_lot(place: &StripLot<'_>, parcel: &Id, lot: &Lot) -> Result<(), Error> {
+    let works = lot.points.iter().map(|work| work.at);
+    for spot in works.chain(lot.water.iter().map(|water| water.site)) {
+        place.point(parcel, spot)?;
+    }
+    let mut structures = Vec::new();
+    if lot.ground.is_some() {
+        structures.push((id(&format!("{parcel}-ground"))?, place.ring()));
+    }
+    if let Some(building) = &lot.building {
+        let structure = id(&format!("{parcel}-building"))?;
+        let footprint = place.footprint(&structure, building.depth)?;
+        structures.push((structure, footprint));
+    }
+    if !place.frontage.is_empty() {
+        for (structure, footprint) in &structures {
+            place.entrance(structure, footprint)?;
+        }
+    }
+    Ok(())
+}
+
+/// Whether the building of `lot` still holds its dwellings, whose floor areas can be given in square
+/// metres, on the plot `narrowed`, in as many storeys as it needs for them on the plot `whole`.
+fn holds_dwellings(lot: &Lot, whole: &Plot, narrowed: &Plot) -> bool {
+    let Some(building) = &lot.building else {
+        return true;
+    };
+    // The footprint in square metres, rounded down, and the floor area of the dwellings on it.
+    let areas = |plot: &Plot| {
+        let footprint = plot.footprint(building.depth.unwrap_or(plot.depth)).ok()?;
+        let storey = twice_area(&footprint) / 200;
+        let dwellings = building.dwellings.iter();
+        let floor = dwellings.map(|dwelling| match dwelling.floor_area {
+            FloorArea::Storey => storey,
+            FloorArea::SquareMetres(area) => i128::from(area),
+        });
+        Some((storey, floor.sum::<i128>()))
+    };
+    match (areas(whole), areas(narrowed)) {
+        (Some((whole, floor)), Some((storey, narrowed))) if whole > 0 => {
+            let storeys = (floor + whole - 1) / whole;
+            narrowed <= storeys * storey
+        }
+        _ => false,
+    }
+}
+
+/// A lot that is left out. It has no land, so what its features say of it means nothing, and only
+/// their identifiers are kept.
+struct LeftOut<'a> {
+    block: &'a Id,
+}
+
+impl Ground for LeftOut<'_> {
+    fn block(&self) -> &Id {
+        self.block
+    }
+
+    fn ring(&self) -> Vec<Point> {
+        Vec::new()
+    }
+
+    fn frontage(&self) -> Vec<Span<Id>> {
+        Vec::new()
+    }
+
+    fn entrance(&self, _: &Id, _: &[Point]) -> Result<Position<Id>, Error> {
+        Ok(Position {
+            along: self.block.clone(),
+            side: Side::Centre,
+            offset: 0,
+        })
+    }
+
+    fn footprint(&self, _: &Id, _: Option<u32>) -> Result<Vec<Point>, Error> {
+        Ok(Vec::new())
+    }
+
+    fn point(&self, _: &Id, _: Spot) -> Result<Point, Error> {
+        Ok(Point::new(0, 0))
+    }
 }
 
 /// A lot of a strip.
 struct StripLot<'a> {
     block: &'a Id,
-    /// Its frontage, which has at least one span.
+    /// Its frontage, which is empty if it lies on the wrong side of its street or too far from it.
     frontage: Vec<Fronted<'a>>,
     plot: &'a Plot,
+    /// Where it starts and ends along its street as it is described.
+    whole: (u32, u32),
+}
+
+impl<'a> StripLot<'a> {
+    /// The lot `plot` of the block `block`, on the side `side` of the street `way`, which is `whole`
+    /// as it is described.
+    fn new(
+        block: &'a Id,
+        way: &'a PlacedWay<'_>,
+        side: Side,
+        whole: &Plot,
+        plot: &'a Plot,
+    ) -> Self {
+        Self {
+            block,
+            frontage: way.frontage(side, plot),
+            plot,
+            whole: whole.along,
+        }
+    }
 }
 
 impl Ground for StripLot<'_> {
@@ -295,17 +450,16 @@ impl Ground for StripLot<'_> {
         self.frontage
             .iter()
             .rev()
-            .filter(|Fronted { segment, span }| {
+            .filter(|Fronted { segment, span, .. }| {
                 let side = side_of_street(footprint, &segment.line);
                 side == Side::Centre || side == span.side
             })
-            .map(|Fronted { segment, span }| {
-                let start = segment.along.0;
-                let at = middle.clamp(start + span.from, start + span.to);
+            .map(|fronted| {
+                let at = middle.clamp(fronted.along.0, fronted.along.1);
                 let position = Position {
-                    along: span.along.clone(),
-                    side: span.side,
-                    offset: at - start,
+                    along: fronted.span.along.clone(),
+                    side: fronted.span.side,
+                    offset: fronted.segment.offset(at),
                 };
                 (middle.abs_diff(at), position)
             })
@@ -330,9 +484,18 @@ impl Ground for StripLot<'_> {
     }
 
     fn point(&self, parcel: &Id, spot: Spot) -> Result<Point, Error> {
-        let (a, b) = self.plot.along;
+        let (width, depth) = (self.plot.width(), self.plot.rounded_depth());
+        let (start, end) = self.plot.along;
+        // A point of the whole lot stays where it is, or at the edge of what is left of the lot if
+        // it is past that.
+        let (along, back) = if self.whole == (start, end) {
+            (spot.along, spot.back)
+        } else {
+            let at = self.whole.0.saturating_add(spot.along);
+            (at.clamp(start, end) - start, spot.back.min(depth))
+        };
         self.plot
-            .point(spot.along, spot.back)
-            .ok_or_else(|| off_lot(parcel, spot, b - a, self.plot.rounded_depth()))
+            .point(along, back)
+            .ok_or_else(|| off_lot(parcel, spot, width, depth))
     }
 }
