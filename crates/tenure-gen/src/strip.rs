@@ -24,6 +24,15 @@ pub const LEAST_SIZE: u32 = 30;
 /// about 2° of any direction.
 const LONGEST_STEP: i32 = 15;
 
+/// The longest step of a side on which some front could not otherwise be set back to the edge of a
+/// wider stretch of the street, in decimetres. Some step this long or shorter lies within about 7°
+/// of any direction.
+const SHORT_STEP: i32 = 5;
+
+/// The furthest that a front may be set back past the edge of a wider stretch, in decimetres,
+/// within the metre by which validation lets a lot's frontage miss its street's edge.
+const PAST_EDGE: u32 = 8;
+
 /// The furthest that a lot's straight front may lie from the edge of its street, in decimetres.
 const FRONT_REACH: u32 = 5;
 
@@ -54,6 +63,11 @@ pub enum Fault {
     BeyondEnd,
     /// It leaves the coordinate limit.
     BeyondLimit,
+    /// It shares no side with the lot before it, since the street's width changes between them by
+    /// more than the depth of one.
+    Apart,
+    /// Something else is on its land, and on that of the rest of its strip.
+    NoRoom,
 }
 
 impl fmt::Display for Fault {
@@ -68,6 +82,11 @@ impl fmt::Display for Fault {
             Fault::TooTight => f.write_str("is on a curve too tight for it"),
             Fault::BeyondEnd => f.write_str("runs past the end of its street"),
             Fault::BeyondLimit => f.write_str("lies beyond the coordinate limit"),
+            Fault::Apart => f.write_str(
+                "does not adjoin the lot before it, because the street's width changes by more \
+                 than their depth",
+            ),
+            Fault::NoRoom => f.write_str("has no room beside its street"),
         }
     }
 }
@@ -92,12 +111,25 @@ struct Cut {
 impl Cut {
     /// The cut at the distance `offset` along `line`, on its side `side`, with its front `half`
     /// from the line.
-    fn new(line: &Line, side: Side, half: u32, offset: u32) -> Option<Self> {
+    fn new(line: &Line, side: Side, half: u32, offset: u32, longest: i32) -> Option<Self> {
         let front = line.beside(offset, side, half)?;
         let (x, y) = line.heading(offset);
         let back = if side == Side::Left { (-y, x) } else { (y, -x) };
-        let step = nearest_step(back);
+        let step = nearest_step(back, longest);
         Some(Self { front, step })
+    }
+
+    /// The cut with its front set back by about `by`: by the nearest whole number of steps that is
+    /// no more than `short` less. It is `None` beyond the coordinate limit.
+    fn set_back(self, by: u32, short: u32) -> Option<Self> {
+        let least = u128::from(by.saturating_sub(short));
+        let squared = u128::from(self.step_squared().unsigned_abs());
+        let mut steps = self.steps(by);
+        while steps * steps * squared < least * least {
+            steps += 1;
+        }
+        let front = self.after(steps)?;
+        Some(Self { front, ..self })
     }
 
     /// The square of the step's length.
@@ -115,7 +147,12 @@ impl Cut {
     /// The point `depth` back from the front, rounded to the nearest whole step. It is `None`
     /// beyond the coordinate limit.
     fn back(&self, depth: u32) -> Option<Point> {
-        let steps = i64::try_from(self.steps(depth)).ok()?;
+        self.after(self.steps(depth))
+    }
+
+    /// The point `steps` steps back from the front. It is `None` beyond the coordinate limit.
+    fn after(&self, steps: u128) -> Option<Point> {
+        let steps = i64::try_from(steps).ok()?;
         let along = |from: i32, step: i32| i32::try_from(i64::from(from) + i64::from(step) * steps);
         let point = Point::new(
             along(self.front.x, self.step.0).ok()?,
@@ -125,29 +162,43 @@ impl Cut {
     }
 }
 
-/// The whole-number vector no longer than [`LONGEST_STEP`] that lies nearest in direction to
+/// The whole-number vector no longer than `longest` that lies nearest in direction to
 /// `wanted`. It is the shortest of those that lie equally near on one side.
-fn nearest_step(wanted: (i64, i64)) -> (i32, i32) {
+fn nearest_step(wanted: (i64, i64), longest: i32) -> (i32, i32) {
     let (x, y) = (i128::from(wanted.0), i128::from(wanted.1));
-    let mut best: Option<(i128, i128, (i32, i32))> = None;
-    for a in -LONGEST_STEP..=LONGEST_STEP {
-        for b in -LONGEST_STEP..=LONGEST_STEP {
-            let (u, v) = (i128::from(a), i128::from(b));
-            let (dot, cross) = (u * x + v * y, (u * y - v * x).abs());
-            if a * a + b * b > LONGEST_STEP * LONGEST_STEP || dot <= 0 {
-                continue;
-            }
+    let steep = y.abs() > x.abs();
+    // The lengths of `wanted` along the axis it is nearer to and along the other.
+    let (major, minor) = if steep {
+        (y.abs(), x.abs())
+    } else {
+        (x.abs(), y.abs())
+    };
+    if major == 0 {
+        return (0, 1);
+    }
+    let limit = i128::from(longest);
+    let mut best: Option<(i128, i128, i128, (i128, i128))> = None;
+    // Of the vectors that reach `u` along the first axis, only one next to `wanted` on either side
+    // can be the nearest, or the longest one if those are too long.
+    for u in 1..=limit {
+        let most = (limit * limit - u * u).isqrt();
+        let v = u * minor / major;
+        for v in [v.min(most), (v + 1).min(most)] {
+            let (a, b) = if steep { (v, u) } else { (u, v) };
+            let step = (a * x.signum(), b * y.signum());
+            let (dot, cross) = (u * major + v * minor, (u * minor - v * major).abs());
+            let squared = u * u + v * v;
             // The tangents of the angles from `wanted` are `cross / dot`.
-            let nearer = best.is_none_or(|(best_cross, best_dot, step)| {
+            let nearer = best.is_none_or(|(best_cross, best_dot, best_squared, best_step)| {
                 let (this, that) = (cross * best_dot, best_cross * dot);
-                this < that || (this == that && a * a + b * b < step.0 * step.0 + step.1 * step.1)
+                this < that || (this == that && (squared, step) < (best_squared, best_step))
             });
             if nearer {
-                best = Some((cross, dot, (a, b)));
+                best = Some((cross, dot, squared, step));
             }
         }
     }
-    best.map_or((0, 1), |(_, _, step)| step)
+    best.map_or((0, 1), |(_, _, _, (a, b))| (a as i32, b as i32))
 }
 
 /// A lot of a strip.
@@ -215,6 +266,29 @@ impl Plot {
             end,
             front,
         })
+    }
+
+    /// Its width along the street's line, in decimetres.
+    #[must_use]
+    pub fn width(&self) -> u32 {
+        self.along.1 - self.along.0
+    }
+
+    /// Whether the lot overlaps any of `others`.
+    fn overlaps(&self, others: &[Plot]) -> bool {
+        let mut others = others.iter();
+        others.any(|other| rings_overlap(&other.ring, &self.ring))
+    }
+
+    /// Whether the lot shares some part of a side with `next`, the lot after it along the street.
+    fn adjoins(&self, next: &Plot) -> bool {
+        // How far back each end of the two sides is, along the line they are both on.
+        let (x, y) = self.end.step;
+        let back = |p: Point| i64::from(p.x) * i64::from(x) + i64::from(p.y) * i64::from(y);
+        let side = |cut: &Cut, depth| Some((back(cut.front), back(cut.back(depth)?)));
+        side(&self.end, self.depth)
+            .zip(side(&next.start, next.depth))
+            .is_some_and(|((a, b), (c, d))| a < d && c < b)
     }
 
     /// The footprint of a building the width of the lot, standing at the street and `depth`
@@ -357,19 +431,120 @@ fn reaches_into(front: &[Point], street: &[Point], width: u32) -> bool {
     front.iter().any(|&p| near(p, street)) || street.iter().any(|&p| near(p, front))
 }
 
+/// One side of a street, along which lots are cut.
+#[derive(Clone, Copy, Debug)]
+pub struct Frontage<'a> {
+    /// The street's centreline.
+    pub line: &'a Line,
+    /// The side, left or right.
+    pub side: Side,
+    /// The stretches of the street that have one width, in order: where each ends along the line,
+    /// and its width, in decimetres. The first starts at the start of the line, and the last ends
+    /// at its end or beyond.
+    pub widths: &'a [(u32, u32)],
+}
+
+impl Frontage<'_> {
+    /// The widths of the stretches that have some part between `from` and `to`, or that end or start
+    /// there.
+    fn widths(&self, from: u32, to: u32) -> impl Iterator<Item = u32> + '_ {
+        let starts = std::iter::once(0).chain(self.widths.iter().map(|&(end, _)| end));
+        starts
+            .zip(self.widths)
+            .filter(move |&(start, &(end, _))| start <= to && from <= end)
+            .map(|(_, &(_, width))| width)
+    }
+
+    /// The side of a lot at the distance `offset` along the street, with its front at the edge of a
+    /// stretch `width` wide. It is `None` beyond the coordinate limit.
+    ///
+    /// Its direction does not depend on `width`, so that it is one line for the lots on either side
+    /// of it. It is a direction in which a whole number of steps leads near enough to the edge of
+    /// every stretch of the street that is wider than it is there.
+    fn side(&self, offset: u32, width: u32) -> Option<Cut> {
+        let edge = self.widths(offset, offset).min()?.div_ceil(2);
+        let set_back = |cut: Cut, width: u32| {
+            // How far a front may be in the street, well within what validation allows.
+            let short = 5.min((width / 4).saturating_sub(1));
+            cut.set_back(width.div_ceil(2).checked_sub(edge)?, short)
+        };
+        let cut = |longest| Cut::new(self.line, self.side, edge, offset, longest);
+        let long = cut(LONGEST_STEP)?;
+        let near = |&(_, width): &(u32, u32)| {
+            let past = u64::from(width.div_ceil(2).saturating_sub(edge) + PAST_EDGE);
+            set_back(long, width)
+                .is_none_or(|cut| squared_distance(cut.front, long.front) <= past * past)
+        };
+        let side = if self.widths.iter().all(near) {
+            long
+        } else {
+            cut(SHORT_STEP)?
+        };
+        set_back(side, width)
+    }
+
+    /// The lot between the distances `from` and `to` along the street, `depth` deep. Its front lies
+    /// half the street's width from the line. A lot that fronts stretches of different widths is as
+    /// far back as the widest needs.
+    ///
+    /// Each of its sides starts at the edge of the street as it is there, so that it is the same
+    /// line for the lots on either side of it, however far back their fronts are.
+    ///
+    /// # Errors
+    ///
+    /// What is wrong with the lot.
+    pub fn lot(&self, (from, to): (u32, u32), depth: u32) -> Result<Plot, Fault> {
+        if to.saturating_sub(from) < LEAST_SIZE {
+            return Err(Fault::Narrow);
+        }
+        if to > self.line.length() {
+            return Err(Fault::BeyondEnd);
+        }
+        let (line, side) = (self.line, self.side);
+        let width = self.widths(from + 1, to - 1).max().unwrap_or_default();
+        let half = width.div_ceil(2);
+        let (Some(start), Some(end)) = (self.side(from, width), self.side(to, width)) else {
+            return Err(Fault::BeyondLimit);
+        };
+        let edge = line
+            .bends(from, to)
+            .map(|offset| line.beside(offset, side, half))
+            .collect::<Option<Vec<_>>>()
+            .ok_or(Fault::BeyondLimit)?;
+        let street: Vec<Point> = std::iter::once(from)
+            .chain(line.bends(from, to))
+            .chain([to])
+            .filter_map(|offset| line.beside(offset, Side::Centre, 0))
+            .collect();
+        Plot::new((start, end), (from, to), depth, side, edge, &street, width)
+    }
+}
+
+/// What is judged of a lot, or of a part of one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Judged {
+    /// It can be laid out.
+    Clear,
+    /// Something is in its way, as it is in the way of any wider part of the lot.
+    Blocked,
+    /// Nothing is in its way, but it is too small for what is on it.
+    TooSmall,
+}
+
 /// A row of lots along one side of a street, with no other row behind it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Strip {
     /// Its ring, counter-clockwise: the fronts of its lots, and their rears.
     pub ring: Vec<Point>,
+    /// The place of its first lot among those it was to have, counting from 0.
+    pub first: usize,
     /// Its lots, in order along the street.
     pub plots: Vec<Plot>,
 }
 
 impl Strip {
-    /// Cuts a strip along the side `side`, left or right, of a street `width` decimetres wide with
-    /// the centreline `line`, starting at the distance `from` along it, into lots of the sizes
-    /// `sizes`.
+    /// Cuts a strip along `street`, starting at the distance `from` along it, into lots of the
+    /// sizes `sizes`.
     ///
     /// Every lot is a convex shape whose front follows the street's edge. The lots tile the strip
     /// exactly.
@@ -377,59 +552,170 @@ impl Strip {
     /// # Errors
     ///
     /// A [`Refusal`] naming the first lot that cannot be laid out.
-    pub fn cut(
-        line: &Line,
-        side: Side,
-        width: u32,
-        from: u32,
-        sizes: &[Size],
-    ) -> Result<Self, Refusal> {
-        let half = width.div_ceil(2);
+    pub fn cut(street: &Frontage<'_>, from: u32, sizes: &[Size]) -> Result<Self, Refusal> {
+        Self::of(street, 0, Self::lots(street, from, sizes)?)
+    }
+
+    /// The lots of the strip that [`Strip::cut`] would cut.
+    ///
+    /// # Errors
+    ///
+    /// A [`Refusal`] naming the first lot that cannot be laid out.
+    pub fn lots(street: &Frontage<'_>, from: u32, sizes: &[Size]) -> Result<Vec<Plot>, Refusal> {
         let mut plots: Vec<Plot> = Vec::with_capacity(sizes.len());
         let mut at = from;
         for (lot, size) in sizes.iter().enumerate() {
             let refuse = |fault| Refusal { lot, fault };
-            if size.width < LEAST_SIZE {
-                return Err(refuse(Fault::Narrow));
-            }
-            let end = at
-                .checked_add(size.width)
-                .filter(|&end| end <= line.length())
-                .ok_or(refuse(Fault::BeyondEnd))?;
-            let cut = |offset| Cut::new(line, side, half, offset).ok_or(refuse(Fault::BeyondLimit));
-            let edge = line
-                .bends(at, end)
-                .map(|offset| line.beside(offset, side, half))
-                .collect::<Option<Vec<_>>>()
-                .ok_or(refuse(Fault::BeyondLimit))?;
-            let street: Vec<Point> = std::iter::once(at)
-                .chain(line.bends(at, end))
-                .chain([end])
-                .filter_map(|offset| line.beside(offset, Side::Centre, 0))
-                .collect();
-            let cuts = (cut(at)?, cut(end)?);
-            let plot = Plot::new(cuts, (at, end), size.depth, side, edge, &street, width)
-                .map_err(refuse)?;
-            if plots.iter().any(|p| rings_overlap(&p.ring, &plot.ring)) {
+            let end = at.checked_add(size.width).ok_or(refuse(Fault::BeyondEnd))?;
+            let plot = street.lot((at, end), size.depth).map_err(refuse)?;
+            if plot.overlaps(&plots) {
                 return Err(refuse(Fault::TooTight));
+            }
+            if plots.last().is_some_and(|before| !before.adjoins(&plot)) {
+                return Err(refuse(Fault::Apart));
             }
             plots.push(plot);
             at = end;
         }
+        Ok(plots)
+    }
+
+    /// The longest part of the strip of the lots `lots`, as [`Strip::lots`] gives them, for each of
+    /// whose lots `judge` gives [`Judged::Clear`], as where another street or strip is in the way.
+    /// `judge` is given the place of a lot in `lots` and the lot, or a part of it.
+    ///
+    /// The part is a run of clear lots with the lot at each end of it, which is made narrower from
+    /// its far side until it is clear, or left out if that would make it too narrow or part it from
+    /// the others. It can also be a single lot made narrower on both sides. The other lots stay as
+    /// they are.
+    ///
+    /// # Errors
+    ///
+    /// A [`Refusal`] of the fault [`Fault::NoRoom`] if no lot is left.
+    pub fn fit(
+        street: &Frontage<'_>,
+        lots: &[Plot],
+        judge: impl Fn(usize, &Plot) -> Judged,
+    ) -> Result<Self, Refusal> {
+        let clear = |n: usize, plot: &Plot| judge(n, plot) == Judged::Clear;
+        let blocked: Vec<usize> = (0..lots.len()).filter(|&n| !clear(n, &lots[n])).collect();
+        // The lot `n`, made narrower from its start or its end until it is clear beside `kept`.
+        let narrowed = |n: usize, from_start: bool, kept: &[Plot]| {
+            let (a, b) = lots[n].along;
+            (1..=(b - a) / 2).find_map(|i| {
+                let (along, next) = if from_start {
+                    ((a + 2 * i, b), kept.first())
+                } else {
+                    ((a, b - 2 * i), kept.last())
+                };
+                let plot = street.lot(along, lots[n].depth).ok()?;
+                let adjoins = next.is_none_or(|next| {
+                    if from_start {
+                        plot.adjoins(next)
+                    } else {
+                        next.adjoins(&plot)
+                    }
+                });
+                (adjoins && !plot.overlaps(kept) && clear(n, &plot)).then_some(plot)
+            })
+        };
+        let length = |plots: &[Plot]| match plots {
+            [first, .., last] => last.along.1 - first.along.0,
+            [plot] => plot.width(),
+            [] => 0,
+        };
+
+        // The place of the first lot of the longest part, and its lots.
+        let mut longest: (usize, Vec<Plot>) = (0, Vec::new());
+        for k in 0..=blocked.len() {
+            let before = k.checked_sub(1).map(|k| blocked[k]);
+            let after = blocked.get(k).copied();
+            let run = before.map_or(0, |n| n + 1)..after.unwrap_or(lots.len());
+            let most = before.unwrap_or(run.start)..after.map_or(run.end, |n| n + 1);
+            if length(&lots[most]) <= length(&longest.1) {
+                continue;
+            }
+            let run_lots = &lots[run.clone()];
+            let mut first = before.and_then(|n| narrowed(n, true, run_lots));
+            let mut last = after.and_then(|n| narrowed(n, false, run_lots));
+            if let (Some(a), Some(b)) = (&first, &last)
+                && (a.overlaps(std::slice::from_ref(b)) || (run.is_empty() && !a.adjoins(b)))
+            {
+                if a.width() < b.width() {
+                    first = None;
+                } else {
+                    last = None;
+                }
+            }
+            let start = match (&first, before) {
+                (Some(_), Some(n)) => n,
+                _ => run.start,
+            };
+            let kept = run_lots.iter().cloned();
+            let plots: Vec<Plot> = first.into_iter().chain(kept).chain(last).collect();
+            if length(&plots) > length(&longest.1) {
+                longest = (start, plots);
+            }
+        }
+        for &n in &blocked {
+            if lots[n].width() <= length(&longest.1) {
+                continue;
+            }
+            // Of the parts of the lot, each is moved along if it is blocked and made wider if it is
+            // not, so the widest that is clear is among them.
+            let (mut from, end) = lots[n].along;
+            let mut to = from + (end - from) % 2;
+            loop {
+                let part = street.lot((from, to), lots[n].depth);
+                let judged = match &part {
+                    Ok(plot) => judge(n, plot),
+                    Err(Fault::Narrow) => Judged::TooSmall,
+                    Err(_) => Judged::Blocked,
+                };
+                if judged == Judged::Blocked {
+                    from += 2;
+                    continue;
+                }
+                if let Ok(plot) = part
+                    && judged == Judged::Clear
+                    && plot.width() > length(&longest.1)
+                {
+                    longest = (n, vec![plot]);
+                }
+                if to == end {
+                    break;
+                }
+                to += 2;
+            }
+        }
+
+        let (first, plots) = longest;
+        if plots.is_empty() {
+            return Err(Refusal {
+                lot: lots.len().saturating_sub(1),
+                fault: Fault::NoRoom,
+            });
+        }
+        Self::of(street, first, plots)
+    }
+
+    /// The strip of the lots `plots`, of which there is at least one and the first is in the place
+    /// `first`.
+    fn of(street: &Frontage<'_>, first: usize, plots: Vec<Plot>) -> Result<Self, Refusal> {
         let mut ring: Vec<Point> = plots.iter().flat_map(|p| p.front.clone()).collect();
         for plot in plots.iter().rev() {
             let rear = [plot.end.back(plot.depth), plot.start.back(plot.depth)];
             ring.extend(rear.into_iter().flatten());
         }
         ring.dedup();
-        wind(&mut ring, side);
+        wind(&mut ring, street.side);
         if check_ring(&ring).is_err() {
             return Err(Refusal {
-                lot: sizes.len().saturating_sub(1),
+                lot: first + plots.len().saturating_sub(1),
                 fault: Fault::TooTight,
             });
         }
-        Ok(Self { ring, plots })
+        Ok(Self { ring, first, plots })
     }
 }
 
@@ -446,6 +732,18 @@ mod tests {
         let points = points.map(|(x, y)| Point::new(x, y));
         let steps = [Step::Straight, Step::Curved, Step::Curved, Step::Straight];
         Line::new(&trace(&points, &steps).unwrap().concat()).unwrap()
+    }
+
+    /// The lots of the sizes `sizes` along a street of one width.
+    fn cut(
+        line: &Line,
+        side: Side,
+        width: u32,
+        from: u32,
+        sizes: &[Size],
+    ) -> Result<Strip, Refusal> {
+        let widths = &[(line.length(), width)];
+        Strip::cut(&Frontage { line, side, widths }, from, sizes)
     }
 
     /// A line through `points`.
@@ -470,18 +768,15 @@ mod tests {
             .iter()
             .map(|&(width, depth)| Size { width, depth })
             .collect();
-        let refusal = Strip::cut(line, side, 60, from, &sizes).unwrap_err();
+        let refusal = cut(line, side, 60, from, &sizes).unwrap_err();
         (refusal.lot, refusal.fault)
     }
 
     #[test]
     fn lots_tile_their_strip_on_both_sides_of_a_curve() {
         for side in [Side::Left, Side::Right] {
-            let strip = Strip::cut(&street(), side, 60, 40, &sizes()).unwrap();
-            assert_eq!(
-                strip,
-                Strip::cut(&street(), side, 60, 40, &sizes()).unwrap()
-            );
+            let strip = cut(&street(), side, 60, 40, &sizes()).unwrap();
+            assert_eq!(strip, cut(&street(), side, 60, 40, &sizes()).unwrap());
             check_ring(&strip.ring).unwrap();
             let mut area = 0;
             for (i, plot) in strip.plots.iter().enumerate() {
@@ -499,7 +794,7 @@ mod tests {
     #[test]
     fn neighbours_share_a_party_wall_exactly() {
         for side in [Side::Left, Side::Right] {
-            let strip = Strip::cut(&street(), side, 60, 40, &sizes()).unwrap();
+            let strip = cut(&street(), side, 60, 40, &sizes()).unwrap();
             let mut depths = [90, 120, 105].into_iter().cycle();
             let footprints: Vec<Vec<Point>> = strip
                 .plots
@@ -533,22 +828,22 @@ mod tests {
         for i in 0..3600 {
             let angle = f64::from(i).to_radians() / 10.0;
             let wanted = (angle.cos() * 1e6, angle.sin() * 1e6);
-            let (x, y) = nearest_step((wanted.0 as i64, wanted.1 as i64));
+            let (x, y) = nearest_step((wanted.0 as i64, wanted.1 as i64), LONGEST_STEP);
             let (x, y) = (f64::from(x), f64::from(y));
             assert!(x.hypot(y) <= 15.0);
             let off = (x * wanted.1 - y * wanted.0).atan2(x * wanted.0 + y * wanted.1);
             assert!(off.abs().to_degrees() < 2.1, "{} at {i}", off.to_degrees());
         }
-        assert_eq!(nearest_step((0, 700)), (0, 1));
-        assert_eq!(nearest_step((-500, 0)), (-1, 0));
-        assert_eq!(nearest_step((-600, 200)), (-3, 1));
+        assert_eq!(nearest_step((0, 700), LONGEST_STEP), (0, 1));
+        assert_eq!(nearest_step((-500, 0), LONGEST_STEP), (-1, 0));
+        assert_eq!(nearest_step((-600, 200), LONGEST_STEP), (-3, 1));
     }
 
     #[test]
     fn lots_on_a_straight_street_along_an_axis_are_rectangles() {
         let line = straight(&[(0, 0), (500, 0)]);
         let sizes = [(100, 251), (80, 300)].map(|(width, depth)| Size { width, depth });
-        let strip = Strip::cut(&line, Side::Right, 50, 20, &sizes).unwrap();
+        let strip = cut(&line, Side::Right, 50, 20, &sizes).unwrap();
         let ring = |points: &[(i32, i32)]| -> Vec<Point> {
             points.iter().map(|&(x, y)| Point::new(x, y)).collect()
         };
@@ -571,7 +866,7 @@ mod tests {
                     width: 60,
                     depth: 93 + start,
                 };
-                let strip = Strip::cut(&line, side, 60, 100 + start, &[size]).unwrap();
+                let strip = cut(&line, side, 60, 100 + start, &[size]).unwrap();
                 let plot = &strip.plots[0];
                 let depth = plot.rounded_depth();
                 assert!(depth.abs_diff(size.depth) <= 8);
@@ -604,7 +899,7 @@ mod tests {
                         width: 60,
                         depth: 150,
                     }; 7];
-                    Strip::cut(&line, side, width, from, &sizes).unwrap();
+                    cut(&line, side, width, from, &sizes).unwrap();
                 }
             }
         }
@@ -618,7 +913,7 @@ mod tests {
             width: 200,
             depth: 100,
         };
-        let strip = Strip::cut(&line, Side::Left, 60, 400, &[size]).unwrap();
+        let strip = cut(&line, Side::Left, 60, 400, &[size]).unwrap();
         assert_eq!(strip.plots[0].ring.len(), 5);
         let footprint = strip.plots[0].footprint(60).unwrap();
         assert_eq!(footprint.len(), 4);
@@ -656,6 +951,201 @@ mod tests {
             width: 45,
             depth: 300,
         }; 9];
-        Strip::cut(&line, Side::Right, 60, 300, &sizes).unwrap();
+        cut(&line, Side::Right, 60, 300, &sizes).unwrap();
+    }
+
+    #[test]
+    fn lots_step_back_where_a_street_widens() {
+        // Along an axis, along a slant with steps of 15 dm, and along one with steps of 5 dm.
+        for (x, y) in [(1000, 0), (980, 200), (800, 600)] {
+            let line = straight(&[(0, 0), (x, y)]);
+            let sizes = [Size {
+                width: 100,
+                depth: 200,
+            }; 8];
+            for (side, first, second) in [
+                (Side::Left, 40, 80),
+                (Side::Left, 80, 40),
+                (Side::Right, 24, 55),
+            ] {
+                let widths = &[(500, first), (2000, second)];
+                let street = Frontage {
+                    line: &line,
+                    side,
+                    widths,
+                };
+                // A lot ends where the width changes, and then one has it in its middle.
+                for from in [100, 150] {
+                    let strip = Strip::cut(&street, from, &sizes).unwrap();
+                    let area: i128 = strip.plots.iter().map(|p| twice_area(&p.ring)).sum();
+                    assert_eq!(area, twice_area(&strip.ring));
+                    for pair in strip.plots.windows(2) {
+                        let (a, b) = (pair[0].end, pair[1].start);
+                        assert_eq!(a.step, b.step);
+                        assert!(in_line(a, b.front));
+                        if pair[0].along.1 != 500 {
+                            continue;
+                        }
+                        // The fronts are as far apart as the street's edges, to within a step.
+                        let apart = squared_distance(a.front, b.front).isqrt();
+                        let edges = u64::from(first.abs_diff(second) / 2);
+                        assert!(apart + 5 >= edges && apart <= edges + 10, "{apart}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_front_is_set_back_within_reach_of_the_edge_of_a_narrow_lane() {
+        // Steps of 15 dm would leave the lot at 743, where the lane is 12 dm wide, 11 dm past the
+        // edge of the stretch 19 dm wide.
+        let line = straight(&[(0, 0), (700, 250), (1400, 500)]);
+        let widths = &[(743, 12), (1487, 19)];
+        let street = Frontage {
+            line: &line,
+            side: Side::Left,
+            widths,
+        };
+        for from in [743, 723] {
+            let plot = street.lot((from, from + 80), 200).unwrap();
+            for p in [plot.start.front, plot.end.front] {
+                let (a, b) = (Point::new(0, 0), Point::new(1400, 500));
+                let distance = squared_distance_to_segment(p, a, b);
+                assert!(!distance.is_within(5) && distance.is_within(19), "{p:?}");
+            }
+            let before = street.lot((from - 80, from), 200).unwrap();
+            assert_eq!(before.end.step, plot.start.step);
+            assert!(in_line(before.end, plot.start.front));
+        }
+    }
+
+    #[test]
+    fn a_strip_past_a_change_of_width_greater_than_its_depth_is_refused_there() {
+        let line = straight(&[(0, 0), (1000, 0)]);
+        let widths = &[(400, 40), (1000, 400)];
+        let street = Frontage {
+            line: &line,
+            side: Side::Left,
+            widths,
+        };
+        let size = |depth| Size { width: 100, depth };
+        let refused = Strip::cut(&street, 0, &[size(150); 10]).unwrap_err();
+        assert_eq!((refused.lot, refused.fault), (4, Fault::Apart));
+        assert!(Strip::cut(&street, 0, &[size(200); 10]).is_ok());
+    }
+
+    /// The lots left of a strip of lots of the widths `widths` and the depth 150, from the distance
+    /// `from` along a straight street 1000 dm long with the stretches `stretches`, where `clear`
+    /// holds for the distances at which a lot starts and ends: the place of the first, and where
+    /// each starts and ends.
+    fn fitted(
+        stretches: &[(u32, u32)],
+        from: u32,
+        widths: &[u32],
+        clear: impl Fn(u32, u32) -> bool,
+    ) -> Result<(usize, Vec<(u32, u32)>), Refusal> {
+        let line = straight(&[(0, 0), (1000, 0)]);
+        let street = Frontage {
+            line: &line,
+            side: Side::Left,
+            widths: stretches,
+        };
+        let sizes = widths.iter().map(|&width| Size { width, depth: 150 });
+        let lots = Strip::lots(&street, from, &sizes.collect::<Vec<_>>())?;
+        let strip = Strip::fit(&street, &lots, |n, plot| {
+            assert!(lots[n].along.0 <= plot.along.0 && plot.along.1 <= lots[n].along.1);
+            if clear(plot.along.0, plot.along.1) {
+                Judged::Clear
+            } else {
+                Judged::Blocked
+            }
+        })?;
+        check_ring(&strip.ring).unwrap();
+        let area: i128 = strip.plots.iter().map(|p| twice_area(&p.ring)).sum();
+        assert_eq!(area, twice_area(&strip.ring));
+        Ok((strip.first, strip.plots.iter().map(|p| p.along).collect()))
+    }
+
+    /// A street of one width.
+    const EVEN: &[(u32, u32)] = &[(1000, 60)];
+
+    #[test]
+    fn a_strip_keeps_its_longest_clear_part() {
+        // Lots that lie between `from` and `to` along the street.
+        let within =
+            |from: u32, to: u32| fitted(EVEN, 0, &[100; 10], move |a, b| from <= a && b <= to);
+        let expected = vec![(130, 200), (200, 300), (300, 400), (400, 440)];
+        assert_eq!(within(130, 440), Ok((1, expected)));
+        // A lot that would be left less than 3 m wide is left out.
+        assert_eq!(within(180, 420), Ok((2, vec![(200, 300), (300, 400)])));
+        assert_eq!(within(180, 210).unwrap_err().fault, Fault::NoRoom);
+        // Nothing is left out of a strip that is clear.
+        assert_eq!(within(0, 1000).unwrap().1.len(), 10);
+        // Something crosses the strip.
+        let crossed = |from: u32, to: u32| {
+            fitted(EVEN, 0, &[100; 10], move |a, b| b <= from || to <= a).unwrap()
+        };
+        let (first, lots) = crossed(640, 680);
+        assert_eq!((first, lots.len(), lots[6]), (0, 7, (600, 640)));
+        let (first, lots) = crossed(320, 360);
+        assert_eq!((first, lots.len(), lots[0]), (3, 7, (360, 400)));
+    }
+
+    #[test]
+    fn lots_are_narrowed_where_none_is_clear_as_described() {
+        let within = |widths: &[u32], from: u32, to: u32| {
+            fitted(EVEN, 0, widths, move |a, b| from <= a && b <= to)
+        };
+        // One lot keeps its middle.
+        assert_eq!(within(&[600], 20, 580), Ok((0, vec![(20, 580)])));
+        assert_eq!(within(&[601], 20, 580), Ok((0, vec![(20, 579)])));
+        assert_eq!(within(&[600], 20, 600), Ok((0, vec![(20, 600)])));
+        // Two lots each lose their outer side.
+        let expected = vec![(30, 200), (200, 370)];
+        assert_eq!(within(&[200, 200], 30, 370), Ok((0, expected)));
+        // The middle of the second lot is wider than the first.
+        let clear = |a, b| b <= 80 || (100 <= a && b <= 500);
+        let middle = fitted(EVEN, 0, &[80, 500], clear);
+        assert_eq!(middle, Ok((1, vec![(100, 500)])));
+    }
+
+    #[test]
+    fn a_part_too_small_for_what_is_on_it_is_made_wider() {
+        let line = straight(&[(0, 0), (1000, 0)]);
+        let street = Frontage {
+            line: &line,
+            side: Side::Left,
+            widths: EVEN,
+        };
+        let size = Size {
+            width: 200,
+            depth: 150,
+        };
+        let lots = Strip::lots(&street, 0, &[size]).unwrap();
+        let fitted = |least: u32| {
+            Strip::fit(&street, &lots, |_, plot| {
+                if plot.along.0 < 20 || 180 < plot.along.1 {
+                    Judged::Blocked
+                } else if plot.width() < least {
+                    Judged::TooSmall
+                } else {
+                    Judged::Clear
+                }
+            })
+        };
+        assert_eq!(fitted(70).unwrap().plots[0].along, (20, 180));
+        assert_eq!(fitted(160).unwrap().plots[0].along, (20, 180));
+        assert_eq!(fitted(161).unwrap_err().fault, Fault::NoRoom);
+    }
+
+    #[test]
+    fn a_narrowed_lot_that_would_part_from_its_neighbour_is_left_out() {
+        // The second lot fronts the narrow stretch and the wide one after it. Without its far end
+        // its front would be 180 dm nearer the street than the first's, which is 150 dm deep.
+        let stretches = &[(300, 400), (350, 40), (1000, 400)];
+        let clear = |to: u32| fitted(stretches, 200, &[100, 100], move |_, b| b <= to);
+        assert_eq!(clear(350), Ok((0, vec![(200, 300)])));
+        assert_eq!(clear(390), Ok((0, vec![(200, 300), (300, 390)])));
     }
 }

@@ -535,7 +535,7 @@ fn walls_water_works_and_gateways_that_cannot_be_laid_out_are_refused() {
             Box::new(|t| wall(t).towers.as_mut().unwrap().spacing = 0),
         ),
         (
-            "the town has no street `high-street`",
+            "`high-street` is not a street of the grid",
             Box::new(|t| wall(t).gates[0].street = "high-street".into()),
         ),
         (
@@ -565,11 +565,11 @@ fn walls_water_works_and_gateways_that_cannot_be_laid_out_are_refused() {
             Box::new(|t| t.north_south[1] = t.north_south[1].clone().work("paving")),
         ),
         (
-            "its segments are 1 to 2",
+            "its parts are 1 to 2",
             Box::new(|t| t.north_south[1] = t.north_south[1].clone().work_on("bridge", 3)),
         ),
         (
-            "its segments are 1 to 2",
+            "its parts are 1 to 2",
             Box::new(|t| t.north_south[1] = t.north_south[1].clone().work_on("bridge", 0)),
         ),
         (

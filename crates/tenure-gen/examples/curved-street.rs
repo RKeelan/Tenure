@@ -32,7 +32,7 @@ fn house(width: u32, depth: u32, house: u32) -> Lot {
         .depth(depth)
         .held(Tenancy::new("burgage", Holder::open("owner-occupied")))
         .building(
-            Building::new(kind, 550)
+            Building::new(kind, 600)
                 .depth(house)
                 .dwelling(Dwelling::new("whole", FloorArea::Storey)),
         )

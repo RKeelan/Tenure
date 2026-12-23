@@ -13,7 +13,7 @@ mod physical;
 mod priors;
 mod shares;
 
-pub use physical::side_of_street;
+pub use physical::{frontage_gap, reaches_carriageway, side_of_street};
 
 use super::Context;
 use super::topology::error;

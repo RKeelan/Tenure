@@ -15,8 +15,10 @@ use super::{Authored, Face, Mark};
 pub struct StreetWork {
     /// Its kind, a kind of work of the ruleset that stands on a street segment.
     pub kind: String,
-    /// The number of the segment it is on, counting from 1 as the segments' identifiers do, or
-    /// `None` for the whole street, out to its gates.
+    /// The number of the part of the street it is on, counting from 1: a part between two
+    /// neighbouring crossings of a street of the grid, or a stretch of a street off it. A part has
+    /// more than one segment if there are junctions on it. It is `None` for the whole street, out to
+    /// its gates.
     pub segment: Option<usize>,
 }
 
@@ -121,7 +123,7 @@ pub type Gateway = StreetEnd;
 pub struct StreetEnd {
     /// The feature's identifier, if not the one made from its street's.
     pub id: Option<String>,
-    /// The identifier of the street.
+    /// The identifier of the street, which is one of the grid.
     pub street: String,
     /// The end of the street it is at, by the side of the grid: north or south for a street
     /// running north, and east or west for a street running east.
@@ -202,7 +204,7 @@ pub struct PointWork {
 pub enum WaterSite {
     /// A point on a street, such as a fountain at the kerb.
     Street {
-        /// The identifier of the street.
+        /// The identifier of the street, which is one of the grid.
         street: String,
         /// The distance along the street from its first crossing, in decimetres.
         offset: u32,
