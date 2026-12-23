@@ -1,0 +1,7 @@
+{"id":"first-magistrate","status":"canon","household":"first-magistrate-household","head":true,"sex":"male","statuses":[{"dimension":"legal-status","status":"citizen"},{"dimension":"order","status":"decurion"}]}
+{"id":"first-magistrates-wife","status":"canon","household":"first-magistrate-household","sex":"female","statuses":[{"dimension":"legal-status","status":"citizen"},{"dimension":"order","status":"no-order"}]}
+{"id":"house-slave","status":"canon","household":"first-magistrate-household","sex":"female","statuses":[{"dimension":"legal-status","status":"slave"},{"dimension":"order","status":"no-order"}],"occupation":"servant"}
+{"id":"merchant","status":"canon","household":"merchant-household","head":true,"sex":"male","statuses":[{"dimension":"legal-status","status":"freedman"},{"dimension":"order","status":"no-order"}],"occupation":"merchant"}
+{"id":"merchants-clerk","status":"canon","household":"merchant-household","sex":"male","statuses":[{"dimension":"legal-status","status":"freedman"},{"dimension":"order","status":"no-order"}],"occupation":"clerk"}
+{"id":"second-magistrate","status":"canon","household":"second-magistrate-household","head":true,"sex":"male","statuses":[{"dimension":"legal-status","status":"citizen"},{"dimension":"order","status":"decurion"}]}
+{"id":"water-slave","status":"canon","household":"town-slaves","sex":"male","statuses":[{"dimension":"legal-status","status":"slave"},{"dimension":"order","status":"no-order"}],"occupation":"water-worker"}

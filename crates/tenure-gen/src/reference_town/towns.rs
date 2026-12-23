@@ -5,16 +5,29 @@
 //! from its directory or build it from its description.
 
 mod high_medieval_france;
+mod imperial_rome;
 
 use std::path::{Path, PathBuf};
 
 use tenure_core::document::Id;
+use tenure_core::layers::actors::{ActorRecord, HouseholdRecord, PersonRecord, PersonStatus, Sex};
 use tenure_core::layers::holdings::HoldingRecord;
+use tenure_core::layers::position::Side;
 use tenure_core::layers::region::{LandArea, RouteLegRecord, RouteRecord, RuralUnitRecord};
 
-use super::{Authored, Establishment, Lot, Operator, Spot, Town, Water};
+use super::{
+    Authored, Block, Dwelling, Establishment, Face, FloorArea, Holder, Layout, Lot, Operator, Spot,
+    Tenancy, Town, Water, WaterSite,
+};
 
 pub use high_medieval_france::high_medieval_france;
+pub use imperial_rome::imperial_rome;
+
+/// The kind of owner of a holding whose household lives in it, whether it owns or rents.
+const OCCUPIER: &str = "owner-occupied";
+
+/// The kind of owner of a holding let to others.
+const LANDLORD: &str = "private-landlord";
 
 /// A reference town checked in as a city directory.
 #[derive(Clone, Copy, Debug)]
@@ -26,10 +39,16 @@ pub struct CheckedIn {
 }
 
 /// Every reference town checked in.
-pub const CHECKED_IN: &[CheckedIn] = &[CheckedIn {
-    name: "high-medieval-france",
-    town: high_medieval_france,
-}];
+pub const CHECKED_IN: &[CheckedIn] = &[
+    CheckedIn {
+        name: "high-medieval-france",
+        town: high_medieval_france,
+    },
+    CheckedIn {
+        name: "imperial-rome",
+        town: imperial_rome,
+    },
+];
 
 impl CheckedIn {
     /// Its city directory. A test that opens it as a city directory works on a copy, since
@@ -64,6 +83,32 @@ fn widths<const N: usize>(widths: [u32; N], lots: [Lot; N]) -> Vec<Lot> {
         .collect()
 }
 
+/// The block `id` at a column and row, with a front row facing a side to a depth, and a back row.
+fn block(
+    (id, column, row): (&str, usize, usize),
+    (face, depth): (Face, u32),
+    lots: Vec<Lot>,
+    back: Vec<Lot>,
+) -> Block {
+    let layout = Layout::BackToBack {
+        face,
+        depth,
+        lots,
+        back,
+    };
+    Block::new(id, column, row, layout)
+}
+
+/// The tenancy of an ordinary household of the class `class` that rents its dwelling.
+fn tenant(tenure: &str, class: &str) -> Tenancy {
+    Tenancy::new(tenure, Holder::open_to(OCCUPIER, class))
+}
+
+/// A dwelling that is the whole of its building, with one storey of living space.
+fn whole() -> Dwelling {
+    Dwelling::new("whole", FloorArea::Storey)
+}
+
 /// `lot` with an establishment of the kind `kind` run by `operator` in its building.
 fn shop(mut lot: Lot, kind: &str, operator: Operator) -> Lot {
     lot.building = lot
@@ -79,6 +124,81 @@ fn yard_well(lot: Lot, building: u32) -> Lot {
         back: building + 10,
     };
     lot.water(Water::new("well", spot).work("well"))
+}
+
+/// The public well `id`, `offset` decimetres along the street `street`.
+fn public_well(id: &str, street: &str, offset: u32, side: Side) -> Water<WaterSite> {
+    let site = WaterSite::Street {
+        street: street.into(),
+        offset,
+        side,
+    };
+    Water::new("well", site).id(id).work("well")
+}
+
+/// The actor `id` of the kind `kind`, with jurisdiction over `places`, seated on the map unless
+/// it is `outside`.
+fn actor(
+    (id, kind, name): (&str, &str, &str),
+    overlord: Option<&str>,
+    outside: bool,
+    places: &[&str],
+) -> Authored<ActorRecord> {
+    let record = ActorRecord {
+        kind: key(kind),
+        overlord: overlord.map(key),
+        outside,
+        authorised: false,
+        jurisdiction: places.iter().map(|place| key(place)).collect(),
+    };
+    Authored::new(id, record).name(name)
+}
+
+/// The ordinary household `id` of the class `class`.
+fn family(id: &str, class: &str) -> Authored<HouseholdRecord> {
+    let record = HouseholdRecord {
+        kind: None,
+        keeper: None,
+        family_of: None,
+        class: Some(key(class)),
+        size: None,
+    };
+    Authored::new(id, record)
+}
+
+/// The institutional household `id` of the kind `kind`, with `size` members.
+fn institution(id: &str, kind: &str, keeper: &str, size: u32) -> Authored<HouseholdRecord> {
+    let record = HouseholdRecord {
+        kind: Some(key(kind)),
+        keeper: Some(key(keeper)),
+        family_of: None,
+        class: None,
+        size: Some(size),
+    };
+    Authored::new(id, record)
+}
+
+/// The person `id` of the household `household`, with a status in each dimension of `statuses`.
+fn person(
+    id: &str,
+    (household, head): (&str, bool),
+    sex: Sex,
+    statuses: &[(&str, &str)],
+    occupation: Option<&str>,
+) -> Authored<PersonRecord> {
+    let status = |&(dimension, status): &(&str, &str)| PersonStatus {
+        dimension: key(dimension),
+        status: key(status),
+    };
+    let record = PersonRecord {
+        household: key(household),
+        head,
+        sex,
+        born: None,
+        statuses: statuses.iter().map(status).collect(),
+        occupation: occupation.map(key),
+    };
+    Authored::new(id, record)
 }
 
 /// A village or a tract of fields, how it is held, and the way from it to town.
@@ -180,7 +300,7 @@ fn land_holding(
         tenure: key(tenure),
         held_of: held_of.map(key),
         holder,
-        owner_kind: class.as_ref().map(|_| key("owner-occupied")),
+        owner_kind: class.as_ref().map(|_| key(OCCUPIER)),
         class,
     };
     Authored::new(id, record)

@@ -509,23 +509,48 @@ fn each_work_kept_by_an_actor_has_one() {
     }
 }
 
+/// How many of a town's dwellings are home to a household of each class. A dwelling is its
+/// holder's, or where it has no holding, the holder's of its lot.
+fn homes_by_class(files: &Files) -> BTreeMap<String, usize> {
+    let [structures, dwellings, holdings, households] =
+        ["structures", "dwellings", "holdings", "households"].map(|layer| features(files, layer));
+    let held: BTreeMap<&str, &Value> = holdings
+        .iter()
+        .flat_map(|holding| [("parcel", holding), ("dwelling", holding)])
+        .filter(|(object, holding)| holding[*object].is_string())
+        .map(|(object, holding)| (text(holding, object), holding))
+        .collect();
+    let lots: BTreeMap<&str, &str> = structures
+        .iter()
+        .map(|structure| (text(structure, "id"), text(structure, "parcel")))
+        .collect();
+    let mut homes = BTreeMap::new();
+    for dwelling in &dwellings {
+        let lot = lots[text(dwelling, "structure")];
+        let holding = held.get(text(dwelling, "id")).unwrap_or(&held[lot]);
+        assert_ne!(holding["owner_kind"], "private-landlord", "{dwelling}");
+        let household = households.iter().find(|h| h["id"] == holding["holder"]);
+        let class = text(household.unwrap_or(holding), "class");
+        *homes.entry(class.to_owned()).or_default() += 1;
+    }
+    homes
+}
+
+/// Counts by name, to compare with those of a town.
+fn counts(expected: &[(&str, usize)]) -> BTreeMap<String, usize> {
+    let owned = expected
+        .iter()
+        .map(|&(name, count)| (name.to_owned(), count));
+    owned.collect()
+}
+
 /// The figures the specification and the description give for the French town.
 #[test]
 fn the_french_town_is_the_size_and_make_up_documented() {
     let files = checked_in(&CHECKED_IN[0]);
-    let [
-        parcels,
-        structures,
-        dwellings,
-        holdings,
-        households,
-        establishments,
-        water,
-    ] = [
+    let [parcels, structures, households, establishments, water] = [
         "parcels",
         "structures",
-        "dwellings",
-        "holdings",
         "households",
         "establishments",
         "water",
@@ -540,25 +565,7 @@ fn the_french_town_is_the_size_and_make_up_documented() {
         (91, 41, 22)
     );
 
-    // A dwelling is its holder's, or where it has no holding, the holder's of its lot.
-    let held: BTreeMap<&str, &Value> = holdings
-        .iter()
-        .flat_map(|holding| [("parcel", holding), ("dwelling", holding)])
-        .filter(|(object, holding)| holding[*object].is_string())
-        .map(|(object, holding)| (text(holding, object), holding))
-        .collect();
-    let lots: BTreeMap<&str, &str> = structures
-        .iter()
-        .map(|structure| (text(structure, "id"), text(structure, "parcel")))
-        .collect();
-    let classes = dwellings.iter().map(|dwelling| {
-        let lot = lots[text(dwelling, "structure")];
-        let holding = held.get(text(dwelling, "id")).unwrap_or(&held[lot]);
-        assert_ne!(holding["owner_kind"], "private-landlord", "{dwelling}");
-        let household = households.iter().find(|h| h["id"] == holding["holder"]);
-        text(household.unwrap_or(holding), "class")
-    });
-    let expected = [
+    let expected = counts(&[
         ("artisans", 35),
         ("destitute", 5),
         ("great", 3),
@@ -566,8 +573,8 @@ fn the_french_town_is_the_size_and_make_up_documented() {
         ("notables", 12),
         ("smallholders", 15),
         ("substantial-peasants", 5),
-    ];
-    assert_eq!(tally(classes), BTreeMap::from(expected));
+    ]);
+    assert_eq!(homes_by_class(&files), expected);
 
     let in_institutions: u64 = households.iter().filter_map(|h| h["size"].as_u64()).sum();
     assert_eq!(in_institutions, 20);
@@ -577,4 +584,102 @@ fn the_french_town_is_the_size_and_make_up_documented() {
     assert_eq!(wells.len() - private, 2);
     // The sketch has private wells in 10 to 30% of houses.
     assert!((10..=30).contains(&(100 * private / parcels.len())));
+}
+
+/// The figures the specification and the description give for the Roman town.
+#[test]
+fn the_roman_town_is_the_size_and_make_up_documented() {
+    let town = CHECKED_IN.iter().find(|town| town.name == "imperial-rome");
+    let files = checked_in(town.unwrap());
+    let [parcels, structures, establishments, water, units] = [
+        "parcels",
+        "structures",
+        "establishments",
+        "water",
+        "rural-units",
+    ]
+    .map(|layer| features(&files, layer));
+    assert_eq!((parcels.len(), establishments.len()), (86, 18));
+
+    let kinds = tally(structures.iter().map(|structure| text(structure, "kind")));
+    assert_eq!(structures.len() - kinds["market-place"], 75);
+    let homes = ["domus", "house", "insula", "lodging-house"].map(|kind| kinds[kind]);
+    assert_eq!(homes, [7, 51, 5, 1]);
+
+    let expected = counts(&[
+        ("destitute", 4),
+        ("labourers", 30),
+        ("notables", 4),
+        ("rich-traders", 3),
+        ("shopkeepers", 32),
+        ("smallholders", 29),
+    ]);
+    assert_eq!(homes_by_class(&files), expected);
+
+    let trades = tally(establishments.iter().map(|e| text(e, "kind")));
+    let expected = [
+        ("bakery", 2),
+        ("bank", 1),
+        ("butchery", 1),
+        ("grain-shop", 1),
+        ("tavern", 7),
+        ("tax-office", 1),
+        ("weaving-shop", 5),
+    ];
+    assert_eq!(trades, BTreeMap::from(expected));
+
+    let supply = tally(water.iter().map(|water| text(water, "kind")));
+    let expected = [
+        ("aqueduct", 1),
+        ("bath-pipe", 1),
+        ("distribution-tank", 1),
+        ("fountain", 3),
+        ("private-pipe", 2),
+        ("water-tower", 1),
+        // Two in the streets and one behind each atrium house.
+        ("well", 9),
+    ];
+    assert_eq!(supply, BTreeMap::from(expected));
+
+    // The hectares under wheat and pulses, from which the description works out the grain.
+    let wheat = units.iter().flat_map(|unit| items(&unit["land"]));
+    let wheat = wheat.filter(|land| land["kind"] == "wheat-arable");
+    let area: u64 = wheat.filter_map(|land| land["area"].as_u64()).sum();
+    assert_eq!(area / 10_000, 865);
+}
+
+/// Every house of the Roman town is within 80 m of a fountain or a public well, the most the
+/// sketch allows, measured from its nearest corner.
+#[test]
+fn no_house_of_the_roman_town_is_far_from_water() {
+    let town = CHECKED_IN.iter().find(|town| town.name == "imperial-rome");
+    let files = checked_in(town.unwrap());
+    let at = |feature: &Value| {
+        let at = &feature["at"];
+        Some((at[0].as_i64()?, at[1].as_i64()?))
+    };
+    let water = features(&files, "water");
+    let public = water.iter().filter(|water| {
+        let private = text(water, "id").contains("-water-");
+        ["fountain", "well"].contains(&text(water, "kind")) && !private
+    });
+    let public: Vec<_> = public.filter_map(at).collect();
+    assert_eq!(public.len(), 5);
+    let homes: BTreeSet<String> = features(&files, "dwellings")
+        .iter()
+        .map(|dwelling| text(dwelling, "structure").to_owned())
+        .collect();
+    for structure in features(&files, "structures") {
+        if !homes.contains(text(&structure, "id")) {
+            continue;
+        }
+        // The corner of the building nearest to any of the water.
+        let corners = items(&structure["footprint"]);
+        let near = corners.filter_map(|corner| {
+            let (x, y) = (corner[0].as_i64()?, corner[1].as_i64()?);
+            let squared = public.iter().map(|(a, b)| (x - a).pow(2) + (y - b).pow(2));
+            squared.min()
+        });
+        assert!(near.min().unwrap() <= 800 * 800, "{}", structure["id"]);
+    }
 }

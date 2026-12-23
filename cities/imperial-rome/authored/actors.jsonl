@@ -1,0 +1,3 @@
+{"id":"augustales","status":"canon","kind":"augustales","jurisdiction":["town"]}
+{"id":"emperor","status":"canon","kind":"emperor","outside":true,"jurisdiction":["town","town-fields","west-village","south-village","east-village","hill-estate","forum-street-west-gateway","forum-street-east-gateway","cross-street-south-gateway","cross-street-north-gateway"]}
+{"id":"municipality","status":"canon","kind":"municipality","overlord":"emperor","jurisdiction":["town","town-fields","west-village","south-village","east-village","hill-estate","forum-street-west-gateway","forum-street-east-gateway","cross-street-south-gateway","cross-street-north-gateway"]}
