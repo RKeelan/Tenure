@@ -1,3 +1,4 @@
+import { align } from "./align";
 import { weavers } from "./towns/weavers";
 import {
   area,
@@ -23,8 +24,8 @@ import { frenchTown } from "./towns/french";
 import { selectDetail, selectIndices } from "./detail";
 import { terrainStrip } from "./geometry";
 import { test, expect } from "bun:test";
-import type { Mesh, Part, Point, Site } from "./buildings";
 import { unknownFinishes } from "./buildings";
+import type { Interval, Mesh, Part, Point, Site } from "./buildings";
 import { project, type Fixture } from "./project";
 import { locateWorks, type Town, type Package } from "./town";
 import { appendMesh, drawTown, empty, pool, river } from "./geometry";
@@ -1093,6 +1094,7 @@ function turned(fixture: Fixture, angle: number) {
   }
   for (const b of layers.structures) b.footprint = b.footprint.map(turn);
   for (const n of layers["street-nodes"]) n.at = turn(n.at);
+  for (const r of layers["street-segments"]) r.via = r.via?.map(turn);
   for (const w of layers.water)
     if (w.kind === "well") w.at = turn(w.at);
     else w.line = [turn(w.line[0]), turn(w.line[1])];
@@ -1422,6 +1424,1146 @@ test("neighbours on a sloping street share one side fence", () => {
   expect(
     common.reduce((sum, w) => sum + 2 * (w.scale?.[0] ?? 1), 0),
   ).toBeCloseTo(5);
+});
+
+/**
+ * A row of houses with yards on both sides of a street, in decimetres. The
+ * street starts at an angle and can curve to the left. Fronts stand `off`
+ * from its edges, and every corner is rounded.
+ */
+function row(angle: number, radius = Infinity, off = 0) {
+  const f = fixture();
+  const width = 60,
+    count = 4;
+  const place = (along: number, across: number): Point => {
+    const bend = along / radius;
+    const [x, y]: Point = bend
+      ? [
+          (radius - across) * Math.sin(bend),
+          radius - (radius - across) * Math.cos(bend),
+        ]
+      : [along, across];
+    return [
+      Math.round(x * Math.cos(angle) - y * Math.sin(angle)),
+      Math.round(x * Math.sin(angle) + y * Math.cos(angle)),
+    ];
+  };
+  const line = Array.from({ length: 13 }, (_, i) => place(i * 35, 0));
+  const measured = [0];
+  for (const [i, p] of line.slice(1).entries())
+    measured.push(at(measured, i) + Math.round(length(sub(p, at(line, i)))));
+  const offset = (along: number) => {
+    const i = Math.floor(along / 35);
+    const [a, b] = [at(measured, i), at(measured, i + 1)];
+    return Math.round(a + (b - a) * (along / 35 - i));
+  };
+  const { layers } = f;
+  layers.fortifications = [];
+  layers["street-nodes"] = [
+    { id: "west", at: at(line, 0) },
+    { id: "east", at: at(line, -1) },
+  ];
+  layers["street-segments"] = [
+    { id: "road", from: "west", to: "east", width, via: line.slice(1, -1) },
+  ];
+  layers.parcels = [];
+  layers.structures = [];
+  f.seeds = {};
+  for (const side of ["left", "right"] as const)
+    for (let i = 0; i < count; i++) {
+      const from = 20 + i * 80,
+        to = from + 80;
+      const box = (depth: number) => {
+        const near = width / 2 + off;
+        const ring = [
+          [from, near],
+          [to, near],
+          [to, near + depth],
+          [from, near + depth],
+        ] as Point[];
+        return side === "left"
+          ? ring.map(([u, v]) => place(u, v))
+          : ring.map(([u, v]) => place(u, -v)).reverse();
+      };
+      const id = `${side}-${i}`;
+      f.seeds[id] = 37 + 5 * i;
+      layers.parcels.push({
+        id: `${id}-lot`,
+        ring: box(260),
+        frontage: [{ along: "road", side, from: offset(from), to: offset(to) }],
+      });
+      layers.structures.push({
+        id,
+        parcel: `${id}-lot`,
+        kind: "house",
+        height: 920,
+        footprint: box(90 + 10 * (i % 3)),
+        entrances: [{ along: "road", side, offset: offset(from + 40) }],
+      });
+    }
+  return f;
+}
+const angles = [0, 3, 17, 45, 76, 133, 200, 291].map(
+  (a) => (a * Math.PI) / 180,
+);
+
+function expectHomes(f: Fixture, off = 0) {
+  const { town, notes } = prepared(f);
+  expect(notes).toEqual([]);
+  expectClear(town);
+  for (const [i, site] of town.sites.entries()) {
+    const size = (e: number) => length(edge(site.ring, e));
+    // The whole front faces the street, and the door is in the middle of it.
+    const fronts = (site.streets ?? []).toSorted((a, b) => a.start - b.start);
+    const front = at(fronts, 0).edge;
+    expect(new Set(fronts.map((s) => s.edge)).size).toBe(1);
+    let covered = 0;
+    for (const s of fronts) {
+      expect(s.start).toBeLessThanOrEqual(covered + 1e-6);
+      covered = Math.max(covered, s.end);
+      expect(s.margins[0]).toBeLessThan(Math.max(0, off / 10) + 0.3);
+    }
+    expect(covered).toBeCloseTo(size(front));
+    const match = site.entrances?.[0]?.match;
+    if (!match) throw Error(`No door at ${site.id}`);
+    expect(at(site.streets ?? [], match.street).edge).toBe(front);
+    expect(Math.abs(match.distance - size(front) / 2)).toBeLessThan(0.3);
+    // The party walls are blank, and the rear wall has a door to a yard.
+    const inner = i % 4 === 1 || i % 4 === 2;
+    expect(new Set(site.shared?.map((s) => s.edge)).size).toBe(inner ? 2 : 1);
+    expect(site.courtFaces).toHaveLength(1);
+    expect(site.courtFaces?.[0]?.edge).toBe((front + 2) % 4);
+    const lot = town.parcels?.find((p) => p.structures.includes(site.id));
+    expect(lot?.use).toBe("yard");
+    expect(lot?.routes?.[0]?.gate).toBeDefined();
+  }
+  return town;
+}
+test("houses on a slanted street have street doors and yards at any angle", () => {
+  for (const angle of angles) {
+    const town = expectHomes(row(angle));
+    // A deep yard has a tree as well as beds, though its corners are rounded.
+    expect(placed(town, "sapling").length).toBeGreaterThan(0);
+  }
+});
+test("houses on both sides of a curve have street doors and yards", () => {
+  for (const angle of angles)
+    for (const radius of [900, 1500]) expectHomes(row(angle, radius));
+});
+test("a front can stand to either side of the edge of its street", () => {
+  for (const angle of [at(angles, 2), at(angles, 5)])
+    for (const off of [-25, -5, 5, 10]) {
+      expectHomes(row(angle, Infinity, off), off);
+      expectHomes(row(angle, 1500, off), off);
+    }
+  // Validation refuses a lot this far from the street.
+  for (const site of project(row(0, Infinity, 12)).sites)
+    expect(site.streets).toEqual([]);
+});
+test("a rear wall on the boundary of its lot has no yard", () => {
+  for (const angle of angles) {
+    const f = row(angle);
+    for (const s of f.layers.structures)
+      s.footprint = f.layers.parcels.find((p) => p.id === s.parcel)?.ring ?? [];
+    for (const site of project(f).sites)
+      expect(site.courtFaces).toBeUndefined();
+  }
+});
+
+/**
+ * A town of lots along the axes, with a corner lot on each side of a crossing,
+ * a sharp corner, the head of a street, and lots that are narrow, shallow, set
+ * back, or wider than their houses.
+ */
+function straightTown() {
+  const f = fixture();
+  const { layers } = f;
+  layers.fortifications = [];
+  layers["street-nodes"] = Object.entries({
+    west: [0, 0],
+    crossing: [400, 0],
+    sharp: [1200, 0],
+    east: [1400, 0],
+    north: [400, 600],
+    head: [900, 310],
+    close: [900, 500],
+    slant: [900, -400],
+  }).map(([id, p]) => ({ id, at: p as Point }));
+  layers["street-segments"] = [
+    { id: "road-1", from: "west", to: "crossing", width: 60 },
+    { id: "road-2", from: "crossing", to: "sharp", width: 60 },
+    { id: "road-3", from: "sharp", to: "east", width: 60 },
+    { id: "cross", from: "crossing", to: "north", width: 40 },
+    { id: "close", from: "close", to: "head", width: 60 },
+    { id: "slant", from: "sharp", to: "slant", width: 40 },
+  ];
+  layers.parcels = [];
+  layers.structures = [];
+  f.seeds = {};
+  type Claims = NonNullable<Fixture["layers"]["parcels"][number]["frontage"]>;
+  const add = (
+    id: string,
+    ring: Point[],
+    footprint: Point[],
+    frontage: Claims,
+    door = 0.5,
+    claim = at(frontage, 0),
+  ) => {
+    f.seeds[id] = 37 + 5 * layers.structures.length;
+    layers.parcels.push({ id: `${id}-lot`, ring, frontage });
+    layers.structures.push({
+      id,
+      parcel: `${id}-lot`,
+      kind: "house",
+      height: 920,
+      footprint,
+      entrances: [
+        {
+          along: claim.along,
+          side: claim.side,
+          offset: Math.round(claim.from + door * (claim.to - claim.from)),
+        },
+      ],
+    });
+  };
+  const lot = (
+    id: string,
+    [x, u]: Point,
+    { deep = 260, house = 100, wide = u - x, back = 0, yard = 0 } = {},
+    others: Claims = [],
+  ) => {
+    const [road, base] = x < 400 ? ["road-1", 0] : ["road-2", 400];
+    const front = 30 + yard;
+    add(
+      id,
+      box(x, front, u, front + deep),
+      box(x, front + back, x + wide, front + back + house),
+      [
+        { along: road, side: "left", from: x - base, to: u - base },
+        ...others,
+      ] as Claims,
+    );
+  };
+  lot("plain", [0, 80]);
+  lot("narrow", [80, 130]);
+  lot("passage", [130, 210], { wide: 60, house: 110 });
+  lot("shallow", [210, 290], { deep: 150 });
+  lot("corner", [290, 380], {}, [
+    { along: "cross", side: "left", from: 30, to: 290 },
+  ]);
+  lot("far-corner", [420, 500], { house: 90 }, [
+    { along: "cross", side: "right", from: 30, to: 290 },
+  ]);
+  lot("apart", [500, 570], { wide: 69 });
+  lot("strip", [570, 650], { deep: 101 });
+  lot("short", [650, 740], { yard: 10 });
+  lot("forecourt", [740, 820], { back: 30 });
+  add("head", box(860, 100, 940, 320), box(860, 220, 940, 320), [
+    { along: "close", side: "centre", from: 165, to: 190 },
+  ]);
+  // The street that the door is not on comes first.
+  const claims: Claims = [
+    { along: "slant", side: "right", from: 20, to: 250 },
+    { along: "road-2", side: "right", from: 600, to: 752 },
+  ];
+  add(
+    "sharp",
+    [
+      [1000, -188],
+      [1034, -188],
+      [1152, -30],
+      [1000, -30],
+    ],
+    [
+      [1000, -130],
+      [1077, -130],
+      [1152, -30],
+      [1000, -30],
+    ],
+    claims,
+    0.9,
+    at(claims, 1),
+  );
+  return f;
+}
+
+/** Turn a town, and round every corner to a decimetre. */
+function turnedAndRounded(fixture: Fixture, angle: number) {
+  const f = turned(fixture, angle);
+  const round = (p: Point): Point => [Math.round(p[0]), Math.round(p[1])];
+  for (const lot of f.layers.parcels) lot.ring = lot.ring.map(round);
+  for (const s of f.layers.structures) s.footprint = s.footprint.map(round);
+  for (const n of f.layers["street-nodes"]) n.at = round(n.at);
+  for (const r of f.layers["street-segments"]) r.via = r.via?.map(round);
+  return f;
+}
+
+test("a slanted lot gets what the same lot gets on a straight street", () => {
+  const straight = straightTown();
+  const { town, notes } = prepared(straight);
+  const site = (id: string) => {
+    const found = town.sites.find((s) => s.id === id);
+    if (!found) throw Error(`Missing ${id}`);
+    return found;
+  };
+  const claims = (id: string) =>
+    site(id).streets?.map((s) => `${s.segment} ${s.edge}`);
+  expect(claims("corner")).toEqual(["road-1 0", "cross 1"]);
+  // The slanted street also faces the rear wall, but only across the yard.
+  expect(claims("sharp")).toEqual(["slant 1", "road-2 2"]);
+  expect(site("sharp").courtFaces?.map((s) => s.edge)).toEqual([0]);
+  expect(claims("short")).toEqual(["road-2 0"]);
+  expect(claims("head")).toEqual([]);
+  expect(site("apart").shared?.map((s) => s.edge)).toEqual([3]);
+  // A street, a stretch of it or a wall is the same to within the rounding.
+  // At a few other angles, two corners 10 cm apart round to the same point.
+  const near = (a: number, b: number, by = 0.3) =>
+    expect(Math.abs(a - b)).toBeLessThan(by);
+  const spans = <T extends { edge: number; start: number; end: number }>(
+    list: T[] = [],
+  ) => list.toSorted((a, b) => a.edge - b.edge || a.start - b.start);
+  for (const angle of angles.slice(1)) {
+    const other = prepared(turnedAndRounded(straight, angle));
+    expect(other.notes).toEqual(notes);
+    expectClear(other.town);
+    for (const [i, a] of town.sites.entries()) {
+      const b = at(other.town.sites, i);
+      const same = (x: Interval[] = [], y: Interval[] = []) => {
+        const copies = spans(y);
+        expect([a.id, ...copies.map((s) => s.edge)]).toEqual([
+          a.id,
+          ...spans(x).map((s) => s.edge),
+        ]);
+        for (const [k, s] of spans(x).entries()) {
+          near(at(copies, k).start, s.start);
+          near(at(copies, k).end, s.end);
+        }
+      };
+      same(a.streets, b.streets);
+      same(a.shared, b.shared);
+      same(a.courtFaces, b.courtFaces);
+      for (const [k, s] of spans(a.streets).entries()) {
+        const copy = at(spans(b.streets), k);
+        expect(copy.segment).toBe(s.segment);
+        near(copy.margins[0], s.margins[0]);
+      }
+      const [door, copy] = [a, b].map((s) => s.entrances?.[0]?.match);
+      expect(!!copy).toBe(!!door);
+      if (door && copy) {
+        near(copy.distance, door.distance);
+        expect(at(b.streets ?? [], copy.street).edge).toBe(
+          at(a.streets ?? [], door.street).edge,
+        );
+      }
+    }
+    // The yards have the same uses, paths and furniture in the same places.
+    const yards = (t: Town) =>
+      t.parcels?.map((p) => [
+        p.id,
+        p.use,
+        p.routes?.map((r) => [r.path.length, !!r.gate]),
+      ]);
+    expect(yards(other.town)).toEqual(yards(town));
+    const [c, s] = [Math.cos(angle), Math.sin(angle)];
+    const furniture = (t: Town) =>
+      t.works.flatMap((w) =>
+        "position" in w &&
+        w.part &&
+        !["fence", "hurdle", "end-post"].includes(w.part)
+          ? [w]
+          : [],
+      );
+    const items = furniture(town),
+      copies = furniture(other.town);
+    expect(copies.map((w) => w.part)).toEqual(items.map((w) => w.part));
+    for (const [k, w] of items.entries()) {
+      const [x, y] = middle(at(copies, k));
+      near(length(sub([c * x + s * y, c * y - s * x], middle(w))), 0, 0.4);
+    }
+    const fenced = (t: Town) =>
+      placed(t, "fence", "hurdle").reduce(
+        (n, w) => n + 2 * (w.scale?.[0] ?? 1),
+        0,
+      );
+    near(fenced(other.town) / fenced(town), 1, 0.03);
+  }
+});
+
+const box = (x: number, y: number, u: number, v: number): Point[] => [
+  [x, y],
+  [u, y],
+  [u, v],
+  [x, v],
+];
+/** One house on the straight street of a row, with its lot and footprint replaced. */
+function lone(ring: Point[], footprint: Point[], angle = 0) {
+  const f = row(0);
+  const { layers } = f;
+  layers.parcels = layers.parcels.slice(0, 1);
+  layers.structures = layers.structures.slice(0, 1);
+  at(layers.parcels, 0).ring = ring;
+  at(layers.structures, 0).footprint = footprint;
+  return angle ? turnedAndRounded(f, angle) : f;
+}
+test("a side of the lot that leans in behind a house limits what projects there", () => {
+  const f = lone(
+    [
+      [20, 30],
+      [100, 30],
+      [100, 290],
+      [80, 290],
+      [20, 130],
+    ],
+    [
+      [20, 30],
+      [100, 30],
+      [100, 130],
+      [20, 130],
+    ],
+  );
+  const site = at(project(f).sites, 0);
+  expect(site.courtFaces?.map((s) => s.edge)).toEqual([2]);
+  // The depth is constant as far as the corner of the lot.
+  const depths = site.projections
+    ?.filter((p) => p.edge === 2)
+    .map((p) => [p.start, p.end, ...p.distance].map((n) => Math.round(n)));
+  expect(depths).toEqual([
+    [0, 2, 16, 16],
+    [2, 8, 16, 0],
+  ]);
+});
+test("a house between two streets faces both, on a slant as on a straight street", () => {
+  for (const angle of angles) {
+    const f = lone(box(20, 30, 100, 290), box(20, 30, 100, 130));
+    const { layers } = f;
+    layers["street-nodes"].push(
+      { id: "rear-west", at: [-200, 310] },
+      { id: "rear-east", at: [420, 310] },
+    );
+    layers["street-segments"].push({
+      id: "rear",
+      from: "rear-west",
+      to: "rear-east",
+      width: 40,
+    });
+    const rear = { along: "rear", side: "right" as const, from: 220, to: 300 };
+    layers.parcels[0]?.frontage?.push(rear);
+    const site = at(project(turnedAndRounded(f, angle)).sites, 0);
+    const edges = site.streets?.map((s) => s.edge);
+    expect([...new Set(edges)]).toEqual([0, 2]);
+    expect(site.courtFaces).toBeUndefined();
+  }
+});
+test("the yard of a house with a splayed corner doesn't depend on where its footprint begins", () => {
+  const ring: Point[] = [
+    [20, 30],
+    [100, 30],
+    [100, 290],
+    [20, 290],
+  ];
+  const house: Point[] = [
+    [20, 30],
+    [100, 30],
+    [100, 125],
+    [80, 135],
+    [20, 135],
+  ];
+  for (const angle of angles.slice(1))
+    for (let i = 0; i < house.length; i++) {
+      const turnedHouse = [...house.slice(i), ...house.slice(0, i)];
+      const town = project(lone(ring, turnedHouse, angle));
+      const site = at(town.sites, 0);
+      expect(site.courtFaces?.map((s) => (s.edge + i) % 5)).toEqual([3]);
+      const [door, end] = town.parcels?.[0]?.routes?.[0]?.path ?? [];
+      if (!door || !end) throw Error("Missing path");
+      const along = unit(sub(end, door));
+      expect(dot(along, [-Math.sin(angle), Math.cos(angle)])).toBeCloseTo(1, 2);
+    }
+});
+test("a street doesn't run over a part of a front that the lot doesn't claim", () => {
+  for (const angle of angles) {
+    const f = lone(box(20, 30, 100, 290), box(20, 30, 100, 130));
+    const claim = f.layers.parcels[0]?.frontage?.[0];
+    if (claim) claim.from += 10;
+    const site = at(project(turnedAndRounded(f, angle)).sites, 0);
+    expect(site.streets?.length).toBeGreaterThan(0);
+    for (const s of site.streets ?? []) expect(s.start).toBeGreaterThan(0.8);
+  }
+});
+
+/** A house with its lot in a row along a straight street, in decimetres. */
+type Plan = {
+  ring?: Point[];
+  footprint: Point[];
+  /** Another house on the same lot. */
+  rear?: Point[];
+  /** Streets besides the one in front, and the lot's claims to them. */
+  streets?: { id: string; line: Point[]; width: number }[];
+  claims?: Fixture["layers"]["parcels"][number]["frontage"];
+  entrances?: Fixture["layers"]["structures"][number]["entrances"];
+};
+/** A street behind a row, at an angle to its rear walls. */
+const oblique = {
+  id: "oblique",
+  line: [
+    [0, 125],
+    [200, 425],
+  ] as Point[],
+  width: 40,
+};
+const cases: Record<string, Plan[]> = {
+  "a house as deep as its lot, with a passage beside it": [
+    { footprint: box(20, 30, 80, 290) },
+  ],
+  "a wing that reaches the rear boundary": [
+    {
+      footprint: [
+        [20, 30],
+        [100, 30],
+        [100, 130],
+        [60, 130],
+        [60, 290],
+        [20, 290],
+      ],
+    },
+  ],
+  "a rear house that sees the street through a passage": [
+    { footprint: box(20, 30, 80, 130), rear: box(20, 170, 100, 260) },
+  ],
+  "a splayed corner between two streets": [
+    {
+      ring: box(20, 30, 180, 190),
+      footprint: [
+        [20, 30],
+        [100, 30],
+        [180, 97],
+        [180, 130],
+        [20, 130],
+      ],
+      streets: [
+        {
+          id: "side",
+          line: [
+            [200, 0],
+            [200, 500],
+          ],
+          width: 40,
+        },
+      ],
+      claims: [{ along: "side", side: "left", from: 30, to: 190 }],
+      entrances: [{ along: "side", side: "left", offset: 60 }],
+    },
+  ],
+  "neighbours that both stand back from the street": [
+    { footprint: box(20, 50, 100, 150) },
+    { footprint: box(20, 60, 100, 160) },
+  ],
+  "an oblique rear wall": [
+    {
+      footprint: [
+        [20, 30],
+        [100, 30],
+        [100, 110],
+        [20, 131],
+      ],
+    },
+  ],
+  "a lot whose sides lean in": [
+    {
+      ring: [
+        [20, 30],
+        [100, 30],
+        [73, 290],
+        [47, 290],
+      ],
+      footprint: [
+        [20, 30],
+        [100, 30],
+        [90, 130],
+        [30, 130],
+      ],
+    },
+  ],
+  "a house 10 cm in front of its rear boundary": [
+    { footprint: box(20, 30, 100, 289) },
+  ],
+  "a corner house without an entrance": [
+    {
+      ring: box(20, 30, 180, 290),
+      // The footprint begins at the wall on the side street.
+      footprint: [
+        [180, 30],
+        [180, 130],
+        [20, 130],
+        [20, 30],
+      ],
+      streets: [
+        {
+          id: "side",
+          line: [
+            [200, 0],
+            [200, 500],
+          ],
+          width: 40,
+        },
+      ],
+      claims: [{ along: "side", side: "left", from: 30, to: 290 }],
+      entrances: [],
+    },
+  ],
+  "a house inside a bend of its street": [
+    {
+      ring: box(20, 30, 180, 290),
+      footprint: box(20, 60, 150, 160),
+      streets: [
+        {
+          id: "bent",
+          line: [
+            [-300, 0],
+            [210, 0],
+            [210, 500],
+          ],
+          width: 60,
+        },
+      ],
+      claims: [{ along: "bent", side: "left", from: 320, to: 800 }],
+      entrances: [{ along: "bent", side: "left", offset: 505 }],
+    },
+  ],
+  "a rear wall that is partly on the boundary": [
+    {
+      ring: [
+        [20, 30],
+        [140, 30],
+        [140, 230],
+        [90, 230],
+        [90, 130],
+        [20, 130],
+      ],
+      footprint: box(20, 30, 140, 130),
+    },
+  ],
+  "a rear wall that is partly shared, on an oblique street": [
+    {
+      ring: box(20, 30, 180, 330),
+      footprint: box(20, 30, 100, 130),
+      rear: box(20, 130, 40, 170),
+      streets: [oblique],
+      claims: [{ along: "oblique", side: "right", from: 0, to: 380 }],
+    },
+  ],
+  "a wedge behind the house, on an oblique street": [
+    {
+      ring: [
+        [20, 30],
+        [100, 30],
+        [100, 250],
+        [20, 130],
+      ],
+      footprint: box(20, 30, 100, 130),
+      streets: [oblique],
+      claims: [{ along: "oblique", side: "right", from: 0, to: 380 }],
+    },
+  ],
+  "an entrance on a street that isn't recorded": [
+    {
+      footprint: box(20, 30, 100, 130),
+      entrances: [
+        { along: "road", side: "left", offset: 460 },
+        { along: "gone", side: "left", offset: 460 },
+      ],
+    },
+  ],
+};
+function planned(plans: Plan[]) {
+  const f = row(0);
+  const { layers } = f;
+  const [lot] = layers.parcels,
+    [house] = layers.structures;
+  if (!lot || !house) throw Error("Missing house");
+  // Far enough apart that rounding hardly turns the street.
+  layers["street-nodes"] = [
+    { id: "west", at: [-400, 0] },
+    { id: "east", at: [820, 0] },
+  ];
+  layers["street-segments"] = [
+    { id: "road", from: "west", to: "east", width: 60 },
+  ];
+  layers.parcels = [];
+  layers.structures = [];
+  for (const [i, plan] of plans.entries()) {
+    const right = (ring: Point[]) =>
+      ring.map(([x, y]): Point => [x + 80 * i, y]);
+    const ring = plan.ring ?? box(20, 30, 100, 290);
+    const [from, to] = [0, 1].map((k) => at(ring, k)[0] + 80 * i + 400);
+    if (from === undefined || to === undefined) continue;
+    const own = { along: "road", side: "left" as const, from, to };
+    const parcel = `lot-${i}`;
+    layers.parcels.push({
+      id: parcel,
+      ring: right(ring),
+      frontage: [own, ...(plan.claims ?? [])],
+    });
+    for (const [k, footprint] of [plan.footprint, plan.rear].entries()) {
+      if (!footprint) continue;
+      const id = `house-${i}-${k}`;
+      f.seeds[id] = 37 + 5 * i;
+      const middle = { along: "road", side: "left" as const };
+      // The passage beside the front house leads to the one behind it.
+      const offset = k ? to - 10 : (from + to) / 2;
+      layers.structures.push({
+        ...house,
+        id,
+        parcel,
+        footprint: right(footprint),
+        entrances: plan.entrances ?? [{ ...middle, offset }],
+      });
+    }
+    for (const { id, line, width } of plan.streets ?? []) {
+      layers["street-nodes"].push(
+        { id: `${id}-0`, at: at(line, 0) },
+        { id: `${id}-1`, at: at(line, -1) },
+      );
+      layers["street-segments"].push({
+        id,
+        from: `${id}-0`,
+        to: `${id}-1`,
+        width,
+        via: line.slice(1, -1),
+      });
+    }
+  }
+  return f;
+}
+/** What a town's lots get. */
+function gets(town: Town) {
+  const spans = (list: Interval[] = []) =>
+    list.map((s) => [`edge ${s.edge}`, s.start, s.end]);
+  return {
+    sites: town.sites.map((s) => ({
+      id: s.id,
+      streets: s.streets?.map((x) => [x.segment, ...spans([x]).flat()]),
+      shared: spans(s.shared),
+      yards: spans(s.courtFaces),
+      doors: s.entrances?.map(
+        ({ match }) => match && at(s.streets ?? [], match.street).edge,
+      ),
+      room: s.projections?.map((p) => [p.edge, p.distance.some((d) => d > 1)]),
+    })),
+    lots: town.parcels?.map((p) => [p.use, p.routes?.length]),
+    works: town.works.flatMap((w) =>
+      "part" in w && !["end-post", "fence", "hurdle"].includes(w.part ?? "")
+        ? [w.part]
+        : [],
+    ),
+  };
+}
+/** Expect the same lots, with lengths equal to within the rounding. */
+function expectAlike(copy: unknown, original: unknown) {
+  const lengths: number[][] = [copy, original].map(() => []);
+  const [a, b] = [copy, original].map((x, i) =>
+    JSON.stringify(x, (_, v) => {
+      if (typeof v !== "number") return v;
+      lengths[i]?.push(v);
+      return "length";
+    }),
+  );
+  expect(a).toBe(b ?? "");
+  for (const [i, n] of (lengths[0] ?? []).entries())
+    expect(Math.abs(n - (lengths[1]?.[i] ?? NaN))).toBeLessThan(0.4);
+}
+for (const [name, plans] of Object.entries(cases))
+  test(`${name} is the same on a slanted street`, () => {
+    const straight = planned(plans);
+    const expected = gets(project(straight));
+    for (const angle of angles.slice(1)) {
+      const town = project(turnedAndRounded(straight, angle));
+      expectAlike(gets(town), expected);
+    }
+  });
+test("lots a little out of square with a long street have full yards", () => {
+  // The sides run in steps of (11, -2), which is 0.4° from square.
+  const rings: Point[][] = [
+    [703, -878, 719, -790, 455, -742, 439, -830],
+    [719, -790, 734, -711, 459, -661, 444, -740],
+    [734, -711, 746, -648, 460, -596, 448, -659],
+    [746, -648, 760, -574, 496, -526, 482, -600],
+    [760, -574, 779, -476, 504, -426, 485, -524],
+  ].map((n) => [0, 2, 4, 6].map((i): Point => [n[i] ?? 0, n[i + 1] ?? 0]));
+  const f = planned([{ footprint: box(20, 30, 100, 130) }]);
+  const [house] = f.layers.structures;
+  if (!house) throw Error("Missing house");
+  f.layers["street-nodes"] = [
+    { id: "west", at: [700, -1000] },
+    { id: "east", at: [900, 60] },
+  ];
+  f.layers.parcels = rings.map((ring, i) => ({ id: `lot-${i}`, ring }));
+  f.layers.structures = rings.map(([a, b, c, d], i) => {
+    if (!a || !b || !c || !d) throw Error("Missing corner");
+    const back = (p: Point): Point => [p[0] - 99, p[1] + 18];
+    f.seeds[`house-${i}`] = 37;
+    const claim = [a, b].map((p) =>
+      Math.round(dot(sub(p, [700, -1000]), unit([200, 1060]))),
+    );
+    const [from = 0, to = 0] = claim;
+    const lot = f.layers.parcels[i];
+    if (lot) lot.frontage = [{ along: "road", side: "left", from, to }];
+    return {
+      ...house,
+      id: `house-${i}`,
+      parcel: `lot-${i}`,
+      footprint: [a, b, back(b), back(a)],
+      entrances: [
+        { along: "road", side: "left", offset: Math.round((from + to) / 2) },
+      ],
+    };
+  });
+  const town = project(f);
+  expect(placed(town, "sapling")).toHaveLength(rings.length);
+  for (const s of town.sites) expect(s.entrances?.[0]?.match).toBeDefined();
+});
+test("a yard on a street just off the axes is laid out like one along them", () => {
+  const straight = planned([{ footprint: box(20, 30, 100, 130) }]);
+  const { works } = gets(project(straight));
+  expect(works).toContain("sapling");
+  for (const degrees of [0.3, 0.6, 1, 2, 89.5]) {
+    const f = turnedAndRounded(straight, (degrees * Math.PI) / 180);
+    expect(gets(project(f)).works).toEqual(works);
+  }
+});
+
+test("only the part of a rear wall with land behind it faces a yard", () => {
+  const plans = (name: string) => at(Object.values({ [name]: cases[name] }), 0);
+  const site = (name: string) =>
+    at(project(planned(plans(name) ?? [])).sites, 0);
+  const partly = site("a rear wall that is partly on the boundary");
+  expect(partly.courtFaces).toEqual([{ edge: 2, start: 0, end: 5 }]);
+  const wedge = site("a wedge behind the house, on an oblique street");
+  expect(wedge.courtFaces?.map((s) => s.edge)).toEqual([2]);
+  // A wall that a neighbour covers in part keeps its street.
+  const shared = site(
+    "a rear wall that is partly shared, on an oblique street",
+  );
+  expect(shared.shared?.map((s) => s.edge)).toEqual([2]);
+  expect(shared.streets?.map((s) => s.edge)).toContain(2);
+});
+test("houses outside a curve of 20 m radius face the street to their corners", () => {
+  for (const angle of angles) {
+    const f = row(angle, 200);
+    const { layers } = f;
+    layers.parcels = layers.parcels.filter((p) => p.id.startsWith("right"));
+    layers.structures = layers.structures.filter((s) =>
+      s.id.startsWith("right"),
+    );
+    expectHomes(f);
+  }
+});
+
+/** Lots with a house each, as recorded. */
+function recorded(lots: { ring: Point[]; footprint?: Point[] }[]) {
+  const { layers } = fixture();
+  const [lot] = layers.parcels,
+    [house] = layers.structures;
+  if (!lot || !house) throw Error("Missing house");
+  layers.parcels = lots.map(({ ring }, i) => ({ ...lot, id: `${i}`, ring }));
+  layers.structures = lots.flatMap(({ footprint }, i) =>
+    footprint ? [{ ...house, id: `${i}`, parcel: `${i}`, footprint }] : [],
+  );
+  return layers;
+}
+const placedHouses = (layers: Fixture["layers"]) =>
+  align(layers).layers.structures.map((s) => s.footprint);
+/** How far a point is from the line through a wall. */
+const offLine = (ring: Point[], wall: number, p: Point) =>
+  Math.abs(cross(unit(edge(ring, wall)), sub(p, at(ring, wall))));
+
+test("exact lots keep the houses that are recorded", () => {
+  for (const lot of [
+    // A gap of 10 cm beside the house and behind it.
+    { ring: box(0, 0, 80, 260), footprint: box(0, 0, 79, 100) },
+    { ring: box(0, 0, 80, 101), footprint: box(0, 0, 80, 100) },
+    // A rear wall that is 10 cm out of line with the boundary.
+    {
+      ring: box(20, 30, 100, 290),
+      footprint: [
+        [20, 30],
+        [100, 30],
+        [100, 289],
+        [20, 290],
+      ] as Point[],
+    },
+  ]) {
+    const layers = recorded([lot]);
+    // Not even a street a little off the axis moves them.
+    at(layers["street-nodes"], 1).at = [1400, 4];
+    expect(placedHouses(layers)).toEqual([lot.footprint]);
+  }
+});
+test("a house that rounding can't put on its lot stays as recorded", () => {
+  // The step of 10 cm would run backwards on the line of the front.
+  const footprint: Point[] = [
+    [0, 0],
+    [50, -3],
+    [50, -2],
+    [100, -5],
+    [105, 95],
+    [5, 100],
+  ];
+  const ring: Point[] = [
+    [0, 0],
+    [100, -5],
+    [113, 255],
+    [13, 260],
+  ];
+  expect(placedHouses(recorded([{ ring, footprint }]))).toEqual([footprint]);
+});
+test("only houses move, and only by what rounding explains", () => {
+  const f = turnedAndRounded(straightTown(), 0.3);
+  const [lot] = f.layers.parcels;
+  if (!lot) throw Error("Missing lot");
+  lot.fences = [[at(lot.ring, 2), at(lot.ring, 3)]];
+  const path = [at(lot.ring, 0), at(lot.ring, 2)];
+  lot.routes = [{ structure: "plain", path, gate: true }];
+  const { layers } = align(f.layers);
+  expect({ ...layers, structures: [] }).toEqual({
+    ...f.layers,
+    structures: [],
+  });
+  for (const [i, s] of layers.structures.entries())
+    for (const [k, p] of s.footprint.entries()) {
+      const q = at(at(f.layers.structures, i).footprint, k);
+      expect(length(sub(p, q))).toBeLessThan(2.9);
+    }
+});
+test("walls on either side of a boundary meet where lots are staggered", () => {
+  // Each lot's corner is partway along the side of the one across from it.
+  const turn = ([x, y]: Point): Point => {
+    const [c, s] = [Math.cos(0.3), Math.sin(0.3)];
+    return [Math.round(c * x - s * y), Math.round(s * x + c * y)];
+  };
+  const lots = [
+    { ring: box(0, 0, 80, 200), footprint: box(0, 0, 80, 100) },
+    { ring: box(80, -90, 160, 137), footprint: box(80, 10, 160, 120) },
+    { ring: box(0, 200, 80, 410), footprint: box(0, 210, 80, 300) },
+    { ring: box(80, 137, 160, 371), footprint: box(80, 180, 160, 290) },
+  ].map((lot) => ({
+    ring: lot.ring.map(turn),
+    footprint: lot.footprint.map(turn),
+  }));
+  for (const order of [
+    [0, 1, 2, 3],
+    [3, 2, 1, 0],
+    [2, 0, 3, 1],
+  ]) {
+    const houses = placedHouses(recorded(order.map((i) => at(lots, i))));
+    const house = (i: number) => at(houses, order.indexOf(i));
+    for (const [a, b] of [
+      [0, 1],
+      [2, 3],
+    ] as Point[])
+      for (const p of [at(house(b), 0), at(house(b), 3)])
+        expect(offLine(house(a), 1, p)).toBeLessThan(1e-6);
+  }
+});
+test("walls meet along a boundary that bends a little", () => {
+  const bend: Point = [-37, 125];
+  const lots = [
+    {
+      ring: [[-77, -23], [0, 0], bend, [-76, 249], [-153, 225]] as Point[],
+      footprint: [[-77, -23], [0, 0], bend, [-114, 101]] as Point[],
+    },
+    {
+      ring: [[0, 0], [77, 23], [1, 272], [-76, 249], bend] as Point[],
+      footprint: [[0, 0], [77, 23], [40, 148], bend] as Point[],
+    },
+  ];
+  for (const order of [lots, lots.toReversed()]) {
+    const [a, b] = placedHouses(recorded(order));
+    if (!a || !b) throw Error("Missing house");
+    const shared = a.filter((p) => b.some((q) => length(sub(p, q)) < 1e-6));
+    expect(shared).toHaveLength(2);
+  }
+});
+test("a wall that ends at a sharp corner of its lot stays on the boundary", () => {
+  const tip: Point = [100, 30];
+  const lots = [
+    {
+      // The sides meet at 8 degrees.
+      ring: [tip, [340, 139], [351, 109]] as Point[],
+      footprint: [tip, [340, 139], [351, 109]] as Point[],
+    },
+    {
+      ring: [tip, [67, 103], [307, 212], [340, 139]] as Point[],
+      footprint: [tip, [67, 103], [189, 158], [222, 85]] as Point[],
+    },
+  ];
+  const [wedge, house] = placedHouses(recorded(lots));
+  if (!wedge || !house) throw Error("Missing house");
+  for (const p of [at(house, 0), at(house, 3)])
+    expect(offLine(wedge, 0, p)).toBeLessThan(1e-6);
+});
+test("a lot on a street that bends slightly far away has a full yard", () => {
+  const f = turnedAndRounded(
+    planned([{ footprint: box(20, 30, 100, 130) }]),
+    (17 * Math.PI) / 180,
+  );
+  const { works } = gets(project(f));
+  const [start, end] = f.layers["street-nodes"];
+  const [road] = f.layers["street-segments"];
+  if (!start || !end || !road) throw Error("Missing street");
+  road.via = [end.at];
+  end.at = [
+    Math.round(end.at[0] + 2000 * Math.cos((17.3 * Math.PI) / 180)),
+    Math.round(end.at[1] + 2000 * Math.sin((17.3 * Math.PI) / 180)),
+  ];
+  expect(works).toContain("sapling");
+  expect(gets(project(f)).works).toEqual(works);
+});
+test("slanted yards that share a well have the same lane to it", () => {
+  // A row in the direction (4, 3) has lots that are exact rectangles.
+  const exact = Math.atan2(3, 4);
+  const straight = planned(
+    [0, 1].map(() => ({ footprint: box(20, 30, 100, 130) })),
+  );
+  straight.layers.water = [{ id: "well", kind: "well", at: [100, 270] }];
+  const paths = (f: Fixture) => {
+    const { town, notes } = prepared(f);
+    expect(notes).toEqual([]);
+    return town.parcels?.map((p) => [
+      p.use,
+      p.routes?.map((r) => [r.well, r.path.length]),
+    ]);
+  };
+  const expected = paths(straight);
+  expect(expected?.map((p) => p[0])).toEqual(Array(2).fill("well court"));
+  for (const angle of [exact, ...angles.slice(1)])
+    expect(paths(turnedAndRounded(straight, angle))).toEqual(expected);
+});
+test("a surveyed path keeps the wall that it starts on in place", () => {
+  const f = turnedAndRounded(
+    planned([{ footprint: box(20, 30, 100, 130) }]),
+    0,
+  );
+  const [lot] = f.layers.parcels,
+    [house] = f.layers.structures;
+  if (!lot || !house) throw Error("Missing house");
+  lot.ring = [
+    [0, 0],
+    [80, 60],
+    [-77, 270],
+    [-157, 210],
+  ];
+  house.footprint = [
+    [0, 0],
+    [64, 48],
+    [4, 128],
+    [-60, 80],
+  ];
+  const [moved] = placedHouses(f.layers);
+  expect(moved).not.toEqual(house.footprint);
+  lot.routes = [
+    {
+      structure: house.id,
+      path: [
+        [-28, 104],
+        [-58, 144],
+      ],
+    },
+  ];
+  expect(placedHouses(f.layers)).toEqual([house.footprint]);
+  expect(() => project(f)).not.toThrow();
+});
+
+/** Whether the street wall of each house has rights along all of its length. */
+const canJetty = (town: Town) =>
+  town.sites.map(
+    (site) =>
+      !!site.streets?.length &&
+      site.streets.every(({ edge: e }) => {
+        let covered = 0;
+        const spans = site.projections?.filter((p) => p.edge === e) ?? [];
+        for (const p of spans.toSorted((a, b) => a.start - b.start))
+          if (p.start <= covered + 1e-6) covered = Math.max(covered, p.end);
+        return covered >= length(edge(site.ring, e)) - 1e-6;
+      }),
+  );
+test("a slanted house keeps its jetty", () => {
+  for (const straight of [
+    straightTown(),
+    ...Object.values(cases).map(planned),
+  ]) {
+    const expected = canJetty(project(straight));
+    for (const angle of angles.slice(1)) {
+      const got = canJetty(project(turnedAndRounded(straight, angle)));
+      for (const [i, can] of expected.entries())
+        if (can) expect(got[i]).toBe(true);
+    }
+  }
+});
+test("a house just past a bend keeps its jetty", () => {
+  // The lot begins where the street turns by 14 degrees into another.
+  const f = planned([{ footprint: box(20, 30, 100, 130) }]);
+  const [lot] = f.layers.parcels,
+    [house] = f.layers.structures;
+  if (!lot || !house) throw Error("Missing house");
+  f.layers["street-nodes"] = [
+    { id: "west", at: [0, 0] },
+    { id: "bend", at: [600, 0] },
+    { id: "east", at: [1376, 193] },
+  ];
+  f.layers["street-segments"] = [
+    { id: "road", from: "west", to: "bend", width: 80 },
+    { id: "next", from: "bend", to: "east", width: 80 },
+  ];
+  lot.ring = [
+    [697, -17],
+    [605, -40],
+    [637, -298],
+    [760, -269],
+  ];
+  house.footprint = [
+    [697, -17],
+    [605, -40],
+    [617, -139],
+    [721, -114],
+  ];
+  lot.frontage = [{ along: "next", side: "right", from: 0, to: 90 }];
+  house.entrances = [{ along: "next", side: "right", offset: 45 }];
+  for (const angle of angles) {
+    const turnedBend = turnedAndRounded(f, angle);
+    expect(canJetty(project(turnedBend))).toEqual([true]);
+    // It ends with the street if the street doesn't go on.
+    turnedBend.layers["street-segments"].shift();
+    expect(canJetty(project(turnedBend))).toEqual([false]);
+  }
+});
+test("a house on a neighbour's longer side keeps its jetty", () => {
+  const straight = planned([{ footprint: box(20, 30, 100, 130) }]);
+  // The neighbour reaches further forward, beside the street's edge.
+  const [lot] = straight.layers.parcels,
+    [house] = straight.layers.structures;
+  if (!lot || !house) throw Error("Missing house");
+  const across = { ...lot, id: "across", ring: box(100, 0, 180, 400) };
+  across.frontage = undefined;
+  straight.layers.parcels.push(across);
+  for (let degrees = 0; degrees < 360; degrees += 7) {
+    const f = turnedAndRounded(straight, (degrees * Math.PI) / 180);
+    expect(canJetty(project(f))).toEqual([true]);
+  }
+});
+test("a long slanted row is aligned one house at a time", () => {
+  const count = 600;
+  const turn = ([x, y]: Point): Point => [
+    Math.round(0.8 * x - 0.6 * y),
+    Math.round(0.6 * x + 0.8 * y),
+  ];
+  const lots = Array.from({ length: count }, (_, i) => ({
+    ring: box(73 * i, 0, 73 * (i + 1), 260).map(turn),
+    footprint: box(73 * i, 0, 73 * (i + 1), 100).map(turn),
+  }));
+  const houses = placedHouses(recorded(lots));
+  for (const [i, house] of houses.slice(1).entries())
+    expect(offLine(at(houses, i), 1, at(house, 3))).toBeLessThan(1e-6);
 });
 
 test("a side door can use the free part of a wall shared with a neighbour", () => {

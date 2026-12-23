@@ -11,7 +11,16 @@ import {
   type Well,
 } from "./access";
 import type { Point } from "./buildings";
-import { at, edge, move, on, snap, sub, unit } from "./buildings/geometry";
+import {
+  at,
+  cross,
+  edge,
+  move,
+  on,
+  snap,
+  sub,
+  unit,
+} from "./buildings/geometry";
 import { openings } from "./fences";
 import {
   laneRoutes,
@@ -155,8 +164,16 @@ export function layRoutes(
     return reason ?? "No well behind the door";
   }
 
-  function infer(plan: Lot, { site, faces, out, box }: Home) {
+  function infer(plan: Lot, { site, faces, out, box, slack }: Home) {
     const { ring, lane, well, open, nearby } = plan;
+    /** Where a path straight out from a door joins the lane. */
+    const join = (door: Point): Point => {
+      if (!lane || !slack) return box.point(box.u(door), lane?.v ?? 0);
+      // Rounding can put the lot a little out of line with its row.
+      const [a, b] = lane.strip.line;
+      const axis = sub(b, a);
+      return move(door, out, cross(sub(a, door), axis) / cross(out, axis));
+    };
     const doors = faces.flatMap((face) => {
       const half = snap((face.end - face.start) / 2);
       const axis = unit(edge(site.ring, face.edge));
@@ -169,10 +186,7 @@ export function layRoutes(
     const own = doors.flatMap((d) => wellRoutes(ring, site.id, d, out, wells));
     let reason: string | undefined;
     if (lane?.end && well) {
-      reason = attempt(
-        plan,
-        laneRoutes(box, site.id, doors, lane.v, lane.end, well),
-      );
+      reason = attempt(plan, laneRoutes(site.id, doors, join, lane.end, well));
       if (!reason) return;
     }
     const failed = attempt(plan, own);
@@ -185,7 +199,7 @@ export function layRoutes(
         doors.map((d) => ({
           route: {
             structure: site.id,
-            path: [d, box.point(box.u(d), lane.v)],
+            path: [d, join(d)],
           },
           gates: [],
         })),

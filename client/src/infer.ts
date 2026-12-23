@@ -93,15 +93,14 @@ export function laneDepths(
 
 /** Join a lane from any of the doors, then follow it to the well. */
 export function laneRoutes(
-  box: ReturnType<typeof frame>,
   structure: string,
   doors: Point[],
-  v: number,
+  join: (door: Point) => Point,
   end: Point,
   well: Well,
 ): Candidate[] {
   return doors.map((door) => {
-    const path = [door, box.point(box.u(door), v)];
+    const path = [door, join(door)];
     if (length(sub(well.point, at(path, 1))) > reach) path.push(end);
     return { route: { structure, path, well: well.id }, gates: [] };
   });

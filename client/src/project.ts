@@ -15,10 +15,12 @@ import {
   unit,
 } from "./buildings/geometry";
 import { bounds, overlapsWell } from "./access";
+import { align, roundingOf } from "./align";
 import { endWalls, grade, type Channel } from "./ground";
 import { dressTown } from "./land";
+import { homes } from "./lots";
 import type { Report } from "./routes";
-import type { Point, Site, Street, Vector } from "./buildings";
+import type { Interval, Point, Site, Street, Vector } from "./buildings";
 import type { Reservation, Town, Work, Package } from "./town";
 import settlement from "../../rulesets/high-medieval-france/settlements.json";
 
@@ -143,18 +145,217 @@ function pieces(road: Road, node: (id: string) => { at: Point }) {
   });
 }
 type Piece = ReturnType<typeof pieces>[number];
+/** A bend, with the sine of its angle, at an offset along a street. */
+type Bend = { offset: number; turn: number };
+type Line = { pieces: Piece[]; bends: Bend[] };
+
+/** Find the bends in each street, and those where it continues as another. */
+function linesOf(roads: Road[], node: (id: string) => { at: Point }) {
+  const lines = roads.map((road) => ({ road, pieces: pieces(road, node) }));
+  // The directions in which streets leave each node.
+  const leaving = new Map<string, { id: string; axis: Point }[]>();
+  for (const { road, pieces } of lines) {
+    const first = pieces[0],
+      last = pieces.at(-1);
+    if (!first || !last) continue;
+    for (const [end, axis] of [
+      [road.from, first.axis],
+      [road.to, move([0, 0], last.axis, -1)],
+    ] as const) {
+      const all = leaving.get(end) ?? [];
+      all.push({ id: road.id, axis });
+      leaving.set(end, all);
+    }
+  }
+  const bend = (offset: number, a: Point, b: Point): Bend[] =>
+    dot(a, b) > Math.SQRT1_2 ? [{ offset, turn: Math.abs(cross(a, b)) }] : [];
+  return lines.map(({ road, pieces }) => {
+    const bends = pieces
+      .slice(1)
+      .flatMap((r, i) => bend(r.from, at(pieces, i).axis, r.axis));
+    const first = pieces[0],
+      last = pieces.at(-1);
+    if (first && last)
+      for (const [end, offset, axis] of [
+        [road.from, 0, move([0, 0], first.axis, -1)],
+        [road.to, last.to, last.axis],
+      ] as const) {
+        // The street continues as the one that turns the least.
+        const [next] = (leaving.get(end) ?? [])
+          .filter((r) => r.id !== road.id)
+          .sort((a, b) => dot(b.axis, axis) - dot(a.axis, axis));
+        if (next) bends.push(...bend(offset, axis, next.axis));
+      }
+    return { id: road.id, pieces, bends };
+  });
+}
+/** A piece of a street in front of a lot. */
+type Front = Piece & {
+  /** Index of the piece in the line. */
+  piece: number;
+  /** The part of the piece that the lot claims. */
+  lo: number;
+  hi: number;
+  /** Offsets of the stops that a door here can serve. */
+  stops: Point;
+  /** Distance from the lot to the edge of the street, if they don't meet. */
+  gap: number;
+};
+
+/** Furthest that a lot can stand from the edge of its street, as in validation. */
+const frontageReach = 1;
+/** Least depth of a yard between a house and a street that passes behind it at an angle. */
+const yardDepth = 4;
+/** How near a bend, in decimetres, a lot's sides can be square to the bend instead of to its street. */
+const bendReach = 20;
+/** How far apart rounding can move a lot and its street. */
+const rounding = 0.142;
+
+const slanted = (axis: Point) => Math.min(...axis.map(Math.abs)) > 1e-9;
+
+/**
+ * The street that a lot claims, as straight pieces along the fronts of the lot.
+ * On a slant or a curve, a front is rarely exactly on the edge of a piece, but
+ * it has a small gap or overlap. Move the piece up to the front there, and
+ * record the gap.
+ */
+function frontsOf(
+  plot: Point[],
+  span: { side: string; from: number; to: number },
+  { pieces: line, bends }: Line,
+  width: number,
+): Front[] {
+  const whole = line.flatMap((r, piece): Front[] => {
+    const scale = r.size / (r.to - r.from);
+    const lo = Math.max(0, (span.from - r.from) * scale),
+      hi = Math.min(r.size, (span.to - r.from) * scale);
+    return hi > lo
+      ? [{ ...r, piece, lo, hi, stops: [r.from, r.to], gap: 0 }]
+      : [];
+  });
+  /** The nearest point of the line, and how far to its left a point is. */
+  const locate = (p: Point) => {
+    const all = line.map((r, piece) => {
+      const d = sub(p, r.a);
+      const t = Math.min(r.size, Math.max(0, dot(d, r.axis)));
+      return {
+        piece,
+        apart: length(sub(d, move([0, 0], r.axis, t))),
+        left: cross(r.axis, d) > 0,
+        offset: r.from + (t * (r.to - r.from)) / r.size,
+        /** How far the point is beyond the end of the line. */
+        beyond: Math.max(
+          piece ? 0 : -dot(d, r.axis),
+          piece < line.length - 1 ? 0 : dot(d, r.axis) - r.size,
+        ),
+      };
+    });
+    return all.reduce((a, b) => (b.apart < a.apart ? b : a));
+  };
+  /**
+   * How far a corner of the lot can be outside its claim, in metres. Near a
+   * bend, the sides of a lot turn with it, so they meet the edge of the street
+   * further along than they meet the centreline.
+   */
+  const outside = (offset: number) =>
+    (width / 2) *
+    Math.max(
+      0,
+      ...bends
+        .filter((b) => Math.abs(b.offset - offset) <= bendReach)
+        .map((b) => b.turn),
+    );
+  let exact = false;
+  const fronts = plot.flatMap((p, i): Front[] => {
+    const d = edge(plot, i),
+      size = length(d);
+    if (!size) return [];
+    const axis = unit(d),
+      out: Point = [axis[1], -axis[0]];
+    // Clip the front to the claim. Rounding can move the ends of either.
+    const ends = [0, size].map((d) => locate(move(p, axis, d)));
+    const slack = [axis, ...ends.map((e) => at(line, e.piece).axis)].some(
+      slanted,
+    )
+      ? rounding
+      : 0;
+    const offsets = ends.map((e) => e.offset);
+    const from = Math.max(span.from, Math.min(...offsets) - 20 * slack),
+      to = Math.min(span.to, Math.max(...offsets) + 20 * slack);
+    if (to <= from) return [];
+    const stops = [from, to].map((offset, k) => {
+      // A corner that the claim covers is the end of the front.
+      const corner = offsets.indexOf((k ? Math.max : Math.min)(...offsets));
+      const end = at(ends, corner);
+      const past = k ? end.offset - span.to : span.from - end.offset;
+      const most = 2 * slack + outside(k ? span.to : span.from);
+      if (past <= 10 * most && end.beyond <= most) return corner * size;
+      const r = line.find((r) => offset <= r.to) ?? at(line, -1);
+      const t = ((offset - r.from) * r.size) / (r.to - r.from);
+      const along = dot(sub(move(r.a, r.axis, t), p), axis);
+      return Math.min(size, Math.max(0, along));
+    });
+    const [start, end] = [at(stops, 0), at(stops, 1)];
+    const run = Math.abs(end - start),
+      sign = Math.sign(end - start);
+    if (run < 1e-6) return [];
+    if (span.side !== "centre" && span.side !== (sign > 0 ? "left" : "right"))
+      return [];
+    const gaps = [start, end].map((d) => {
+      const near = locate(move(p, axis, d));
+      const beside = near.left === sign > 0;
+      return (beside ? near.apart : -near.apart) - width / 2;
+    });
+    const near = locate(move(p, axis, (start + end) / 2));
+    if (
+      sign * dot(axis, at(line, near.piece).axis) < 0.9 ||
+      Math.max(...gaps) > frontageReach + slack + 1e-6 ||
+      Math.min(...gaps) < -width / 2 - slack
+    )
+      return [];
+    if (gaps.every((g) => Math.abs(g) < 1e-6)) {
+      exact = true;
+      return [];
+    }
+    const along = [near, ...ends]
+      .map((e) => at(line, e.piece))
+      .filter((r) => sign * dot(axis, r.axis) >= 0.9);
+    const mean = (at(gaps, 0) + at(gaps, 1)) / 2;
+    const edgeOf = (d: number) => move(move(p, axis, d), out, width / 2);
+    return [
+      {
+        a: edgeOf(start),
+        b: edgeOf(end),
+        axis: move([0, 0], axis, sign),
+        size: run,
+        from,
+        to,
+        piece: near.piece,
+        lo: 0,
+        stops: [
+          Math.min(...along.map((r) => r.from)),
+          Math.max(...along.map((r) => r.to)),
+        ],
+        hi: run,
+        gap: Math.abs(mean) <= slack ? 0 : mean,
+      },
+    ];
+  });
+  return exact || !fronts.length ? [...whole, ...fronts] : fronts;
+}
 
 function projectLot(
   site: Site,
   structure: Structure,
   lot: Fixture["layers"]["parcels"][number],
   roads: (id: string) => Road,
-  line: (id: string) => Piece[],
+  line: (id: string) => Line,
   neighbours: Structure[],
 ) {
   const { ring } = site,
     plot = lot.ring.map(metres);
   const streets: Street[] = [],
+    faced: Front[] = [],
     shared: NonNullable<Site["shared"]> = [],
     projections: NonNullable<Site["projections"]> = [];
   site.streets = streets;
@@ -174,14 +375,25 @@ function projectLot(
   for (const other of neighbours) {
     if (other === structure) continue;
     for (const { p, axis, size, edge } of sides) {
+      // Two buildings on one lot can touch away from its sides, where their
+      // walls are only as close as rounding leaves them.
+      const slack =
+        1e-6 + (other.parcel === structure.parcel ? 0.1 * roundingOf(axis) : 0);
       for (const [j, q] of other.footprint.entries()) {
         const a = sub(metres(q), p),
           b = sub(metres(at(other.footprint, j + 1)), p);
-        if (Math.abs(cross(axis, a)) > 1e-6 || Math.abs(cross(axis, b)) > 1e-6)
-          continue;
         const start = Math.max(0, dot(b, axis)),
           end = Math.min(size, dot(a, axis));
-        if (end > start + 1e-6)
+        const run = dot(sub(a, b), axis);
+        // How far the other wall is from this one, a distance along it.
+        const off = (d: number) =>
+          cross(axis, move(b, sub(a, b), (d - dot(b, axis)) / run));
+        const gaps =
+          slack > 1e-6 && end > start
+            ? [off(start), off(end)]
+            : [cross(axis, a), cross(axis, b)];
+        if (gaps.some((gap) => Math.abs(gap) > slack)) continue;
+        if (end > start + slack)
           shared.push({ edge, start, end, top: other.height / 100 });
       }
     }
@@ -197,14 +409,13 @@ function projectLot(
   for (const span of lot.frontage ?? []) {
     const road = roads(span.along),
       width = road.width / 10;
-    for (const [piece, r] of line(road.id).entries()) {
-      const scale = r.size / (r.to - r.from);
-      const lo = Math.max(0, (span.from - r.from) * scale),
-        hi = Math.min(r.size, (span.to - r.from) * scale);
-      if (hi <= lo) continue;
+    for (const r of frontsOf(plot, span, line(road.id), width)) {
+      const { piece, lo, hi } = r;
       for (const { p, edge, axis, size } of sides) {
         const sign = dot(axis, r.axis);
-        if (Math.abs(sign) < 1e-7) continue;
+        // Rounding can turn a side wall a little towards the street.
+        const askew = 0.1 * roundingOf(axis) * (1 / size + 1 / r.size);
+        if (Math.abs(sign) < 1e-7 + askew) continue;
         const side = sign > 0 ? "left" : "right";
         if (span.side !== "centre" && side !== span.side) continue;
         const offset = dot(sub(p, r.a), r.axis);
@@ -214,9 +425,13 @@ function projectLot(
           end = Math.min(size, Math.max(a, b));
         if (end - start < 1e-6) continue;
         const cuts = new Set([start, end]);
+        const apart = (0.1 * roundingOf(axis)) / Math.abs(sign);
         for (const corner of obstacles.flat()) {
           const t = dot(sub(corner, p), r.axis) / sign;
-          if (t > start + 1e-6 && t < end - 1e-6) cuts.add(t);
+          if (t <= start + 1e-6 || t >= end - 1e-6) continue;
+          // Rounding can part two corners that are at one point.
+          if (!apart || [...cuts].every((c) => Math.abs(t - c) > apart))
+            cuts.add(t);
         }
         const sorted = [...cuts].sort((a, b) => a - b);
         for (const [index, end] of sorted.entries()) {
@@ -252,8 +467,12 @@ function projectLot(
             if (blocked || !inside(plot, move(mid, ray, distance - 1e-6)))
               continue;
           }
-          const near = Math.max(0, distance) / Math.abs(sign);
-          const margins: Point = [near, near + width / Math.abs(sign)];
+          const gap = Math.max(0, distance) + r.gap;
+          const near = Math.max(0, gap) / Math.abs(sign);
+          const margins: Point = [
+            near,
+            near + (width + Math.min(0, gap)) / Math.abs(sign),
+          ];
           const prior = streets.at(-1);
           if (
             prior &&
@@ -261,10 +480,11 @@ function projectLot(
             prior.piece === piece &&
             prior.edge === edge &&
             prior.end === start &&
-            Math.abs(prior.margins[0] - near) < 1e-6
+            Math.abs(prior.margins[0] - near) < 1e-6 + 0.2 * roundingOf(axis)
           )
             prior.end = end;
-          else
+          else {
+            faced.push(r);
             streets.push({
               edge,
               start,
@@ -275,9 +495,22 @@ function projectLot(
               margins,
               paving: road.works?.includes("paving") ? margins : undefined,
             });
+          }
         }
       }
     }
+  }
+  // A front wall that stands on a neighbour's side can end a little past the
+  // front of its own lot. Its street reaches the end of the wall.
+  for (const s of streets) {
+    const { axis, size } = at(sides, s.edge);
+    const least = 0.1 * roundingOf(axis);
+    const free = (d: number) =>
+      ![...streets, ...shared].some(
+        (o) => o !== s && o.edge === s.edge && o.start <= d && d <= o.end,
+      );
+    if (s.start <= least && free(s.start / 2)) s.start = 0;
+    if (size - s.end <= least && free((s.end + size) / 2)) s.end = size;
   }
   site.entrances = (structure.entrances ?? []).map((stop) => {
     let best = Infinity,
@@ -288,8 +521,8 @@ function projectLot(
         (stop.side !== "centre" && s.side !== stop.side)
       )
         continue;
-      const r = at(line(s.segment), s.piece);
-      if (stop.offset < r.from || stop.offset > r.to) continue;
+      const r = at(faced, i);
+      if (stop.offset < r.stops[0] || stop.offset > r.stops[1]) continue;
       const [x, y] = move(
         r.a,
         r.axis,
@@ -328,36 +561,103 @@ function projectLot(
       match,
     };
   });
-  for (const { edge, start, end } of streets)
-    projections.push({ edge, start, end, distance: [1.5, 1.5], above: 0 });
   const front = streets[site.entrances[0]?.match?.street ?? 0];
   const back = front && at(sides, front.edge).axis;
-  for (const { p, axis, size, out, edge: i } of sides) {
-    if (streets.some((s) => s.edge === i) || shared.some((s) => s.edge === i))
+  const depthAt = (
+    { p, axis, size, out }: (typeof sides)[number],
+    d: number,
+  ) => {
+    const origin = move(p, axis, d);
+    let depth = Infinity;
+    for (const [j, q] of plot.entries()) {
+      const segment = edge(plot, j),
+        run = length(segment),
+        den = cross(out, segment);
+      // Rounding can turn a wall a little from square to the sides of its lot.
+      const askew = (depth: number) =>
+        0.1 * roundingOf(axis) * (1 + depth / size);
+      if (Math.abs(den) < 1e-8 + askew(run)) continue;
+      const v = sub(q, origin),
+        t = cross(v, out) / den,
+        h = cross(v, segment) / den,
+        slack = 1e-6 + askew(Math.max(0, h)) / run;
+      if (t >= -slack && t <= 1 + slack && h >= -1e-6)
+        depth = Math.min(depth, Math.max(0, h));
+    }
+    return Number.isFinite(depth) ? depth : 0;
+  };
+  // At a sharp corner, the side street also faces the rear wall, across the
+  // yard. Leave the wall to the yard unless it has a street door or a shop.
+  const used = new Set([
+    ...site.entrances.map((e) => e.match && at(streets, e.match.street).edge),
+    ...(site.establishments ?? []).map((e) => e.frontage?.edge),
+  ]);
+  const oblique = (s: Street, i: number) =>
+    Math.abs(dot(at(sides, s.edge).axis, at(faced, i).axis)) < 0.99;
+  const yards = sides.filter(
+    (side) =>
+      back &&
+      dot(side.axis, back) < -0.99 &&
+      homes.has(site.kind) &&
+      !used.has(side.edge) &&
+      !shared.some((s) => s.edge === side.edge) &&
+      streets.every((s, i) => s.edge !== side.edge || oblique(s, i)) &&
+      depthAt(side, side.size / 2) + 0.1 * roundingOf(side.axis) >= yardDepth,
+  );
+  const kept = streets.filter((s) => !yards.some((y) => y.edge === s.edge));
+  for (const { match } of site.entrances)
+    if (match) match.street = kept.indexOf(at(streets, match.street));
+  site.streets = kept;
+  const blank = { distance: [1.5, 1.5] as Point, above: 0 };
+  for (const { edge, start, end } of kept)
+    projections.push({ edge, start, end, ...blank });
+  for (const side of sides) {
+    const { p, axis, size, out, edge: i } = side;
+    if (kept.some((s) => s.edge === i) || shared.some((s) => s.edge === i))
       continue;
-    const span = { edge: i, start: 0, end: size };
-    const clearance = (d: number) => {
-      const origin = move(p, axis, d);
-      let depth = Infinity;
-      for (const [j, q] of plot.entries()) {
-        const segment = edge(plot, j),
-          den = cross(out, segment);
-        if (Math.abs(den) < 1e-8) continue;
-        const v = sub(q, origin),
-          t = cross(v, out) / den,
-          h = cross(v, segment) / den;
-        if (t >= -1e-6 && t <= 1 + 1e-6 && h >= -1e-6)
-          depth = Math.min(depth, Math.max(0, h));
-      }
-      return Number.isFinite(depth) ? depth : 0;
+    if (!back || dot(axis, back) >= -0.99) {
+      projections.push({ ...blank, edge: i, start: 0, end: size });
+      continue;
+    }
+    // Where the depth behind an end of the wall is zero, it changes at the
+    // corners of the lot, or just inside a wall that ends on its side. Only the
+    // stretches with land behind them face it.
+    const margin = 0.1 * roundingOf(axis);
+    const stops = [0, size];
+    const ends = Math.min(depthAt(side, 0), depthAt(side, size)) <= 1e-6;
+    for (const q of ends ? plot : []) {
+      const d = dot(sub(q, p), axis),
+        behind = dot(sub(q, p), out);
+      const near = 1e-3 + margin * (1 + Math.max(0, behind) / size);
+      if (behind >= -margin - 1e-6 && d > near && d < size - near)
+        stops.push(d);
+    }
+    stops.sort((a, b) => a - b);
+    const inner = ends ? margin || 1e-6 : 0;
+    const depths = (d: number) => {
+      const depth = depthAt(side, d);
+      return depth <= 1e-3 ? 0 : depth;
     };
-    const distance: Point = [clearance(0), clearance(size)];
-    if (back && dot(axis, back) < -0.99 && Math.min(...distance) > 1e-6) {
-      site.courtFaces ??= [];
-      site.courtFaces.push(span);
-      const level = structure.courtLevel ?? (site.kind === "mill" ? -0.3 : 0);
+    const level = structure.courtLevel ?? (site.kind === "mill" ? -0.3 : 0);
+    let face: Interval | undefined;
+    for (const [k, end] of stops.entries()) {
+      if (!k) continue;
+      const start = at(stops, k - 1);
+      const span = { edge: i, start, end };
+      const distance: Point = [depths(start + inner), depths(end - inner)];
+      if (!Math.max(...distance)) {
+        projections.push({ ...blank, ...span });
+        face = undefined;
+        continue;
+      }
       projections.push({ ...span, distance, above: level, ground: level });
-    } else projections.push({ ...span, distance: [1.5, 1.5], above: 0 });
+      if (face) face.end = end;
+      else {
+        face = span;
+        site.courtFaces ??= [];
+        site.courtFaces.push(face);
+      }
+    }
   }
 }
 
@@ -425,17 +725,12 @@ export function project(
   parts?: Package["parts"],
   report?: Report,
 ): Town {
-  const { city, layers, seeds, reservations } = fixture;
+  const { city, seeds, reservations } = fixture;
+  const { layers, held } = align(fixture.layers);
   const node = byId(layers["street-nodes"]),
     segment = byId(layers["street-segments"]),
     parcel = byId(layers.parcels);
-  const lines = byId(
-    layers["street-segments"].map((r) => ({
-      id: r.id,
-      pieces: pieces(r, node),
-    })),
-  );
-  const line = (id: string) => lines(id).pieces;
+  const line = byId(linesOf(layers["street-segments"], node));
   const member = new Map(
     reservations.flatMap((r) =>
       Object.values(r.members).map((m) => [m.id, m] as const),
@@ -495,14 +790,14 @@ export function project(
             b.y0 <= box.y1),
       )
       .map((x) => x.structure);
+    site.establishments = layers.establishments
+      ?.filter((e) => e.structure === id)
+      .map(({ id, kind, frontage }) => ({ id, kind, frontage }));
     projectLot(site, s, lot, segment, line, neighbours);
     for (const span of site.projections ?? []) {
       span.above += site.floor;
       if (span.ground !== undefined) span.ground += site.floor;
     }
-    site.establishments = layers.establishments
-      ?.filter((e) => e.structure === id)
-      .map(({ id, kind, frontage }) => ({ id, kind, frontage }));
   }
   const joints = new Map<
     string,
@@ -510,7 +805,7 @@ export function project(
   >();
   for (const road of layers["street-segments"]) {
     if (road.surveyed) continue;
-    for (const [i, { a, b, size, axis }] of line(road.id).entries()) {
+    for (const [i, { a, b, size, axis }] of line(road.id).pieces.entries()) {
       const width = road.width / 10,
         h = width / 2;
       const id = i ? `${road.id}-${i}` : road.id;
@@ -731,6 +1026,6 @@ export function project(
     terrain,
     reservations,
   };
-  dressTown(town, layers, fixture.walkStairs, parts, report);
+  dressTown(town, layers, fixture.walkStairs, parts, report, held);
   return town;
 }

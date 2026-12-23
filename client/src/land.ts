@@ -13,7 +13,6 @@ import {
   at,
   centre,
   edge,
-  frame,
   left,
   length,
   move,
@@ -28,6 +27,7 @@ import {
   backLane,
   classify,
   layLanes,
+  plotOf,
   wellAxis,
   type Home,
   type Lot,
@@ -97,6 +97,7 @@ export function dressTown(
   walkStairs = false,
   parts?: Package["parts"],
   report: Report = () => {},
+  held?: Map<string, boolean[]>,
 ) {
   const parcels = layers.parcels.map((lot): Parcel => ({
     id: lot.id,
@@ -128,7 +129,7 @@ export function dressTown(
 
   // 1. Classify each lot as private or shared.
   const lots = parcels.map((lot, i) =>
-    classify(lot, at(layers.parcels, i), town.sites, wells, surveys),
+    classify(lot, at(layers.parcels, i), town.sites, wells, surveys, held),
   );
   // 2. Give the yards around each shared well a lane on one line.
   const lanes = layLanes(lots, town.sites, wells, surveys);
@@ -246,18 +247,19 @@ export function dressTown(
 
   type Plant = (part: string, p: Point, axis: Point, scale?: Vector) => void;
   function furnishYard(home: Home, regular: boolean, plant: Plant) {
-    const { site, axis, box, width, depth } = home;
-    const { point } = box;
+    const { site, box, width, depth, slack } = home;
+    const wide = width + slack,
+      deep = depth + slack;
+    const { point, x: axis } = box;
     if (!regular) {
-      if (depth > 4)
-        plant(at(crops, site.seed), point(1.32, depth - 2.5), axis);
+      if (deep > 4) plant(at(crops, site.seed), point(1.32, depth - 2.5), axis);
       return;
     }
-    if (width < 5.7 || depth < 6) return;
+    if (wide < 5.7 || deep < 6) return;
     plant(at(crops, site.seed), point(1.32, depth - 2.5), axis);
     const item = site.seed % 7;
     const smith = site.establishments?.some((e) => e.kind === "smithy");
-    if ((smith || item === 4) && width >= 6.25 && depth >= 6.4) {
+    if ((smith || item === 4) && wide >= 6.25 && deep >= 6.4) {
       // Turn the open side towards the central path.
       plant(
         smith ? "workshop" : "woodshed",
@@ -272,7 +274,7 @@ export function dressTown(
         point(width - 1.2, depth - 1.65),
         axis,
       );
-    if (depth < 15) return;
+    if (deep < 15) return;
     plant("sapling", point(width - 1.3, depth - 5), axis);
     plant(at(crops, site.seed + 1), point(1.32, depth - 6), axis);
     // The canopy fills the space between the side fence and the path.
@@ -291,8 +293,9 @@ export function dressTown(
       lot.ring,
       -0.01,
     );
-    if (!rectangle(ring)) return;
-    const { point, along, across, x } = frame(ring, unit(edge(ring, 0)));
+    const plot = plotOf(ring, unit(edge(ring, 0)));
+    if (!plot) return;
+    const { point, along, across, x } = plot;
     const w = snap(along),
       d = snap(across);
     if (lot.use === "garden") {
@@ -305,8 +308,15 @@ export function dressTown(
         for (let j = d * 0.55 + 3; j < d - 2; j += 5)
           if (Math.abs(i - w / 2) > 2) plant("fruit-tree", point(i, j), x);
     }
-    if (lot.use === "field")
-      plant("field-winter", centre(lot.ring), x, [w / 12, 1, d / 36]);
+    if (lot.use === "field") {
+      // Keep inside the sides of a lot that is a little out of square.
+      const fill = rectangle(ring) ? 1 : 0.97;
+      plant("field-winter", centre(lot.ring), x, [
+        (fill * w) / 12,
+        1,
+        (fill * d) / 36,
+      ]);
+    }
     if (lot.use === "farmyard" && d >= 14 && w >= 4) {
       plant("hay-cart", point(w / 2, 5), x);
       plant("trough", point(w / 2, d - 2), x);
