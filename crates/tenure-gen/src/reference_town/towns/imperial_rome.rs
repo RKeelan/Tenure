@@ -70,6 +70,8 @@ pub fn imperial_rome() -> Town {
             street("north-street", 1540, 50, "street", "North Street"),
         ],
         blocks: blocks(),
+        ways: vec![],
+        strips: vec![],
         wall: Some(
             Wall::new("town-wall", "town-wall", 30, 20)
                 .name("The Town Wall")

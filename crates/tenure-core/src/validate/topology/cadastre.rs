@@ -213,7 +213,7 @@ fn frontage(context: &mut Context<'_>, h: Handle<Parcel>, findings: &mut Vec<Fin
     }
     let inside = centroid(&row.ring).map(|c| c.round());
     for (i, span) in row.frontage.iter().enumerate() {
-        let Some(fault) = span_fault(context, span, &row.ring, inside) else {
+        let Some(fault) = described_fault(context, span, &row.ring, inside) else {
             continue;
         };
         let (segment, fault) = fault;
@@ -231,7 +231,7 @@ fn frontage(context: &mut Context<'_>, h: Handle<Parcel>, findings: &mut Vec<Fin
 /// What is wrong with a span of frontage of the parcel with the ring `ring` and the rounded
 /// centroid `inside`: the segment and the fault in words, or `None` if nothing is, or if the span
 /// cannot be checked because its segment's line cannot be read or it has a finding of its own.
-fn span_fault(
+fn described_fault(
     context: &mut Context<'_>,
     span: &Span<Handle<StreetSegment>>,
     ring: &[Point],
@@ -242,28 +242,50 @@ fn span_fault(
     if span.from >= span.to || u64::from(span.to) > length {
         return None;
     }
-    let reach = u128::from(row.width) + 2 * u128::from(FRONTAGE_REACH);
-    for end in [span.from, span.to] {
-        let p = point_at(&line, u64::from(end))?;
-        if !near_ring(p, ring, reach) {
-            let fault = format!(
-                "whose point at the offset {end} lies more than half the street's width and {} m \
-                 from the parcel's edge",
-                FRONTAGE_REACH / 10
-            );
-            return Some((segment, fault));
-        }
-    }
-    let side = project(&line, inside?)?.side;
-    if span.side != Side::Centre && side != Side::Centre && side != span.side {
-        let fault = format!(
+    let fault = match span_fault(&line, row.width, span, ring, inside?)? {
+        SpanFault::Far(end) => format!(
+            "whose point at the offset {end} lies more than half the street's width and {} m from \
+             the parcel's edge",
+            FRONTAGE_REACH / 10
+        ),
+        SpanFault::OtherSide(side) => format!(
             "on its {} side, but the parcel lies on its {} side",
             side_name(span.side),
             side_name(side)
-        );
-        return Some((segment, fault));
+        ),
+    };
+    Some((segment, fault))
+}
+
+/// What is wrong with a span of frontage that lies within its street segment's line.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SpanFault {
+    /// The end at this offset lies too far from the parcel's edge.
+    Far(u32),
+    /// The parcel lies on this side of the street, and not the span's.
+    OtherSide(Side),
+}
+
+/// What is wrong with the span `span` of the frontage of a parcel with the ring `ring` and the
+/// rounded centroid `inside`, along a street segment with the line `line` and the width `width`, or
+/// `None` if nothing is. The span lies within the line.
+#[must_use]
+pub fn span_fault<T>(
+    line: &[Point],
+    width: u32,
+    span: &Span<T>,
+    ring: &[Point],
+    inside: Point,
+) -> Option<SpanFault> {
+    let reach = u128::from(width) + 2 * u128::from(FRONTAGE_REACH);
+    for end in [span.from, span.to] {
+        if !near_ring(point_at(line, u64::from(end))?, ring, reach) {
+            return Some(SpanFault::Far(end));
+        }
     }
-    None
+    let side = project(line, inside)?.side;
+    let other = span.side != Side::Centre && side != Side::Centre && side != span.side;
+    other.then_some(SpanFault::OtherSide(side))
 }
 
 /// Whether `p` lies within half of `twice_reach` decimetres of an edge of `ring`.

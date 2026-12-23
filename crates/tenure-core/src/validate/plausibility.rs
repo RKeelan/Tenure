@@ -13,6 +13,8 @@ mod physical;
 mod priors;
 mod shares;
 
+pub use physical::side_of_street;
+
 use super::Context;
 use super::topology::error;
 use crate::document::Id;
