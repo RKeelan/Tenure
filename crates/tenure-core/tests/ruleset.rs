@@ -1572,6 +1572,62 @@ fn the_fixture_has_kinds_of_gateway_outside_markets_and_consignments() {
 }
 
 #[test]
+fn the_historical_rulesets_give_classes_and_actors_bands_of_wealth() {
+    let classes: [(&str, &[(&str, &str)]); 2] = [
+        (
+            "high-medieval-france",
+            &[
+                ("great", "rich"),
+                ("notables", "rich"),
+                ("substantial-peasants", "middling"),
+                ("artisans", "middling"),
+                ("smallholders", "poor"),
+                ("labourers", "poor"),
+                ("destitute", "poor"),
+            ],
+        ),
+        (
+            "imperial-rome",
+            &[
+                ("notables", "rich"),
+                ("rich-traders", "rich"),
+                ("shopkeepers", "middling"),
+                ("smallholders", "middling"),
+                ("labourers", "poor"),
+                ("destitute", "poor"),
+            ],
+        ),
+    ];
+    for (name, expected) in classes {
+        let path = manifest_dir().join("../../rulesets").join(name);
+        let mechanisms = Ruleset::read_dir(&path).unwrap().mechanisms;
+        let society = &mechanisms.society;
+        let bands: Vec<&str> = society.wealth_bands.iter().map(|b| b.id.as_str()).collect();
+        assert_eq!(bands, ["poor", "middling", "rich"], "{name}");
+        let given: Vec<(&str, &str)> = society
+            .classes
+            .iter()
+            .map(|class| {
+                (
+                    class.id.as_str(),
+                    class.wealth_band.as_ref().unwrap().as_str(),
+                )
+            })
+            .collect();
+        assert_eq!(given, expected, "{name}");
+        // Every kind of actor whose funds keep up works has a band for them to show.
+        for kind in &mechanisms.actors.actors {
+            let keeps = kind
+                .funds
+                .iter()
+                .flat_map(|fund| &fund.charges)
+                .any(|charge| matches!(charge.purpose, Purpose::Upkeep { .. }));
+            assert_eq!(kind.wealth_band.is_some(), keeps, "{name}: {}", kind.id);
+        }
+    }
+}
+
+#[test]
 fn the_fixture_has_statuses_bonds_transitions_classes_ladders_and_dwelling_shares() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let society = &ruleset.mechanisms.society;

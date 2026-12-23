@@ -328,6 +328,14 @@ The ladder covers city and country. Classes are listed from highest precedence. 
 
 How class is fixed: by occupation, tenure and wealth, re-evaluated yearly, except that the notables are gated by order, so by census, birth and grant or election as well. A household whose occupation, tenure or wealth changes moves class at the next evaluation and looks for a dwelling to match. Status cuts across class: a slave belongs to his owner's household and takes its class, and a slave who runs a business on a peculium and lives apart forms a household whose class is set by his own occupation and wealth. A freedman's class is set the same way as a freeborn man's, except that he cannot be a notable. Institutional households, such as garrisons and slave gangs, have no class; their keeper provides their dwelling and keep.
 
+Bands of wealth. Each class falls in one of three bands, which the buildings its households live in show. The bands are judgements from the wealth given above, not from precedence:
+
+- Rich: the notables and the rich traders, whose wealth overlaps, from about 100,000 HS to millions.
+- Middling: the shopkeepers, with a shop's stock and tools up to tens of thousands of HS, and the smallholders, whose land alone is worth 8,000–40,000 HS, much the same.
+- Poor: the labourers, with little beyond clothes and tools, and the destitute.
+
+The actors that keep up buildings of their own are all rich. The emperor has the revenue of an empire. A town of 10,000 has 100,000–300,000 HS a year (see Municipal finance), at least as much each year as the whole wealth of the poorest notable. The Augustales are rich freedmen.
+
 ### Households
 
 * Most free urban households are small and nuclear in residence (Saller and Shaw 1984). Mean household size in Roman Egypt's census returns is about 4–5, larger in villages than towns (Bagnall and Frier 1994). Starting value for households without a large slave staff, which are most households: mean 4.0, range 1–8, counting resident slaves. Rich households are larger (see below), and the mean across all classes, checked against the reference population, counts all resident dependants.

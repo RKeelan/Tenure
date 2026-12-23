@@ -225,6 +225,17 @@
             }
           ],
           "description": "The rules of each body of the kind, for a kind with members. Absent, it has none beyond its members."
+        },
+        "wealth_band": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The band of wealth, declared in `society.json`, that the buildings of an actor of the kind show. Absent, none."
         }
       },
       "required": [
@@ -4003,6 +4014,17 @@
             "$ref": "#/$defs/ClassTest"
           },
           "type": "array"
+        },
+        "wealth_band": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The band of wealth its households typically fall in, which the buildings they live in show. Given if and only if the section declares bands."
         }
       },
       "required": [
@@ -29467,7 +29489,7 @@
     },
     "SocietySection": {
       "additionalProperties": false,
-      "description": "The section's dimensions of status, statuses and transitions (M25), bonds (M26), classes (M27) with their ladders of wants (M28), the scale of household consumption (M29), and the shares of a structure that a dwelling may be.",
+      "description": "The section's dimensions of status, statuses and transitions (M25), bonds (M26), classes (M27) with their ladders of wants (M28) and bands of wealth, the scale of household consumption (M29), and the shares of a structure that a dwelling may be.",
       "properties": {
         "bonds": {
           "description": "The bonds (M26), each attached to a bondable status.",
@@ -29515,6 +29537,13 @@
           "description": "The transitions between statuses (M25).",
           "items": {
             "$ref": "#/$defs/Transition"
+          },
+          "type": "array"
+        },
+        "wealth_bands": {
+          "description": "The bands of wealth that classes and kinds of actor fall in, poorest first. Absent, none falls in one.",
+          "items": {
+            "$ref": "#/$defs/WealthBand"
           },
           "type": "array"
         }
@@ -34293,6 +34322,20 @@
       "required": [
         "source",
         "share"
+      ],
+      "type": "object"
+    },
+    "WealthBand": {
+      "additionalProperties": false,
+      "description": "A band of wealth, such as poor or rich, by which a tileset chooses how a building looks.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The band's identifier."
+        }
+      },
+      "required": [
+        "id"
       ],
       "type": "object"
     },

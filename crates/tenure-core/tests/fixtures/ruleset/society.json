@@ -150,9 +150,11 @@
     }
   ],
   "dwelling_shares": [{ "id": "house" }, { "id": "floor" }, { "id": "room" }, { "id": "bed" }],
+  "wealth_bands": [{ "id": "poor" }, { "id": "middling" }, { "id": "rich" }],
   "classes": [
     {
       "id": "great",
+      "wealth_band": "rich",
       "grades": [
         { "id": "noble", "by": { "kind": "status", "status": "noble" } },
         { "id": "prelate", "by": { "kind": "office", "office": "bishop" } },
@@ -194,6 +196,7 @@
     },
     {
       "id": "notable",
+      "wealth_band": "rich",
       "tests": [{ "occupations": ["draper", "mercer", "notary", "physician"] }],
       "dependants": [{ "hire": "servant-by-year", "number": 2, "cap": 4 }],
       "dwellings": [{ "building_type": "town-house", "share": "house" }],
@@ -213,6 +216,7 @@
     },
     {
       "id": "artisan",
+      "wealth_band": "middling",
       "statuses": ["free", "inhabitant", "burgess"],
       "grades": [
         { "id": "master", "by": { "kind": "occupation", "occupation": "baker", "grade": "master" } },
@@ -241,6 +245,7 @@
     },
     {
       "id": "smallholder",
+      "wealth_band": "middling",
       "tests": [{ "tenure": { "tenure": "censive", "area": { "at_least": 10000, "below": 40000 } } }],
       "dwellings": [{ "building_type": "cottage", "share": "house" }],
       "ladder": {
@@ -253,6 +258,7 @@
     },
     {
       "id": "labourer",
+      "wealth_band": "poor",
       "tests": [{ "occupations": ["porter", "water-carrier", "day-labourer"] }],
       "dwellings": [
         { "building_type": "row-house", "share": "room" },
@@ -271,6 +277,7 @@
     },
     {
       "id": "poor",
+      "wealth_band": "poor",
       "tests": [{ "idle": true, "wealth": { "below": { "value": 60, "note": "less than a month's bread" } } }],
       "dwellings": [{ "building_type": "lodging-house", "share": "bed" }],
       "ladder": {

@@ -196,6 +196,7 @@ pub(super) fn full() -> Value {
         "classes": [
             {
                 "id": "great",
+                "wealth_band": "rich",
                 "grades": [
                     {
                         "id": "noble",
@@ -240,6 +241,7 @@ pub(super) fn full() -> Value {
             },
             {
                 "id": "artisan",
+                "wealth_band": "middling",
                 "statuses": ["free", "burgess", "inhabitant"],
                 "grades": [
                     {"id": "master", "by": {"kind": "occupation", "occupation": "baker", "grade": "master"}},
@@ -266,15 +268,18 @@ pub(super) fn full() -> Value {
             },
             {
                 "id": "serf-household",
+                "wealth_band": "poor",
                 "by_birth": true,
                 "ladder": {"rungs": [{"id": "bread", "want": {"kind": "need", "need": "bread-grain", "quantity": 900}}]},
             },
             {
                 "id": "poor",
+                "wealth_band": "poor",
                 "tests": [{"idle": true, "wealth": {"below": 60}}],
                 "ladder": {"rungs": [{"id": "bread", "want": {"kind": "need", "need": "bread-grain", "quantity": 700}}]},
             },
         ],
+        "wealth_bands": [{"id": "poor"}, {"id": "middling"}, {"id": "rich"}],
         "dwelling_shares": [{"id": "house"}, {"id": "floor"}, {"id": "room"}, {"id": "bed"}],
         "scale": [
             {"sex": "female", "age": {"at_least": 15}, "share": 800},
@@ -395,6 +400,12 @@ fn a_section_with_every_field_is_read_and_written_back() {
         .collect();
     assert_eq!(ids, ["great", "artisan", "serf-household", "poor"]);
     assert_eq!(society.dwelling_shares.len(), 4);
+    let bands: Vec<&str> = society
+        .wealth_bands
+        .iter()
+        .map(|band| band.id.as_str())
+        .collect();
+    assert_eq!(bands, ["poor", "middling", "rich"]);
 }
 
 #[test]
@@ -839,6 +850,53 @@ fn a_class_seeks_declared_shares_of_building_types() {
             "classes[artisan].dwellings[1]",
             "the dwelling is given twice"
         )
+    );
+}
+
+#[test]
+fn every_class_names_a_declared_band_of_wealth_or_none_does() {
+    let mut json = full();
+    json["classes"][1]["wealth_band"] = json!("comfortable");
+    assert_eq!(
+        error_of(&json),
+        error(
+            "classes[artisan].wealth_band",
+            "there is no band of wealth `comfortable`"
+        )
+    );
+    json["classes"][1]
+        .as_object_mut()
+        .unwrap()
+        .remove("wealth_band");
+    assert_eq!(
+        error_of(&json),
+        error(
+            "classes[artisan].wealth_band",
+            "the ruleset declares bands of wealth, and the class names none"
+        )
+    );
+
+    // A ruleset without bands has classes without them.
+    let mut json = full();
+    json.as_object_mut().unwrap().remove("wealth_bands");
+    assert_eq!(
+        error_of(&json),
+        error(
+            "classes[great].wealth_band",
+            "there is no band of wealth `rich`"
+        )
+    );
+    for class in json["classes"].as_array_mut().unwrap() {
+        class.as_object_mut().unwrap().remove("wealth_band");
+    }
+    check(&section(&json)).unwrap();
+
+    let mut json = full();
+    json["wealth_bands"][1]["id"] = json!("poor");
+    let error = serde_json::from_value::<SocietySection>(json).unwrap_err();
+    assert!(
+        error.to_string().contains("`poor` is declared twice"),
+        "{error}"
     );
 }
 

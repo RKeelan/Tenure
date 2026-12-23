@@ -50,9 +50,11 @@
     { "sex": "female", "share": { "value": 800, "note": "Placeholder: four fifths of an adult male ration." } },
     { "share": 1000 }
   ],
+  "wealth_bands": [{ "id": "poor" }, { "id": "middling" }, { "id": "rich" }],
   "classes": [
     {
       "id": "great",
+      "wealth_band": "rich",
       "tests": [{ "statuses": ["noble"] }],
       "dwellings": [{ "building_type": "great-house", "share": "whole" }, { "building_type": "palace", "share": "whole" }],
       "ladder": {
@@ -74,6 +76,7 @@
     },
     {
       "id": "notables",
+      "wealth_band": "rich",
       "tests": [{ "occupations": ["grain-merchant", "river-merchant", "draper", "mercer", "spicer", "goldsmith", "physician", "priest", "provost", "receiver"] }],
       "dwellings": [{ "building_type": "house", "share": "whole" }],
       "ladder": {
@@ -95,6 +98,7 @@
     },
     {
       "id": "substantial-peasants",
+      "wealth_band": "middling",
       "tests": [
         { "tenure": { "tenure": "censive", "area": { "at_least": { "value": 100000, "source": "High Medieval France sketch, Classes" } } } },
         { "tenure": { "tenure": "allod", "area": { "at_least": { "value": 100000, "source": "High Medieval France sketch, Classes" } } } },
@@ -122,6 +126,7 @@
     },
     {
       "id": "artisans",
+      "wealth_band": "middling",
       "tests": [
         { "occupations": ["baker", "miller", "butcher", "brewer", "fisher", "mason", "carpenter", "press-keeper", "student"] },
         { "occupations": ["fishmonger", "cook", "tavern-keeper", "wine-crier", "weaver", "fuller", "dyer", "tailor", "old-clothes-dealer", "tanner", "currier", "shoemaker"] },
@@ -145,6 +150,7 @@
     },
     {
       "id": "smallholders",
+      "wealth_band": "poor",
       "tests": [
         {
           "tenure": {
@@ -217,6 +223,7 @@
     },
     {
       "id": "labourers",
+      "wealth_band": "poor",
       "tests": [
         { "occupations": ["farmer", "farm-labourer", "labourer", "carter", "boatman", "porter", "servant", "water-carrier", "harvest-worker", "vintage-worker", "ploughman", "demesne-carter", "shepherd", "religious-servant"] },
         { "tenure": { "tenure": "censive", "area": { "below": { "value": 10000, "source": "High Medieval France sketch, Classes" } } } },
@@ -242,6 +249,7 @@
     },
     {
       "id": "destitute",
+      "wealth_band": "poor",
       "tests": [{ "idle": true }],
       "dwellings": [{ "building_type": "lodging-house", "share": "bed" }],
       "ladder": {
