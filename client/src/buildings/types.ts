@@ -97,7 +97,11 @@ export interface Roof {
   surface: string;
   maximumRise?: number;
   thickness?: number;
+  /** Surface of the underside, by default that of the roof. */
+  soffit?: string;
   overhang?: number;
+  /** Boards on overhanging sides, on both gables and eaves unless `at` is given. */
+  edge?: { surface: string; at?: "gable" | "eave"; drop?: number };
   hipChance?: number;
   hipFraction?: number;
   opening?: Point;

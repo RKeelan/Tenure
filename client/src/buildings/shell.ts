@@ -6,9 +6,11 @@ import {
   cross,
   dot,
   edge,
+  left,
   length,
   micro,
   move,
+  on,
   sample,
   sub,
   triangles,
@@ -16,7 +18,13 @@ import {
 } from "./geometry";
 import type { Balcony, Opening } from "./openings";
 import { wallPoint } from "./parts";
-import { breaks, type Floor, type Range, roofHeight } from "./ranges";
+import {
+  type Board,
+  breaks,
+  type Floor,
+  type Range,
+  roofHeight,
+} from "./ranges";
 import type { Point } from "./types";
 
 export function foundation(b: Builder, side: Side, surface: string) {
@@ -278,6 +286,65 @@ function balcony(b: Builder, g: Balcony, floor: Floor) {
       ]);
     }
 }
+function metres(b: Builder, surface: string): Point {
+  return b.catalogue.materials.surfaces[b.surface(surface)]?.repeat ?? [1, 1];
+}
+/** An upright strip under a roof's edge from `a` to `c`, with U along the edge and V square to it. */
+function board(
+  b: Builder,
+  key: string,
+  r: Range,
+  side: Board,
+  a: Point,
+  c: Point,
+) {
+  const { faces, spec } = r.roof;
+  const { surface = spec.surface } = spec.edge ?? {};
+  const height = (p: Point) => roofHeight(r.roof, p);
+  const slant = (p: Point, q: Point) =>
+    Math.hypot(length(sub(q, p)), height(q) - height(p));
+  const start = (p: Point) => length(sub(p, side.a));
+  // A side can change slope, so add up the pieces before this one.
+  let before = 0;
+  for (const face of faces)
+    for (const [i, p] of face.entries()) {
+      const q = at(face, i + 1);
+      if (borders(side, p, q) && micro(start(q)) <= micro(start(a)))
+        before += slant(p, q);
+    }
+  const along = sub(c, a),
+    span = length(along),
+    climb = height(c) - height(a),
+    whole = slant(a, c);
+  if (micro(span) === 0) return;
+  const under = spec.thickness ?? 0;
+  const bottom = height(a) - under - side.drop;
+  // Saw a gable's board off level with whatever it meets at its lower end.
+  const [first, last] = side.ends ?? [Infinity, Infinity];
+  const foot =
+    climb > 0 ? height(side.a) - under - first : height(side.b) - under - last;
+  const strip: Point[] = [
+    [0, bottom],
+    [span, bottom + climb],
+    [span, height(c)],
+    [0, height(a)],
+  ];
+  const repeat = metres(b, surface);
+  b.face(
+    key,
+    surface,
+    clip(strip, (p) => p[1] - foot).map(([x, z]) =>
+      vertex(move(a, along, x / span), z, [
+        (before + (x * span + (z - bottom) * climb) / whole) / repeat[0],
+        ((z - bottom) * span - x * climb) / whole / repeat[1],
+      ]),
+    ),
+  );
+}
+/** Whether an edge of a roof face lies along a side. */
+function borders(side: Board, p: Point, q: Point) {
+  return on(side.a, side.b, p) && on(side.a, side.b, q);
+}
 function roof(b: Builder, r: Range) {
   const { spec, box, faces } = r.roof;
   const height = (p: Point) => roofHeight(r.roof, p);
@@ -357,13 +424,39 @@ function roof(b: Builder, r: Range) {
     }
     if (spec.thickness) {
       const thickness = spec.thickness;
+      // Seen from below, U runs right along level courses and V up the slope.
+      const climb = dot(run, left(axis)) < 0 ? -1 : 1;
+      const up = move([0, 0], left(axis), climb);
+      const rise = height(high) - height(low);
+      const slope = rise > 1e-9 ? rise / dot(run, up) : 0;
+      const size = metres(b, spec.soffit ?? spec.surface);
+      const under = (p: Point): Point => [
+        dot(sub(p, box.origin), left(up)) / size[0],
+        // Every piece of a slope measures V from the level of the eaves.
+        (slope
+          ? ((height(p) - r.roof.eaves) * Math.hypot(1, slope)) / slope
+          : dot(sub(p, box.origin), up)) / size[1],
+      ];
       b.face(
         key,
-        spec.surface,
-        face.toReversed().map((p) => vertex(p, height(p) - thickness)),
+        spec.soffit ?? spec.surface,
+        face
+          .toReversed()
+          .map((p) =>
+            vertex(
+              p,
+              height(p) - thickness,
+              spec.soffit ? under(p) : undefined,
+            ),
+          ),
       );
       for (const [i, a] of face.entries()) {
         const c = at(face, i + 1);
+        const side = r.roof.boards?.find((s) => borders(s, a, c));
+        if (side) {
+          board(b, key, r, side, a, c);
+          continue;
+        }
         b.face(key, spec.surface, [
           vertex(a, height(a) - thickness),
           vertex(c, height(c) - thickness),

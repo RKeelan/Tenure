@@ -3,7 +3,7 @@ import four from "../../../docs/examples/tileset/four-storeys.json";
 import france from "../../../docs/examples/tileset/france.json";
 import rome from "../../../docs/examples/tileset/rome.json";
 import manifest from "../../../docs/examples/tileset/tileset.json";
-import { area, at, word } from "./geometry";
+import { area, at, on, word } from "./geometry";
 import {
   generateBuilding,
   roofHeight,
@@ -255,7 +255,10 @@ test("one grade controls all floors and projections accumulate", () => {
       1500,
       650,
     );
-    expect(at(at(at(p.ranges, 0).floors, -1).ring, 0)[1]).toBeCloseTo(expected);
+    const { floors, roof } = at(p.ranges, 0);
+    expect(at(at(floors, -1).ring, 0)[1]).toBeCloseTo(expected);
+    // Only the timber grade's front gable has room for a board.
+    expect(roof.boards ?? []).toHaveLength(expected === -0.6 ? 1 : 0);
   }
 });
 test("a hall has four rows of twelve supports and two equal hips", () => {
@@ -613,6 +616,211 @@ test("a party end remains flush and overhangs respect street limits", () => {
   expect(roof.hips[1]).toBe(0);
   expect(at(roof.ring, 0)[1]).toBeCloseTo(-0.2);
   expect(roof.rise + roof.eaves).toBeCloseTo(7);
+});
+/** A roof 0.1 m thick with boards and a soffit, on a site that may overhang on every side. */
+function boarded(ring: Point[], height: number, roof: Partial<Rule["roof"]>) {
+  const s = site(ring, height, 1);
+  s.projections = ring.map((_, edge) => ({
+    edge,
+    start: 0,
+    end: 50,
+    distance: [1, 1],
+    above: 0,
+  }));
+  const c = rules({
+    ...plain,
+    roof: {
+      family: "gable",
+      surface: "tile",
+      thickness: 0.1,
+      overhang: 0.5,
+      soffit: "lining",
+      edge: { surface: "board" },
+      ...roof,
+    },
+    states: { derelict: { board: "grey", lining: "moss" } },
+  });
+  for (const [i, id] of ["board", "lining", "grey", "moss"].entries())
+    c.materials.surfaces[id] = { repeat: [i + 1, 2] };
+  return { c, s };
+}
+/** The corners of each strip or underside in a surface, with UVs in metres. */
+function pieces(d: Drawing, surface: string, repeat: Point) {
+  const batch = d.batches.find((b) => b.surface === surface);
+  return (batch?.features ?? []).map(({ start, count }) =>
+    [...new Set(batch?.indices.slice(start, start + count))].map((i) => ({
+      p: batch?.position.slice(3 * i, 3 * i + 3) as [number, number, number],
+      uv: [0, 1].map((k) => (batch?.uv[2 * i + k] ?? 0) * at(repeat, k)),
+    })),
+  );
+}
+test("roof edges are gables or eaves on every family and on skewed lots", () => {
+  const skewed: Point[] = [
+    [0, 0],
+    [6, 0.6],
+    [7, 10],
+    [0.5, 9],
+  ];
+  const pitched = { pitch: 45 };
+  const inward = { ...pitched, opening: [0.5, 0.5] as Point };
+  for (const [ring, height, roof, gables, eaves] of [
+    [box(6, 10), 6.5, pitched, 2, 2],
+    [skewed, 7, { pitch: [20, 60] as Point }, 2, 2],
+    [box(6, 10), 6.5, { ...pitched, family: "hip", hipFraction: 0.5 }, 0, 4],
+    [box(6, 4), 8, { ...pitched, family: "lean-to", ridge: "front" }, 2, 2],
+    [box(6, 10), 3, { family: "flat" }, 0, 4],
+    [box(6, 10), 5, { ...inward, family: "inward" }, 0, 4],
+  ] as const) {
+    const count = (kind?: "gable" | "eave") => {
+      const { c, s } = boarded(ring as Point[], height, {
+        ...roof,
+        edge: { surface: "board", at: kind },
+      } as Partial<Rule["roof"]>);
+      return at(planned(c, s).ranges, 0).roof.boards?.length;
+    };
+    expect([count("gable"), count("eave"), count()]).toEqual([
+      gables,
+      eaves,
+      gables + eaves,
+    ]);
+  }
+});
+test("boards and soffits follow the slope in metres and take state substitutions", () => {
+  const { c, s } = boarded(box(6, 10), 6.5, {
+    pitch: 45,
+    edge: { surface: "board", at: "gable", drop: 0.05 },
+  });
+  const strip = Math.hypot(3.5, 3.5);
+  const depth = 0.15 / Math.SQRT2;
+  for (const [derelict, board, lining] of [
+    [false, "board", "lining"],
+    [true, "grey", "moss"],
+  ] as const) {
+    s.derelict = derelict;
+    const { near } = planned(c, s);
+    expect(near.materials).toEqual(["oak", "tile", lining, board]);
+    const boards = pieces(near, board, [derelict ? 3 : 1, 2]);
+    expect(boards).toHaveLength(4);
+    const linings = pieces(near, lining, [derelict ? 4 : 2, 2]);
+    expect(linings).toHaveLength(2);
+    // Distances between corners on the surface match those between their UVs.
+    for (const piece of [...boards, ...linings])
+      for (const { p, uv } of piece) {
+        const [q] = piece;
+        if (!q) throw new Error("Empty piece");
+        expect(Math.hypot(...uv.map((v, i) => v - at(q.uv, i)))).toBeCloseTo(
+          Math.hypot(...p.map((v, i) => v - at(q.p, i))),
+        );
+      }
+    for (const piece of boards) {
+      // The foot is sawn off level with the underside at the eaves, 2.9 m up.
+      expect(piece).toHaveLength(5);
+      const heights = piece.map(({ p }) => p[2]).sort((a, b) => a - b);
+      expect(heights[0]).toBeCloseTo(2.9);
+      expect(heights[1]).toBeCloseTo(2.9);
+      const us = piece.map(({ uv }) => at(uv, 0));
+      const top = piece.filter(({ uv }) => Math.abs(at(uv, 1) - depth) < 1e-4);
+      expect(top).toHaveLength(2);
+      const [p, q] = top.map(({ uv }) => at(uv, 0));
+      expect(Math.abs((p ?? 0) - (q ?? 0))).toBeCloseTo(strip);
+      expect(Math.min(...us)).toBeGreaterThanOrEqual(0);
+    }
+  }
+});
+/** Corners that two pieces share must have the same UV in both. Returns how many do. */
+function joined(all: ReturnType<typeof pieces>) {
+  let count = 0;
+  for (const [i, piece] of all.entries())
+    for (const other of all.slice(i + 1))
+      for (const v of piece)
+        for (const w of other) {
+          if (Math.hypot(...v.p.map((x, k) => x - at(w.p, k))) > 1e-5) continue;
+          count++;
+          for (const k of [0, 1])
+            expect(at(v.uv, k)).toBeCloseTo(at(w.uv, k), 3);
+        }
+  return count;
+}
+test("textures run on across the pieces of a soffit and of a board", () => {
+  const bend: Point[] = [
+    [0, 0],
+    [12, 0],
+    [12, 5],
+    [5, 5],
+    [5, 9],
+    [0, 9],
+  ];
+  for (const [roof, height] of [
+    [{ family: "flat" }, 3],
+    [{ pitch: 30 }, 5.9],
+  ] as const) {
+    const { c, s } = boarded(bend, height, roof);
+    const { near } = planned(c, s);
+    const linings = pieces(near, "lining", [2, 2]);
+    const planes = new Map<string, typeof linings>();
+    for (const [i, piece] of linings.entries()) {
+      const batch = near.batches.find((b) => b.surface === "lining");
+      const n = batch?.indices[batch.features[i]?.start ?? 0] ?? 0;
+      const key = [0, 1, 2]
+        .map((k) => Math.round(1000 * (batch?.normal[3 * n + k] ?? 0)))
+        .join();
+      planes.set(key, [...(planes.get(key) ?? []), piece]);
+    }
+    expect(planes.size).toBe("pitch" in roof ? 2 : 1);
+    let shared = 0;
+    for (const plane of planes.values()) shared += joined(plane);
+    expect(shared).toBeGreaterThan(3);
+  }
+  // The hipped ends of a skewed lot cross from the hip to a main slope.
+  const { c, s } = boarded(
+    [
+      [0, 0],
+      [6, 1.5],
+      [7, 11],
+      [0.5, 9],
+    ],
+    7,
+    { family: "hip", hipFraction: 0.5, pitch: [20, 60] },
+  );
+  const p = planned(c, s);
+  const boards = at(p.ranges, 0).roof.boards ?? [];
+  const strips = pieces(p.near, "board", [1, 2]);
+  expect(strips.length).toBeGreaterThan(boards.length);
+  let shared = 0;
+  for (const { a, b } of boards) {
+    const along = strips.filter((strip) =>
+      strip.every(({ p }) => on(a, b, [p[0], p[1]])),
+    );
+    // Pieces of different slopes can meet only along the bottom of the board.
+    shared += joined(
+      along.map((strip) => strip.filter(({ uv }) => at(uv, 1) < 1e-4)),
+    );
+  }
+  expect(shared).toBe(strips.length - boards.length);
+});
+test("a board loses its drop rather than fail clearance, and a flush side has none", () => {
+  const { c, s } = boarded(box(6, 10), 6.5, {
+    pitch: 45,
+    edge: { surface: "board", drop: 0.3 },
+  });
+  s.shared = [{ edge: 2, start: 0, end: 6 }];
+  // The eaves are at 3 m and the bottom of the dropped boards at 2.6 m.
+  const above = [2.6, 2.7, 0, 0];
+  for (const [i, p] of (s.projections ?? []).entries()) p.above = at(above, i);
+  const { roof } = at(planned(c, s).ranges, 0);
+  expect(roof.boards?.map((b) => b.drop)).toEqual([0.3, 0, 0.3]);
+  expect(at(roof.ring, 2)[1]).toBeCloseTo(10);
+  // The outer edge of an inward roof is above its rim.
+  const court = boarded(box(6, 10), 4.75, {
+    family: "inward",
+    pitch: 45,
+    opening: [0.5, 0.5],
+    edge: { surface: "board", drop: 0.3 },
+  });
+  for (const p of court.s.projections ?? []) p.above = 2.7;
+  const outer = at(planned(court.c, court.s).ranges, 0).roof;
+  expect(outer.eaves).toBeCloseTo(3);
+  expect(outer.boards?.map((b) => b.drop)).toEqual([0.3, 0.3, 0.3, 0.3]);
 });
 test("an undrainable lean-to and an excessive rise fail without moving the floor", () => {
   const s = site(box(6, 8), 5, 1);

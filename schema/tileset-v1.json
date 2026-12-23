@@ -423,9 +423,37 @@
           "items": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1}
         },
         "surface": {"$ref": "#/$defs/Id"},
-        "band": {"$ref": "#/$defs/Id"}
+        "band": {"$ref": "#/$defs/Id"},
+        "soffit": {"$ref": "#/$defs/Id"},
+        "edge": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["surface"],
+          "properties": {
+            "surface": {"$ref": "#/$defs/Id"},
+            "at": {"enum": ["gable", "eave"]},
+            "drop": {"type": "number", "minimum": 0}
+          }
+        }
+      },
+      "dependentSchemas": {
+        "soffit": {
+          "required": ["thickness"],
+          "properties": {"thickness": {"type": "number", "exclusiveMinimum": 0}}
+        },
+        "edge": {
+          "required": ["thickness", "overhang"],
+          "properties": {
+            "thickness": {"type": "number", "exclusiveMinimum": 0},
+            "overhang": {"type": "number", "exclusiveMinimum": 0}
+          }
+        }
       },
       "allOf": [
+        {
+          "if": {"properties": {"family": {"enum": ["flat", "inward"]}}},
+          "then": {"properties": {"edge": {"type": "object", "properties": {"at": {"const": "eave"}}}}}
+        },
         {
           "if": {"properties": {"family": {"const": "flat"}}},
           "then": {"properties": {"pitch": false}},
