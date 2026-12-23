@@ -15,6 +15,7 @@ A town gives:
 - `blocks`: the city blocks, each in a cell of the grid.
 - `ways`: default empty, the streets off the grid, which follow any line. A town has a grid, streets off it, or both. One without a grid has no district or blocks, and leaves out `north_south` and `east_west`.
 - `junctions`: default empty, the places where streets off the grid meet other streets.
+- `plots`: default empty, the city blocks between streets of any shape, on the grid or off it, that are cut into lots from a mix.
 - `strips`: default empty, the strips of lots along the streets off the grid.
 - `wall`: optional, a wall around the grid or along any line, with its towers and gates.
 - `water`: default empty, the water that is not on a lot, such as street wells and fountains, rivers and channels.
@@ -169,6 +170,48 @@ A lot or a building is refused if it is less than 3 m wide at its front or its r
 
 A lot's frontage has a span for each segment it fronts, except those that validation would find it on the wrong side of or too far from, as at a sharp bend or where a much wider segment sets the lot back. A lot left with no span is not clear, and its strip is shortened. A lot opposite the end of a street that meets its own fronts both of the segments that join there. Its building's entrance is in a span that the building is beside, as near as can be to the middle of the lot's width along the street, and where two segments meet there, at the start of the second. Water and works at a point on a lot lie between the points as far back on its two sides, at the nearest whole point on the lot. They are no further back than the rounded depth of the lot's shallower side.
 
+### Blocks cut from a mix
+
+A block cut from a mix gives its identifier, a point inside it, the kinds of lot in the mix, what is on its open ground, and optionally a seed, a mark and an external reference. Each kind gives the least and the greatest width and depth of its lots, in decimetres, how often it is drawn against the others, and a lot, which has no identifier, width or depth of its own. The code that cuts it is in `crates/tenure-gen/src/block.rs` and `crates/tenure-gen/src/block/`. It is not part of the builder, and works on any block between streets.
+
+The block is the ground around the point that streets go all the way round. Its edge is half a street's width, rounded up, from the line of the street beside it, or up to 4 dm further where the street is under 8 dm wide or rounding would spoil the block. A corner is where two such edges meet. It is cut back where they would meet far past the ends of their streets, and a block goes square round the end of a street that stops inside it. Where streets pinch the ground so that there is no room between them, it is a block on each side. Where another street reaches over the ground, as a wide one can where it ends at a sharp angle on a narrower one, the block stops at the edge of that street. The edge is straightened, by no more than 5 dm, or less beside a street under 24 dm wide. A point with no such ground around it, or whose ground has no room for a block of 9 m² that is clear of every street, is refused.
+
+The block starts as one piece, and only two things change it: a piece is divided along a path between two points of its edge, or two pieces that share an edge are joined. After each:
+
+- every ring is simple and runs counter-clockwise;
+- every edge of a piece is an edge of the block, or an edge of one other piece the other way about, so that the pieces tile the block;
+- the block's ring is within a decimetre of where it was, and rounding has taken it no further into a street than [validation](validation.md#where-features-stand) allows.
+
+A change that would break one of these is not made, so any block can be cut, and a block that no cut suits is one open lot. A cut that ends on a slanted edge of the block ends at the nearest whole point, which can be up to a decimetre outside the edge if a street lies beside all of it. Elsewhere the point is on the edge or inside it, since another block can lie against it.
+
+The edge of the block is divided into sides, which end where it turns by more than 30°, and where a curve has turned by 60°. A side can run past several streets, as one opposite a junction does. An edge of the block that lies beside streets for only part of its length is divided where they stop, so that each edge either is along a street or is not. A street is taken to go half its width past its ends and its corners, as its carriageway does round the end of a street or where the block turns in. A stretch under 3 m along a street, or without one, counts with the rest of its edge.
+
+A row is cut off along each side in turn: that on the widest street first, and of those on streets as wide, the longest first. The street of a side with several is the one that it is beside for the longest. A corner belongs to the row that is cut first, because its rear runs straight on to the edge of the ground there. A row's depth is that of the deepest of three lots drawn from the mix, and at least 6 m. Where a street is on the far side of the ground:
+
+- a row runs from street to street if the ground is less than 12 m deep;
+- it takes half the depth if there is no room for two rows and 10 m between them.
+
+Elsewhere, a row takes all the ground behind it if less than 10 m would be left. Ground left in the middle is open ground if it is at least 100 m² and about 6 m across, and otherwise joins a row.
+
+The open ground in the middle of a block is a parcel of its own, with a passage 3 m wide to a street along the side of a lot. The passage is part of the parcel, and gives it its frontage, so that it can be held, entered and built on as any other lot can. If no lot can spare a passage, the ground is joined to a lot, as the back of its plot, or to other open ground if no lot is beside it. Every parcel of the block therefore has frontage on a street, and a block in which some ground could not be given any is one open lot.
+
+The widths of a row's lots are drawn from the mix until they fill it, and are then stretched or squeezed to fit. The side between two lots runs back from the street in whole-number steps, as in a strip, and its last part, up to 3 m, leads to the nearest whole point of the rear. A side that would start within 2.5 m of a point where the front bends inwards starts at that point, and one that would leave a lot with no frontage or no room for a building is moved by up to 3.5 m along the front. A lot that was drawn shallower than its row gives the ground behind it to the open ground there, if there is some and the ground given up is not along a street, as it can be at a corner.
+
+What cannot be done by these rules is done in this order, and the builder reports each case:
+
+- a row is made shallower, by a quarter and then by a half, and then shorter;
+- a lot with no frontage or no room for a building, or ground too narrow to be open ground or that no passage can reach, is joined to a neighbour;
+- it is left as open ground;
+- the whole block is one open lot.
+
+The builder also reports each side at least 3 m long along a street that ends with no row. The rows along the streets at either end of a short side often have all of its ground.
+
+A building has four corners, none under 60°. It is as wide as its lot, unless a side of the lot is at a sharp angle to the front, and it is as deep as its kind says, or less if the lot has no room for that. Its sides are along the lot's own where they can be, so that neighbours share them exactly, whatever their depths. Where a side cannot be, it starts up to 9 m along the front, or up to 40 m if there is no room for a building nearer, as at a very sharp corner of the block. A building on a front that bends inwards stands up to two steps back from it. A point on a lot is measured along and square to its front. One that is off the lot, or less than 1 m inside it, is moved to the nearest place 1 m inside it, or as far in as there is room for, clear of the lot's building if any of the lot is. Where the building fills the lot, the point is inside it, as a well in a cellar or a back room is. The front of open ground in the middle of a block is the mouth of its passage. A building on it stands on the ground behind the passage, near the end of it, and is no wider than twice its depth. It shuts off no more than a tenth of the ground, and leaves a way at least 3 m wide from the passage to the rest. If there is no room for it there, it is refused, since it would shut the ground off from the street. A lot that is not cut from a mix is taken to have a passage if its front is no more than 3.6 m wide and, at least 3 m behind it, a side turns outwards by more than about 15° and goes at least 3 m to the side. A narrow lot whose sides run straight back has none, however wide it is behind.
+
+A lot fronts every street that it lies beside for at least 1 m, so that a lot opposite the point where one street segment gives way to the next fronts both, and a lot across the end of a street has a span of 8 dm there. Its entrance is on the nearest of the streets that its building is beside, opposite the middle of its front, or of the building if that is more than 10 m from there.
+
+A block cut from a mix is laid out before the strips, which give way to it. One on the land of the wall, of water or of another block is refused.
+
 ### Water and works on lots
 
 Water at a point on a street lies on its centreline if its side is the centre, and otherwise half the street's width, rounded down, to that side of it, so that it is in the street. Where the width of a street off the grid changes, the lesser width is used. The water is no further along than the street's last crossing, or the end of a street off the grid. Water given as a line has some width, and its vertices are not all at one point.
@@ -199,6 +242,7 @@ The description gives the identifiers of the streets, junctions, blocks, wall, d
 - a gateway without an identifier of its own, at the north end of a street `s`: `<s>-north-gateway`, and so for the other sides; and one at the start or the end of a street `s` off the grid: `<s>-start-gateway` or `<s>-end-gateway`;
 - water that is not on a lot, without an identifier of its own: `water-1`, `water-2` and so on, counting all such water whether it has its own identifier or not; and water on a lot whose parcel is `p`, in the same way: `<p>-water-1`, `<p>-water-2` and so on;
 - the parcel of a lot of block `b` without an identifier of its own: `<b>-1`, `<b>-2` and so on, through the front row and then the back row, counting every lot of the block whether it has its own identifier or not;
+- the parcel of a lot of a block cut from a mix `b`: `<b>-1`, `<b>-2` and so on, counting its open ground;
 - the parcel of a lot of a strip `s` without an identifier of its own: `<s>-1`, `<s>-2` and so on, in the same way;
 - the holding of a parcel `p`: `<p>-holding`;
 - the structure of a building on a parcel `p`: `<p>-building`, and that of its open ground: `<p>-ground`;
@@ -210,7 +254,7 @@ Every identifier must follow the rules of the document's identifiers and must no
 
 ## Building and writing
 
-Building a town lays it out and gives the contents of every layer file of its document, by path, in the canonical form. It uses nothing but the description: no clock, no random draw, and no order of a hash table, so the same description always gives the same bytes. A description that cannot be laid out is refused with what is wrong with it.
+Building a town lays it out and gives the contents of every layer file of its document, by path, in the canonical form. It uses nothing but the description: no clock and no order of a hash table, and the only random draws are those that choose the lots of a [block cut from a mix](#blocks-cut-from-a-mix), whose seed is in the description, so the same description always gives the same bytes. A description that cannot be laid out is refused with what is wrong with it.
 
 A town can also be loaded into the layers of a place, as tests that need the place rather than the files do, and written as a city directory. Writing saves through [the city directory](directory.md), creating the directory if it is missing: files whose contents are unchanged are left alone, and layer files of the directory the town does not have are removed, so writing a changed description over a town leaves exactly the new town.
 
@@ -236,6 +280,14 @@ cargo run -p tenure-gen --features test-support --example street-junctions -- st
 
 ```
 cargo run -p tenure-gen --features test-support --example walled-town -- walled-town.svg
+```
+
+## The block lots
+
+`crates/tenure-gen/examples/block-lots.rs` describes an invented quarter of six blocks among curved streets, each cut from one mix: a triangle, a block with a corner turned in, a sliver between two lanes, one deep enough to have open ground in the middle, and two others. It validates the quarter against the High Medieval France ruleset and draws its map as the curved street does:
+
+```
+cargo run -p tenure-gen --features test-support --example block-lots -- block-lots.svg
 ```
 
 ## The towns checked in

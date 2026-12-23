@@ -13,12 +13,14 @@ use tenure_core::validate::topology::span_fault;
 use super::super::{Error, FloorArea, Lot, Shortened, Spot, Strip, Way};
 use super::junctions::{Network, Node, Route};
 use super::land::{Stretch, Taken};
+use super::plots;
 use super::walls::PlacedWall;
 use super::water::WaterLine;
 use super::{
     Builder, Grid, Ground, check_works, external, fault, id, key, lot_features, off_lot, parcel_id,
     segment_works, widths, wrong_depth,
 };
+use crate::block;
 use crate::line::Line;
 use crate::strip::{self, Fault, Frontage, Judged, Plot, Refusal, Size};
 
@@ -134,6 +136,15 @@ pub(super) fn add(
         segments.collect()
     });
     let mut taken = Taken::new(town, grid, wall, water, network.routes.iter().zip(segments))?;
+    let streets = ways.iter().flat_map(|way| &way.segments);
+    let streets = streets.map(|segment| {
+        let street = block::Street {
+            line: segment.line.clone(),
+            width: segment.width,
+        };
+        (segment.id.clone(), street)
+    });
+    plots::add(builder, grid, wall, streets.collect(), &mut taken)?;
     for strip in &town.strips {
         let Some(way) = ways.iter().find(|placed| placed.way.id == strip.way) else {
             return Err(fault(format!(

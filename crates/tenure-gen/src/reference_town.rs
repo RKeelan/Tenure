@@ -3,10 +3,12 @@
 //! crates' tests can build reference towns.
 //!
 //! A [`Town`] describes a grid of streets, the city blocks between them, how each block is
-//! divided into lots, streets that follow any line with [`Strip`]s of lots beside them, and what stands on each lot: a building of a building type with its
-//! dwellings and establishments, and the holdings of the lot and its dwellings. It can also have a
-//! [`Wall`] with towers and gates, [`Water`], works on its streets and lots, and a [`Region`]. It
-//! carries the authored actors, households and persons the holdings and establishments name.
+//! divided into lots, streets that follow any line with [`Strip`]s of lots beside them, blocks
+//! between streets of any shape cut into lots from a mix ([`Plots`]), and what stands on each lot: a
+//! building of a building type with its dwellings and establishments, and the holdings of the lot
+//! and its dwellings. It can also have a [`Wall`] with towers and gates, [`Water`], works on its
+//! streets and lots, and a [`Region`]. It carries the authored actors, households and persons the
+//! holdings and establishments name.
 //! Building it gives every layer file of the city document, each feature marked canon or
 //! placeholder, and the same description always gives the same bytes.
 //! `docs/specs/reference-towns.md` specifies the description and the layout rules. [`towns`] holds
@@ -45,6 +47,7 @@
 //! ```
 
 mod layout;
+mod plots;
 pub mod towns;
 mod ways;
 mod works;
@@ -61,6 +64,7 @@ use tenure_core::document::{LoadError, ParsedDocument, SaveError, Status};
 use tenure_core::layers::actors::{ActorRecord, HouseholdRecord, PersonRecord};
 use tenure_core::layers::{LAYERS, Layers};
 
+pub use plots::{CutReport, PlotKind, Plots};
 pub use ways::{Bridge, Course, Junction, Place, Shortened, Stop, Stretch, Strip, Way};
 pub use works::{
     Centreline, CentrelinePart, Gate, GatePlace, Gateway, GatewayPlace, OnStreet, PointWork,
@@ -115,6 +119,9 @@ pub struct Town {
     /// The streets that are not of the grid. The streets of a town are all joined, by its junctions
     /// and the crossings of its grid.
     pub ways: Vec<Way>,
+    /// The blocks between streets of any shape, on the grid or off it, that are cut into lots from a
+    /// mix.
+    pub plots: Vec<Plots>,
     /// The strips of lots along those streets.
     pub strips: Vec<Strip>,
     /// The town's wall, if it has one.
@@ -235,6 +242,16 @@ impl Face {
             Face::South => "south",
             Face::East => "east",
             Face::West => "west",
+        }
+    }
+
+    /// The ends of the road from `grid`, the end of a street of the grid on this side, to `gate`, its
+    /// gate there, in order. Every segment of the grid runs east or north, so one to a western or a
+    /// southern gate starts at the gate.
+    fn road<T>(self, grid: T, gate: T) -> [T; 2] {
+        match self {
+            Face::North | Face::East => [grid, gate],
+            Face::South | Face::West => [gate, grid],
         }
     }
 
@@ -831,6 +848,16 @@ impl Town {
     /// [`Error::Description`] if the description cannot be laid out.
     pub fn shortened(&self) -> Result<Vec<Shortened>, Error> {
         Ok(layout::lay_out(self)?.shortened)
+    }
+
+    /// What was done in the town's blocks between streets of any shape where they could not be cut as
+    /// the rules would have it. A town whose lots should all be as they are described has none.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Description`] if the description cannot be laid out.
+    pub fn cut_reports(&self) -> Result<Vec<CutReport>, Error> {
+        Ok(layout::lay_out(self)?.cut_reports)
     }
 
     /// Lays the town out and loads it into the layers of a place.

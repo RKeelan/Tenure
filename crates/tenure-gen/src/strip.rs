@@ -22,7 +22,7 @@ pub const LEAST_SIZE: u32 = 30;
 
 /// The longest step of a lot's side, in decimetres. Some step this long or shorter lies within
 /// about 2° of any direction.
-const LONGEST_STEP: i32 = 15;
+pub(crate) const LONGEST_STEP: i32 = 15;
 
 /// The longest step of a side on which some front could not otherwise be set back to the edge of a
 /// wider stretch of the street, in decimetres. Some step this long or shorter lies within about 7°
@@ -164,7 +164,7 @@ impl Cut {
 
 /// The whole-number vector no longer than `longest` that lies nearest in direction to
 /// `wanted`. It is the shortest of those that lie equally near on one side.
-fn nearest_step(wanted: (i64, i64), longest: i32) -> (i32, i32) {
+pub(crate) fn nearest_step(wanted: (i64, i64), longest: i32) -> (i32, i32) {
     let (x, y) = (i128::from(wanted.0), i128::from(wanted.1));
     let steep = y.abs() > x.abs();
     // The lengths of `wanted` along the axis it is nearer to and along the other.
@@ -232,7 +232,7 @@ impl Plot {
         let quad = quad(start, end, depth, side)?;
         let whole: Vec<Point> = [vec![start.front], edge, vec![end.front]].concat();
         let mut front = vec![start.front];
-        follow(&whole, &mut front);
+        follow(&whole, FRONT_REACH, &mut front);
         front.push(end.front);
         let outwards = match side {
             Side::Left => Orientation::CounterClockwise,
@@ -371,6 +371,13 @@ fn quad(start: Cut, end: Cut, depth: u32, side: Side) -> Result<Vec<Point>, Faul
     };
     let mut ring = vec![start.front, end.front, last, first];
     wind(&mut ring, side);
+    check_quad(&ring)?;
+    Ok(ring)
+}
+
+/// Checks a shape of four corners, counter-clockwise, whose first edge is its front or its rear: that
+/// it is convex, is wide enough at both and has no corner that is too sharp.
+pub(crate) fn check_quad(ring: &[Point]) -> Result<(), Fault> {
     // The cross and dot products of the edges that meet at each corner.
     let corners: Vec<(i128, i128)> = (0..4)
         .map(|i| {
@@ -383,7 +390,10 @@ fn quad(start: Cut, end: Cut, depth: u32, side: Side) -> Result<Vec<Point>, Faul
         return Err(Fault::TooTight);
     }
     let least = u64::from(LEAST_SIZE) * u64::from(LEAST_SIZE);
-    if squared_distance(start.front, end.front) < least || squared_distance(first, last) < least {
+    if [(0, 1), (2, 3)]
+        .iter()
+        .any(|&(a, b)| squared_distance(ring[a], ring[b]) < least)
+    {
         return Err(Fault::Narrow);
     }
     // The tangent of 60° is the root of 3.
@@ -391,13 +401,12 @@ fn quad(start: Cut, end: Cut, depth: u32, side: Side) -> Result<Vec<Point>, Faul
     if corners.iter().any(sharp) {
         return Err(Fault::Sharp);
     }
-    Ok(ring)
+    Ok(())
 }
 
 /// Adds to `kept` those of the points between the first and last of `edge` that a line from the one
-/// to the other needs to pass through to stay within [`FRONT_REACH`] of them
-/// all.
-fn follow(edge: &[Point], kept: &mut Vec<Point>) {
+/// to the other needs to pass through to stay within `reach` of them all.
+pub(crate) fn follow(edge: &[Point], reach: u32, kept: &mut Vec<Point>) {
     let [first, between @ .., last] = edge else {
         return;
     };
@@ -407,11 +416,11 @@ fn follow(edge: &[Point], kept: &mut Vec<Point>) {
         .map(|(i, &p)| (squared_distance_to_segment(p, *first, *last), i + 1))
         .max_by_key(|&(distance, _)| distance);
     if let Some((distance, i)) = furthest
-        && !distance.is_within(FRONT_REACH)
+        && !distance.is_within(reach)
     {
-        follow(&edge[..=i], kept);
+        follow(&edge[..=i], reach, kept);
         kept.push(edge[i]);
-        follow(&edge[i..], kept);
+        follow(&edge[i..], reach, kept);
     }
 }
 

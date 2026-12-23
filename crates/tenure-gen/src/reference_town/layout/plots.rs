@@ -1,0 +1,262 @@
+//! The blocks between streets of any shape, cut into lots.
+
+use tenure_core::document::Id;
+use tenure_core::geom::{Location, Point, locate};
+use tenure_core::layers::cadastre::{CityBlock, CityBlockRecord};
+use tenure_core::layers::position::{Position, Span};
+use tenure_core::random::{Seed, Stream, text_key};
+
+use super::super::{CutReport, Error, Lot, Plots, Spot};
+use super::land::Taken;
+use super::walls::PlacedWall;
+use super::{Builder, Face, Grid, Ground, external, fault, id, lot_features};
+use crate::block::{self, Block, Kind, LOTS, Street};
+
+/// The segments of the streets of the grid, with those to its gates in the wall `wall`.
+fn on_grid(grid: &Grid<'_>, wall: Option<&PlacedWall<'_>>) -> Result<Vec<(Id, Street)>, Error> {
+    let north = (0..grid.north_south.len()).map(|n| (true, n));
+    let east = (0..grid.east_west.len()).map(|n| (false, n));
+    let mut segments = Vec::new();
+    for (runs_north, n) in north.chain(east) {
+        let (street, _) = grid.street(runs_north, n);
+        let nodes = grid.nodes(runs_north, n).into_iter();
+        let points: Vec<Point> = nodes
+            .map(|(at, _, _)| grid.point(runs_north, n, at))
+            .collect();
+        let mut add = |segment: &str, from: Point, to: Point| -> Result<(), Error> {
+            let line = vec![from, to];
+            let width = street.width;
+            segments.push((id(segment)?, Street { line, width }));
+            Ok(())
+        };
+        for (i, pair) in points.windows(2).enumerate() {
+            add(&Grid::segment(street, i), pair[0], pair[1])?;
+        }
+        let ends = if runs_north {
+            [Face::South, Face::North]
+        } else {
+            [Face::West, Face::East]
+        };
+        for (side, end) in ends.into_iter().zip([points[0], points[points.len() - 1]]) {
+            let mut gates = wall.into_iter().flat_map(|wall| &wall.gates);
+            if let Some(gate) = gates.find(|gate| gate.is_at(&street.id, side)) {
+                let [from, to] = side.road(end, gate.at);
+                add(&Grid::to_gate(street, side), from, to)?;
+            }
+        }
+    }
+    Ok(segments)
+}
+
+/// Adds the town's blocks between streets of any shape, among the streets of the grid and those with
+/// the segments `off_grid` and those to the gates of the wall `wall`, with every lot in them, and
+/// takes their land.
+pub(super) fn add(
+    builder: &mut Builder<'_>,
+    grid: &Grid<'_>,
+    wall: Option<&PlacedWall<'_>>,
+    off_grid: Vec<(Id, Street)>,
+    taken: &mut Taken,
+) -> Result<(), Error> {
+    let town = builder.town;
+    if town.plots.is_empty() {
+        return Ok(());
+    }
+    let mut segments = on_grid(grid, wall)?;
+    segments.extend(off_grid);
+    let (ids, streets): (Vec<Id>, Vec<Street>) = segments.into_iter().unzip();
+    let enclosed = block::enclosed(&streets);
+    for plots in &town.plots {
+        let holds = |ring: &[Point]| locate(plots.inside, ring) != Location::Outside;
+        let Some(found) = enclosed.blocks.iter().find(|block| holds(&block.ring)) else {
+            let why = if enclosed.cramped.iter().any(|face| holds(face)) {
+                "has no room between its streets"
+            } else {
+                "is not around a point in a block between streets"
+            };
+            return Err(fault(format!("the block `{}` {why}", plots.id)));
+        };
+        cut(builder, plots, found, &ids, &streets, taken)?;
+    }
+    Ok(())
+}
+
+/// Adds the block `plots`, whose land is `found`, and its lots. `ids` are the identifiers of the street
+/// segments `streets`.
+fn cut(
+    builder: &mut Builder<'_>,
+    plots: &Plots,
+    found: &Block,
+    ids: &[Id],
+    streets: &[Street],
+    taken: &mut Taken,
+) -> Result<(), Error> {
+    let of = |what: &str| fault(format!("the block `{}` {what}", plots.id));
+    let lots = plots.mix.iter().map(|kind| &kind.lot).chain([&plots.open]);
+    for lot in lots {
+        if lot.id.is_some() || lot.width.is_some() || lot.depth.is_some() {
+            return Err(of(
+                "has a kind of lot with an identifier, a width or a depth",
+            ));
+        }
+    }
+    let mix: Vec<Kind> = plots.mix.iter().map(|kind| kind.size).collect();
+    let mut stream = Stream::new(Seed(plots.seed), text_key(&plots.id), 0, LOTS);
+    let cut = block::cut(&found.ring, streets, &mix, &mut stream)
+        .map_err(|_| of("does not have a simple ring"))?;
+    if !taken.is_free(&cut.ring) {
+        return Err(of(
+            "is on the land of the wall, of water or of another block",
+        ));
+    }
+    let reports = cut.reports.iter().map(|report| CutReport {
+        block: plots.id.clone(),
+        what: report.what,
+        at: report.at,
+    });
+    builder.cut_reports.extend(reports);
+
+    let block = id(&plots.id)?;
+    let mark = plots.mark.unwrap_or(builder.town.mark);
+    let record = CityBlockRecord {
+        generation: 0,
+        ring: cut.ring.clone(),
+    };
+    let reference = external(plots.external.as_ref())?;
+    builder.add::<CityBlock>(block.clone(), mark, reference, record)?;
+    for (n, lot) in cut.lots.iter().enumerate() {
+        let described: &Lot = lot.kind.map_or(&plots.open, |kind| &plots.mix[kind].lot);
+        let building = described
+            .building
+            .as_ref()
+            .and_then(|building| lot.footprint(building.depth.unwrap_or_else(|| lot.depth())));
+        let place = CutLot {
+            block: &block,
+            lot,
+            building,
+            ids,
+            streets,
+        };
+        let parcel = id(&format!("{}-{}", plots.id, n + 1))?;
+        let mark = described.mark.unwrap_or(mark);
+        lot_features(builder, &place, &parcel, described, mark)?;
+    }
+    taken.take(cut.ring);
+    Ok(())
+}
+
+/// A lot of a block that was cut from a mix.
+struct CutLot<'a> {
+    block: &'a Id,
+    lot: &'a block::Lot,
+    /// The footprint of its building, if it has one.
+    building: Option<Vec<Point>>,
+    ids: &'a [Id],
+    streets: &'a [Street],
+}
+
+impl Ground for CutLot<'_> {
+    fn block(&self) -> &Id {
+        self.block
+    }
+
+    fn ring(&self) -> Vec<Point> {
+        self.lot.ring.clone()
+    }
+
+    fn frontage(&self) -> Vec<Span<Id>> {
+        let frontage = self.lot.frontage.iter();
+        frontage
+            .map(|frontage| Span {
+                along: self.ids[frontage.street].clone(),
+                side: frontage.side,
+                from: frontage.from,
+                to: frontage.to,
+            })
+            .collect()
+    }
+
+    fn entrance(&self, structure: &Id, footprint: &[Point]) -> Result<Position<Id>, Error> {
+        self.lot
+            .entrance(self.streets, footprint)
+            .map(|entrance| Position {
+                along: self.ids[entrance.street].clone(),
+                side: entrance.side,
+                offset: entrance.offset,
+            })
+            .ok_or_else(|| fault(format!("`{structure}` is on a lot that is on no street")))
+    }
+
+    fn footprint(&self, structure: &Id, depth: Option<u32>) -> Result<Vec<Point>, Error> {
+        let depth = depth.unwrap_or_else(|| self.lot.depth());
+        self.lot.footprint(depth).ok_or_else(|| {
+            let place = if self.lot.has_passage() {
+                " on the open ground behind its passage"
+            } else {
+                ""
+            };
+            fault(format!(
+                "there is no room for the building `{structure}`{place}"
+            ))
+        })
+    }
+
+    fn point(&self, parcel: &Id, spot: Spot) -> Result<Point, Error> {
+        let point = self
+            .lot
+            .point(spot.along, spot.back, self.building.as_deref());
+        point.ok_or_else(|| {
+            fault(format!(
+                "a point is on the lot `{parcel}`, which is on no street to measure it from"
+            ))
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::super::{Gate, Street as Road, Town, Wall};
+    use super::super::{Along, walls};
+    use super::*;
+
+    #[test]
+    fn the_segments_of_the_grid_run_as_they_do_in_the_document() {
+        let gate = |street: &str, side| Gate::new(street, side, "gate");
+        let wall = Wall::new("wall", "town-wall", 400, 20)
+            .gate(gate("north-road", Face::South))
+            .gate(gate("north-road", Face::North))
+            .gate(gate("east-road", Face::West))
+            .gate(gate("east-road", Face::East));
+        let town = Town {
+            north_south: vec![
+                Road::new("west-lane", 0, 40, "road"),
+                Road::new("north-road", 900, 60, "road"),
+            ],
+            east_west: vec![
+                Road::new("south-lane", 0, 40, "road"),
+                Road::new("east-road", 700, 60, "road"),
+            ],
+            wall: Some(wall),
+            ..Town::default()
+        };
+        let grid = Grid {
+            north_south: &town.north_south,
+            east_west: &town.east_west,
+            junctions: Along::new(),
+        };
+        let wall = walls::place(&town, &grid, town.wall.as_ref().unwrap()).unwrap();
+        let layers = town.layers().unwrap();
+        let streets = &layers.physical.streets;
+        let segments = on_grid(&grid, Some(&wall)).unwrap();
+        assert_eq!(segments.len(), 8);
+        for (id, street) in segments {
+            let handle = streets.segments.handle(id.as_str()).unwrap();
+            let (_, segment) = streets.segments.get(handle).unwrap();
+            let ends = [segment.from, segment.to].map(|node| {
+                let (_, (at, _)) = streets.nodes.get(node).unwrap();
+                at
+            });
+            assert_eq!(street.line, ends, "{id}");
+        }
+    }
+}

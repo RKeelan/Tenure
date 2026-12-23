@@ -207,6 +207,13 @@ pub(crate) fn project(line: &[Point], p: Point) -> Option<Projection> {
     best
 }
 
+/// The distance along `line` of its nearest point to `p`, and the side of the line that `p` is on
+/// there, measured as [`along`] measures them. It is `None` for a line without points.
+#[must_use]
+pub fn nearest_offset(line: &[Point], p: Point) -> Option<(u64, Side)> {
+    project(line, p).map(|nearest| (nearest.offset, nearest.side))
+}
+
 /// The side of the line through `a` and `b`, directed from `a` to `b`, that `p` is on.
 fn side_of(a: Point, b: Point, p: Point) -> Side {
     match orient(a, b, p) {
