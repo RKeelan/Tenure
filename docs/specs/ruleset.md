@@ -2066,7 +2066,7 @@ A dwelling share is a share of a structure that a dwelling may be: a whole house
 
 A band of wealth, such as `poor` or `rich`, stands for the wealth of those a building was built for. A [tileset](tileset.md#finishes) weights its finishes and grades by band. Each band has only an `id`, and they are listed from the poorest up.
 
-Each class names the band that its households typically fall in, and a [kind of actor](#kinds-of-actor) may name one for the buildings that its actors hold. A class's band is separate from its precedence, since a class may rank above a richer one, and from any household's own wealth, which changes from day to day. Nothing but the look of buildings depends on it.
+Each class names the band that its households typically fall in, and a [kind of actor](#kinds-of-actor) may name one for the buildings that its actors hold. A class's band is separate from its precedence, since a class may rank above a richer one, and from any household's own wealth, which changes from day to day. Bands decide how buildings look, which homes suit a household ([M62](mechanisms.md#m62-movement-of-persons-and-households)) and what is built when homes are short ([M65](mechanisms.md#m65-private-building)).
 
 A building has one band, set when it is built and kept for as long as it stands. A household that grows richer or poorer does not change its house: it moves to one that suits it, or builds one, on an empty lot or in place of a building that it buys and clears. The band is the first of these that applies when the building is built:
 
