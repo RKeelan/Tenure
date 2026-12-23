@@ -3,7 +3,7 @@
 //! crates' tests can build reference towns.
 //!
 //! A [`Town`] describes a grid of streets, the city blocks between them, how each block is
-//! divided into lots, and what stands on each lot: a building of a building type with its
+//! divided into lots, streets that follow any line with [`Strip`]s of lots beside them, and what stands on each lot: a building of a building type with its
 //! dwellings and establishments, and the holdings of the lot and its dwellings. It can also have a
 //! [`Wall`] with towers and gates, [`Water`], works on its streets and lots, and a [`Region`]. It
 //! carries the authored actors, households and persons the holdings and establishments name.
@@ -46,6 +46,7 @@
 
 mod layout;
 pub mod towns;
+mod ways;
 mod works;
 
 #[cfg(test)]
@@ -60,6 +61,7 @@ use tenure_core::document::{LoadError, ParsedDocument, SaveError, Status};
 use tenure_core::layers::actors::{ActorRecord, HouseholdRecord, PersonRecord};
 use tenure_core::layers::{LAYERS, Layers};
 
+pub use ways::{Course, Stretch, Strip, Way};
 pub use works::{
     Gate, Gateway, PointWork, Region, Spot, StreetEnd, StreetWork, Towers, Wall, Water, WaterSite,
 };
@@ -86,8 +88,9 @@ impl Mark {
     }
 }
 
-/// A town: a grid of streets, its city blocks and what stands in them, and the authored actors,
-/// households and persons.
+/// A town: a grid of streets, its city blocks and what stands in them, streets off the grid and the
+/// strips of lots along them, and the authored actors, households and persons. A town with streets
+/// off the grid can be without a grid.
 ///
 /// Every part of the description with a `mark` of `None` takes the mark of the part that contains
 /// it, and the town's mark is the default for the rest.
@@ -98,14 +101,18 @@ pub struct Town {
     /// The identifier of a district covering the grid, from the outer streets' centrelines, if
     /// the town has one.
     pub district: Option<String>,
-    /// The streets that run from south to north, in order from west to east. There are at least
-    /// two.
+    /// The streets that run from south to north, in order from west to east: at least two, or
+    /// none in a town without a grid.
     pub north_south: Vec<Street>,
-    /// The streets that run from west to east, in order from south to north. There are at least
-    /// two.
+    /// The streets that run from west to east, in order from south to north: at least two, or
+    /// none in a town without a grid.
     pub east_west: Vec<Street>,
     /// The city blocks, each in a cell of the grid. A cell without a block is open ground.
     pub blocks: Vec<Block>,
+    /// The streets that are not of the grid: at most one, and none in a town with a grid.
+    pub ways: Vec<Way>,
+    /// The strips of lots along those streets.
+    pub strips: Vec<Strip>,
     /// The wall around the grid, if the town has one.
     pub wall: Option<Wall>,
     /// The water that is not on a lot, such as street wells and fountains, rivers and channels.
@@ -316,7 +323,10 @@ pub struct Lot {
     /// Its width along the street, in decimetres, or `None` for a share of what the row's other
     /// lots leave.
     pub width: Option<u32>,
-    /// Its mark, if not its block's.
+    /// Its depth in decimetres, if not its strip's. A lot of a block has its row's depth, and gives
+    /// none.
+    pub depth: Option<u32>,
+    /// Its mark, if not its block's or its strip's.
     pub mark: Option<Mark>,
     /// Its name, if it has one.
     pub name: Option<String>,
@@ -354,6 +364,13 @@ impl Lot {
     #[must_use]
     pub fn width(mut self, width: u32) -> Self {
         self.width = Some(width);
+        self
+    }
+
+    /// The lot `depth` decimetres deep.
+    #[must_use]
+    pub fn depth(mut self, depth: u32) -> Self {
+        self.depth = Some(depth);
         self
     }
 

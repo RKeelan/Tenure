@@ -1,3 +1,4 @@
+mod ways;
 mod works;
 
 use std::path::PathBuf;

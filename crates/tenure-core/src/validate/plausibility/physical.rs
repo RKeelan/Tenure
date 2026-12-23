@@ -320,10 +320,20 @@ fn frontage_gaps(context: &mut Context<'_>, row: &ParcelRow, findings: &mut Vec<
     }
 }
 
+/// The side of the street segment with the line `line` that a structure with the footprint
+/// `footprint` stands on, by its centroid. A structure past an end of the segment stands on neither
+/// side of it, and is on its centre.
+#[must_use]
+pub fn side_of_street(footprint: &[Point], line: &[Point]) -> Side {
+    centroid(footprint)
+        .and_then(|centre| project(line, centre.round()))
+        .filter(|nearest| 0 < nearest.offset && nearest.offset < line_length(line))
+        .map_or(Side::Centre, |nearest| nearest.side)
+}
+
 /// Reports each entrance on the side of its street the structure does not stand on, and each far
 /// from the structure. An entrance beyond the end of its street has a finding of topology.
 fn entrances(context: &mut Context<'_>, row: &StructureRow, findings: &mut Vec<Finding>) {
-    let centre = centroid(&row.footprint).map(|c| c.round());
     for (i, entrance) in row.entrances.iter().enumerate() {
         let Some((segment, street, line)) = segment_line(context, entrance.along) else {
             continue;
@@ -331,11 +341,7 @@ fn entrances(context: &mut Context<'_>, row: &StructureRow, findings: &mut Vec<F
         let Some(stop) = point_at(&line, u64::from(entrance.offset)) else {
             continue;
         };
-        // A structure past an end of the street lies on neither side of it.
-        let side = centre
-            .and_then(|centre| project(&line, centre))
-            .filter(|nearest| 0 < nearest.offset && nearest.offset < line_length(&line))
-            .map_or(Side::Centre, |nearest| nearest.side);
+        let side = side_of_street(&row.footprint, &line);
         if entrance.side != Side::Centre && side != Side::Centre && side != entrance.side {
             let message = format!(
                 "{} has an entrance, at index {i} of `entrances`, on the {} side of the street \

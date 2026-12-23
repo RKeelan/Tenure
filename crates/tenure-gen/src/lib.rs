@@ -1,5 +1,7 @@
 //! Generates filler: parcels, buildings and establishments for the parts of a city nobody
 //! authored.
 
+pub mod line;
 #[cfg(feature = "test-support")]
 pub mod reference_town;
+pub mod strip;

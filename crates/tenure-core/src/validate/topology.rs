@@ -18,6 +18,7 @@ mod references;
 mod works;
 
 pub(super) use cadastre::{FRONTAGE_REACH, near_ring, point_at, side_name};
+pub use cadastre::{SpanFault, span_fault};
 
 use super::Context;
 use super::features::NAMES;

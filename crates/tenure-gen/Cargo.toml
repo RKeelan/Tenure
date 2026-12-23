@@ -17,6 +17,11 @@ test-support = []
 
 [dev-dependencies]
 serde_json = "1.0.157"
+tenure-draw = { path = "../tenure-draw" }
+
+[[example]]
+name = "curved-street"
+required-features = ["test-support"]
 
 [[example]]
 name = "french-town"
