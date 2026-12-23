@@ -22,18 +22,32 @@ The ruleset keys of the upper layers, such as a kind of land, a kind of route le
 
 The region is the country beyond the plane that feeds the city. Its rural units are stepped monthly as small sets of rows ([Design](../Design.md), "The hinterland"), and each sends its surplus to the city along a route of legs by road, river or sea to a gateway. The region holds no geometry: the plane's coordinates do not reach it, and a route leg is given by its length.
 
-What the region's features hold is what a builder states of a particular place. What every unit or leg of a kind shares is the ruleset's: the modes that can use a kind of leg, its tariff and its season ([M21](mechanisms.md#m21-carriage-mode), [M22](mechanisms.md#m22-route-leg)), the modes that reach a kind of gateway and the goods open to pass it ([M23](mechanisms.md#m23-gateway-and-outside-market)), and the yields, crops and households of a kind of land. The holders of a rural unit's land, with their tenures and classes, are holdings, in a layer above. The people of a rural unit are made from its households when a run is populated, as the people of the city are.
+What the region's features hold is what a builder states of a particular place. What every unit or leg of a kind shares is the ruleset's: the modes that can use a kind of leg, its tariff and its season ([M21](mechanisms.md#m21-carriage-mode), [M22](mechanisms.md#m22-route-leg)), the modes that reach a kind of gateway and the goods open to pass it ([M23](mechanisms.md#m23-gateway-and-outside-market)), and the yields, crops and households of a kind of land. The holders of a rural unit's land, with their tenures and classes, are holdings, in a layer above. The people of a rural unit are made from its households, and the people it gives besides them, when a run is populated, as the people of the city are.
 
 ### rural-units
 
 A rural unit is a village or a group of villages beyond the plane.
 
 - `households`: the number of households that live in it.
+- `people`: default empty, the people who live in it besides those of its `households`, under a bond or of a status, as the slaves of an estate or the serfs of a village do, each an object of:
+    - Exactly one of:
+        - `bond`: a ruleset key, the bond they are under, declared in the ruleset's `society.json` ([ruleset](ruleset.md#bonds)), whose status they hold;
+        - `status`: a ruleset key, the status they hold, declared in the same section ([ruleset](ruleset.md#statuses)). It is not a status that is held only under a bond.
+    - `number`: the number of people, at least 1.
 - `land`: default empty, the areas of land in it by kind, each an object of:
     - `kind`: a ruleset key, the kind of land, declared among the kinds of land of the ruleset's `production.json` ([ruleset](ruleset.md#kinds-of-land));
     - `area`: the area, in square metres.
 
-A kind of land is given at most once.
+A kind of land is given at most once, and so is each bond and each status in `people`.
+
+People of a status form households of their own when a run is populated.
+
+People under a bond live, eat and work in the rural unit, whatever their bond says of where others under it live and eat, and wherever their master lives. They head no household and are not members of the master's. Their keep comes from the unit's stores and is the master's to pay, and their work is the master's. One who is sold to a master elsewhere, or whom the master moves, leaves the unit, and from then lives as the bond says. Their master is the holder of the rural unit's land, by its [holdings](#holdings):
+
+- If the rural unit is held whole, the master is the holder of the whole, whoever holds areas of land in it. If the whole is held in a chain, the master is the holder at the bottom of that chain.
+- Otherwise, the holders of its land are masters of shares of the people in proportion to the area each holds, an area held in a chain counting for the holder at the bottom. A holding that stands for several counts as that many holders, with equal areas.
+- Shares are of whole people. Those left over go one each to the holders with the largest remainders, and between equal ones to the holding that comes first in identifier order.
+- If no holding is of the rural unit or of land in it, the people have no master, which [validation](validation.md#the-rules-of-loading) reports.
 
 ### gateways
 
@@ -207,7 +221,7 @@ The upper layers are loaded after the physical layers, from the bottom, as the p
 - a record that does not match its layer's schema;
 - a reference that does not resolve to a feature of a layer its field names, or for an entry of the gazetteer, to a feature of any layer beneath it;
 - a channel that names itself in `fed_by`;
-- a rural unit that gives a kind of land twice;
+- a rural unit that gives a kind of land, a bond or a status twice, or an entry of `people` with neither or both of a `bond` and a `status`;
 - a route leg that gives a kind twice in `works`;
 - a route with no legs;
 - a tract with no rural units, districts or parcels, or a feature given twice in one of its lists;

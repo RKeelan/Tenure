@@ -11563,14 +11563,31 @@
           "$ref": "#/$defs/Id",
           "description": "The kind of gateway."
         },
+        "per_thousand_residents": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Expected arrivals per month for each thousand residents of the settlement, in thousandths of a person."
+        },
         "rate": {
-          "$ref": "#/$defs/Count",
-          "description": "Expected arrivals per month, in thousandths of a person."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Expected arrivals per month, in thousandths of a person, whatever the settlement's size. Exactly one of `rate` and `per_thousand_residents` is given."
         }
       },
       "required": [
-        "gateway",
-        "rate"
+        "gateway"
       ],
       "type": "object"
     },

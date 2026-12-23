@@ -486,7 +486,7 @@ A person's legal standing, and the rules by which it changes. A ruleset declares
 
 #### M26 Bond
 
-A relation in which a master—a household, an actor or an institutional household—holds a person's labour: slavery, service for a debt, a pledged member of a debtor's family, redeemable bondage. The bonded person is a member of the master's household, or heads a household that lives apart. A person is never a good and has no stock or market price: a sale is an event at a price the ruleset gives.
+A relation in which a master—a household, an actor or an institutional household—holds a person's labour: slavery, service for a debt, a pledged member of a debtor's family, redeemable bondage. The bonded person is a member of the master's household, or heads a household that lives apart, or is one of [the people of a rural unit](upper-layers.md#rural-units), who live, eat and work there. A person is never a good and has no stock or market price: a sale is an event at a price the ruleset gives.
 
 - Type: a kind of bond declared by the ruleset, attached to a status. Each bond is a row joining a person and a master.
 - Parameters:
@@ -501,7 +501,7 @@ A relation in which a master—a household, an actor or an institutional househo
 - Transfers:
     - sale: the person moves from the seller's household, or from the outside world, to the master's, and the price moves from the master to the seller or the outside world. Where a household sells a member, the price goes to that household. Where the outside world buys, the person leaves the map and the price arrives at the gateway;
     - hire out: the wage goes to the master ([M31](#m31-term-of-hire));
-    - keep: the person eats as a member of the master's household ([M29](#m29-household-consumption));
+    - keep: the person eats as a member of the master's household ([M29](#m29-household-consumption)), or, for the people of a rural unit, [from its stores](upper-layers.md#rural-units), at the master's cost;
     - redemption: the price from the person or kin to the master, which prompts a transition ([M25](#m25-status));
     - at the master's death the bond passes with the estate ([M41](#m41-succession)).
 - Kept because: it decides who works without a wage and where the wages of hired-out workers go, and it is how a starving household turns a member's labour into food.
@@ -549,7 +549,7 @@ What a household consumes each day: the quantities its ladder gives, scaled by i
 - Type: one rule per ruleset.
 - Parameters: the scale, which is the fraction of an adult man's consumption for each band of age and each sex; the form in which a class takes its staple (grain to process at home, flour, bread, cooked food), with a bought form as the fallback when the household lacks the hours for the home recipe ([M13](#m13-recipe), [M32](#m32-labour-budget)); the order of sources, which is the household's own stock, holding its harvest, shares and receipts in kind, and then its market.
 - A row of households in a rural unit consumes and buys as its class does. As the design gives, it buys the city's manufactures with what it holds above a target balance, which is a parameter of the row's class. The goods are bought on the city's markets by its ladder ([M28](#m28-ladder-of-wants)), the money goes to their sellers, and they come home on the unit's route at the tariff, as its surplus goes to market ([M21](#m21-carriage-mode), [M22](#m22-route-leg)).
-- Transfers: each day, goods from the household's stock to the consumption account. A resident dependant eats in the household that keeps them. A shortfall is recorded as hunger or cold, in adult-equivalent days.
+- Transfers: each day, goods from the household's stock to the consumption account. A resident dependant eats in the household that keeps them, and a bonded person of a rural unit eats [in the unit](upper-layers.md#rural-units). A shortfall is recorded as hunger or cold, in adult-equivalent days.
 - Kept because: it is who eats, the reference ranges test consumption a head, and the order of retreat in a dear year is what the dearth experiments measure.
 - Sketches: all eight.
 
@@ -562,7 +562,7 @@ An occupation is a kind of work. An establishment kind, an office or an institut
 - Type: an occupation, and a kind of establishment, declared by the ruleset. Posts are attached to kinds of establishment, to offices and to institutional households. A kind of establishment, such as a bakery, a tavern or a smithy, also gives the weeks of working capital it keeps ([M13](#m13-recipe)), and is housed in a building of any type that lists it ([M55](#m55-work)). So a bakery is an establishment in a house, unless the ruleset declares a type for the building itself, such as a lord's oven.
 - Parameters:
     - for an occupation: the labour groups that may follow it, while the statuses that may follow it are the statuses' own ([M25](#m25-status)); any body whose membership it requires; grades, the years in each, and what the next grade needs (a term served, a fee, a vacant place or capital); the terms of hire it uses;
-    - for a post: the occupation; the number, fixed or by scale of output; where the work is done (at the establishment, in the worker's home, away from the settlement); and the sources in order: the operator's own household, with its kin, resident dependants and bonded persons; members of an institutional household the operator keeps; labour owed to the operator ([M33](#m33-labour-obligation)); hire ([M31](#m31-term-of-hire)).
+    - for a post: the occupation; the number, fixed or by scale of output; where the work is done (at the establishment, in the worker's home, away from the settlement); and the sources in order: the operator's own household, with its kin, resident dependants and bonded persons, except [those of a rural unit](upper-layers.md#rural-units), who work there; members of an institutional household the operator keeps; labour owed to the operator ([M33](#m33-labour-obligation)); hire ([M31](#m31-term-of-hire)).
 - Transfers: none of its own. Hours reach a post through [M31](#m31-term-of-hire), [M33](#m33-labour-obligation) or [M34](#m34-institutional-household), or from the operator's household through [M32](#m32-labour-budget).
 - Kept because: it sets which households can earn at what, and which establishments run when a source of labour is removed.
 - Sketches: all eight.
@@ -698,6 +698,7 @@ A post of an actor that carries one of its functions: heading it, collecting, as
     - liability: whether the holder makes good from his own property a shortfall in what the office collects or keeps. Every levy, remittance and duty that names an answerable office refers to this rule;
     - what it does: the levies it collects, the assessments it makes, the household or store it keeps, the court whose fines it takes;
     - a status that holding it confers ([M25](#m25-status)).
+- A place that nobody eligible can be found for stays empty until the next occasion to fill it. What its holder would pay or do is not owed.
 - An entry fee, by size of settlement, and a fee to the overlord for confirmation are levies on an event, and a yearly charge on the office, paid to the overlord, is a direct levy ([M42](#m42-levy)).
 - Transfers: pay, from the fund to the holder; obligatory spending, as purchases by the holder's household, with the allowance from the fund; a liability, from the holder to the fund; the holder's hours to the office.
 - Kept because: pay for offices is a charge the design names, entry fees and obligatory spending are most of one sketch's town budget, and a drafted office with liability ruins the households it falls on.
@@ -1193,7 +1194,7 @@ The rules by which persons and households come to a settlement, leave it and ret
 
 - Type: rules declared by the ruleset, one for each kind of movement.
 - Parameters, by kind:
-    - pull: each month, from each rural unit, a base rate scaled by the gap between the town's day wage and the unit's income a head, by open places on a distribution ([M46](#m46-distribution)), by the unit's shortage of land or food, and inversely by the time of its route. It is bounded by the unit's people of statuses free to leave, with a share of the unfree who go regardless. Also the mix of single young people, who take posts with keep and go home to marry at a rate, and whole households; and, for a settlement with a gateway of a stated kind, a rate from the outside world;
+    - pull: each month, from each rural unit, a base rate scaled by the gap between the town's day wage and the unit's income a head, by open places on a distribution ([M46](#m46-distribution)), by the unit's shortage of land or food, and inversely by the time of its route. It is bounded by the unit's people of statuses free to leave, with a share of the unfree who go regardless. Also the mix of single young people, who take posts with keep and go home to marry at a rate, and whole households; and, for a settlement with a gateway of a stated kind, a rate from the outside world, fixed or for each thousand residents;
     - arrival: a household that finds no dwelling or post in a number of days joins the class defined by lacking them, is turned away, or is sent home, by shares;
     - leaving in deficit, the last step of [M50](#m50-recourse): where the household goes, what it carries, and the share that returns within a number of years once the cause has passed;
     - refugees: when a rural unit's assessed harvest falls below a threshold or a flood strikes it, the share of its households that goes to the nearest settlement with a distribution open, and the shares that afterwards go home, settle, are enlisted ([M34](#m34-institutional-household)) or die;

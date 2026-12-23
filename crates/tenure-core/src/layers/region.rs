@@ -9,6 +9,8 @@
 //! feeds. A tract groups the rural units, districts and parcels struck together by a flood and
 //! names the legs that close and the works that protect or flood it.
 
+use std::num::NonZeroU32;
+
 use serde::{Deserialize, Serialize};
 
 use super::cadastre::Parcel;
@@ -55,12 +57,91 @@ pub struct LandArea {
     pub area: u64,
 }
 
+/// People of a rural unit under a bond or of a status, as they are written in a layer file.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RuralPeopleRecord {
+    /// For people under a bond, the bond, as the ruleset declares it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bond: Option<RulesetKey>,
+    /// For people of a status, the status, as the ruleset declares it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<RulesetKey>,
+    /// The number of people.
+    pub number: NonZeroU32,
+}
+
+/// What sets people of a rural unit apart from those of its households.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RuralStanding {
+    /// A bond, whose master is the holder of the unit's land.
+    Bond(RulesetKey),
+    /// A status.
+    Status(RulesetKey),
+}
+
+/// People of a rural unit under a bond or of a status.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RuralPeople {
+    /// The bond or the status.
+    pub standing: RuralStanding,
+    /// The number of people.
+    pub number: NonZeroU32,
+}
+
+impl RuralPeople {
+    /// The people a record gives.
+    fn read(record: RuralPeopleRecord) -> Result<Self, String> {
+        let standing = match (record.bond, record.status) {
+            (Some(bond), None) => RuralStanding::Bond(bond),
+            (None, Some(status)) => RuralStanding::Status(status),
+            _ => {
+                return Err(
+                    "each entry of `people` gives exactly one of a `bond` and a `status`"
+                        .to_owned(),
+                );
+            }
+        };
+        Ok(Self {
+            standing,
+            number: record.number,
+        })
+    }
+
+    /// The record of the people, for saving.
+    fn record(self) -> RuralPeopleRecord {
+        let (bond, status) = match self.standing {
+            RuralStanding::Bond(bond) => (Some(bond), None),
+            RuralStanding::Status(status) => (None, Some(status)),
+        };
+        RuralPeopleRecord {
+            bond,
+            status,
+            number: self.number,
+        }
+    }
+}
+
+impl RuralStanding {
+    /// The bond or status, after which of the two it is, as in "bond `slavery`".
+    pub(crate) fn described(&self) -> String {
+        match self {
+            Self::Bond(bond) => format!("bond `{bond}`"),
+            Self::Status(status) => format!("status `{status}`"),
+        }
+    }
+}
+
 /// A rural unit as it is written in a layer file.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RuralUnitRecord {
     /// The number of households that live in it.
     pub households: u32,
+    /// The people who live in it besides those of its households, under a bond or of a status,
+    /// each bond and status at most once.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub people: Vec<RuralPeopleRecord>,
     /// Its land, by kind, each kind at most once.
     #[serde(default, skip_serializing_if = "is_default")]
     pub land: Vec<LandArea>,
@@ -212,6 +293,8 @@ columns! {
     pub struct RuralUnitRow in RuralUnitColumns {
         /// The number of households that live in it.
         pub households: u32,
+        /// The people who live in it besides those of its households.
+        pub people: Vec<RuralPeople>,
         /// Its land, by kind.
         pub land: Vec<LandArea>,
     }
@@ -432,11 +515,11 @@ impl Region {
     ///
     /// # Errors
     ///
-    /// A record that does not match its layer's schema, a rural unit with a kind of land twice, a
-    /// route leg with a kind given twice in `works`, a route with no legs, a tract with no
-    /// members or a repeated reference in a field, a reference that does not resolve or that a
-    /// channel makes to itself, or a generated feature from a generation its city block has not
-    /// reached.
+    /// A record that does not match its layer's schema, a rural unit with a kind of land, a bond or
+    /// a status twice, or with people under neither or both of a bond and a status, a route leg with
+    /// a kind given twice in `works`, a route with no legs, a tract with no members or a repeated
+    /// reference in a field, a reference that does not resolve or that a channel makes to itself,
+    /// or a generated feature from a generation its city block has not reached.
     pub(crate) fn load(
         document: &mut ParsedDocument,
         generations: &Generations,
@@ -451,8 +534,18 @@ impl Region {
                 if let Some(pair) = kinds.windows(2).find(|pair| pair[0] == pair[1]) {
                     return Err(format!("it gives the land `{}` twice", pair[0]));
                 }
+                let mut people: Vec<RuralPeople> = Vec::new();
+                for given in record.people {
+                    let given = RuralPeople::read(given)?;
+                    if people.iter().any(|other| other.standing == given.standing) {
+                        let what = given.standing.described();
+                        return Err(format!("it gives the {what} twice in `people`"));
+                    }
+                    people.push(given);
+                }
                 Ok(RuralUnitRow {
                     households: record.households,
+                    people,
                     land: record.land,
                 })
             })?;
@@ -553,6 +646,7 @@ impl Region {
         generations.save(&self.rural_units, writer, |_, _, row| {
             Ok(RuralUnitRecord {
                 households: row.households,
+                people: row.people.into_iter().map(RuralPeople::record).collect(),
                 land: row.land,
             })
         })?;

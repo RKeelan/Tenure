@@ -84,6 +84,7 @@ fn region() -> Region {
                 "eastfield",
                 RuralUnitRecord {
                     households: 40,
+                    people: Vec::new(),
                     land: vec![LandArea {
                         kind: key("arable"),
                         area: 1_200_000,

@@ -102,8 +102,14 @@ pub struct SingleMigrants {
 pub struct GatewayArrivals {
     /// The kind of gateway.
     pub gateway: Id,
-    /// Expected arrivals per month, in thousandths of a person.
-    pub rate: Number<u32>,
+    /// Expected arrivals per month, in thousandths of a person, whatever the settlement's size.
+    /// Exactly one of `rate` and `per_thousand_residents` is given.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rate: Option<Number<u32>>,
+    /// Expected arrivals per month for each thousand residents of the settlement, in thousandths
+    /// of a person.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per_thousand_residents: Option<Number<u32>>,
 }
 
 /// Outcomes for households that find neither a dwelling nor a post.
@@ -410,6 +416,12 @@ impl Pull {
             sections
                 .markets
                 .gateway_kind(&row.gateway, &format!("gateways[{index}].gateway"))?;
+            if row.rate.is_some() == row.per_thousand_residents.is_some() {
+                return Err(FieldError::new(
+                    format!("gateways[{index}]"),
+                    "arrivals give a rate or a rate per thousand residents, exactly one",
+                ));
+            }
         }
         if let Some(singles) = &self.singles {
             check_shares(&[

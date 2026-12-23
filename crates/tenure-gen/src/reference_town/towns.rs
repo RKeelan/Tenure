@@ -224,6 +224,7 @@ impl Village<'_> {
         });
         let record = RuralUnitRecord {
             households: self.households,
+            people: Vec::new(),
             land: land.collect(),
         };
         Authored::new(self.id, record).name(self.name)

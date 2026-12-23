@@ -62,6 +62,12 @@ pub const SCOPE_NOT_A_CITY_BLOCK: &str = "scope-not-a-city-block";
 pub const GENERATED_OUTSIDE_SCOPE: &str = "generated-outside-scope";
 /// A rural unit that gives a kind of land twice.
 pub const LAND_KIND_TWICE: &str = "land-kind-twice";
+/// A rural unit that gives people under a bond, or of a status, twice.
+pub const PEOPLE_GIVEN_TWICE: &str = "people-given-twice";
+/// A rural unit with people of a status that is held only under a bond.
+pub const PEOPLE_STATUS_BONDABLE: &str = "people-status-bondable";
+/// A rural unit with people under a bond, of whose land nobody is the holder.
+pub const BOUND_PEOPLE_WITHOUT_MASTER: &str = "bound-people-without-master";
 /// A route with no legs.
 pub const ROUTE_WITHOUT_LEGS: &str = "route-without-legs";
 /// A tract with no rural units, districts or parcels.
