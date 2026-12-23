@@ -482,11 +482,11 @@ fn a_conversion_moves_land_to_another_kind() {
         conversion(
             0,
             "labour",
-            json!([{"group": "man", "minutes": 1}, {"group": "man", "minutes": 2}])
+            json!([{"groups": ["man"], "minutes": 1}, {"groups": ["man"], "minutes": 2}])
         ),
         error(
-            "land_use.conversions[enclose].labour[1].group",
-            "`man` is given twice"
+            "land_use.conversions[enclose].labour[1].groups",
+            "an earlier entry is for the same labour groups"
         )
     );
     assert_eq!(

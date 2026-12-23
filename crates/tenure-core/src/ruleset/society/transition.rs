@@ -74,9 +74,10 @@ pub struct Transition {
     /// is a former master's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub moves: Option<Move>,
-    /// The labour obligation (M33) created by the transition.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub labour: Option<Id>,
+    /// The labour obligations (M33) that the transition creates, each owed only by a person of
+    /// the labour group whose days it is of. No two are of one labour group.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub labour: Vec<Id>,
     /// The grant of land (M40) made to the person with the transition, declared in the section of
     /// holdings without an occasion of its own. Absent, none is.
     #[serde(default, skip_serializing_if = "Option::is_none")]

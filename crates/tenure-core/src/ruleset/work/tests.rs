@@ -17,7 +17,7 @@ fn production() -> ProductionSection {
             {
                 "id": "knead",
                 "venue": {"kind": "household"},
-                "labour": [{"group": "woman", "minutes": 30}],
+                "labour": [{"groups": ["woman"], "minutes": 30}],
             },
         ],
     }))
@@ -321,7 +321,7 @@ pub(super) fn validate(work: &WorkSection) -> Result<(), FieldError> {
         "scale": [{"share": 1000}],
         "bonds": [{"id": "servitude", "status": "slave", "entry": [{"kind": "sentence"}]}],
         "transitions": [
-            {"id": "manumission", "from": "slave", "to": "free", "prompt": {"kind": "rate", "rate": 10}, "labour": "boon-work"},
+            {"id": "manumission", "from": "slave", "to": "free", "prompt": {"kind": "rate", "rate": 10}, "labour": ["boon-work"]},
             {"id": "profession", "from": "burgher", "to": "free", "prompt": {"kind": "rate", "rate": 5}, "moves": {"kind": "institution", "institution": "convent"}},
         ],
     }))
@@ -766,9 +766,9 @@ fn the_occupations_kinds_and_groups_of_production_resolve_against_the_section() 
         (
             recipe(
                 home,
-                json!([{"group": "man", "minutes": 1}, {"group": "boy", "minutes": 1}]),
+                json!([{"groups": ["man"], "minutes": 1}, {"groups": ["woman", "boy"], "minutes": 1}]),
             ),
-            "recipes[r].labour[1].group",
+            "recipes[r].labour[1].groups[1]",
             "there is no labour group `boy`",
         ),
         (
@@ -780,10 +780,10 @@ fn the_occupations_kinds_and_groups_of_production_resolve_against_the_section() 
                     "group": "grain",
                     "outputs": [{"good": "wheat", "quantity": 1}],
                     "harvest": {"kind": "date", "month": 8, "day": 1},
-                    "tasks": [{"id": "reap", "dates": {"kind": "date", "month": 8, "day": 1}, "labour": [{"group": "boy", "minutes": 1}]}],
+                    "tasks": [{"id": "reap", "dates": {"kind": "date", "month": 8, "day": 1}, "labour": [{"groups": ["boy"], "minutes": 1}]}],
                 }],
             })),
-            "crops[wheat].tasks[reap].labour[0].group",
+            "crops[wheat].tasks[reap].labour[0].groups[0]",
             "there is no labour group `boy`",
         ),
         (
@@ -795,11 +795,11 @@ fn the_occupations_kinds_and_groups_of_production_resolve_against_the_section() 
                     "livestock": "sheep",
                     "stocking": {"head": 1, "hectares": 1},
                     "outputs": [{"good": "wool", "quantity": 1}],
-                    "labour": [{"group": "boy", "minutes": 1}],
+                    "labour": [{"groups": ["boy"], "minutes": 1}],
                     "per": 1,
                 }],
             })),
-            "herds[flock].labour[0].group",
+            "herds[flock].labour[0].groups[0]",
             "there is no labour group `boy`",
         ),
         (
@@ -807,10 +807,10 @@ fn the_occupations_kinds_and_groups_of_production_resolve_against_the_section() 
                 "recipes": [],
                 "land_use": {
                     "kinds": [{"id": "waste", "courses": []}],
-                    "conversions": [{"id": "assart", "from": "waste", "to": "arable", "labour": [{"group": "boy", "minutes": 1}]}],
+                    "conversions": [{"id": "assart", "from": "waste", "to": "arable", "labour": [{"groups": ["boy"], "minutes": 1}]}],
                 },
             })),
-            "land_use.conversions[assart].labour[0].group",
+            "land_use.conversions[assart].labour[0].groups[0]",
             "there is no labour group `boy`",
         ),
     ];

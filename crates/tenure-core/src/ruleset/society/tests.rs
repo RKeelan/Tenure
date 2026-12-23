@@ -91,7 +91,7 @@ pub(super) fn full() -> Value {
                     "payee": {"kind": "master"},
                 },
                 "moves": {"kind": "household", "share": 600},
-                "labour": "operae",
+                "labour": ["operae"],
                 "keep": true,
                 "passes": "once",
             },

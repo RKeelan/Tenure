@@ -652,7 +652,7 @@ fn the_recipes_of_mints_are_resolved_after_every_section_is_checked() {
     );
     let mut at_home = strike();
     at_home["recipes"][0]["venue"] = json!({"kind": "household"});
-    at_home["recipes"][0]["labour"] = json!([{"group": "man", "minutes": 60}]);
+    at_home["recipes"][0]["labour"] = json!([{"groups": ["man"], "minutes": 60}]);
     assert_eq!(
         files(&money, &at_home),
         Err(
@@ -685,7 +685,7 @@ fn the_crops_that_the_calendar_and_triggers_name_are_resolved_against_production
                 "outputs": [{"good": "wheat", "quantity": 900_000}],
                 "sowing": {"kind": "date", "month": 10, "day": 1},
                 "harvest": harvest,
-                "tasks": [{"id": "reap", "dates": {"kind": "mark", "mark": "harvest-home"}, "labour": [{"group": "man", "minutes": 3000}]}],
+                "tasks": [{"id": "reap", "dates": {"kind": "mark", "mark": "harvest-home"}, "labour": [{"groups": ["man"], "minutes": 3000}]}],
             }],
             "harvest_variation": {
                 "regions": [{"id": "home"}],
@@ -1347,7 +1347,7 @@ fn the_occupations_groups_and_kinds_of_establishment_are_resolved_against_work()
         "recipes": [{
             "id": "spin",
             "venue": {"kind": "household"},
-            "labour": [{"group": "woman", "minutes": 60}],
+            "labour": [{"groups": ["woman"], "minutes": 60}],
             "outputs": [{"good": "yarn", "quantity": 1000}],
         }],
     });
@@ -1371,13 +1371,25 @@ fn the_occupations_groups_and_kinds_of_establishment_are_resolved_against_work()
         )
     );
     let mut girl = production.clone();
-    girl["recipes"][0]["labour"][0]["group"] = json!("girl");
+    girl["recipes"][0]["labour"][0]["groups"][0] = json!("girl");
     assert_eq!(
         files(&time(), &girl, &society(), Some(&work())),
         Err(
-            "production.json: recipes[spin].labour[0].group: there is no labour group `girl`"
+            "production.json: recipes[spin].labour[0].groups[0]: there is no labour group `girl`"
                 .to_owned()
         )
+    );
+
+    // The labour of a household names its groups in a list, and the error says so.
+    let mut single = production.clone();
+    single["recipes"][0]["labour"][0] = json!({"group": "woman", "minutes": 60});
+    let refused = files(&time(), &single, &society(), Some(&work())).unwrap_err();
+    assert!(
+        refused.starts_with(
+            "production.json: unknown field `group`, expected one of `occupation`, `groups`, \
+             `minutes`"
+        ),
+        "{refused}"
     );
     let mut society = society();
     society["dimensions"] =

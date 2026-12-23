@@ -93,7 +93,7 @@
       },
       "master_age": { "at_least": { "value": 20, "source": "Gaius, Inst. 1.38–40" } },
       "moves": { "kind": "household", "share": { "value": 500, "note": "Placeholder: half form a household and half stay as dependants." } },
-      "labour": "operae"
+      "labour": ["operae"]
     },
     {
       "id": "manumit-by-young-master",
@@ -107,7 +107,7 @@
       "master_age": { "below": { "value": 20, "source": "Gaius, Inst. 1.38–40" } },
       "refused": { "value": 900, "note": "Placeholder: the council approves the cause in one case in ten." },
       "moves": { "kind": "household", "share": { "value": 500, "note": "Placeholder: half form a household and half stay as dependants." } },
-      "labour": "operae"
+      "labour": ["operae"]
     },
     {
       "id": "manumit-under-thirty",
@@ -120,7 +120,7 @@
       },
       "master_age": { "at_least": { "value": 20, "source": "Gaius, Inst. 1.38–40" } },
       "moves": { "kind": "household", "share": { "value": 500, "note": "Placeholder: half form a household and half stay as dependants." } },
-      "labour": "operae"
+      "labour": ["operae"]
     },
     {
       "id": "manumit-by-will",
@@ -154,7 +154,7 @@
         "payee": { "kind": "master" }
       },
       "moves": { "kind": "household" },
-      "labour": "operae"
+      "labour": ["operae"]
     },
     {
       "id": "latin-by-marriage",

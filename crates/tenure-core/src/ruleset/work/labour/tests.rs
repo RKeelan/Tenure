@@ -461,7 +461,7 @@ fn the_labour_obligations_that_goods_markets_and_society_name_resolve_against_th
             "apart": {"labour": labour},
         }]}))
     };
-    let transition = |labour: &str| {
+    let transition = |labour: &[&str]| {
         society(json!({"transitions": [{
             "id": "t",
             "from": "a",
@@ -487,24 +487,61 @@ fn the_labour_obligations_that_goods_markets_and_society_name_resolve_against_th
         ))
     );
     assert_eq!(
-        work.resolve_society(&transition("cartage")),
+        work.resolve_society(&transition(&["cartage"])),
         Err(error(
-            "transitions[t].labour",
+            "transitions[t].labour[0]",
             "there is no labour obligation `cartage`"
         ))
     );
     assert_eq!(
-        work.resolve_society(&transition("boon-work")),
+        work.resolve_society(&transition(&["boon-work"])),
         Err(error(
-            "transitions[t].labour",
+            "transitions[t].labour[0]",
             "the labour obligation `boon-work` does not arise from a transition"
         ))
     );
     let mut freed = full();
     freed["labour_obligations"][0]["source"] = json!({"kind": "transition"});
     section(&freed)
-        .resolve_society(&transition("boon-work"))
+        .resolve_society(&transition(&["boon-work"]))
         .unwrap();
+
+    // A freed man owes a man's days and a freed woman a woman's, and nobody owes both.
+    let mut womens = freed["labour_obligations"][0].clone();
+    womens["id"] = json!("womens-work");
+    womens["terms"]["denomination"]["group"] = json!("woman");
+    freed["labour_obligations"]
+        .as_array_mut()
+        .unwrap()
+        .push(womens);
+    section(&freed)
+        .resolve_society(&transition(&["boon-work", "womens-work"]))
+        .unwrap();
+    let last = freed["labour_obligations"].as_array().unwrap().len() - 1;
+    let both = Err(error(
+        "transitions[t].labour[1]",
+        "one person would owe both `boon-work` and `womens-work`: the labour obligations of a \
+         transition are each in days of a different labour group",
+    ));
+    let mut mens = freed.clone();
+    mens["labour_obligations"][last]["terms"]["denomination"]["group"] = json!("man");
+    assert_eq!(
+        section(&mens).resolve_society(&transition(&["boon-work", "womens-work"])),
+        both
+    );
+    // A duty of keep is of no labour group, so it falls on men and women alike.
+    freed["labour_obligations"][last] = json!({
+        "id": "womens-work",
+        "source": {"kind": "transition"},
+        "base": {"kind": "household"},
+        "creditor": {"kind": "household"},
+        "use": freed["labour_obligations"][0]["use"],
+        "keep": {"good": "horse", "heads": 1},
+    });
+    assert_eq!(
+        section(&freed).resolve_society(&transition(&["boon-work", "womens-work"])),
+        both
+    );
 }
 
 #[test]
