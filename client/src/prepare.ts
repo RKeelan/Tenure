@@ -3,7 +3,7 @@ import { frenchTown } from "./towns/french";
 import { join, resolve } from "node:path";
 import Ajv from "ajv/dist/2020";
 import schema from "../../schema/tileset-v1.json";
-import { checkFinishes, generateBuilding } from "./buildings";
+import { checkFinishes, generateBuilding, unknownFinishes } from "./buildings";
 import { project, type Fixture } from "./project";
 import { locateWorks, type Package } from "./town";
 
@@ -76,8 +76,10 @@ export async function prepare(folder: string, fixture?: Fixture) {
     pkg.parts,
     (owner, message) => console.warn(`${owner}: ${message}`),
   );
-  const faults = checkFinishes(pkg, town.finishes);
+  const faults = checkFinishes(pkg);
   if (faults.length) throw Error(faults.join("\n"));
+  for (const name of unknownFinishes(pkg, town.finishes))
+    console.warn(`Unknown finish "${name}" in the town's factors`);
   const assets = new Set<string>();
   for (const surface of Object.values(pkg.materials.surfaces)) {
     for (const map of [surface.baseColour, surface.normal, surface.orm])

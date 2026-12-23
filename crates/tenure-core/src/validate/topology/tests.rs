@@ -11,6 +11,7 @@ use crate::layers::actors::{PersonRow, PersonStatus, Sex};
 use crate::layers::cadastre::{CityBlockRow, ParcelRow, PointWork};
 use crate::layers::dwellings::DwellingRow;
 use crate::layers::establishments::{OpenOperator, Operator, Premises};
+use crate::layers::finishes::FinishRow;
 use crate::layers::fortifications::FortificationShape;
 use crate::layers::gazetteer::Named;
 use crate::layers::holdings::{Holder, HoldingObject, Party};
@@ -28,7 +29,7 @@ use crate::validate::{Change, Validation};
 /// The upper layers of a small city on the valid city of the framework's tests, with a city
 /// block divided into authored parcels and a generation of a parcel, a structure and a dwelling.
 /// It has no topological faults.
-const UPPER: [(&str, &str); 17] = [
+const UPPER: [(&str, &str); 18] = [
     (
         "authored/city-blocks.jsonl",
         "{\"id\":\"block\",\"status\":\"canon\",\"generation\":1,\"ring\":[[50,0],[90,0],[90,90]]}\n",
@@ -125,6 +126,10 @@ const UPPER: [(&str, &str); 17] = [
     (
         "authored/establishments.jsonl",
         "{\"id\":\"forge\",\"status\":\"canon\",\"kind\":\"smithy\",\"structure\":\"house\",\"operator\":\"smiths\"}\n",
+    ),
+    (
+        "authored/finishes.jsonl",
+        "{\"id\":\"finish-white\",\"status\":\"canon\",\"finish\":\"white\",\"factor\":40}\n",
     ),
 ];
 
@@ -1382,6 +1387,55 @@ fn an_entry_of_the_gazetteer_has_a_name_and_names_something_once() {
     );
 }
 
+#[test]
+fn a_finish_has_one_factor_of_at_most_a_thousand() {
+    let mut layers = upper();
+    for (feature, finish, factor) in [
+        ("less-ochre", "ochre", 0),
+        ("more-ochre", "ochre", 250),
+        ("more-pink", "pink", 1000),
+    ] {
+        let finish = id(finish);
+        let row = FinishRow { finish, factor };
+        layers.finishes.insert(id(feature), (canon(), row)).unwrap();
+    }
+    let finding = only(&layers);
+    assert_eq!(finding.severity, Severity::Error);
+    assert_eq!(finding.code, FINISH_GIVEN_TWICE);
+    assert_eq!(finding.features, vec![id("less-ochre"), id("more-ochre")]);
+    assert_eq!(
+        finding.message,
+        "The finish `ochre` is given by `less-ochre`, `more-ochre`, and a finish has at most one \
+         factor. Keep one, and remove the others."
+    );
+
+    // An edit that gives another finish is found again.
+    let mut validation = exact(&layers, None);
+    edit(&mut layers.finishes, "less-ochre", |_, row| {
+        row.finish = id("pink");
+    });
+    revalidate(&mut validation, &layers, None, &["less-ochre"]);
+    assert_eq!(
+        summary(&validation.findings()),
+        [(FINISH_GIVEN_TWICE, vec!["less-ochre", "more-pink"])]
+    );
+    layers.finishes.remove_id("less-ochre").unwrap();
+    revalidate(&mut validation, &layers, None, &["less-ochre"]);
+    assert_eq!(validation.findings(), Vec::new());
+
+    edit(&mut layers.finishes, "more-pink", |_, row| {
+        row.factor = 1001;
+    });
+    let finding = only(&layers);
+    assert_eq!(finding.code, FINISH_FACTOR_TOO_HIGH);
+    assert_eq!(finding.features, vec![id("more-pink")]);
+    assert_eq!(finding.numbers, BTreeMap::from([("factor", 1001)]));
+    assert_eq!(
+        finding.message,
+        "The finish `more-pink` has a `factor` of 1001, and the most is 1000. Lower it."
+    );
+}
+
 /// Revalidates after a change to the features `changed`, without changing the ruleset, and checks
 /// that the findings are those of a full validation.
 fn revalidate(
@@ -2070,8 +2124,8 @@ fn incremental_validation_matches_a_full_validation_after_edits_to_holdings_and_
 #[test]
 fn every_layer_has_a_word() {
     assert_eq!(kind(0), "district");
-    assert_eq!(kind(NAMES - 1), "establishment");
-    assert_eq!(kind(NAMES), "entry of the gazetteer");
+    assert_eq!(kind(LAYERS.len() - 2), "entry of the gazetteer");
+    assert_eq!(kind(LAYERS.len() - 1), "finish");
 }
 
 /// The points of a ring or a line.

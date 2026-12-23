@@ -6,8 +6,8 @@
 //!
 //! Each check reads other features only through [`Context::get`] or [`Context::read`], and the
 //! features that name its subject through [`Context::referrers`], so that an edit rechecks every
-//! subject whose findings it can change. The street graph is checked as a whole, as a check of the
-//! city.
+//! subject whose findings it can change. The street graph and the finishes given twice are checks
+//! of the city as a whole.
 
 mod cadastre;
 mod graph;
@@ -21,10 +21,10 @@ pub(super) use cadastre::{FRONTAGE_REACH, near_ring, point_at, side_name};
 pub use cadastre::{SpanFault, span_fault};
 
 use super::Context;
-use super::features::NAMES;
 use crate::document::Id;
 use crate::finding::{Finding, Severity};
 use crate::geom::{Point, RingError, check_ring};
+use crate::layers::LAYERS;
 use crate::layers::streets::{StreetNode, StreetNodes, StreetSegment, StreetSegmentRow};
 use crate::table::Handle;
 
@@ -105,6 +105,10 @@ pub const NAME_EMPTY: &str = "name-empty";
 pub const NAME_NAMES_NOTHING: &str = "name-names-nothing";
 /// A feature named more than once, by one entry of the gazetteer or by several.
 pub const FEATURE_NAMED_TWICE: &str = "feature-named-twice";
+/// A factor of a finish above the greatest a town can give.
+pub const FINISH_FACTOR_TOO_HIGH: &str = "finish-factor-too-high";
+/// A finish given a factor by more than one feature.
+pub const FINISH_GIVEN_TWICE: &str = "finish-given-twice";
 /// A position at an offset beyond the end of the line it lies along.
 pub const POSITION_BEYOND_END: &str = "position-beyond-end";
 /// A fortification placed `on` a fortification that is not given as a line.
@@ -135,10 +139,12 @@ pub const NODE_WITHOUT_STREET: &str = "node-without-street";
 pub const STREET_GRAPH_DISCONNECTED: &str = "street-graph-disconnected";
 
 /// Every topological finding of the subject of `context`, in the order of the checks. The city
-/// as a whole has the findings of the street graph.
+/// as a whole has the findings of finishes given twice and of the street graph.
 pub(crate) fn check(context: &mut Context<'_>) -> Vec<Finding> {
     if context.layer().is_none() {
-        return graph::check(context);
+        let mut findings = records::finishes_twice(context);
+        findings.extend(graph::check(context));
+        return findings;
     }
     let Some(handle) = context.handle() else {
         return Vec::new();
@@ -155,10 +161,9 @@ pub(crate) fn check(context: &mut Context<'_>) -> Vec<Finding> {
     findings
 }
 
-/// What a feature of layer `layer`, an index into [`LAYERS`](crate::layers::LAYERS), is, in
-/// words.
+/// What a feature of layer `layer`, an index into [`LAYERS`], is, in words.
 fn kind(layer: usize) -> &'static str {
-    const KINDS: [&str; NAMES] = [
+    const KINDS: [&str; LAYERS.len()] = [
         "district",
         "terrace",
         "spot height",
@@ -182,11 +187,10 @@ fn kind(layer: usize) -> &'static str {
         "person",
         "holding",
         "establishment",
+        "entry of the gazetteer",
+        "finish",
     ];
-    KINDS
-        .get(layer)
-        .copied()
-        .unwrap_or("entry of the gazetteer")
+    KINDS[layer]
 }
 
 /// The subject of `context` in words, as "the household `smiths`".

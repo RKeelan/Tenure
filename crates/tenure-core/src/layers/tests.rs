@@ -619,7 +619,14 @@ fn reordering_rewrites_every_reference() {
 
 /// The upper layers of a small city above [`CANONICAL`], in the canonical form, using every
 /// optional field of every layer.
-const UPPER: [(&str, &str); 17] = [
+const UPPER: [(&str, &str); 18] = [
+    (
+        "authored/finishes.jsonl",
+        concat!(
+            "{\"id\":\"finish-ochre\",\"status\":\"canon\",\"finish\":\"ochre\",\"factor\":250}\n",
+            "{\"id\":\"finish-white\",\"status\":\"placeholder\",\"external\":\"survey 4\",\"finish\":\"white\",\"factor\":0}\n",
+        ),
+    ),
     (
         "authored/rural-units.jsonl",
         concat!(
@@ -1262,6 +1269,60 @@ fn saving_the_gazetteer_refuses_an_entry_that_names_no_feature() {
 }
 
 #[test]
+fn a_finish_is_given_once_with_a_factor_of_at_most_a_thousand() {
+    let line = |id: &str, finish: &str, factor: u32| {
+        format!(
+            "{{\"id\":\"{id}\",\"status\":\"canon\",\"finish\":\"{finish}\",\"factor\":{factor}}}\n"
+        )
+    };
+    let file = "authored/finishes.jsonl";
+    let most = with_all(file, &line("ochre", "ochre", 1000));
+    assert_same_files(&save_all(&load_all(most.clone()).unwrap()).unwrap(), &most);
+    assert_eq!(
+        error_all(with_all(file, &line("ochre", "ochre", 1001))),
+        "authored/finishes.jsonl line 1: `ochre`: its factor is 1001, and the most is 1000"
+    );
+    let twice = line("less-ochre", "ochre", 0) + &line("more-ochre", "ochre", 250);
+    assert_eq!(
+        error_all(with_all(file, &twice)),
+        "authored/finishes.jsonl line 2: `more-ochre`: the finish `ochre` is already given by \
+         `less-ochre`"
+    );
+    let negative = "{\"id\":\"ochre\",\"status\":\"canon\",\"finish\":\"ochre\",\"factor\":-1}\n";
+    let error = error_all(with_all(file, negative));
+    assert!(error.contains("-1"), "{error}");
+
+    // The gazetteer lies beneath the finishes, so it can't name one.
+    let named =
+        "{\"id\":\"a-name\",\"status\":\"canon\",\"name\":\"Ochre\",\"of\":[\"finish-ochre\"]}\n";
+    let error = error_all(with_all("authored/names.jsonl", named));
+    assert!(
+        error.ends_with("there is no feature `finish-ochre`"),
+        "{error}"
+    );
+}
+
+#[test]
+fn saving_the_finishes_checks_what_loading_checks() {
+    let edited = |edit: fn(&mut finishes::FinishRow)| {
+        let mut layers = load_all(all_files()).unwrap();
+        let handle = layers.finishes.handle("finish-white").unwrap();
+        let (frame, mut row) = layers.finishes.get(handle).unwrap();
+        edit(&mut row);
+        layers.finishes.set(handle, (frame, row));
+        save_all(&layers).unwrap_err().to_string()
+    };
+    assert_eq!(
+        edited(|row| row.factor = 1001),
+        "`finish-white`: its factor is 1001, and the most is 1000"
+    );
+    assert_eq!(
+        edited(|row| row.finish = Id::new("ochre").unwrap()),
+        "`finish-white`: the finish `ochre` is already given by `finish-ochre`"
+    );
+}
+
+#[test]
 fn reordering_rewrites_every_reference_of_the_upper_layers() {
     let mut layers = load_all(all_files()).unwrap();
     // Free and refill slots in the tables the upper layers refer to, so that rows move.
@@ -1314,6 +1375,19 @@ fn reordering_rewrites_every_reference_of_the_upper_layers() {
 
     layers.gazetteer.remove_id("lane-name");
 
+    let finishes = &mut layers.finishes;
+    let ochre = finishes
+        .get(finishes.handle("finish-ochre").unwrap())
+        .unwrap();
+    finishes.remove_id("finish-ochre");
+    finishes
+        .insert(Id::new("later").unwrap(), ochre.clone())
+        .unwrap();
+    finishes
+        .insert(Id::new("finish-ochre").unwrap(), ochre)
+        .unwrap();
+    finishes.remove_id("later");
+
     layers.reorder().unwrap();
     let mut expected = all_files();
     expected.insert(
@@ -1328,6 +1402,8 @@ fn reordering_rewrites_every_reference_of_the_upper_layers() {
     // Every row is in identifier order, in slots from 0.
     let track = layers.region.route_legs.handle("track").unwrap();
     assert_eq!(track.slot(), 1);
+    let ochre = layers.finishes.handle("finish-ochre").unwrap();
+    assert_eq!(ochre.slot(), 0);
     let route = layers.region.routes.handle("village-route").unwrap();
     let (_, route) = layers.region.routes.get(route).unwrap();
     assert_eq!(route.legs[0], track);

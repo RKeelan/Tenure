@@ -48,10 +48,7 @@ type Gate = {
   on: { along: string; side: "centre"; offset: number };
 };
 type Tower = { id: string; kind: "tower"; at: Point };
-export interface Fixture extends Pick<
-  Town,
-  "views" | "terrain" | "markets" | "finishes"
-> {
+export interface Fixture extends Pick<Town, "views" | "terrain" | "markets"> {
   works?: Work[];
   walkStairs?: boolean;
 
@@ -60,6 +57,7 @@ export interface Fixture extends Pick<
   reservations: Reservation[];
   layers: {
     structures: Structure[];
+    finishes?: { id: string; finish: string; factor: number }[];
     establishments?: {
       id: string;
       kind: string;
@@ -727,7 +725,9 @@ export function project(
     works: [...works, ...(fixture.works ?? [])],
     views,
     markets: fixture.markets,
-    finishes: fixture.finishes,
+    finishes:
+      layers.finishes &&
+      Object.fromEntries(layers.finishes.map((f) => [f.finish, f.factor])),
     terrain,
     reservations,
   };

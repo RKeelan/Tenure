@@ -368,6 +368,7 @@ pub(super) fn dangling(
                 }
             }
         }
+        FeatureHandle::Finish(_) => {}
     }
     let Dangling { context, found } = d;
     for (field, index, what) in found {

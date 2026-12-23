@@ -993,6 +993,10 @@ fn every_feature_of_every_layer_is_a_subject_in_layer_order() {
             "authored/names.jsonl",
             "{\"id\":\"smith-family\",\"status\":\"canon\",\"name\":\"Smith\",\"of\":[\"smiths\"]}\n",
         ),
+        (
+            "authored/finishes.jsonl",
+            "{\"id\":\"finish-white\",\"status\":\"canon\",\"finish\":\"white\",\"factor\":40}\n",
+        ),
     ]);
     let validation = Validation::with_checks(&layers, None, TEST_CHECKS);
     let subjects: Vec<&Subject> = validation.entries.keys().collect();
@@ -1010,6 +1014,7 @@ fn every_feature_of_every_layer_is_a_subject_in_layer_order() {
     assert_eq!(layer_of("smiths"), Some("households"));
     assert_eq!(layer_of("ann"), Some("persons"));
     assert_eq!(layer_of("smith-family"), Some("names"));
+    assert_eq!(layer_of("finish-white"), Some("finishes"));
     // The gazetteer's entry names the smiths too.
     assert_eq!(
         numbers_of(&validation.findings(), "test-referrers")[0],

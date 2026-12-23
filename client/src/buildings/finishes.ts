@@ -96,20 +96,17 @@ export function swaps(
 }
 
 /**
- * Faults in a package's finishes, each with its place in the library or the building rules, and in
- * the factors of a town that uses the package.
+ * The names in a town's factors that the package's library lacks. Drawing ignores them, since a town
+ * must outlast a change to its tileset.
  */
-export function checkFinishes(catalogue: Catalogue, factors: Factors = {}) {
+export function unknownFinishes(catalogue: Catalogue, factors: Factors = {}) {
+  return Object.keys(factors).filter((name) => !lookUp(catalogue, name));
+}
+
+/** Faults in a package's finishes, each with its place in the library or the building rules. */
+export function checkFinishes(catalogue: Catalogue) {
   const { buildings, library, materials } = catalogue;
   const faults: string[] = [];
-  for (const [name, factor] of Object.entries(factors)) {
-    if (!lookUp(catalogue, name))
-      faults.push(`Unknown finish "${name}" in the town's factors`);
-    if (!Number.isInteger(factor) || factor < 0 || factor > 1000)
-      faults.push(
-        `Invalid factor ${factor} for "${name}" in the town's factors`,
-      );
-  }
   const regions = new Map<string, Set<string>>();
   const uses = (surface: string, region: string) =>
     regions.set(surface, (regions.get(surface) ?? new Set()).add(region));
