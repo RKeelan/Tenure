@@ -1,0 +1,16 @@
+{"id":"cross-street-north-gate","status":"canon","kind":"gate","on":{"along":"town-wall-north","side":"centre","offset":715}}
+{"id":"cross-street-south-gate","status":"canon","kind":"gate","on":{"along":"town-wall-south","side":"centre","offset":1355}}
+{"id":"forum-street-east-gate","status":"canon","kind":"gate","on":{"along":"town-wall-east","side":"centre","offset":585}}
+{"id":"forum-street-west-gate","status":"canon","kind":"gate","on":{"along":"town-wall-west","side":"centre","offset":1085}}
+{"id":"town-wall-east","status":"canon","kind":"town-wall","line":[[2005,-65],[2005,1605]],"width":20}
+{"id":"town-wall-east-tower-1","status":"canon","kind":"tower","at":[2005,-65]}
+{"id":"town-wall-east-tower-3","status":"canon","kind":"tower","at":[2005,1048]}
+{"id":"town-wall-north","status":"canon","kind":"town-wall","line":[[2005,1605],[-65,1605]],"width":20}
+{"id":"town-wall-north-tower-1","status":"canon","kind":"tower","at":[2005,1605]}
+{"id":"town-wall-north-tower-3","status":"canon","kind":"tower","at":[625,1605]}
+{"id":"town-wall-south","status":"canon","kind":"town-wall","line":[[-65,-65],[2005,-65]],"width":20}
+{"id":"town-wall-south-tower-1","status":"canon","kind":"tower","at":[-65,-65]}
+{"id":"town-wall-south-tower-2","status":"canon","kind":"tower","at":[625,-65]}
+{"id":"town-wall-west","status":"canon","kind":"town-wall","line":[[-65,1605],[-65,-65]],"width":20}
+{"id":"town-wall-west-tower-1","status":"canon","kind":"tower","at":[-65,1605]}
+{"id":"town-wall-west-tower-2","status":"canon","kind":"tower","at":[-65,1049]}

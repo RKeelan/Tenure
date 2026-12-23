@@ -167,6 +167,21 @@ The market town of [the High Medieval France sketch](../rulesets/high-medieval-f
 
 It has no mill on a river or bridge, no leper house and nothing else outside its wall, since every lot lies in the grid. Its mill and tannery stand on a street with a stream in it instead. Its smallholders are partly in small houses, since the builder puts one building on a lot and a back-yard cottage would be a second. The sketch's carpenters and masons have no establishments, since the ruleset has no kind for them.
 
+### imperial-rome
+
+A small self-governing town of Italy about AD 79, of the kind [the Imperial Rome sketch](../rulesets/imperial-rome.md) takes Pompeii as its example of: a grid inside a wall, two main streets that cross from four gates, and a council and magistrates. It is generic, with no building or person of any real town.
+
+- It has 102 dwellings, of one household each. The seven households of notables and rich traders are taken at 15 people with their slaves, the four of the destitute at one, and the rest at the sketch's mean of 4. With four slaves of the town, that is about 477 people on the 3.4 ha inside its wall, of whom about a fifth are slaves. The document's own households and persons are the exceptional few: two magistrates, a freedman who deals in grain, and the town's slaves.
+- It has 86 parcels, 75 buildings, a forum, 10 gardens and 18 establishments: two bakeries, seven taverns, a butchery, five weaving shops, a grain shop, a bank and a tax office, which farms the market dues and the gate toll.
+- The forum has a temple, a portico and a basilica on the main street, and a market hall, a council house, a hall of the Augustales, a latrine and a shrine behind it. The town also has baths, with a palaestra, and a warehouse.
+- Atrium houses stand among houses with shops on the main street. Five insulae let shops, flats and rooms, five shopkeepers rent their houses, and a lodging house by the South Gate lets beds. Every other household owns the lot it lives on.
+- An aqueduct from a spring in the hills feeds a distribution tank inside the North Gate. The tank feeds the baths and a water tower, and the tower feeds three street fountains and two private pipes. With two public wells, no house is more than 80 m from water. That takes more fountains to a resident than the sketch gives a larger town. Each atrium house has a well.
+- Three villages of 150 households, an estate worked by slaves and the town's own fields feed it, through a gateway at each gate. Smallholders own some of the land and rent some from the magistrates and the grain dealer, for money or for a share of the harvest. The town owns the pasture and woods outside the estate and lets them. The town's 29 households of smallholders work its fields. The town's description sums the grain, the wine and the wool.
+- Its gateways are of the kind `road-gate`. The ruleset brings migrants from outside the map only through `rome-gate`, which stands for the roads to Rome itself, so this town's migrants come from its villages. The slaves it buys can come through a gateway of any kind.
+- The emperor is seated outside the map, with jurisdiction over the town and its territory for his taxes on inheritances, manumissions and sales of slaves. Everything else is the municipality's.
+
+It has no tombs, which stood on the roads outside the gates, since every lot lies in the grid and the wall surrounds it. It has no theatre or amphitheatre, which would hold several times its people. It has no fullery, smithy or pottery, since the ruleset has no kind of establishment for them, so 16 of its 32 shops have no establishment. It has no fish works, since nothing in its region supplies fresh fish. It has no cisterns, since the ruleset has no kind of water for them, and no villa, since the document gives a rural unit no buildings.
+
 ## Drawing fixtures
 
 Exercise the [drawing contract](presentation.md) with the loaded place and additional city fixtures for geometry beyond rectangular lots. Use valid anticlockwise structure rings. Test reversed winding only in the isolated generator.

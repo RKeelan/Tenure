@@ -1,0 +1,4 @@
+{"id":"cross-street-north-gateway","status":"canon","node":"cross-street-north-gate-node","kind":"road-gate"}
+{"id":"cross-street-south-gateway","status":"canon","node":"cross-street-south-gate-node","kind":"road-gate"}
+{"id":"forum-street-east-gateway","status":"canon","node":"forum-street-east-gate-node","kind":"road-gate"}
+{"id":"forum-street-west-gateway","status":"canon","node":"forum-street-west-gate-node","kind":"road-gate"}

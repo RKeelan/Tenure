@@ -1,0 +1,5 @@
+{"id":"east-village-route","status":"canon","rural_unit":"east-village","gateway":"forum-street-east-gateway","legs":["east-road"]}
+{"id":"hill-estate-route","status":"canon","rural_unit":"hill-estate","gateway":"cross-street-north-gateway","legs":["hill-road"]}
+{"id":"south-village-route","status":"canon","rural_unit":"south-village","gateway":"cross-street-south-gateway","legs":["south-road"]}
+{"id":"town-fields-route","status":"canon","rural_unit":"town-fields","gateway":"cross-street-south-gateway","legs":["field-road"]}
+{"id":"west-village-route","status":"canon","rural_unit":"west-village","gateway":"forum-street-west-gateway","legs":["west-road"]}

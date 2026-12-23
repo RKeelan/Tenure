@@ -2,21 +2,18 @@
 //! 1200, with a commune, from the ruleset's sketch in `docs/rulesets/high-medieval-france.md`.
 
 use tenure_core::geom::Point;
-use tenure_core::layers::actors::{ActorRecord, HouseholdRecord, PersonRecord, PersonStatus, Sex};
+use tenure_core::layers::actors::{ActorRecord, HouseholdRecord, PersonRecord, Sex};
 use tenure_core::layers::holdings::HoldingRecord;
 use tenure_core::layers::position::Side;
 
-use super::{LandHolder, Village, key, land_holding, manor, road, shop, widths, yard_well};
+use super::{
+    LANDLORD, LandHolder, OCCUPIER, Village, actor, block, family, institution, key, land_holding,
+    manor, person, public_well, road, shop, tenant, whole, widths, yard_well,
+};
 use crate::reference_town::{
     Authored, Block, Building, Dwelling, Establishment, Face, FloorArea, Gate, Gateway, Holder,
-    Layout, Lot, Mark, Operator, Region, Spot, Street, Tenancy, Town, Wall, Water, WaterSite,
+    Lot, Mark, Operator, Region, Spot, Street, Tenancy, Town, Wall, Water, WaterSite,
 };
-
-/// The kind of owner of a holding whose household lives in it, whether it owns or rents.
-const OCCUPIER: &str = "owner-occupied";
-
-/// The kind of owner of a holding let to others.
-const LANDLORD: &str = "private-landlord";
 
 /// The lord's holding of the town's fields, of which the lots of the town are held.
 const TOWN_MANOR: &str = "town-fields-manor";
@@ -394,22 +391,6 @@ fn gardens_block() -> Block {
     )
 }
 
-/// The block `id` at a column and row, with a front row facing a side to a depth, and a back row.
-fn block(
-    (id, column, row): (&str, usize, usize),
-    (face, depth): (Face, u32),
-    lots: Vec<Lot>,
-    back: Vec<Lot>,
-) -> Block {
-    let layout = Layout::BackToBack {
-        face,
-        depth,
-        lots,
-        back,
-    };
-    Block::new(id, column, row, layout)
-}
-
 /// The tenancy of a lot held of the lord of the town.
 fn of_the_lord(tenure: &str, holder: Holder) -> Tenancy {
     Tenancy::new(tenure, holder).held_of(TOWN_MANOR)
@@ -423,16 +404,6 @@ fn owned(class: &str, tenure: &str) -> Tenancy {
 /// The tenancy of an authored household that lives on its own lot.
 fn owned_by(household: &str) -> Tenancy {
     of_the_lord("burgage", Holder::party(household))
-}
-
-/// The tenancy of an ordinary household of the class `class` that rents its dwelling.
-fn tenant(tenure: &str, class: &str) -> Tenancy {
-    Tenancy::new(tenure, Holder::open_to(OCCUPIER, class))
-}
-
-/// A dwelling that is the whole of its building, with one storey of living space.
-fn whole() -> Dwelling {
-    Dwelling::new("whole", FloorArea::Storey)
 }
 
 /// A room let to a labourer.
@@ -536,31 +507,11 @@ fn farmhouse(depth: u32) -> Lot {
         .building(building.dwelling(whole()))
 }
 
-/// The public well `id`, `offset` decimetres along the street `street`.
-fn public_well(id: &str, street: &str, offset: u32, side: Side) -> Water<WaterSite> {
-    let site = WaterSite::Street {
-        street: street.into(),
-        offset,
-        side,
-    };
-    Water::new("well", site).id(id).work("well")
-}
-
 /// The corporate actors. The Crown and the chapter of the diocese, which keeps the hospital, are
 /// seated outside the map. The Crown holds the prévôté, whose jurisdiction is the whole region and
 /// the gates of the town. One lordship holds the town and the two villages nearest its west gate,
 /// and another the rest. Each village is a parish.
 fn actors() -> Vec<Authored<ActorRecord>> {
-    let actor = |id: &str, kind: &str, name: &str, overlord: Option<&str>, places: &[&str]| {
-        let record = ActorRecord {
-            kind: key(kind),
-            overlord: overlord.map(key),
-            outside: ["crown", "chapter"].contains(&id),
-            authorised: id == "commune",
-            jurisdiction: places.iter().map(|place| key(place)).collect(),
-        };
-        Authored::new(id, record).name(name)
-    };
     let everywhere = [
         "town",
         "town-fields",
@@ -574,20 +525,41 @@ fn actors() -> Vec<Authored<ActorRecord>> {
     ];
     let crown = Some("crown");
     let (towns, vales) = (&everywhere[..4], &everywhere[4..7]);
+    let mut commune = actor(
+        ("commune", "commune", "The Commune"),
+        crown,
+        false,
+        &["town"],
+    );
+    commune.record.authorised = true;
     let mut actors = vec![
-        actor("crown", "crown", "The Crown", None, &everywhere),
-        actor("lordship", "lordship", "The Lordship", crown, towns),
+        actor(("crown", "crown", "The Crown"), None, true, &everywhere),
         actor(
-            "vale-lordship",
-            "lordship",
-            "The Lordship of the Vale",
+            ("lordship", "lordship", "The Lordship"),
             crown,
+            false,
+            towns,
+        ),
+        actor(
+            ("vale-lordship", "lordship", "The Lordship of the Vale"),
+            crown,
+            false,
             vales,
         ),
-        actor("commune", "commune", "The Commune", crown, &["town"]),
-        actor("parish", "parish", "The Parish", None, &everywhere[..2]),
-        actor("priory", "priory", "The Priory", None, &["town"]),
-        actor("chapter", "chapter", "The Cathedral Chapter", None, &[]),
+        commune,
+        actor(
+            ("parish", "parish", "The Parish"),
+            None,
+            false,
+            &everywhere[..2],
+        ),
+        actor(("priory", "priory", "The Priory"), None, false, &["town"]),
+        actor(
+            ("chapter", "chapter", "The Cathedral Chapter"),
+            None,
+            true,
+            &[],
+        ),
     ];
     for (village, name) in [
         ("west-village", "The Parish of West Village"),
@@ -597,63 +569,36 @@ fn actors() -> Vec<Authored<ActorRecord>> {
         ("vale-village", "The Parish of Vale Village"),
     ] {
         let id = format!("{village}-parish");
-        actors.push(actor(&id, "parish", name, None, &[village]));
+        actors.push(actor((&id, "parish", name), None, false, &[village]));
     }
     actors
 }
 
 /// The authored households: the exceptional ones, and the two institutions.
 fn households() -> Vec<Authored<HouseholdRecord>> {
-    let family = |id: &str, class: &str, family_of: Option<&str>| {
-        let record = HouseholdRecord {
-            kind: None,
-            keeper: None,
-            family_of: family_of.map(key),
-            class: Some(key(class)),
-            size: None,
-        };
-        Authored::new(id, record)
-    };
-    let institution = |id: &str, keeper: &str, size| {
-        let record = HouseholdRecord {
-            kind: Some(key(id)),
-            keeper: Some(key(keeper)),
-            family_of: None,
-            class: None,
-            size: Some(size),
-        };
-        Authored::new(id, record)
-    };
+    let mut lords = family("lord-household", "great");
+    lords.record.family_of = Some(key("lordship"));
     vec![
-        family("lord-household", "great", Some("lordship")),
-        family("provost-household", "notables", None),
-        family("mayor-household", "notables", None),
-        family("priest-household", "notables", None),
-        institution("priory-household", "priory", 8),
-        institution("hospital-household", "chapter", 12),
+        lords,
+        family("provost-household", "notables"),
+        family("mayor-household", "notables"),
+        family("priest-household", "notables"),
+        institution("priory-household", "priory-household", "priory", 8),
+        institution("hospital-household", "hospital-household", "chapter", 12),
     ]
 }
 
 /// The persons of the authored households.
 fn persons() -> Vec<Authored<PersonRecord>> {
-    let person = |id: &str, household: &str, sex, estate: &str, town, occupation: Option<&str>| {
-        let status = |dimension: &str, status: &str| PersonStatus {
-            dimension: key(dimension),
-            status: key(status),
-        };
-        let record = PersonRecord {
-            household: key(household),
-            head: sex == Sex::Male,
+    let person = |id: &str, household: &str, sex, estate: &str, town: &str, occupation| {
+        let statuses = [("freedom", "free"), ("estate", estate), ("town", town)];
+        person(
+            id,
+            (household, sex == Sex::Male),
             sex,
-            born: None,
-            statuses: vec![
-                status("freedom", "free"),
-                status("estate", estate),
-                status("town", town),
-            ],
-            occupation: occupation.map(key),
-        };
-        Authored::new(id, record)
+            &statuses,
+            occupation,
+        )
     };
     let (male, female) = (Sex::Male, Sex::Female);
     let (townsman, burgess) = ("inhabitant", "burgess");
