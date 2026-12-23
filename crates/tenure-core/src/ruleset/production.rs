@@ -161,25 +161,19 @@ pub struct Capital {
     pub hire: Option<UnitPrice>,
 }
 
-/// The labour of a batch at one occupation or of one labour group.
+/// The labour of a batch at one occupation, or of the labour groups any of which can do it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Labour {
     /// The occupation (M30), at an establishment or a site.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub occupation: Option<Id>,
-    /// The labour group (M32), in a household or a rural unit.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub group: Option<Id>,
+    /// The labour groups (M32), any of which can do the work, in a household or a rural unit,
+    /// each given once.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<Id>,
     /// The minutes of work, at least 1.
     pub minutes: Number<u32>,
-}
-
-impl Labour {
-    /// The occupation or labour group, whichever is given.
-    fn worker(&self) -> Option<&Id> {
-        self.occupation.as_ref().or(self.group.as_ref())
-    }
 }
 
 /// A limit, under a switch, on the quantity of an input that one venue may use in a year in some
@@ -296,12 +290,12 @@ impl Declared for Task {
     }
 }
 
-/// The labour of one labour group.
+/// The labour of the labour groups any of which can do it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct GroupLabour {
-    /// The labour group (M32).
-    pub group: Id,
+    /// The labour groups (M32), any of which can do the work, at least one, each given once.
+    pub groups: Vec<Id>,
     /// The minutes of work, at least 1.
     pub minutes: Number<u32>,
 }
@@ -1008,35 +1002,44 @@ fn check_capital(
 
 /// Checks an entry of a recipe's labour at the venue `venue`, after the `earlier` ones.
 fn check_labour(labour: &Labour, earlier: &[Labour], venue: &Venue) -> Result<(), FieldError> {
-    match (&labour.occupation, &labour.group, venue.works_by_group()) {
-        (Some(_), Some(_), _) | (None, None, _) => {
+    match (
+        &labour.occupation,
+        labour.groups.is_empty(),
+        venue.works_by_group(),
+    ) {
+        (Some(_), false, _) | (None, true, _) => {
             return Err(FieldError::new(
                 "",
-                "labour is stated for an occupation or a labour group, exactly one",
+                "labour is stated for an occupation or for labour groups, exactly one of the two",
             ));
         }
-        (Some(_), None, true) => {
+        (Some(_), true, true) => {
             return Err(FieldError::new(
                 "occupation",
                 "a household or a rural unit works by labour group, not by occupation",
             ));
         }
-        (None, Some(_), false) => {
+        (None, false, false) => {
             return Err(FieldError::new(
-                "group",
+                "groups",
                 "an establishment or a site works by occupation, not by labour group",
             ));
         }
-        _ => {}
-    }
-    let field = if labour.occupation.is_some() {
-        "occupation"
-    } else {
-        "group"
-    };
-    let worker = labour.worker().expect("exactly one is given");
-    if earlier.iter().any(|other| other.worker() == Some(worker)) {
-        return Err(FieldError::new(field, format!("`{worker}` is given twice")));
+        (Some(occupation), true, false) => {
+            let mut others = earlier.iter().filter_map(|other| other.occupation.as_ref());
+            if others.any(|other| other == occupation) {
+                return Err(FieldError::new(
+                    "occupation",
+                    format!("`{occupation}` is given twice"),
+                ));
+            }
+        }
+        (None, false, true) => {
+            check_groups(
+                &labour.groups,
+                earlier.iter().map(|other| &other.groups[..]),
+            )?;
+        }
     }
     at_least_one(&labour.minutes, "the minutes of a batch's labour")
         .map_err(|error| error.within("minutes"))
@@ -1123,16 +1126,44 @@ fn check_stocked(amounts: &[Amount], goods: &GoodsSection) -> Result<(), FieldEr
     Ok(())
 }
 
-/// Checks labour stated by labour group: each group given once, with at least 1 minute.
+/// Checks the labour groups of an entry of labour against themselves and those of the `earlier`
+/// entries: at least one, each given once, and not the same groups, in any order, as an earlier
+/// entry's.
+fn check_groups<'a>(
+    groups: &[Id],
+    mut earlier: impl Iterator<Item = &'a [Id]>,
+) -> Result<(), FieldError> {
+    if groups.is_empty() {
+        return Err(FieldError::new("groups", "no labour group does the work"));
+    }
+    for (at, group) in groups.iter().enumerate() {
+        if groups[..at].contains(group) {
+            return Err(FieldError::new(
+                format!("groups[{at}]"),
+                format!("`{group}` is given twice"),
+            ));
+        }
+    }
+    if earlier.any(|other| {
+        other.len() == groups.len() && groups.iter().all(|group| other.contains(group))
+    }) {
+        return Err(FieldError::new(
+            "groups",
+            "an earlier entry is for the same labour groups",
+        ));
+    }
+    Ok(())
+}
+
+/// Checks labour stated by labour group: the groups of each entry, and at least 1 minute.
 fn check_group_labour(labour: &[GroupLabour]) -> Result<(), FieldError> {
     for (at, entry) in labour.iter().enumerate() {
         let field = format!("[{at}]");
-        if labour[..at].iter().any(|other| other.group == entry.group) {
-            return Err(FieldError::new(
-                format!("{field}.group"),
-                format!("`{}` is given twice", entry.group),
-            ));
-        }
+        check_groups(
+            &entry.groups,
+            labour[..at].iter().map(|other| &other.groups[..]),
+        )
+        .map_err(|error| error.within(&field))?;
         at_least_one(&entry.minutes, "the minutes of labour")
             .map_err(|error| error.within(&format!("{field}.minutes")))?;
     }

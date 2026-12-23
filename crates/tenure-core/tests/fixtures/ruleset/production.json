@@ -52,14 +52,14 @@
       "id": "mill-wheat",
       "venue": { "kind": "household" },
       "inputs": [{ "good": "wheat", "quantity": 1000 }],
-      "labour": [{ "group": "woman", "minutes": 30 }],
+      "labour": [{ "groups": ["woman"], "minutes": 30 }],
       "outputs": [{ "good": "wheat-flour", "quantity": 800 }]
     },
     {
       "id": "bake-wheat-bread",
       "venue": { "kind": "household" },
       "inputs": [{ "good": "wheat-flour", "quantity": 800 }],
-      "labour": [{ "group": "woman", "minutes": 30 }],
+      "labour": [{ "groups": ["woman"], "minutes": 30 }],
       "outputs": [{ "good": "wheat-bread", "quantity": 1000 }]
     }
   ],
@@ -101,7 +101,7 @@
             "from": { "kind": "date", "reckoning": "julian", "month": 9, "day": 15 },
             "to": { "kind": "date", "reckoning": "julian", "month": 10, "day": 31 }
           },
-          "labour": [{ "group": "man", "minutes": { "value": 1800, "note": "three days of ten hours" } }],
+          "labour": [{ "groups": ["man"], "minutes": { "value": 1800, "note": "three days of ten hours" } }],
           "capital": [
             { "good": "ox", "quantity": 2, "hectares": 12, "hire": { "money": 200 } },
             { "good": "plough", "quantity": 1, "hectares": 12 }
@@ -110,7 +110,7 @@
         {
           "id": "reap",
           "dates": { "kind": "mark", "mark": "harvest-time" },
-          "labour": [{ "group": "man", "minutes": 3000 }, { "group": "woman", "minutes": 1200 }]
+          "labour": [{ "groups": ["man"], "minutes": 3000 }, { "groups": ["woman"], "minutes": 1200 }]
         }
       ],
       "inputs": [
@@ -135,12 +135,12 @@
         {
           "id": "sow-and-harrow",
           "dates": { "kind": "mark", "mark": "spring" },
-          "labour": [{ "group": "man", "minutes": 1200 }]
+          "labour": [{ "groups": ["man"], "minutes": 1200 }]
         },
         {
           "id": "reap",
           "dates": { "kind": "anchor", "anchor": { "harvest-start": "oats" } },
-          "labour": [{ "group": "man", "minutes": 2400 }]
+          "labour": [{ "groups": ["man"], "minutes": 2400 }]
         }
       ]
     },
@@ -155,11 +155,11 @@
         "to": { "kind": "date", "reckoning": "julian", "month": 10, "day": 10 }
       },
       "tasks": [
-        { "id": "prune", "dates": { "kind": "mark", "mark": "winter" }, "labour": [{ "group": "man", "minutes": 6000 }] },
+        { "id": "prune", "dates": { "kind": "mark", "mark": "winter" }, "labour": [{ "groups": ["man"], "minutes": 6000 }] },
         {
           "id": "vintage",
           "dates": { "kind": "anchor", "anchor": { "harvest-start": "vines" } },
-          "labour": [{ "group": "woman", "minutes": 4800 }, { "group": "man", "minutes": 2400 }]
+          "labour": [{ "groups": ["woman"], "minutes": 4800 }, { "groups": ["man"], "minutes": 2400 }]
         }
       ],
       "years_to_bearing": 4
@@ -176,7 +176,7 @@
         { "good": "sheep", "quantity": 7 },
         { "good": "dung", "quantity": 3000000 }
       ],
-      "labour": [{ "group": "boy", "minutes": 18000 }],
+      "labour": [{ "groups": ["boy"], "minutes": 18000 }],
       "per": 10,
       "grazing": "grazing"
     }
@@ -222,14 +222,14 @@
         "id": "plant-vines",
         "from": "arable",
         "to": "vineyard",
-        "labour": [{ "group": "man", "minutes": { "value": 30000, "note": "fifty days of trenching and planting" } }],
+        "labour": [{ "groups": ["man"], "minutes": { "value": 30000, "note": "fifty days of trenching and planting" } }],
         "years": 4
       },
       {
         "id": "enclose",
         "from": "arable",
         "to": "pasture",
-        "labour": [{ "group": "man", "minutes": 6000 }],
+        "labour": [{ "groups": ["man"], "minutes": 6000 }],
         "holder_share": 750,
         "ends": ["fallow-grazing"]
       }

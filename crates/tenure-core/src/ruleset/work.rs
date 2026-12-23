@@ -612,10 +612,8 @@ impl WorkSection {
                     self.occupation(occupation, &format!("labour[{at}].occupation"))
                         .map_err(within)?;
                 }
-                if let Some(group) = &labour.group {
-                    self.labour_group(group, &format!("labour[{at}].group"))
-                        .map_err(within)?;
-                }
+                self.groups_are_declared(at, &labour.groups)
+                    .map_err(within)?;
             }
         }
         for crop in &production.crops {
@@ -641,8 +639,14 @@ impl WorkSection {
 
     /// Resolves the labour groups of labour stated by group.
     fn groups_of(&self, labour: &[GroupLabour]) -> Result<(), FieldError> {
-        labour.iter().enumerate().try_for_each(|(at, labour)| {
-            self.labour_group(&labour.group, &format!("labour[{at}].group"))
+        let mut entries = labour.iter().enumerate();
+        entries.try_for_each(|(at, labour)| self.groups_are_declared(at, &labour.groups))
+    }
+
+    /// Resolves the labour groups of the entry of labour at `at`.
+    fn groups_are_declared(&self, at: usize, groups: &[Id]) -> Result<(), FieldError> {
+        groups.iter().enumerate().try_for_each(|(n, group)| {
+            self.labour_group(group, &format!("labour[{at}].groups[{n}]"))
                 .map(|_| ())
         })
     }

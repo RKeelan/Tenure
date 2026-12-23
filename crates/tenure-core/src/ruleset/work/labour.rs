@@ -170,6 +170,16 @@ pub enum Defaulting {
     Forfeit {},
 }
 
+impl LabourObligation {
+    /// The labour group whose days are owed; none for a duty of keep.
+    fn group(&self) -> Option<&Id> {
+        match &self.terms.as_ref()?.denomination {
+            Denomination::Labour { group } => Some(group),
+            _ => None,
+        }
+    }
+}
+
 impl Declared for LabourObligation {
     fn id(&self) -> &Id {
         &self.id
@@ -395,7 +405,7 @@ impl WorkSection {
             && !society
                 .transitions
                 .iter()
-                .any(|transition| transition.labour.as_ref() == Some(&obligation.id))
+                .any(|transition| transition.labour.contains(&obligation.id))
         {
             return Err(FieldError::new(
                 "source",
@@ -544,7 +554,8 @@ impl WorkSection {
 
     /// Resolves the labour obligations that `society.json` names: those by which a household
     /// apart owes its master days, each of which owes days and is owed to a household, and
-    /// those that transitions create, each of which arises from a transition.
+    /// those that transitions create, each of which arises from a transition, and no two of
+    /// which one person would owe.
     pub(super) fn resolve_society_obligations(
         &self,
         society: &SocietySection,
@@ -566,8 +577,9 @@ impl WorkSection {
             }
         }
         for transition in &society.transitions {
-            if let Some(labour) = &transition.labour {
-                let field = format!("transitions[{}].labour", transition.id);
+            let mut earlier: Vec<&LabourObligation> = Vec::new();
+            for (at, labour) in transition.labour.iter().enumerate() {
+                let field = format!("transitions[{}].labour[{at}]", transition.id);
                 let owed = self.labour_obligation(labour, &field)?;
                 if owed.source != (LabourSource::Transition {}) {
                     return Err(FieldError::new(
@@ -577,6 +589,24 @@ impl WorkSection {
                         ),
                     ));
                 }
+                // A person is in one labour group at most, and a duty of keep is of no group,
+                // so it falls on everyone.
+                if let Some(other) = earlier.iter().find(|other| {
+                    owed.group().is_none()
+                        || other.group().is_none()
+                        || owed.group() == other.group()
+                }) {
+                    return Err(FieldError::new(
+                        field,
+                        format!(
+                            "one person would owe both `{}` and `{labour}`: the labour \
+                             obligations of a transition are each in days of a different labour \
+                             group",
+                            other.id
+                        ),
+                    ));
+                }
+                earlier.push(owed);
             }
         }
         Ok(())

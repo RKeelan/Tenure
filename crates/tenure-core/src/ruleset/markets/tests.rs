@@ -865,7 +865,7 @@ fn a_derived_price_that_depends_on_itself_is_refused() {
         "venue": {"kind": "household"},
         "inputs": [{"good": "bread", "quantity": 1000}],
         "outputs": [{"good": "flour", "quantity": 1000}],
-        "labour": [{"group": "woman", "minutes": 1}],
+        "labour": [{"groups": ["woman"], "minutes": 1}],
     }));
     production.recipes = serde_json::from_value(json!(more)).unwrap();
     let mut json = full();

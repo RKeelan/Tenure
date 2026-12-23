@@ -80,7 +80,7 @@ pub(super) fn full() -> Value {
                 "venue": {"kind": "household"},
                 "inputs": [{"good": "wheat", "quantity": 1000}],
                 "capital": [{"good": "quern", "quantity": 1, "hire": {"money": 1, "per": 2}}],
-                "labour": [{"group": "woman", "minutes": {"value": 12, "note": "a kilogram an hour at the quern, less rests"}}],
+                "labour": [{"groups": ["woman"], "minutes": {"value": 12, "note": "a kilogram an hour at the quern, less rests"}}],
                 "outputs": [{"good": "flour", "quantity": 850}],
             },
             {
@@ -103,7 +103,7 @@ pub(super) fn full() -> Value {
                 "id": "spin",
                 "venue": {"kind": "rural-unit"},
                 "inputs": [{"good": "firewood", "quantity": 1000}],
-                "labour": [{"group": "girl", "minutes": 30}],
+                "labour": [{"groups": ["girl"], "minutes": 30}],
                 "outputs": [{"good": "bran", "quantity": 1}],
             },
             {
@@ -172,13 +172,13 @@ pub(super) fn full() -> Value {
                             "from": {"kind": "date", "month": 9, "day": 15},
                             "to": {"kind": "date", "month": 10, "day": 31},
                         },
-                        "labour": [{"group": "man", "minutes": 1800}],
+                        "labour": [{"groups": ["man"], "minutes": 1800}],
                         "capital": [{"good": "ox", "quantity": 2, "hectares": 12, "hire": {"money": 3, "per": 2}}],
                     },
                     {
                         "id": "reap",
                         "dates": {"kind": "anchor", "anchor": {"harvest-start": "wheat"}},
-                        "labour": [{"group": "man", "minutes": 3000}, {"group": "woman", "minutes": 1200}],
+                        "labour": [{"groups": ["man"], "minutes": 3000}, {"groups": ["woman"], "minutes": 1200}],
                     },
                 ],
                 "inputs": [{
@@ -195,7 +195,7 @@ pub(super) fn full() -> Value {
                 "outputs": [{"good": "rice", "quantity": 2_000_000}],
                 "sowing": {"kind": "mark", "mark": "summer"},
                 "harvest": {"kind": "offset", "from": {"kind": "anchor", "anchor": {"harvest-end": "wheat"}}, "days": 30},
-                "tasks": [{"id": "transplant", "dates": {"kind": "mark", "mark": "summer"}, "labour": [{"group": "woman", "minutes": 9000}]}],
+                "tasks": [{"id": "transplant", "dates": {"kind": "mark", "mark": "summer"}, "labour": [{"groups": ["woman"], "minutes": 9000}]}],
                 "water": {"seasons": [{"mark": "summer", "per_day": 60_000}], "loss": 800},
             },
             {
@@ -204,7 +204,7 @@ pub(super) fn full() -> Value {
                 "group": "grain",
                 "outputs": [{"good": "firewood", "quantity": 5_000_000}],
                 "harvest": {"kind": "mark", "mark": "winter"},
-                "tasks": [{"id": "cut", "dates": {"kind": "mark", "mark": "winter"}, "labour": [{"group": "man", "minutes": 6000}]}],
+                "tasks": [{"id": "cut", "dates": {"kind": "mark", "mark": "winter"}, "labour": [{"groups": ["man"], "minutes": 6000}]}],
                 "years_to_bearing": 7,
             },
             {
@@ -214,7 +214,7 @@ pub(super) fn full() -> Value {
                 "outputs": [{"good": "straw", "quantity": 500_000}],
                 "sowing": {"kind": "date", "month": 8, "day": 25},
                 "harvest": {"kind": "date", "month": 11, "day": 1},
-                "tasks": [{"id": "sow", "dates": {"kind": "date", "month": 8, "day": 25}, "labour": [{"group": "man", "minutes": 600}]}],
+                "tasks": [{"id": "sow", "dates": {"kind": "date", "month": 8, "day": 25}, "labour": [{"groups": ["man"], "minutes": 600}]}],
                 "second_crop": true,
             },
         ],
@@ -225,7 +225,7 @@ pub(super) fn full() -> Value {
             "livestock": "sheep",
             "stocking": {"head": 3, "hectares": 1},
             "outputs": [{"good": "wool", "quantity": 12_000}, {"good": "sheep", "quantity": 8}],
-            "labour": [{"group": "boy", "minutes": 9000}],
+            "labour": [{"groups": ["boy"], "minutes": 9000}],
             "per": 10,
             "grazing": "summer",
         }],
@@ -279,17 +279,17 @@ pub(super) fn full() -> Value {
                     "when": {"switch": "dearth", "values": ["normal"]},
                     "from": "arable",
                     "to": "pasture",
-                    "labour": [{"group": "man", "minutes": 600}],
+                    "labour": [{"groups": ["man"], "minutes": 600}],
                     "materials": [{"good": "firewood", "quantity": 100_000}],
                     "holder_share": 750,
                     "ends": ["stubble-grazing"],
                 },
-                {"id": "plant-coppice", "from": "arable", "to": "woodland", "labour": [{"group": "man", "minutes": 3000}], "years": 7},
+                {"id": "plant-coppice", "from": "arable", "to": "woodland", "labour": [{"groups": ["man"], "minutes": 3000}], "years": 7},
                 {
                     "id": "drain-marsh",
                     "from": "marsh",
                     "to": "paddy",
-                    "labour": [{"group": "man", "minutes": 30_000}],
+                    "labour": [{"groups": ["man"], "minutes": 30_000}],
                     "years": 2,
                     "work_kind": "dyke",
                     "water": {"source": "river", "share": 5},
@@ -450,7 +450,7 @@ fn a_recipe_for_each_member_of_a_household_needs_nothing_and_makes_something() {
         error("recipes[night-soil].capital", needs_nothing)
     );
     assert_eq!(
-        per_head(&|recipe| recipe["labour"] = json!([{"group": "man", "minutes": 1}])),
+        per_head(&|recipe| recipe["labour"] = json!([{"groups": ["man"], "minutes": 1}])),
         error("recipes[night-soil].labour", needs_nothing)
     );
     assert_eq!(
@@ -597,7 +597,8 @@ fn labour_is_by_occupation_or_by_labour_group_as_the_venue_works() {
         json["recipes"][at]["labour"] = labour;
         error_of(&json)
     };
-    let exactly_one = "labour is stated for an occupation or a labour group, exactly one";
+    let exactly_one =
+        "labour is stated for an occupation or for labour groups, exactly one of the two";
     assert_eq!(
         labour(0, json!([{"minutes": 60}])),
         error("recipes[mill-wheat].labour[0]", exactly_one)
@@ -605,7 +606,7 @@ fn labour_is_by_occupation_or_by_labour_group_as_the_venue_works() {
     assert_eq!(
         labour(
             0,
-            json!([{"occupation": "miller", "group": "man", "minutes": 60}])
+            json!([{"occupation": "miller", "groups": ["man"], "minutes": 60}])
         ),
         error("recipes[mill-wheat].labour[0]", exactly_one)
     );
@@ -617,21 +618,35 @@ fn labour_is_by_occupation_or_by_labour_group_as_the_venue_works() {
         )
     );
     assert_eq!(
-        labour(3, json!([{"group": "man", "minutes": 60}])),
+        labour(3, json!([{"groups": ["man"], "minutes": 60}])),
         error(
-            "recipes[quarry-stone].labour[0].group",
+            "recipes[quarry-stone].labour[0].groups",
             "an establishment or a site works by occupation, not by labour group"
         )
     );
     assert_eq!(
         labour(
             1,
-            json!([{"group": "woman", "minutes": 6}, {"group": "woman", "minutes": 6}])
+            json!([{"groups": ["woman"], "minutes": 6}, {"groups": ["woman"], "minutes": 6}])
         ),
         error(
-            "recipes[grind-at-home].labour[1].group",
+            "recipes[grind-at-home].labour[1].groups",
+            "an earlier entry is for the same labour groups"
+        )
+    );
+    assert_eq!(
+        labour(
+            1,
+            json!([{"groups": ["woman", "man", "woman"], "minutes": 6}])
+        ),
+        error(
+            "recipes[grind-at-home].labour[0].groups[2]",
             "`woman` is given twice"
         )
+    );
+    assert_eq!(
+        labour(1, json!([{"groups": [], "minutes": 6}])),
+        error("recipes[grind-at-home].labour[0]", exactly_one)
     );
     assert_eq!(
         labour(
@@ -987,15 +1002,39 @@ fn a_crop_has_tasks_with_labour_and_capital() {
     assert_eq!(
         task(
             "labour",
-            json!([{"group": "man", "minutes": 1}, {"group": "man", "minutes": 2}])
+            json!([{"groups": ["man"], "minutes": 1}, {"groups": ["man"], "minutes": 2}])
         ),
         error(
-            "crops[wheat].tasks[plough].labour[1].group",
+            "crops[wheat].tasks[plough].labour[1].groups",
+            "an earlier entry is for the same labour groups"
+        )
+    );
+    assert_eq!(
+        task(
+            "labour",
+            json!([{"groups": ["man", "woman"], "minutes": 1}, {"groups": ["woman", "man"], "minutes": 2}])
+        ),
+        error(
+            "crops[wheat].tasks[plough].labour[1].groups",
+            "an earlier entry is for the same labour groups"
+        )
+    );
+    assert_eq!(
+        task("labour", json!([{"groups": [], "minutes": 1}])),
+        error(
+            "crops[wheat].tasks[plough].labour[0].groups",
+            "no labour group does the work"
+        )
+    );
+    assert_eq!(
+        task("labour", json!([{"groups": ["man", "man"], "minutes": 1}])),
+        error(
+            "crops[wheat].tasks[plough].labour[0].groups[1]",
             "`man` is given twice"
         )
     );
     assert_eq!(
-        task("labour", json!([{"group": "man", "minutes": 0}])),
+        task("labour", json!([{"groups": ["man"], "minutes": 0}])),
         error(
             "crops[wheat].tasks[plough].labour[0].minutes",
             "the minutes of labour is at least 1"
@@ -1050,7 +1089,7 @@ fn a_crop_has_tasks_with_labour_and_capital() {
     let reap = json!({
         "id": "reap",
         "dates": {"kind": "mark", "mark": "summer"},
-        "labour": [{"group": "man", "minutes": 1}],
+        "labour": [{"groups": ["man"], "minutes": 1}],
     });
     assert!(serde_json::from_value::<Declarations<Task>>(json!([reap, reap])).is_err());
 }
@@ -1197,9 +1236,12 @@ fn a_herd_is_livestock_on_grazed_land() {
     assert_eq!(
         herd(
             "labour",
-            json!([{"group": "boy", "minutes": 1}, {"group": "boy", "minutes": 1}])
+            json!([{"groups": ["boy"], "minutes": 1}, {"groups": ["boy"], "minutes": 1}])
         ),
-        error("herds[flock].labour[1].group", "`boy` is given twice")
+        error(
+            "herds[flock].labour[1].groups",
+            "an earlier entry is for the same labour groups"
+        )
     );
     assert_eq!(
         herd("per", json!(0)),
@@ -1459,7 +1501,7 @@ fn crop_harvested(id: &str, harvest: &Value) -> Value {
         "tasks": [{
             "id": "reap",
             "dates": {"kind": "anchor", "anchor": {"harvest-start": id}},
-            "labour": [{"group": "man", "minutes": 1}],
+            "labour": [{"groups": ["man"], "minutes": 1}],
         }],
     })
 }

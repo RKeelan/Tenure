@@ -12918,11 +12918,14 @@
     },
     "GroupLabour": {
       "additionalProperties": false,
-      "description": "The labour of one labour group.",
+      "description": "The labour of the labour groups any of which can do it.",
       "properties": {
-        "group": {
-          "$ref": "#/$defs/Id",
-          "description": "The labour group (M32)."
+        "groups": {
+          "description": "The labour groups (M32), any of which can do the work, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
         },
         "minutes": {
           "$ref": "#/$defs/Count",
@@ -12930,7 +12933,7 @@
         }
       },
       "required": [
-        "group",
+        "groups",
         "minutes"
       ],
       "type": "object"
@@ -14410,18 +14413,14 @@
     },
     "Labour": {
       "additionalProperties": false,
-      "description": "The labour of a batch at one occupation or of one labour group.",
+      "description": "The labour of a batch at one occupation, or of the labour groups any of which can do it.",
       "properties": {
-        "group": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Id"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The labour group (M32), in a household or a rural unit."
+        "groups": {
+          "description": "The labour groups (M32), any of which can do the work, in a household or a rural unit, each given once.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
         },
         "minutes": {
           "$ref": "#/$defs/Count",
@@ -32872,15 +32871,11 @@
           "type": "boolean"
         },
         "labour": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Id"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The labour obligation (M33) created by the transition."
+          "description": "The labour obligations (M33) that the transition creates, each owed only by a person of the labour group whose days it is of. No two are of one labour group.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
         },
         "lapses": {
           "anyOf": [
