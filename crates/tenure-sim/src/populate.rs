@@ -5,8 +5,8 @@
 //! `docs/specs/run-state.md` specifies. Its steps are in the order of this file: the homes and who
 //! the document says lives in each, the authored households and the homes of those to which it
 //! gives none, the classes a household may take, and the choice among them. The people come next,
-//! in `people`, and then the holdings, in `holdings`. The actors, in `actors`, depend on none of
-//! this. Last, an account is opened for each household and each fund.
+//! in `people`, and then the holdings, in `holdings`, with the land of the rural units. The actors,
+//! in `actors`, depend on none of this. Last, an account is opened for each household and each fund.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
@@ -31,6 +31,7 @@ use crate::actors::Actors;
 use crate::holdings::Holdings;
 use crate::population::{Population, Standing};
 use crate::purpose::CLASS_TURN;
+use crate::rural::RuralUnits;
 
 mod actors;
 mod families;
@@ -41,7 +42,7 @@ mod statuses;
 mod strangers;
 
 /// The most classes, kinds of institutional household, statuses in a dimension, kinds of actor,
-/// funds of one kind of actor, or tenures, that a run has room for.
+/// funds of one kind of actor, tenures, or kinds of land, that a run has room for.
 const MOST_POSITIONS: usize = 1 << u8::BITS;
 
 /// What a run starts from.
@@ -69,6 +70,8 @@ pub struct Populated {
     pub actors: Actors,
     /// The holdings of the lots, the dwellings and whole rural units.
     pub holdings: Holdings,
+    /// The rural units, their land and its holdings.
+    pub rural: RuralUnits,
     /// An account for each household and each fund, with nothing in it.
     pub accounts: Accounts,
     /// The number of households of each class, in the ruleset's order.
@@ -239,14 +242,14 @@ impl std::error::Error for PopulateError {}
 /// # Errors
 ///
 /// If the ruleset does not declare the kind of settlement, the class or the kind of institutional
-/// household that the document gives a household of the city, the kind of one of its actors, or
-/// the tenure, the kind of owner or the class of a holding; if it declares too many classes, kinds of
-/// institutional household or of actor, funds of a kind of actor, or tenures, or gives no shares of
-/// households by class; if a status that the document gives a person is not one of its dimension,
-/// or a dimension has too many; if a building that is divided into dwellings has none in the
-/// document; if no class is open to an authored household without one; if a person of the document
-/// cannot be living; or if the ruleset has couples join the husband's parents, or a status drawn at
-/// birth.
+/// household that the document gives a household of the city, the kind of one of its actors, the
+/// tenure, the kind of owner or the class of a holding, or a kind of land; if it declares too many
+/// classes, kinds of institutional household or of actor, funds of a kind of actor, tenures or
+/// kinds of land, or gives no shares of households by class; if a status that the document gives a
+/// person is not one of its dimension, or a dimension has too many; if a building that is divided
+/// into dwellings has none in the document; if no class is open to an authored household without
+/// one; if a person of the document cannot be living; or if the ruleset has couples join the
+/// husband's parents, or a status drawn at birth.
 pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     let Plan {
         homes,
@@ -286,7 +289,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         households: &households,
         actors: &actors,
     };
-    let holdings = holdings::holdings(start, &homes, &planned, &made)?;
+    let (holdings, rural) = holdings::holdings(start, &homes, &planned, &made)?;
     let mut accounts = Accounts::new(start.ruleset.mechanisms.goods.goods.len());
     for owner in owners(&population, &actors) {
         let opened = accounts.open(owner);
@@ -296,6 +299,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         population,
         actors,
         holdings,
+        rural,
         accounts,
         classes: counts,
         widowed: people.widowed(),

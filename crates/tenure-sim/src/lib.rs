@@ -8,6 +8,7 @@
 //! - [`population`]: the households, their people and their homes;
 //! - [`actors`]: the corporate actors and their funds;
 //! - [`holdings`]: who holds each lot and dwelling, on what tenure and of whom;
+//! - [`rural`]: the rural units, their land and who holds it;
 //! - [`populate`]: the run state that a run starts with, made from the city, the ruleset and a seed;
 //! - [`accounts`]: all the money and goods, and what moves them;
 //! - [`events`]: what is to happen on a day that is already known;
@@ -38,5 +39,6 @@ mod place;
 pub mod populate;
 pub mod population;
 mod purpose;
+pub mod rural;
 pub mod span;
 pub mod step;

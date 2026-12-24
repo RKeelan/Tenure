@@ -50,6 +50,16 @@ pub enum Holder {
     Actor(Handle<Actor>),
 }
 
+impl Holder {
+    /// The holder's identifier, which says of which kind it is, or `None` if it has ended.
+    pub(crate) fn id(self, population: &Population, actors: &Actors) -> Option<u64> {
+        match self {
+            Self::Household(household) => Some(population.households().id(household)?.get()),
+            Self::Actor(actor) => Some(actors.actors().id(actor)?.get()),
+        }
+    }
+}
+
 columns! {
     /// A holding.
     pub struct HoldingRow in HoldingColumns {
@@ -156,11 +166,7 @@ impl Holdings {
             let superior = row.superior.and_then(|superior| self.holdings.id(superior));
             let superior = superior.map_or(0, |superior| superior.get());
             digest.add("holdings.superior", id, superior);
-            // An identifier says of which kind its row is.
-            let holder = row.holder.and_then(|holder| match holder {
-                Holder::Household(household) => Some(population.households().id(household)?.get()),
-                Holder::Actor(actor) => Some(actors.actors().id(actor)?.get()),
-            });
+            let holder = row.holder.and_then(|holder| holder.id(population, actors));
             digest.add("holdings.holder", id, holder.unwrap_or(0));
         }
     }

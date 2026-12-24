@@ -12,6 +12,7 @@ use crate::events::{EventKind, EventNumber};
 use crate::fixtures::{empty_run, town_run};
 use crate::holdings::{HoldingRow, Object};
 use crate::population::{Person, PersonId, PersonRow, Relation, Standing};
+use crate::rural::LandRow;
 
 const DEATH: EventKind<Person> = EventKind::new(EventNumber::TestDeath);
 
@@ -208,7 +209,7 @@ fn add_fund(run: &mut Run) -> Account {
 }
 
 #[test]
-fn the_digest_covers_the_actors_the_holdings_and_what_every_account_holds() {
+fn the_digest_covers_the_actors_the_holdings_the_land_and_what_every_account_holds() {
     let start = || {
         let mut run = town_run();
         let fund = add_fund(&mut run);
@@ -261,6 +262,20 @@ fn the_digest_covers_the_actors_the_holdings_and_what_every_account_holds() {
             "holdings.identifiers-given",
             "holdings.parcel",
             "holdings.tenure",
+        ]
+    );
+
+    let (mut run, _) = start();
+    let units = &run.place.region.rural_units;
+    let (_, unit) = units.index().iter().next().unwrap();
+    run.rural.add(unit, vec![LandRow { kind: 0, area: 1 }]);
+    assert_eq!(
+        differing(&run, &start().0),
+        [
+            "rural-units.feature",
+            "rural-units.id",
+            "rural-units.identifiers-given",
+            "rural-units.land",
         ]
     );
 }
