@@ -6,3 +6,5 @@ pub mod line;
 #[cfg(feature = "test-support")]
 pub mod reference_town;
 pub mod strip;
+#[cfg(feature = "synthetic")]
+pub mod synthetic;
