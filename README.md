@@ -6,7 +6,7 @@ Tenure is a city builder and simulator for pre-modern settlements.
 
 ## Layout
 
-* `crates/tenure-core` holds the data model: the city document, rulesets, geometry, identifiers, queries and validation.
+* `crates/tenure-core` holds the data model: the city document and edits to it, rulesets, geometry, identifiers, queries and validation.
 * `crates/tenure-sim` is the simulation, which advances a city a day at a time.
 * `crates/tenure-gen` generates filler for the parts of a city nobody authored.
 * `crates/tenure-draw` draws the flat maps as SVG.

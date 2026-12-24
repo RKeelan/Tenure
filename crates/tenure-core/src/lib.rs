@@ -1,8 +1,9 @@
-//! The data model: the city document, the ruleset, geometry, identifiers, queries and static
-//! validation. It holds no simulation.
+//! The data model: the city document and edits to it, the ruleset, geometry, identifiers, queries
+//! and static validation. It holds no simulation.
 
 pub mod directory;
 pub mod document;
+pub mod edit;
 pub mod finding;
 pub mod fixed;
 pub mod geom;
