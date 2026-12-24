@@ -1,26 +1,33 @@
+{"id":"barn-lane","status":"canon","name":"Barn Lane","of":["barn-lane-1"]}
 {"id":"cemetery-name","status":"canon","name":"Cemetery","of":["cemetery"]}
 {"id":"chapter-name","status":"canon","name":"The Cathedral Chapter","of":["chapter"]}
+{"id":"church-close-1-building-name","status":"canon","name":"Parish Church","of":["church-close-1-building"]}
+{"id":"church-lane","status":"canon","name":"Church Lane","of":["church-lane-1"]}
 {"id":"church-street","status":"canon","name":"Church Street","of":["church-street-1","church-street-2","church-street-3"]}
+{"id":"cloister-lane","status":"canon","name":"Cloister Lane","of":["cloister-lane-1"]}
 {"id":"commune-name","status":"canon","name":"The Commune","of":["commune"]}
 {"id":"crown-name","status":"canon","name":"The Crown","of":["crown"]}
-{"id":"east-street","status":"canon","name":"East Street","of":["east-street-1","east-street-2","east-street-3"]}
+{"id":"east-street","status":"canon","name":"East Street","of":["east-street-1","east-street-2"]}
 {"id":"east-village-name","status":"canon","name":"East Village","of":["east-village"]}
 {"id":"east-village-parish-name","status":"canon","name":"The Parish of East Village","of":["east-village-parish"]}
+{"id":"granary-lane","status":"canon","name":"Granary Lane","of":["granary-lane-1"]}
 {"id":"hill-village-name","status":"canon","name":"Hill Village","of":["hill-village"]}
 {"id":"hill-village-parish-name","status":"canon","name":"The Parish of Hill Village","of":["hill-village-parish"]}
 {"id":"lordship-name","status":"canon","name":"The Lordship","of":["lordship"]}
 {"id":"market-2-building-name","status":"canon","name":"Market Hall","of":["market-2-building"]}
-{"id":"market-3-building-name","status":"canon","name":"Parish Church","of":["market-3-building"]}
 {"id":"market-place-name","status":"canon","name":"Market Place","of":["market-place"]}
-{"id":"market-street","status":"canon","name":"Market Street","of":["market-street-west","market-street-1","market-street-2","market-street-3","market-street-east"]}
-{"id":"market-street-east-gate-name","status":"canon","name":"East Gate","of":["market-street-east-gate"]}
-{"id":"market-street-west-gate-name","status":"canon","name":"West Gate","of":["market-street-west-gate"]}
+{"id":"market-street","status":"canon","name":"Market Street","of":["market-street-1","market-street-2","market-street-3","market-street-4","market-street-5","market-street-6","market-street-7","market-street-8","market-street-9","market-street-10"]}
+{"id":"market-street-1-gate-name","status":"canon","name":"West Gate","of":["market-street-1-gate"]}
+{"id":"market-street-2-gate-name","status":"canon","name":"East Gate","of":["market-street-2-gate"]}
 {"id":"market-well-name","status":"canon","name":"Market Well","of":["market-well"]}
-{"id":"market-west-13-building-name","status":"canon","name":"The Press","of":["market-west-13-building"]}
-{"id":"market-west-2-building-name","status":"canon","name":"Town Hall","of":["market-west-2-building"]}
-{"id":"market-west-3-building-name","status":"canon","name":"The Prévôté","of":["market-west-3-building"]}
+{"id":"market-west-12-building-name","status":"canon","name":"The Press","of":["market-west-12-building"]}
+{"id":"market-west-13-building-name","status":"canon","name":"Town Hall","of":["market-west-13-building"]}
+{"id":"market-west-5-building-name","status":"canon","name":"The Prévôté","of":["market-west-5-building"]}
+{"id":"mill-lane","status":"canon","name":"Mill Lane","of":["mill-lane-1"]}
 {"id":"mill-stream-name","status":"canon","name":"The Mill Stream","of":["mill-stream"]}
+{"id":"mill-yard-1-building-name","status":"canon","name":"The Mill","of":["mill-yard-1-building"]}
 {"id":"north-street","status":"canon","name":"North Street","of":["north-street-1","north-street-2","north-street-3"]}
+{"id":"oven-lane","status":"canon","name":"Oven Lane","of":["oven-lane-1"]}
 {"id":"parish-name","status":"canon","name":"The Parish","of":["parish"]}
 {"id":"priory-close-1-building-name","status":"canon","name":"The Cloister","of":["priory-close-1-building"]}
 {"id":"priory-close-2-name","status":"canon","name":"Priory Garden","of":["priory-close-2"]}
@@ -28,18 +35,17 @@
 {"id":"priory-close-4-building-name","status":"canon","name":"Tithe Barn","of":["priory-close-4-building"]}
 {"id":"priory-close-5-name","status":"canon","name":"Hospital Garden","of":["priory-close-5"]}
 {"id":"priory-name","status":"canon","name":"The Priory","of":["priory"]}
-{"id":"priory-street","status":"canon","name":"Priory Street","of":["priory-street-1","priory-street-2","priory-street-3"]}
+{"id":"priory-street","status":"canon","name":"Priory Street","of":["priory-street-1","priory-street-2","priory-street-3","priory-street-4"]}
 {"id":"priory-well-name","status":"canon","name":"Priory Well","of":["priory-well"]}
 {"id":"town-fields-name","status":"canon","name":"Town Fields","of":["town-fields"]}
-{"id":"town-wall","status":"canon","name":"The Town Wall","of":["town-wall-south","town-wall-east","town-wall-north","town-wall-west"]}
+{"id":"town-wall","status":"canon","name":"The Town Wall","of":["town-wall-1"]}
 {"id":"vale-lordship-name","status":"canon","name":"The Lordship of the Vale","of":["vale-lordship"]}
 {"id":"vale-village-name","status":"canon","name":"Vale Village","of":["vale-village"]}
 {"id":"vale-village-parish-name","status":"canon","name":"The Parish of Vale Village","of":["vale-village-parish"]}
-{"id":"water-middle-10-building-name","status":"canon","name":"The Common Oven","of":["water-middle-10-building"]}
-{"id":"water-middle-9-building-name","status":"canon","name":"The Mill","of":["water-middle-9-building"]}
+{"id":"water-middle-15-building-name","status":"canon","name":"The Common Oven","of":["water-middle-15-building"]}
 {"id":"water-street","status":"canon","name":"Water Street","of":["water-street-1","water-street-2","water-street-3"]}
-{"id":"well-lane","status":"canon","name":"Well Lane","of":["well-lane-1","well-lane-2","well-lane-3"]}
-{"id":"west-street","status":"canon","name":"West Street","of":["west-street-1","west-street-2","west-street-3"]}
+{"id":"well-lane","status":"canon","name":"Well Lane","of":["well-lane-1"]}
+{"id":"west-street","status":"canon","name":"West Street","of":["west-street-1"]}
 {"id":"west-village-name","status":"canon","name":"West Village","of":["west-village"]}
 {"id":"west-village-parish-name","status":"canon","name":"The Parish of West Village","of":["west-village-parish"]}
 {"id":"wood-village-name","status":"canon","name":"Wood Village","of":["wood-village"]}

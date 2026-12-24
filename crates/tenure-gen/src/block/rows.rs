@@ -13,6 +13,7 @@ use tenure_core::geom::{
 use tenure_core::layers::position::Side;
 use tenure_core::random::Stream;
 
+use super::listed::{AS_DEEP, List};
 use super::lot::{Lot, is_buildable};
 use super::partition::{Partition, straightened};
 use super::shape::{cross, dot, edges, is_gentle, left, length, moved, shoot, unit};
@@ -47,13 +48,17 @@ const NUDGES: [i64; 7] = [0, 10, -10, 20, -20, 35, -35];
 /// lots, in decimetres.
 const BEND_REACH: u32 = 25;
 
+/// The same where the lots are listed, and must stay about as wide as they are described.
+const LISTED_BEND_REACH: u32 = 10;
+
 /// What a piece of a block is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Use {
+pub(super) enum Use {
     /// Ground that no row has taken.
     Ground,
-    /// A row along a side of the block, not divided into lots.
-    Row(usize),
+    /// A row along a side of the block, not divided into lots, and its place among the rows of the
+    /// list, if the block is cut from one.
+    Row { side: usize, listed: usize },
     /// A lot of a row along a side of the block.
     Lot {
         side: usize,
@@ -126,6 +131,16 @@ fn longest_edge(front: &[Point]) -> Option<(Point, Point)> {
         .max_by_key(|&(a, b)| (squared_distance(a, b), Reverse(a)))
 }
 
+/// The part of the line `line` from the distance `from` along it to the distance `to`.
+pub(super) fn part_of(line: &Line, from: u32, to: u32) -> Option<Vec<Point>> {
+    let mut part = vec![line.beside(from, Side::Centre, 0)?];
+    for bend in line.bends(from, to) {
+        part.push(line.beside(bend, Side::Centre, 0)?);
+    }
+    part.push(line.beside(to, Side::Centre, 0)?);
+    Some(part)
+}
+
 /// Twice the area of a row `long` and `deep`, with room for its ends to slant.
 fn twice_room(long: u32, deep: u32) -> i128 {
     let (long, deep) = (i128::from(long), i128::from(deep));
@@ -146,8 +161,10 @@ fn is_broad(ring: &[Point]) -> bool {
 pub(super) struct Cutter<'a, 's> {
     pub(super) partition: Partition<'a>,
     /// What each piece is.
-    uses: Vec<Use>,
+    pub(super) uses: Vec<Use>,
     mix: &'s [Kind],
+    /// The lots that it is cut into in place of a mix, if they are listed.
+    pub(super) list: Option<List<'s>>,
     stream: &'s mut Stream,
     pub(super) reports: Vec<Report>,
 }
@@ -158,6 +175,7 @@ impl<'a, 's> Cutter<'a, 's> {
             uses: vec![Use::Ground; partition.pieces.len()],
             partition,
             mix,
+            list: None,
             stream,
             reports: Vec::new(),
         }
@@ -165,15 +183,15 @@ impl<'a, 's> Cutter<'a, 's> {
 
     /// Cuts the block, and gives its lots.
     pub(super) fn cut(&mut self) -> Vec<Lot> {
-        // Without a mix there is nothing to cut it into.
-        if !self.mix.is_empty() {
+        // Without a mix or a list there is nothing to cut it into.
+        if !self.mix.is_empty() || self.list.is_some() {
             for side in self.sides() {
                 self.row(side);
             }
             self.leftovers();
             for n in 0..self.uses.len() {
-                if let Use::Row(side) = self.uses[n] {
-                    self.lots(n, side);
+                if let Use::Row { side, listed } = self.uses[n] {
+                    self.lots(n, side, listed);
                 }
             }
             self.mend();
@@ -301,13 +319,13 @@ impl<'a, 's> Cutter<'a, 's> {
                 return;
             };
             tried.push(edge);
-            self.row_along(n, side, &front, edge);
+            self.row_along(n, side, &front);
         }
     }
 
     /// The depth of the ground of the piece `n` behind the front with the line `line`, and whether a
     /// street is on its far side: the middle one of three measures.
-    fn room(&self, n: usize, line: &Line) -> Option<(u32, bool)> {
+    pub(super) fn room(&self, n: usize, line: &Line) -> Option<(u32, bool)> {
         let piece = &self.partition.pieces[n];
         let all: Vec<(Point, Point)> = edges(piece).collect();
         let mut rooms: Vec<(u32, bool)> = SAMPLES
@@ -326,45 +344,70 @@ impl<'a, 's> Cutter<'a, 's> {
         rooms.get(rooms.len() / 2).copied()
     }
 
-    /// Cuts a row off the piece `n` along its front `front`, on the side `side`, whose longest edge is
-    /// `edge`. Nothing changes if there is no way to.
-    fn row_along(&mut self, n: usize, side: usize, front: &[Point], edge: (Point, Point)) {
+    /// Cuts a row off the piece `n` along its front `front`, on the side `side`. Nothing changes if
+    /// there is no way to.
+    fn row_along(&mut self, n: usize, side: usize, front: &[Point]) {
         let Some(line) = Line::new(front).filter(|line| line.length() >= LEAST_SIZE) else {
             return;
         };
-        let Some((room, is_street)) = self.room(n, &line) else {
-            return;
+        if self.list.is_some() {
+            self.listed_row(n, side, front, &line);
+        } else if let Some(room) = self.room(n, &line) {
+            // The deepest of a few lots, since the shallower ones can give up ground behind them.
+            let drawn = (0..3).map(|_| self.draw().2).max().unwrap_or(LEAST_ROW);
+            self.row_of_depth(n, side, front, drawn, room);
+        }
+    }
+
+    /// Cuts a row `drawn` deep off the piece `n` along `front`, on the side `side`, and gives whether
+    /// there is a way to. The ground there is `room` deep, and `is_street` says that room is left for a
+    /// row along a street on its far side.
+    pub(super) fn row_of_depth(
+        &mut self,
+        n: usize,
+        side: usize,
+        front: &[Point],
+        drawn: u32,
+        (room, is_street): (u32, bool),
+    ) -> bool {
+        let (Some(line), Some(edge)) = (Line::new(front), longest_edge(front)) else {
+            return false;
         };
-        // The deepest of a few lots, since the shallower ones can give up ground behind them.
-        let drawn = (0..3).map(|_| self.draw().2).max().unwrap_or(LEAST_ROW);
         let drawn = drawn.max(LEAST_ROW);
+        // Whether the lots are listed with a depth, which a row has if it leaves room for another.
+        let is_listed = self.list.is_some() && drawn < AS_DEEP;
         let takes_all = if is_street {
             room < 2 * LEAST_ROW
         } else {
             room < drawn.saturating_add(LEAST_MIDDLE)
         };
         if takes_all {
-            self.whole_row(n, side, front, &line, edge, room);
-            return;
+            let is_cut = self.whole_row(n, side, front, &line, edge, room);
+            if is_cut && is_listed && room < drawn {
+                let row = self.uses.iter().position(|&of| of == self.as_row(side));
+                self.report(What::Shallower, row.unwrap_or(n));
+            }
+            return is_cut;
         }
-        let depth = if is_street && room < drawn.saturating_mul(2).saturating_add(LEAST_MIDDLE) {
+        let least = if is_listed {
+            drawn.saturating_add(LEAST_ROW)
+        } else {
+            drawn.saturating_mul(2).saturating_add(LEAST_MIDDLE)
+        };
+        let depth = if is_street && room < least {
             room / 2
         } else {
             drawn
         };
         let long = line.length();
-        let part = |from: u32, to: u32| -> Option<Vec<Point>> {
-            let mut part = vec![line.beside(from, Side::Centre, 0)?];
-            for bend in line.bends(from, to) {
-                part.push(line.beside(bend, Side::Centre, 0)?);
-            }
-            part.push(line.beside(to, Side::Centre, 0)?);
-            Some(part)
-        };
         let shorter = [(long / 6, long - long / 6), (long / 3, long - long / 3)];
-        let parts =
-            std::iter::once(Some(front.to_vec())).chain(shorter.map(|(from, to)| part(from, to)));
-        for (shortened, part) in parts.enumerate() {
+        // Lots that are listed do not give way to a shorter row.
+        let shorter = shorter.iter().filter(|_| self.list.is_none());
+        let shorter = shorter.map(|&(from, to)| part_of(&line, from, to));
+        let parts: Vec<_> = std::iter::once(Some(front.to_vec()))
+            .chain(shorter)
+            .collect();
+        for (shortened, part) in parts.into_iter().enumerate() {
             let Some(part) = part else { continue };
             for quarters in [4, 3, 2] {
                 let deep = depth / 4 * quarters;
@@ -377,17 +420,24 @@ impl<'a, 's> Cutter<'a, 's> {
                     }
                     if shortened > 0 {
                         self.report(What::Shortened, n);
-                    } else if quarters < 4 {
+                    } else if quarters < 4 || (is_listed && depth < drawn) {
                         self.report(What::Shallower, n);
                     }
-                    return;
+                    return true;
                 }
             }
         }
+        false
+    }
+
+    /// The use of a new row along the side `side`.
+    fn as_row(&self, side: usize) -> Use {
+        let listed = self.list.as_ref().map_or(0, |list| list.rows.len());
+        Use::Row { side, listed }
     }
 
     /// Takes the whole of the ground behind the front `front` of the piece `n` as a row, up to a side
-    /// at each end of the front that is not at a corner of the block.
+    /// at each end of the front that is not at a corner of the block. It gives whether it does.
     fn whole_row(
         &mut self,
         n: usize,
@@ -396,7 +446,7 @@ impl<'a, 's> Cutter<'a, 's> {
         line: &Line,
         edge: (Point, Point),
         room: u32,
-    ) {
+    ) -> bool {
         let mut next = self.partition.clone();
         let mut at = n;
         for (at_start, offset) in [(true, 0), (false, line.length())] {
@@ -406,15 +456,19 @@ impl<'a, 's> Cutter<'a, 's> {
             let Some(path) = next.path_back(at, front, line, offset) else {
                 continue;
             };
-            if next.split(at, &path).is_some() {
-                at = next.piece_on(edge.0, edge.1).unwrap_or(at);
+            if let Some(new) = next.split(at, &path) {
+                // The new piece is on the left of the path, where the front starts.
+                let row = if at_start { at } else { new };
+                at = next.piece_on(edge.0, edge.1).unwrap_or(row);
             }
         }
-        if twice_area(&next.pieces[at]) <= twice_room(line.length(), room) {
+        let is_row = twice_area(&next.pieces[at]) <= twice_room(line.length(), room);
+        if is_row {
             self.partition = next;
             self.uses.resize(self.partition.pieces.len(), Use::Ground);
-            self.uses[at] = Use::Row(side);
+            self.uses[at] = self.as_row(side);
         }
+        is_row
     }
 
     /// Cuts the row `deep` along `front` off the piece `n`, if that leaves the row a front and no more
@@ -445,14 +499,14 @@ impl<'a, 's> Cutter<'a, 's> {
         }
         debug_assert_eq!(rest, self.uses.len());
         self.partition = next;
-        self.uses[n] = Use::Row(side);
+        self.uses[n] = self.as_row(side);
         self.uses.push(Use::Ground);
         true
     }
 
     /// Settles what becomes of the ground that no row has taken: it is a row if it has a front and is
     /// about as deep as one; open ground if it is broad enough; and otherwise part of the row that it
-    /// shares the most edge with.
+    /// shares the most edge with. Where the lots are listed they have all their rows already.
     fn leftovers(&mut self) {
         while let Some(n) = self.uses.iter().position(|&of| of == Use::Ground) {
             let front = self.partition.longest_front(n, None);
@@ -460,12 +514,13 @@ impl<'a, 's> Cutter<'a, 's> {
             let long = Line::new(&front).map_or(0, |line| line.length());
             let deepest = self.mix.iter().map(|kind| kind.depth.1).max();
             let deepest = deepest.unwrap_or_default().max(LEAST_ROW);
-            let is_row = long >= LEAST_SIZE
+            let is_row = self.list.is_none()
+                && long >= LEAST_SIZE
                 && twice_area(piece) >= i128::from(long) * i128::from(LEAST_ROW)
                 && twice_area(piece) <= twice_room(long, deepest.saturating_add(LEAST_MIDDLE));
             let side = longest_edge(&front).and_then(|(a, b)| self.partition.front_side(a, b));
             if let Some(side) = side.filter(|_| is_row) {
-                self.uses[n] = Use::Row(side);
+                self.uses[n] = self.as_row(side);
                 continue;
             }
             if is_broad(piece) {
@@ -476,7 +531,7 @@ impl<'a, 's> Cutter<'a, 's> {
                 }
                 continue;
             }
-            let mut rows = self.beside(n, |of| matches!(of, Use::Row(_)));
+            let mut rows = self.beside(n, |of| matches!(of, Use::Row { .. }));
             rows.extend(self.beside(n, |of| matches!(of, Use::Ground | Use::Open)));
             let at = self.partition.pieces[n][0];
             if rows.into_iter().any(|row| self.merge(row, n)) {
@@ -527,8 +582,9 @@ impl<'a, 's> Cutter<'a, 's> {
             .collect()
     }
 
-    /// Divides the row `n` along the side `side` into lots.
-    fn lots(&mut self, n: usize, side: usize) {
+    /// Divides the row `n` along the side `side` into lots, which are those of the row `listed` of the
+    /// list if there is one.
+    fn lots(&mut self, n: usize, side: usize, listed: usize) {
         let front = self.partition.longest_front(n, Some(side));
         let Some(line) = Line::new(&front) else {
             self.uses[n] = Use::Open;
@@ -536,7 +592,10 @@ impl<'a, 's> Cutter<'a, 's> {
             return;
         };
         let long = line.length();
-        let drawn = self.drawn_lots(long);
+        let drawn = match &self.list {
+            Some(list) => list.lots(listed, long),
+            None => self.drawn_lots(long),
+        };
         // Where the front bends inwards, so that a lot across it would have a hollow front.
         let vertices: Vec<u32> = line.bends(0, long).collect();
         let bends: Vec<u32> = front
@@ -545,15 +604,17 @@ impl<'a, 's> Cutter<'a, 's> {
             .filter(|(w, _)| orient(w[0], w[1], w[2]) == Orientation::Clockwise)
             .map(|(_, offset)| offset)
             .collect();
+        let reach = match self.list {
+            Some(_) => LISTED_BEND_REACH,
+            None => BEND_REACH,
+        };
         let (mut start, mut last) = (0, None);
         for (i, &(end, kind, depth)) in drawn.iter().enumerate() {
             last = Some((kind, depth));
             if i + 1 == drawn.len() {
                 break;
             }
-            let near = bends
-                .iter()
-                .filter(|&&bend| bend.abs_diff(end) <= BEND_REACH);
+            let near = bends.iter().filter(|&&bend| bend.abs_diff(end) <= reach);
             let mut places: Vec<u32> = near.copied().collect();
             places.sort_by_key(|bend| bend.abs_diff(end));
             places.extend(
@@ -681,8 +742,13 @@ impl<'a, 's> Cutter<'a, 's> {
                 let long = front.map_or(0, |front| front.length());
                 (self.partition.fronts(m).len(), Reverse(long), m)
             });
-            let next = lots.iter().find_map(|&m| self.with_passage(n, m));
-            if let Some(next) = next {
+            let next = lots
+                .iter()
+                .find_map(|&m| Some((m, self.with_passage(n, m)?)));
+            if let Some((m, next)) = next {
+                if let (Some(list), Use::Lot { kind, .. }) = (&mut self.list, self.uses[m]) {
+                    list.passed.push(kind);
+                }
                 self.partition = next;
                 continue;
             }

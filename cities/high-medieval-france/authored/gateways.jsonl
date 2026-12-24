@@ -1,2 +1,2 @@
-{"id":"market-street-east-gateway","status":"canon","node":"market-street-east-gate-node","kind":"road-gate"}
-{"id":"market-street-west-gateway","status":"canon","node":"market-street-west-gate-node","kind":"road-gate"}
+{"id":"market-street-end-gateway","status":"canon","node":"market-street-node-11","kind":"road-gate"}
+{"id":"market-street-start-gateway","status":"canon","node":"market-street-node-1","kind":"road-gate"}

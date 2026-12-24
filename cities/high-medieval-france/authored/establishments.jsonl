@@ -1,8 +1,11 @@
 {"id":"market-east-3-establishment-1","status":"canon","kind":"plastering-yard","structure":"market-east-3-building","tenure":"burgage","owner_kind":"owner-occupied"}
 {"id":"market-east-5-establishment-1","status":"canon","kind":"locksmith-shop","structure":"market-east-5-building","tenure":"burgage","owner_kind":"owner-occupied"}
-{"id":"market-west-13-establishment-1","status":"canon","kind":"banal-press","structure":"market-west-13-building","operator":"lordship"}
-{"id":"market-west-5-establishment-1","status":"canon","kind":"brewery","structure":"market-west-5-building","tenure":"burgage","owner_kind":"owner-occupied"}
+{"id":"market-west-12-establishment-1","status":"canon","kind":"banal-press","structure":"market-west-12-building","operator":"lordship"}
+{"id":"market-west-3-establishment-1","status":"canon","kind":"brewery","structure":"market-west-3-building","tenure":"burgage","owner_kind":"owner-occupied"}
+{"id":"mill-yard-1-establishment-1","status":"canon","kind":"banal-mill","structure":"mill-yard-1-building","operator":"lordship"}
+{"id":"mill-yard-1-establishment-2","status":"canon","kind":"mill","structure":"mill-yard-1-building","operator":"lordship"}
 {"id":"priory-close-1-establishment-1","status":"canon","kind":"alms-house","structure":"priory-close-1-building","operator":"priory"}
+{"id":"tan-yard-1-establishment-1","status":"canon","kind":"tannery","structure":"tan-yard-1-building","tenure":"burgage","owner_kind":"owner-occupied"}
 {"id":"water-east-1-establishment-1","status":"canon","kind":"weaving-shop","structure":"water-east-1-building","tenure":"burgage","owner_kind":"owner-occupied"}
 {"id":"water-east-3-establishment-1","status":"canon","kind":"cooperage","structure":"water-east-3-building","tenure":"burgage","owner_kind":"owner-occupied"}
 {"id":"water-east-4-establishment-1","status":"canon","kind":"chandlery","structure":"water-east-4-building","tenure":"burgage","owner_kind":"owner-occupied"}
@@ -11,15 +14,13 @@
 {"id":"water-east-7-establishment-1","status":"canon","kind":"weaving-shop","structure":"water-east-7-building","tenure":"burgage","owner_kind":"owner-occupied"}
 {"id":"water-east-8-establishment-1","status":"canon","kind":"roofing-yard","structure":"water-east-8-building","tenure":"burgage","owner_kind":"owner-occupied"}
 {"id":"water-middle-1-establishment-1","status":"canon","kind":"mercery","structure":"water-middle-1-building","tenure":"burgage","owner_kind":"owner-occupied"}
-{"id":"water-middle-10-establishment-1","status":"canon","kind":"bakehouse","structure":"water-middle-10-building","operator":"lordship"}
+{"id":"water-middle-15-establishment-1","status":"canon","kind":"bakehouse","structure":"water-middle-15-building","operator":"lordship"}
 {"id":"water-middle-2-establishment-1","status":"canon","kind":"shoemaker-shop","structure":"water-middle-2-building","tenure":"burgage","owner_kind":"owner-occupied"}
 {"id":"water-middle-3-establishment-1","status":"canon","kind":"drapery","structure":"water-middle-3-building","operator":"mayor-household"}
 {"id":"water-middle-4-establishment-1","status":"canon","kind":"barber-shop","structure":"water-middle-4-building","tenure":"burgage","owner_kind":"owner-occupied"}
 {"id":"water-middle-5-establishment-1","status":"canon","kind":"scribe-office","structure":"water-middle-5-building","tenure":"burgage","owner_kind":"owner-occupied"}
 {"id":"water-middle-6-establishment-1","status":"canon","kind":"tavern","structure":"water-middle-6-building","tenure":"burgage","owner_kind":"owner-occupied"}
 {"id":"water-middle-8-establishment-1","status":"canon","kind":"bakery","structure":"water-middle-8-building","tenure":"burgage","owner_kind":"owner-occupied"}
-{"id":"water-middle-9-establishment-1","status":"canon","kind":"banal-mill","structure":"water-middle-9-building","operator":"lordship"}
-{"id":"water-middle-9-establishment-2","status":"canon","kind":"mill","structure":"water-middle-9-building","operator":"lordship"}
 {"id":"water-west-1-establishment-1","status":"canon","kind":"farriery","structure":"water-west-1-building","tenure":"burgage","owner_kind":"owner-occupied"}
 {"id":"water-west-2-establishment-1","status":"canon","kind":"butchery","structure":"water-west-2-building","tenure":"burgage","owner_kind":"owner-occupied"}
 {"id":"water-west-3-establishment-1","status":"canon","kind":"shoemaker-shop","structure":"water-west-3-building","tenure":"burgage","owner_kind":"owner-occupied"}
@@ -27,4 +28,3 @@
 {"id":"water-west-5-establishment-1","status":"canon","kind":"smithy","structure":"water-west-5-building","tenure":"burgage","owner_kind":"owner-occupied"}
 {"id":"water-west-6-establishment-1","status":"canon","kind":"saddler-shop","structure":"water-west-6-building","tenure":"burgage","owner_kind":"owner-occupied"}
 {"id":"water-west-7-establishment-1","status":"canon","kind":"tailor-shop","structure":"water-west-7-building","tenure":"burgage","owner_kind":"owner-occupied"}
-{"id":"water-west-9-establishment-1","status":"canon","kind":"tannery","structure":"water-west-9-building","tenure":"burgage","owner_kind":"owner-occupied"}
