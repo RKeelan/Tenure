@@ -196,7 +196,7 @@ Sections are checked in the order of this document. Each section's checks resolv
 
 The population section checks the references of diseases and movement to earlier sections, the diseases named by vital-rates care, and the movement rules used by epidemic measures and refugee risk. At the end of the final pass, each outbreak trigger in `time.json` is checked against the diseases in `population.json`. The pass also checks that recourse that can end in leaving, evictions, appointments from outside, visiting institutional households, standing removals, hazards that displace households, building rules that expressly allow demolition, households that build a home to live in, foundations' offers and quotas and dated movement, and campaigns' captives have the corresponding movement rules. Where households move house, it checks that each step of dwelling on a ladder of wants in `society.json` has a rent in `levies.json`, as [Movement](#movement) describes.
 
-The generation section checks priors against the land uses and herds in `production.json`, the statuses, classes and dwelling shares in `society.json`, the kinds of establishment and institutional household in `work.json`, the kinds of actor in `actors.json`, the tenures in `holdings.json`, and the kinds of settlement, street ranks, foundations, kinds of work, building types and materials in `settlements.json`. It checks the metrics of thresholds and reference ranges against the declarations of goods, prices, recourse, classes, land kinds, diseases, ground fields and kinds of work. The final pass resolves the kinds of quarter named by statuses in `society.json` against `generation.json`.
+The generation section checks priors against the land uses and herds in `production.json`, the statuses, classes and dwelling shares in `society.json`, the occupations, labour groups and kinds of establishment and institutional household in `work.json`, the kinds of actor in `actors.json`, the tenures in `holdings.json`, and the kinds of settlement, street ranks, foundations, kinds of work, building types and materials in `settlements.json`. It checks the metrics of thresholds and reference ranges against the declarations of goods, prices, recourse, classes, land kinds, diseases, ground fields and kinds of work. The final pass resolves the kinds of quarter named by statuses in `society.json` against `generation.json`.
 
 ## Time and changing rules
 
@@ -4701,9 +4701,21 @@ Each row may give a `plan`, `per_thousand_residents`, `people` and `country`. Wi
 ### People priors
 
 - `statuses` gives shares of residents within each status dimension. `classes` gives shares of households by [class](#classes). A row scoped to a location gives the shares typical there.
+- `occupations` gives how the heads of a class's households divide among [occupations](#occupations). Each entry has the `id` of a [class](#classes) and its `shares`, a list with the `id` of an occupation and its `share`, a single number in thousandths rather than a range. The shares are of all the heads of the class, whether or not they run an establishment, and come to 1000. The ruleset says nothing of the occupations of a class without an entry, nor, where the list is absent, of those of any class.
 - `household_size` gives people per household, at least 1.
 - `tenures` gives a `share` for each distinct pair of `tenure` and `object`. The object must be one of those the [tenure](#tenures) admits.
 - `dwelling_holdings` gives the shares of dwellings that are `owner_occupied`, `privately_let` and `institutionally_held`. `land_in_hand` gives the share of a superior's land in hand.
+
+Loading checks each class's entry in `occupations` in this order. The class is declared. Then, for each occupation:
+
+- It is declared.
+- A test of the class admits it. A test does if it names the occupation, or if it names no occupations and is not `idle`. A class taken by birth admits every occupation.
+- It is not enough to put a household in an earlier class, unless the class is taken by birth. It is enough where an earlier class sits within no statuses and has a test that names the occupation and has no other condition.
+- Some head of the class may follow it. In each dimension of status, there is a status that leaves the occupation open, among those that the test names, or if it names none, those that the class sits within, or if there are none, any.
+- A labour group that may follow it has adults, the persons old enough for one of the groups that do the greatest `share` of an adult's work.
+- Its share is at least 1.
+
+Last, the shares come to 1000. Neither the shares of `establishments` in the same row nor whether the occupation has a [term of hire](#terms-of-hire) is checked.
 
 Where a class tends to live follows from the shares of `classes`, for each district and for the kind of settlement. The midpoint of a range is half the sum of its `least` and its `most`.
 

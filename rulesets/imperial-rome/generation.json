@@ -54,6 +54,50 @@
           { "id": "labourers", "range": { "least": { "value": 250, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 350, "source": "Imperial Rome sketch, Classes" } } },
           { "id": "destitute", "range": { "least": { "value": 20, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 50, "source": "Imperial Rome sketch, Classes" } } }
         ],
+        "occupations": [
+          {
+            "id": "rich-traders",
+            "shares": [
+              { "id": "merchant", "share": { "value": 500, "note": "Placeholder: half of the class is taken to be in large-scale trade and shipping." } },
+              { "id": "building-contractor", "share": { "value": 200, "note": "Placeholder: taken to be commoner than bankers." } },
+              { "id": "banker", "share": { "value": 150, "note": "Placeholder: a few in a town." } },
+              { "id": "tax-contractor", "share": { "value": 150, "note": "Placeholder: a few in a town." } }
+            ]
+          },
+          {
+            "id": "shopkeepers",
+            "shares": [
+              { "id": "tavern-keeper", "share": { "value": 320, "source": "Imperial Rome sketch, Occupations and establishments", "note": "Worked out from the proportion of over ten bars and cookshops per 1,000 people, taken as 10 to 15." } },
+              { "id": "weaver", "share": { "value": 167, "note": "Placeholder: in proportion to its workshops per 1,000 residents in these priors, which are placeholders too." } },
+              { "id": "shoemaker", "share": { "value": 90, "note": "Placeholder: in proportion to its workshops per 1,000 residents in these priors, which are placeholders too." } },
+              { "id": "baker", "share": { "value": 77, "source": "Imperial Rome sketch, Occupations and establishments", "note": "Worked out from the proportion of about three bakeries per 1,000 people." } },
+              { "id": "butcher", "share": { "value": 51, "note": "Placeholder: in proportion to its workshops per 1,000 residents in these priors, which are placeholders too." } },
+              { "id": "potter", "share": { "value": 51, "note": "Placeholder: in proportion to its workshops per 1,000 residents in these priors, which are placeholders too." } },
+              { "id": "smith", "share": { "value": 51, "note": "Placeholder: in proportion to its workshops per 1,000 residents in these priors, which are placeholders too." } },
+              { "id": "carpenter", "share": { "value": 51, "note": "Placeholder: in proportion to its workshops per 1,000 residents in these priors, which are placeholders too." } },
+              { "id": "fuller", "share": { "value": 38, "note": "Placeholder: in proportion to its workshops per 1,000 residents in these priors, which are placeholders too." } },
+              { "id": "tanner", "share": { "value": 26, "note": "Placeholder: in proportion to its workshops per 1,000 residents in these priors, which are placeholders too." } },
+              { "id": "building-contractor", "share": { "value": 26, "note": "Placeholder: in proportion to its workshops per 1,000 residents in these priors, which are placeholders too." } },
+              { "id": "merchant", "share": { "value": 13, "note": "Placeholder: half a business for every 1,000 people." } },
+              { "id": "clerk", "share": { "value": 13, "note": "Placeholder: half a business for every 1,000 people." } },
+              { "id": "tax-contractor", "share": { "value": 13, "note": "Placeholder: half a business for every 1,000 people." } },
+              { "id": "fish-curer", "share": { "value": 13, "note": "Placeholder: half a business for every 1,000 people." } }
+            ]
+          },
+          {
+            "id": "labourers",
+            "shares": [
+              { "id": "labourer", "share": { "value": 450, "note": "Placeholder: nearly half are taken to have no settled trade." } },
+              { "id": "builder", "share": { "value": 150, "note": "Placeholder: one gang of ten, the smallest in the sketch, for every 1,000 people." } },
+              { "id": "porter", "share": { "value": 150, "note": "Placeholder: as many as the builders." } },
+              { "id": "carter", "share": { "value": 100, "note": "Placeholder: fewer than the porters." } },
+              { "id": "vinedresser", "share": { "value": 50, "note": "Placeholder: those hired by the vineyards near a town." } },
+              { "id": "fisher", "share": { "value": 40, "note": "Placeholder: few, in a town that may not be on the coast." } },
+              { "id": "boatman", "share": { "value": 30, "note": "Placeholder: few, in a town that may have no port." } },
+              { "id": "servant", "share": { "value": 30, "note": "Placeholder: few, since most servants are taken to be slaves of the household." } }
+            ]
+          }
+        ],
         "statuses": [
           { "id": "slave", "range": { "least": { "value": 150, "source": "Imperial Rome sketch, Slaves and freedmen in the population" }, "most": { "value": 250, "source": "Imperial Rome sketch, Slaves and freedmen in the population" } } },
           { "id": "freedman", "range": { "least": { "value": 100, "note": "Placeholder: a fifth of the free adults, who are about half of all residents." }, "most": { "value": 150, "note": "Placeholder: three tenths of the free adults, who are about half of all residents." } } }

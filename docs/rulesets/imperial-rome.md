@@ -369,6 +369,13 @@ Sizes are estimates, informed by Treggiari 1980, Joshel 1992, Jongman 1988 and t
 - clerks and attendants of public and imperial offices: a few to dozens per office;
 - farms: slaves on villa estates, tenants and smallholders, and day labourers at harvest and vintage. Columella's vinedresser to 7 iugera (1.8 ha) and Cato's 13 people for an olive farm of 240 iugera (60 ha; Agr. 10) are the starting values.
 
+The ruleset says how the heads of a class's households divide among occupations, whether or not they run a business. No source counts them, so the shares are worked out as follows, and are estimates:
+
+* Shopkeepers are in proportion to businesses. The ruleset's ranges for every 1,000 people, of which only those of the bakeries and the bars rest on the counts above, come to 37 at their middle. Merchants, clerks, tax contractors and fish curers are guessed at half a business each, which makes 39.
+* The class shares give the same 1,000 people about 67 households of shopkeepers in a country town, at 4.5 people to a household. The ruleset assumes that the other heads are hired or dependent workers, who divide among the trades as the businesses do. So bakers are about 8% of the shopkeepers, or about 5 heads for every 1,000 people, where there are about three bakeries. No source supports the assumption, and a trade with large workshops, such as fulling, may have had more of them.
+* One gang of ten builders for every 1,000 people makes 15% of the labourers.
+* The other labourers' trades, and those of the rich traders, are guesses. Soldiers, watchmen, water workers and grain measurers have no share, since they serve in units and offices. Nor have quarrymen, salt workers and woodcutters, who are taken to work away from the town.
+
 ### Hours, days and seasons
 
 * Working hours are daylight hours less one: about 8 in winter and 14 in summer (estimate).

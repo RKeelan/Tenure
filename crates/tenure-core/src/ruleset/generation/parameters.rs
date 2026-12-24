@@ -3,7 +3,9 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{Declarations, Declared, FieldError, Id, Mechanisms, Range, declared};
+use super::{
+    ClassOccupations, Declarations, Declared, FieldError, Id, Mechanisms, Range, declared,
+};
 use crate::ruleset::holdings::ObjectKind;
 
 /// The built plan.
@@ -137,6 +139,9 @@ pub struct People {
     /// Shares of households by class, in thousandths.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub classes: Declarations<KindRange>,
+    /// How the heads of each class's households divide among occupations.
+    #[serde(default, skip_serializing_if = "Declarations::is_empty")]
+    pub occupations: Declarations<ClassOccupations>,
     /// People per household.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub household_size: Option<Range>,
@@ -313,6 +318,10 @@ impl People {
         check_kinds(&self.classes, "classes", 0, 1000, |id, field| {
             sections.society.class(id, field).map(|_| ())
         })?;
+        for row in &self.occupations {
+            row.check(sections)
+                .map_err(|error| error.within(&format!("occupations[{}]", row.id)))?;
+        }
         for (index, row) in self.tenures.iter().enumerate() {
             let field = format!("tenures[{index}]");
             let tenure = sections

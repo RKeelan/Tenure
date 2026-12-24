@@ -359,6 +359,14 @@ The ruleset needs occupations grouped by what the simulation does with them, wit
 
 In the reference town, perhaps 30 to 50% of household heads work the fields around it, and the crafts are those of a market town: baker, butcher, smith, carpenter, mason, weaver, shoemaker, tanner, tavern keeper and a few merchants (estimate).
 
+The ruleset says how the heads of a class's households divide among occupations, whether or not they run a workshop. No source counts them all, so the shares are worked out as follows, and are estimates:
+
+* In a large city, artisans and notables are in proportion to the counts of the 1292 roll above, with the jewellers taken as goldsmiths and the cooks and food-sellers as cooks. The counts given are the largest, so each trade without one stands at 29, half the smallest given. The artisans come to 2,411 taxpayers, 638 of them in the 22 trades without a count, and the notables to 346, 145 of them in five such trades. The water-carriers' 58 are set against the number of labourers that the class shares give beside those artisans, which makes about 3%.
+* In a market town, artisans are in proportion to workshops. The trades listed for every 1,000 people under Numbers for plausibility and generation come to 17.5 at the middle of their ranges. The other trades with a count in the 1292 roll are set against its shoemakers, and those without one, and the furriers, whose trade was a luxury, are guessed at about a third of a workshop each. That makes about 34 workshops for every 1,000 people.
+* The class shares give the same 1,000 people about 78 households of artisans, at 4.5 people to a household. The ruleset assumes that the list counts masters with a workshop, and that the other heads are journeymen, who divide among the trades as the workshops do. So shoemakers are 12% of a market town's artisans, or about 9 heads for every 1,000 people, where the list has 3 to 5. No source supports the assumption.
+* In a market town, the low end of the 30 to 50% of heads who work the fields, less the 20% who are peasants, leaves 10% of all heads, or 40% of the labourers, as farm labourers.
+* The other labourers' trades, and those of a market town's notables, are guesses. Priests, provosts, receivers and students have no share, since their number follows from parishes, offices and colleges. Nor have servants and farm workers who live with their employer, or those hired only for the harvest or the vintage.
+
 ### Working hours
 
 * The working day ran from dawn to dusk, with breaks for meals. Millett (1915), from Boileau, puts the hours worked at about 14 in summer and 8 in winter; at 48.9° N, daylight from sunrise to sunset is about 16 hours at midsummer and 8 at midwinter. The ruleset derives daylight from the date at the town's latitude, and paid hours from daylight less breaks and any early closing (starting at two hours of breaks at midsummer, falling to half an hour at midwinter; estimate).

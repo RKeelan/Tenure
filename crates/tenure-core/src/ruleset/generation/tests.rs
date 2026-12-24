@@ -95,6 +95,14 @@ fn references_resolve_in_the_sections_that_declare_them() {
             "priors[0].people.classes[nowhere].id",
         ),
         (
+            "/0/people/occupations/0/id",
+            "priors[0].people.occupations[nowhere].id",
+        ),
+        (
+            "/0/people/occupations/0/shares/0/id",
+            "priors[0].people.occupations[artisan].shares[nowhere].id",
+        ),
+        (
             "/0/people/tenures/0/tenure",
             "priors[0].people.tenures[0].tenure",
         ),

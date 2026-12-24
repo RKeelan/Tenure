@@ -67,6 +67,16 @@
         "classes": [
           { "id": "artisan", "range": { "least": 200, "most": 450 } }
         ],
+        "occupations": [
+          {
+            "id": "artisan",
+            "shares": [
+              { "id": "baker", "share": { "value": 400, "note": "illustrative" } },
+              { "id": "weaver", "share": 350 },
+              { "id": "carter", "share": 250 }
+            ]
+          }
+        ],
         "household_size": { "least": 3, "most": 6 },
         "tenures": [
           { "tenure": "burgage", "object": "parcel", "share": { "least": 350, "most": 650 } },
