@@ -6,7 +6,7 @@ The simulation advances a run one day at a time ([Design](../Design.md), "The da
 
 The days of a run are counted from 0. Day 0 is the first day that is simulated: a run is populated as it stands at the dawn of day 0, and the first step runs day 0. Days before the run, such as those on which its first people were born, are negative. The last day a run can have is 2³¹ − 1, which is the last that a day of birth can hold.
 
-The run holds the next day, which is the first that has not begun. The state changes only within a step, so between steps every day before the next day is complete. The one exception is a command given while the run is paused, which is applied at once, between steps.
+The run holds the next day, which is the first that has not begun. The state changes only within a step, so between steps every day before the next day is complete. The one exception is that the host may apply the queued [commands](commands.md#when-a-command-takes-effect) between steps, as it does while the clock is paused and before it saves the run.
 
 Nothing yet relates the days of a run to the dates of the ruleset's [calendar](ruleset.md#the-calendar).
 
@@ -14,7 +14,7 @@ Nothing yet relates the days of a run to the dates of the ruleset's [calendar](r
 
 The systems run in this order:
 
-- commands: those queued during the previous day are applied;
+- commands: those that are queued are applied;
 - calendar: what is due is raised, such as a season, a harvest or a levy;
 - monthly work, of the rows whose day it is;
 - weekly work, of the rows whose day it is;
@@ -27,19 +27,19 @@ The systems run in this order:
 - payments: levies, wages, rents, loans and upkeep that fall due;
 - totals and metrics.
 
-Before the first system runs, the day's events are put in order. That work is no system's, so its time is not charged to any.
+The commands are applied before the day begins, as they are when the host applies them between steps. Then the day begins, and its events are put in order. That work is no system's, so its time is not charged to any.
 
 Monthly and weekly work come after the calendar, so that they see what the day has raised, and before hazards and production, because weekly work allots the hours that a fire takes from and that establishments produce with. Monthly work comes first because it changes who is in a household, and so the hours that weekly work allots.
 
 Work that is done for a whole settlement on one day, such as [moving house](mechanisms.md#m62-movement-of-persons-and-households), is done on the first of every 28 days, counted from day 0. It comes after the work of the households of that day.
 
-A system has a place in the order whether or not it has any work yet. One without work is not run, and the host is not told of it.
+A system has a place in the order whether or not it has any work yet. One without work is not run, and the host is not told of it. The commands are the exception, and the host is told of them every day, whether or not any are queued.
 
 ## What the host measures
 
 The simulation cannot read a clock. The host passes each step an observer, which is called as each system begins, and as it ends with the number of rows it touched. The host reads its own clock in those calls. The observer is given nothing of the run, so it cannot change what happens. An observer that does nothing costs nothing.
 
-The rows a system touches are those it reads or writes, and the events it takes. To find the rows that are due, a pass reads the identifier of every row of the table, and counts them all. A row that one pass visits is counted once for that pass. The count is the same on every machine, and is not part of the run state.
+The rows a system touches are those it reads or writes, and the events it takes. To find the rows that are due, a pass reads the identifier of every row of the table, and counts them all. A row that one pass visits is counted once for that pass. For the commands, the rows are the edits given, those of refused commands included. The count is the same on every machine, and is not part of the run state.
 
 ## Events
 
@@ -89,6 +89,9 @@ People do their monthly work with their household. A person who moves to another
 The [digest](run-state.md#the-digest) of a run is taken between days. Besides the rows of its tables it covers:
 
 - the next day, as `run.day`, which is 0 and so adds nothing before the first step;
-- each event to come, as `events.day`: its row is the event's kind and subject in one number, with the kind above the lowest 53 bits, and its value is the day plus one.
+- each event to come, as `events.day`: its row is the event's kind and subject in one number, with the kind above the lowest 53 bits, and its value is the day plus one;
+- the street graph, which is the part of the city that commands change: each field of a street node or segment is a column, such as `street-segments.width`, and its row is the feature's identifier as a [key](run-state.md#the-digest).
 
-Two runs that are alike today and differ in an event to come therefore have different digests. A run does not hold its seed, its ruleset or its place, so two runs with the same digest go on alike only if they also have the same seed, ruleset and place.
+Two runs that are alike today and differ in an event to come therefore have different digests. The digest does not cover the ruleset, the seed, which a run does not hold, or the rest of the city. Two runs with the same digest go on alike only if these are the same too.
+
+Queued commands are not covered either, so taking a digest while any are queued stops the program. The host [applies them first](commands.md#saving-and-comparing).

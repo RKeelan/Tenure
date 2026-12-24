@@ -1,25 +1,31 @@
 //! A run, and the step that advances it by one day.
 //!
 //! A step runs the systems in the order of [`System`]. The state of the run changes only within a
-//! step, except when a command is given while the run is paused, which is applied at once. The
-//! first step runs day 0. `docs/specs/simulation-step.md` specifies the step.
+//! step, except when the host applies the queued commands between steps. The first step runs day 0.
+//! `docs/specs/simulation-step.md` specifies the step.
 //!
 //! The simulation cannot read a clock, so the host measures a system through an [`Observer`], which
 //! is called as each system begins and ends and is told how many rows it touched. A host that
 //! doesn't want them passes `()`, whose calls are empty and are compiled away.
 
-use tenure_core::layers::dwellings::Dwellings;
+use std::iter;
+use std::sync::Arc;
+
+use tenure_core::layers::Layers;
+use tenure_core::ruleset::Ruleset;
 use tenure_core::table::Handle;
 
+use crate::command::{CommandQueue, CommandSink};
 use crate::digest::Digest;
 use crate::events::EventQueue;
+use crate::place::add_streets_to_digest;
 use crate::population::{Household, HouseholdId, Population};
 use crate::span::Span;
 
 /// The systems, in the order in which they run within a day.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum System {
-    /// Applies the commands queued during the previous day.
+    /// Applies the commands that are queued.
     Commands,
     /// Raises what the calendar makes due: a season, a harvest, a levy, a feast.
     Calendar,
@@ -51,7 +57,7 @@ pub enum System {
 /// between households and the households that end, and applies them after its last visit.
 type Pass = fn(&mut Run, u32, &mut Rows);
 
-/// The systems that have work to do, in order.
+/// The systems after [`System::Commands`] that have work to do, in order.
 const PASSES: &[(System, Pass)] = &[];
 
 /// The count of the rows that a system touches in a day: those it reads or writes, and the events
@@ -86,31 +92,74 @@ impl Observer for () {
     fn end(&mut self, _: System, _: u64) {}
 }
 
-/// A run: everything in it that changes from day to day.
-#[derive(Default)]
+/// A run: the city and the ruleset it was started with, and everything in it that changes.
 pub struct Run {
     /// The households and their people.
     pub population: Population,
     /// The events that are to come, and the count of days.
     pub events: EventQueue,
+    /// The run's own version of the city, which only commands change.
+    pub(crate) place: Layers,
+    /// The ruleset.
+    pub(crate) ruleset: Arc<Ruleset>,
+    /// The commands that have not been applied.
+    pub(crate) commands: CommandQueue,
 }
 
 impl Run {
-    /// Runs one day, which is [`next_day`](EventQueue::next_day).
+    /// A run in the city `place` before day 0, with nobody in it.
+    #[must_use]
+    pub fn new(place: Layers, ruleset: Arc<Ruleset>) -> Self {
+        Self {
+            population: Population::default(),
+            events: EventQueue::default(),
+            place,
+            ruleset,
+            commands: CommandQueue::default(),
+        }
+    }
+
+    /// The city as the commands applied so far have left it.
+    #[must_use]
+    pub fn place(&self) -> &Layers {
+        &self.place
+    }
+
+    /// The ruleset.
+    #[must_use]
+    pub fn ruleset(&self) -> &Ruleset {
+        &self.ruleset
+    }
+
+    /// Runs one day, which is [`next_day`](EventQueue::next_day). It first applies the queued
+    /// commands, and sends the outcome of each to `sink`.
     ///
     /// # Panics
     ///
     /// If an event is filed under the day and no system takes events of its kind.
-    pub fn step(&mut self, observer: &mut impl Observer) {
-        self.step_through(PASSES, observer);
+    pub fn step(&mut self, observer: &mut impl Observer, sink: &mut impl CommandSink) {
+        self.step_through(PASSES, observer, sink);
     }
 
-    /// Runs one day with the given systems.
-    fn step_through(&mut self, passes: &[(System, Pass)], observer: &mut impl Observer) {
+    /// Runs one day with the given systems after the commands.
+    fn step_through(
+        &mut self,
+        passes: &[(System, Pass)],
+        observer: &mut impl Observer,
+        sink: &mut impl CommandSink,
+    ) {
+        let systems = passes.iter().map(|&(system, _)| system);
         assert!(
-            passes.is_sorted_by(|a, b| a.0 < b.0),
+            iter::once(System::Commands)
+                .chain(systems)
+                .is_sorted_by(|a, b| a < b),
             "the systems run in the order of `System`, each once"
         );
+        // The commands are applied before the day begins, as they are when the host applies them.
+        let mut rows = Rows::default();
+        observer.begin(System::Commands);
+        self.apply_commands(sink, &mut rows);
+        observer.end(System::Commands, rows.0);
         let day = self.events.begin_day();
         for &(system, pass) in passes {
             let mut rows = Rows::default();
@@ -151,16 +200,23 @@ impl Run {
         due
     }
 
-    /// The digest of the run between days: its state, the next day and the events to come.
-    /// `features` are the dwellings of the city document that the run started from.
+    /// The digest of the run between days: its state, the next day, the events to come, and the
+    /// street graph, which commands change.
     ///
     /// # Panics
     ///
-    /// If it is taken within a step, while the day has events that no system has taken.
+    /// If commands are queued, since the digest does not cover them. The host applies them first.
+    /// Also if it is taken within a step, while the day has events that no system has taken.
     #[must_use]
-    pub fn digest(&self, features: &Dwellings) -> Digest {
+    pub fn digest(&self) -> Digest {
+        assert!(
+            self.commands.is_empty(),
+            "the queued commands must be applied before a digest is taken"
+        );
         let mut digest = Digest::default();
-        self.population.add_to_digest(features, &mut digest);
+        add_streets_to_digest(&self.place.physical, &mut digest);
+        self.population
+            .add_to_digest(&self.place.dwellings, &mut digest);
         self.events.add_to_digest(&mut digest);
         digest
     }

@@ -569,6 +569,8 @@ version = "0.1.0"
 name = "tenure-sim"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "tenure-core",
  "tenure-gen",
 ]

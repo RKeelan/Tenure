@@ -11,6 +11,7 @@
 //! - [`events`]: what is to happen on a day that is already known;
 //! - [`digest`]: a number that stands for the whole of a run state, for comparing two.
 //!
+//! [`command`] is how everything outside a run changes it, as `docs/specs/commands.md` specifies.
 //! [`step`] advances a run by one day, as `docs/specs/simulation-step.md` specifies, and [`span`]
 //! spreads weekly and monthly work over the days.
 //!
@@ -19,10 +20,14 @@
 
 pub mod accounts;
 pub mod claims;
+pub mod command;
 pub mod digest;
 pub mod events;
+#[cfg(test)]
+mod fixtures;
 pub mod groups;
 pub mod id;
+mod place;
 pub mod populate;
 pub mod population;
 mod purpose;

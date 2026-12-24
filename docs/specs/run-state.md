@@ -1,6 +1,6 @@
 # The run state
 
-The run state is what a simulated run changes from day to day: the people, their households, and what they hold ([Design](../Design.md), "The run state"). It is laid over the city document, which a run never changes. This document specifies its tables, its identifiers, how money and goods enter it, and how two run states are compared. The code is in `crates/tenure-sim/src/`.
+The run state is what a simulated run changes from day to day: the people, their households, and what they hold ([Design](../Design.md), "The run state"). It is laid over the run's own version of the city, which only [commands](commands.md) change. This document specifies its tables, its identifiers, how money and goods enter it, and how two run states are compared. The code is in `crates/tenure-sim/src/`.
 
 The run state refers to the ruleset by position: a household's class is the class's position in the ruleset's list of classes, from 0. A saved run holds the part of its ruleset that the simulation uses, so a position keeps its meaning for as long as the run keeps its ruleset. The command that continues a saved run under a changed ruleset translates every position, through the text identifiers of what the two rulesets declare.
 
@@ -294,7 +294,9 @@ The digest of a run state is a 64-bit number that stands for all of it. Two stat
 
 - Each value is hashed with the name of its column and the identifier of its row, and the digest is the sum of the hashes, modulo 2⁶⁴. It does not depend on where rows are stored.
 - A row may have several values in a column if no two of them are the same. Their order does not count.
-- A reference to another row is written as the row's identifier, never as a handle.
+- A text is written as its key, which is the `text_key` of `tenure_core::random`. The key of a text is the same on every system and in every version. A feature of the city has its identifier's key as its row.
+- A reference to another row is written as the row's identifier, never as a handle. A reference to a feature of the city is written as the key of the feature's identifier.
+- A list whose order counts, such as the points of a street, is mixed in order into one word, and an empty list is zero. A list whose order does not count, such as the works on a street, is written as several values.
 - Each column has a default value, which is written as zero, and zero adds nothing.
 - Each column also has a digest of its own, which shows where two states differ.
 - How many identifiers each kind has given is part of the digest, since two states that differ in it do not go on alike.
