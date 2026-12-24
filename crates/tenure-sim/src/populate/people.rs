@@ -15,16 +15,17 @@ use tenure_core::ruleset::population::HouseholdFormation;
 use tenure_core::ruleset::society::{
     Class, Dimension, MAX_DIMENSIONS, Sex as RulesetSex, SocietySection,
 };
+use tenure_core::ruleset::work::Admission;
 use tenure_core::table::Handle;
 
 use super::families::{self, Child, LifeTable, OLDEST, Partner, Rules, draws};
 use super::sizes::{Headcount, Makeup, Present, Share, Want};
-use super::strangers::{Ages, Held, Institution, Kind, held};
+use super::strangers::{Ages, Held, Institution, Kind, bond_at, held};
 use super::{
-    DependantCount, Fit, Home, MeanSize, Options, Planned, PopulateError, Start, StatusCount,
-    prior, statuses,
+    DependantCount, Fit, Home, MOST_POSITIONS, MeanSize, Options, Planned, PopulateError, Start,
+    StatusCount, check_most, occupation_at, prior, statuses,
 };
-use crate::population::{PersonRow, Relation};
+use crate::population::{PersonRow, Position, Relation};
 use crate::purpose;
 
 /// The place in a household from which strangers have their birthdays drawn. The head's is 0, the
@@ -66,6 +67,10 @@ pub(super) struct Member {
     pub(super) statuses: [u8; MAX_DIMENSIONS],
     /// Whether the document gives the status in each dimension.
     pub(super) given: [bool; MAX_DIMENSIONS],
+    /// Their occupation, by the document or by the term of hire of a dependant.
+    pub(super) occupation: Option<Position>,
+    /// The bond or the term of hire by which the household keeps them.
+    pub(super) kept_by: Option<Position>,
 }
 
 impl Member {
@@ -86,6 +91,8 @@ struct Named {
     statuses: [Option<u8>; MAX_DIMENSIONS],
     /// The status they hold that is held under a bond, if any.
     bond: Option<Held>,
+    /// The occupation that the document gives them.
+    occupation: Option<Position>,
 }
 
 /// What the ruleset says of a town's people.
@@ -95,11 +102,17 @@ struct Rulebook<'a> {
     kinds: Vec<Kind<'a>>,
     /// The default status in each dimension.
     defaults: [u8; MAX_DIMENSIONS],
+    /// The bonds, each with the status that it gives and its own position.
+    bonds: Vec<(&'a Id, Held, Option<Position>)>,
 }
 
 impl<'a> Rulebook<'a> {
     fn read(start: Start<'a>) -> Result<Self, PopulateError> {
         let mechanisms = &start.ruleset.mechanisms;
+        let (bonds, work) = (&mechanisms.society.bonds, &mechanisms.work);
+        check_most("occupations", work.occupations.len(), Position::MOST)?;
+        let kept_by = bonds.len() + work.terms_of_hire.len();
+        check_most("bonds and terms of hire", kept_by, Position::MOST)?;
         let rates = &mechanisms.population.vital_rates;
         if rates.household_formation != HouseholdFormation::NewHousehold {
             return Err(PopulateError::JoinsParents);
@@ -112,11 +125,26 @@ impl<'a> Rulebook<'a> {
         for (at, class) in mechanisms.society.classes.iter().enumerate() {
             kinds.extend(Kind::of_class(start.ruleset, at, class, defaults)?);
         }
+        let bonds = bonds.iter().map(|bond| {
+            let status = held(&mechanisms.society, &bond.status)?;
+            Ok((&bond.id, status, bond_at(start.ruleset, &bond.id)))
+        });
         Ok(Self {
             life: LifeTable::new(&rates.mortality, factor),
             kinds,
             defaults,
+            bonds: bonds.collect::<Result<_, PopulateError>>()?,
         })
+    }
+
+    /// The bond by which a household keeps a person: of those that give a status that they hold,
+    /// the first by which its kind keeps people, `usual`, or if there is none, the ruleset's first.
+    fn bond_of(&self, person: &Member, usual: &[&Id]) -> Option<Position> {
+        let giving = self.bonds.iter();
+        let mut giving = giving.filter(|(_, status, _)| person.holds(*status));
+        let mut usual = usual.iter();
+        let usual = usual.find_map(|&own| giving.clone().find(|(bond, ..)| *bond == own));
+        usual.or_else(|| giving.next())?.2
     }
 
     /// The dependants that a household of the class at `class` keeps beyond those of `named` who
@@ -281,6 +309,17 @@ pub(super) fn people(
     });
     let classes: Vec<_> = classes.collect();
     let statuses = statuses::settle(start, &classes, &mut households, rulebook.defaults)?;
+    for (household, planned) in households.iter_mut().zip(planned) {
+        let usual = usual_bonds(start, &planned.options);
+        // A household is not the master of its own head, spouse or children.
+        let institution = matches!(planned.options, Options::Institution(_));
+        for member in &mut household.members {
+            let kept = institution || member.relation == Relation::Dependant;
+            if kept && member.kept_by.is_none() {
+                member.kept_by = rulebook.bond_of(member, &usual);
+            }
+        }
+    }
     Ok(People {
         households,
         size: settled.size,
@@ -289,6 +328,27 @@ pub(super) fn people(
         statuses,
         seed: start.seed,
     })
+}
+
+/// The bonds by which a class keeps dependants, or a kind of institutional household admits its
+/// members, in its own order.
+fn usual_bonds<'a>(start: Start<'a>, options: &Options) -> Vec<&'a Id> {
+    match options {
+        Options::Classes(classes) => {
+            let kept = class_at(start, usize::from(classes[0])).dependants.iter();
+            kept.filter_map(|kind| kind.bond.as_ref()).collect()
+        }
+        Options::Institution(kind) => {
+            let kinds = &start.ruleset.mechanisms.work.institutional_households;
+            let kind = kinds.iter().nth(usize::from(*kind));
+            let ways = kind.map_or(&[][..], |kind| &kind.admission).iter();
+            let bonds = ways.filter_map(|way| match way {
+                Admission::Bond { bond } => Some(bond),
+                _ => None,
+            });
+            bonds.collect()
+        }
+    }
 }
 
 /// The class at a position.
@@ -356,6 +416,8 @@ impl People {
                 sex: member.sex,
                 relation: member.relation,
                 statuses: member.statuses,
+                occupation: member.occupation,
+                kept_by: member.kept_by,
             }
         };
         self.households[at].members.iter().map(row).collect()
@@ -401,6 +463,8 @@ impl Household {
             birthday: (self.key, 2 + child.year),
             statuses: defaults,
             given: [false; MAX_DIMENSIONS],
+            occupation: None,
+            kept_by: None,
         }));
     }
 
@@ -409,9 +473,11 @@ impl Household {
         // Each kind has places of its own, for as many as anyone keeps.
         let first = kind.place << 20;
         let key = self.key;
-        let drawn = (first..)
-            .zip(0..number)
-            .map(|(at, _)| stranger_at(key, at, draws(seed, key), life, &kind.ages, kind.statuses));
+        let drawn = (first..).zip(0..number).map(|(at, _)| Member {
+            occupation: kind.occupation,
+            kept_by: kind.kept_at,
+            ..stranger_at(key, at, draws(seed, key), life, &kind.ages, kind.statuses)
+        });
         self.members.extend(drawn);
     }
 
@@ -458,6 +524,8 @@ impl Household {
             ),
             statuses: person.map_or(defaults, |person| person.statuses_or(defaults)),
             given: person.map_or([false; MAX_DIMENSIONS], Named::given),
+            occupation: person.and_then(|person| person.occupation),
+            kept_by: None,
         };
         let mut members = vec![member(Relation::Head, family.head, head)];
         let spouse_now = family.spouse;
@@ -529,6 +597,8 @@ fn stranger_at(
         birthday: (key, STRANGERS + at),
         statuses,
         given: [false; MAX_DIMENSIONS],
+        occupation: None,
+        kept_by: None,
     }
 }
 
@@ -556,6 +626,8 @@ fn members(
             birthday: (person.key, 0),
             statuses,
             given: person.given(),
+            occupation: person.occupation,
+            kept_by: None,
         }
     });
     let drawn = (0..size.saturating_sub(named.len() as u64)).map(|at| {
@@ -641,6 +713,8 @@ fn named(start: Start<'_>) -> Result<Authored, PopulateError> {
             status.is_some_and(|status| status.bondable)
         });
         let bond = bondable.next().map(|given| held(society, &given.status));
+        let occupation = row.occupation.as_ref();
+        let occupation = occupation.map(|occupation| occupation_at(start.ruleset, occupation));
         named.entry(row.household).or_default().push(Named {
             relation: match relation_to_head(start.layers, start.ruleset, person) {
                 None => Relation::Head,
@@ -654,6 +728,7 @@ fn named(start: Start<'_>) -> Result<Authored, PopulateError> {
             key: text_key(id.as_str()),
             statuses: given(society, &row.statuses)?,
             bond: bond.transpose()?,
+            occupation: occupation.transpose()?,
         });
     }
     Ok(named)
@@ -697,6 +772,7 @@ pub(super) fn status_at(
     })?;
     u8::try_from(at).map_err(|_| PopulateError::TooMany {
         what: "statuses in a dimension",
+        most: MOST_POSITIONS,
     })
 }
 

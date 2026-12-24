@@ -7,7 +7,9 @@
 use tenure_core::document::Id;
 use tenure_core::layers::actors::{PersonStatus, Sex};
 use tenure_core::random::Seed;
-use tenure_core::ruleset::society::{Birth, Class, MAX_DIMENSIONS, SocietySection, Status};
+use tenure_core::ruleset::society::{
+    Birth, Class, Dimension, MAX_DIMENSIONS, SocietySection, Status,
+};
 
 use super::families::draws;
 use super::people::{Household, Member, share_of};
@@ -100,6 +102,18 @@ fn turns(seed: Seed, status: u32, households: &[Household]) -> Vec<usize> {
     let mut order: Vec<_> = (0..households.len()).collect();
     order.sort_by_cached_key(turn);
     order
+}
+
+/// The ruleset's statuses in each dimension, both in its order. A person's status in a dimension is
+/// a position among them.
+pub(super) fn by_dimension(society: &SocietySection) -> Vec<Vec<&Status>> {
+    let dimensions = society.dimensions.iter();
+    let of = |dimension: &Dimension| {
+        let statuses = society.statuses.iter();
+        let statuses = statuses.filter(|status| status.dimension == dimension.id);
+        statuses.collect()
+    };
+    dimensions.map(of).collect()
 }
 
 /// The statuses of a dimension that a class sits within.

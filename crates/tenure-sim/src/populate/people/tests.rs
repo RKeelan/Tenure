@@ -214,6 +214,7 @@ fn every_named_spouse_keeps_their_place() {
         key,
         statuses: [None; MAX_DIMENSIONS],
         bond: None,
+        occupation: None,
     };
     let given = [
         person(1, Relation::Head, Sex::Male),
@@ -337,6 +338,7 @@ fn named_dependants_count_towards_those_that_the_class_keeps() {
         key: 1,
         statuses: [None; MAX_DIMENSIONS],
         bond,
+        occupation: None,
     };
     // Shopkeepers are the third class, and keep 1 slave and at most 3.
     let wants = |slaves: usize| {

@@ -40,6 +40,8 @@ pub enum Kind {
     RuralUnit = 7,
     /// A holding of land in a rural unit.
     LandHolding = 8,
+    /// An establishment.
+    Establishment = 9,
 }
 
 /// A marker type for rows of one [`Kind`].

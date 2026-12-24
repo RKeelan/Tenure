@@ -6,8 +6,9 @@
 //! the document says lives in each, the authored households and the homes of those to which it
 //! gives none, the classes a household may take, and the choice among them. The people come next,
 //! in `people`, and then the holdings, in `holdings`, with the rural units, their land and those
-//! who live there. The actors, in `actors`, depend on none of this. Last, an account is opened for
-//! each household and each fund.
+//! who live there. The actors, in `actors`, depend on none of this. The establishments, who runs
+//! them and what people do are in `work`. Last, an account is opened for each household and each
+//! fund.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,7 +20,8 @@ use tenure_core::layers::actors::{Actor, Household as AuthoredHousehold, PersonS
 use tenure_core::layers::cadastre::Parcel;
 use tenure_core::layers::dwellings::Dwelling as DwellingFeature;
 use tenure_core::layers::holdings::{Holder, Holding, HoldingObject, Party};
-use tenure_core::random::{Seed, random, text_key};
+use tenure_core::layers::structures::Structure;
+use tenure_core::random::{Purpose, Seed, random, text_key};
 use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::generation::People as PeoplePrior;
 use tenure_core::ruleset::mechanisms::{Declarations, Declared};
@@ -29,8 +31,9 @@ use tenure_core::validate::{Residents, last_holder, occupier};
 
 use crate::accounts::{Accounts, owners};
 use crate::actors::Actors;
+use crate::establishments::{Establishment, Establishments};
 use crate::holdings::Holdings;
-use crate::population::{Population, Standing};
+use crate::population::{Population, Position, Standing};
 use crate::purpose::CLASS_TURN;
 use crate::rural::RuralUnits;
 
@@ -41,9 +44,11 @@ mod people;
 mod sizes;
 mod statuses;
 mod strangers;
+mod work;
 
 /// The most classes, kinds of institutional household, statuses in a dimension, bonds, kinds of
-/// actor, funds of one kind of actor, tenures, or kinds of land, that a run has room for.
+/// actor, funds of one kind of actor, tenures, kinds of land, or kinds of establishment, that a run
+/// has room for.
 const MOST_POSITIONS: usize = 1 << u8::BITS;
 
 /// What a run starts from.
@@ -71,6 +76,8 @@ pub struct Populated {
     pub actors: Actors,
     /// The holdings of the lots, the dwellings and whole rural units.
     pub holdings: Holdings,
+    /// The establishments, and who runs each.
+    pub establishments: Establishments,
     /// The rural units, their land, its holdings, and their households and people.
     pub rural: RuralUnits,
     /// An account for each household and each fund, with nothing in it.
@@ -88,6 +95,37 @@ pub struct Populated {
     pub statuses: Vec<StatusCount>,
     /// How well the households fit their homes, and the sizes that the document gives them.
     pub fit: Fit,
+    /// The positions that nobody fills, in the order of the establishments and then of the posts
+    /// of the kind. They are for the other sources of the post, such as hire.
+    pub openings: Vec<Opening>,
+    /// The occupations of the heads of households, by class and then in the order of the
+    /// ruleset's shares, for the classes and occupations that have one.
+    pub occupations: Vec<OccupationCount>,
+}
+
+/// The positions of a post that nobody fills.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Opening {
+    /// The establishment.
+    pub establishment: Handle<Establishment>,
+    /// The post, as a position among those of the establishment's kind, from 0.
+    pub post: usize,
+    /// The number of positions, at least 1.
+    pub positions: u32,
+}
+
+/// How many heads of the households of a class follow an occupation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OccupationCount {
+    /// The class.
+    pub class: Id,
+    /// The occupation.
+    pub occupation: Id,
+    /// The number of heads who follow it.
+    pub heads: u64,
+    /// The number that its share of all the class's heads comes to, to the nearest one with
+    /// halves up.
+    pub wanted: u64,
 }
 
 /// How many households of a class a run starts with.
@@ -171,6 +209,8 @@ pub enum PopulateError {
     TooMany {
         /// What there are too many of.
         what: &'static str,
+        /// The most there may be.
+        most: usize,
     },
     /// The ruleset gives no kind of settlement shares of households by class.
     NoClassShares,
@@ -213,9 +253,9 @@ impl fmt::Display for PopulateError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Undeclared { what, id } => write!(f, "the ruleset declares no {what} `{id}`"),
-            Self::TooMany { what } => write!(
+            Self::TooMany { what, most } => write!(
                 f,
-                "the ruleset declares more than {MOST_POSITIONS} {what}, the most a run can have"
+                "the ruleset declares more than {most} {what}, the most a run can have"
             ),
             Self::NoClassShares => {
                 f.write_str("the ruleset gives no shares of households by class")
@@ -261,9 +301,11 @@ impl std::error::Error for PopulateError {}
 ///
 /// If the ruleset does not declare the kind of settlement, the class or the kind of institutional
 /// household that the document gives a household of the city, the kind of one of its actors, the
-/// tenure, the kind of owner or the class of a holding, a kind of land, or the bond or the status
-/// of people of a rural unit; if it declares too many classes, kinds of institutional household or
-/// of actor, bonds, funds of a kind of actor, tenures or kinds of land; if it gives no shares of
+/// tenure, the kind of owner or the class of a holding, a kind of land, the bond or the status of
+/// people of a rural unit, the occupation of a person, or the kind of an establishment or the
+/// tenure or the kind of owner of its operator; if it declares too many classes, kinds of
+/// institutional household or of actor, bonds, funds of a kind of actor, tenures, kinds of land or
+/// of establishment, occupations, or bonds and terms of hire together; if it gives no shares of
 /// households by class, or no size of household and a rural unit has households; if a rural unit
 /// has too many households or people; if a status that the document gives a person is not one of
 /// its dimension, or a dimension has too many; if a building that is divided into dwellings has
@@ -310,6 +352,14 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         actors: &actors,
     };
     let (holdings, rural) = holdings::holdings(start, &homes, &planned, &made)?;
+    let establishments = work::establishments(start, &homes, &planned, &made, &holdings)?;
+    let (openings, occupations) = work::occupations(
+        start,
+        &planned,
+        &households,
+        &establishments,
+        &mut population,
+    )?;
     let mut accounts = Accounts::new(start.ruleset.mechanisms.goods.goods.len());
     for owner in owners(&population, &actors) {
         let opened = accounts.open(owner);
@@ -319,6 +369,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         population,
         actors,
         holdings,
+        establishments,
         rural,
         accounts,
         classes: counts,
@@ -327,6 +378,8 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         dependants: people.dependants,
         statuses: people.statuses,
         fit: people.fit,
+        openings,
+        occupations,
     })
 }
 
@@ -409,6 +462,8 @@ struct Home<'a> {
     /// The most people that it holds, if there is a limit.
     holds: Option<u32>,
     resident: Resident,
+    /// The building it is in.
+    structure: Handle<Structure>,
     /// The lot it stands on.
     parcel: Handle<Parcel>,
     /// The holding at the bottom of the chain of its own holdings, or of the lot's if it has none.
@@ -497,6 +552,7 @@ fn homes<'a>(layers: &'a Layers, ruleset: &Ruleset) -> Vec<Home<'a>> {
             building_type: structure.kind,
             share: dwelling.share,
             resident,
+            structure: dwelling.structure,
             parcel: structure.parcel,
             held: occupied.or(last_holder(held)).map(|(holding, _)| holding),
             lives_by: lives_by.map(|(holding, _)| holding),
@@ -786,8 +842,13 @@ fn is_made_by(class: &Class, given: &[PersonStatus]) -> bool {
 
 /// Checks that a run has room for the position of each of `count` declarations.
 fn check_count(what: &'static str, count: usize) -> Result<(), PopulateError> {
-    if count > MOST_POSITIONS {
-        return Err(PopulateError::TooMany { what });
+    check_most(what, count, MOST_POSITIONS)
+}
+
+/// Checks that `count` is at most `most`.
+fn check_most(what: &'static str, count: usize, most: usize) -> Result<(), PopulateError> {
+    if count > most {
+        return Err(PopulateError::TooMany { what, most });
     }
     Ok(())
 }
@@ -803,7 +864,16 @@ fn position<T: Declared>(
         what,
         id: id.clone(),
     })?;
-    u8::try_from(at).map_err(|_| PopulateError::TooMany { what })
+    let most = MOST_POSITIONS;
+    u8::try_from(at).map_err(|_| PopulateError::TooMany { what, most })
+}
+
+/// The position of the occupation `id` in the ruleset's list.
+fn occupation_at(ruleset: &Ruleset, id: &Id) -> Result<Position, PopulateError> {
+    let what = "occupation";
+    let at = position(&ruleset.mechanisms.work.occupations, what, id)?;
+    let most = Position::MOST;
+    Position::new(at.into()).ok_or(PopulateError::TooMany { what, most })
 }
 
 /// A household to be made.
@@ -826,77 +896,125 @@ enum Options {
     Classes(Vec<u8>),
 }
 
-/// Settles the class of every ordinary household. Those with one option are counted first. The
-/// others choose in random turns, each the class that is then furthest below its share, or the
-/// highest of several. In further rounds of the same turns, each goes to another of its classes
-/// where that brings the two nearer to their shares, until a round moves none.
+/// How many have each of a list of things that are to be shared out, such as classes among
+/// households.
+struct Tally {
+    /// The weight of each thing, in proportion to its share.
+    weights: Vec<i64>,
+    /// The total of the weights.
+    total: i64,
+    /// How many have each.
+    counts: Vec<i64>,
+    /// How many the shares are of, those who have none of the things included.
+    all: i64,
+}
+
+impl Tally {
+    /// Things that nobody has yet, whose shares are of `all`.
+    fn new(weights: Vec<i64>, all: usize) -> Self {
+        Self {
+            total: weights.iter().sum(),
+            counts: vec![0; weights.len()],
+            weights,
+            all: i64::try_from(all).expect("a table has fewer rows than 2^32"),
+        }
+    }
+
+    /// How many a thing is short of its share, times the total of the weights.
+    fn short(&self, thing: u8) -> i64 {
+        let thing = usize::from(thing);
+        self.all * self.weights[thing] - self.counts[thing] * self.total
+    }
+
+    /// The thing that is furthest below its share, or the first of several.
+    fn furthest_below(&self, options: &[u8]) -> u8 {
+        let furthest = options
+            .iter()
+            .min_by_key(|&&thing| Reverse(self.short(thing)));
+        *furthest.expect("there is at least one option")
+    }
+
+    /// Settles which thing each of the choosers takes, of whom `options` gives what each may have,
+    /// at least one thing, in the order in which they choose. Those with one option are counted
+    /// first. Each of the others takes what is then furthest below its share. In further rounds,
+    /// each changes to another where that brings the two nearer to their shares, until a round
+    /// moves none.
+    fn choose(&mut self, options: &[Vec<u8>]) -> Vec<u8> {
+        for options in options {
+            if let [only] = options[..] {
+                self.counts[usize::from(only)] += 1;
+            }
+        }
+        let mut chosen = Vec::with_capacity(options.len());
+        for options in options {
+            let first = self.furthest_below(options);
+            if options.len() > 1 {
+                self.counts[usize::from(first)] += 1;
+            }
+            chosen.push(first);
+        }
+        // Each move brings the counts nearer to the shares, so the rounds come to an end.
+        let mut moved = true;
+        while moved {
+            moved = false;
+            for (options, chosen) in options.iter().zip(&mut chosen) {
+                let other = self.furthest_below(options);
+                if self.short(other) - self.short(*chosen) > self.total {
+                    self.counts[usize::from(*chosen)] -= 1;
+                    self.counts[usize::from(other)] += 1;
+                    *chosen = other;
+                    moved = true;
+                }
+            }
+        }
+        chosen
+    }
+
+    /// For each thing, how many have it, and how many its share comes to, to the nearest one with
+    /// halves up.
+    fn results(&self) -> impl Iterator<Item = (u64, u64)> {
+        let counts = self.counts.iter().zip(&self.weights);
+        counts.map(|(count, weight)| {
+            let wanted = (2 * self.all * weight + self.total) / (2 * self.total);
+            (count.cast_unsigned(), wanted.cast_unsigned())
+        })
+    }
+}
+
+/// Settles the class of every ordinary household, as [`Tally::choose`] does, in random turns.
 fn choose_classes(
     classes: &Classes<'_>,
     planned: &mut [Planned<'_>],
     seed: Seed,
 ) -> Vec<ClassCount> {
-    let total: i64 = classes.weights.iter().sum();
-    let mut counts = vec![0_i64; classes.weights.len()];
-    let mut households = 0_i64;
-    for planned in planned.iter() {
-        if let Options::Classes(options) = &planned.options {
-            households += 1;
-            if let [class] = options[..] {
-                counts[usize::from(class)] += 1;
-            }
+    let ordinary = |planned: &&Planned<'_>| matches!(planned.options, Options::Classes(_));
+    let households = planned.iter().filter(ordinary).count();
+    let mut tally = Tally::new(classes.weights.clone(), households);
+    let mut choosers = Vec::new();
+    let mut options = Vec::new();
+    for at in turns(seed, CLASS_TURN, planned.iter().map(|planned| planned.key)) {
+        if let Options::Classes(classes) = &planned[at].options {
+            choosers.push(at);
+            options.push(classes.clone());
         }
     }
-    // How many households a class is short of its share, times the total of the weights.
-    let short = |counts: &[i64], class: u8| {
-        let class = usize::from(class);
-        households * classes.weights[class] - counts[class] * total
-    };
-    let furthest_below = |counts: &[i64], options: &[u8]| {
-        let furthest = options
-            .iter()
-            .min_by_key(|&&class| Reverse(short(counts, class)));
-        *furthest.expect("a household has at least one option")
-    };
-    let mut choices = Vec::new();
-    for at in turns(seed, planned.iter().map(|planned| planned.key)) {
-        if let Options::Classes(options) = &planned[at].options
-            && options.len() > 1
-        {
-            let chosen = furthest_below(&counts, options);
-            counts[usize::from(chosen)] += 1;
-            choices.push((at, options.clone(), chosen));
-        }
+    for (at, class) in choosers.into_iter().zip(tally.choose(&options)) {
+        planned[at].options = Options::Classes(vec![class]);
     }
-    // Each move brings the counts nearer to the shares, so the rounds come to an end.
-    let mut moved = true;
-    while moved {
-        moved = false;
-        for (_, options, chosen) in &mut choices {
-            let other = furthest_below(&counts, options);
-            if short(&counts, other) - short(&counts, *chosen) > total {
-                counts[usize::from(*chosen)] -= 1;
-                counts[usize::from(other)] += 1;
-                *chosen = other;
-                moved = true;
-            }
-        }
-    }
-    for (at, _, chosen) in choices {
-        planned[at].options = Options::Classes(vec![chosen]);
-    }
-    let count = |((class, &weight), &count): ((&Class, &i64), &i64)| ClassCount {
+    let results = classes.society.classes.iter().zip(tally.results());
+    let count = |(class, (households, wanted)): (&Class, _)| ClassCount {
         class: class.id.clone(),
-        households: count.cast_unsigned(),
-        wanted: ((2 * households * weight + total) / (2 * total)).cast_unsigned(),
+        households,
+        wanted,
     };
-    let classes = classes.society.classes.iter().zip(&classes.weights);
-    classes.zip(&counts).map(count).collect()
+    results.map(count).collect()
 }
 
 /// The order in which the households with the keys `keys` choose, as indices into them: by a draw
-/// for each, and then as they are given. Adding a key changes the order of no others.
-fn turns<'a>(seed: Seed, keys: impl Iterator<Item = &'a Id>) -> Vec<usize> {
-    let draw = |key: &Id| random(seed, text_key(key.as_str()), 0, CLASS_TURN, 0);
+/// for each, for the purpose given, and then as they are given. Adding a key changes the order of no
+/// others.
+fn turns<'a>(seed: Seed, purpose: Purpose, keys: impl Iterator<Item = &'a Id>) -> Vec<usize> {
+    let draw = |key: &Id| random(seed, text_key(key.as_str()), 0, purpose, 0);
     let mut turns: Vec<_> = keys.map(draw).zip(0..).collect();
     turns.sort_unstable();
     turns.into_iter().map(|(_, at)| at).collect()

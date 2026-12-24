@@ -17,6 +17,8 @@ fn person(born: i32, sex: Sex, relation: Relation) -> PersonRow {
         sex,
         relation,
         statuses: [1, 0, 2, 0, 0, 0],
+        occupation: None,
+        kept_by: None,
     }
 }
 
@@ -74,6 +76,35 @@ fn people_are_found_by_household_and_by_identifier() {
     assert_eq!(population.address(neighbours[1]).unwrap().position, 1);
     assert_eq!(population.households().len(), 2);
     check(&population);
+}
+
+#[test]
+fn a_position_or_none_takes_a_byte() {
+    assert_eq!(size_of::<Option<Position>>(), 1);
+    for at in [0, 1, Position::MOST - 1] {
+        assert_eq!(Position::new(at).map(Position::get), Some(at));
+    }
+    for at in [Position::MOST, 256, 511, usize::MAX] {
+        assert_eq!(Position::new(at), None);
+    }
+}
+
+#[test]
+fn a_person_takes_up_an_occupation_and_leaves_it() {
+    let mut population = Population::default();
+    let (household, people) = family(&mut population);
+    let weaver = Position::new(4);
+    population.set_occupation(people[1], weaver).unwrap();
+    let followed = |population: &Population| -> Vec<_> {
+        let members = population.members(household);
+        members.map(|(_, row)| row.occupation).collect()
+    };
+    assert_eq!(followed(&population), [None, weaver, None, None, None]);
+    population.set_occupation(people[1], None).unwrap();
+    assert_eq!(followed(&population), [None; 5]);
+    population.remove_person(people[4]).unwrap();
+    let refused = population.set_occupation(people[4], weaver);
+    assert_eq!(refused, Err(PopulationError::NoPerson));
 }
 
 #[test]
@@ -275,6 +306,15 @@ fn every_value_counts_in_the_digest() {
     let head = person(-9_000, Sex::Female, Relation::Head);
     let mut other_status = head.clone();
     other_status.statuses[5] = 1;
+    let first = Position::new(0);
+    let with_occupation = |occupation| PersonRow {
+        occupation,
+        ..head.clone()
+    };
+    let kept_by = |kept_by| PersonRow {
+        kept_by,
+        ..head.clone()
+    };
     let with_standing = |standing| build(standing, &head, Relation::Child, false);
     let with_head = |head: &PersonRow| build(LABOURERS, head, Relation::Child, false);
     let totals = [
@@ -291,6 +331,10 @@ fn every_value_counts_in_the_digest() {
         with_head(&person(-9_001, Sex::Female, Relation::Head)),
         with_head(&person(-9_000, Sex::Male, Relation::Head)),
         with_head(&other_status),
+        with_head(&with_occupation(first)),
+        with_head(&with_occupation(Position::new(1))),
+        with_head(&kept_by(first)),
+        with_head(&kept_by(Position::new(1))),
         build(LABOURERS, &head, Relation::Kin, false),
         build(LABOURERS, &head, Relation::Child, true),
     ];

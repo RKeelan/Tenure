@@ -51,6 +51,8 @@ fn person(sex: Sex, age: i32) -> PersonRow {
         sex,
         relation: Relation::Dependant,
         statuses: [0; MAX_DIMENSIONS],
+        occupation: None,
+        kept_by: None,
     }
 }
 

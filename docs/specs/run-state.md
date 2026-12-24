@@ -33,7 +33,8 @@ The kinds are:
 - 5, a fund;
 - 6, a holding;
 - 7, a rural unit;
-- 8, a holding of land in a rural unit.
+- 8, a holding of land in a rural unit;
+- 9, an establishment.
 
 A kind's number is from 1 to 31, and is never changed or given to another kind. Each kind counts on its own, and how many identifiers it has given is part of the run state. Every identifier is below 2⁵³, so a JavaScript number holds it exactly. Consecutive identifiers fall on consecutive days when work is spread over 7 or 28 days by the remainder of the identifier.
 
@@ -56,9 +57,11 @@ A person has:
 - the day of birth, counted from the first day of the run, and so negative for a person older than the run;
 - their sex;
 - their relation to the head of the household: the head, the head's spouse, child or other kin, or a dependant who is not kin, such as a servant, a slave or a member of a garrison;
-- their status in each of the ruleset's [dimensions](ruleset.md#dimensions), as the status's position among those of the dimension.
+- their status in each of the ruleset's [dimensions](ruleset.md#dimensions), as the status's position among those of the dimension;
+- their [occupation](ruleset.md#occupations), if they have one, as its position in the ruleset's list;
+- the [bond](ruleset.md#bonds) or the [term of hire](ruleset.md#terms-of-hire) by which the household keeps them, if it keeps them by either, as its position in one list of the ruleset's bonds and then its terms of hire. The household is the master of one kept by a bond.
 
-These take 20 bytes a person. A position in the ruleset is held in one byte, so a run takes a ruleset with at most 256 each of classes, grades in a class, kinds of institutional household, statuses in a dimension, bonds, kinds of actor, funds of one kind of actor, tenures and kinds of land.
+These take 22 bytes a person. A position in the ruleset is held in one byte, so a run takes a ruleset with at most 256 each of classes, grades in a class, kinds of institutional household, statuses in a dimension, bonds, kinds of actor, funds of one kind of actor, tenures, kinds of land and kinds of establishment. One value of the byte of an occupation, and of the byte for what keeps a person, stands for none. A ruleset therefore has at most 255 occupations, and at most 255 bonds and terms of hire together.
 
 A person's age is in full years of 365¼ days, counted from the day after the birth: they are `y` years old once `y × 1461 / 4` days, rounded down, have passed since that day. So whoever starts a run at a given age is of that age on its first day, whichever birthday they have.
 
@@ -119,6 +122,20 @@ A holding takes about 75 bytes, its index included. A city at the [ceiling](../D
 
 The areas of land in a rural unit that the document gives as holdings are not in this table, but [with the unit](#rural-units).
 
+## Establishments
+
+An establishment is a workplace, such as a bakery, a mill or a tavern. It has:
+
+- its identifier;
+- the [establishment of the city document](upper-layers.md#establishments) that it started as, or none if it was opened in the run;
+- its [kind](ruleset.md#kinds-of-establishment), as the kind's position in the ruleset's list;
+- its premises, a building or a parcel of open ground;
+- its operator, the household or the actor that runs it, or none if nobody does.
+
+The operator is another row of the run, as the holder of a holding is. The rule that ends a household says first who has its establishments, or that nobody does. The posts of an establishment are those of its kind. A run does not yet say which person fills which post, only what each person's occupation is.
+
+An establishment takes about 72 bytes, its index included. The 20,000 of a city at the ceiling come to about 1.5 MB.
+
 ## Rural units
 
 A rural unit has:
@@ -171,8 +188,8 @@ A run starts from the city document, its ruleset, the kind of settlement that th
 
 A run does not start, and the error says why, if:
 
-- the ruleset does not declare the kind of settlement, a class or a kind of institutional household that the document gives a household of the city, the kind of one of the city's actors, the tenure, the kind of owner or the class of a holding, one of an area of land included, a kind of land, or the bond or the status of people of a rural unit;
-- the ruleset has more classes, kinds of institutional household, bonds, kinds of actor, funds of one kind of actor, tenures or kinds of land than a run has [room for](#people);
+- the ruleset does not declare the kind of settlement, a class or a kind of institutional household that the document gives a household of the city, the kind of one of the city's actors, the tenure, the kind of owner or the class of a holding, one of an area of land included, a kind of land, the bond or the status of people of a rural unit, the occupation of a person, or the kind of an establishment or the tenure or the kind of owner of its open operator;
+- the ruleset has more classes, kinds of institutional household, bonds, kinds of actor, funds of one kind of actor, tenures, kinds of land, kinds of establishment or occupations than a run has [room for](#people), or more bonds and terms of hire together;
 - the ruleset gives no shares of households by class for any kind of settlement;
 - the ruleset gives no size of household for any kind of settlement, and the document has a rural unit in which households live;
 - a rural unit has more than 4,294,967,295 households, or more people than that, counting the [households](#rural-households) that its people of a status form and the [people](#rural-people) of its households, since a run holds either number in four bytes;
@@ -208,7 +225,7 @@ The document gives the class of most households. Any other ordinary household ta
 - for an authored household whose head has statuses in the document that alone meet one of a class's [tests](ruleset.md#classes), such as a Roman town councillor, the first such class that is open to those statuses;
 - for any other authored household, every class that is open to the statuses the document gives its head, and of them only those that seek its dwelling, if any do. A class whose every test asks for a status is not open if the document gives the head other statuses in all the dimensions of those that the tests ask for. It is an error if no class is open.
 
-The document format has the ruleset's rule of class set the class of an authored household that the document leaves out. That rule needs an occupation, holdings and wealth, which households do not have here, so apart from the tests of status alone, the shares of the settlement's households by class stand in for it.
+The document format has the ruleset's rule of class set the class of an authored household that the document leaves out. That rule needs an occupation, holdings and wealth, which households do not have when their classes are settled, so apart from the tests of status alone, the shares of the settlement's households by class stand in for it.
 
 Unless the document or a status gives the class, only one with a share of the settlement's households is taken. The shares are those of the ruleset's [priors](ruleset.md#people-priors) for the whole of a settlement of the kind. If the kind has none, they are those of the first kind in the ruleset's list of priors that has them. A share given as a range counts as its midpoint, half the sum of the least and the most, and the midpoints are scaled to come to the whole.
 
@@ -218,7 +235,7 @@ They then go round again in the same order. Each goes to the furthest below its 
 
 So no household alone could bring the classes nearer to their shares. A class whose homes are too few falls short, and another takes more than its share. The result gives the number of households of each class beside the number that its share comes to.
 
-Households have no [grade](ruleset.md#classes) within their class here. A grade depends on the status, office or occupation of the head, and nobody has an office or an occupation yet.
+Households have no [grade](ruleset.md#classes) within their class here. A grade depends on the status, office or occupation of the head, and a run does not yet say who holds an office.
 
 ### Families
 
@@ -279,12 +296,13 @@ An adult is a person old enough for one of the labour groups that do the greates
 
 A ruleset says neither the sexes nor the ages of the people held under a bond when a run starts. That they are adults, and equally women and men, is a starting assumption, which takes the number that a class keeps as the number of those kept to work. A town therefore starts with no children under a bond but those whom the document gives, and those who have the status [from a parent](#statuses) whom it gives. It has others only as they are born.
 
+A dependant who is drawn is recorded as [kept by](#people) the bond or the term of their kind, and one who is hired has the term's occupation. Any other dependant or member of an institutional household who holds a status held under a bond is recorded as kept by a bond that gives it: the first by which the class keeps dependants, or the kind of institutional household admits its members, or if none of these gives the status, the first in the ruleset's list. A head, spouse, child or other kin who holds such a status has no bond recorded, since the household is not their master and nothing says who is. No term of hire is recorded for a hired dependant whom the document gives, or for a member who is hired, since nothing says which term it is.
+
 These rules leave some things out:
 
 - An occupation that only men or only women followed has both, unless the ruleset gives it a labour group of that sex.
 - The young who leave home are not matched to the dependants who are hired, some of whom come from villages.
 - A dependant held under a bond has no spouse or children in the household, and none lives apart from the master.
-- The household that a bonded person lives in is their master. A run does not yet keep a record of the bond.
 
 ### Sizes of households
 
@@ -465,6 +483,59 @@ That the size of a household in the country is that in the town, dependants incl
 - The classes and statuses of the people do not depend on each other. A household of a class that asks for a status has people of the default ones.
 - Nobody is taken off for the young who have left home for service, and nobody is counted as married.
 
+### Operators of establishments
+
+Each establishment of the document becomes one of the run, with the same kind and premises. The operator that the document names, an actor or an authored household, runs it.
+
+The document leaves other operators open, and gives the tenure on which they hold the premises. Only an ordinary household runs such an establishment, and only if the occupation of the kind's first [post](ruleset.md#kinds-of-establishment), which is taken as the operator's own trade, is open to it:
+
+- a [test](ruleset.md#classes) of its class admits the occupation, and asks for no status or for one that the head holds. A class taken by birth has no tests, and needs none;
+- the occupation is not enough to put a household in a class of higher precedence;
+- each status of the head leaves the occupation open.
+
+The operator is found among the first of these households in which there is one that may run it:
+
+- those that live in the building, and hold their home, or the lot that it is on, on the tenure given;
+- those that live elsewhere on the lot, or for open ground, anywhere on it, and hold their home or the lot in the same way;
+- those that hold the lot on the tenure given, wherever they live. A mill or a workshop where nobody lives is run in this way.
+
+If several may run it, these tests are applied in turn:
+
+- One whose head has another occupation, from the document, comes after every one whose head has not.
+- The one that runs the fewest establishments comes first, those that the document gives it included.
+- The one whose home comes first in the order of the text identifiers comes first.
+
+The establishments are taken in the order of their identifiers, so two in one building go to two households if two may run them, and otherwise to one. If no household may run it, it has no operator. The kind of owner that the document gives is not used, since a household that runs a business on its own premises is an occupier either way.
+
+These are assumptions. The document says that somebody runs the establishment and not who, and a household that lives above its shop is the usual case.
+
+### Occupations
+
+The people whom the document gives an occupation keep it, and so do the dependants who are drawn with that of their term of hire. Others take one by the rules below, in this order. Nobody takes an occupation that one of their statuses closes, or whose [labour groups](ruleset.md#occupations) they are in none of. Which occupation a person takes does not change their class.
+
+The members of an institutional household follow the occupations of its [kind's](ruleset.md#kinds-of-institutional-household) work in turn: each, in the order of their identifiers, takes the one that the fewest members follow so far, of those that they may, and the first in the kind's list of several. If the kind has no work, or none that a member may follow, the member has no occupation. How many follow each is an assumption, since the ruleset gives the occupations and not their shares.
+
+Then the household that runs an establishment fills its posts, if it is an ordinary household. The establishments are taken in the order of their identifiers, and the posts of each in the order of its kind's list. Only a post whose first [source](ruleset.md#kinds-of-establishment) is the household is filled, since an earlier source has the first claim. Nothing asks the later sources of a post yet. A post has as many positions as the ruleset gives it, or one if the number depends on output, since nothing has been made yet. Each person fills one position at most, in all the household's establishments, and takes the post's occupation:
+
+- One who has an occupation already fills only a post of that occupation. A servant is therefore not a baker's hand, and keeps to the household's work.
+- The head comes first, then the dependants, the children, the other kin, and last the spouse. Of several alike, one who has the occupation already comes first, and then the one with the lowest identifier.
+- The head fills only a position of the first post, or one of an occupation that the head has already. A widow who may not follow the trade of her late husband's shop still runs it, but does not become her own clerk. Somebody else in the household fills the first post if they may.
+
+That order is an assumption: an heir or an apprentice is more likely to be at work in the shop than the wife, whose work in the household comes first. The head who fills no post of an establishment that the household runs has no occupation, unless the document gives one.
+
+Last, the other heads of ordinary households without an occupation take one by the shares of occupations within their class, which are those of the [priors](ruleset.md#people-priors) for the city's kind of settlement, or if they give none, of the first kind that has them. The shares are of all the heads of the class, so the heads who have one of the occupations already count towards it, and the shops of a town are not added to its craftsmen. The heads choose in an order drawn at random, among the occupations that they may follow and that are open to their class as a [first post's](#operators-of-establishments) is, in the way in which households choose [classes](#classes): each takes the one that is furthest below its share, or the first listed of several, and then they go round again until nobody changes. A head who may follow none of them has none, and so has one whose class has no shares, such as a noble.
+
+The result gives:
+
+- for each class and each occupation with a share, the number of heads who follow it and the number that its share comes to;
+- the openings: for each post that is not filled, the establishment and the number of positions left. They include every post of an establishment that an actor, an institutional household or nobody runs, and the posts for which the household is not the first source.
+
+These rules leave some things out:
+
+- The spouses, children and kin of heads have no occupation unless they fill a post, though many worked for wages or at a trade of their own.
+- Nobody is hired to fill an opening, and no member of an institutional household fills a post of an establishment that it or its keeper runs.
+- The slaves and servants of a household that runs nothing have no occupation, but for those with a term of hire.
+
 ### Accounts
 
 Each household and each fund has an [account](accounts.md#the-accounts) opened, with neither money nor goods in it.
@@ -481,7 +552,9 @@ Each random draw is keyed by the run's seed, its purpose, and the text identifie
 - the landlords of lots that are let, if the new home is a landlord's;
 - the holders of gardens and barns, if the new home is near one. It may take one from its holder, who then takes another's, and so on for several of them;
 - which households of the city hold land in the rural units, if the new home's is of a class that holds some;
-- the 64-bit identifiers. Dwellings and actors are numbered in the order of their text identifiers, and funds in the order of their actors, and then of the list of the actor's kind. The document's holdings are numbered in the order of their text identifiers, and then the leases that it leaves out in the order of their dwellings. Rural units are numbered in the order of their text identifiers. The holdings of land are numbered unit by unit, and in a unit in the order of theirs. Those that households of the city share come after all the others, unit by unit too, and each household's part of one in the order in which they are given out. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse, the others whom the document gives then the drawn children, eldest first, and then the drawn dependants, or the drawn members of an institutional household.
+- who runs an open establishment, if the new home is on the same lot, or its household comes to hold that lot;
+- the occupations of the heads of a class, which are shared out over the whole town;
+- the 64-bit identifiers. Dwellings and actors are numbered in the order of their text identifiers, and funds in the order of their actors, and then of the list of the actor's kind. The document's holdings are numbered in the order of their text identifiers, and then the leases that it leaves out in the order of their dwellings. Rural units and establishments are each numbered in the order of their text identifiers. The holdings of land are numbered unit by unit, and in a unit in the order of theirs. Those that households of the city share come after all the others, unit by unit too, and each household's part of one in the order in which they are given out. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse, the others whom the document gives then the drawn children, eldest first, and then the drawn dependants, or the drawn members of an institutional household.
 
 The purposes have numbers, which never change and are never given to another purpose:
 
@@ -497,6 +570,7 @@ The purposes have numbers, which never change and are never given to another pur
 - 18, the turn in which a household takes a status that a share of residents hold;
 - 19, the turn in which a landlord has a holding, among those with as few;
 - 20, where the people of a rural unit are taken from the life table;
+- 21, the turn in which the head of a household chooses an occupation;
 - 1000 and 1001, the ruleset and the city that the generator of [synthetic cities](synthetic-city.md) makes.
 
 ## Money and goods at the start

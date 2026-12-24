@@ -382,8 +382,8 @@ impl Rations {
         let mut read = Self::default();
         let given = kind.support.as_ref().map_or(&[][..], |own| &own.rations);
         let mut given: Vec<&Ration> = given.iter().collect();
-        // The run state doesn't say what a person's occupation is, so a ration by rank is had only
-        // where the group has no other.
+        // What a person eats doesn't depend on their occupation here, so a ration by rank is had
+        // only where the group has no other.
         given.sort_by_key(|ration| ration.occupation.is_some());
         let groups = &ruleset.mechanisms.work.labour_groups;
         for ration in given {

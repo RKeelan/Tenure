@@ -2,6 +2,8 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
+use crate::document::Id;
+use crate::ruleset::Ruleset;
 use crate::ruleset::actors::tests::{fixture, load};
 
 const FILE: &str = "generation.json";
@@ -193,4 +195,43 @@ fn an_adult_may_follow_the_occupation() {
             "no labour group with adults may follow `weaver`"
         )
     );
+}
+
+#[test]
+fn a_class_admits_an_occupation_by_the_statuses_of_the_head() {
+    let mut files = files(json!([shares("artisan", &[("baker", 1000)])]));
+    let shut = json!({"closed": ["weaver"]});
+    declaration(&mut files, "society.json", "statuses", "noble")["occupations"] = shut;
+    let artisan = declaration(&mut files, "society.json", "classes", "artisan");
+    let weavers = json!({"occupations": ["weaver"], "statuses": ["burgess"]});
+    artisan["tests"] = json!([weavers, {"occupations": ["baker"]}]);
+    let admits = |files: &BTreeMap<String, Value>, class: &str, occupation: &str, held: &[&str]| {
+        let files = files.iter();
+        let files = files.map(|(name, json)| (name.clone(), json.to_string().into_bytes()));
+        let ruleset = Ruleset::from_files(files).unwrap();
+        let society = &ruleset.mechanisms.society;
+        let held: Vec<_> = held.iter().map(|status| Id::new(status).unwrap()).collect();
+        let held: Vec<_> = held.iter().collect();
+        let class = society.classes.get(class).unwrap();
+        class.admits(&Id::new(occupation).unwrap(), &held, society)
+    };
+    assert!(admits(&files, "artisan", "weaver", &["free", "burgess"]));
+    assert!(!admits(
+        &files,
+        "artisan",
+        "weaver",
+        &["free", "inhabitant"]
+    ));
+    assert!(admits(&files, "artisan", "baker", &["free", "inhabitant"]));
+    assert!(!admits(&files, "artisan", "porter", &["free", "burgess"]));
+    // A burgess who is a noble holds a status that closes weaving.
+    assert!(!admits(&files, "artisan", "weaver", &["noble", "burgess"]));
+
+    // A draper is one of the notable, unless the class is taken by birth.
+    assert!(!admits(&files, "smallholder", "draper", &["free"]));
+    let class = declaration(&mut files, "society.json", "classes", "smallholder");
+    class.as_object_mut().unwrap().remove("tests");
+    class["by_birth"] = json!(true);
+    assert!(admits(&files, "smallholder", "draper", &["free"]));
+    assert!(!admits(&files, "smallholder", "weaver", &["noble"]));
 }

@@ -13,7 +13,8 @@ use tenure_core::ruleset::work::{Admission, InstitutionKind, LabourGroup, Places
 
 use super::families::{LifeTable, OLDEST, place, weighted};
 use super::people::{married_ages, status_at};
-use super::{PopulateError, Start};
+use super::{PopulateError, Start, occupation_at};
+use crate::population::Position;
 use crate::purpose;
 
 /// The ages that a stranger of each sex may be of, in order. One sex at least has some.
@@ -34,7 +35,7 @@ pub(super) fn adult(ruleset: &Ruleset) -> u32 {
 }
 
 /// Whether people of a sex and age are in a labour group.
-fn in_group(group: &LabourGroup, sex: Sex, age: u32) -> bool {
+pub(super) fn in_group(group: &LabourGroup, sex: Sex, age: u32) -> bool {
     let ages = group.age.as_ref();
     let least = ages.and_then(|ages| ages.at_least.as_ref());
     let below = ages.and_then(|ages| ages.below.as_ref());
@@ -148,6 +149,20 @@ pub(super) fn held(society: &SocietySection, id: &Id) -> Result<Held, PopulateEr
     Ok((at, status_at(society, dimension, id)?))
 }
 
+/// Where a bond is in the list of the ruleset's bonds and then its terms of hire, which is how a run
+/// says what keeps a dependant.
+pub(super) fn bond_at(ruleset: &Ruleset, id: &Id) -> Option<Position> {
+    let mut bonds = ruleset.mechanisms.society.bonds.iter();
+    Position::new(bonds.position(|bond| bond.id == *id)?)
+}
+
+/// Where a term of hire is in the same list.
+fn term_at(ruleset: &Ruleset, id: &Id) -> Option<Position> {
+    let mut terms = ruleset.mechanisms.work.terms_of_hire.iter();
+    let at = terms.position(|term| term.id == *id)?;
+    Position::new(ruleset.mechanisms.society.bonds.len() + at)
+}
+
 /// A kind of dependant that the households of a class keep.
 pub(super) struct Kind<'a> {
     /// The class, as its position.
@@ -156,6 +171,10 @@ pub(super) struct Kind<'a> {
     pub(super) place: u32,
     /// The bond or the term of hire by which they are kept.
     pub(super) kept_by: &'a Id,
+    /// Where that is among the ruleset's bonds and terms of hire.
+    pub(super) kept_at: Option<Position>,
+    /// The occupation of the term of hire.
+    pub(super) occupation: Option<Position>,
     /// The status that a bond gives them, and where it is among the ruleset's.
     pub(super) status: Option<&'a Id>,
     pub(super) bond: Option<Held>,
@@ -181,12 +200,15 @@ impl<'a> Kind<'a> {
             let bond = dependant.bond.as_ref();
             let bond = bond.and_then(|bond| society.bonds.get(bond.as_str()));
             let bond_status = bond.map(|bond| &bond.status);
-            let (kept_by, ages, status) = match (&dependant.bond, &dependant.hire) {
-                (Some(id), _) => (id, Ages::bonded(ruleset), bond_status),
+            let mut occupation = None;
+            let (kept_by, kept_at, ages, status) = match (&dependant.bond, &dependant.hire) {
+                (Some(id), _) => (id, bond_at(ruleset, id), Ages::bonded(ruleset), bond_status),
                 (None, Some(id)) => {
                     let term = terms.get(id.as_str());
                     let status = term.and_then(|term| term.status.as_ref());
-                    (id, Ages::hired(ruleset, id), status)
+                    let follows = term.map(|term| occupation_at(ruleset, &term.occupation));
+                    occupation = follows.transpose()?;
+                    (id, term_at(ruleset, id), Ages::hired(ruleset, id), status)
                 }
                 (None, None) => continue,
             };
@@ -199,6 +221,8 @@ impl<'a> Kind<'a> {
                 class: at,
                 place,
                 kept_by,
+                kept_at,
+                occupation,
                 status: bond_status,
                 bond: status.filter(|_| bond.is_some()),
                 number: dependant.number.get().into(),

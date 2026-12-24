@@ -51,3 +51,5 @@ pub(crate) const STATUS_TURN: Purpose = Purpose(18);
 pub(crate) const LANDLORD_TURN: Purpose = Purpose(19);
 /// Where the people of a rural unit of one status or bond are cut into bands of age.
 pub(crate) const RURAL_AGES: Purpose = Purpose(20);
+/// The turn in which the head of a household takes an occupation.
+pub(crate) const OCCUPATION_TURN: Purpose = Purpose(21);
