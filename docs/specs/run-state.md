@@ -293,6 +293,7 @@ Where the ruleset has a [money good](mechanisms.md#m5-money-good), the issue acc
 The digest of a run state is a 64-bit number that stands for all of it. Two states with the same digest are taken to be the same. Tests compare digests to show that a run gives the same result on every platform, and that saving and loading a run changes nothing.
 
 - Each value is hashed with the name of its column and the identifier of its row, and the digest is the sum of the hashes, modulo 2⁶⁴. It does not depend on where rows are stored.
+- A row may have several values in a column if no two of them are the same. Their order does not count.
 - A reference to another row is written as the row's identifier, never as a handle.
 - Each column has a default value, which is written as zero, and zero adds nothing.
 - Each column also has a digest of its own, which shows where two states differ.

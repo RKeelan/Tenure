@@ -7,11 +7,18 @@
 //! - [`groups`]: rows stored together by the row that owns them;
 //! - [`population`]: the households, their people and their homes;
 //! - [`populate`]: the run state that a run starts with, made from the city, the ruleset and a seed;
+//! - [`events`]: what is to happen on a day that is already known;
 //! - [`digest`]: a number that stands for the whole of a run state, for comparing two.
+//!
+//! [`step`] advances a run by one day, as `docs/specs/simulation-step.md` specifies, and [`span`]
+//! spreads weekly and monthly work over the days.
 
 pub mod digest;
+pub mod events;
 pub mod groups;
 pub mod id;
 pub mod populate;
 pub mod population;
 mod purpose;
+pub mod span;
+pub mod step;
