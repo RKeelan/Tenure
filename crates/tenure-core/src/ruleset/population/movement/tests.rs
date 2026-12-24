@@ -133,6 +133,36 @@ fn demolition_requires_displacement_without_displacing_hazards() {
 }
 
 #[test]
+fn building_a_home_requires_moving_house_and_tenants_displacement() {
+    let mut sections = fixture_mechanisms();
+    sections.settlements.hazards = Default::default();
+    sections.settlements.building_rules = Default::default();
+    sections.population.movement.displacement = None;
+    let error = |sections: &Mechanisms| {
+        sections
+            .population
+            .movement
+            .resolve_earlier_sections(sections)
+            .unwrap_err()
+            .to_string()
+    };
+    let found = error(&sections);
+    assert!(
+        found.starts_with("settlements.json: private_building.own_homes.sitting_tenants: "),
+        "{found}"
+    );
+    assert!(found.ends_with("movement.displacement"), "{found}");
+
+    sections.population.movement.moving_house = None;
+    let found = error(&sections);
+    assert!(
+        found.starts_with("settlements.json: private_building.own_homes: "),
+        "{found}"
+    );
+    assert!(found.ends_with("movement.moving_house"), "{found}");
+}
+
+#[test]
 fn households_that_move_house_need_a_rent_for_each_step_of_dwelling() {
     let without = |rent: &str, moving: bool| {
         let mut files = fixture();
@@ -141,10 +171,27 @@ fn households_that_move_house_need_a_rent_for_each_step_of_dwelling() {
             .unwrap()
             .retain(|levy| levy["id"] != rent);
         if !moving {
-            files.get_mut(POPULATION).unwrap()["movement"]
-                .as_object_mut()
+            for (file, rule, field) in [
+                (POPULATION, "movement", "moving_house"),
+                ("settlements.json", "private_building", "own_homes"),
+            ] {
+                files.get_mut(file).unwrap()[rule]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove(field);
+            }
+            // A kind started as an own home needs the rule that says who builds one.
+            for work in files.get_mut("settlements.json").unwrap()["works"]
+                .as_array_mut()
                 .unwrap()
-                .remove("moving_house");
+            {
+                if let Some(starters) = work.get_mut("started_by") {
+                    starters
+                        .as_array_mut()
+                        .unwrap()
+                        .retain(|starter| starter != "own-home");
+                }
+            }
         }
         load(&files)
     };

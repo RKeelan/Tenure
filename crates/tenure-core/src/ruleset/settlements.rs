@@ -71,7 +71,10 @@ pub use water::{
     WaterKind, WaterRole, WaterRules,
 };
 
-pub use private::{NewEstablishments, PrivateBuilding, Response, Site, Surplus, SurplusResponse};
+pub use private::{
+    HomeSite, NewEstablishments, OwnHomes, PrivateBuilding, Response, Site, Surplus,
+    SurplusResponse,
+};
 
 pub use standings::{
     Gain, Grantee, Loss, LumpSource, PlayerRole, Price, Requirements, SettlementKind, Standing,

@@ -390,6 +390,27 @@ impl Movement {
                 }
             }
         }
+        if let Some(homes) = sections
+            .settlements
+            .private_building
+            .as_ref()
+            .and_then(|rule| rule.own_homes.as_ref())
+        {
+            require(
+                &self.moving_house,
+                "private_building.own_homes",
+                "moving_house",
+            )
+            .map_err(|error| error.in_file(SETTLEMENTS_FILE))?;
+            if homes.sitting_tenants {
+                require(
+                    &self.displacement,
+                    "private_building.own_homes.sitting_tenants",
+                    "displacement",
+                )
+                .map_err(|error| error.in_file(SETTLEMENTS_FILE))?;
+            }
+        }
         for foundation in &sections.settlements.foundations {
             for (index, settlers) in foundation.settlers.iter().enumerate() {
                 let field = format!("foundations[{}].settlers[{index}]", foundation.id);

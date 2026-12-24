@@ -13,7 +13,7 @@
             { "building_type": "insula", "share": "shop", "amount": { "value": 120000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "One quarter of the corresponding Rome annual rent." } },
             { "building_type": "house", "share": "shop", "amount": { "value": 120000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "One quarter of the corresponding Rome annual rent." } },
             { "building_type": "insula", "share": "lower-floor", "amount": { "value": 400000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "One quarter of the corresponding Rome annual rent." } },
-            { "building_type": "domus", "share": "whole", "amount": { "value": 2000000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "One quarter of the corresponding Rome annual rent." } },
+            { "building_type": "domus", "share": "whole", "amount": { "value": 2000000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "One quarter of the corresponding Rome annual rent. Notables with little more than the council census of 100,000 HS cannot pay it from their income, so they cannot afford a home of their class." } },
             { "building_type": "house", "share": "whole", "amount": { "value": 220000, "note": "Placeholder: one quarter of the corresponding Rome annual rent." } },
             { "building_type": "farmhouse", "share": "whole", "amount": { "value": 220000, "note": "Placeholder: the same as a house, so that a smallholder in either is suited." } },
             { "building_type": "villa", "share": "whole", "amount": { "value": 2000000, "note": "Placeholder: the same as a domus, so that a notable in either is suited." } },

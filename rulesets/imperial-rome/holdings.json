@@ -57,6 +57,10 @@
     { "id": "owner-occupied" },
     { "id": "private-landlord", "lets": true }
   ],
+  "empty_property": {
+    "months": { "value": 3, "note": "Placeholder: three months empty, about as long as finding a new tenant takes, before a building is offered." },
+    "share": { "value": 50, "note": "Placeholder: about half of those who hold empty property offer it within fourteen months." }
+  },
   "grants": [
     {
       "id": "colony-lots",

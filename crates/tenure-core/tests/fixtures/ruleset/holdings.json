@@ -226,6 +226,7 @@
     ]
   },
   "first_refusal": ["kin", "neighbours"],
+  "empty_property": { "months": 12, "share": { "value": 50, "note": "illustrative" } },
   "grants": [
     { "id": "knights-fee", "actor": "crown", "land": "arable", "area": { "value": 400000, "note": "illustrative: a fief of forty hectares" }, "tenure": "fief" },
     { "id": "veterans-lots", "actor": "crown", "land": "arable", "area": { "value": 50000, "note": "illustrative" }, "tenure": "freehold" },

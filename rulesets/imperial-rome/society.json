@@ -360,6 +360,7 @@
           { "id": "games", "want": { "kind": "gift", "gift": "games-gift", "amount": { "value": 80000, "note": "Placeholder: 200 HS a year toward the town's games, a few per cent of a decurion's income from land." } } },
           { "id": "grain-relief", "want": { "kind": "gift", "gift": "grain-relief-gift", "amount": { "value": 80000, "note": "Placeholder: 200 HS a year, given while relief grain is sold." } } },
           { "id": "public-building", "want": { "kind": "gift", "gift": "building-gift", "amount": { "value": 120000, "note": "Placeholder: 300 HS a year toward public building." } } },
+          { "id": "house", "want": { "kind": "asset", "asset": "house", "amount": { "value": 2000000, "note": "Placeholder: 5,000 HS a year, so that with the like sum for a building about eight years of saving pay for building a large house in the reference town." } } },
           { "id": "building", "want": { "kind": "asset", "asset": "building", "amount": { "value": 2000000, "note": "Placeholder: 5,000 HS a year, so that twenty years of saving pay for a large house at Rome." } } }
         ]
       }
@@ -405,6 +406,7 @@
             "id": "augustales-dues",
             "want": { "kind": "dues", "actor": "augustales", "amount": { "value": 40000, "note": "Placeholder: 100 HS a year toward the emperor's cult, beside the entry fee." } }
           },
+          { "id": "house", "want": { "kind": "asset", "asset": "house", "amount": { "value": 2000000, "note": "Placeholder: 5,000 HS a year, so that with the like sum for a building about eight years of saving pay for building a large house in the reference town." } } },
           { "id": "building", "want": { "kind": "asset", "asset": "building", "amount": { "value": 2000000, "note": "Placeholder: 5,000 HS a year, so that twenty years of saving pay for a large house at Rome." } } }
         ]
       }
@@ -442,7 +444,8 @@
           { "id": "tools", "want": { "kind": "good", "good": "iron-tools", "quantity": { "value": 1000, "note": "Placeholder: a kilogram a year of knives, locks and tools of the trade." } } },
           { "id": "woodenware", "want": { "kind": "good", "good": "bucket", "quantity": { "value": 1, "note": "Placeholder: one a year, which stands for all the wooden ware of a house." } } },
           { "id": "slaves", "want": { "kind": "dependant", "bond": "slavery" } },
-          { "id": "freedom", "want": { "kind": "purchase", "transition": "buy-freedom" } }
+          { "id": "freedom", "want": { "kind": "purchase", "transition": "buy-freedom" } },
+          { "id": "house", "want": { "kind": "asset", "asset": "house", "amount": { "value": 320000, "note": "Placeholder: 800 HS a year, so that about ten years of saving pay for building a house in the reference town and twelve at Rome." } } }
         ]
       }
     },

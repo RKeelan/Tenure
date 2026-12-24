@@ -415,7 +415,16 @@ fn the_price_rule_is_checked() {
     let rates = |rates: Value| price(json!({"kind": "area", "rates": rates}));
     let failure =
         |field: &str, message: &str| Err(format!("holdings.json: price.{field}: {message}"));
-    assert_eq!(price(json!({"kind": "purchase", "years": 20})), Ok(()));
+    // Only a price by area gives one to the empty property that owners sell and builders buy.
+    let mut files = fixture();
+    let holdings = files.get_mut("holdings.json").unwrap();
+    holdings["price"] = json!({"kind": "purchase", "years": 20});
+    holdings.as_object_mut().unwrap().remove("empty_property");
+    let error = load(&files).unwrap_err();
+    assert!(
+        error.starts_with("settlements.json: private_building.own_homes: "),
+        "{error}"
+    );
     assert_eq!(
         price(json!({"kind": "purchase", "years": 0})),
         failure("years", "a number of years is at least 1")

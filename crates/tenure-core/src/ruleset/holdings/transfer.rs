@@ -1,14 +1,16 @@
 //! The transfer of a holding (mechanism M40): the conditions on a sale under a tenure, first
-//! refusal, and the grants of holdings. `docs/specs/ruleset.md` specifies the encoding.
+//! refusal, the sale of empty property, and the grants of holdings. `docs/specs/ruleset.md`
+//! specifies the encoding.
 //!
 //! Who may buy a holding is who may hold under its tenure, and whether it is sold in parts is
-//! the tenure's right to divide, so neither is stated here. Sellers and buyers are the steps of
-//! recourse and the rungs of ladders of wants and funds' surplus rules that sell and buy.
+//! the tenure's right to divide, so neither is stated here. Other sellers, and buyers, are the
+//! steps of recourse and the rungs of ladders of wants and funds' surplus rules that sell and
+//! buy.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{HolderKind, HoldingsSection, ObjectKind, Superior, Tenure, may_be_granted};
+use super::{HolderKind, HoldingsSection, ObjectKind, PriceRule, Superior, Tenure, may_be_granted};
 use crate::document::Id;
 use crate::ruleset::FieldError;
 use crate::ruleset::actors::ActorsSection;
@@ -50,6 +52,18 @@ pub enum Refusal {
     Kin,
     /// The holders of the holdings that adjoin it.
     Neighbours,
+}
+
+/// The owners who offer empty property for sale: vacant lots, ruins and empty buildings.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EmptyProperty {
+    /// The months for which a building has stood empty before its owner may offer it, at least 1.
+    /// The owner of a vacant lot or a ruin may offer it at once.
+    pub months: Number<u32>,
+    /// The share of those owners who offer their property each month, in thousandths, from 1 to
+    /// 1000.
+    pub share: Number<u32>,
 }
 
 /// A grant (M40): a holding of land that passes without price from an actor's land in hand, or
@@ -210,6 +224,52 @@ pub(super) fn check_refusal(
         return Err(FieldError::new(
             "",
             "no tenure's holders may sell, so no holding is offered to anyone first",
+        ));
+    }
+    Ok(())
+}
+
+impl HoldingsSection {
+    /// Whether vacant lots, ruins and empty buildings have a price: by their area, since a
+    /// property without tenants returns nothing for a number of years' purchase to multiply.
+    pub(in crate::ruleset) fn prices_empty_property(&self) -> bool {
+        matches!(self.price, Some(PriceRule::Area { .. }))
+    }
+
+    /// Whether the holders under some tenure of parcels or dwellings may sell under some value
+    /// of a switch.
+    pub(in crate::ruleset) fn sells_property(&self) -> bool {
+        self.tenures.iter().any(|tenure| {
+            (tenure.holds(ObjectKind::Parcel) || tenure.holds(ObjectKind::Dwelling))
+                && may_be_granted(
+                    tenure
+                        .rights
+                        .as_ref()
+                        .and_then(|rights| rights.sell.as_ref()),
+                )
+        })
+    }
+}
+
+/// Checks the sale of empty property against the tenures and price rule `holdings` declares.
+pub(super) fn check_empty_property(
+    empty: &EmptyProperty,
+    holdings: &HoldingsSection,
+) -> Result<(), FieldError> {
+    at_least_one(&empty.months, "a number of months").map_err(|error| error.within("months"))?;
+    at_least_one(&empty.share, "a share")
+        .and_then(|()| at_most(&empty.share, 1000, "a share"))
+        .map_err(|error| error.within("share"))?;
+    if !holdings.prices_empty_property() {
+        return Err(FieldError::new(
+            "",
+            "the price rule is not by area, so empty property has no price",
+        ));
+    }
+    if !holdings.sells_property() {
+        return Err(FieldError::new(
+            "",
+            "no tenure's holders may sell a parcel or a dwelling, so no owner offers one",
         ));
     }
     Ok(())

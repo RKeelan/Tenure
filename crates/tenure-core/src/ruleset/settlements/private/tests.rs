@@ -141,6 +141,164 @@ fn sites_are_given_each_once() {
 }
 
 #[test]
+fn households_that_build_their_homes_save_for_one_and_seek_a_whole_building() {
+    assert_eq!(
+        rule("/own_homes/classes", json!([])),
+        failure("own_homes.classes", "it names no class")
+    );
+    assert_eq!(
+        rule("/own_homes/classes", json!(["notable", "notable"])),
+        failure("own_homes.classes[1]", "`notable` is given twice")
+    );
+    assert_eq!(
+        rule("/own_homes/classes", json!(["gentry"])),
+        failure("own_homes.classes[0]", "there is no class `gentry`")
+    );
+    assert_eq!(
+        rule("/own_homes/classes", json!(["artisan"])),
+        failure(
+            "own_homes.classes[0]",
+            "no ladder of wants of `artisan` puts money toward a house or a new building"
+        )
+    );
+    // The great save for a new building, and their hotel is not built as an own home.
+    assert_eq!(
+        rule("/own_homes/classes", json!(["great"])),
+        failure(
+            "own_homes.classes[0]",
+            "no ladder of wants of `great` that puts money toward a home has a step that is the \
+             whole of a building type started by `own-home`"
+        )
+    );
+}
+
+#[test]
+fn households_build_their_homes_after_months_on_sites_given_once() {
+    assert!(
+        rule("/own_homes/months", json!(0))
+            .unwrap_err()
+            .contains("private_building.own_homes.months")
+    );
+    assert_eq!(
+        rule("/own_homes/sites", json!([])),
+        failure("own_homes.sites", "it names no site")
+    );
+    assert_eq!(
+        rule("/own_homes/sites", json!(["replace", "vacant", "replace"])),
+        failure("own_homes.sites[2]", "`replace` is given twice")
+    );
+    assert_eq!(
+        rule("/own_homes/sites", json!(["vacant"])),
+        failure(
+            "own_homes.sitting_tenants",
+            "no building is bought and cleared, since `replace` is not among the sites"
+        )
+    );
+}
+
+/// The fixture with the kind of work `work` started also by households that build their homes,
+/// and with a private building rule that has households do so only if `built`.
+fn own_home(work: &str, built: bool) -> Result<(), String> {
+    changed(|files| {
+        let settlements = files.get_mut("settlements.json").unwrap();
+        let works = settlements["works"].as_array_mut().unwrap();
+        let work = works.iter_mut().find(|found| found["id"] == work).unwrap();
+        let starters = work["started_by"].as_array_mut().unwrap();
+        if !starters.contains(&json!("own-home")) {
+            starters.push(json!("own-home"));
+        }
+        if !built {
+            let rule = settlements["private_building"].as_object_mut().unwrap();
+            rule.remove("own_homes");
+        }
+    })
+}
+
+#[test]
+fn a_kind_started_as_an_own_home_has_a_builder_who_seeks_it_and_is_one_dwelling() {
+    let hotels = |classes: Value| {
+        changed(|files| {
+            let settlements = files.get_mut("settlements.json").unwrap();
+            settlements["private_building"]["own_homes"]["classes"] = classes;
+            let works = settlements["works"].as_array_mut().unwrap();
+            let hotel = works.iter_mut().find(|work| work["id"] == "hotel").unwrap();
+            hotel["started_by"] = json!(["planned", "own-home"]);
+        })
+    };
+    assert_eq!(hotels(json!(["great", "notable"])), Ok(()));
+    assert_eq!(
+        hotels(json!(["notable"])),
+        Err(
+            "settlements.json: works[hotel].started_by: no class that builds a home to live in \
+             puts money toward one and seeks a whole `hotel`"
+                .to_owned()
+        )
+    );
+    assert_eq!(
+        own_home("town-house", false),
+        Err(
+            "settlements.json: works[town-house].started_by: it is started by households that \
+             build a home to live in, and no private building rule says which do"
+                .to_owned()
+        )
+    );
+    assert_eq!(
+        own_home("row-house", true),
+        Err(
+            "settlements.json: works[row-house].started_by: `row-house` is started by households \
+             that build a home to live in, and no dwelling is the whole of it"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
+fn a_home_is_built_on_property_that_has_a_price_and_is_sold() {
+    let unpriced = failure(
+        "own_homes",
+        "the price rule of `holdings.json` is not by area, so a lot or a building to clear has no \
+         price",
+    );
+    let mut files = fixture();
+    let holdings = files.get_mut("holdings.json").unwrap();
+    holdings.as_object_mut().unwrap().remove("empty_property");
+    holdings["price"] = json!({"kind": "purchase", "years": 20});
+    assert_eq!(load(&files), unpriced);
+    let holdings = files.get_mut("holdings.json").unwrap();
+    holdings.as_object_mut().unwrap().remove("price");
+    files.get_mut("levies.json").unwrap()["levies"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|levy| levy["base"]["rate"]["kind"] != "price");
+    assert_eq!(load(&files), unpriced);
+
+    // Land is still sold, but neither lots nor buildings.
+    assert_eq!(
+        changed(|files| {
+            let holdings = files.get_mut("holdings.json").unwrap();
+            holdings.as_object_mut().unwrap().remove("empty_property");
+            for tenure in holdings["tenures"].as_array_mut().unwrap() {
+                if tenure["rights"]["sell"].is_null() {
+                    continue;
+                }
+                let tenure = tenure.as_object_mut().unwrap();
+                let objects = tenure["objects"].as_array_mut().unwrap();
+                if objects.iter().any(|object| object == "land") {
+                    objects.retain(|object| object != "parcel" && object != "dwelling");
+                } else if let Some(rights) = tenure.get_mut("rights") {
+                    rights.as_object_mut().unwrap().remove("sell");
+                }
+            }
+        }),
+        failure(
+            "own_homes.sites[1]",
+            "no tenure's holders may sell a parcel or a dwelling, so no building to clear is \
+             bought"
+        )
+    );
+}
+
+#[test]
 fn a_surplus_has_shares_and_responses_given_once() {
     for (field, value) in [("share", 0), ("share", 1001), ("months", 0)] {
         assert!(

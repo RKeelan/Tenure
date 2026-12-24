@@ -40,7 +40,7 @@
       },
       "keeper": { "kind": "holder" },
       "labour_sources": [{ "kind": "hire" }],
-      "started_by": ["planned", "private"]
+      "started_by": ["planned", "private", "own-home"]
     },
     {
       "id": "small-house",
@@ -68,7 +68,7 @@
       },
       "keeper": { "kind": "holder" },
       "labour_sources": [{ "kind": "hire" }],
-      "started_by": ["planned", "private"]
+      "started_by": ["planned", "private", "own-home"]
     },
     {
       "id": "great-house",
@@ -95,7 +95,7 @@
       },
       "keeper": { "kind": "holder" },
       "labour_sources": [{ "kind": "hire" }],
-      "started_by": ["planned"]
+      "started_by": ["planned", "own-home"]
     },
     {
       "id": "lodging-house",
@@ -1008,6 +1008,11 @@
     "actors": ["lordship"],
     "tenants": true,
     "sites": ["divide-building", "back", "vacant", "storey", "divide-plot", "over-street", "outside"],
+    "own_homes": {
+      "classes": ["great", "notables", "artisans"],
+      "months": { "value": 6, "note": "Placeholder: half a year without finding a home before building one." },
+      "sites": ["vacant", "replace"]
+    },
     "surplus": {
       "share": { "value": 200, "note": "Placeholder: respond when one dwelling in five is surplus." },
       "months": { "value": 24, "note": "Placeholder: require two years of surplus." },

@@ -163,8 +163,11 @@ pub enum Starter {
     Command,
     /// A feature the scenario marks as planned, with its builder.
     Planned,
-    /// The private building rule (M65), for a building type.
+    /// The private building rule (M65), for a building type that holders build to let.
     Private,
+    /// The private building rule (M65), for a building type that a household builds to live in
+    /// whole.
+    OwnHome,
 }
 
 impl Starter {
@@ -174,6 +177,7 @@ impl Starter {
             Self::Command => "command",
             Self::Planned => "planned",
             Self::Private => "private",
+            Self::OwnHome => "own-home",
         }
     }
 }
@@ -191,7 +195,7 @@ pub(super) fn check_keeping(work: &WorkKind, sections: &Sections<'_>) -> Result<
                 format!("`{}` is given twice", starter.name()),
             ));
         }
-        if *starter == Starter::Private && work.building().is_none() {
+        if matches!(starter, Starter::Private | Starter::OwnHome) && work.building().is_none() {
             return Err(FieldError::new(
                 field,
                 "the private building rule builds only building types",

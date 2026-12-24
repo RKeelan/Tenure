@@ -455,13 +455,15 @@ fn the_starters_are_given_once_and_only_a_building_is_built_privately() {
         started(building_form(json!({})), json!(["command", "command"])),
         failure("started_by[1]", "`command` is given twice")
     );
-    assert_eq!(
-        started(json!({"kind": "fortification"}), json!(["private"])),
-        failure(
-            "started_by[0]",
-            "the private building rule builds only building types"
-        )
-    );
+    for starter in ["private", "own-home"] {
+        assert_eq!(
+            started(json!({"kind": "fortification"}), json!([starter])),
+            failure(
+                "started_by[0]",
+                "the private building rule builds only building types"
+            )
+        );
+    }
 }
 
 #[test]

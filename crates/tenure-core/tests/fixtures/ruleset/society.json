@@ -211,7 +211,8 @@
           { "id": "servant", "want": { "kind": "dependant", "hire": "servant-by-year" } },
           { "id": "plough", "want": { "kind": "good", "good": "plough", "quantity": 1 } },
           { "id": "confraternity", "want": { "kind": "dues", "actor": "confraternity", "amount": 1200 } },
-          { "id": "bride-gift", "want": { "kind": "marriage" } }
+          { "id": "bride-gift", "want": { "kind": "marriage" } },
+          { "id": "house", "want": { "kind": "asset", "asset": "house", "amount": { "value": 36000, "note": "illustrative" } } }
         ],
         "withhold": "relish",
         "renewal": { "mark": "michaelmas", "rungs": ["plough"] }

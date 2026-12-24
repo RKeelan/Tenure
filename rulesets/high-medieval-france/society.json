@@ -67,6 +67,7 @@
           { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 1000, "source": "High Medieval France sketch, Consumption per head", "note": "Upper end of the town wine ration." } } },
           { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 140, "note": "Placeholder: larger daily relish portion for the wealthy." } } },
           { "id": "resident-service", "want": { "kind": "dependant", "hire": "resident-service" } },
+          { "id": "house", "want": { "kind": "asset", "asset": "house", "amount": { "value": 240000, "note": "Placeholder: ten livres a year, so that two years of saving pay for building a great house." } } },
           { "id": "priory-alms", "want": { "kind": "gift", "gift": "priory-alms-gift", "amount": { "value": 12000, "note": "Placeholder: a gift of ten sous a year when prosperous." } } }
         ],
         "surplus": "lend"
@@ -88,6 +89,7 @@
           { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 105, "note": "Placeholder: a regular daily relish portion." } } },
           { "id": "resident-service", "want": { "kind": "dependant", "hire": "resident-service" } },
           { "id": "house-whole", "want": { "kind": "dwelling", "building_type": "house", "share": "whole" } },
+          { "id": "house", "want": { "kind": "asset", "asset": "house", "amount": { "value": 120000, "note": "Placeholder: five livres a year, so that a year of saving pays for building a house." } } },
           { "id": "building", "want": { "kind": "asset", "asset": "building", "amount": { "value": 120000, "note": "Placeholder: save five livres towards expanding or building rental property." } } },
           { "id": "hospital-alms", "want": { "kind": "gift", "gift": "hospital-alms", "amount": { "value": 6000, "note": "Placeholder: five sous annually from a prosperous household." } } }
         ],
@@ -145,7 +147,8 @@
           { "id": "house-whole", "want": { "kind": "dwelling", "building_type": "house", "share": "whole" } },
           { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 700, "source": "High Medieval France sketch, Consumption per head" } } },
           { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 90, "note": "Placeholder: close to a modest urban diet." } } },
-          { "id": "weaving-premium", "want": { "kind": "premium", "hire": "weaver-apprenticeship" } }
+          { "id": "weaving-premium", "want": { "kind": "premium", "hire": "weaver-apprenticeship" } },
+          { "id": "house", "want": { "kind": "asset", "asset": "house", "amount": { "value": 60000, "note": "Placeholder: fifty sous a year, so that two years of saving pay for building a house." } } }
         ]
       }
     },
