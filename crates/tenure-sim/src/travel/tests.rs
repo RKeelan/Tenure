@@ -15,6 +15,7 @@ use super::*;
 
 mod level;
 mod network;
+mod place;
 
 fn id(text: &str) -> Id {
     Id::new(text).unwrap()

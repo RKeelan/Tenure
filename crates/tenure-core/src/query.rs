@@ -128,7 +128,8 @@ fn check_point(p: Point) -> Result<(), QueryError> {
 // Measuring.
 
 /// A distance rounded to the nearest decimetre, halves up.
-fn round_distance(squared: SquaredDistance) -> u64 {
+#[must_use]
+pub fn round_distance(squared: SquaredDistance) -> u64 {
     // The distance rounds to r when (2r - 1)² ≤ 4d² < (2r + 1)², and the floor of the root of
     // 4d² is the integer root of its floor.
     let s = (4 * squared.numerator() / u128::from(squared.denominator())).isqrt();
