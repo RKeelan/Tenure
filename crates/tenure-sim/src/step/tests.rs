@@ -13,6 +13,8 @@ use crate::establishments::EstablishmentRow;
 use crate::events::{EventKind, EventNumber};
 use crate::fixtures::{empty_run, town_run};
 use crate::holdings::{HoldingRow, Object};
+use crate::id::IdAllocator;
+use crate::jobs::JobRow;
 use crate::population::{Person, PersonId, PersonRow, Relation, Standing};
 use crate::rural::LandRow;
 
@@ -269,13 +271,17 @@ fn the_digest_covers_every_table_of_the_run_and_what_every_account_holds() {
         ]
     );
 
-    let (mut run, _) = start();
-    run.establishments.add(EstablishmentRow {
-        feature: None,
-        kind: 0,
-        premises: Premises::Parcel(parcel),
-        operator: None,
-    });
+    let with_establishment = || {
+        let (mut run, _) = start();
+        let establishment = run.establishments.add(EstablishmentRow {
+            feature: None,
+            kind: 0,
+            premises: Premises::Parcel(parcel),
+            operator: None,
+        });
+        (run, establishment)
+    };
+    let (mut run, establishment) = with_establishment();
     assert_eq!(
         differing(&run, &start().0),
         [
@@ -284,6 +290,13 @@ fn the_digest_covers_every_table_of_the_run_and_what_every_account_holds() {
             "establishments.kind",
             "establishments.parcel",
         ]
+    );
+    let person = IdAllocator::default().next_id();
+    let (post, term) = (0, None);
+    run.jobs.add(establishment, JobRow { person, post, term });
+    assert_eq!(
+        differing(&run, &with_establishment().0),
+        ["jobs.establishment", "jobs.post"]
     );
 
     let (mut run, _) = start();

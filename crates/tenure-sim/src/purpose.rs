@@ -53,3 +53,5 @@ pub(crate) const LANDLORD_TURN: Purpose = Purpose(19);
 pub(crate) const RURAL_AGES: Purpose = Purpose(20);
 /// The turn in which the head of a household takes an occupation.
 pub(crate) const OCCUPATION_TURN: Purpose = Purpose(21);
+/// The lot of the head of a household who may be hired.
+pub(crate) const HIRE_LOT: Purpose = Purpose(22);

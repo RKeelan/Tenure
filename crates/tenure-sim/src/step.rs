@@ -22,6 +22,7 @@ use crate::digest::Digest;
 use crate::establishments::Establishments;
 use crate::events::EventQueue;
 use crate::holdings::Holdings;
+use crate::jobs::Jobs;
 use crate::place::add_streets_to_digest;
 use crate::populate::Populated;
 use crate::population::{Household, HouseholdId, Population};
@@ -108,6 +109,8 @@ pub struct Run {
     pub holdings: Holdings,
     /// The establishments, and who runs each.
     pub establishments: Establishments,
+    /// Who works at each establishment, in which of its posts.
+    pub jobs: Jobs,
     /// The rural units, their land, its holdings, and their households and people.
     pub rural: RuralUnits,
     /// The accounts of money and goods. Each household and each fund has one, which is opened by
@@ -125,7 +128,7 @@ pub struct Run {
 
 impl Run {
     /// A run in the city `place` before day 0, with no households, actors, holdings,
-    /// establishments or rural units.
+    /// establishments, jobs or rural units.
     #[must_use]
     pub fn new(place: Layers, ruleset: Arc<Ruleset>) -> Self {
         Self {
@@ -133,6 +136,7 @@ impl Run {
             actors: Actors::default(),
             holdings: Holdings::default(),
             establishments: Establishments::default(),
+            jobs: Jobs::default(),
             rural: RuralUnits::default(),
             accounts: Accounts::new(ruleset.mechanisms.goods.goods.len()),
             events: EventQueue::default(),
@@ -142,9 +146,9 @@ impl Run {
         }
     }
 
-    /// A run in the city `place` before day 0, with the households, actors, holdings, rural
-    /// units and accounts that [`populate`](crate::populate::populate) made from the same city and
-    /// ruleset.
+    /// A run in the city `place` before day 0, with the households, actors, holdings,
+    /// establishments, jobs, rural units and accounts that
+    /// [`populate`](crate::populate::populate) made from the same city and ruleset.
     ///
     /// The run does not keep the rest of `populated`, which says how well the homes of the city
     /// fit its ruleset.
@@ -156,6 +160,7 @@ impl Run {
             actors,
             holdings,
             establishments,
+            jobs,
             rural,
             accounts,
             classes: _,
@@ -172,6 +177,7 @@ impl Run {
             actors,
             holdings,
             establishments,
+            jobs,
             rural,
             accounts,
             ..Self::new(place, ruleset)
@@ -282,6 +288,7 @@ impl Run {
             .add_to_digest(&self.place, &self.population, &self.actors, &mut digest);
         self.establishments
             .add_to_digest(&self.place, &self.population, &self.actors, &mut digest);
+        self.jobs.add_to_digest(&self.establishments, &mut digest);
         self.rural.add_to_digest(
             &self.place.region.rural_units,
             &self.population,

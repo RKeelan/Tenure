@@ -109,7 +109,7 @@ impl Position {
     }
 
     /// The word that stands for a position, or for none, in a digest.
-    fn word(position: Option<Self>) -> u64 {
+    pub(crate) fn word(position: Option<Self>) -> u64 {
         position.map_or(0, |position| position.0.get().into())
     }
 }

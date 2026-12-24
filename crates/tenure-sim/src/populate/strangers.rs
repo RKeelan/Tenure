@@ -157,7 +157,7 @@ pub(super) fn bond_at(ruleset: &Ruleset, id: &Id) -> Option<Position> {
 }
 
 /// Where a term of hire is in the same list.
-fn term_at(ruleset: &Ruleset, id: &Id) -> Option<Position> {
+pub(super) fn term_at(ruleset: &Ruleset, id: &Id) -> Option<Position> {
     let mut terms = ruleset.mechanisms.work.terms_of_hire.iter();
     let at = terms.position(|term| term.id == *id)?;
     Position::new(ruleset.mechanisms.society.bonds.len() + at)
