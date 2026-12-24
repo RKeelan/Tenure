@@ -324,6 +324,8 @@ A run starts with every segment in the lowest band, and with the factors that it
 
 The simulation makes no threads. It gives the host a job, which holds everything the work needs and the dawn at which its result is due. The host runs the job wherever it likes. The step of the day that begins at that dawn asks the host for the result, and the host returns it, waiting if it must. A host that has none to return stops the program. A host with one thread can run a job when it is given.
 
+The searches of a rebuild can be divided among several threads, which changes how long it takes and not its result. The server divides them only when the clock is waiting for the rebuild, as it may after an edit to the street graph. A setting of the server gives the number of threads, which is four by default. Every other rebuild uses one thread, and so does every rebuild in a headless run.
+
 The result is a function of the job alone, and it is used at its dawn and never before, even if it is ready early. So the speed of the computer changes how long the host waits, and never what happens in the run.
 
 If a facility opens or closes while a rebuild is pending, the kinds searched for in the job may be out of date. Those kinds are searched for again at the dawn when the tables take effect.
@@ -403,7 +405,7 @@ This is 31.8 MB in a city that has everything. At the supported maximum the next
 
 These are to be measured, each with the process pinned to one performance core, as [Design](../Design.md) says under "Measuring":
 
-- A rebuild of all the networks, with the nearest facilities of every kind: at most 500 ms at the ceiling and 2 seconds at the maximum. At the ceiling the searches reach up to 10 million nodes for the foot network, 5 million for carts, 0.5 million for water and 1.2 million for 15 kinds of facility, so 30 ns each. On one thread of a machine that was also doing other work, the tables of the foot network took between 300 and 390 ms at the ceiling, so the budget leaves little for the others. If one thread cannot keep to it, the searches can be divided among several without changing the result.
+- A rebuild of all the networks, with the nearest facilities of every kind: at most 500 ms at the ceiling and 2 seconds at the maximum. At the ceiling the searches reach up to 10 million nodes for the foot network, 5 million for carts, 0.5 million for water and 1.2 million for 15 kinds of facility, so 30 ns each. On one thread of a machine that was also doing other work, the tables of the foot network took between 300 and 390 ms at the ceiling, so the budget leaves little for the others. The budget is for one thread. The rebuild is also measured with 2, 4, 6 and 8 threads, without pinning the process to a core, to choose the default for the server.
 - A flow job: at most 50 ms at the ceiling, or 5 ns for each of the 10 million next steps on foot, and 200 ms at the maximum.
 - Giving out one kind of facility: within the day's 6 ms for weekly and monthly work, together with the rest of that day's work.
 - Giving out every kind after an edit: with the rebuild, the longest that an edit can stop the clock.
