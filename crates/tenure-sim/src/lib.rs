@@ -4,7 +4,11 @@
 //! What a run changes is its run state, held in tables and specified in `docs/specs/run-state.md`:
 //!
 //! - [`id`]: the 64-bit identifiers of what a run creates;
-//! - [`groups`]: rows stored together by the row that owns them.
+//! - [`groups`]: rows stored together by the row that owns them;
+//! - [`population`]: the households and their people;
+//! - [`digest`]: a number that stands for the whole of a run state, for comparing two.
 
+pub mod digest;
 pub mod groups;
 pub mod id;
+pub mod population;
