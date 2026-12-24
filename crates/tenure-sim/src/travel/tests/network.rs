@@ -59,10 +59,16 @@ fn the_foot_network_has_the_open_segments_on_land_and_their_nodes() {
         shape.collect::<Vec<_>>(),
         [(2, 0, 500, 500), (2, 1, 300, 335), (1, 1, 0, 1)]
     );
-    let arm = |segment, to| Arm { segment, to };
-    assert_eq!(network.arms(0), [arm(0, 2)]);
-    assert_eq!(network.arms(1), [arm(1, 2)]);
-    assert_eq!(network.arms(2), [arm(0, 0), arm(1, 1)]);
+    let arm = |segment: u32, to, back| Arm {
+        segment,
+        to,
+        level: found[segment as usize].level,
+        length: found[segment as usize].length,
+        back,
+    };
+    assert_eq!(network.arms(0), [arm(0, 2, 0)]);
+    assert_eq!(network.arms(1), [arm(1, 2, 1)]);
+    assert_eq!(network.arms(2), [arm(0, 0, 0), arm(1, 1, 0)]);
 
     let segment = |name| network.segment(city.streets.segments.handle(name).unwrap());
     assert_eq!([segment("s-3"), segment("s-4")], [Some(1), None]);

@@ -1,0 +1,251 @@
+//! The zones of a network: connected sets of nodes that lie near each other, each with a centre.
+
+use tenure_core::geom::Rect;
+
+use super::network::{Network, Segment};
+
+/// The most zones of the foot network.
+pub(super) const MOST_FOOT_ZONES: usize = 500;
+
+/// The zone of a node that has none, in a network of more separate parts than it may have zones.
+const NONE: u16 = u16::MAX;
+
+/// The side of the first cells tried, in metres.
+const FIRST_SIDE: u32 = 8;
+
+/// How the nodes of a network are grouped into zones. A run keeps it, so that a small change to the
+/// streets does not move every zone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Grouping {
+    /// Each node is a zone.
+    Nodes,
+    /// The nodes are grouped by square cells of a side in metres.
+    Cells(u32),
+}
+
+/// The zones of a network, numbered from 0 in the order of the first node of each.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Zones {
+    pub grouping: Grouping,
+    /// The zone of each node.
+    of: Vec<u16>,
+    /// The node at the centre of each zone.
+    pub centres: Vec<u32>,
+    /// For each zone, itself and the zones that touch it, in order.
+    pub near: Vec<Vec<u16>>,
+}
+
+impl Zones {
+    /// Groups the nodes of `network`, which lies on `plane`, into at most `most` zones, or as `kept`
+    /// says while that makes less than a tenth more.
+    pub fn new(network: &Network, plane: Rect, most: usize, kept: Option<Grouping>) -> Self {
+        let limit = most + most / 10;
+        let nodes = network.nodes().len();
+        let whole = plane
+            .width()
+            .max(plane.height())
+            .unsigned_abs()
+            .div_ceil(10);
+        let whole = u32::try_from(whole).unwrap_or(u32::MAX).max(1);
+        let grouped = |side: u32| {
+            let (of, count) = group(network, plane, side);
+            if side >= whole && count > most {
+                // Each separate part is a zone now.
+                largest(&of, count, most)
+            } else {
+                (of, count)
+            }
+        };
+        match kept {
+            Some(Grouping::Nodes) if nodes < limit => return Self::of_nodes(network),
+            Some(Grouping::Cells(side)) => {
+                let (of, count) = grouped(side);
+                if count < limit {
+                    return Self::describe(network, Grouping::Cells(side), &of, count);
+                }
+            }
+            _ => {}
+        }
+        if nodes <= most {
+            return Self::of_nodes(network);
+        }
+        let mut side = FIRST_SIDE.min(whole);
+        loop {
+            let (of, count) = grouped(side);
+            if count <= most {
+                return Self::describe(network, Grouping::Cells(side), &of, count);
+            }
+            side = (side + side.div_ceil(32)).min(whole);
+        }
+    }
+
+    fn of_nodes(network: &Network) -> Self {
+        let count = network.nodes().len();
+        let of: Vec<Option<usize>> = (0..count).map(Some).collect();
+        Self::describe(network, Grouping::Nodes, &of, count)
+    }
+
+    /// The zone of a node, if it has one.
+    pub fn of(&self, node: u32) -> Option<u16> {
+        let zone = self.of[node as usize];
+        (zone != NONE).then_some(zone)
+    }
+
+    /// The number of zones.
+    pub fn count(&self) -> usize {
+        self.centres.len()
+    }
+
+    /// The position of `other` among the zones near `zone`, if it is near.
+    pub fn near_position(&self, zone: u16, other: u16) -> Option<usize> {
+        self.near[usize::from(zone)].binary_search(&other).ok()
+    }
+
+    /// The zones, given the zone of each node.
+    fn describe(network: &Network, grouping: Grouping, of: &[Option<usize>], count: usize) -> Self {
+        let number = |zone: usize| u16::try_from(zone).expect("a network has few zones");
+        let mut near: Vec<Vec<u16>> = (0..count).map(|zone| vec![number(zone)]).collect();
+        for segment in network.segments() {
+            let ends = [segment.from, segment.to].map(|node| of[node as usize]);
+            if let [Some(a), Some(b)] = ends
+                && a != b
+            {
+                near[a].push(number(b));
+                near[b].push(number(a));
+            }
+        }
+        for zones in &mut near {
+            zones.sort_unstable();
+            zones.dedup();
+        }
+        Self {
+            grouping,
+            of: of.iter().map(|zone| zone.map_or(NONE, number)).collect(),
+            centres: centres(network, of, count),
+            near,
+        }
+    }
+}
+
+/// The node of each zone nearest to the average position of its nodes.
+fn centres(network: &Network, of: &[Option<usize>], count: usize) -> Vec<u32> {
+    let mut sums = vec![(0_i64, 0_i64, 0_i64); count];
+    let zoned = || {
+        let nodes = network.nodes().iter().zip(of).zip(0_u32..);
+        nodes.filter_map(|((node, zone), index)| Some((node.at, (*zone)?, index)))
+    };
+    for (at, zone, _) in zoned() {
+        let (x, y, nodes) = &mut sums[zone];
+        *x += i64::from(at.x);
+        *y += i64::from(at.y);
+        *nodes += 1;
+    }
+    let mut best = vec![(i128::MAX, 0); count];
+    for (at, zone, index) in zoned() {
+        // The distances are all multiplied by the number of nodes, so that they are whole.
+        let (x, y, nodes) = sums[zone];
+        let across = i128::from(i64::from(at.x) * nodes - x);
+        let up = i128::from(i64::from(at.y) * nodes - y);
+        let distance = across * across + up * up;
+        if distance < best[zone].0 {
+            best[zone] = (distance, index);
+        }
+    }
+    best.into_iter().map(|(_, index)| index).collect()
+}
+
+/// Groups the nodes by cells of `side` metres: the zone of each node, and the number of zones.
+///
+/// The nodes of a cell that segments inside it join are a piece. A small piece, whose segments come
+/// to less than a quarter of the side, joins the piece that is not small at the end of its shortest
+/// segment to one, and otherwise is a zone by itself.
+fn group(network: &Network, plane: Rect, side: u32) -> (Vec<Option<usize>>, usize) {
+    let side = i64::from(side) * 10;
+    let origin = plane.min();
+    // The last cells take the points on the north and east edges of the plane.
+    let cell = |at: i32, origin: i32, across: i64| {
+        let cell = (i64::from(at) - i64::from(origin)).div_euclid(side);
+        cell.clamp(0, (across - 1).max(0) / side)
+    };
+    let cells: Vec<(i64, i64)> = network
+        .nodes()
+        .iter()
+        .map(|node| {
+            let column = cell(node.at.x, origin.x, plane.width());
+            (column, cell(node.at.y, origin.y, plane.height()))
+        })
+        .collect();
+
+    let mut piece = vec![usize::MAX; cells.len()];
+    let mut pieces = 0;
+    let mut waiting = Vec::new();
+    for start in 0..cells.len() {
+        if piece[start] != usize::MAX {
+            continue;
+        }
+        piece[start] = pieces;
+        waiting.push(start);
+        while let Some(node) = waiting.pop() {
+            for arm in network.arms(node as u32) {
+                let to = arm.to as usize;
+                if piece[to] == usize::MAX && cells[to] == cells[start] {
+                    piece[to] = pieces;
+                    waiting.push(to);
+                }
+            }
+        }
+        pieces += 1;
+    }
+
+    let ends = |segment: &Segment| [segment.from, segment.to].map(|node| piece[node as usize]);
+    let mut inside = vec![0_u64; pieces];
+    for segment in network.segments() {
+        let [a, b] = ends(segment);
+        if a == b {
+            inside[a] += u64::from(segment.length);
+        }
+    }
+    let small = |piece: usize| 4 * inside[piece] < side.unsigned_abs();
+    let mut joined: Vec<Option<(u32, usize)>> = vec![None; pieces];
+    for segment in network.segments() {
+        let [a, b] = ends(segment);
+        for (from, to) in [(a, b), (b, a)] {
+            let shorter = joined[from].is_none_or(|(length, _)| segment.length < length);
+            if small(from) && !small(to) && shorter {
+                joined[from] = Some((segment.length, to));
+            }
+        }
+    }
+    let groups = piece.iter().map(|&piece| {
+        let group = joined[piece].map_or(piece, |(_, to)| to);
+        Some(group)
+    });
+    number(groups, pieces)
+}
+
+/// Keeps the `most` groups with the most nodes, the first among equals.
+fn largest(of: &[Option<usize>], count: usize, most: usize) -> (Vec<Option<usize>>, usize) {
+    let mut sizes = vec![0_usize; count];
+    of.iter().flatten().for_each(|&group| sizes[group] += 1);
+    let mut order: Vec<usize> = (0..count).collect();
+    order.sort_by_key(|&group| std::cmp::Reverse(sizes[group]));
+    let mut kept = vec![false; count];
+    order[..most].iter().for_each(|&group| kept[group] = true);
+    number(of.iter().map(|&group| group.filter(|&g| kept[g])), count)
+}
+
+/// Numbers groups, whose numbers are below `most`, in the order of the first node of each.
+fn number(groups: impl Iterator<Item = Option<usize>>, most: usize) -> (Vec<Option<usize>>, usize) {
+    let mut numbers = vec![None; most];
+    let mut count = 0;
+    let of = groups
+        .map(|group| {
+            let number = numbers[group?].get_or_insert_with(|| {
+                count += 1;
+                count - 1
+            });
+            Some(*number)
+        })
+        .collect();
+    (of, count)
+}

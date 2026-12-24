@@ -46,6 +46,12 @@ pub struct Arm {
     pub segment: u32,
     /// The node at its other end, by its position in [`Network::nodes`].
     pub to: u32,
+    /// The level distance of the segment.
+    pub level: u32,
+    /// The measured length of the segment.
+    pub length: u32,
+    /// The position of the same segment among the arms of `to`.
+    pub back: u8,
 }
 
 /// The part of the street graph that a kind of traveller can use, with the level distance of each
@@ -64,6 +70,8 @@ pub struct Network {
     /// Where the arms of each node start among `arms`, and where the last node's end.
     starts: Vec<u32>,
     arms: Vec<Arm>,
+    /// The least factor for works of its segments, or 1000 if none is less.
+    least_works: u32,
 }
 
 impl Network {
@@ -84,6 +92,7 @@ impl Network {
         // The segments, whose nodes are filled in once the nodes are known.
         let mut arms_at = vec![0; streets.nodes.slot_count()];
         let mut found = Vec::new();
+        let mut least_works = 1000;
         for (_, handle) in streets.segments.index().iter() {
             let state = state(handle);
             if state.way != Way::Land {
@@ -97,6 +106,7 @@ impl Network {
                 }
                 slots.iter().for_each(|&slot| arms_at[slot] += 1);
             }
+            least_works = state.works.min(least_works);
             let line = line(point(row.from), &row.via, point(row.to));
             let length = line_length(&line);
             let slope = slope_factor(&line, length, heights, state.carried);
@@ -142,6 +152,7 @@ impl Network {
             node_at,
             starts,
             arms,
+            least_works,
         }
     }
 
@@ -162,6 +173,12 @@ impl Network {
     pub fn arms(&self, node: u32) -> &[Arm] {
         let node = node as usize;
         &self.arms[self.starts[node] as usize..self.starts[node + 1] as usize]
+    }
+
+    /// The least factor for works of its segments, in thousandths, or 1000 if none is less. No way
+    /// is shorter than the straight line multiplied by it.
+    pub(super) fn least_works(&self) -> u32 {
+        self.least_works
     }
 
     /// The position of a street segment, if it is in the network.
@@ -206,12 +223,28 @@ fn arms(nodes: usize, segments: &[Segment]) -> (Vec<u32>, Vec<Arm>) {
         starts[node + 1] += starts[node];
     }
     let mut next = starts.clone();
-    let mut arms = vec![Arm { segment: 0, to: 0 }; starts[nodes] as usize];
+    let none = Arm {
+        segment: 0,
+        to: 0,
+        level: 0,
+        length: 0,
+        back: 0,
+    };
+    let mut arms = vec![none; starts[nodes] as usize];
     for (ends, segment) in leading() {
-        for (node, to) in [(ends.from, ends.to), (ends.to, ends.from)] {
-            let at = &mut next[node as usize];
-            arms[*at as usize] = Arm { segment, to };
-            *at += 1;
+        let nodes = [ends.from as usize, ends.to as usize];
+        let at = nodes.map(|node| next[node]);
+        // A node has 255 arms at most.
+        let back = [0, 1].map(|end| (at[end] - starts[nodes[end]]) as u8);
+        for (end, to) in [(0, ends.to), (1, ends.from)] {
+            arms[at[end] as usize] = Arm {
+                segment,
+                to,
+                level: ends.level,
+                length: ends.length,
+                back: back[1 - end],
+            };
+            next[nodes[end]] += 1;
         }
     }
     (starts, arms)
