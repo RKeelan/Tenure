@@ -369,7 +369,7 @@ The server protects the machine even if the simulation misbehaves.
 
 * Every process that runs the simulation, the server or a headless run, watches its own committed memory. At a soft limit of 1.5 GB it writes a snapshot, pauses and reports.
 * Each such process runs inside a Windows job object with a commit limit of 2 GB. Past that, an allocation fails and the process stops, having saved at the soft limit. The render browser runs in a job of its own with its own limit, so it cannot take the server with it.
-* The simulation uses one thread, at normal priority, which Windows will usually place on a performance core. Worker threads are limited to two.
+* The simulation uses one thread, at normal priority, which Windows will usually place on a performance core. Work beside the simulation is limited to two worker threads, except for [a rebuild of the travel tables that the clock is waiting for](specs/travel.md#work-on-other-threads).
 * A snapshot is written as a stream, a column at a time, so writing one needs little memory. The place, which does not change under the writer, is written by a worker, and the run state's share has a time budget. Headless runs write no autosaves unless asked.
 * A headless run must be given an end: a date, a condition or a time limit.
 * The machine runs at most two headless runs and one render at a time, across all processes, so several agents working in parallel cannot multiply the load. Each slot is a named Windows mutex, which is released if its holder dies, with a small file beside it saying which process holds it, for what and since when. A request that finds no slot fails at once with that information.
