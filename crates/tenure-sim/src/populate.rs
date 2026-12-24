@@ -1,9 +1,10 @@
 //! The run state that a run starts with, made from the city document, the ruleset and a seed.
 //!
-//! [`populate`] gives every home of the document a household with a class, as "Filling a run" in
-//! `docs/specs/run-state.md` specifies. Its steps are in the order of this file: the homes and who
-//! the document says lives in each, the authored households and the homes of those to which it
-//! gives none, the classes a household may take, and the choice among them.
+//! [`populate`] gives every home of the document a household with a class, and every ordinary
+//! household its people, as "Filling a run" in `docs/specs/run-state.md` specifies. Its steps are
+//! in the order of this file: the homes and who the document says lives in each, the authored
+//! households and the homes of those to which it gives none, the classes a household may take, and
+//! the choice among them. The people come last, in `people`.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
@@ -24,7 +25,11 @@ use tenure_core::validate::{Residents, occupier};
 use crate::population::{Population, Standing};
 use crate::purpose::CLASS_TURN;
 
-/// The most classes, or kinds of institutional household, that a run has room for.
+mod families;
+mod people;
+
+/// The most classes, kinds of institutional household, or statuses in a dimension, that a run has
+/// room for.
 const MOST_POSITIONS: usize = 1 << u8::BITS;
 
 /// What a run starts from.
@@ -43,11 +48,15 @@ pub struct Start<'a> {
 
 /// The run state a run starts with, and how well the city's homes fit its ruleset.
 pub struct Populated {
-    /// The households and their homes. The households have no people yet, and so no grade within
-    /// their class, which depends on the head's statuses, offices and occupation.
+    /// The households, their people and their homes. The households have no grade within their
+    /// class yet, which depends on the head's statuses, offices and occupation. Institutional
+    /// households have no people yet, and ordinary ones no dependants. The people whom the document
+    /// gives are not among them, and everyone has the default status in each dimension.
     pub population: Population,
     /// The number of households of each class, in the ruleset's order.
     pub classes: Vec<ClassCount>,
+    /// The number of households that a widow or widower heads.
+    pub widowed: usize,
 }
 
 /// How many households of a class a run starts with.
@@ -90,6 +99,8 @@ pub enum PopulateError {
         /// The household.
         household: Id,
     },
+    /// The ruleset has couples join the husband's parents, of whom a run makes no households.
+    JoinsParents,
 }
 
 impl fmt::Display for PopulateError {
@@ -113,6 +124,9 @@ impl fmt::Display for PopulateError {
                 "the household `{household}` has no class, and its head's statuses allow none that \
                  the settlement has"
             ),
+            Self::JoinsParents => f.write_str(
+                "the ruleset has couples join the husband's parents, which is not built",
+            ),
         }
     }
 }
@@ -125,9 +139,57 @@ impl std::error::Error for PopulateError {}
 ///
 /// If the ruleset does not declare the kind of settlement, or a class or a kind of institutional
 /// household that the document gives a household of the city, declares too many of either, or
-/// gives no shares of households by class; if a building that is divided into dwellings has none in
-/// the document; or if no class is open to an authored household without one.
+/// gives no shares of households by class; if the default status of a dimension is not one of its
+/// own, or a dimension has too many; if a building that is divided into dwellings has none in the
+/// document; if no class is open to an authored household without one; or if the ruleset has
+/// couples join the husband's parents.
 pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
+    let Plan {
+        homes,
+        planned,
+        counts,
+    } = plan(start)?;
+    let people = people::people(start, &planned)?;
+
+    let mut population = Population::default();
+    let dwellings: Vec<_> = homes
+        .iter()
+        .map(|home| population.add_dwelling(home.feature))
+        .collect();
+    for (at, planned) in planned.iter().enumerate() {
+        let standing = match &planned.options {
+            Options::Institution(kind) => Standing::Institution { kind: *kind },
+            Options::Classes(classes) => Standing::Ordinary {
+                class: classes[0],
+                grade: None,
+            },
+        };
+        let household = population.add_household(standing);
+        population
+            .set_home(household, planned.home.map(|at| dwellings[at]))
+            .expect("each home is planned for one household");
+        for person in people.rows(at) {
+            let added = population.add_person(household, person);
+            added.expect("the head of a household comes first");
+        }
+    }
+    Ok(Populated {
+        population,
+        classes: counts,
+        widowed: people.widowed(),
+    })
+}
+
+/// The households to be made for a town.
+struct Plan<'a> {
+    homes: Vec<Home<'a>>,
+    /// The households, each of whose class is settled, in the order in which they are made.
+    planned: Vec<Planned<'a>>,
+    counts: Vec<ClassCount>,
+}
+
+/// Plans the households of a town, with their homes and classes.
+fn plan(start: Start<'_>) -> Result<Plan<'_>, PopulateError> {
     let Start {
         layers, ruleset, ..
     } = start;
@@ -157,28 +219,10 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     // In the order of the homes, and then those without one in the order of their identifiers.
     planned.sort_by_key(|planned| (planned.home.is_none(), planned.home, planned.key));
     let counts = choose_classes(&classes, &mut planned, start.seed);
-
-    let mut population = Population::default();
-    let dwellings: Vec<_> = homes
-        .iter()
-        .map(|home| population.add_dwelling(home.feature))
-        .collect();
-    for planned in &planned {
-        let standing = match &planned.options {
-            Options::Institution(kind) => Standing::Institution { kind: *kind },
-            Options::Classes(classes) => Standing::Ordinary {
-                class: classes[0],
-                grade: None,
-            },
-        };
-        let household = population.add_household(standing);
-        population
-            .set_home(household, planned.home.map(|at| dwellings[at]))
-            .expect("each home is planned for one household");
-    }
-    Ok(Populated {
-        population,
-        classes: counts,
+    Ok(Plan {
+        homes,
+        planned,
+        counts,
     })
 }
 

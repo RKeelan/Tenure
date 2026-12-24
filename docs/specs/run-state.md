@@ -85,7 +85,9 @@ A run does not start, and the error says why, if:
 - the ruleset does not declare the kind of settlement, or a class or a kind of institutional household that the document gives a household of the city;
 - the ruleset has more classes or kinds of institutional household than a run has [room for](#people);
 - the ruleset gives no shares of households by class for any kind of settlement;
-- a building of a type that is divided into dwellings has none in the document. The document format has a run [divide such a building](upper-layers.md#dwellings) to suit its households, which is not built.
+- the default status of a dimension is not one that the ruleset declares in it, or a dimension has more than 256 statuses;
+- a building of a type that is divided into dwellings has none in the document. The document format has a run [divide such a building](upper-layers.md#dwellings) to suit its households, which is not built;
+- the ruleset has couples join the husband's parents on marrying, which is not built.
 
 ### Homes
 
@@ -124,19 +126,46 @@ They then go round again in the same order. Each goes to the furthest below its 
 
 So no household alone could bring the classes nearer to their shares. A class whose homes are too few falls short, and another takes more than its share. The result gives the number of households of each class beside the number that its share comes to.
 
-Households have no [grade](ruleset.md#classes) within their class here. A grade depends on the status, office or occupation of the head, and households have no people yet.
+Households have no [grade](ruleset.md#classes) within their class here. A grade depends on the status, office or occupation of the head, and people have only the default statuses.
+
+### Families
+
+Each ordinary household starts with a head, and with the head's spouse and children, if any. Institutional households have no people yet, and no household has dependants.
+
+The people whom the document gives are not among them yet, and their households are drawn like any other.
+
+The family is drawn in this order, from the ruleset's [vital rates](ruleset.md#population) for the household's class:
+
+- Whether the head never marries. Where the ruleset gives different shares for heirs and for others, the chance is half their sum.
+- How long ago the couple married. Everyone marries at the ruleset's mean age for their class and sex. Each number of years is as likely as it is that one of the two at least has lived through them.
+- Which of the two is still living, and when the other died. The husband is the head if both are, and the survivor if not.
+- The children. A couple may have one in each full year in which both lived, by the wife's age then. Each child is then alive or not by the life table, at the mean of the chances of living to its age and to the next, since its birthday may be any day of the year. Those who have reached the age at marriage have left home, and so has the share who leave for service at a younger age.
+
+The chance of living is that of the ruleset's life table times its factor for the kind of settlement. The factors for the month, hunger, cold, ground fields and statuses are left out, and so are deaths in childbirth and by disease, factors on births for a status, and limits on the number of children.
+
+The head and spouse are as old as they were when they married and the years since. The age of a head who never marries is drawn by the life table, from the age at marriage on. No age is more than 109. A birthday is as likely on any day of the year, and a year counts as 365¼ days. Everyone has the [default](ruleset.md#dimensions) status in every dimension.
+
+These rules leave out some things that a ruleset cannot say, or that they treat too simply:
+
+- Nobody remarries. So a widow or widower heads more households than one did in fact, and the result gives the number of them.
+- A head marries whatever their status. So the household of a cleric, unless it is an institution, may have a spouse and children.
+- The share who never marry is one of people, and is used here as one of households. A couple makes one household of two people, and two who never marry make two, so there are fewer single heads than the share means.
 
 ### Draws
 
-Each random draw is keyed by the run's seed, its purpose, and the text identifier of the home it is for, or of the authored household if it has no home. Changing or adding one home therefore leaves the draws of every other home as they were. These results depend on the whole town, and may still change:
+Each random draw is keyed by the run's seed, its purpose, and the text identifier of the home it is for, or of the authored household if it has no home. A draw for a child is also keyed by the year of the marriage. Changing or adding one home therefore leaves the draws of every other home as they were. These results depend on the whole town, and may still change:
 
 - the class of a household that chooses among several, since the shares are of the whole town;
-- the 64-bit identifiers. Dwellings are numbered in the order of their text identifiers. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers.
+- the 64-bit identifiers. Dwellings are numbered in the order of their text identifiers. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse and then the children, eldest first.
 
 The purposes have numbers, which never change and are never given to another purpose:
 
 - 1 and 2, the choice of lots by the generator of the reference towns;
-- 3, the turn in which a household chooses its class.
+- 3, the turn in which a household chooses its class;
+- 4 to 6, whether a head never marries, and the sex and the age of one who has not;
+- 7 and 8, how long ago a couple married, and who of them lives;
+- 9 to 12, a child's birth, sex and survival, and whether they have left for service;
+- 13, a birthday.
 
 ## Money and goods at the start
 
