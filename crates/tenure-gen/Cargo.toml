@@ -13,7 +13,8 @@ serde_json = { version = "1.0.157", optional = true }
 tenure-core = { path = "../tenure-core" }
 
 [features]
-# Makes the ruleset of a synthetic city, for measuring the simulation.
+# Makes cities of the largest size that the design allows for, and their ruleset, for measuring the
+# simulation.
 synthetic = ["dep:serde_json"]
 # Exposes the reference-town builder, so that other crates' tests can build reference towns.
 test-support = []
@@ -56,4 +57,8 @@ required-features = ["test-support"]
 
 [[test]]
 name = "synthetic-ruleset"
+required-features = ["synthetic"]
+
+[[test]]
+name = "synthetic-city"
 required-features = ["synthetic"]

@@ -3,6 +3,7 @@
 //! Every purpose of the simulation's is listed here, so that no two have the same number. A number
 //! is part of every draw made for its purpose, so it never changes and is never given to another.
 //! Numbers 1 and 2 are those of `tenure-gen`, which draws the lots of a block and of a quarter.
+//! So are 1000 and 1001, which draw the ruleset and the city of a synthetic city.
 //!
 //! The draws are made when a run starts. Each is keyed by the home, or by the household if it has
 //! none. Only the birthday of a person whom the document gives, and [`NAMED_AGE`], are keyed by
