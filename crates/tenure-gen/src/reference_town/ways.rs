@@ -1,5 +1,5 @@
-//! The parts of the description that lie off the grid: streets that follow any line, the junctions
-//! at which they meet, and the strips of lots along them.
+//! The parts of the description that can lie anywhere: streets that follow any line, the junctions
+//! at which they meet, and the strips of lots along streets.
 
 use tenure_core::geom::Point;
 use tenure_core::layers::position::Side;
@@ -40,7 +40,7 @@ impl Junction {
 /// Where a [`Junction`] is.
 #[derive(Clone, Debug)]
 pub enum Place {
-    /// A point of the plane.
+    /// A point of the plane. One on the road from the grid to a gate is on that street.
     Point(Point),
     /// Part-way along a street, which gets a node there.
     Along {
@@ -53,7 +53,7 @@ pub enum Place {
 }
 
 /// A point that a [`Way`] passes.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Stop {
     /// A point of its own.
     Point(Point),
@@ -71,6 +71,18 @@ impl From<Point> for Stop {
 impl From<&str> for Stop {
     fn from(junction: &str) -> Self {
         Stop::Junction(junction.into())
+    }
+}
+
+impl From<String> for Stop {
+    fn from(junction: String) -> Self {
+        Stop::Junction(junction)
+    }
+}
+
+impl From<&String> for Stop {
+    fn from(junction: &String) -> Self {
+        Stop::Junction(junction.clone())
     }
 }
 
@@ -240,7 +252,8 @@ pub struct Strip {
     pub way: String,
     /// The side of the street it lies on, left or right.
     pub side: Side,
-    /// Where it starts and ends along the street's line, in decimetres from the street's start.
+    /// Where it starts and ends along the street's line, in decimetres from the start of a street off the
+    /// grid or the first crossing of one of the grid.
     pub along: (u32, u32),
     /// The depth of its lots, in decimetres.
     pub depth: u32,
@@ -253,8 +266,8 @@ pub struct Strip {
 }
 
 impl Strip {
-    /// The strip `id` on the side `side` of the street `way`, between the distances `along` from
-    /// its start, `depth` decimetres deep and with no lots.
+    /// The strip `id` on the side `side` of the street `way`, between the distances `along`, `depth`
+    /// decimetres deep and with no lots.
     pub fn new(
         id: impl Into<String>,
         way: impl Into<String>,

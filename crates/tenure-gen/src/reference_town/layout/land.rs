@@ -19,10 +19,11 @@ use tenure_core::layers::position::Side;
 use tenure_core::validate::plausibility::reaches_carriageway;
 
 use super::super::{Error, Town, WaterSite};
+use super::fault;
+use super::grid::GridBlock;
 use super::junctions::Route;
 use super::walls::PlacedWall;
 use super::water::WaterLine;
-use super::{Face, Grid, cell, fault, rectangle};
 use crate::line::{Line, between, checked, round_div};
 
 /// A part of a street that has one width.
@@ -51,8 +52,6 @@ impl BeyondLimit {
 struct Street {
     /// Its identifier.
     id: String,
-    /// Whether it is off the grid.
-    off_grid: bool,
     /// Its stretches as they are described, before junctions part-way along it add points to its
     /// line.
     stretches: Vec<Stretch>,
@@ -321,39 +320,30 @@ pub(super) struct Taken {
 }
 
 impl Taken {
-    /// The land taken by the grid, with the wall `wall` and its gates, by the water of the town,
-    /// whose lines are `water`, and by the streets `routes`, each given with its segments.
-    /// Neither a street off the grid nor the wall may run through a block of it.
+    /// The land taken by the blocks `blocks` of the grid, by the wall `wall`, by the water of the town,
+    /// whose lines are `water`, and by the streets `routes`, each given with its segments. Neither a street
+    /// nor the wall may run through a block.
     pub(super) fn new<'a>(
         town: &Town,
-        grid: &Grid<'_>,
+        blocks: &[GridBlock],
         wall: Option<&PlacedWall<'_>>,
         water: &[WaterLine],
         routes: impl IntoIterator<Item = (&'a Route<'a>, Vec<Stretch>)>,
     ) -> Result<Self, Error> {
-        let mut streets = on_grid(grid, wall);
         let routes = routes.into_iter();
-        streets.extend(routes.map(|(route, segments)| off_grid(route, segments)));
-        let blocks = town
-            .blocks
-            .iter()
-            .map(|block| {
-                let (west, south, east, north) = cell(grid, block)?;
-                Ok(rectangle(west, south, east, north))
-            })
-            .collect::<Result<Vec<_>, Error>>()?;
+        let streets: Vec<Street> = routes
+            .map(|(route, segments)| placed(route, segments))
+            .collect();
+        let rings: Vec<Vec<Point>> = blocks.iter().map(|block| block.ring.clone()).collect();
         for (n, street) in streets.iter().enumerate() {
-            if !street.off_grid {
-                continue;
-            }
             let within = Land::new(&streets, n, |width| width - 2 * tolerance(width))?;
-            if let Some(n) = blocks
+            if let Some(n) = rings
                 .iter()
                 .position(|ring| within.takes(ring) || street.is_reached(ring))
             {
                 return Err(fault(format!(
                     "the street `{}` runs through the block `{}`",
-                    street.id, town.blocks[n].id
+                    street.id, blocks[n].id
                 )));
             }
         }
@@ -367,10 +357,10 @@ impl Taken {
                 let mut parts = barriers.iter();
                 parts.any(|part| rings_overlap(part, ring))
             };
-            if let Some(n) = blocks.iter().position(through) {
+            if let Some(n) = rings.iter().position(through) {
                 return Err(fault(format!(
                     "the wall `{}` runs through the block `{}`",
-                    wall.wall.id, town.blocks[n].id
+                    wall.wall.id, blocks[n].id
                 )));
             }
         }
@@ -385,7 +375,7 @@ impl Taken {
             streets: streets.into_iter().zip(lands).collect(),
             barriers,
             wells: wells.collect(),
-            blocks,
+            blocks: rings,
         })
     }
 
@@ -414,57 +404,11 @@ impl Taken {
     }
 }
 
-/// The streets of the grid, each out to its gates.
-fn on_grid(grid: &Grid<'_>, wall: Option<&PlacedWall<'_>>) -> Vec<Street> {
-    let north = (0..grid.north_south.len()).map(|n| (true, n));
-    let east = (0..grid.east_west.len()).map(|n| (false, n));
-    north
-        .chain(east)
-        .map(|(runs_north, n)| {
-            let (street, _) = grid.street(runs_north, n);
-            let gate = |side: Face| {
-                let mut gates = wall.into_iter().flat_map(|wall| &wall.gates);
-                let gate = gates.find(|gate| gate.is_at(&street.id, side));
-                gate.map(|gate| gate.at)
-            };
-            let (first, last) = if runs_north {
-                (Face::South, Face::North)
-            } else {
-                (Face::West, Face::East)
-            };
-            let nodes = grid.nodes(runs_north, n).into_iter();
-            let nodes = nodes.map(|(along, _, _)| grid.point(runs_north, n, along));
-            let line: Vec<Point> = gate(first)
-                .into_iter()
-                .chain(nodes)
-                .chain(gate(last))
-                .collect();
-            Street {
-                id: street.id.clone(),
-                off_grid: false,
-                segments: line
-                    .windows(2)
-                    .map(|segment| Stretch {
-                        line: segment.to_vec(),
-                        width: street.width,
-                    })
-                    .collect(),
-                stretches: vec![Stretch {
-                    line: line.clone(),
-                    width: street.width,
-                }],
-                line,
-            }
-        })
-        .collect()
-}
-
-/// The street `route`, off the grid, with the segments `segments`.
-fn off_grid(route: &Route<'_>, segments: Vec<Stretch>) -> Street {
+/// The street `route` with the segments `segments`.
+fn placed(route: &Route<'_>, segments: Vec<Stretch>) -> Street {
     let stretches = route.stretches.iter().zip(&route.way.stretches);
     Street {
         id: route.way.id.clone(),
-        off_grid: true,
         stretches: stretches
             .map(|(line, stretch)| Stretch {
                 line: line.clone(),
@@ -497,7 +441,6 @@ mod tests {
         line.dedup();
         Street {
             id: String::new(),
-            off_grid: true,
             stretches,
             line,
             segments: Vec::new(),

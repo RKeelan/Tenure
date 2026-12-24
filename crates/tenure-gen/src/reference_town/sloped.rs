@@ -25,7 +25,7 @@ pub struct SlopedGrid {
     pub east: Vec<Street>,
     /// The outline that its blocks lie inside, counter-clockwise, if it has one.
     pub outline: Option<Vec<Point>>,
-    /// The ends of its streets that go on to junctions outside the grid.
+    /// The ends of its streets that go on to points and junctions outside the grid.
     pub meets: Vec<Meeting>,
 }
 
@@ -66,19 +66,14 @@ impl SlopedGrid {
         self
     }
 
-    /// The grid with the end `end` of its street `street` going on, straight, to the junction `junction`
-    /// of the town.
+    /// The grid with the end `end` of its street `street` going on, straight, to `to`: a point, or a
+    /// junction of the town.
     #[must_use]
-    pub fn meets(
-        mut self,
-        street: impl Into<String>,
-        end: StreetEnd,
-        junction: impl Into<String>,
-    ) -> Self {
+    pub fn meets(mut self, street: impl Into<String>, end: StreetEnd, to: impl Into<Stop>) -> Self {
         self.meets.push(Meeting {
             street: street.into(),
             end,
-            junction: junction.into(),
+            to: to.into(),
         });
         self
     }
@@ -108,7 +103,7 @@ impl SlopedGrid {
             }
         }
         if parts.blocks.is_empty() {
-            return Err(fault("the sloped grid has no block inside its outline"));
+            return Err(fault("the grid has no block inside its outline"));
         }
         let is_kept = |i: Option<usize>, j: Option<usize>| {
             let cell = i.zip(j);
@@ -142,15 +137,15 @@ impl SlopedGrid {
                 |other: &Meeting| (&other.street, other.end) == (&meeting.street, meeting.end);
             if self.meets[..n].iter().any(same) {
                 return Err(fault(format!(
-                    "the street `{}` of the sloped grid goes on to two junctions from one end",
+                    "the street `{}` of the grid goes on to two places from one end",
                     meeting.street
                 )));
             }
             if !parts.ways.iter().any(|way| way.id == meeting.street) {
                 return Err(fault(format!(
-                    "the street `{}`, which meets `{}`, is not one of the sloped grid with a block beside \
-                     it",
-                    meeting.street, meeting.junction
+                    "the street `{}`, which is to go on past the grid, is not one of its streets with a \
+                     block beside it",
+                    meeting.street
                 )));
             }
         }
@@ -162,11 +157,11 @@ impl SlopedGrid {
         format!("{}-x-{}", self.north[i].id, self.east[j].id)
     }
 
-    /// The junction that the end `end` of `street` goes on to, if it does.
+    /// Where the end `end` of `street` goes on to, if it does.
     fn meeting(&self, street: &Street, end: StreetEnd) -> Option<Stop> {
         let mut meets = self.meets.iter();
         let meeting = meets.find(|meeting| meeting.street == street.id && meeting.end == end)?;
-        Some(Stop::Junction(meeting.junction.clone()))
+        Some(meeting.to.clone())
     }
 
     /// The street `street` as a street off the grid, if any of its parts is `beside` a block. Its
@@ -183,7 +178,7 @@ impl SlopedGrid {
         };
         if parts.len() != last - first + 1 {
             return Err(fault(format!(
-                "the street `{}` of the sloped grid is in two parts inside the outline",
+                "the street `{}` of the grid is in two parts inside the outline",
                 street.id
             )));
         }
@@ -215,15 +210,15 @@ pub enum StreetEnd {
     End,
 }
 
-/// An end of a street of a [`SlopedGrid`] that goes on to a junction outside the grid.
+/// An end of a street of a [`SlopedGrid`] that goes on to a point or a junction outside the grid.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Meeting {
     /// The street, by identifier.
     pub street: String,
     /// The end.
     pub end: StreetEnd,
-    /// The junction, by identifier.
-    pub junction: String,
+    /// The point or the junction that it goes on to.
+    pub to: Stop,
 }
 
 /// The parts of a town that a [`SlopedGrid`] makes.
@@ -244,7 +239,7 @@ fn fault(message: impl Into<String>) -> Error {
 
 /// The error of a grid that is partly beyond the coordinate limit.
 fn beyond() -> Error {
-    fault("the sloped grid lies beyond the coordinate limit")
+    fault("the grid lies beyond the coordinate limit")
 }
 
 /// The points at which the streets of a [`SlopedGrid`] cross.
@@ -263,14 +258,14 @@ impl Lattice {
     fn new(grid: &SlopedGrid) -> Result<Self, Error> {
         let (a, b) = (i64::from(grid.slope.0), i64::from(grid.slope.1));
         if (a, b) == (0, 0) {
-            return Err(fault("the slope of the sloped grid has no direction"));
+            return Err(fault("the slope of the grid has no direction"));
         }
         let square = i128::from(a).pow(2) + i128::from(b).pow(2);
         let long = (square * 1_000_000).isqrt();
         let places = |streets: &[Street], across: &str| -> Result<Vec<i64>, Error> {
             if streets.len() < 2 {
                 return Err(fault(format!(
-                    "the sloped grid has fewer than two streets running {across}"
+                    "the grid has fewer than two streets running {across}"
                 )));
             }
             let place = |street: &Street| round_div(i128::from(street.at) * 1000, long) as i64;
@@ -280,7 +275,7 @@ impl Lattice {
                 let half = |street: &Street| i128::from(street.width.div_ceil(2));
                 if apart <= half(&streets[0]) + half(&streets[1]) {
                     return Err(fault(format!(
-                        "the streets `{}` and `{}` of the sloped grid are not in order with room for a \
+                        "the streets `{}` and `{}` of the grid are not in order with room for a \
                          block between them",
                         streets[0].id, streets[1].id
                     )));
@@ -336,7 +331,7 @@ impl Lattice {
             && check_ring(outline).is_err()
         {
             return Err(fault(
-                "the outline of the sloped grid is not a simple ring, counter-clockwise",
+                "the outline of the grid is not a simple ring, counter-clockwise",
             ));
         }
         let is_kept = |i: usize, j: usize| -> Result<bool, Error> {

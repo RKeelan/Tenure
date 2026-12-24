@@ -410,7 +410,10 @@ fn descriptions_that_cannot_be_laid_out_are_refused() {
             "fewer than two streets running north",
             Box::new(|t| t.north_south.truncate(1)),
         ),
-        ("has no width", Box::new(|t| t.east_west[0].width = 0)),
+        (
+            "has a stretch of no width",
+            Box::new(|t| t.east_west[0].width = 0),
+        ),
         (
             "beyond the coordinate limit",
             Box::new(|t| t.east_west[2].at = i32::MAX),

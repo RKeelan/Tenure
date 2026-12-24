@@ -1,4 +1,4 @@
-//! The streets off the grid, and the strips of lots along them.
+//! The streets, the blocks of the grid, and the strips of lots along streets.
 
 use tenure_core::document::Id;
 use tenure_core::geom::{Point, centroid, squared_distance_to_segment, twice_area};
@@ -13,13 +13,14 @@ use tenure_core::validate::topology::span_fault;
 
 use super::super::{Building, Error, FloorArea, Lot, Shortened, Spot, Strip, Way};
 use super::buildings::{self, Standing, structure_id};
+use super::grid::GridBlock;
 use super::junctions::{Network, Node, Route};
 use super::land::{Stretch, Taken};
 use super::plots;
 use super::walls::PlacedWall;
 use super::water::WaterLine;
 use super::{
-    Builder, Grid, Ground, check_works, external, fault, id, key, lot_features, off_lot, parcel_id,
+    Builder, Ground, check_works, external, fault, id, key, lot_features, off_lot, parcel_id,
     segment_works, widths,
 };
 use crate::block;
@@ -53,6 +54,8 @@ impl Segment {
 struct PlacedWay<'a> {
     way: &'a Way,
     line: &'a Line,
+    /// Where each of its segments ends along it, and its width there.
+    widths: Vec<(u32, u32)>,
     segments: Vec<Segment>,
 }
 
@@ -65,6 +68,15 @@ struct Fronted<'a> {
 }
 
 impl PlacedWay<'_> {
+    /// The street as a row of lots on its side `side` fronts it.
+    fn beside(&self, side: Side) -> Frontage<'_> {
+        Frontage {
+            line: self.line,
+            side,
+            widths: &self.widths,
+        }
+    }
+
     /// The frontage of `plot` on the side `side` of the street, with a span for each segment it
     /// fronts. A lot at a sharp bend can reach past the line of a segment, and then lies on the
     /// wrong side of it to front it, and one set back to the edge of a wider segment
@@ -106,11 +118,10 @@ impl PlacedWay<'_> {
     }
 }
 
-/// Adds the streets that are not of the grid and their junctions, which are `network`, and the strips
-/// along them, which give way to the wall `wall` and the lines of water `water`.
+/// Adds the streets and their junctions, which are `network`, the blocks of the grid, and the strips
+/// along the streets, which give way to the wall `wall` and the lines of water `water`.
 pub(super) fn add(
     builder: &mut Builder<'_>,
-    grid: &Grid<'_>,
     wall: Option<&PlacedWall<'_>>,
     network: &Network<'_>,
     water: &[WaterLine],
@@ -137,7 +148,14 @@ pub(super) fn add(
         });
         segments.collect()
     });
-    let mut taken = Taken::new(town, grid, wall, water, network.routes.iter().zip(segments))?;
+    let blocks = &builder.expanded.blocks;
+    let mut taken = Taken::new(
+        town,
+        blocks,
+        wall,
+        water,
+        network.routes.iter().zip(segments),
+    )?;
     let streets = ways.iter().flat_map(|placed| {
         placed.segments.iter().map(|segment| {
             let street = block::Street {
@@ -147,11 +165,14 @@ pub(super) fn add(
             (segment.id.clone(), placed.way.id.as_str(), street)
         })
     });
-    plots::add(builder, grid, wall, streets.collect(), &mut taken)?;
+    plots::add(builder, streets.collect(), &mut taken)?;
+    for block in blocks {
+        grid_block(builder, &ways, block)?;
+    }
     for strip in &town.strips {
         let Some(way) = ways.iter().find(|placed| placed.way.id == strip.way) else {
             return Err(fault(format!(
-                "the strip `{}` is on `{}`, which is not a street off the grid",
+                "the strip `{}` is on `{}`, which is not a street of the town",
                 strip.id, strip.way
             )));
         };
@@ -185,7 +206,7 @@ fn street<'a>(builder: &mut Builder<'_>, route: &'a Route<'_>) -> Result<PlacedW
         let [(first, from), (last, to)] = pair else {
             unreachable!("a window of two")
         };
-        let segment = id(&format!("{}-{}", way.id, n + 1))?;
+        let segment = id(&builder.expanded.segment(&way.id, n, nodes.len() - 1))?;
         let start = &route.vertices[*first];
         let number = start.stretch;
         let stretch = &way.stretches[number];
@@ -194,7 +215,7 @@ fn street<'a>(builder: &mut Builder<'_>, route: &'a Route<'_>) -> Result<PlacedW
             from: from.clone(),
             to: to.clone(),
             kind: key(&stretch.kind)?,
-            works: segment_works(segment.as_str(), &way.works, Some(number + 1), start.bridge)?,
+            works: segment_works(segment.as_str(), &way.works, number + 1, start.bridge)?,
             rank: rank.clone(),
             width: stretch.width,
             via: line[1..line.len() - 1].to_vec(),
@@ -212,11 +233,100 @@ fn street<'a>(builder: &mut Builder<'_>, route: &'a Route<'_>) -> Result<PlacedW
         let of = segments.iter().map(|segment| segment.id.clone()).collect();
         builder.name(id(&way.id)?, mark, name, of)?;
     }
+    let widths = segments
+        .iter()
+        .map(|segment| (segment.along.1, segment.width))
+        .collect();
     Ok(PlacedWay {
         way,
         line: &route.line,
+        widths,
         segments,
     })
+}
+
+/// The error of the row of lots `of`, whose parcels are `parcels`.
+fn refused(of: &str, parcels: &[Id], Refusal { lot, fault: what }: Refusal) -> Error {
+    match what {
+        Fault::NoRoom => fault(format!("{of} {what}")),
+        _ => fault(format!("the lot `{}` {what}", parcels[lot])),
+    }
+}
+
+/// Cuts the row of lots `row`, which is of `of`, a block or strip, along the street `way`. It gives the
+/// parcel of each lot, numbered after the `before` lots of the block's other row, and its land.
+fn cut(
+    way: &PlacedWay<'_>,
+    of: &str,
+    row: &Strip,
+    before: usize,
+) -> Result<(Vec<Id>, Vec<Plot>), Error> {
+    let (from, to) = row.along;
+    if row.side == Side::Centre {
+        return Err(fault(format!("{of} is on neither side of its street")));
+    }
+    if from >= to || to > way.line.length() {
+        return Err(fault(format!(
+            "{of} is not in order along its street, which is {} dm long",
+            way.line.length()
+        )));
+    }
+    let length = i32::try_from(to - from).map_err(|_| fault(format!("{of} is too long")))?;
+    let sizes: Vec<Size> = row
+        .lots
+        .iter()
+        .zip(widths(of, &row.lots, length)?)
+        .map(|(lot, width)| Size {
+            width: width.unsigned_abs(),
+            depth: lot.depth.unwrap_or(row.depth),
+        })
+        .collect();
+    let parcels = row
+        .lots
+        .iter()
+        .enumerate()
+        .map(|(n, lot)| parcel_id(lot, &row.id, before + n + 1))
+        .collect::<Result<Vec<_>, _>>()?;
+    let lots = strip::Strip::lots(&way.beside(row.side), from, &sizes)
+        .map_err(|refusal| refused(of, &parcels, refusal))?;
+    Ok((parcels, lots))
+}
+
+/// Adds the block `block` of the grid, whose streets are among `ways`, with its lots.
+fn grid_block(
+    builder: &mut Builder<'_>,
+    ways: &[PlacedWay<'_>],
+    block: &GridBlock,
+) -> Result<(), Error> {
+    let of = format!("the block `{}`", block.id);
+    let mark = block.mark.unwrap_or(builder.town.mark);
+    let record = CityBlockRecord {
+        generation: 0,
+        ring: block.ring.clone(),
+    };
+    let reference = external(block.external.as_ref())?;
+    let block_id = id(&block.id)?;
+    builder.add::<CityBlock>(block_id.clone(), mark, reference, record)?;
+    let mut before = 0;
+    for row in &block.rows {
+        let Some(way) = ways.iter().find(|placed| placed.way.id == row.way) else {
+            unreachable!("a block of the grid is between its streets")
+        };
+        let (parcels, plots) = cut(way, &of, row, before)?;
+        before += row.lots.len();
+        for ((lot, parcel), mut plot) in row.lots.iter().zip(&parcels).zip(plots) {
+            // A row's lots start at the south-east corner on a block's east and west sides. The rings of the
+            // grid are specified to start at the south-west one, where what reads the document can expect
+            // them to.
+            let corners = plot.ring.iter().enumerate();
+            let first = corners.min_by_key(|(_, corner)| (corner.y, corner.x));
+            let first = first.map_or(0, |(n, _)| n);
+            plot.ring.rotate_left(first);
+            let place = StripLot::new(&block_id, way, row.side, &plot, &plot);
+            lot_features(builder, &place, parcel, lot, lot.mark.unwrap_or(mark))?;
+        }
+    }
+    Ok(())
 }
 
 /// Adds the strip `strip` on the street `way`, shortened until it is clear of the land `taken`, with
@@ -228,55 +338,15 @@ fn lay_out(
     taken: &Taken,
 ) -> Result<Vec<Point>, Error> {
     let of = format!("the strip `{}`", strip.id);
-    let (from, to) = strip.along;
-    if strip.side == Side::Centre {
-        return Err(fault(format!("{of} is on neither side of its street")));
-    }
-    if from >= to || to > way.line.length() {
-        return Err(fault(format!(
-            "{of} is not in order along its street, which is {} dm long",
-            way.line.length()
-        )));
-    }
-    let length = i32::try_from(to - from).map_err(|_| fault(format!("{of} is too long")))?;
-    let sizes: Vec<Size> = strip
-        .lots
-        .iter()
-        .zip(widths(&of, &strip.lots, length)?)
-        .map(|(lot, width)| Size {
-            width: width.unsigned_abs(),
-            depth: lot.depth.unwrap_or(strip.depth),
-        })
-        .collect();
-    let parcels = strip
-        .lots
-        .iter()
-        .enumerate()
-        .map(|(n, lot)| parcel_id(lot, &strip.id, n + 1))
-        .collect::<Result<Vec<_>, _>>()?;
-    let widths: Vec<(u32, u32)> = way
-        .segments
-        .iter()
-        .map(|segment| (segment.along.1, segment.width))
-        .collect();
-    let street = Frontage {
-        line: way.line,
-        side: strip.side,
-        widths: &widths,
-    };
     let block = id(&strip.id)?;
-    let refused = |Refusal { lot, fault: what }| match what {
-        Fault::NoRoom => fault(format!("{of} {what}")),
-        _ => fault(format!("the lot `{}` {what}", parcels[lot])),
-    };
-    let lots = strip::Strip::lots(&street, from, &sizes).map_err(refused)?;
+    let (parcels, lots) = cut(way, &of, strip, 0)?;
     // Whatever is in the way of a lot, a mistake in what is on it is an error.
     let mut described: Vec<Vec<Standing>> = Vec::with_capacity(lots.len());
     for ((lot, parcel), plot) in strip.lots.iter().zip(&parcels).zip(&lots) {
         let place = StripLot::new(&block, way, strip.side, plot, plot);
         described.push(check_lot(&place, parcel, lot)?);
     }
-    let cut = strip::Strip::fit(&street, &lots, |n, plot| {
+    let cut = strip::Strip::fit(&way.beside(strip.side), &lots, |n, plot| {
         if !taken.is_clear(&strip.way, &plot.ring) {
             return Judged::Blocked;
         }
@@ -294,11 +364,11 @@ fn lay_out(
             Judged::TooSmall
         }
     })
-    .map_err(refused)?;
-    for (n, (parcel, size)) in parcels.iter().zip(&sizes).enumerate() {
+    .map_err(|refusal| refused(&of, &parcels, refusal))?;
+    for (n, (parcel, whole)) in parcels.iter().zip(&lots).enumerate() {
         let plot = n.checked_sub(cut.first).and_then(|n| cut.plots.get(n));
         let width = plot.map(Plot::width);
-        if width != Some(size.width) {
+        if width != Some(whole.width()) {
             builder.shortened.push(Shortened {
                 strip: strip.id.clone(),
                 lot: parcel.to_string(),

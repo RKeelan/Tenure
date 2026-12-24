@@ -190,8 +190,8 @@ impl Wall {
 /// A gate in the wall, where the street passes through it.
 pub type Gate = OnStreet<GatePlace>;
 
-/// A gateway of the region, at an end of its street. At a side of the grid it is at the gate there,
-/// or at the street's outermost crossing where there is no gate.
+/// A gateway of the region, at an end of its street. The end of a street of the grid is at the gate at
+/// that side of the grid, or at the street's outermost crossing where there is no such gate.
 pub type Gateway = OnStreet<GatewayPlace>;
 
 /// Where along its street a [`Gate`] is.
@@ -200,8 +200,8 @@ pub enum GatePlace {
     /// In the wall around the grid, at the end of a street of the grid on this side: north or south
     /// for a street running north, and east or west for a street running east.
     Side(Face),
-    /// Where a street off the grid crosses the wall for the time with this number, counting from 1
-    /// at the street's start.
+    /// Where the street crosses the wall for the time with this number, counting from 1 at the street's
+    /// start. A street of the grid starts at its southern or western end.
     Crossing(usize),
 }
 
@@ -211,23 +211,14 @@ impl From<Face> for GatePlace {
     }
 }
 
-impl fmt::Display for GatePlace {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            GatePlace::Side(side) => f.write_str(side.name()),
-            GatePlace::Crossing(number) => write!(f, "{number}"),
-        }
-    }
-}
-
 /// Where along its street a [`Gateway`] is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GatewayPlace {
     /// At the end of a street of the grid on this side, as for [`GatePlace::Side`].
     Side(Face),
-    /// Where a street off the grid starts.
+    /// Where the street starts.
     Start,
-    /// Where a street off the grid ends.
+    /// Where the street ends.
     End,
 }
 

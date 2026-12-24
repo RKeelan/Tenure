@@ -292,7 +292,7 @@ fn streets_and_strips_that_cannot_be_laid_out_are_refused() {
             }),
         ),
         (
-            "is not a street off the grid",
+            "is not a street of the town",
             Box::new(|t| t.strips[0].way = "lane".into()),
         ),
         (
@@ -543,7 +543,7 @@ fn junctions_that_cannot_be_laid_out_are_refused() {
     let mut town = sample();
     let south = town.east_west[0].id.clone();
     town.junctions = vec![Junction::along("lane-end", south, 0)];
-    assert!(description_error(&town).contains("is at the crossing"));
+    assert!(description_error(&town).contains("are at one point"));
 }
 
 /// A town of a street with two to four others that meet it at various angles, or cross
