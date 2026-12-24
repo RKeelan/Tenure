@@ -1,4 +1,4 @@
-//! The junctions of the streets off the grid: where each is, and the lines of the streets through
+//! The junctions of the streets: where each is, and the lines of the streets through
 //! them, with their gates and bridges.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -11,77 +11,19 @@ use tenure_core::query::piece_length;
 use super::super::{Course, Error, Junction, Place, Stop, Town, Way};
 use super::walls::PlacedWall;
 use super::water::WaterLine;
-use super::{Along, Grid, crossings, fault, id, undrawable};
+use super::{crossings, fault, id, undrawable};
 use crate::line::{Line, Step, trace};
 
-/// The junctions part-way along the streets of the grid, as [`Grid`] holds them.
-pub(super) fn on_grid<'a>(town: &'a Town, grid: &Grid<'a>) -> Result<Along<'a>, Error> {
-    let mut found = Along::new();
-    for junction in &town.junctions {
-        let Place::Along { street, offset } = &junction.place else {
-            continue;
-        };
-        let Ok((runs_north, n)) = grid.find(street) else {
-            continue;
-        };
-        let (street, crossed) = grid.street(runs_north, n);
-        let (start, end) = (crossed[0].at, crossed[crossed.len() - 1].at);
-        let at = i32::try_from(*offset)
-            .ok()
-            .and_then(|offset| start.checked_add(offset))
-            .filter(|&at| at <= end)
-            .ok_or_else(|| beyond(junction, &street.id, start.abs_diff(end)))?;
-        if let Some((_, node, _)) = grid
-            .nodes(runs_north, n)
-            .into_iter()
-            .find(|&(node, _, _)| node == at)
-        {
-            return Err(fault(format!(
-                "the junction `{}` is at the crossing `{node}`, which streets can stop at by that \
-                 name",
-                junction.id
-            )));
-        }
-        let along = found.entry(&street.id).or_default();
-        if let Some((_, other)) = along.iter().find(|&&(other, _)| other == at) {
-            return Err(together(other, &junction.id));
-        }
-        along.push((at, &junction.id));
-    }
-    Ok(found)
-}
-
-/// The error of a junction beyond the end of its street, which is `length` long.
-fn beyond(junction: &Junction, street: &str, length: u32) -> Error {
+/// The error of the junction `id` beyond the end of its street, which is `length` long.
+pub(super) fn beyond(id: &str, street: &str, length: u32) -> Error {
     fault(format!(
-        "the junction `{}` is beyond the end of the street `{street}`, which is {length} dm long",
-        junction.id
+        "the junction `{id}` is beyond the end of the street `{street}`, which is {length} dm long"
     ))
 }
 
 /// The error of two junctions at one point.
 fn together(a: &str, b: &str) -> Error {
     fault(format!("the junctions `{a}` and `{b}` are at one point"))
-}
-
-/// The segments of the streets of the grid, between its outermost crossings: the identifier of each
-/// one's street, and its line.
-pub(super) fn grid_segments(grid: &Grid<'_>) -> Vec<(String, Vec<Point>)> {
-    let north = (0..grid.north_south.len()).map(|n| (true, n));
-    let east = (0..grid.east_west.len()).map(|n| (false, n));
-    north
-        .chain(east)
-        .flat_map(|(runs_north, n)| {
-            let (street, _) = grid.street(runs_north, n);
-            let nodes = grid.nodes(runs_north, n);
-            let segments = nodes.windows(2).map(|pair| {
-                [&pair[0], &pair[1]].map(|(along, _, _)| grid.point(runs_north, n, *along))
-            });
-            segments
-                .map(|line| (street.id.clone(), line.to_vec()))
-                .collect::<Vec<_>>()
-        })
-        .collect()
 }
 
 /// The node of a street at a vertex of its line.
@@ -93,7 +35,7 @@ pub(super) enum Node {
     Own,
     /// The one at a gate in the wall, by its identifier.
     Gate(Id),
-    /// A junction, or a crossing of the grid, by its identifier.
+    /// A junction, by its identifier.
     Junction(String),
 }
 
@@ -109,7 +51,7 @@ pub(super) struct Vertex<'a> {
     pub(super) offset: u32,
 }
 
-/// A street off the grid, placed.
+/// A street, placed.
 pub(super) struct Route<'a> {
     pub(super) way: &'a Way,
     /// Its line as it is described. Distances along the street are measured on it, so that a
@@ -218,7 +160,7 @@ impl<'a> Route<'a> {
         for (offset, junction) in junctions {
             let point = self.line.beside(offset, Side::Centre, 0);
             let Some(at) = point.filter(|_| offset <= self.line.length()) else {
-                return Err(beyond(junction, &self.way.id, self.line.length()));
+                return Err(beyond(&junction.id, &self.way.id, self.line.length()));
             };
             let i = self.vertex_at(offset, at);
             let vertex = &mut self.vertices[i];
@@ -299,7 +241,7 @@ impl<'a> Route<'a> {
     }
 }
 
-/// The streets off the grid and their junctions, placed.
+/// The streets and their junctions, placed.
 pub(super) struct Network<'a> {
     /// The streets, in the order of the description.
     pub(super) routes: Vec<Route<'a>>,
@@ -307,36 +249,23 @@ pub(super) struct Network<'a> {
     pub(super) junctions: Vec<(&'a Junction, Point)>,
 }
 
-/// Places the junctions of `town` and the lines of its streets off the grid, which must meet one
-/// another and the grid only at junctions, and be joined to them all. The streets have their gates in
-/// the wall `wall`, to which it gives them, and their bridges over the lines of water `water`.
+/// Places the junctions of `town` and the lines of its streets, which must meet one another only at
+/// junctions, and all be joined. The streets have their gates in the wall `wall`, to which it gives them,
+/// and their bridges over the lines of water `water`.
 ///
 /// A junction along a street can be placed only after the street, and a street only after the
 /// junctions it stops at, so the streets are placed in rounds, each round placing those whose
 /// junctions are known.
 pub(super) fn network<'a>(
     town: &'a Town,
-    grid: &Grid<'a>,
     wall: Option<&mut PlacedWall<'a>>,
     water: &[WaterLine],
 ) -> Result<Network<'a>, Error> {
-    let crossings: Vec<(String, Point)> = grid
-        .north_south
-        .iter()
-        .enumerate()
-        .flat_map(|(i, north)| {
-            let east = grid.east_west.iter().enumerate();
-            east.map(move |(j, east)| (grid.node(i, j), Point::new(north.at, east.at)))
-        })
-        .collect();
     let mut points: BTreeMap<&str, Point> = BTreeMap::new();
     let mut junctions: Vec<(&Junction, Point)> = Vec::with_capacity(town.junctions.len());
-    for (crossing, at) in &crossings {
-        points.insert(crossing, *at);
-    }
     let mut ids = BTreeSet::new();
     for junction in &town.junctions {
-        if points.contains_key(junction.id.as_str()) || !ids.insert(&junction.id) {
+        if !ids.insert(&junction.id) {
             return Err(fault(format!(
                 "the junction `{}` is not the only one of that name",
                 junction.id
@@ -344,19 +273,14 @@ pub(super) fn network<'a>(
         }
         let at = match &junction.place {
             Place::Point(at) => *at,
-            Place::Along { street, offset } => {
-                if let Ok((runs_north, n)) = grid.find(street) {
-                    let (_, crossed) = grid.street(runs_north, n);
-                    let along = crossed[0].at.saturating_add_unsigned(*offset);
-                    grid.point(runs_north, n, along)
-                } else if town.ways.iter().any(|way| way.id == *street) {
+            Place::Along { street, .. } => {
+                if town.ways.iter().any(|way| way.id == *street) {
                     continue;
-                } else {
-                    return Err(fault(format!(
-                        "the junction `{}` is on `{street}`, which is not a street of the town",
-                        junction.id
-                    )));
                 }
+                return Err(fault(format!(
+                    "the junction `{}` is on `{street}`, which is not a street of the town",
+                    junction.id
+                )));
             }
         };
         junctions.push((junction, at));
@@ -392,7 +316,7 @@ pub(super) fn network<'a>(
         return Err(unplaced(way, &points, &ids));
     }
     let mut routes: Vec<Route<'a>> = routes.into_iter().flatten().collect();
-    crossings::add(grid, &mut routes, wall, water)?;
+    crossings::add(&mut routes, wall, water)?;
     let passed: BTreeSet<&str> = routes
         .iter()
         .flat_map(|route| route.junctions().map(|(junction, _)| junction))
@@ -411,10 +335,8 @@ pub(super) fn network<'a>(
             return Err(together(other, junction));
         }
     }
-    check_meetings(grid, &routes)?;
-    let on_grid = grid.junctions.values().flatten().map(|&(_, id)| id);
-    let crossings = crossings.iter().map(|(crossing, _)| crossing.as_str());
-    check_joined(crossings.chain(on_grid).collect(), &routes)?;
+    check_meetings(&routes)?;
+    check_joined(&routes)?;
     Ok(Network { routes, junctions })
 }
 
@@ -450,22 +372,16 @@ fn unplaced(way: &Way, points: &BTreeMap<&str, Point>, ids: &BTreeSet<&String>) 
 }
 
 /// Checks that streets meet only where both have a node.
-fn check_meetings(grid: &Grid<'_>, routes: &[Route<'_>]) -> Result<(), Error> {
-    // Each street's line, and the points of its junctions. A segment of the grid ends at two.
+fn check_meetings(routes: &[Route<'_>]) -> Result<(), Error> {
+    // Each street's line, and the points of its junctions.
     let ways = routes.iter().map(|route| {
         let junctions = route.junctions().map(|(_, at)| at).collect();
         let line = route.vertices.iter().map(|vertex| vertex.at).collect();
         (route.way.id.clone(), line, junctions)
     });
     let ways: Vec<(String, Vec<Point>, Vec<Point>)> = ways.collect();
-    let grid = grid_segments(grid);
-    let others = grid
-        .iter()
-        .map(|(street, line)| (street, line, line))
-        .chain(ways.iter().map(|(way, line, at)| (way, line, at)));
-    let others: Vec<_> = others.collect();
     for (i, (way, line, junctions)) in ways.iter().enumerate() {
-        for (other, other_line, other_junctions) in &others[..grid.len() + i] {
+        for (other, other_line, other_junctions) in &ways[..i] {
             let shared = |p: Point| junctions.contains(&p) && other_junctions.contains(&p);
             let meets = line.windows(2).any(|a| {
                 other_line
@@ -488,11 +404,11 @@ fn check_meetings(grid: &Grid<'_>, routes: &[Route<'_>]) -> Result<(), Error> {
     Ok(())
 }
 
-/// Checks that every street is joined, through junctions, to the grid, whose nodes are `reached`, or
-/// to the first street if there is no grid.
-fn check_joined<'r>(mut reached: BTreeSet<&'r str>, routes: &'r [Route<'_>]) -> Result<(), Error> {
+/// Checks that every street is joined, through junctions, to the first.
+fn check_joined(routes: &[Route<'_>]) -> Result<(), Error> {
     let mut left: Vec<&Route<'_>> = routes.iter().collect();
-    if reached.is_empty() && !left.is_empty() {
+    let mut reached: BTreeSet<&str> = BTreeSet::new();
+    if !left.is_empty() {
         reached.extend(left.remove(0).junctions().map(|(junction, _)| junction));
     }
     while let Some(next) = left.iter().position(|route| {

@@ -3,7 +3,7 @@
 //! crates' tests can build reference towns.
 //!
 //! A [`Town`] describes a grid of streets, the city blocks between them, how each block is
-//! divided into lots, streets that follow any line with [`Strip`]s of lots beside them, blocks
+//! divided into lots, streets that follow any line, [`Strip`]s of lots beside streets, blocks
 //! between streets of any shape cut into lots from a mix ([`Plots`]), groups of such blocks that share
 //! out one list of lots ([`Quarter`]), and what stands on each lot: a list of buildings, each of a
 //! building type with its dwellings and establishments, and the holdings of the lot and its dwellings.
@@ -98,9 +98,9 @@ impl Mark {
     }
 }
 
-/// A town: a grid of streets, its city blocks and what stands in them, streets off the grid and the
-/// strips of lots along them, and the authored actors, households and persons. A town with streets
-/// off the grid can be without a grid.
+/// A town: its streets, city blocks and strips of lots, what stands on them, and the authored actors,
+/// households and persons. Streets that run due north and east can be described as a grid, with the
+/// blocks between them. A town with other streets can be without one.
 ///
 /// Every part of the description with a `mark` of `None` takes the mark of the part that contains
 /// it, and the town's mark is the default for the rest.
@@ -119,17 +119,17 @@ pub struct Town {
     pub east_west: Vec<Street>,
     /// The city blocks, each in a cell of the grid. A cell without a block is open ground.
     pub blocks: Vec<Block>,
-    /// The places where streets off the grid meet other streets.
+    /// The places where streets meet, other than the crossings of the grid.
     pub junctions: Vec<Junction>,
-    /// The streets that are not of the grid. The streets of a town are all joined, by its junctions
-    /// and the crossings of its grid.
+    /// The streets that are not of the grid. The streets of a town, those of its grid included, are all
+    /// joined.
     pub ways: Vec<Way>,
     /// The blocks between streets of any shape, on the grid or off it, that are cut into lots from a
     /// mix or a list.
     pub plots: Vec<Plots>,
     /// The groups of such blocks that share out one list of lots.
     pub quarters: Vec<Quarter>,
-    /// The strips of lots along those streets.
+    /// The strips of lots along the streets.
     pub strips: Vec<Strip>,
     /// The town's wall, if it has one.
     pub wall: Option<Wall>,
@@ -249,16 +249,6 @@ impl Face {
             Face::South => "south",
             Face::East => "east",
             Face::West => "west",
-        }
-    }
-
-    /// The ends of the road from `grid`, the end of a street of the grid on this side, to `gate`, its
-    /// gate there, in order. Every segment of the grid runs east or north, so one to a western or a
-    /// southern gate starts at the gate.
-    fn road<T>(self, grid: T, gate: T) -> [T; 2] {
-        match self {
-            Face::North | Face::East => [grid, gate],
-            Face::South | Face::West => [gate, grid],
         }
     }
 
@@ -881,7 +871,8 @@ impl Town {
     /// building, or a feature of a lot or a building, that is left out because it has no room, and
     /// [`Error::Save`] if two features have one identifier.
     pub fn build(&self) -> Result<BTreeMap<String, Vec<u8>>, Error> {
-        let laid_out = layout::lay_out(self)?;
+        let expanded = layout::expand(self)?;
+        let laid_out = layout::lay_out(&expanded)?;
         let files = laid_out.writer.finish().map_err(Error::Save)?;
         if laid_out.left_out.is_empty() {
             return Ok(files);
@@ -912,7 +903,7 @@ impl Town {
     ///
     /// [`Error::Description`] if the description cannot be laid out.
     pub fn shortened(&self) -> Result<Vec<Shortened>, Error> {
-        Ok(layout::lay_out(self)?.shortened)
+        Ok(layout::lay_out(&layout::expand(self)?)?.shortened)
     }
 
     /// What was done in the town's blocks between streets of any shape where they could not be cut as
@@ -922,7 +913,7 @@ impl Town {
     ///
     /// [`Error::Description`] if the description cannot be laid out.
     pub fn cut_reports(&self) -> Result<Vec<CutReport>, Error> {
-        Ok(layout::lay_out(self)?.cut_reports)
+        Ok(layout::lay_out(&layout::expand(self)?)?.cut_reports)
     }
 
     /// The identifiers of the buildings that are left out because their lots, in blocks between
@@ -933,7 +924,7 @@ impl Town {
     ///
     /// [`Error::Description`] if the description cannot be laid out.
     pub fn buildings_left_out(&self) -> Result<Vec<String>, Error> {
-        Ok(layout::lay_out(self)?.buildings_left_out)
+        Ok(layout::lay_out(&layout::expand(self)?)?.buildings_left_out)
     }
 
     /// What each block of the town's quarters was given, in the order of the description.
@@ -942,7 +933,7 @@ impl Town {
     ///
     /// [`Error::Description`] if the description cannot be laid out.
     pub fn quarter_reports(&self) -> Result<Vec<QuarterReport>, Error> {
-        Ok(layout::lay_out(self)?.quarter_reports)
+        Ok(layout::lay_out(&layout::expand(self)?)?.quarter_reports)
     }
 
     /// Lays the town out and loads it into the layers of a place.

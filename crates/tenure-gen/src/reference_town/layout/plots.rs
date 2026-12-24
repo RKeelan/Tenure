@@ -9,15 +9,14 @@ use tenure_core::random::{Seed, Stream, text_key};
 use super::super::{Building, CutReport, Error, Lot, Mark, PlotLot, Plots, Spot};
 use super::buildings::{self, Standing, structure_id};
 use super::land::Taken;
-use super::walls::PlacedWall;
-use super::{Builder, Face, Grid, Ground, external, fault, id, lot_features, parcel_id, quarters};
+use super::{Builder, Ground, external, fault, id, lot_features, parcel_id, quarters};
 use crate::block::{self, Block, Cut, Enclosed, Kind, LOTS, ListFault, Street, Wanted};
 use crate::strip::LEAST_SIZE;
 
 /// A segment of a street: its identifier, that of its street, and its line and width.
 type Segment<'a> = (Id, &'a str, Street);
 
-/// The segments of the town's streets, on the grid and off it.
+/// The segments of the town's streets.
 pub(super) struct Segments<'a> {
     ids: Vec<Id>,
     /// The identifier of the street that each is part of.
@@ -25,58 +24,17 @@ pub(super) struct Segments<'a> {
     pub(super) streets: Vec<Street>,
 }
 
-/// The segments of the streets of the grid, with those to its gates in the wall `wall`.
-fn on_grid<'a>(grid: &Grid<'a>, wall: Option<&PlacedWall<'_>>) -> Result<Vec<Segment<'a>>, Error> {
-    let north = (0..grid.north_south.len()).map(|n| (true, n));
-    let east = (0..grid.east_west.len()).map(|n| (false, n));
-    let mut segments = Vec::new();
-    for (runs_north, n) in north.chain(east) {
-        let (street, _) = grid.street(runs_north, n);
-        let nodes = grid.nodes(runs_north, n).into_iter();
-        let points: Vec<Point> = nodes
-            .map(|(at, _, _)| grid.point(runs_north, n, at))
-            .collect();
-        let mut add = |segment: &str, from: Point, to: Point| -> Result<(), Error> {
-            let line = vec![from, to];
-            let width = street.width;
-            segments.push((id(segment)?, street.id.as_str(), Street { line, width }));
-            Ok(())
-        };
-        for (i, pair) in points.windows(2).enumerate() {
-            add(&Grid::segment(street, i), pair[0], pair[1])?;
-        }
-        let ends = if runs_north {
-            [Face::South, Face::North]
-        } else {
-            [Face::West, Face::East]
-        };
-        for (side, end) in ends.into_iter().zip([points[0], points[points.len() - 1]]) {
-            let mut gates = wall.into_iter().flat_map(|wall| &wall.gates);
-            if let Some(gate) = gates.find(|gate| gate.is_at(&street.id, side)) {
-                let [from, to] = side.road(end, gate.at);
-                add(&Grid::to_gate(street, side), from, to)?;
-            }
-        }
-    }
-    Ok(segments)
-}
-
 /// Adds the town's blocks between streets of any shape, those of its quarters included, among the
-/// streets of the grid and those with the segments `off_grid` and those to the gates of the wall `wall`,
-/// with every lot in them, and takes their land.
-pub(super) fn add<'a>(
+/// streets with the segments `segments`, with every lot in them, and takes their land.
+pub(super) fn add(
     builder: &mut Builder<'_>,
-    grid: &Grid<'a>,
-    wall: Option<&PlacedWall<'_>>,
-    off_grid: Vec<Segment<'a>>,
+    segments: Vec<Segment<'_>>,
     taken: &mut Taken,
 ) -> Result<(), Error> {
     let town = builder.town;
     if town.plots.is_empty() && town.quarters.is_empty() {
         return Ok(());
     }
-    let mut segments = on_grid(grid, wall)?;
-    segments.extend(off_grid);
     let mut all = Segments {
         ids: Vec::with_capacity(segments.len()),
         of: Vec::with_capacity(segments.len()),
@@ -398,54 +356,5 @@ impl Ground for CutLot<'_> {
                 "a point is on the lot `{parcel}`, which is on no street to measure it from"
             ))
         })
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::super::super::{Gate, Street as Road, Town, Wall};
-    use super::super::{Along, walls};
-    use super::*;
-
-    #[test]
-    fn the_segments_of_the_grid_run_as_they_do_in_the_document() {
-        let gate = |street: &str, side| Gate::new(street, side, "gate");
-        let wall = Wall::new("wall", "town-wall", 400, 20)
-            .gate(gate("north-road", Face::South))
-            .gate(gate("north-road", Face::North))
-            .gate(gate("east-road", Face::West))
-            .gate(gate("east-road", Face::East));
-        let town = Town {
-            north_south: vec![
-                Road::new("west-lane", 0, 40, "road"),
-                Road::new("north-road", 900, 60, "road"),
-            ],
-            east_west: vec![
-                Road::new("south-lane", 0, 40, "road"),
-                Road::new("east-road", 700, 60, "road"),
-            ],
-            wall: Some(wall),
-            ..Town::default()
-        };
-        let grid = Grid {
-            north_south: &town.north_south,
-            east_west: &town.east_west,
-            junctions: Along::new(),
-        };
-        let wall = walls::place(&town, &grid, town.wall.as_ref().unwrap()).unwrap();
-        let layers = town.layers().unwrap();
-        let streets = &layers.physical.streets;
-        let segments = on_grid(&grid, Some(&wall)).unwrap();
-        assert_eq!(segments.len(), 8);
-        for (id, of, street) in segments {
-            assert!(id.as_str().starts_with(of));
-            let handle = streets.segments.handle(id.as_str()).unwrap();
-            let (_, segment) = streets.segments.get(handle).unwrap();
-            let ends = [segment.from, segment.to].map(|node| {
-                let (_, (at, _)) = streets.nodes.get(node).unwrap();
-                at
-            });
-            assert_eq!(street.line, ends, "{id}");
-        }
     }
 }

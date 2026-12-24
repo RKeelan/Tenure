@@ -529,7 +529,7 @@ fn sloped_grids_that_cannot_be_laid_out_are_refused() {
             Box::new(|g| SlopedGrid { north: vec![], ..g }),
         ),
         (
-            "`north` and `late` of the sloped grid are not in order",
+            "`north` and `late` of the grid are not in order",
             Box::new(|g| g.east([road("late", 1230)])),
         ),
         (
@@ -542,7 +542,7 @@ fn sloped_grids_that_cannot_be_laid_out_are_refused() {
         ),
         // The outline comes in from the south as far as the middle street.
         (
-            "the street `south` of the sloped grid is in two parts",
+            "the street `south` of the grid is in two parts",
             Box::new(move |g| {
                 g.within(vec![
                     p(-400, -100),
@@ -557,11 +557,11 @@ fn sloped_grids_that_cannot_be_laid_out_are_refused() {
             }),
         ),
         (
-            "`east`, which meets `gate`, is not one of the sloped grid",
+            "`east`, which is to go on past the grid, is not one of its streets",
             Box::new(|g| g.meets("east", StreetEnd::End, "gate")),
         ),
         (
-            "the street `south` of the sloped grid goes on to two junctions from one end",
+            "the street `south` of the grid goes on to two places from one end",
             Box::new(|g| {
                 let once = g.meets("south", StreetEnd::End, "gate");
                 once.meets("south", StreetEnd::End, "mill")

@@ -7,7 +7,7 @@ use tenure_core::layers::water::{self, WaterRecord};
 use super::super::{Error, Mark, Town, Water, WaterSite};
 use super::junctions::Route;
 use super::land::band;
-use super::{Builder, Grid, drawn, external, fault, id, key, point, work_keys};
+use super::{Builder, drawn, external, fault, id, key, no_street, point, work_keys};
 use crate::line::Line;
 
 /// The shape of a feature of water, placed on the plane.
@@ -37,7 +37,7 @@ pub(super) struct WaterLine {
 }
 
 /// The identifier of the water `water`, which is `n`th in the description.
-fn water_id<S>(n: usize, water: &Water<S>) -> String {
+pub(super) fn water_id<S>(n: usize, water: &Water<S>) -> String {
     let own = water.id.clone();
     own.unwrap_or_else(|| format!("water-{}", n + 1))
 }
@@ -86,10 +86,9 @@ pub(super) fn lines(town: &Town) -> Result<Vec<WaterLine>, Error> {
 }
 
 /// Adds the water the description gives of the town, apart from that on its lots. Its lines are
-/// `lines`, and the streets off the grid are `routes`.
+/// `lines`, and the streets are `routes`.
 pub(super) fn add(
     builder: &mut Builder<'_>,
-    grid: &Grid<'_>,
     routes: &[Route<'_>],
     lines: &[WaterLine],
 ) -> Result<(), Error> {
@@ -102,11 +101,10 @@ pub(super) fn add(
                 offset,
                 side,
             } => {
-                let route = routes.iter().find(|route| route.way.id == *street);
-                Shape::Point(match route {
-                    Some(route) => on_way(route, &of, *offset, *side)?,
-                    None => on_street(grid, &of, street, *offset, *side)?,
-                })
+                let Some(route) = routes.iter().find(|route| route.way.id == *street) else {
+                    return Err(no_street(street));
+                };
+                Shape::Point(on_way(route, &of, *offset, *side)?)
             }
             WaterSite::Point(at) => Shape::Point(checked(&of, *at)?),
             WaterSite::Line { .. } | WaterSite::Along { .. } => {
@@ -128,14 +126,14 @@ fn checked(of: &str, at: Point) -> Result<Point, Error> {
 
 /// The error of the water `of` at the distance `offset` along the street `street`, which is `length`
 /// long.
-fn beyond(of: &str, offset: u32, street: &str, length: impl std::fmt::Display) -> Error {
+pub(super) fn beyond(of: &str, offset: u32, street: &str, length: impl std::fmt::Display) -> Error {
     fault(format!(
         "the water `{of}` is {offset} dm along the street `{street}`, which is {length} dm long"
     ))
 }
 
-/// The point `offset` along the street `route`, off the grid, from its start: on its centreline, or
-/// inside its edge on the side `side`.
+/// The point `offset` along the street `route` from its start: on its centreline, or inside its edge on
+/// the side `side`.
 fn on_way(route: &Route<'_>, of: &str, offset: u32, side: Side) -> Result<Point, Error> {
     let length = route.line.length();
     if offset > length {
@@ -143,42 +141,6 @@ fn on_way(route: &Route<'_>, of: &str, offset: u32, side: Side) -> Result<Point,
     }
     let at = route.line.beside(offset, side, route.width_at(offset) / 2);
     at.ok_or_else(|| fault(format!("`{of}` lies beyond the coordinate limit")))
-}
-
-/// The point `offset` along the street `street` from its first crossing: on its centreline, or
-/// inside its edge on the side `side`.
-fn on_street(
-    grid: &Grid<'_>,
-    of: &str,
-    street: &str,
-    offset: u32,
-    side: Side,
-) -> Result<Point, Error> {
-    let (runs_north, n) = grid.find(street)?;
-    let (street, crossed) = if runs_north {
-        (&grid.north_south[n], grid.east_west)
-    } else {
-        (&grid.east_west[n], grid.north_south)
-    };
-    let start = i64::from(crossed[0].at);
-    let length = i64::from(crossed[crossed.len() - 1].at) - start;
-    if i64::from(offset) > length {
-        return Err(beyond(of, offset, &street.id, length));
-    }
-    let along = start + i64::from(offset);
-    let half = i64::from(street.width / 2);
-    let left = match side {
-        Side::Left => half,
-        Side::Right => -half,
-        Side::Centre => 0,
-    };
-    // The left of a street running north is to its west, and of one running east to its north.
-    let centre = i64::from(street.at);
-    if runs_north {
-        point(of, centre - left, along)
-    } else {
-        point(of, along, centre + left)
-    }
 }
 
 /// Adds the feature `water` with the shape `shape`, and its name. Its identifier is `made` unless

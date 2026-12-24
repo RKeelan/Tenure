@@ -8,14 +8,11 @@ use tenure_core::layers::fortifications::{Fortification, FortificationRecord};
 use tenure_core::layers::position::{Position, Side};
 use tenure_core::layers::streets::{StreetNode, StreetNodeRecord};
 
-use super::super::{Error, Face, Gate, GatePlace, Mark, Street, Town, Wall, WallCourse};
+use super::super::{Error, Gate, Mark, Wall, WallCourse};
 use super::junctions::Route;
 use super::land::band;
-use super::{Builder, Grid, drawn, external, fault, half, id, key, point};
+use super::{Builder, Expanded, drawn, external, fault, id, key, no_street};
 use crate::line::Line;
-
-/// The sides of a wall around the grid, counter-clockwise from its south-west corner.
-const SIDES: [Face; 4] = [Face::South, Face::East, Face::North, Face::West];
 
 /// A wall whose parts and gates have been placed on the plane.
 pub(super) struct PlacedWall<'a> {
@@ -29,7 +26,7 @@ pub(super) struct PlacedWall<'a> {
     pub(super) gates: Vec<PlacedGate<'a>>,
 }
 
-/// A side of a wall around the grid, or a part of the line of another.
+/// A part of the line of a wall.
 pub(super) struct Part {
     id: Id,
     /// The points of its centreline.
@@ -54,13 +51,6 @@ pub(super) struct PlacedGate<'a> {
     pub(super) street_mark: Option<Mark>,
 }
 
-impl PlacedGate<'_> {
-    /// Whether the gate is at the end of the street `street` on the side `side` of the grid.
-    pub(super) fn is_at(&self, street: &str, side: Face) -> bool {
-        self.gate.street == street && self.gate.at == GatePlace::Side(side)
-    }
-}
-
 impl PlacedWall<'_> {
     /// Its centreline, which ends where it starts if the wall is closed.
     pub(super) fn line(&self) -> Vec<Point> {
@@ -82,51 +72,34 @@ impl PlacedWall<'_> {
     }
 }
 
-/// Places `wall`, and each of its gates that is on a street of the grid.
-pub(super) fn place<'a>(
-    town: &'a Town,
-    grid: &Grid<'a>,
-    wall: &'a Wall,
-) -> Result<PlacedWall<'a>, Error> {
+/// Places the wall `wall` of the town `expanded`. Its gates are placed with their streets.
+pub(super) fn place<'a>(expanded: &Expanded, wall: &'a Wall) -> Result<PlacedWall<'a>, Error> {
     if wall.width == 0 {
         return Err(fault(format!("the wall `{}` has no width", wall.id)));
     }
-    let lines: Vec<(String, Vec<Point>)> = match &wall.course {
-        WallCourse::AroundGrid { distance } => {
-            if grid.north_south.is_empty() {
-                return Err(fault(format!(
-                    "the wall `{}` is around the grid, but the town has none",
-                    wall.id
-                )));
-            }
-            let (south_west, north_east) = corners(grid, wall, *distance)?;
-            SIDES
-                .map(|side| {
-                    let (a, b) = side_ends(south_west, north_east, side);
-                    (side.name().to_owned(), vec![a, b])
-                })
-                .to_vec()
-        }
-        WallCourse::Along(centreline) => {
-            let parts = drawn(&format!("the wall `{}`", wall.id), centreline)?;
-            let names = (1..).map(|n: usize| n.to_string());
-            names.zip(parts).collect()
-        }
+    let WallCourse::Along(centreline) = &wall.course else {
+        unreachable!("the grid is written out, with the wall around it")
     };
+    for gate in &wall.gates {
+        if !expanded.town.ways.iter().any(|way| way.id == gate.street) {
+            return Err(no_street(&gate.street));
+        }
+    }
+    let lines = drawn(&format!("the wall `{}`", wall.id), centreline)?;
     let mut parts = Vec::with_capacity(lines.len());
-    for (name, points) in lines {
+    for (n, points) in lines.into_iter().enumerate() {
         let Some(line) = Line::new(&points) else {
             return Err(fault(format!("the wall `{}` is too long", wall.id)));
         };
         parts.push(Part {
-            id: id(&format!("{}-{name}", wall.id))?,
+            id: id(&expanded.wall_part(&wall.id, n))?,
             points,
             line,
         });
     }
     let mut placed = PlacedWall {
         wall,
-        mark: wall.mark.unwrap_or(town.mark),
+        mark: wall.mark.unwrap_or(expanded.town.mark),
         parts,
         band: Vec::new(),
         gates: Vec::new(),
@@ -134,52 +107,7 @@ pub(super) fn place<'a>(
     check_line(&placed)?;
     placed.band = band(&placed.line(), wall.width)
         .map_err(|error| error.of(&format!("the wall `{}`", wall.id)))?;
-    for gate in &wall.gates {
-        if let Some(gate) = on_grid(town, grid, &placed, gate)? {
-            placed.gates.push(gate);
-        }
-    }
     Ok(placed)
-}
-
-/// The south-west and north-east corners of the wall `wall`, whose inner face is `distance` outside
-/// the edges of the outer streets of the grid.
-fn corners(grid: &Grid<'_>, wall: &Wall, distance: u32) -> Result<(Point, Point), Error> {
-    // How far the wall's centreline lies outside the centreline of an outer street.
-    let out = |street: &Street| {
-        i64::from(half(street.width)) + i64::from(distance) + i64::from(half(wall.width))
-    };
-    let (west, east) = (
-        &grid.north_south[0],
-        &grid.north_south[grid.north_south.len() - 1],
-    );
-    let (south, north) = (
-        &grid.east_west[0],
-        &grid.east_west[grid.east_west.len() - 1],
-    );
-    let south_west = point(
-        &wall.id,
-        i64::from(west.at) - out(west),
-        i64::from(south.at) - out(south),
-    )?;
-    let north_east = point(
-        &wall.id,
-        i64::from(east.at) + out(east),
-        i64::from(north.at) + out(north),
-    )?;
-    Ok((south_west, north_east))
-}
-
-/// The ends of the side `side` of the wall with the corners `sw` and `ne`, in the direction that runs
-/// counter-clockwise.
-fn side_ends(sw: Point, ne: Point, side: Face) -> (Point, Point) {
-    let (se, nw) = (Point::new(ne.x, sw.y), Point::new(sw.x, ne.y));
-    match side {
-        Face::South => (sw, se),
-        Face::East => (se, ne),
-        Face::North => (ne, nw),
-        Face::West => (nw, sw),
-    }
 }
 
 /// Checks that the line of the wall `placed` does not cross or touch itself, but where it closes.
@@ -205,74 +133,6 @@ fn check_line(placed: &PlacedWall<'_>) -> Result<(), Error> {
     Ok(())
 }
 
-/// Places `gate` in the wall `placed`, if it is at a side of the grid. It is `None` if it is where a
-/// street off the grid crosses the wall, whose line is not known yet.
-fn on_grid<'a>(
-    town: &Town,
-    grid: &Grid<'a>,
-    placed: &PlacedWall<'a>,
-    gate: &'a Gate,
-) -> Result<Option<PlacedGate<'a>>, Error> {
-    let is_way = town.ways.iter().any(|way| way.id == gate.street);
-    let side = match gate.at {
-        GatePlace::Side(side) if !is_way => side,
-        GatePlace::Side(side) => {
-            return Err(fault(format!(
-                "the street `{}` is off the grid, so its gate is at one of its crossings of the \
-                 wall `{}`, not at a {} end",
-                gate.street,
-                placed.wall.id,
-                side.name()
-            )));
-        }
-        GatePlace::Crossing(_) if is_way => return Ok(None),
-        GatePlace::Crossing(_) => {
-            grid.find(&gate.street)?;
-            return Err(fault(format!(
-                "the street `{}` is of the grid, so its gate is at a side of the grid, not at a \
-                 crossing of the wall `{}`",
-                gate.street, placed.wall.id
-            )));
-        }
-    };
-    let (street, _) = grid.end(&gate.street, side)?;
-    let WallCourse::AroundGrid { .. } = placed.wall.course else {
-        return Err(fault(format!(
-            "the gate of the street `{}` is at the {} side of the grid, but the wall `{}` is not \
-             around the grid",
-            street.id,
-            side.name(),
-            placed.wall.id
-        )));
-    };
-    if placed.gates.iter().any(|gate| gate.is_at(&street.id, side)) {
-        return Err(fault(format!(
-            "the street `{}` has two gates at its {} end",
-            street.id,
-            side.name()
-        )));
-    }
-    let id_of_gate = match &gate.id {
-        Some(text) => id(text)?,
-        None => id(&format!("{}-{}-gate", street.id, side.name()))?,
-    };
-    let part = SIDES.iter().position(|&other| other == side).unwrap_or(0);
-    let start = placed.parts[part].points[0];
-    let at = match side {
-        Face::South | Face::North => Point::new(street.at, start.y),
-        Face::West | Face::East => Point::new(start.x, street.at),
-    };
-    Ok(Some(PlacedGate {
-        gate,
-        node: id(&format!("{id_of_gate}-node"))?,
-        id: id_of_gate,
-        at,
-        part,
-        offset: start.x.abs_diff(at.x) + start.y.abs_diff(at.y),
-        street_mark: street.mark,
-    }))
-}
-
 /// A fortification of the kind `kind` that has yet to be given a place.
 fn fortification(kind: &str) -> Result<FortificationRecord, Error> {
     Ok(FortificationRecord {
@@ -286,7 +146,7 @@ fn fortification(kind: &str) -> Result<FortificationRecord, Error> {
 }
 
 /// Adds the wall's parts, its towers, its gates with their street nodes, and their names. The streets
-/// off the grid are `routes`.
+/// are `routes`.
 pub(super) fn add(
     builder: &mut Builder<'_>,
     placed: &PlacedWall<'_>,
@@ -337,11 +197,12 @@ fn towers(
     for i in 0..count + u32::from(is_end) {
         let tower = format!("{}-tower-{}", part.id, i + 1);
         // No more than the length, so it is in range.
+        // No more than the length, so it is in range.
         let offset = (u64::from(length) * u64::from(i) / u64::from(count)) as u32;
         let Some(at) = part.line.beside(offset, Side::Centre, 0) else {
             return Err(fault(format!("`{tower}` lies beyond the coordinate limit")));
         };
-        if in_grid_street(builder.town, placed, n, offset) || in_way(routes, at) {
+        if in_way(routes, at) {
             continue;
         }
         let record = FortificationRecord {
@@ -351,19 +212,6 @@ fn towers(
         builder.add::<Fortification>(id(&tower)?, placed.mark, None, record)?;
     }
     Ok(())
-}
-
-/// Whether the point `offset` along the `n`th part of the wall is in a street of the grid that passes
-/// through a gate in that part.
-fn in_grid_street(town: &Town, placed: &PlacedWall<'_>, n: usize, offset: u32) -> bool {
-    let mut gates = placed.gates.iter().filter(|gate| gate.part == n);
-    gates.any(|gate| {
-        let mut streets = town.north_south.iter().chain(&town.east_west);
-        streets.any(|street| {
-            street.id == gate.gate.street
-                && gate.offset.abs_diff(offset) <= street.width.div_ceil(2)
-        })
-    })
 }
 
 /// Whether the point `at` is in one of the streets `routes`.

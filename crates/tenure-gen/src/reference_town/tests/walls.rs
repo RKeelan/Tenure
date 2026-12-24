@@ -1,4 +1,4 @@
-//! Tests of walls, gates, water and bridges on streets off the grid.
+//! Tests of walls, gates, water and bridges.
 
 use serde_json::json;
 use tenure_core::geom::{Point, squared_distance_to_segment};
@@ -259,7 +259,7 @@ fn a_street_just_past_the_end_of_a_wall_or_a_river_is_clear_of_it() {
     town.water = vec![river(-5)];
     assert!(town.build().is_ok());
     town.water = vec![river(0)];
-    assert!(description_error(&town).contains("of the grid crosses the water"));
+    assert!(description_error(&town).contains("crosses the water `water-1`"));
 }
 
 #[test]
@@ -350,7 +350,7 @@ fn open_water_across_a_street_of_the_grid_is_refused() {
     };
     let mut town = sample();
     town.water = vec![river(p(-300, 250), p(300, 250))];
-    let expected = "the street `west-street` of the grid crosses the water `river`";
+    let expected = "the street `west-street` crosses the water `river`";
     assert!(description_error(&town).contains(expected));
     town.water[0].conduit = true;
     assert!(town.build().is_ok());
@@ -359,7 +359,7 @@ fn open_water_across_a_street_of_the_grid_is_refused() {
     assert!(town.build().is_ok());
     let west = Gate::new("market-street", Face::West, "gate");
     town.wall = Some(Wall::new("wall", "town-wall", 50, 20).gate(west));
-    let expected = "the street `market-street` of the grid crosses the water `river`";
+    let expected = "the street `market-street` crosses the water `river`";
     assert!(description_error(&town).contains(expected));
 }
 
@@ -412,6 +412,107 @@ fn a_street_off_the_grid_has_a_gate_in_the_wall_around_it() {
     assert_eq!(node["at"], json!([1290, 514]));
 }
 
+/// A grid of two streets each way.
+fn grid() -> Town {
+    let street = |id, at| Street::new(id, at, 40, "road");
+    Town {
+        north_south: vec![street("west", 0), street("east", 600)],
+        east_west: vec![street("south", 0), street("north", 500)],
+        ..Town::default()
+    }
+}
+
+#[test]
+fn a_wall_can_run_across_the_streets_of_a_grid() {
+    let line = Centreline::new(p(300, -300)).straight(p(300, 800));
+    let mut town = grid();
+    let wall = Wall::along("wall", "town-wall", line, 20);
+    town.wall = Some(wall.gate(gate("south", 1)).gate(gate("north", 1)));
+    let end = Gateway::new("south", GatewayPlace::End, "road-gate");
+    town.region.gateways.push(end);
+    let found = findings(&town, false);
+    assert!(found.is_empty(), "{found:#?}");
+    let node = feature(&town, "street-nodes", "south-1-gate-node");
+    assert_eq!(node["at"], json!([300, 0]));
+    let gateway = feature(&town, "gateways", "south-end-gateway");
+    assert_eq!(gateway["node"], "east-x-south");
+}
+
+#[test]
+fn a_street_can_end_at_its_gate() {
+    let mut town = walled();
+    town.junctions.push(Junction::along("corner", "high", 1100));
+    let low = Way::new("low", "corner").straight(p(600, 850), 40, "road");
+    town.ways.push(low);
+    wall(&mut town).gates.push(gate("low", 1));
+    let found = findings(&town, false);
+    assert!(found.is_empty(), "{found:#?}");
+    let segment = feature(&town, "street-segments", "low-1");
+    assert_eq!(segment["to"], "low-1-gate-node");
+    let node = feature(&town, "street-nodes", "low-1-gate-node");
+    assert_eq!(node["at"], json!([600, 850]));
+}
+
+#[test]
+fn streets_inside_a_wall_around_the_grid_can_cross_the_roads_to_its_gates() {
+    let mut town = grid();
+    let gate = |street, side| Gate::new(street, side, "gate");
+    let wall = Wall::new("wall", "town-wall", 300, 20)
+        .gate(gate("south", Face::West))
+        .gate(gate("south", Face::East))
+        .gate(gate("west", Face::North));
+    town.wall = Some(wall);
+    for (name, from, at, to) in [
+        ("inner-west", p(-150, -200), p(-150, 0), p(-150, 700)),
+        ("inner-east", p(750, -200), p(750, 0), p(750, 700)),
+        ("inner-north", p(-100, 650), p(0, 650), p(100, 650)),
+    ] {
+        let corner = format!("{name}-corner");
+        let way = Way::new(name, from).straight(corner.as_str(), 40, "road");
+        town.ways.push(way.straight(to, 40, "road"));
+        town.junctions.push(Junction::new(corner, Place::Point(at)));
+    }
+    let found = findings(&town, false);
+    assert!(found.is_empty(), "{found:#?}");
+    let ends = |id: &str| {
+        let segment = feature(&town, "street-segments", id);
+        [segment["from"].clone(), segment["to"].clone()]
+    };
+    assert_eq!(
+        ends("south-west"),
+        ["south-west-gate-node", "inner-west-corner"]
+    );
+    assert_eq!(ends("south-1"), ["inner-west-corner", "west-x-south"]);
+    assert_eq!(ends("south-2"), ["west-x-south", "east-x-south"]);
+    assert_eq!(ends("south-3"), ["east-x-south", "inner-east-corner"]);
+    assert_eq!(
+        ends("south-east"),
+        ["inner-east-corner", "south-east-gate-node"]
+    );
+    assert_eq!(
+        ends("west-north"),
+        ["inner-north-corner", "west-north-gate-node"]
+    );
+    // Without a junction there, the streets cannot cross.
+    town.ways[1] = Way::new("inner-east", p(750, -200)).straight(p(750, 700), 40, "road");
+    town.junctions.remove(1);
+    let expected = "the streets `south` and `inner-east` meet where there is no junction";
+    assert!(description_error(&town).contains(expected));
+}
+
+#[test]
+fn a_strip_along_a_street_of_the_grid_is_measured_from_its_first_crossing() {
+    let mut town = grid();
+    let west = Gate::new("south", Face::West, "gate");
+    town.wall = Some(Wall::new("wall", "town-wall", 300, 20).gate(west));
+    let strip = Strip::new("row", "south", Side::Right, (100, 300), 150);
+    town.strips = vec![strip.lots(vec![house(); 2])];
+    let found = findings(&town, false);
+    assert!(found.is_empty(), "{found:#?}");
+    let first = json!([{"along": "south-1", "side": "right", "from": 100, "to": 200}]);
+    assert_eq!(feature(&town, "parcels", "row-1")["frontage"], first);
+}
+
 #[test]
 fn walls_gates_and_gateways_that_cannot_be_laid_out_are_refused() {
     fn course(town: &mut Town, line: Centreline) {
@@ -432,7 +533,7 @@ fn walls_gates_and_gateways_that_cannot_be_laid_out_are_refused() {
             Box::new(|t| wall(t).gates.push(gate("high", 1).id("third"))),
         ),
         (
-            "the street `high` is off the grid, so its gate is at one of its crossings",
+            "the street `high` is off the grid, so it has a start and an end, but no west end",
             Box::new(|t| wall(t).gates[0].at = Face::West.into()),
         ),
         (
@@ -467,7 +568,7 @@ fn walls_gates_and_gateways_that_cannot_be_laid_out_are_refused() {
             }),
         ),
         (
-            "the street `high` ends in the wall `wall`",
+            "has a gate at its crossing 2 of the wall `wall`, but the number of its crossings is 1",
             Box::new(|t| {
                 t.ways[0].stretches[0].course = Course::Straight(p(0, 400).into());
             }),
@@ -545,7 +646,7 @@ fn walls_that_do_not_fit_the_grid_are_refused() {
     }
     let cases: Vec<(&str, Change)> = vec![
         (
-            "the street `west-street` of the grid meets the wall `wall`",
+            "the street `west-street` crosses the wall `wall`",
             Box::new(|t| along(t, p(-300, 250), p(200, 250))),
         ),
         (
@@ -561,17 +662,10 @@ fn walls_that_do_not_fit_the_grid_are_refused() {
             }),
         ),
         (
-            "the street `market-street` is of the grid, so its gate is at a side of the grid",
+            "has a gate at its crossing 1 of the wall `wall`, but the number of its crossings is 0",
             Box::new(|t| {
                 along(t, p(-300, 0), p(-300, 1000));
                 wall(t).gates.push(gate("market-street", 1));
-            }),
-        ),
-        (
-            "the street `market-street` is of the grid, so its gateways are at sides of the grid",
-            Box::new(|t| {
-                let gateway = Gateway::new("market-street", GatewayPlace::End, "road-gate");
-                t.region.gateways.push(gateway);
             }),
         ),
     ];

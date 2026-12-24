@@ -1,19 +1,19 @@
-//! Where the streets off the grid cross the wall and lines of open water: the gates in the wall, and
-//! the bridges over the water. No street of the grid crosses either.
+//! Where the streets cross the wall and lines of open water: the gates in the wall, and the bridges over
+//! the water.
 
 use tenure_core::geom::{
-    Location, Point, Rect, SegmentIntersection, locate, segment_intersection, squared_distance,
+    Location, Point, Rect, SegmentIntersection, locate, segment_intersection,
     squared_distance_to_segment,
 };
 use tenure_core::layers::position::Side;
 use tenure_core::query::piece_length;
 
 use super::super::{Bridge, Error, GatePlace, Way};
-use super::junctions::{Node, Route, grid_segments};
+use super::junctions::{Node, Route};
 use super::land::meets;
 use super::walls::{PlacedGate, PlacedWall};
 use super::water::WaterLine;
-use super::{Grid, fault, id};
+use super::{fault, id};
 use crate::line::{Line, between, checked, round_div};
 
 /// Adds a node to each of `routes` at each of its gates in the wall `wall`, and at each end of its
@@ -21,13 +21,11 @@ use crate::line::{Line, between, checked, round_div};
 ///
 /// Where a street crosses the wall it must have a gate, and where it crosses open water, a bridge.
 pub(super) fn add<'a>(
-    grid: &Grid<'_>,
     routes: &mut [Route<'a>],
     wall: Option<&mut PlacedWall<'a>>,
     water: &[WaterLine],
 ) -> Result<(), Error> {
     let open: Vec<&WaterLine> = water.iter().filter(|water| !water.conduit).collect();
-    check_grid(grid, wall.as_deref(), &open)?;
     if let Some(wall) = wall {
         for route in routes.iter_mut() {
             gates(route, wall)?;
@@ -36,49 +34,6 @@ pub(super) fn add<'a>(
     routes
         .iter_mut()
         .try_for_each(|route| bridges(route, &open))
-}
-
-/// Checks that no street of the grid reaches the wall, other than at a gate in a wall around the
-/// grid, or crosses the open water `water` on its way to its gates. Only a street off the grid has
-/// gates in any other wall, and bridges.
-fn check_grid(
-    grid: &Grid<'_>,
-    wall: Option<&PlacedWall<'_>>,
-    water: &[&WaterLine],
-) -> Result<(), Error> {
-    let mut segments = grid_segments(grid);
-    if let Some(wall) = wall {
-        for (street, segment) in &segments {
-            if wall.band.iter().any(|part| meets(part, segment)) {
-                return Err(fault(format!(
-                    "the street `{street}` of the grid meets the wall `{}`, which only a street off \
-                     the grid can cross",
-                    wall.wall.id
-                )));
-            }
-        }
-        // The road from the grid to each gate starts at the nearest crossing of its street.
-        for gate in &wall.gates {
-            let street = &gate.gate.street;
-            let own = segments.iter().filter(|(of, _)| of == street);
-            let nodes = own.flat_map(|(_, segment)| segment.iter().copied());
-            if let Some(node) = nodes.min_by_key(|&node| squared_distance(node, gate.at)) {
-                segments.push((street.clone(), vec![node, gate.at]));
-            }
-        }
-    }
-    for (street, segment) in &segments {
-        for river in water {
-            if river.band.iter().any(|part| meets(part, segment)) {
-                return Err(fault(format!(
-                    "the street `{street}` of the grid crosses the water `{}`, and only a street \
-                     off the grid can have a bridge",
-                    river.id
-                )));
-            }
-        }
-    }
-    Ok(())
 }
 
 /// A point where a street meets a line.
@@ -170,10 +125,12 @@ fn gates<'a>(route: &mut Route<'a>, wall: &mut PlacedWall<'a>) -> Result<(), Err
     // A street through a corner meets two parts of the wall there.
     found.dedup_by(|(_, a), (_, b)| a.offset == b.offset || a.at == b.at);
 
+    // A street can end at a gate, but not elsewhere in the wall.
     let ends = [(0, "starts"), (route.line.length(), "ends")];
     for (offset, what) in ends {
         let end = route.line.beside(offset, Side::Centre, 0);
-        if end.is_some_and(|end| is_in(&wall.band, end)) {
+        let at_line = |end: Point| found.iter().any(|(_, meeting)| meeting.at == end);
+        if end.is_some_and(|end| is_in(&wall.band, end) && !at_line(end)) {
             return Err(fault(format!(
                 "the street `{}` {what} in the wall `{}`",
                 way.id, described.id
@@ -221,12 +178,6 @@ fn gates<'a>(route: &mut Route<'a>, wall: &mut PlacedWall<'a>) -> Result<(), Err
         };
         let node = id(&format!("{gate_id}-node"))?;
         let i = route.vertex_at(meeting.offset, meeting.at);
-        if i == 0 || i + 1 == route.vertices.len() {
-            return Err(fault(format!(
-                "the gate `{gate_id}` is at an end of the street `{}`, which must pass through it",
-                way.id
-            )));
-        }
         let vertex = &mut route.vertices[i];
         let at = vertex.at;
         if let Node::Junction(junction) = &vertex.node {

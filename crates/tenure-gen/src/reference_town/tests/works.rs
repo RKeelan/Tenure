@@ -544,14 +544,14 @@ fn walls_water_works_and_gateways_that_cannot_be_laid_out_are_refused() {
             Box::new(|t| wall(t).gates[0].at = Face::East.into()),
         ),
         (
-            "two gates at its south end",
+            "two gates at its crossing 1 of the wall `wall`",
             Box::new(|t| {
                 let gate = wall(t).gates[0].clone().id("second-gate");
                 wall(t).gates.push(gate);
             }),
         ),
         (
-            "two gateways at its east end",
+            "two gateways at its end",
             Box::new(|t| {
                 let gateway = t.region.gateways[0].clone().id("second-gateway");
                 t.region.gateways.push(gateway);

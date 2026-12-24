@@ -77,6 +77,37 @@ fn a_cottage_stands_in_the_yard_behind_a_house() {
 }
 
 #[test]
+fn lots_and_buildings_facing_west_and_east_run_back_from_their_streets() {
+    // The lot is 135 dm from south to north, and the house is 15 dm along it.
+    let west = [
+        json!([[110, 45], [110, 165], [20, 165], [20, 45]]),
+        json!([[220, 70], [220, 120], [170, 120], [170, 70]]),
+    ];
+    let east = [
+        json!([[280, 45], [280, 165], [190, 165], [190, 45]]),
+        json!([[130, 70], [130, 120], [80, 120], [80, 70]]),
+    ];
+    for (face, segment, side, footprints) in [
+        (Face::West, "west-1", "right", west),
+        (Face::East, "east-1", "left", east),
+    ] {
+        let town = yard(face, Lot::new().buildings([house(), cottage()]));
+        assert_valid(&town);
+        let lot = feature(&town, "parcels", "yard-1");
+        // Whichever way a lot faces, its ring starts at its south-west corner.
+        let ring = json!([[20, 30], [280, 30], [280, 165], [20, 165]]);
+        assert_eq!(lot["ring"], ring);
+        let span = json!([{"along": segment, "side": side, "from": 30, "to": 165}]);
+        assert_eq!(lot["frontage"], span);
+        let structures = ["yard-1-building", "yard-1-building-2"];
+        assert_eq!(structures.map(|id| footprint(&town, id)), footprints);
+        let house = feature(&town, "structures", "yard-1-building");
+        let entrance = json!([{"along": segment, "side": side, "offset": 105}]);
+        assert_eq!(house["entrances"], entrance);
+    }
+}
+
+#[test]
 fn the_entrance_of_a_cottage_is_at_the_alley_that_leads_to_it() {
     for (face, segment, start) in [
         (Face::South, "south-1", 20),
