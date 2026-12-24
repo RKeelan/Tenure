@@ -5,23 +5,12 @@ use tenure_core::document::{Id, Status};
 use tenure_core::layers::PhysicalLayers;
 
 use crate::geometry::{box_centre, length, point_along};
+use crate::labels::{Anchor, DOT, HALO, Placer, TYPE};
 use crate::page::{Page, PageTooLarge, Scale};
 use crate::scene::{Item, Kinded, Scene, Shape};
 use crate::style;
 use crate::svg::{Mm, P, Svg};
 use crate::{Sheet, footer, neat_line, start};
-
-/// Where a label is placed and how it is aligned.
-enum Anchor {
-    /// Centred on the point.
-    Centre(P),
-    /// Centred just above a point feature.
-    Above(P),
-    /// Centred just below a point feature, where a street node may already be labelled above.
-    Below(P),
-    /// Starting just inside the top-left corner of an area's bounding box.
-    Corner(Vec<P>),
-}
 
 struct Label {
     id: String,
@@ -47,11 +36,21 @@ pub fn draw(layers: &PhysicalLayers, scale: Scale) -> Result<Sheet, PageTooLarge
         labels: Vec::new(),
     };
     sheet.features(&scene);
-    sheet.labels();
+    let overlapping = sheet.labels();
     let Draw { mut svg, page, .. } = sheet;
     neat_line(&mut svg, &page);
     footer(&mut svg, &page);
     key(&mut svg, &page);
+    if overlapping > 0 {
+        svg.text(
+            page.footer(0, 2200),
+            &format!("Overlapping labels: {overlapping}"),
+            &format!(
+                "font-family=\"sans-serif\" font-size=\"{}\"",
+                scale.paper(250)
+            ),
+        );
+    }
     Ok(Sheet {
         svg: svg.finish(),
         page,
@@ -172,7 +171,7 @@ impl Draw {
                         radius,
                         &format!("fill=\"{colour}\" stroke=\"{edge}\" stroke-width=\"{thin}\""),
                     );
-                    self.label(&item.id, item.status, Anchor::Below(*at));
+                    self.label(&item.id, item.status, Anchor::Below(*at, radius));
                 }
                 Shape::Point(_) => {}
             }
@@ -267,8 +266,7 @@ impl Draw {
             // A parcel's label sits a line above its centre, so that it clears the label of a
             // structure on it.
             if let Some(at) = box_centre(&parcel.data.ring) {
-                let at = at.offset(0, self.paper(250).0);
-                self.label(&parcel.id, parcel.status, Anchor::Centre(at));
+                self.label(&parcel.id, parcel.status, Anchor::LineAbove(at));
             }
         }
 
@@ -292,7 +290,7 @@ impl Draw {
         );
         for structure in &scene.structures {
             let dashes = self.dashes(structure.status);
-            let fill = style::structure(&structure.data.kind);
+            let fill = structure.data.colour();
             self.svg.polygon(
                 &structure.data.footprint,
                 &format!("fill=\"{fill}\"{dashes}"),
@@ -324,7 +322,7 @@ impl Draw {
         for spot in &scene.spot_heights {
             self.svg.circle(spot.data.1, radius, "");
             let text = format!("{} {}", spot.id, metres(spot.data.0));
-            self.label_text(text, spot.status, Anchor::Above(spot.data.1));
+            self.label_text(text, spot.status, Anchor::Above(spot.data.1, radius));
         }
         self.svg.close();
     }
@@ -364,7 +362,7 @@ impl Draw {
         self.svg.open("street-nodes", "fill=\"#444444\"");
         for node in &scene.street_nodes {
             self.svg.circle(node.data, radius, "");
-            self.label(&node.id, node.status, Anchor::Above(node.data));
+            self.label(&node.id, node.status, Anchor::Above(node.data, radius));
         }
         self.svg.close();
     }
@@ -381,45 +379,63 @@ impl Draw {
             if let Shape::Point(at) = item.data.shape {
                 let fill = style::water(&item.data.kind);
                 self.svg.circle(at, radius, &format!("fill=\"{fill}\""));
-                self.label(&item.id, item.status, Anchor::Above(at));
+                self.label(&item.id, item.status, Anchor::Above(at, radius));
             }
         }
         self.svg.close();
     }
 
-    /// Writes every label, in the order the features were drawn, above everything else.
-    fn labels(&mut self) {
-        let size = self.paper(180);
-        let halo = self.paper(50);
+    /// Writes every label above everything else, in the order the features were drawn, over the lines
+    /// from the labels that were moved and beneath the dots at their ends. Gives the number that overlap others.
+    fn labels(&mut self) -> usize {
+        let mut placer = Placer::new(self.page);
+        let labels = std::mem::take(&mut self.labels);
+        let texts: Vec<_> = labels.iter().map(|l| (l.id.as_str(), &l.anchor)).collect();
+        let placed = placer.place(&texts);
+
+        let attrs = format!("stroke-width=\"{}\"", self.paper(10));
+        self.svg.open("label-lines", &attrs);
+        for (placed, label) in placed.iter().zip(&labels) {
+            if let Some(line) = &placed.line {
+                let stroke = style::status_colour(label.status);
+                self.svg.polyline(line, &format!("stroke=\"{stroke}\""));
+            }
+        }
+        self.svg.close();
+
         self.svg.open(
             "labels",
             &format!(
-                "font-family=\"sans-serif\" font-size=\"{size}\" text-anchor=\"middle\" \
-                 stroke=\"#ffffff\" stroke-width=\"{halo}\" stroke-linejoin=\"round\" \
-                 paint-order=\"stroke\""
+                "font-family=\"sans-serif\" font-size=\"{}\" text-anchor=\"middle\" \
+                 stroke=\"#ffffff\" stroke-width=\"{}\" stroke-linejoin=\"round\" \
+                 paint-order=\"stroke\"",
+                self.paper(TYPE),
+                self.paper(HALO)
             ),
         );
-        // The baseline sits about a third of the type's height below the middle of the text.
-        let drop = self.paper(60).0;
-        let above = self.paper(120).0;
-        let inset = self.paper(100).0;
-        for label in std::mem::take(&mut self.labels) {
+        for (placed, label) in placed.iter().zip(&labels) {
             let fill = style::status_colour(label.status);
-            let (at, anchor) = match label.anchor {
-                Anchor::Centre(p) => (p.offset(0, -drop), ""),
-                Anchor::Above(p) => (p.offset(0, above), ""),
-                Anchor::Below(p) => (p.offset(0, -above - size.0), ""),
-                Anchor::Corner(ring) => {
-                    let min_x = ring.iter().map(|p| p.x.0).min().unwrap_or(0);
-                    let max_y = ring.iter().map(|p| p.y.0).max().unwrap_or(0);
-                    let at = P::new(min_x + inset, max_y - inset - size.0);
-                    (at, " text-anchor=\"start\"")
-                }
+            let anchor = if placed.starts {
+                " text-anchor=\"start\""
+            } else {
+                ""
             };
             self.svg
-                .text(at, &label.id, &format!("fill=\"{fill}\"{anchor}"));
+                .text(placed.at, &label.id, &format!("fill=\"{fill}\"{anchor}"));
         }
         self.svg.close();
+
+        // Above the labels, so that one that has to cover the end of a line still shows it.
+        let radius = self.paper(DOT);
+        self.svg.open("label-dots", "");
+        for (placed, label) in placed.iter().zip(&labels) {
+            if let Some([end, _]) = placed.line {
+                let fill = style::status_colour(label.status);
+                self.svg.circle(end, radius, &format!("fill=\"{fill}\""));
+            }
+        }
+        self.svg.close();
+        placer.overlapping
     }
 }
 

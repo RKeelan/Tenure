@@ -98,7 +98,7 @@ pub fn draw(layers: &PhysicalLayers, scale: Scale) -> Result<Sheet, PageTooLarge
         &format!("stroke=\"#5a4a3a\" stroke-width=\"{}\"", paper(10)),
     );
     for structure in &scene.structures {
-        let fill = style::structure(&structure.data.kind);
+        let fill = structure.data.colour();
         svg.polygon(&structure.data.footprint, &format!("fill=\"{fill}\""));
     }
     svg.close();

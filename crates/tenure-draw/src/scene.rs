@@ -1,9 +1,12 @@
 //! The physical layers as the sheets draw them: each feature's identifier, status and geometry in
 //! millimetres on the ground, with references resolved to the points they name, in identifier
-//! order within each layer, but for street segments, which are in the order they are painted.
+//! order within each layer, but for street segments and structures, which are in the order they are
+//! painted.
+
+use std::cmp::Reverse;
 
 use tenure_core::document::{FeatureTable, Id, Status};
-use tenure_core::geom::Point;
+use tenure_core::geom::{Point, twice_area};
 use tenure_core::layers::PhysicalLayers;
 use tenure_core::layers::Shape as LayerShape;
 use tenure_core::layers::fortifications::{Fortification, FortificationShape};
@@ -68,10 +71,24 @@ pub struct Parcel {
 pub struct Structure {
     /// The kind, a ruleset key.
     pub kind: String,
+    /// Whether it is open ground, such as a market place, which has no height.
+    pub open: bool,
     /// The footprint.
     pub footprint: Vec<P>,
     /// The entrances, as points on the edges of the streets they open onto.
     pub entrances: Vec<P>,
+}
+
+impl Structure {
+    /// The colour it is filled with.
+    #[must_use]
+    pub fn colour(&self) -> &'static str {
+        if self.open {
+            style::open_ground(&self.kind)
+        } else {
+            style::structure(&self.kind)
+        }
+    }
 }
 
 /// Every physical feature, layer by layer from the bottom.
@@ -96,6 +113,9 @@ pub struct Scene {
     /// Each city block's edge.
     pub city_blocks: Vec<Item<Vec<P>>>,
     pub parcels: Vec<Item<Parcel>>,
+    /// The structures in the order they are painted: from the largest footprint to the smallest, so
+    /// that a building shows on the open ground it stands on, and in identifier order among those of
+    /// one area.
     pub structures: Vec<Item<Structure>>,
 }
 
@@ -199,6 +219,9 @@ impl Scene {
             .collect();
         // The sort is stable, so it keeps the identifier order of segments of one width.
         segments.sort_by_key(|Item { data, .. }| (!style::is_waterway(&data.kind), data.width));
+        let mut structures: Vec<_> = rows(&layers.structures).collect();
+        structures
+            .sort_by_cached_key(|(_, _, row)| Reverse(twice_area(&row.footprint).unsigned_abs()));
         Self {
             districts: rows(&layers.districts)
                 .map(|(id, status, row)| item(id, status, points(&row.ring)))
@@ -259,7 +282,8 @@ impl Scene {
                     item(id, status, Parcel { ring, frontage })
                 })
                 .collect(),
-            structures: rows(&layers.structures)
+            structures: structures
+                .into_iter()
                 .map(|(id, status, row)| {
                     let entrances = row
                         .entrances
@@ -272,6 +296,7 @@ impl Scene {
                         .collect();
                     let structure = Structure {
                         kind: row.kind.as_str().to_owned(),
+                        open: row.height == 0,
                         footprint: points(&row.footprint),
                         entrances,
                     };

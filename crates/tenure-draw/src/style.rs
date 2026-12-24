@@ -63,6 +63,16 @@ pub fn structure(kind: &str) -> &'static str {
     }
 }
 
+/// The colour open ground of a kind is filled with.
+#[must_use]
+pub fn open_ground(kind: &str) -> &'static str {
+    match kind {
+        "market-place" => "#d8c4a4",
+        "cemetery" | "churchyard" => "#c9d6ab",
+        _ => "#ded8b8",
+    }
+}
+
 /// The colour a feature's label is written in on the review sheet, by its status.
 #[must_use]
 pub fn status_colour(status: Status) -> &'static str {
@@ -94,6 +104,7 @@ mod tests {
         assert_eq!(fortification("wall"), fortification("palisade"));
         assert_eq!(street("road", Some("lane")), street("road", None));
         assert_eq!(structure("an-unknown-kind"), "#bfa58a");
+        assert_ne!(open_ground("an-unknown-kind"), structure("an-unknown-kind"));
     }
 
     #[test]
@@ -104,6 +115,7 @@ mod tests {
         assert_ne!(street("road", Some("main")), street("road", None));
         assert_eq!(street("canal", None), water("canal"));
         assert_ne!(structure("church"), structure("shed"));
+        assert_ne!(open_ground("market-place"), open_ground("cemetery"));
         assert_eq!(status_dashes(Status::Canon), None);
         assert_ne!(
             status_colour(Status::Placeholder),

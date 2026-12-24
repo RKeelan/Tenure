@@ -32,7 +32,7 @@ Both sheets have the same footer, along the bottom of the map:
 - The scale, as "Scale 1:N", beneath the bar.
 - A north arrow 10 mm in from the right of the map.
 
-The review sheet's footer also has a key to the statuses, 70 mm from the left of the map.
+The review sheet's footer also has a key to the statuses, 70 mm from the left of the map, and the number of overlapping labels beneath the scale, if there are any.
 
 ## The review sheet
 
@@ -47,12 +47,14 @@ The review sheet draws every physical feature at its true size, with its status 
 - street segments, each a line at its width with round ends and joins, over a casing 0.3 mm wider on either side, all the casings first, and both in [the order of streets](#the-order-of-streets);
 - street nodes, as small dark discs;
 - frontages, as green lines along the edge of the street, half its width to the side the span names;
-- structures, filled in the colour of their kind and outlined;
+- structures, filled in the colour of their kind and outlined, in [the order of structures](#the-order-of-structures);
 - entrances, as green discs on the edge of the street, half its width to the side the position names;
 - fortifications: lines at their widths, then areas, then points as discs, so that a tower shows over the wall it stands on and a gate over the wall it stands in;
 - points of water, such as wells, as discs, above the cadastre and structures they stand among;
 - spot heights, as small brown discs;
+- the lines from the labels that are moved to what they label;
 - the labels;
+- the dots at the ends of those lines;
 - the line round the map, and the footer.
 
 A fortification placed on another is drawn at the point its position names along the other's line: a wall's centreline, a tower's edge taken round from its first vertex, or a tower's point. A position, span or placement on a side is moved half the feature's width to that side, and one on the centre is on the line. Distances along a line are Euclidean, from its first vertex, and a distance beyond the end is taken at the end. A fortification placed on one that is itself placed on another, a position or span along a line of no length, and a reference to a feature that is not in the place are not drawn. Static validation reports them.
@@ -69,16 +71,26 @@ Lines drawn at their widths and points show their status only by their labels.
 
 ### Labels
 
-Every feature is labelled with its identifier, in 1.8 mm sans-serif type with a white halo, after everything else is drawn, in the order the features were drawn. A terrace's and a spot height's labels add the height in metres, as `church-platform 12.5 m`. A label is placed:
+Every feature is labelled with its identifier, in 1.8 mm sans-serif type with a white halo, after everything else is drawn, in the order the features were drawn. A terrace's and a spot height's labels add the height in metres, as `church-platform 12.5 m`. The usual place of a label is:
 
 - for a district or a city block, starting just inside the top-left corner of the box that bounds it;
 - for a parcel, centred one line above the centre of the box that bounds it, so that it clears the label of a structure on it;
 - for any other area, centred on the centre of the box that bounds it;
 - for a line, centred on the point halfway along it;
-- for a street node, a point of water or a spot height, centred just above the point;
-- for a fortification drawn as a point, centred just below it, since a street node through a gate is labelled above.
+- for a street node, a point of water or a spot height, centred just above its disc;
+- for a fortification drawn as a point, centred just below its disc, since a street node through a gate is labelled above.
 
-Labels are not moved apart where they collide. The review sheet is for checking the document, and two labels in one place show that two features are there.
+A label that would be partly outside the map there is moved just within it, and that is its usual place.
+
+Labels are placed so that they don't overlap. A place is free if the label's box and halo there are clear of the labels already placed, and of the discs of the street nodes, spot heights, points of water and fortifications drawn as points.
+
+- Each label whose usual place is free goes there, in the order that the features are drawn.
+- Each of the others, in the same order, then goes to the nearest free place within the map, up to 20 mm away on paper. Places are tried at every half line, 1.15 mm apart, in both directions. Of two places equally near, the lower is taken, and then the one on the left.
+- A label that is moved and doesn't cover the point it is placed by, such as the centre of a parcel or a well, has a thin line to it, in the colour of the label, that ends there in a dot of radius 0.25 mm. The line of a district or a city block ends at the vertex nearest to the corner where its label usually starts.
+- A moved label is kept clear of the ends of other lines if there is a free place that is. The dots are drawn above the labels, so that they show where there is none.
+- A label with no free place stays at its usual place, over the others, so that every feature is labelled. The footer gives the number of these, as "Overlapping labels: 12". A larger scale leaves more room.
+
+The box is as high as the type, and 0.6 of that wide for each character. The width is an estimate, since the font is the viewer's own: it is generous for most sans-serif fonts, but labels can still touch in an unusually wide one.
 
 ## The map
 
@@ -89,7 +101,7 @@ The map draws the place as a reader would want to see it, without identifiers, s
 - city blocks, filled;
 - parcels, as fine lines;
 - street segments, at their widths with round ends and joins, over casings, in [the order of streets](#the-order-of-streets);
-- structures, filled in the colour of their kind and finely outlined;
+- structures, filled in the colour of their kind and finely outlined, in [the order of structures](#the-order-of-structures);
 - fortifications: lines at their widths, then areas, then points;
 - points of water;
 - the line round the map, and the footer.
@@ -100,6 +112,10 @@ The map does not draw districts, breaklines, spot heights, street nodes, frontag
 
 Street segments on water, of the kinds `canal` and `river`, are drawn first, so that a street that crosses a canal lies over it. The rest are drawn after them, from the narrowest to the widest, so that where a narrow street ends on a wide one its round end lies beneath the wide street. The segments on water are ordered by width in the same way, and segments of one width are in identifier order.
 
+## The order of structures
+
+Structures are drawn from the largest footprint to the smallest, so that a building shows on the open ground it stands on. Structures of one area are in identifier order.
+
 ## Styles
 
 The kinds of water, fortification, street segment and structure, and street ranks, are ruleset keys that the document stores unresolved. The sheets style them by a small built-in table keyed on the keys' text, in which any key the table does not list takes its kind's default. The ruleset's tileset is to supply these styles. The table:
@@ -107,7 +123,8 @@ The kinds of water, fortification, street segment and structure, and street rank
 - Water: `channel`, `leat` and `drain` are mid blue; `pond`, `fishpond` and `lake` pale blue; `well`, `spring`, `fountain` and `cistern` dark blue; anything else, such as `river`, light blue. Areas and points of water are edged in a darker blue.
 - Fortifications: `tower` and `bastion` are dark brown; `gate` red; `ditch` and `moat` blue; anything else, such as `wall`, grey-brown.
 - Street segments: a segment of kind `canal` or `river` is the colour of a canal; of kind `footpath`, buff; of rank `main` or `high`, yellow; anything else light grey, so that a street of a kind the table does not list still reads as a street. Every segment has a grey-brown casing.
-- Structures: `church`, `cathedral`, `chapel` and `abbey` are deep red-brown; `guildhall`, `hall`, `town-hall` and `market-hall` brown; `house`, `row-house` and `town-house` tan; `shed`, `barn`, `stable` and `store` grey-tan; anything else a light brown.
+- Open ground, which is any structure of height 0: `market-place` is the colour of sandstone, as paving; `cemetery` and `churchyard` green; anything else a pale yellow-green.
+- Other structures: `church`, `cathedral`, `chapel` and `abbey` are deep red-brown; `guildhall`, `hall`, `town-hall` and `market-hall` brown; `house`, `row-house` and `town-house` tan; `shed`, `barn`, `stable` and `store` grey-tan; anything else a light brown.
 
 ## Names
 
@@ -125,7 +142,7 @@ The same physical layers at the same scale give the same bytes, on every platfor
 
 - Coordinates and lengths are whole millimetres on the ground, written as decimetres with at most two decimals and no trailing zeros, so a coordinate of the document is written as the same whole number, negated for y.
 - The only arithmetic that is not on integers is in finding points along lines, for positions, spans and the labels of lines. It uses `f64` addition, subtraction, multiplication, division and square roots, which IEEE 754 rounds correctly, and rounds each point to the nearest millimetre on the ground.
-- Features are drawn layer by layer in a fixed order, and within a layer in identifier order, except for street segments, which have [an order of their own](#the-order-of-streets).
+- Features are drawn layer by layer in a fixed order, and within a layer in identifier order, except for [street segments](#the-order-of-streets) and [structures](#the-order-of-structures), which have orders of their own.
 - The output holds no time, path or other fact about the run that drew it.
 
 Every element is written on a line of its own, and each layer is drawn in a group whose `id` names it, such as `parcels` or `street-casings`, so a change to the document shows as a change to a few lines.
