@@ -4039,6 +4039,28 @@
       ],
       "type": "object"
     },
+    "ClassOccupations": {
+      "additionalProperties": false,
+      "description": "How the heads of a class's households divide among occupations.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The class."
+        },
+        "shares": {
+          "description": "The occupations its heads follow, whose shares come to 1000.",
+          "items": {
+            "$ref": "#/$defs/OccupationShare"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "shares"
+      ],
+      "type": "object"
+    },
     "ClassTest": {
       "additionalProperties": false,
       "description": "A test of a class: a household meets it if it meets every condition given.",
@@ -21274,6 +21296,25 @@
       ],
       "type": "object"
     },
+    "OccupationShare": {
+      "additionalProperties": false,
+      "description": "An occupation's share of the heads of a class's households.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The occupation."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The heads who follow it, in thousandths of all the class's heads, at least 1."
+        }
+      },
+      "required": [
+        "id",
+        "share"
+      ],
+      "type": "object"
+    },
     "Occurrence": {
       "description": "The circumstances that give rise to disease.",
       "oneOf": [
@@ -23270,6 +23311,13 @@
             }
           ],
           "description": "Share of a superior's land held in hand, in thousandths."
+        },
+        "occupations": {
+          "description": "How the heads of each class's households divide among occupations.",
+          "items": {
+            "$ref": "#/$defs/ClassOccupations"
+          },
+          "type": "array"
         },
         "statuses": {
           "description": "Shares of residents by status, within each status dimension, in thousandths.",

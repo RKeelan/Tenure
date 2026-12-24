@@ -10,6 +10,8 @@ use super::mechanisms::{Declarations, Declared, Mechanisms};
 use super::number::Number;
 use crate::document::Id;
 
+mod occupations;
+pub use occupations::*;
 mod parameters;
 pub use parameters::*;
 mod thresholds;

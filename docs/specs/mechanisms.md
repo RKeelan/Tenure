@@ -1239,7 +1239,7 @@ A distribution that says what a place of a kind usually looks like. The generato
 - Parameters, each a range or a distribution:
     - the plan: people to the hectare; the shares of land by use and by status of holder; block size; plot frontage and depth; street width by rank; building types with their storeys and materials; households to a building;
     - for each thousand residents: establishments by kind and size; facilities (a well to 200 to 400 people, a patrol post every 470 m); institutional households and their size; corporate actors;
-    - the people: the shares of statuses and classes, household size, and tenures, which [M25](#m25-status), [M27](#m27-class) and [M38](#m38-tenure) declare and this table holds;
+    - the people: the shares of statuses and classes, the shares of occupations among the heads of each class's households, household size, and tenures, which [M25](#m25-status), [M27](#m27-class), [M30](#m30-occupation-and-posts) and [M38](#m38-tenure) declare and this table holds;
     - the country: people to the square kilometre, households to a village, land to a household by land kind, the shape of a field, animals to a household.
 - Transfers: none.
 - Kept because: generation is a builder's command, and a finding is a report.

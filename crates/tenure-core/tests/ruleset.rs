@@ -881,6 +881,49 @@ fn rome_priors_allow_no_trade_without_a_supplier() {
     assert!(trades > 0, "no prior gives a trade");
 }
 
+/// The heads of every class that an occupation can define have shares of occupations, and those of
+/// no other class do. Each share says where it comes from.
+#[test]
+fn historical_rulesets_divide_the_heads_of_a_class_among_occupations() {
+    let expected: [&[&str]; 2] = [&["bourg", "large-city"], &["other-settlement"]];
+    for ((ruleset, _), expected) in historical_rulesets().into_iter().zip(expected) {
+        let mechanisms = &ruleset.mechanisms;
+        let classes = mechanisms.society.classes.iter();
+        let classes = classes.filter(|class| {
+            let mut tests = class.tests.iter();
+            tests.any(|test| !test.occupations.is_empty())
+        });
+        let classes: Vec<&Id> = classes.map(|class| &class.id).collect();
+        let mut kinds = Vec::new();
+        for prior in &mechanisms.generation.priors {
+            let Some(people) = &prior.people else {
+                continue;
+            };
+            if people.occupations.is_empty() {
+                continue;
+            }
+            assert!(prior.location.is_none());
+            kinds.push(prior.settlement_kind.as_str());
+            let given: Vec<&Id> = people.occupations.iter().map(|class| &class.id).collect();
+            assert_eq!(given, classes, "{}", prior.settlement_kind);
+            for class in &people.occupations {
+                for row in &class.shares {
+                    let note = row.share.note.as_ref().map_or("", |note| note.as_str());
+                    let placeholder = note.starts_with("Placeholder: ");
+                    assert!(
+                        placeholder != note.starts_with("Worked out from ")
+                            && placeholder == row.share.source.is_none(),
+                        "{}: {}: {note}",
+                        class.id,
+                        row.id
+                    );
+                }
+            }
+        }
+        assert_eq!(kinds, expected);
+    }
+}
+
 #[test]
 fn historical_armed_service_and_mens_occupations_admit_only_men() {
     let only_men = |groups: &[Id]| groups.len() == 1 && groups[0].as_str() == "man";

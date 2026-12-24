@@ -292,6 +292,7 @@ Each finding has the numbers `share`, in thousandths, rounded half up; `least` a
 
 - `people_per_hectare`, `per_thousand_residents` and `people_per_square_kilometre` need the number of residents. The document holds only the households and persons a builder names, and ordinary residents come with populating a run. The `spacing` of facilities is in this group of rows but needs no residents; it is not checked, since the document does not say what area the facilities are to cover.
 - `statuses` and `household_size` are shares and sizes of the whole population, and the persons and households a builder names are the exceptional ones. Other checks read `household_size` only for the size of a usual household. `classes` is measured, since most holdings of homes give the class of the household that lives there.
+- `occupations` are shares of all the heads of a class's households, and the document gives the occupations only of the persons a builder names.
 - `dwelling_holdings` and `land_in_hand` turn on who occupies a dwelling or works a superior's land, which the document gives only in part, through chains of holdings.
 - `land_use` and `land_by_status` are shares of the settlement's area, and the document gives neither the use nor the holder's status for all of it.
 - `field_aspect` and `animals_per_thousand_households` describe fields and herds, which the document does not hold.

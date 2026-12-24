@@ -83,6 +83,71 @@
           { "id": "substantial-peasants", "range": { "least": { "value": 50, "source": "High Medieval France sketch, Classes" }, "most": { "value": 50, "source": "High Medieval France sketch, Classes" } } },
           { "id": "notables", "range": { "least": { "value": 120, "source": "High Medieval France sketch, Classes" }, "most": { "value": 120, "source": "High Medieval France sketch, Classes" } } },
           { "id": "great", "range": { "least": { "value": 20, "source": "High Medieval France sketch, Classes" }, "most": { "value": 30, "source": "High Medieval France sketch, Classes" } } }
+        ],
+        "occupations": [
+          {
+            "id": "notables",
+            "shares": [
+              { "id": "draper", "share": { "value": 250, "note": "Placeholder: taken, with the grain merchants, as the commonest merchants of a market town." } },
+              { "id": "grain-merchant", "share": { "value": 250, "note": "Placeholder: taken, with the drapers, as the commonest merchants of a market town." } },
+              { "id": "mercer", "share": { "value": 200, "note": "Placeholder: fewer than the drapers." } },
+              { "id": "spicer", "share": { "value": 120, "note": "Placeholder: fewer than the mercers." } },
+              { "id": "river-merchant", "share": { "value": 80, "note": "Placeholder: few, in a town that may have no port." } },
+              { "id": "goldsmith", "share": { "value": 50, "note": "Placeholder: a few in a large market town." } },
+              { "id": "physician", "share": { "value": 50, "note": "Placeholder: a few in a large market town." } }
+            ]
+          },
+          {
+            "id": "artisans",
+            "shares": [
+              { "id": "shoemaker", "share": { "value": 119, "source": "High Medieval France sketch, Occupations", "note": "Worked out from the proportion of 3 to 5 shoemakers per 1,000 people." } },
+              { "id": "tavern-keeper", "share": { "value": 89, "source": "High Medieval France sketch, Occupations", "note": "Worked out from the proportion of 2 to 4 taverns per 1,000 people." } },
+              { "id": "baker", "share": { "value": 74, "source": "High Medieval France sketch, Occupations", "note": "Worked out from the proportion of 2 to 3 bakers per 1,000 people." } },
+              { "id": "butcher", "share": { "value": 59, "source": "High Medieval France sketch, Occupations", "note": "Worked out from the proportion of 2 butchers per 1,000 people." } },
+              { "id": "smith", "share": { "value": 44, "source": "High Medieval France sketch, Occupations", "note": "Worked out from the proportion of 1 to 2 smiths per 1,000 people." } },
+              { "id": "mason", "share": { "value": 54, "source": "High Medieval France sketch, Occupations", "note": "Worked out from the proportion of 3 to 6 building craftsmen per 1,000 people; how they divide is a placeholder." } },
+              { "id": "carpenter", "share": { "value": 49, "source": "High Medieval France sketch, Occupations", "note": "Worked out from the proportion of 3 to 6 building craftsmen per 1,000 people; how they divide is a placeholder." } },
+              { "id": "roofer", "share": { "value": 15, "source": "High Medieval France sketch, Occupations", "note": "Worked out from the proportion of 3 to 6 building craftsmen per 1,000 people; how they divide is a placeholder." } },
+              { "id": "plasterer", "share": { "value": 15, "source": "High Medieval France sketch, Occupations", "note": "Worked out from the proportion of 3 to 6 building craftsmen per 1,000 people; how they divide is a placeholder." } },
+              { "id": "tailor", "share": { "value": 64, "note": "Placeholder: in proportion to the shoemakers, as in the 1292 roll of Paris." } },
+              { "id": "barber-surgeon", "share": { "value": 49, "note": "Placeholder: in proportion to the shoemakers, as in the 1292 roll of Paris." } },
+              { "id": "cook", "share": { "value": 42, "note": "Placeholder: in proportion to the shoemakers, as in the 1292 roll of Paris." } },
+              { "id": "old-clothes-dealer", "share": { "value": 39, "note": "Placeholder: in proportion to the shoemakers, as in the 1292 roll of Paris." } },
+              { "id": "pastry-cook", "share": { "value": 34, "note": "Placeholder: in proportion to the shoemakers, as in the 1292 roll of Paris." } },
+              { "id": "weaver", "share": { "value": 28, "note": "Placeholder: in proportion to the shoemakers, as in the 1292 roll of Paris." } },
+              { "id": "chandler", "share": { "value": 23, "note": "Placeholder: in proportion to the shoemakers, as in the 1292 roll of Paris." } },
+              { "id": "cooper", "share": { "value": 23, "note": "Placeholder: in proportion to the shoemakers, as in the 1292 roll of Paris." } },
+              { "id": "furrier", "share": { "value": 10, "note": "Placeholder: a luxury trade, taken to be as rare in a market town as those without a count." } },
+              { "id": "miller", "share": { "value": 10, "note": "Placeholder: a third of a workshop for every 1,000 people." } },
+              { "id": "brewer", "share": { "value": 10, "note": "Placeholder: a third of a workshop for every 1,000 people." } },
+              { "id": "fisher", "share": { "value": 10, "note": "Placeholder: a third of a workshop for every 1,000 people." } },
+              { "id": "press-keeper", "share": { "value": 10, "note": "Placeholder: a third of a workshop for every 1,000 people." } },
+              { "id": "fishmonger", "share": { "value": 10, "note": "Placeholder: a third of a workshop for every 1,000 people." } },
+              { "id": "wine-crier", "share": { "value": 10, "note": "Placeholder: a third of a workshop for every 1,000 people." } },
+              { "id": "fuller", "share": { "value": 10, "note": "Placeholder: a third of a workshop for every 1,000 people." } },
+              { "id": "dyer", "share": { "value": 10, "note": "Placeholder: a third of a workshop for every 1,000 people." } },
+              { "id": "tanner", "share": { "value": 10, "note": "Placeholder: a third of a workshop for every 1,000 people." } },
+              { "id": "currier", "share": { "value": 10, "note": "Placeholder: a third of a workshop for every 1,000 people." } },
+              { "id": "saddler", "share": { "value": 10, "note": "Placeholder: a third of a workshop for every 1,000 people." } },
+              { "id": "glover", "share": { "value": 10, "note": "Placeholder: a third of a workshop for every 1,000 people." } },
+              { "id": "farrier", "share": { "value": 10, "note": "Placeholder: a third of a workshop for every 1,000 people." } },
+              { "id": "locksmith", "share": { "value": 10, "note": "Placeholder: a third of a workshop for every 1,000 people." } },
+              { "id": "cutler", "share": { "value": 10, "note": "Placeholder: a third of a workshop for every 1,000 people." } },
+              { "id": "bath-keeper", "share": { "value": 10, "note": "Placeholder: a third of a workshop for every 1,000 people." } },
+              { "id": "scribe", "share": { "value": 10, "note": "Placeholder: a third of a workshop for every 1,000 people." } }
+            ]
+          },
+          {
+            "id": "labourers",
+            "shares": [
+              { "id": "farm-labourer", "share": { "value": 400, "source": "High Medieval France sketch, Occupations", "note": "Worked out from the low end of the 30 to 50% of heads who work the fields, less the peasants." } },
+              { "id": "labourer", "share": { "value": 320, "note": "Placeholder: most of those who do not work the fields." } },
+              { "id": "carter", "share": { "value": 100, "note": "Placeholder: for carriage to and from the fields and the market." } },
+              { "id": "porter", "share": { "value": 100, "note": "Placeholder: as many as the carters." } },
+              { "id": "boatman", "share": { "value": 40, "note": "Placeholder: few, in a town that may have no port." } },
+              { "id": "water-carrier", "share": { "value": 40, "note": "Placeholder: few, since most houses are near a well." } }
+            ]
+          }
         ]
       }
     },
@@ -188,6 +253,70 @@
           { "id": "artisans", "range": { "least": { "value": 380, "source": "High Medieval France sketch, Classes" }, "most": { "value": 430, "source": "High Medieval France sketch, Classes" } } },
           { "id": "notables", "range": { "least": { "value": 100, "source": "High Medieval France sketch, Classes" }, "most": { "value": 120, "source": "High Medieval France sketch, Classes" } } },
           { "id": "great", "range": { "least": { "value": 10, "source": "High Medieval France sketch, Classes" }, "most": { "value": 20, "source": "High Medieval France sketch, Classes" } } }
+        ],
+        "occupations": [
+          {
+            "id": "notables",
+            "shares": [
+              { "id": "goldsmith", "share": { "value": 379, "source": "Géraud 1837, as tabulated in Gies and Gies 1969", "note": "Worked out from 131 jewellers among the taxpayers in the 1292 roll." } },
+              { "id": "mercer", "share": { "value": 202, "source": "Géraud 1837, as tabulated in Gies and Gies 1969", "note": "Worked out from 70 taxpayers in the 1292 roll." } },
+              { "id": "grain-merchant", "share": { "value": 84, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "river-merchant", "share": { "value": 84, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "draper", "share": { "value": 84, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "spicer", "share": { "value": 84, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "physician", "share": { "value": 83, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } }
+            ]
+          },
+          {
+            "id": "artisans",
+            "shares": [
+              { "id": "shoemaker", "share": { "value": 152, "source": "Géraud 1837, as tabulated in Gies and Gies 1969", "note": "Worked out from 366 taxpayers in the 1292 roll." } },
+              { "id": "furrier", "share": { "value": 89, "source": "Géraud 1837, as tabulated in Gies and Gies 1969", "note": "Worked out from 214 taxpayers in the 1292 roll." } },
+              { "id": "tailor", "share": { "value": 82, "source": "Géraud 1837, as tabulated in Gies and Gies 1969", "note": "Worked out from 197 taxpayers in the 1292 roll." } },
+              { "id": "barber-surgeon", "share": { "value": 63, "source": "Géraud 1837, as tabulated in Gies and Gies 1969", "note": "Worked out from 151 taxpayers in the 1292 roll." } },
+              { "id": "cook", "share": { "value": 54, "source": "Géraud 1837, as tabulated in Gies and Gies 1969", "note": "Worked out from 130 cooks and food-sellers among the taxpayers in the 1292 roll." } },
+              { "id": "old-clothes-dealer", "share": { "value": 50, "source": "Géraud 1837, as tabulated in Gies and Gies 1969", "note": "Worked out from 121 taxpayers in the 1292 roll." } },
+              { "id": "pastry-cook", "share": { "value": 44, "source": "Géraud 1837, as tabulated in Gies and Gies 1969", "note": "Worked out from 106 taxpayers in the 1292 roll." } },
+              { "id": "mason", "share": { "value": 43, "source": "Géraud 1837, as tabulated in Gies and Gies 1969", "note": "Worked out from 104 taxpayers in the 1292 roll." } },
+              { "id": "carpenter", "share": { "value": 39, "source": "Géraud 1837, as tabulated in Gies and Gies 1969", "note": "Worked out from 95 taxpayers in the 1292 roll." } },
+              { "id": "weaver", "share": { "value": 36, "source": "Géraud 1837, as tabulated in Gies and Gies 1969", "note": "Worked out from 86 taxpayers in the 1292 roll." } },
+              { "id": "chandler", "share": { "value": 29, "source": "Géraud 1837, as tabulated in Gies and Gies 1969", "note": "Worked out from 71 taxpayers in the 1292 roll." } },
+              { "id": "cooper", "share": { "value": 29, "source": "Géraud 1837, as tabulated in Gies and Gies 1969", "note": "Worked out from 70 taxpayers in the 1292 roll." } },
+              { "id": "baker", "share": { "value": 26, "source": "Géraud 1837, as tabulated in Gies and Gies 1969", "note": "Worked out from 62 taxpayers in the 1292 roll." } },
+              { "id": "miller", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "butcher", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "brewer", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "fisher", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "press-keeper", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "fishmonger", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "tavern-keeper", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "wine-crier", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "fuller", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "dyer", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "tanner", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "currier", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "saddler", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "glover", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "smith", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "farrier", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "locksmith", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "cutler", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "roofer", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "plasterer", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "bath-keeper", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } },
+              { "id": "scribe", "share": { "value": 12, "note": "Placeholder: the sketch has no count of the trade, so half the smallest that it has." } }
+            ]
+          },
+          {
+            "id": "labourers",
+            "shares": [
+              { "id": "labourer", "share": { "value": 550, "note": "Placeholder: more than half are taken to have no settled trade." } },
+              { "id": "porter", "share": { "value": 200, "note": "Placeholder: taken as the commonest settled trade of the class." } },
+              { "id": "carter", "share": { "value": 120, "note": "Placeholder: fewer than the porters." } },
+              { "id": "boatman", "share": { "value": 100, "note": "Placeholder: a large city is likely to be on a river." } },
+              { "id": "water-carrier", "share": { "value": 30, "source": "Géraud 1837, as tabulated in Gies and Gies 1969", "note": "Worked out from 58 taxpayers in the 1292 roll." } }
+            ]
+          }
         ],
         "statuses": [
           {

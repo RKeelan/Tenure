@@ -297,6 +297,20 @@ impl WorkSection {
             .ok_or_else(|| FieldError::new(field, format!("there is no occupation `{id}`")))
     }
 
+    /// Whether some labour group that may follow the occupation has adults, who are the persons
+    /// old enough for one of the groups that do the greatest share of an adult's work.
+    pub(super) fn admits_adults(&self, occupation: &Occupation) -> bool {
+        let shares = self.labour_groups.iter().map(|group| group.share.get());
+        let most = shares.max();
+        let full = self.labour_groups.iter();
+        let full = full.filter(|group| Some(group.share.get()) == most);
+        let adult = full.map(|group| group.ages().0).min().unwrap_or(0);
+        self.labour_groups.iter().any(|group| {
+            (occupation.groups.is_empty() || occupation.groups.contains(&group.id))
+                && group.ages().1 > adult
+        })
+    }
+
     /// The declared kind of establishment `id`, or an error in the field `field` if there is
     /// none.
     ///
