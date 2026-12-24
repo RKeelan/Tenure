@@ -28,7 +28,9 @@ The kinds are:
 
 - 1, a household;
 - 2, a person;
-- 3, a dwelling.
+- 3, a dwelling;
+- 4, a corporate actor;
+- 5, a fund.
 
 A kind's number is from 1 to 31, and is never changed or given to another kind. Each kind counts on its own, and how many identifiers it has given is part of the run state. Every identifier is below 2⁵³, so a JavaScript number holds it exactly. Consecutive identifiers fall on consecutive days when work is spread over 7 or 28 days by the remainder of the identifier.
 
@@ -53,7 +55,7 @@ A person has:
 - their relation to the head of the household: the head, the head's spouse, child or other kin, or a dependant who is not kin, such as a servant, a slave or a member of a garrison;
 - their status in each of the ruleset's [dimensions](ruleset.md#dimensions), as the status's position among those of the dimension.
 
-These take 20 bytes a person. A position in the ruleset is held in one byte, so a run takes a ruleset with at most 256 each of classes, grades in a class, kinds of institutional household and statuses in a dimension.
+These take 20 bytes a person. A position in the ruleset is held in one byte, so a run takes a ruleset with at most 256 each of classes, grades in a class, kinds of institutional household, statuses in a dimension, kinds of actor and funds of one kind of actor.
 
 A person is addressed by their household and their position in it, which change as the household does. Whatever refers to a person across days, such as a scheduled event, stores the person's identifier, and an index gives the household and position.
 
@@ -76,14 +78,33 @@ A dwelling has:
 
 A dwelling is home to one household at most, and a household has one home at most, however many dwellings it holds. The two always agree: a household that moves leaves its old home empty, and cannot take a home that another household has.
 
+## Actors and funds
+
+A corporate actor, such as a lordship or a commune, has:
+
+- its identifier;
+- the [actor of the city document](upper-layers.md#actors) that it is, which gives its overlord, its seat and its jurisdiction;
+- its [kind](ruleset.md#kinds-of-actor), as the kind's position in the ruleset's list;
+- its funds, as a group.
+
+A [fund](ruleset.md#funds) has:
+
+- its identifier;
+- its actor;
+- which of the funds of the actor's kind it is, as its position in the kind's list.
+
+A fund is a row of its own, since what an actor receives and pays goes through one of its funds, and each holds money and goods apart from the others. An actor that is seated outside the map has no funds, as the [document format](upper-layers.md#actors) says: its receipts go to the outside world's account, and what it pays for comes from there.
+
+A run does not yet say who holds an actor's offices.
+
 ## Filling a run
 
 A run starts from the city document, its ruleset, the kind of settlement that the city is, a year, on whose first day the run starts, and a seed. The document gives neither the kind of settlement nor the year, so whoever starts the run does. Every ordinary household is made here, since the document holds only the exceptional ones.
 
 A run does not start, and the error says why, if:
 
-- the ruleset does not declare the kind of settlement, or a class or a kind of institutional household that the document gives a household of the city;
-- the ruleset has more classes or kinds of institutional household than a run has [room for](#people);
+- the ruleset does not declare the kind of settlement, a class or a kind of institutional household that the document gives a household of the city, or the kind of one of the city's actors;
+- the ruleset has more classes, kinds of institutional household, kinds of actor or funds of one kind of actor than a run has [room for](#people);
 - the ruleset gives no shares of households by class for any kind of settlement;
 - the document gives a person a status that the ruleset does not declare in its dimension, or a dimension has more than 256 statuses;
 - a building of a type that is divided into dwellings has none in the document. The document format has a run [divide such a building](upper-layers.md#dwellings) to suit its households, which is not built;
@@ -258,6 +279,10 @@ These rules leave some things out:
 - The age that a transition asks for is not used either, only whether the person is an adult. So a freed wife may be younger than any transition would free her. The children of a freed mother count as born after she was freed, and so as free from birth, however old they are.
 - A dependant is never given a status by its share, though some freedmen and burgesses lived in the households of others.
 
+### Actors and their funds
+
+Each actor of the document becomes an actor of the run, and has every fund of its kind, unless it is seated outside the map. No others are made, so a body for which the ruleset has a kind and the document no actor, such as a craft's confraternity, does not exist in the run.
+
 ### Draws
 
 Each random draw is keyed by the run's seed, its purpose, and the text identifier of the home it is for, or of the authored household if it has no home. For a person whom the document gives, the birthday is keyed by their own identifier, and so is an age that is drawn for a child, other kin, a dependant or a member of an institutional household. The age of the head or spouse of an ordinary household follows from the draws for the household. A draw for a child is also keyed by the year of the marriage, one for a dependant by their kind and their place among those of the kind, and one for a member of an institutional household by their place among those who are drawn for it. Changing or adding one home therefore leaves the draws of every other home as they were. These results depend on the whole town, and may still change:
@@ -267,7 +292,7 @@ Each random draw is keyed by the run's seed, its purpose, and the text identifie
 - which households have fewer dependants than they would keep;
 - which households take a status that a share of residents hold;
 - the number of people in an institutional household whose places are for each thousand residents;
-- the 64-bit identifiers. Dwellings are numbered in the order of their text identifiers. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse, the others whom the document gives then the drawn children, eldest first, and then the drawn dependants, or the drawn members of an institutional household.
+- the 64-bit identifiers. Dwellings and actors are numbered in the order of their text identifiers, and funds in the order of their actors, and then of the list of the actor's kind. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse, the others whom the document gives then the drawn children, eldest first, and then the drawn dependants, or the drawn members of an institutional household.
 
 The purposes have numbers, which never change and are never given to another purpose:
 
