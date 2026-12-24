@@ -28,8 +28,9 @@ pub struct Digest {
 }
 
 impl Digest {
-    /// Adds the value `word` that the row with the identifier `row` has in `column`. A row has one
-    /// value in a column, and zero adds nothing.
+    /// Adds the value `word` that the row with the identifier `row` has in `column`. Zero adds
+    /// nothing. A row may have several values in a column if no two are the same, and the digest
+    /// then stands for the set of them.
     pub fn add(&mut self, column: &'static str, row: u64, word: u64) {
         if word == 0 {
             return;

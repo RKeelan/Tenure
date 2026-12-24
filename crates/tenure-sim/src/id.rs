@@ -53,6 +53,25 @@ impl<T> RunId<T> {
     }
 }
 
+impl<T: Identified> RunId<T> {
+    /// The identifier with a number that [`get`](RunId::get) gave.
+    ///
+    /// # Panics
+    ///
+    /// If the number is that of an identifier of another kind.
+    pub(crate) fn from_number(value: u64) -> Self {
+        assert!(
+            value >> COUNT_BITS == u64::from(T::KIND as u8),
+            "the identifier {value:#x} is not that of a {:?}",
+            T::KIND
+        );
+        Self {
+            value,
+            kind: PhantomData,
+        }
+    }
+}
+
 impl<T> Clone for RunId<T> {
     fn clone(&self) -> Self {
         *self

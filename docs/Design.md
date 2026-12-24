@@ -175,6 +175,7 @@ The simulation advances one day at a time, and its state changes only between da
 
 * commands queued during the previous day are applied;
 * the calendar raises what is due: a season, a harvest, a levy, a feast;
+* the day's share of the monthly work is done, and then its share of the weekly work;
 * hazards are resolved, and households that turn out to fight a fire lose the hours they spend on it;
 * establishments produce, from the labour assigned to them, their inputs and their recipes;
 * carriage is allotted among shipments, and goods move, paying the tolls on their way;
@@ -192,7 +193,7 @@ Two rules keep the step cheap. No daily system visits every person: daily work i
 
 Distance matters in the simulation because it costs hours. Each able member of a household has a day's working hours. The household's regular trips, to the well, the market and its work, draw on those hours at their travel times. What is left goes, in order, to labour owed, to its own holding or establishment, and to hire, and a ruleset may name the rung of a class's ladder of wants at which a household offers no more day labour. Hours are conserved like goods: for each labour group of each household, the hours available equal the hours assigned plus the hours idle, every day. A district whose only well is 600 m away loses labour to water-carrying, and a well has a capacity in draws a day, beyond which households go short or go further.
 
-Hours are allotted when trips and jobs are matched, weekly, and again for a household when a death, an illness or an edit changes its position. A fire takes hours on the day from the households that turn out to fight it, idle hours first, and the work they leave is lost. The result is a column of labour for each establishment, which the daily step reads.
+Hours are allotted when trips and jobs are matched, weekly, and again for a household when a death, an illness, a move between households or an edit changes its position. A fire takes hours on the day from the households that turn out to fight it, idle hours first, and the work they leave is lost. The result is a column of labour for each establishment, which the daily step reads.
 
 Carriage works the same way. A carter with a cart has a load and a day's hours, so the number of trips a day falls as the distance grows. Each day, carriage is allotted among the shipments waiting before any goods move. A shipment that cannot be completed in a day is goods in transit, held as state until it arrives. Labour and carriage are reserved before they are used, so nobody is in two places and nothing is delivered that could not have been carried.
 

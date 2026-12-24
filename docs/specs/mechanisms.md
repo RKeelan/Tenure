@@ -593,7 +593,7 @@ The contract under which a person works for another's establishment, household o
 
 #### M32 Labour budget
 
-The rule that divides the hours of a household's able members, by labour group, among the claims on them. It runs for a household at each weekly pass, and again when a death, an illness or an edit changes the household's position, and monthly for a rural unit.
+The rule that divides the hours of a household's able members, by labour group, among the claims on them. It runs for a household at each weekly pass, and again when a death, an illness, a move between households or an edit changes the household's position, and monthly for a rural unit.
 
 - Type: one rule per ruleset, with the labour groups as instances.
 - Parameters:
