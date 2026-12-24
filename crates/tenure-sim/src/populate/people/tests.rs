@@ -57,7 +57,11 @@ fn a_reference_town_has_families_of_the_mean_size() {
         (checked_in.name, size.births)
     });
     // These change only when the way that families are drawn does, or the towns do.
-    let on_record = [("high-medieval-france", 1401), ("imperial-rome", 1441)];
+    let on_record = [
+        ("high-medieval-france", 1401),
+        ("high-medieval-france-large", 1446),
+        ("imperial-rome", 1441),
+    ];
     assert_eq!(births.collect::<Vec<_>>(), on_record);
 }
 

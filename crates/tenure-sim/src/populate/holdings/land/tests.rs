@@ -113,11 +113,13 @@ fn every_area_of_the_document_is_held_as_it_says() {
 
 #[test]
 fn every_peasant_household_of_a_reference_town_has_fields() {
-    let expected = [
-        vec![("smallholders", 15), ("substantial-peasants", 5)],
-        vec![("smallholders", 29)],
-    ];
-    for (checked_in, expected) in CHECKED_IN.iter().zip(expected) {
+    for checked_in in CHECKED_IN {
+        let expected: &[(&str, usize)] = match checked_in.name {
+            "high-medieval-france" => &[("smallholders", 15), ("substantial-peasants", 5)],
+            "high-medieval-france-large" => &[("smallholders", 105), ("substantial-peasants", 35)],
+            "imperial-rome" => &[("smallholders", 29)],
+            name => panic!("nothing says how many households of `{name}` have fields"),
+        };
         let town = Town::new(checked_in);
         let filled = town.fill(1).unwrap();
         let kinds = &town.ruleset.mechanisms.production.land_use;
@@ -140,7 +142,7 @@ fn every_peasant_household_of_a_reference_town_has_fields() {
         let numbers = classes
             .iter()
             .map(|(class, areas)| (class.as_str(), areas.len()));
-        assert_eq!(numbers.collect::<Vec<_>>(), expected);
+        assert_eq!(numbers.collect::<Vec<_>>(), expected, "{}", checked_in.name);
         for (class, areas) in &classes {
             let (least, most) = (areas.iter().min().unwrap(), areas.iter().max().unwrap());
             // A farmer has enough for a team of oxen, and nobody has much less than another.

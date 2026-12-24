@@ -5,6 +5,7 @@
 //! from its directory or build it from its description.
 
 mod high_medieval_france;
+mod high_medieval_france_large;
 mod imperial_rome;
 
 use std::num::NonZeroU32;
@@ -26,6 +27,7 @@ use super::{
 };
 
 pub use high_medieval_france::high_medieval_france;
+pub use high_medieval_france_large::high_medieval_france_large;
 pub use imperial_rome::imperial_rome;
 
 /// The kind of owner of a holding whose household lives in it, whether it owns or rents.
@@ -54,6 +56,12 @@ pub const CHECKED_IN: &[CheckedIn] = &[
         ruleset: "high-medieval-france",
         dwellings: 100,
         town: high_medieval_france,
+    },
+    CheckedIn {
+        name: "high-medieval-france-large",
+        ruleset: "high-medieval-france",
+        dwellings: 700,
+        town: high_medieval_france_large,
     },
     CheckedIn {
         name: "imperial-rome",

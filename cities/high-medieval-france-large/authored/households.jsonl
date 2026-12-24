@@ -1,0 +1,8 @@
+{"id":"garrison-household","status":"canon","kind":"castle-garrison","keeper":"lordship","size":21}
+{"id":"hospital-household","status":"canon","kind":"hospital-household","keeper":"chapter","size":24}
+{"id":"leper-household","status":"canon","kind":"hospital-household","keeper":"chapter","size":12}
+{"id":"lord-household","status":"canon","family_of":"lordship","class":"great"}
+{"id":"mayor-household","status":"canon","class":"notables"}
+{"id":"priest-household","status":"canon","class":"notables"}
+{"id":"priory-household","status":"canon","kind":"priory-household","keeper":"priory","size":12}
+{"id":"provost-household","status":"canon","class":"notables"}

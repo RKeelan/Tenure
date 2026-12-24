@@ -1,0 +1,132 @@
+{"id":"ash-village-name","status":"canon","name":"Ash Village","of":["ash-village"]}
+{"id":"ash-village-parish-name","status":"canon","name":"The Parish of Ash Village","of":["ash-village-parish"]}
+{"id":"bank-village-name","status":"canon","name":"Bank Village","of":["bank-village"]}
+{"id":"bank-village-parish-name","status":"canon","name":"The Parish of Bank Village","of":["bank-village-parish"]}
+{"id":"barn-village-name","status":"canon","name":"Barn Village","of":["barn-village"]}
+{"id":"barn-village-parish-name","status":"canon","name":"The Parish of Barn Village","of":["barn-village-parish"]}
+{"id":"beech-village-name","status":"canon","name":"Beech Village","of":["beech-village"]}
+{"id":"beech-village-parish-name","status":"canon","name":"The Parish of Beech Village","of":["beech-village-parish"]}
+{"id":"brook-village-name","status":"canon","name":"Brook Village","of":["brook-village"]}
+{"id":"brook-village-parish-name","status":"canon","name":"The Parish of Brook Village","of":["brook-village-parish"]}
+{"id":"broom-village-name","status":"canon","name":"Broom Village","of":["broom-village"]}
+{"id":"broom-village-parish-name","status":"canon","name":"The Parish of Broom Village","of":["broom-village-parish"]}
+{"id":"castle-close-1-building-name","status":"canon","name":"The Castle","of":["castle-close-1-building"]}
+{"id":"castle-close-3-building-name","status":"canon","name":"The Granary","of":["castle-close-3-building"]}
+{"id":"castle-street","status":"canon","name":"Castle Street","of":["castle-street-1","castle-street-2","castle-street-3","castle-street-4"]}
+{"id":"chapter-name","status":"canon","name":"The Cathedral Chapter","of":["chapter"]}
+{"id":"church-close-1-building-name","status":"canon","name":"Parish Church","of":["church-close-1-building"]}
+{"id":"church-close-3-building-name","status":"canon","name":"Tithe Barn","of":["church-close-3-building"]}
+{"id":"church-close-4-name","status":"canon","name":"Cemetery","of":["church-close-4"]}
+{"id":"church-lane","status":"canon","name":"Church Lane","of":["church-lane-1","church-lane-2","church-lane-3"]}
+{"id":"clay-village-name","status":"canon","name":"Clay Village","of":["clay-village"]}
+{"id":"clay-village-parish-name","status":"canon","name":"The Parish of Clay Village","of":["clay-village-parish"]}
+{"id":"cloister-lane","status":"canon","name":"Cloister Lane","of":["cloister-lane-1","cloister-lane-2"]}
+{"id":"commune-name","status":"canon","name":"The Commune","of":["commune"]}
+{"id":"cross-street","status":"canon","name":"Cross Street","of":["cross-street-1","cross-street-2","cross-street-3","cross-street-4"]}
+{"id":"cross-village-name","status":"canon","name":"Cross Village","of":["cross-village"]}
+{"id":"cross-village-parish-name","status":"canon","name":"The Parish of Cross Village","of":["cross-village-parish"]}
+{"id":"crown-name","status":"canon","name":"The Crown","of":["crown"]}
+{"id":"east-row","status":"canon","name":"East Row","of":["east-row-1","east-row-2"]}
+{"id":"east-street","status":"canon","name":"East Street","of":["east-street-1","east-street-2","east-street-3","east-street-4","east-street-5","east-street-6"]}
+{"id":"east-street-1-gate-name","status":"canon","name":"East Gate","of":["east-street-1-gate"]}
+{"id":"east-village-name","status":"canon","name":"East Village","of":["east-village"]}
+{"id":"east-village-parish-name","status":"canon","name":"The Parish of East Village","of":["east-village-parish"]}
+{"id":"elm-village-name","status":"canon","name":"Elm Village","of":["elm-village"]}
+{"id":"elm-village-parish-name","status":"canon","name":"The Parish of Elm Village","of":["elm-village-parish"]}
+{"id":"fallow-village-name","status":"canon","name":"Fallow Village","of":["fallow-village"]}
+{"id":"fallow-village-parish-name","status":"canon","name":"The Parish of Fallow Village","of":["fallow-village-parish"]}
+{"id":"field-village-name","status":"canon","name":"Field Village","of":["field-village"]}
+{"id":"field-village-parish-name","status":"canon","name":"The Parish of Field Village","of":["field-village-parish"]}
+{"id":"ford-village-name","status":"canon","name":"Ford Village","of":["ford-village"]}
+{"id":"ford-village-parish-name","status":"canon","name":"The Parish of Ford Village","of":["ford-village-parish"]}
+{"id":"garden-street","status":"canon","name":"Garden Street","of":["garden-street-1","garden-street-2","garden-street-3","garden-street-4"]}
+{"id":"great-street","status":"canon","name":"Great Street","of":["great-street-1","great-street-2","great-street-3","great-street-4","great-street-5","great-street-6","great-street-7","great-street-8"]}
+{"id":"great-street-1-gate-name","status":"canon","name":"West Gate","of":["great-street-1-gate"]}
+{"id":"heath-village-name","status":"canon","name":"Heath Village","of":["heath-village"]}
+{"id":"heath-village-parish-name","status":"canon","name":"The Parish of Heath Village","of":["heath-village-parish"]}
+{"id":"high-street-market-prevote-1-building-name","status":"canon","name":"The Prévôté","of":["high-street-market-prevote-1-building"]}
+{"id":"high-street-market-town-hall-1-building-name","status":"canon","name":"Town Hall","of":["high-street-market-town-hall-1-building"]}
+{"id":"hill-lordship-name","status":"canon","name":"The Lordship of the Hill","of":["hill-lordship"]}
+{"id":"hill-village-name","status":"canon","name":"Hill Village","of":["hill-village"]}
+{"id":"hill-village-parish-name","status":"canon","name":"The Parish of Hill Village","of":["hill-village-parish"]}
+{"id":"hollow-village-name","status":"canon","name":"Hollow Village","of":["hollow-village"]}
+{"id":"hollow-village-parish-name","status":"canon","name":"The Parish of Hollow Village","of":["hollow-village-parish"]}
+{"id":"lark-village-name","status":"canon","name":"Lark Village","of":["lark-village"]}
+{"id":"lark-village-parish-name","status":"canon","name":"The Parish of Lark Village","of":["lark-village-parish"]}
+{"id":"leper-house-1-building-name","status":"canon","name":"The Leper House","of":["leper-house-1-building"]}
+{"id":"lime-village-name","status":"canon","name":"Lime Village","of":["lime-village"]}
+{"id":"lime-village-parish-name","status":"canon","name":"The Parish of Lime Village","of":["lime-village-parish"]}
+{"id":"long-street","status":"canon","name":"Long Street","of":["long-street-1","long-street-2","long-street-3","long-street-4"]}
+{"id":"lordship-name","status":"canon","name":"The Lordship","of":["lordship"]}
+{"id":"low-street","status":"canon","name":"Low Street","of":["low-street-1","low-street-2","low-street-3"]}
+{"id":"market-1-building-name","status":"canon","name":"Market Hall","of":["market-1-building"]}
+{"id":"market-2-name","status":"canon","name":"Market Place","of":["market-2"]}
+{"id":"market-row","status":"canon","name":"Market Row","of":["market-row-1","market-row-2","market-row-3","market-row-4"]}
+{"id":"market-well-name","status":"canon","name":"Market Well","of":["market-well"]}
+{"id":"mead-village-name","status":"canon","name":"Mead Village","of":["mead-village"]}
+{"id":"mead-village-parish-name","status":"canon","name":"The Parish of Mead Village","of":["mead-village-parish"]}
+{"id":"meadow-street","status":"canon","name":"Meadow Street","of":["meadow-street-1","meadow-street-2","meadow-street-3"]}
+{"id":"middle-street","status":"canon","name":"Middle Street","of":["middle-street-1","middle-street-2","middle-street-3","middle-street-4"]}
+{"id":"mill-street","status":"canon","name":"Mill Street","of":["mill-street-1","mill-street-2","mill-street-3"]}
+{"id":"mill-yard-1-building-name","status":"canon","name":"The Mill","of":["mill-yard-1-building"]}
+{"id":"moss-village-name","status":"canon","name":"Moss Village","of":["moss-village"]}
+{"id":"moss-village-parish-name","status":"canon","name":"The Parish of Moss Village","of":["moss-village-parish"]}
+{"id":"narrow-lane","status":"canon","name":"Narrow Lane","of":["narrow-lane-1","narrow-lane-2"]}
+{"id":"new-quarter-2-3-oven-1-building-name","status":"canon","name":"The Common Oven","of":["new-quarter-2-3-oven-1-building"]}
+{"id":"new-street","status":"canon","name":"New Street","of":["new-street-1","new-street-2","new-street-3","new-street-4"]}
+{"id":"north-east-row","status":"canon","name":"North East Row","of":["north-east-row-1"]}
+{"id":"north-row","status":"canon","name":"North Row","of":["north-row-1","north-row-2","north-row-3"]}
+{"id":"north-street","status":"canon","name":"North Street","of":["north-street-1","north-street-2","north-street-3","north-street-4"]}
+{"id":"north-street-1-gate-name","status":"canon","name":"North Gate","of":["north-street-1-gate"]}
+{"id":"north-village-name","status":"canon","name":"North Village","of":["north-village"]}
+{"id":"north-village-parish-name","status":"canon","name":"The Parish of North Village","of":["north-village-parish"]}
+{"id":"north-west-row","status":"canon","name":"North West Row","of":["north-west-row-1","north-west-row-2","north-west-row-3","north-west-row-4","north-west-row-5"]}
+{"id":"oak-village-name","status":"canon","name":"Oak Village","of":["oak-village"]}
+{"id":"oak-village-parish-name","status":"canon","name":"The Parish of Oak Village","of":["oak-village-parish"]}
+{"id":"old-street","status":"canon","name":"Old Street","of":["old-street-1","old-street-2","old-street-3"]}
+{"id":"old-town-church-2-oven-1-building-name","status":"canon","name":"The Common Oven","of":["old-town-church-2-oven-1-building"]}
+{"id":"orchard-village-name","status":"canon","name":"Orchard Village","of":["orchard-village"]}
+{"id":"orchard-village-parish-name","status":"canon","name":"The Parish of Orchard Village","of":["orchard-village-parish"]}
+{"id":"oven-lane","status":"canon","name":"Oven Lane","of":["oven-lane-1","oven-lane-2","oven-lane-3","oven-lane-4"]}
+{"id":"parish-name","status":"canon","name":"The Parish","of":["parish"]}
+{"id":"priory-close-1-building-name","status":"canon","name":"The Cloister","of":["priory-close-1-building"]}
+{"id":"priory-close-2-building-name","status":"canon","name":"The Hospital","of":["priory-close-2-building"]}
+{"id":"priory-close-3-name","status":"canon","name":"Priory Garden","of":["priory-close-3"]}
+{"id":"priory-name","status":"canon","name":"The Priory","of":["priory"]}
+{"id":"quarry-village-name","status":"canon","name":"Quarry Village","of":["quarry-village"]}
+{"id":"quarry-village-parish-name","status":"canon","name":"The Parish of Quarry Village","of":["quarry-village-parish"]}
+{"id":"reed-village-name","status":"canon","name":"Reed Village","of":["reed-village"]}
+{"id":"reed-village-parish-name","status":"canon","name":"The Parish of Reed Village","of":["reed-village-parish"]}
+{"id":"ridge-village-name","status":"canon","name":"Ridge Village","of":["ridge-village"]}
+{"id":"ridge-village-parish-name","status":"canon","name":"The Parish of Ridge Village","of":["ridge-village-parish"]}
+{"id":"river-name","status":"canon","name":"The River","of":["river"]}
+{"id":"south-east-row","status":"canon","name":"South East Row","of":["south-east-row-1"]}
+{"id":"south-row","status":"canon","name":"South Row","of":["south-row-1","south-row-2","south-row-3"]}
+{"id":"south-side-east-1-press-1-building-name","status":"canon","name":"The Press","of":["south-side-east-1-press-1-building"]}
+{"id":"south-side-new-1-oven-1-building-name","status":"canon","name":"The Common Oven","of":["south-side-new-1-oven-1-building"]}
+{"id":"south-street","status":"canon","name":"South Street","of":["south-street-1","south-street-2","south-street-3","south-street-4","south-street-5","south-street-6","south-street-7","south-street-8","south-street-9","south-street-10","south-street-11"]}
+{"id":"south-street-1-gate-name","status":"canon","name":"Bridge Gate","of":["south-street-1-gate"]}
+{"id":"south-village-name","status":"canon","name":"South Village","of":["south-village"]}
+{"id":"south-village-parish-name","status":"canon","name":"The Parish of South Village","of":["south-village-parish"]}
+{"id":"south-west-row","status":"canon","name":"South West Row","of":["south-west-row-1","south-west-row-2","south-west-row-3","south-west-row-4","south-west-row-5"]}
+{"id":"spring-village-name","status":"canon","name":"Spring Village","of":["spring-village"]}
+{"id":"spring-village-parish-name","status":"canon","name":"The Parish of Spring Village","of":["spring-village-parish"]}
+{"id":"stone-village-name","status":"canon","name":"Stone Village","of":["stone-village"]}
+{"id":"stone-village-parish-name","status":"canon","name":"The Parish of Stone Village","of":["stone-village-parish"]}
+{"id":"thorn-village-name","status":"canon","name":"Thorn Village","of":["thorn-village"]}
+{"id":"thorn-village-parish-name","status":"canon","name":"The Parish of Thorn Village","of":["thorn-village-parish"]}
+{"id":"town-fields-name","status":"canon","name":"Town Fields","of":["town-fields"]}
+{"id":"town-wall","status":"canon","name":"The Town Wall","of":["town-wall-1"]}
+{"id":"vale-lordship-name","status":"canon","name":"The Lordship of the Vale","of":["vale-lordship"]}
+{"id":"vale-village-name","status":"canon","name":"Vale Village","of":["vale-village"]}
+{"id":"vale-village-parish-name","status":"canon","name":"The Parish of Vale Village","of":["vale-village-parish"]}
+{"id":"vine-village-name","status":"canon","name":"Vine Village","of":["vine-village"]}
+{"id":"vine-village-parish-name","status":"canon","name":"The Parish of Vine Village","of":["vine-village-parish"]}
+{"id":"water-lane","status":"canon","name":"Water Lane","of":["water-lane-1"]}
+{"id":"well-street","status":"canon","name":"Well Street","of":["well-street-1","well-street-2","well-street-3"]}
+{"id":"west-village-name","status":"canon","name":"West Village","of":["west-village"]}
+{"id":"west-village-parish-name","status":"canon","name":"The Parish of West Village","of":["west-village-parish"]}
+{"id":"willow-village-name","status":"canon","name":"Willow Village","of":["willow-village"]}
+{"id":"willow-village-parish-name","status":"canon","name":"The Parish of Willow Village","of":["willow-village-parish"]}
+{"id":"wood-village-name","status":"canon","name":"Wood Village","of":["wood-village"]}
+{"id":"wood-village-parish-name","status":"canon","name":"The Parish of Wood Village","of":["wood-village-parish"]}
