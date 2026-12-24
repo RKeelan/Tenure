@@ -34,6 +34,8 @@ pub enum Kind {
     Actor = 4,
     /// A fund of an actor.
     Fund = 5,
+    /// A holding.
+    Holding = 6,
 }
 
 /// A marker type for rows of one [`Kind`].

@@ -1,11 +1,12 @@
 //! The run state that a run starts with, made from the city document, the ruleset and a seed.
 //!
 //! [`populate`] gives every home of the document a household with a class, and every household its
-//! people, and makes the corporate actors, as "Filling a run" in `docs/specs/run-state.md`
-//! specifies. Its steps are in the order of this file: the homes and who the document says lives
-//! in each, the authored households and the homes of those to which it gives none, the classes a
-//! household may take, and the choice among them. The people come last, in `people`. The actors,
-//! in `actors`, depend on none of this.
+//! people, and makes the corporate actors and the holdings, as "Filling a run" in
+//! `docs/specs/run-state.md` specifies. Its steps are in the order of this file: the homes and who
+//! the document says lives in each, the authored households and the homes of those to which it
+//! gives none, the classes a household may take, and the choice among them. The people come next,
+//! in `people`, and the holdings last, in `holdings`. The actors, in `actors`, depend on none of
+//! this.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
@@ -14,29 +15,32 @@ use std::fmt;
 use tenure_core::document::Id;
 use tenure_core::layers::Layers;
 use tenure_core::layers::actors::{Actor, Household as AuthoredHousehold, PersonStatus};
+use tenure_core::layers::cadastre::Parcel;
 use tenure_core::layers::dwellings::Dwelling as DwellingFeature;
-use tenure_core::layers::holdings::{Holder, HoldingObject, Party};
+use tenure_core::layers::holdings::{Holder, Holding, HoldingObject, Party};
 use tenure_core::random::{Seed, random, text_key};
 use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::generation::People as PeoplePrior;
 use tenure_core::ruleset::mechanisms::{Declarations, Declared};
 use tenure_core::ruleset::society::{Class, ClassTest, Dwelling, SocietySection};
 use tenure_core::table::Handle;
-use tenure_core::validate::{Residents, occupier};
+use tenure_core::validate::{Residents, last_holder, occupier};
 
 use crate::actors::Actors;
+use crate::holdings::Holdings;
 use crate::population::{Population, Standing};
 use crate::purpose::CLASS_TURN;
 
 mod actors;
 mod families;
+mod holdings;
 mod people;
 mod sizes;
 mod statuses;
 mod strangers;
 
-/// The most classes, kinds of institutional household, statuses in a dimension, kinds of actor, or
-/// funds of one kind of actor, that a run has room for.
+/// The most classes, kinds of institutional household, statuses in a dimension, kinds of actor,
+/// funds of one kind of actor, or tenures, that a run has room for.
 const MOST_POSITIONS: usize = 1 << u8::BITS;
 
 /// What a run starts from.
@@ -62,6 +66,8 @@ pub struct Populated {
     pub population: Population,
     /// The corporate actors and their funds.
     pub actors: Actors,
+    /// The holdings of the lots, the dwellings and whole rural units.
+    pub holdings: Holdings,
     /// The number of households of each class, in the ruleset's order.
     pub classes: Vec<ClassCount>,
     /// The mean size of the ordinary households, and the factor on births that gives it.
@@ -230,13 +236,14 @@ impl std::error::Error for PopulateError {}
 /// # Errors
 ///
 /// If the ruleset does not declare the kind of settlement, the class or the kind of institutional
-/// household that the document gives a household of the city, or the kind of one of its actors; if
-/// it declares too many classes or kinds of either, or too many funds of a kind of actor, or gives
-/// no shares of households by class; if a status that the document gives a person is not one of its
-/// dimension, or a dimension has too many; if a building that is divided into dwellings has none in
-/// the document; if no class is open to an authored household without one; if a person of the
-/// document cannot be living; or if the ruleset has couples join the husband's parents, or a status
-/// drawn at birth.
+/// household that the document gives a household of the city, the kind of one of its actors, or
+/// the tenure, the kind of owner or the class of a holding; if it declares too many classes, kinds of
+/// institutional household or of actor, funds of a kind of actor, or tenures, or gives no shares of
+/// households by class; if a status that the document gives a person is not one of its dimension,
+/// or a dimension has too many; if a building that is divided into dwellings has none in the
+/// document; if no class is open to an authored household without one; if a person of the document
+/// cannot be living; or if the ruleset has couples join the husband's parents, or a status drawn at
+/// birth.
 pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     let Plan {
         homes,
@@ -247,6 +254,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     let people = people::people(start, &homes, &planned)?;
 
     let mut population = Population::default();
+    let mut households = Vec::new();
     let dwellings: Vec<_> = homes
         .iter()
         .map(|home| population.add_dwelling(home.feature))
@@ -267,10 +275,19 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
             let added = population.add_person(household, person);
             added.expect("the head of a household comes first");
         }
+        households.push(household);
     }
+    let made = holdings::Made {
+        population: &population,
+        dwellings: &dwellings,
+        households: &households,
+        actors: &actors,
+    };
+    let holdings = holdings::holdings(start, &homes, &planned, &made)?;
     Ok(Populated {
         population,
         actors,
+        holdings,
         classes: counts,
         widowed: people.widowed(),
         size: people.size,
@@ -359,6 +376,13 @@ struct Home<'a> {
     /// The most people that it holds, if there is a limit.
     holds: Option<u32>,
     resident: Resident,
+    /// The lot it stands on.
+    parcel: Handle<Parcel>,
+    /// The holding at the bottom of the chain of its own holdings, or of the lot's if it has none.
+    /// Of several, a landlord's comes last.
+    held: Option<Handle<Holding>>,
+    /// The holding by which the household that the document gives it lives there.
+    lives_by: Option<Handle<Holding>>,
 }
 
 /// Who the document says lives in a dwelling.
@@ -420,10 +444,13 @@ fn homes<'a>(layers: &'a Layers, ruleset: &Ruleset) -> Vec<Home<'a>> {
             .get(&feature)
             .or_else(|| of_parcels.get(&structure.parcel))
             .map_or(&[][..], Vec::as_slice);
-        let resident = match residents.resident(ruleset, held) {
+        let given = residents.resident(ruleset, held);
+        let occupied = occupier(ruleset, held);
+        let lives_by = given.and(occupied);
+        let resident = match given {
             Some(Holder::Party(Party::Household(household))) => Resident::Authored(*household),
             Some(Holder::Open(open)) => Resident::Open(open.class.clone()),
-            _ => Resident::NotGiven(match occupier(ruleset, held) {
+            _ => Resident::NotGiven(match occupied {
                 Some((_, Holder::Party(Party::Actor(actor)))) => Some(*actor),
                 _ => None,
             }),
@@ -437,6 +464,9 @@ fn homes<'a>(layers: &'a Layers, ruleset: &Ruleset) -> Vec<Home<'a>> {
             building_type: structure.kind,
             share: dwelling.share,
             resident,
+            parcel: structure.parcel,
+            held: occupied.or(last_holder(held)).map(|(holding, _)| holding),
+            lives_by: lives_by.map(|(holding, _)| holding),
         });
     }
     homes

@@ -30,7 +30,8 @@ The kinds are:
 - 2, a person;
 - 3, a dwelling;
 - 4, a corporate actor;
-- 5, a fund.
+- 5, a fund;
+- 6, a holding.
 
 A kind's number is from 1 to 31, and is never changed or given to another kind. Each kind counts on its own, and how many identifiers it has given is part of the run state. Every identifier is below 2⁵³, so a JavaScript number holds it exactly. Consecutive identifiers fall on consecutive days when work is spread over 7 or 28 days by the remainder of the identifier.
 
@@ -55,7 +56,7 @@ A person has:
 - their relation to the head of the household: the head, the head's spouse, child or other kin, or a dependant who is not kin, such as a servant, a slave or a member of a garrison;
 - their status in each of the ruleset's [dimensions](ruleset.md#dimensions), as the status's position among those of the dimension.
 
-These take 20 bytes a person. A position in the ruleset is held in one byte, so a run takes a ruleset with at most 256 each of classes, grades in a class, kinds of institutional household, statuses in a dimension, kinds of actor and funds of one kind of actor.
+These take 20 bytes a person. A position in the ruleset is held in one byte, so a run takes a ruleset with at most 256 each of classes, grades in a class, kinds of institutional household, statuses in a dimension, kinds of actor, funds of one kind of actor and tenures.
 
 A person is addressed by their household and their position in it, which change as the household does. Whatever refers to a person across days, such as a scheduled event, stores the person's identifier, and an index gives the household and position.
 
@@ -97,14 +98,31 @@ A fund is a row of its own, since what an actor receives and pays goes through o
 
 A run does not yet say who holds an actor's offices.
 
+## Holdings
+
+A holding is one object held by one holder on the terms of a [tenure](ruleset.md#tenures). It has:
+
+- its identifier;
+- the [holding of the city document](upper-layers.md#holdings) that it started as, or none if it was made in the run;
+- its object: a lot, which is a parcel with its buildings, a dwelling, or the whole of a rural unit;
+- its tenure, as the tenure's position in the ruleset's list;
+- its superior, the holding that it is held of, if any;
+- its holder, a household or an actor, or none if nobody holds it.
+
+A dwelling without a holding of its own goes with its lot. The holder and the superior are other rows of the run, as a dwelling's household is, and are never given by a place in a list. A holding does not end with the household that holds it. The rule that ends a household says first who has its holdings, or that nobody does.
+
+A holding takes about 75 bytes, its index included. A city at the [ceiling](../Design.md#scale-and-budgets) has about 180,000, which come to 13.5 MB of the 16 MB that the design allots to holdings, actors and funds.
+
+The areas of land in a rural unit that the document gives as holdings are not in this table.
+
 ## Filling a run
 
 A run starts from the city document, its ruleset, the kind of settlement that the city is, a year, on whose first day the run starts, and a seed. The document gives neither the kind of settlement nor the year, so whoever starts the run does. Every ordinary household is made here, since the document holds only the exceptional ones.
 
 A run does not start, and the error says why, if:
 
-- the ruleset does not declare the kind of settlement, a class or a kind of institutional household that the document gives a household of the city, or the kind of one of the city's actors;
-- the ruleset has more classes, kinds of institutional household, kinds of actor or funds of one kind of actor than a run has [room for](#people);
+- the ruleset does not declare the kind of settlement, a class or a kind of institutional household that the document gives a household of the city, the kind of one of the city's actors, or the tenure, the kind of owner or the class of a holding, one of an area of land included;
+- the ruleset has more classes, kinds of institutional household, kinds of actor, funds of one kind of actor or tenures than a run has [room for](#people);
 - the ruleset gives no shares of households by class for any kind of settlement;
 - the document gives a person a status that the ruleset does not declare in its dimension, or a dimension has more than 256 statuses;
 - a building of a type that is divided into dwellings has none in the document. The document format has a run [divide such a building](upper-layers.md#dwellings) to suit its households, which is not built;
@@ -283,6 +301,62 @@ These rules leave some things out:
 
 Each actor of the document becomes an actor of the run, and has every fund of its kind, unless it is seated outside the map. No others are made, so a body for which the ruleset has a kind and the document no actor, such as a craft's confraternity, does not exist in the run.
 
+### Holdings
+
+Each holding of the document becomes a holding of the run, with the same object, tenure and superior, unless it is of an area of land in a rural unit. Whatever is held of an area of land is held of nobody here. The holder is found in this way:
+
+- An actor or an authored household that the document names is the holder.
+- An open holding that is not a landlord's is held by the household that [lives there](#homes), if one does.
+- An open holding that a landlord lets is held by a [landlord](#landlords).
+- Any other open holding of a lot or a dwelling, such as a garden or a barn on a lot of its own, is held by a [household near by](#gardens-and-barns).
+- An open holding of the whole of a rural unit has no holder, since the households of the country are not made yet.
+
+A landlord, and the holder of a garden or a barn, is an ordinary household of the class that the document gives the holding, if it gives one, and the tenure must be [open](ruleset.md#tenures) to it: any household may hold on the tenure, and each status of the head holds property and is open. A tenure that only the members of a body may hold on is open to nobody here, since a run does not know the members. The holders that the document names, and the households that live by a holding, are not checked in this way.
+
+Nobody comes to hold of themselves, or what is held of them. For a landlord, and for the holder of a garden or a barn, these households are passed over:
+
+- one that lives on the lot, or on the lot of the dwelling;
+- one that holds another holding in the same chain, above or below;
+- the family of an actor that holds above in the chain, and a household that such an actor keeps.
+
+If nobody else may have the holding, it has no holder.
+
+A household that lives in a dwelling by none of the document's holdings has a lease of it, unless it is the family of the actor that holds the dwelling or is kept by that actor. This is an assumption: the document leaves the holding out, and somebody who lives in another's house usually rents it. The lease is held of a holding of the dwelling, or if the dwelling has none, of one of its lot. That is one at the bottom of a chain, of which no other holding of the same dwelling or lot is held. If there are several, it is the first of these, and among equals the first by identifier:
+
+- an authored household's;
+- an open one that is not a landlord's;
+- an actor's;
+- a landlord's.
+
+The tenure of the lease is the first in the ruleset's list that is:
+
+- of dwellings, and held of any holder;
+- by the night if the dwelling's [share](ruleset.md#dwelling-shares) is let by the night, and otherwise for a number of years or at will;
+- open to the household.
+
+If there is no such tenure, or nobody holds what the lease would be held of, the household has no holding of its home.
+
+### Landlords
+
+The document says that a landlord lets a lot, and not who the landlord is. The landlords are the ordinary households of the richest [band of wealth](ruleset.md#bands-of-wealth) that any household of the run has, by the band of their class. This is an assumption: the document has the landlord live elsewhere in the town, and those who own houses to let are most likely to be rich. If no household's class has a band, the landlords are the ordinary households that hold the lot they live on, whether or not they hold their dwelling apart from it, or if there are none, every ordinary household. If the document gives the holding a class, the landlords are the households of that class instead.
+
+The holdings are given out in the order of their identifiers. Each goes to the landlord with the fewest so far, among those who may have it. If several have as few, it goes to the first of them in an order drawn at random, by one draw for each household. A household has one count of what it lets, over the holdings with a class and those without. What it holds in other ways does not count.
+
+These rules leave some things out:
+
+- No landlord lives outside the town, and an actor is a landlord only where the document names it.
+- A head tenant who takes a whole building and sublets it is there only where the document gives the chain of holdings.
+- When a lease or a term of years began, and what is owed for it, are not given.
+
+### Gardens and barns
+
+The document does not say who holds an open lot on which nobody lives. It goes to a household that lives near by, which is an assumption: land is worked most easily from near by. The holdings are given out in the order of their identifiers, each by these tests in turn, among those who may have it:
+
+- A household that holds the lot it lives on comes before one that does not. A household without a home has no such holding.
+- The household with the fewest holdings from this rule so far comes first. Nobody therefore has a second while another who holds the lot they live on may have it and has none.
+- The nearest household comes first. That is the one whose lot has its centre closest to the centre of the lot.
+- Of several as near, the one whose home comes first in the order of the text identifiers has it.
+
 ### Draws
 
 Each random draw is keyed by the run's seed, its purpose, and the text identifier of the home it is for, or of the authored household if it has no home. For a person whom the document gives, the birthday is keyed by their own identifier, and so is an age that is drawn for a child, other kin, a dependant or a member of an institutional household. The age of the head or spouse of an ordinary household follows from the draws for the household. A draw for a child is also keyed by the year of the marriage, one for a dependant by their kind and their place among those of the kind, and one for a member of an institutional household by their place among those who are drawn for it. Changing or adding one home therefore leaves the draws of every other home as they were. These results depend on the whole town, and may still change:
@@ -292,7 +366,9 @@ Each random draw is keyed by the run's seed, its purpose, and the text identifie
 - which households have fewer dependants than they would keep;
 - which households take a status that a share of residents hold;
 - the number of people in an institutional household whose places are for each thousand residents;
-- the 64-bit identifiers. Dwellings and actors are numbered in the order of their text identifiers, and funds in the order of their actors, and then of the list of the actor's kind. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse, the others whom the document gives then the drawn children, eldest first, and then the drawn dependants, or the drawn members of an institutional household.
+- the landlords of lots that are let, if the new home is a landlord's;
+- the holders of gardens and barns, if the new home is near one. It may take one from its holder, who then takes another's, and so on for several of them;
+- the 64-bit identifiers. Dwellings and actors are numbered in the order of their text identifiers, and funds in the order of their actors, and then of the list of the actor's kind. The document's holdings are numbered in the order of their text identifiers, and then the leases that it leaves out in the order of their dwellings. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse, the others whom the document gives then the drawn children, eldest first, and then the drawn dependants, or the drawn members of an institutional household.
 
 The purposes have numbers, which never change and are never given to another purpose:
 
@@ -306,6 +382,7 @@ The purposes have numbers, which never change and are never given to another pur
 - 15 and 16, the sex and the age of a drawn dependant or member of an institutional household;
 - 17, the turn in which a household has an odd dependant;
 - 18, the turn in which a household takes a status that a share of residents hold;
+- 19, the turn in which a landlord has a holding, among those with as few;
 - 1000 and 1001, the ruleset and the city that the generator of [synthetic cities](synthetic-city.md) makes.
 
 ## Money and goods at the start

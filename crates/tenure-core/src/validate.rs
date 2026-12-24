@@ -628,10 +628,11 @@ pub fn occupier<'h>(
     })
 }
 
-/// Who holds what `held` are the holdings of, landlords included: the holder at the bottom of a
-/// chain, and of several, the one [`occupier`] would take.
-pub(crate) fn last_holder(held: &[(Handle<Holding>, HoldingRow)]) -> Option<&Holder> {
-    likeliest(held, |_| true).map(|(_, holder)| holder)
+/// The holding by which someone holds what `held` are the holdings of, landlords included, and
+/// that holder: the one at the bottom of a chain, and of several, the one [`occupier`] would take.
+#[must_use]
+pub fn last_holder(held: &[(Handle<Holding>, HoldingRow)]) -> Option<(Handle<Holding>, &Holder)> {
+    likeliest(held, |_| true)
 }
 
 /// Of the holdings of `held` at the bottom of a chain whose holders `admit` accepts, the likeliest

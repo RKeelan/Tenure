@@ -349,7 +349,7 @@ The day's 27 ms is divided as a starting allocation, revised as the systems are 
 * hazards, totals and metrics: 2 ms;
 * unallotted: 2 ms.
 
-The 512 MB of state is divided the same way: 160 MB for the place and its geometry, 64 MB for people, households and dwellings, 64 MB for establishments, stocks and shipments, 96 MB for the grids and terrain, 32 MB for travel tables and assignments, 48 MB for totals and metrics, and 48 MB unallotted.
+The 512 MB of state is divided the same way: 160 MB for the place and its geometry, 64 MB for people, households and dwellings, 64 MB for establishments, stocks and shipments, 96 MB for the grids and terrain, 32 MB for travel tables and assignments, 48 MB for totals and metrics, 16 MB for holdings, actors and funds, and 32 MB unallotted.
 
 ### Measuring
 
