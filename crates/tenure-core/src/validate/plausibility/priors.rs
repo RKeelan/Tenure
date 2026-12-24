@@ -1,16 +1,18 @@
 //! One feature measured against the ruleset's priors: the width of a street, the area of a city
 //! block, the frontage and depth of an ordinary plot, the storeys and dwellings of a building,
-//! and the households and land of a rural unit.
+//! the people a dwelling holds, and the households and land of a rural unit.
 
 use super::{
     BLOCK_AREA_UNUSUAL, BUILDING_DWELLINGS_UNUSUAL, BUILDING_LOW_FOR_STOREYS,
-    LAND_PER_HOUSEHOLD_UNUSUAL, PLOT_DEPTH_UNUSUAL, PLOT_FRONTAGE_UNUSUAL, STREET_WIDTH_UNUSUAL,
-    VILLAGE_HOUSEHOLDS_UNUSUAL, counted, metres, warning,
+    DWELLING_SMALL_FOR_HOUSEHOLD, LAND_PER_HOUSEHOLD_UNUSUAL, PLOT_DEPTH_UNUSUAL,
+    PLOT_FRONTAGE_UNUSUAL, STREET_WIDTH_UNUSUAL, VILLAGE_HOUSEHOLDS_UNUSUAL, counted, metres,
+    warning,
 };
 use crate::document::{FeatureTable, Id, Layer};
 use crate::finding::Finding;
 use crate::geom::{Point, squared_distance_to_segment, twice_area};
 use crate::layers::cadastre::{CityBlock, Parcel, ParcelRow};
+use crate::layers::dwellings::Dwelling;
 use crate::layers::gazetteer::Named;
 use crate::layers::region::{RuralUnit, RuralUnitRow};
 use crate::layers::streets::StreetSegment;
@@ -227,6 +229,7 @@ pub(super) fn check(context: &mut Context<'_>, handle: FeatureHandle, findings: 
         FeatureHandle::Beneath(Named::CityBlock(h)) => findings.extend(block_area(context, h)),
         FeatureHandle::Beneath(Named::Parcel(h)) => plot(context, h, findings),
         FeatureHandle::Beneath(Named::Structure(h)) => building(context, h, findings),
+        FeatureHandle::Beneath(Named::Dwelling(h)) => findings.extend(dwelling(context, h)),
         FeatureHandle::Beneath(Named::RuralUnit(h)) => rural_unit(context, h, findings),
         _ => {}
     }
@@ -449,6 +452,31 @@ fn building(context: &mut Context<'_>, h: Handle<Structure>, findings: &mut Vec<
         let finding = warning(context, BUILDING_DWELLINGS_UNUSUAL, [], message);
         findings.push(usual.on(finding, "dwellings"));
     }
+}
+
+/// Reports a dwelling that holds fewer people than any usual household has.
+fn dwelling(context: &mut Context<'_>, h: Handle<Dwelling>) -> Option<Finding> {
+    let (_, row) = context.layers().dwellings.get(h)?;
+    let ruleset = context.ruleset()?;
+    let shares = &ruleset.mechanisms.society.dwelling_shares;
+    let most = shares.get(row.share.as_str())?.holds(row.floor_area)?;
+    let usual = unusual(ruleset, &Site::unknown(), &[(1, most.into())], |prior| {
+        prior.people.as_ref()?.household_size.as_ref()
+    })?;
+    let message = format!(
+        "{} has {} m² of floor, which holds {} at most, where for a household {}. Make it \
+         larger, or join it to another.",
+        subject_capitalised(context),
+        row.floor_area,
+        if most == 1 {
+            "1 person".to_owned()
+        } else {
+            format!("{most} people")
+        },
+        usual.in_units(" people")
+    );
+    let finding = warning(context, DWELLING_SMALL_FOR_HOUSEHOLD, [], message);
+    Some(usual.on(finding, "people"))
 }
 
 /// The least and the most households a rural unit's people may be: its own, and the people it gives

@@ -8498,6 +8498,17 @@
           "description": "Whether dwellings of the share are let by the night, as a bed in a lodging house is; false if absent.",
           "type": "boolean"
         },
+        "floor_per_person": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The least floor area for each person who lives in a dwelling of the share, in square metres, at least 1. Absent, a dwelling holds any number of people."
+        },
         "id": {
           "$ref": "#/$defs/Id",
           "description": "The share's identifier."

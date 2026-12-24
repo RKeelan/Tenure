@@ -48,6 +48,8 @@ pub const PLOT_DEPTH_UNUSUAL: &str = "plot-depth-unusual";
 pub const BUILDING_LOW_FOR_STOREYS: &str = "building-low-for-storeys";
 /// A building with more or fewer dwellings than the households usual in one.
 pub const BUILDING_DWELLINGS_UNUSUAL: &str = "building-dwellings-unusual";
+/// A dwelling too small for the people of a usual household.
+pub const DWELLING_SMALL_FOR_HOUSEHOLD: &str = "dwelling-small-for-household";
 /// A rural unit with fewer households than is usual for a village.
 pub const VILLAGE_HOUSEHOLDS_UNUSUAL: &str = "village-households-unusual";
 /// A rural unit with more or less land of a kind for each household than is usual.
