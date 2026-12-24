@@ -8,7 +8,7 @@ use tenure_gen::reference_town::towns::{CHECKED_IN, CheckedIn};
 use super::*;
 use crate::digest::Digest;
 
-fn id(text: &str) -> Id {
+pub(super) fn id(text: &str) -> Id {
     Id::new(text).unwrap()
 }
 
@@ -39,7 +39,7 @@ impl Town {
 
     /// Puts `new` for every `old` in the authored features of a layer, of which there is one at
     /// least.
-    fn replace(&mut self, layer: &str, old: &str, new: &str) {
+    pub(super) fn replace(&mut self, layer: &str, old: &str, new: &str) {
         let file = self.files.get_mut(&format!("authored/{layer}.jsonl"));
         let file = file.unwrap();
         let text = String::from_utf8(std::mem::take(file)).unwrap();
@@ -79,12 +79,13 @@ impl Town {
         lived_in
     }
 
-    /// How a run of the town starts.
+    /// How a run of the town starts, in the year 100.
     pub(super) fn start<'a>(&'a self, layers: &'a Layers, seed: u64) -> Start<'a> {
         Start {
             layers,
             ruleset: &self.ruleset,
             settlement_kind: &self.settlement_kind,
+            year: 100,
             seed: Seed(seed),
         }
     }
@@ -210,8 +211,8 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
     });
     // These change only when the way that homes are filled does, or the towns do.
     let on_record = [
-        ("high-medieval-france", 1_550_686_744_852_895_836),
-        ("imperial-rome", 834_406_282_893_235_441),
+        ("high-medieval-france", 7_414_565_411_591_261_538),
+        ("imperial-rome", 6_608_073_501_468_473_626),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);
 }
@@ -231,6 +232,7 @@ fn a_class_is_chosen_by_how_far_it_is_below_its_share() {
         .zip(0..)
         .map(|(key, n)| Planned {
             key,
+            authored: None,
             home: None,
             options: Options::Classes(options(n)),
         })
