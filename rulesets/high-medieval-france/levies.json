@@ -740,9 +740,14 @@
               "amount": { "value": 60000, "source": "Roux 2003", "note": "Reference-town estimate: two fifths of twenty-five livres a year, divided into four equal terms." }
             },
             {
+              "building_type": "palace",
+              "share": "whole",
+              "amount": { "value": 120000, "note": "Placeholder: twice a great house. A palace is held by grant and is not let." }
+            },
+            {
               "building_type": "cottage",
               "share": "whole",
-              "amount": { "value": 2100, "note": "Placeholder: slightly below a town room, allowing for location. The annual rent is divided into four equal terms." }
+              "amount": { "value": 2400, "note": "Placeholder: the same as a town room, so that a labourer in either is suited. The annual rent is divided into four equal terms." }
             },
             {
               "building_type": "farmhouse",
@@ -768,7 +773,7 @@
         "tenure": "night-lodging",
         "amount": {
           "kind": "dwelling",
-          "rates": [{ "amount": { "value": 75, "source": "High Medieval France sketch, Dwellings and rents", "note": "Midpoint of the Paris nightly range." } }]
+          "rates": [{ "amount": { "value": 25, "source": "High Medieval France sketch, Dwellings and rents", "note": "Reference-town estimate: a third to a half of the Paris range of an obole to a denier, so that a year of beds costs less than a room." } }]
         }
       },
       "terms": { "denomination": { "kind": "money" } },

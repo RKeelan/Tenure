@@ -126,6 +126,25 @@ fn every_household_of_a_class_has_a_ladder() {
 }
 
 #[test]
+fn a_dwelling_had_only_by_grant_has_no_rung() {
+    let granted = |by_grant: bool| {
+        let mut json = rung_changed("house", &|rung| {
+            rung["want"]["building_type"] = json!("palace");
+        });
+        json["classes"][0]["dwellings"][1]["by_grant"] = json!(by_grant);
+        json
+    };
+    check(&section(&granted(false))).unwrap();
+    assert_eq!(
+        error_of(&granted(true)),
+        error(
+            "classes[great].ladder.rungs[house].want",
+            "the share `house` of a `palace` is had only by grant, so no money reaches it"
+        )
+    );
+}
+
+#[test]
 fn a_ladder_has_rungs_and_names_its_own() {
     assert_eq!(
         error_of(&ladder_changed(&|ladder| ladder["rungs"] = json!([]))),

@@ -33,6 +33,18 @@ fn failure(field: &str, message: &str) -> Result<(), String> {
 }
 
 #[test]
+fn a_dwelling_share_let_by_the_night_needs_a_tenure_by_the_night() {
+    assert_eq!(
+        tenure(9, "term", json!({"kind": "will"})),
+        Err(
+            "society.json: dwelling_shares[bed].by_night: no tenure by the night is open to \
+             households"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
 fn the_section_reads_and_writes_every_field() {
     let json = json!({
         "succession": [{"children": {"kind": "all"}, "no_heir": {"kind": "body"}}],
@@ -853,8 +865,16 @@ fn the_tenures_of_actors_are_resolved() {
         ),
         Ok(())
     );
+    // The rent of houses is of another tenure, since no one is owed one under this.
+    let mut files = fixture();
+    files.get_mut("holdings.json").unwrap()["tenures"][6]["superior"] = json!({"kind": "none"});
+    let levies = files.get_mut("levies.json").unwrap()["levies"]
+        .as_array_mut()
+        .unwrap();
+    let rent = levies.iter_mut().find(|levy| levy["id"] == "house-rent");
+    rent.unwrap()["base"]["tenure"] = json!("at-will");
     assert_eq!(
-        tenure(6, "superior", json!({"kind": "none"})),
+        load(&files),
         failure(
             "rules.land.lets.tenure",
             "`lease` is not held of any holder or of `village`, so the body cannot let land on it"

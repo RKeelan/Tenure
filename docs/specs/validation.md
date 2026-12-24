@@ -152,6 +152,8 @@ Each kind of land of a rural unit and a holding's `land` are resolved against th
 - `share-not-in-building-type`: a dwelling's `share` is a declared share that its structure's kind of work is not divided into. Its features are the dwelling and its structure. No numbers.
 - `establishment-not-housed`: an establishment in a structure is of a declared kind that its structure's kind of work does not list among its establishments. Its features are the establishment and its structure. No numbers.
 
+Two rules of dwelling shares are not checked. A household that runs an establishment in its home may live in a share that its [building type](ruleset.md#kinds-of-work) does not allow the establishment, and a dwelling may be held under a tenure that does not suit whether its [share](ruleset.md#dwelling-shares) is let by the night.
+
 ### The rules of loading
 
 - `land-kind-twice`: a rural unit gives a kind of land twice. Numbers: `second`, the position in `land` of the first kind that repeats one before it, and `first`, the position of the one it repeats.

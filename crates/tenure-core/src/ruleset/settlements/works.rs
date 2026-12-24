@@ -180,6 +180,11 @@ pub struct BuildingType {
     /// The kinds of establishment (M30) it may house, each given once. Absent, none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub establishments: Vec<Id>,
+    /// The dwelling shares that may house only some of those kinds, each given once. Any other
+    /// share may house them all. A household that runs an establishment in its home lives only in
+    /// a share that may house it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub share_establishments: Vec<ShareEstablishments>,
     /// Its stores (M20), each kind of store given once. Absent, none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub stores: Vec<Stores>,
@@ -197,11 +202,35 @@ impl BuildingType {
         self.shares.contains(share)
     }
 
+    /// Whether a dwelling of the share `share` in a building of the type may house an
+    /// establishment of the kind `kind`.
+    #[must_use]
+    pub fn share_houses(&self, share: &Id, kind: &Id) -> bool {
+        self.has_share(share)
+            && self.establishments.contains(kind)
+            && self
+                .share_establishments
+                .iter()
+                .find(|row| row.share == *share)
+                .is_none_or(|row| row.establishments.contains(kind))
+    }
+
     /// Whether the type lists the kind of store `store` among its stores.
     #[must_use]
     pub fn has_store(&self, store: &Id) -> bool {
         self.stores.iter().any(|stores| stores.store == *store)
     }
+}
+
+/// The kinds of establishment that dwellings of one share of a building type may house.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ShareEstablishments {
+    /// The dwelling share, one of the type's.
+    pub share: Id,
+    /// The kinds of establishment it may house, each given once and one of the type's. Empty,
+    /// none.
+    pub establishments: Vec<Id>,
 }
 
 /// The least and the most storeys of a building type.
@@ -295,6 +324,41 @@ fn check_establishments(establishments: &[Id], sections: &Sections<'_>) -> Resul
     Ok(())
 }
 
+/// Checks the dwelling shares of a building type that may house only some of its kinds of
+/// establishment: each is a share of the type, given once, with kinds of the type, each given
+/// once.
+fn check_share_establishments(building: &BuildingType) -> Result<(), FieldError> {
+    let rows = &building.share_establishments;
+    for (at, row) in rows.iter().enumerate() {
+        let field = format!("share_establishments[{at}]");
+        if !building.has_share(&row.share) {
+            return Err(FieldError::new(
+                format!("{field}.share"),
+                format!(
+                    "the type is not divided into dwellings of the share `{}`",
+                    row.share
+                ),
+            ));
+        }
+        if rows[..at].iter().any(|earlier| earlier.share == row.share) {
+            return Err(FieldError::new(
+                format!("{field}.share"),
+                format!("`{}` is given twice", row.share),
+            ));
+        }
+        check_unique(&row.establishments, &format!("{field}.establishments"))?;
+        for (index, kind) in row.establishments.iter().enumerate() {
+            if !building.establishments.contains(kind) {
+                return Err(FieldError::new(
+                    format!("{field}.establishments[{index}]"),
+                    format!("the type does not house `{kind}`"),
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Checks a building type against the materials of the section and the dwelling shares, kinds
 /// of establishment, kinds of store and goods of earlier sections.
 fn check_building(
@@ -332,6 +396,7 @@ fn check_building(
         }
     }
     check_establishments(&building.establishments, sections)?;
+    check_share_establishments(building)?;
     for (at, stores) in building.stores.iter().enumerate() {
         let field = format!("stores[{at}]");
         if building.stores[..at]

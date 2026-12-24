@@ -293,7 +293,7 @@
     { "id": "upper-floor" },
     { "id": "shop" },
     { "id": "room" },
-    { "id": "bed" }
+    { "id": "bed", "by_night": true }
   ],
   "scale": [
     { "age": { "below": { "value": 5, "source": "Foxhall and Forbes 1982" } }, "share": { "value": 400, "source": "Foxhall and Forbes 1982" } },
@@ -324,7 +324,7 @@
         { "tenure": { "tenure": "urban-ownership" }, "wealth": { "at_least": { "value": 40000000, "source": "Pliny, Ep. 1.19", "note": "Apply the same census to freeborn owners of town property." } } }
       ],
       "dependants": [{ "bond": "slavery", "number": { "value": 12, "source": "Imperial Rome sketch, Households", "note": "Midpoint of the 5 to 20 of a decurion's or an equestrian's house." }, "cap": { "value": 400, "source": "Tacitus, Ann. 14.43", "note": "The household of a senator, Pedanius Secundus." } }],
-      "dwellings": [{ "building_type": "domus", "share": "whole" }, { "building_type": "villa", "share": "whole" }, { "building_type": "palace", "share": "whole" }],
+      "dwellings": [{ "building_type": "domus", "share": "whole" }, { "building_type": "villa", "share": "whole" }, { "building_type": "palace", "share": "whole", "by_grant": true }],
       "ladder": {
         "protected": "salt",
         "surplus": "lend",
@@ -338,7 +338,6 @@
           { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 9, "note": "Placeholder: allow a small amount for the table and cooking." } } },
           { "id": "domus-whole", "want": { "kind": "dwelling", "building_type": "domus", "share": "whole" } },
           { "id": "villa-whole", "want": { "kind": "dwelling", "building_type": "villa", "share": "whole" } },
-          { "id": "palace-whole", "want": { "kind": "dwelling", "building_type": "palace", "share": "whole" } },
           { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 8, "note": "Placeholder: replace roughly three kilograms of ordinary cloth per adult equivalent annually." } } },
           { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 115, "note": "Placeholder: a modest daily accompaniment to bread." } } },
           {
@@ -406,9 +405,10 @@
     {
       "id": "shopkeepers",
       "wealth_band": "middling",
+      "richer_bands": [{ "band": "rich", "at_least": { "value": 20000000, "note": "Placeholder: 50,000 HS, above the usual shopkeeper's wealth and below the 100,000 HS from which an owner of property is of a higher class." } }],
       "tests": [{ "occupations": ["baker", "butcher", "tavern-keeper", "fish-curer", "weaver", "fuller", "tanner", "shoemaker", "potter", "smith", "carpenter", "building-contractor", "merchant", "banker", "tax-contractor", "clerk"] }],
       "dependants": [{ "bond": "slavery", "number": { "value": 1, "source": "Imperial Rome sketch, Households", "note": "Lower end of the 1 to 3 of an artisan or shopkeeper." }, "cap": { "value": 3, "source": "Imperial Rome sketch, Households", "note": "Upper end of the range." } }],
-      "dwellings": [{ "building_type": "house", "share": "shop" }, { "building_type": "insula", "share": "shop" }, { "building_type": "insula", "share": "lower-floor" }],
+      "dwellings": [{ "building_type": "house", "share": "shop" }, { "building_type": "insula", "share": "shop" }, { "building_type": "house", "share": "whole" }, { "building_type": "insula", "share": "lower-floor" }],
       "ladder": {
         "protected": "salt",
         "rungs": [
@@ -421,6 +421,7 @@
           { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 9, "note": "Placeholder: allow a small amount for the table and cooking." } } },
           { "id": "house-shop", "want": { "kind": "dwelling", "building_type": "house", "share": "shop" } },
           { "id": "insula-shop", "want": { "kind": "dwelling", "building_type": "insula", "share": "shop" } },
+          { "id": "house-whole", "want": { "kind": "dwelling", "building_type": "house", "share": "whole" } },
           { "id": "insula-lower-floor", "want": { "kind": "dwelling", "building_type": "insula", "share": "lower-floor" } },
           { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 8, "note": "Placeholder: replace roughly three kilograms of ordinary cloth per adult equivalent annually." } } },
           { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 115, "note": "Placeholder: a modest daily accompaniment to bread." } } },
@@ -441,6 +442,7 @@
     {
       "id": "smallholders",
       "wealth_band": "middling",
+      "richer_bands": [{ "band": "rich", "at_least": { "value": 20000000, "note": "Placeholder: 50,000 HS, above the 8,000 to 40,000 HS of a smallholder's land in the sketch and below the 100,000 HS from which an owner of land is of a higher class." } }],
       "staple": { "need": "home-staple", "good": "wheat", "recipe": "grind-and-bake", "fallback": "bread" },
       "tests": [{ "tenure": { "tenure": "private-land" } }, { "tenure": { "tenure": "cash-lease" } }, { "tenure": { "tenure": "share-lease" } }, { "tenure": { "tenure": "public-land-lease" } }],
       "dependants": [{ "bond": "slavery", "number": { "value": 1, "source": "Imperial Rome sketch, Classes", "note": "Within the 0 to 2 of a smallholder." }, "cap": { "value": 2, "source": "Imperial Rome sketch, Classes", "note": "Upper end of the range." } }],

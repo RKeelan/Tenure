@@ -214,7 +214,10 @@ pub(super) fn full() -> Value {
                     {"hire": "servant-by-year", "number": 12},
                     {"bond": "slavery", "number": 2, "cap": 10},
                 ],
-                "dwellings": [{"building_type": "hotel", "share": "house"}],
+                "dwellings": [
+                    {"building_type": "hotel", "share": "house"},
+                    {"building_type": "palace", "share": "house", "by_grant": true},
+                ],
                 "ladder": {
                     "rungs": [
                         {"id": "bread", "want": {"kind": "need", "need": "bread-grain", "quantity": 1200, "share": 300}},
@@ -242,6 +245,7 @@ pub(super) fn full() -> Value {
             {
                 "id": "artisan",
                 "wealth_band": "middling",
+                "richer_bands": [{"band": "rich", "at_least": 120_000}],
                 "statuses": ["free", "burgess", "inhabitant"],
                 "grades": [
                     {"id": "master", "by": {"kind": "occupation", "occupation": "baker", "grade": "master"}},
@@ -280,7 +284,7 @@ pub(super) fn full() -> Value {
             },
         ],
         "wealth_bands": [{"id": "poor"}, {"id": "middling"}, {"id": "rich"}],
-        "dwelling_shares": [{"id": "house"}, {"id": "floor"}, {"id": "room"}, {"id": "bed"}],
+        "dwelling_shares": [{"id": "house"}, {"id": "floor"}, {"id": "room"}, {"id": "bed", "by_night": true}],
         "scale": [
             {"sex": "female", "age": {"at_least": 15}, "share": 800},
             {"age": {"below": 15}, "share": 500},
@@ -851,6 +855,13 @@ fn a_class_seeks_declared_shares_of_building_types() {
             "the dwelling is given twice"
         )
     );
+    // A dwelling sought is not also one had by grant.
+    let mut json = full();
+    json["classes"][0]["dwellings"][1]["building_type"] = json!("hotel");
+    assert_eq!(
+        error_of(&json),
+        error("classes[great].dwellings[1]", "the dwelling is given twice")
+    );
 }
 
 #[test]
@@ -888,6 +899,7 @@ fn every_class_names_a_declared_band_of_wealth_or_none_does() {
     );
     for class in json["classes"].as_array_mut().unwrap() {
         class.as_object_mut().unwrap().remove("wealth_band");
+        class.as_object_mut().unwrap().remove("richer_bands");
     }
     check(&section(&json)).unwrap();
 
@@ -898,6 +910,58 @@ fn every_class_names_a_declared_band_of_wealth_or_none_does() {
         error.to_string().contains("`poor` is declared twice"),
         "{error}"
     );
+}
+
+#[test]
+fn the_richer_bands_of_a_class_rise_with_wealth() {
+    let with_bands = |own: &str, bands: Value| {
+        let mut json = full();
+        json["classes"][1]["wealth_band"] = json!(own);
+        json["classes"][1]["richer_bands"] = bands;
+        json
+    };
+    check(&section(&with_bands(
+        "poor",
+        json!([{"band": "middling", "at_least": 1}, {"band": "rich", "at_least": 2}]),
+    )))
+    .unwrap();
+    for (own, bands, field, message) in [
+        (
+            "middling",
+            json!([{"band": "comfortable", "at_least": 9}]),
+            "richer_bands[0].band",
+            "there is no band of wealth `comfortable`",
+        ),
+        (
+            "middling",
+            json!([{"band": "middling", "at_least": 9}]),
+            "richer_bands[0].band",
+            "`middling` is not richer than `middling`",
+        ),
+        (
+            "poor",
+            json!([{"band": "rich", "at_least": 9}, {"band": "middling", "at_least": 10}]),
+            "richer_bands[1].band",
+            "`middling` is not richer than `rich`",
+        ),
+        (
+            "middling",
+            json!([{"band": "rich", "at_least": 0}]),
+            "richer_bands[0].at_least",
+            "a wealth of 0 is not above 0",
+        ),
+        (
+            "poor",
+            json!([{"band": "middling", "at_least": 9}, {"band": "rich", "at_least": 9}]),
+            "richer_bands[1].at_least",
+            "a wealth of 9 is not above 9",
+        ),
+    ] {
+        assert_eq!(
+            error_of(&with_bands(own, bands)),
+            error(&format!("classes[artisan].{field}"), message)
+        );
+    }
 }
 
 #[test]

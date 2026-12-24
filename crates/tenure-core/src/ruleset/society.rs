@@ -259,6 +259,10 @@ pub struct Class {
     /// have. Given if and only if the section declares bands.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wealth_band: Option<Id>,
+    /// The richer bands of wealth that a household of the class has from a stated wealth, poorest
+    /// first. Absent, every household of the class has the class's band.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub richer_bands: Vec<RicherBand>,
 }
 
 impl Declared for Class {
@@ -328,7 +332,8 @@ pub struct ClassTest {
     /// The household's wealth, in base units of the money of account.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wealth: Option<WealthBounds>,
-    /// Whether the head has no occupation and the household holds nothing; false if absent.
+    /// Whether the head has no occupation and the household holds nothing, apart from a home that
+    /// it rents; false if absent.
     #[serde(default, skip_serializing_if = "is_false")]
     pub idle: bool,
 }
@@ -387,7 +392,7 @@ pub struct Dependant {
     pub cap: Option<Number<u32>>,
 }
 
-/// A dwelling a class seeks.
+/// A dwelling a class seeks, or has only by grant.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Dwelling {
@@ -395,6 +400,30 @@ pub struct Dwelling {
     pub building_type: Id,
     /// The share of it, a declared dwelling share.
     pub share: Id,
+    /// Whether a household has it only by grant or with an office, as a palace is, so that none
+    /// moves to it by its wealth; false if absent.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub by_grant: bool,
+}
+
+impl Dwelling {
+    /// Whether it is the share `share` of the building type `building_type`.
+    #[must_use]
+    pub fn is(&self, building_type: &Id, share: &Id) -> bool {
+        self.building_type == *building_type && self.share == *share
+    }
+}
+
+/// A band of wealth that a household of a class has from a stated wealth, in place of the
+/// class's own.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RicherBand {
+    /// The band of wealth, richer than the class's and than the one before it in the list.
+    pub band: Id,
+    /// The least wealth of a household in the band, in base units of the money of account, at
+    /// least 1 and more than that of the one before it in the list.
+    pub at_least: Number<Money>,
 }
 
 /// A band of wealth, such as poor or rich, by which a tileset chooses how a building looks.
@@ -418,6 +447,10 @@ impl Declared for WealthBand {
 pub struct DwellingShare {
     /// The share's identifier.
     pub id: Id,
+    /// Whether dwellings of the share are let by the night, as a bed in a lodging house is; false
+    /// if absent.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub by_night: bool,
 }
 
 impl Declared for DwellingShare {
@@ -775,7 +808,10 @@ impl SocietySection {
                     format!("there is no dwelling share `{}`", dwelling.share),
                 ));
             }
-            if class.dwellings[..at].contains(dwelling) {
+            if class.dwellings[..at]
+                .iter()
+                .any(|earlier| earlier.is(&dwelling.building_type, &dwelling.share))
+            {
                 return Err(FieldError::new(field, "the dwelling is given twice"));
             }
         }
@@ -790,6 +826,36 @@ impl SocietySection {
                 ));
             }
             None => {}
+        }
+        self.check_richer_bands(class)
+    }
+
+    /// Checks that a class's richer bands are declared, each richer than the one before, the
+    /// first than the class's own, and from a greater wealth.
+    fn check_richer_bands(&self, class: &Class) -> Result<(), FieldError> {
+        let place = |id: &Id| self.wealth_bands.iter().position(|band| band.id == *id);
+        let mut poorer = class.wealth_band.as_ref();
+        let mut least = 0;
+        for (at, richer) in class.richer_bands.iter().enumerate() {
+            let field = format!("richer_bands[{at}]");
+            self.wealth_band(&richer.band, &format!("{field}.band"))?;
+            if let Some(poorer) = poorer
+                && place(&richer.band) <= place(poorer)
+            {
+                return Err(FieldError::new(
+                    format!("{field}.band"),
+                    format!("`{}` is not richer than `{poorer}`", richer.band),
+                ));
+            }
+            let wealth = richer.at_least.get().0;
+            if wealth <= least {
+                return Err(FieldError::new(
+                    format!("{field}.at_least"),
+                    format!("a wealth of {wealth} is not above {least}"),
+                ));
+            }
+            poorer = Some(&richer.band);
+            least = wealth;
         }
         Ok(())
     }

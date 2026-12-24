@@ -80,8 +80,8 @@ pub use standings::{
 
 pub use works::{
     BuildCost, BuildingType, Effect, FlowCapacity, GoodsInput, GoodsSupply, Keeper, KeeperFund,
-    LabourInput, LabourSupply, Material, Materials, Outlay, Part, Ruin, RuinYears, Starter, Stores,
-    Storeys, WorkCondition, WorkForm, WorkKind, WorkUnit,
+    LabourInput, LabourSupply, Material, Materials, Outlay, Part, Ruin, RuinYears,
+    ShareEstablishments, Starter, Stores, Storeys, WorkCondition, WorkForm, WorkKind, WorkUnit,
 };
 
 /// The section's materials, kinds of work (M55), street ranks (M54), standings and kinds of
