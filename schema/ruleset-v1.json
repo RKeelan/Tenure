@@ -8842,6 +8842,25 @@
       },
       "type": "object"
     },
+    "EmptyProperty": {
+      "additionalProperties": false,
+      "description": "The owners who offer empty property for sale: vacant lots, ruins and empty buildings.",
+      "properties": {
+        "months": {
+          "$ref": "#/$defs/Count",
+          "description": "The months for which a building has stood empty before its owner may offer it, at least 1. The owner of a vacant lot or a ruin may offer it at once."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of those owners who offer their property each month, in thousandths, from 1 to 1000."
+        }
+      },
+      "required": [
+        "months",
+        "share"
+      ],
+      "type": "object"
+    },
     "Enclosure": {
       "additionalProperties": false,
       "description": "A side of a named kind of enclosing work.",
@@ -13641,7 +13660,7 @@
     },
     "HoldingsSection": {
       "additionalProperties": false,
-      "description": "The section's tenures (M38), kinds of owner, assessment (M39), price rule, first refusal and grants (M40), and rules of succession (M41).",
+      "description": "The section's tenures (M38), kinds of owner, assessment (M39), price rule, first refusal, sale of empty property and grants (M40), and rules of succession (M41).",
       "properties": {
         "assessment": {
           "anyOf": [
@@ -13653,6 +13672,17 @@
             }
           ],
           "description": "The assessment (M39) of holdings or households. Absent, nothing is assessed."
+        },
+        "empty_property": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EmptyProperty"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The owners who offer vacant lots, ruins and empty buildings for sale (M40). Absent, an owner sells only where another rule makes it a seller."
         },
         "first_refusal": {
           "description": "Those who have first refusal of a holding for sale, in order, at least one, each given once. Absent, no one has.",
@@ -13708,6 +13738,21 @@
         "succession"
       ],
       "type": "object"
+    },
+    "HomeSite": {
+      "description": "Where a household builds a home to live in, each only where the building rule allows it (M54).",
+      "oneOf": [
+        {
+          "const": "vacant",
+          "description": "A vacant lot that it holds or buys.",
+          "type": "string"
+        },
+        {
+          "const": "replace",
+          "description": "The plot of a ruin or a poorer building that it buys and clears.",
+          "type": "string"
+        }
+      ]
     },
     "Hours": {
       "description": "The hours of a day in which a ban holds.",
@@ -22585,6 +22630,40 @@
       ],
       "type": "object"
     },
+    "OwnHomes": {
+      "additionalProperties": false,
+      "description": "The households that build a home to live in, when and where.",
+      "properties": {
+        "classes": {
+          "description": "The classes (M27) of the households that build, at least one, each given once, whose ladder of wants puts money toward a house or a new building and has a step of dwelling that is the whole of a building type started as an own home.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "months": {
+          "$ref": "#/$defs/Count",
+          "description": "The months for which a household has looked for a home (M62) before it builds, at least 1. It builds the dearest step of dwelling its money reaches that is the whole of such a type."
+        },
+        "sites": {
+          "description": "The ways a household may build, in order of preference, at least one, each given once.",
+          "items": {
+            "$ref": "#/$defs/HomeSite"
+          },
+          "type": "array"
+        },
+        "sitting_tenants": {
+          "description": "Whether a building with sitting tenants may be bought and cleared; false if absent.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "classes",
+        "months",
+        "sites"
+      ],
+      "type": "object"
+    },
     "Owner": {
       "description": "The kind of owner a stockholding rule applies to.",
       "oneOf": [
@@ -24345,6 +24424,17 @@
         "months": {
           "$ref": "#/$defs/Count",
           "description": "The months over which a district's shortage of each kind of dwelling is averaged, at least 1."
+        },
+        "own_homes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OwnHomes"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The households that build a home to live in. Absent, none do, and every building is built to let."
         },
         "payback": {
           "$ref": "#/$defs/Count",
@@ -30085,7 +30175,12 @@
         },
         {
           "const": "private",
-          "description": "The private building rule (M65), for a building type.",
+          "description": "The private building rule (M65), for a building type that holders build to let.",
+          "type": "string"
+        },
+        {
+          "const": "own-home",
+          "description": "The private building rule (M65), for a building type that a household builds to live in whole.",
           "type": "string"
         }
       ]

@@ -39,7 +39,7 @@
       },
       "keeper": { "kind": "holder" },
       "labour_sources": [{ "kind": "contract", "establishment_kind": "builders-yard" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
-      "started_by": ["planned", "private"]
+      "started_by": ["planned", "private", "own-home"]
     },
     {
       "id": "house",
@@ -75,7 +75,7 @@
       },
       "keeper": { "kind": "holder" },
       "labour_sources": [{ "kind": "contract", "establishment_kind": "builders-yard" }, { "kind": "hire" }], "goods_sources": [{ "kind": "purchase" }],
-      "started_by": ["planned", "private"]
+      "started_by": ["planned", "private", "own-home"]
     },
     {
       "id": "insula",
@@ -1533,6 +1533,11 @@
     "payback": { "value": 20, "note": "Placeholder: two decades of rent. A large house repays its cost in about 16 years in the reference town and 5 at Rome, a house with a shop in about 15 and 4. An apartment block repays in 7 or 8 years at Rome and more than 20 in a town, so few towns gain any." },
     "households": ["notables", "rich-traders"],
     "sites": ["vacant", "divide-building", "back", "storey", "divide-plot", "outside"],
+    "own_homes": {
+      "classes": ["notables", "rich-traders", "shopkeepers"],
+      "months": { "value": 6, "note": "Placeholder: half a year without finding a home before building one." },
+      "sites": ["vacant", "replace"]
+    },
     "surplus": {
       "share": { "value": 200, "note": "Placeholder: respond when one dwelling in five is empty." },
       "months": { "value": 24, "note": "Placeholder: require two years of surplus." },

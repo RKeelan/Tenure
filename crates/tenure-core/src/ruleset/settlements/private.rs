@@ -1,11 +1,12 @@
 //! The private building rule (M65): how holders build, divide, join and let decay ordinary
 //! buildings without commands, by the shortage or surplus of each kind of dwelling in a
-//! district, and how households open establishments where a district is poorly served.
+//! district, how households build homes to live in, and how they open establishments where a
+//! district is poorly served.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{Sections, SettlementsSection, Starter};
+use super::{Sections, SettlementsSection, Starter, WorkKind};
 use crate::document::Id;
 use crate::ruleset::FieldError;
 use crate::ruleset::actors::SurplusStep;
@@ -13,7 +14,7 @@ use crate::ruleset::calendar::check_unique;
 use crate::ruleset::goods::{at_least_one, is_false};
 use crate::ruleset::levies::{DueAmount, LevyBase};
 use crate::ruleset::number::Number;
-use crate::ruleset::society::{Asset, Ladder, Want};
+use crate::ruleset::society::{Asset, Class, Ladder, Want};
 use crate::ruleset::switch::at_most;
 
 /// The private building rule (M65), applied at each monthly pass to each district.
@@ -41,6 +42,10 @@ pub struct PrivateBuilding {
     pub tenants: bool,
     /// Where holders build, in order of preference, at least one, each given once.
     pub sites: Vec<Site>,
+    /// The households that build a home to live in. Absent, none do, and every building is built
+    /// to let.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own_homes: Option<OwnHomes>,
     /// What holders do with dwellings in surplus. Absent, nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub surplus: Option<Surplus>,
@@ -83,6 +88,44 @@ impl Site {
             Self::OverStreet => "over-street",
             Self::PublicGround => "public-ground",
             Self::Outside => "outside",
+        }
+    }
+}
+
+/// The households that build a home to live in, when and where.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OwnHomes {
+    /// The classes (M27) of the households that build, at least one, each given once, whose
+    /// ladder of wants puts money toward a house or a new building and has a step of dwelling
+    /// that is the whole of a building type started as an own home.
+    pub classes: Vec<Id>,
+    /// The months for which a household has looked for a home (M62) before it builds, at least 1.
+    /// It builds the dearest step of dwelling its money reaches that is the whole of such a type.
+    pub months: Number<u32>,
+    /// The ways a household may build, in order of preference, at least one, each given once.
+    pub sites: Vec<HomeSite>,
+    /// Whether a building with sitting tenants may be bought and cleared; false if absent.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub sitting_tenants: bool,
+}
+
+/// Where a household builds a home to live in, each only where the building rule allows it (M54).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum HomeSite {
+    /// A vacant lot that it holds or buys.
+    Vacant,
+    /// The plot of a ruin or a poorer building that it buys and clears.
+    Replace,
+}
+
+impl HomeSite {
+    /// The site's name, as the ruleset writes it.
+    fn name(self) -> &'static str {
+        match self {
+            Self::Vacant => "vacant",
+            Self::Replace => "replace",
         }
     }
 }
@@ -165,17 +208,7 @@ pub(super) fn check_private(
     for (at, id) in rule.households.iter().enumerate() {
         let field = format!("households[{at}]");
         let class = sections.society.class(id, &field)?;
-        let builds = class
-            .ladder
-            .iter()
-            .chain(
-                class
-                    .grades
-                    .iter()
-                    .filter_map(|grade| grade.ladder.as_ref()),
-            )
-            .any(saves_to_build);
-        if !builds {
+        if !ladders(class).any(|ladder| saves_for(ladder, &[Asset::Building])) {
             return Err(FieldError::new(
                 field,
                 format!("no ladder of wants of `{id}` puts money toward a new building"),
@@ -217,6 +250,9 @@ pub(super) fn check_private(
             ));
         }
     }
+    if let Some(homes) = &rule.own_homes {
+        check_own_homes(homes, section, sections).map_err(|error| error.within("own_homes"))?;
+    }
     if let Some(surplus) = &rule.surplus {
         check_surplus(surplus, section).map_err(|error| error.within("surplus"))?;
     }
@@ -227,17 +263,106 @@ pub(super) fn check_private(
     Ok(())
 }
 
-/// Whether a ladder of wants has a rung that puts money toward a new building.
-fn saves_to_build(ladder: &Ladder) -> bool {
-    ladder.rungs.iter().any(|rung| {
-        matches!(
-            rung.want,
-            Want::Asset {
-                asset: Asset::Building,
-                ..
-            }
-        )
-    })
+/// The ladders of wants of a class and of its grades.
+fn ladders(class: &Class) -> impl Iterator<Item = &Ladder> {
+    let grades = class.grades.iter();
+    class
+        .ladder
+        .iter()
+        .chain(grades.filter_map(|grade| grade.ladder.as_ref()))
+}
+
+/// Whether a ladder of wants has a rung that puts money toward one of the kinds of asset
+/// `assets`.
+fn saves_for(ladder: &Ladder, assets: &[Asset]) -> bool {
+    ladder
+        .rungs
+        .iter()
+        .any(|rung| matches!(&rung.want, Want::Asset { asset, .. } if assets.contains(asset)))
+}
+
+/// Whether a ladder of wants puts money toward a home, by a rung for a house or a new building.
+fn saves_for_home(ladder: &Ladder) -> bool {
+    saves_for(ladder, &[Asset::House, Asset::Building])
+}
+
+/// Whether a ladder of wants has a step of dwelling that is the whole of a building of the kind
+/// `work`, which is started as an own home. The share declared first is the whole of a building.
+fn seeks_own_home(ladder: &Ladder, work: &WorkKind, sections: &Sections<'_>) -> bool {
+    let whole = sections.society.dwelling_shares.iter().next();
+    work.started_by.contains(&Starter::OwnHome)
+        && ladder.rungs.iter().any(|rung| {
+            matches!(&rung.want, Want::Dwelling { building_type, share }
+                if *building_type == work.id && whole.is_some_and(|whole| whole.id == *share))
+        })
+}
+
+/// Checks who builds a home to live in, when and where.
+fn check_own_homes(
+    homes: &OwnHomes,
+    section: &SettlementsSection,
+    sections: &Sections<'_>,
+) -> Result<(), FieldError> {
+    if homes.classes.is_empty() {
+        return Err(FieldError::new("classes", "it names no class"));
+    }
+    check_unique(&homes.classes, "classes")?;
+    for (at, id) in homes.classes.iter().enumerate() {
+        let field = format!("classes[{at}]");
+        let class = sections.society.class(id, &field)?;
+        // A household spends by one ladder, so the savings and the step are of the same one.
+        if !ladders(class).any(saves_for_home) {
+            return Err(FieldError::new(
+                field,
+                format!("no ladder of wants of `{id}` puts money toward a house or a new building"),
+            ));
+        }
+        if !ladders(class).any(|ladder| {
+            let mut works = section.works.iter();
+            saves_for_home(ladder) && works.any(|work| seeks_own_home(ladder, work, sections))
+        }) {
+            return Err(FieldError::new(
+                field,
+                format!(
+                    "no ladder of wants of `{id}` that puts money toward a home has a step that \
+                     is the whole of a building type started by `own-home`"
+                ),
+            ));
+        }
+    }
+    if !sections.holdings.prices_empty_property() {
+        return Err(FieldError::new(
+            "",
+            "the price rule of `holdings.json` is not by area, so a lot or a building to clear \
+             has no price",
+        ));
+    }
+    at_least_one(&homes.months, "a number of months").map_err(|error| error.within("months"))?;
+    if homes.sites.is_empty() {
+        return Err(FieldError::new("sites", "it names no site"));
+    }
+    for (at, site) in homes.sites.iter().enumerate() {
+        if homes.sites[..at].contains(site) {
+            return Err(FieldError::new(
+                format!("sites[{at}]"),
+                format!("`{}` is given twice", site.name()),
+            ));
+        }
+        if *site == HomeSite::Replace && !sections.holdings.sells_property() {
+            return Err(FieldError::new(
+                format!("sites[{at}]"),
+                "no tenure's holders may sell a parcel or a dwelling, so no building to clear is \
+                 bought",
+            ));
+        }
+    }
+    if homes.sitting_tenants && !homes.sites.contains(&HomeSite::Replace) {
+        return Err(FieldError::new(
+            "sitting_tenants",
+            "no building is bought and cleared, since `replace` is not among the sites",
+        ));
+    }
+    Ok(())
 }
 
 /// Checks what holders do with dwellings in surplus.
@@ -286,10 +411,11 @@ fn check_surplus(surplus: &Surplus, section: &SettlementsSection) -> Result<(), 
     Ok(())
 }
 
-/// Checks that the private building rule and the kinds of work it starts name each other: a
-/// kind started by the rule needs the rule, is a building type divided into dwellings, and needs
-/// a due that charges rent by dwelling, whose last rate charges every dwelling, for the payback
-/// test to read; and the rule starts some kind.
+/// Checks that the private building rule and the kinds of work it starts name each other: a kind
+/// built to let needs the rule, is a building type divided into dwellings, and needs a due that
+/// charges rent by dwelling, whose last rate charges every dwelling, for the payback test to read;
+/// the rule starts some such kind; and a kind built as an own home needs the rule to say who
+/// builds one, is a building type that may be a single dwelling, and is sought by those who do.
 pub(super) fn check_private_starts(
     section: &SettlementsSection,
     sections: &Sections<'_>,
@@ -338,6 +464,62 @@ pub(super) fn check_private_starts(
         return Err(FieldError::new(
             "private_building",
             "no kind of work is started by it",
+        ));
+    }
+    for work in &section.works {
+        check_own_home_start(work, section, sections)?;
+    }
+    Ok(())
+}
+
+/// Checks that a kind of work started as an own home has households to build it, may be a single
+/// dwelling, and is sought whole by a class that builds.
+fn check_own_home_start(
+    work: &WorkKind,
+    section: &SettlementsSection,
+    sections: &Sections<'_>,
+) -> Result<(), FieldError> {
+    if !work.started_by.contains(&Starter::OwnHome) {
+        return Ok(());
+    }
+    let field = format!("works[{}].started_by", work.id);
+    let rule = section.private_building.as_ref();
+    let Some(homes) = rule.and_then(|rule| rule.own_homes.as_ref()) else {
+        return Err(FieldError::new(
+            field,
+            "it is started by households that build a home to live in, and no private building \
+             rule says which do",
+        ));
+    };
+    let whole = sections.society.dwelling_shares.iter().next();
+    let single = whole
+        .zip(work.building())
+        .is_some_and(|(whole, building)| building.has_share(&whole.id));
+    if !single {
+        return Err(FieldError::new(
+            field,
+            format!(
+                "`{}` is started by households that build a home to live in, and no dwelling is \
+                 the whole of it",
+                work.id
+            ),
+        ));
+    }
+    let sought = homes.classes.iter().any(|id| {
+        let class = sections.society.classes.get(id.as_str());
+        class.is_some_and(|class| {
+            ladders(class)
+                .any(|ladder| saves_for_home(ladder) && seeks_own_home(ladder, work, sections))
+        })
+    });
+    if !sought {
+        return Err(FieldError::new(
+            field,
+            format!(
+                "no class that builds a home to live in puts money toward one and seeks a whole \
+                 `{}`",
+                work.id
+            ),
         ));
     }
     Ok(())

@@ -331,12 +331,10 @@ fn a_member_is_hired_out_or_bound_and_a_holding_sold_where_the_rules_allow() {
             "term": {"kind": "heritable"},
             "rights": {"sell": true, "divide": {}},
         }));
-    files
-        .get_mut("holdings.json")
-        .unwrap()
-        .as_object_mut()
-        .unwrap()
-        .remove("first_refusal");
+    let holdings = files.get_mut("holdings.json").unwrap();
+    for field in ["first_refusal", "empty_property"] {
+        holdings.as_object_mut().unwrap().remove(field);
+    }
     files.get_mut("levies.json").unwrap()["levies"]
         .as_array_mut()
         .unwrap()

@@ -41,8 +41,8 @@ use tenure_core::ruleset::markets::{
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::production::{Amount, Course, Take, Venue};
 use tenure_core::ruleset::settlements::{
-    AfterHazard, Agent, Allotment, Change, Effect, FoundingLand, Gain, Grantee, Keeper, KeptBy,
-    LabourSupply, Loss, LotUnit, Outlay, Part, PlayerRole, Response, RuleScope, Separation,
+    AfterHazard, Agent, Allotment, Change, Effect, FoundingLand, Gain, Grantee, HomeSite, Keeper,
+    KeptBy, LabourSupply, Loss, LotUnit, Outlay, Part, PlayerRole, Response, RuleScope, Separation,
     Settlers, Site, StandingScope, Starter, WaterAllotment, WaterRole, WorkForm, WorkUnit,
 };
 use tenure_core::ruleset::society::{
@@ -1861,6 +1861,41 @@ fn historical_palaces_are_had_only_by_grant() {
     }
 }
 
+/// The classes that build homes to live in, and the building types that they build.
+#[test]
+fn historical_rulesets_say_who_builds_a_home_to_live_in() {
+    let expected: [(&[&str], &[&str]); 2] = [
+        (
+            &["great", "notables", "artisans"],
+            &["house", "small-house", "great-house"],
+        ),
+        (
+            &["notables", "rich-traders", "shopkeepers"],
+            &["domus", "house"],
+        ),
+    ];
+    for ((ruleset, _), (classes, types)) in historical_rulesets().into_iter().zip(expected) {
+        let mechanisms = &ruleset.mechanisms;
+        let rule = mechanisms.settlements.private_building.as_ref().unwrap();
+        let homes = rule.own_homes.as_ref().unwrap();
+        let builders: Vec<&str> = homes.classes.iter().map(Id::as_str).collect();
+        assert_eq!(builders, classes);
+        assert_eq!(homes.sites, [HomeSite::Vacant, HomeSite::Replace]);
+        assert!(!homes.sitting_tenants);
+        let started = |starter: Starter| {
+            let works = mechanisms.settlements.works.iter();
+            works
+                .filter(|work| work.started_by.contains(&starter))
+                .map(|work| work.id.as_str())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(started(Starter::OwnHome), types);
+        // A great house would repay its cost in rent, and no landlord builds one.
+        assert!(!started(Starter::Private).contains(&"great-house"));
+        assert!(mechanisms.holdings.empty_property.is_some());
+    }
+}
+
 #[test]
 fn the_fixture_has_statuses_bonds_transitions_classes_ladders_and_dwelling_shares() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
@@ -3387,6 +3422,10 @@ fn the_fixture_has_a_private_building_rule() {
     assert!(rule.tenants);
     assert_eq!(rule.sites[0], Site::DivideBuilding);
     assert_eq!(rule.sites.len(), 7);
+    let homes = rule.own_homes.as_ref().unwrap();
+    assert_eq!(homes.classes, [id("notable")]);
+    assert_eq!(homes.months.get(), 6);
+    assert!(homes.sitting_tenants);
     let surplus = rule.surplus.as_ref().unwrap();
     assert_eq!(surplus.months.get(), 24);
     assert_eq!(surplus.responses[1].response, Response::Join);

@@ -32,7 +32,7 @@
       "keeper": { "kind": "holder" },
       "labour_sources": [{ "kind": "hire" }],
       "goods_sources": [{ "kind": "purchase" }],
-      "started_by": ["command", "planned", "private"]
+      "started_by": ["command", "planned", "private", "own-home"]
     },
     {
       "id": "hotel",
@@ -566,6 +566,7 @@
     "actors": ["abbey"],
     "tenants": true,
     "sites": ["divide-building", "vacant", "back", "storey", "divide-plot", "over-street", "outside"],
+    "own_homes": { "classes": ["notable"], "months": { "value": 6, "note": "illustrative" }, "sites": ["vacant", "replace"], "sitting_tenants": true },
     "surplus": {
       "share": 100,
       "months": 24,

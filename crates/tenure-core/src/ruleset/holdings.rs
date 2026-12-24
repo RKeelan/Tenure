@@ -3,7 +3,8 @@
 //! the capital the superior supplies, who bears the upkeep and the levies, forfeiture, the
 //! regrant of a holding in hand and the succession of a holding; the kinds of owner of the
 //! holdings the city document leaves open; the assessment (M39); the price rule that gives a
-//! holding's value, first refusal and grants (M40); and the succession of estates (M41).
+//! holding's value, first refusal, the sale of empty property and grants (M40); and the
+//! succession of estates (M41).
 //! `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! The section is checked after the section of corporate actors, so the tenures and the
@@ -31,7 +32,7 @@ use crate::document::Id;
 use crate::fixed::Quantity;
 use assessment::{Need, Sections, check_reader};
 use succession::{check_estates, reaches};
-use transfer::{GrantSections, check_refusal, check_sale};
+use transfer::{GrantSections, check_empty_property, check_refusal, check_sale};
 
 mod assessment;
 mod succession;
@@ -46,10 +47,10 @@ pub use succession::{
     HoldingSuccession, MarriagePayment, MarriagePortion, Minority, NoHeir, OneHeir, Passing,
     Portioned, Provided, Provision, Undivided,
 };
-pub use transfer::{Grant, Occasion, Refusal, Sale, SaleConsent};
+pub use transfer::{EmptyProperty, Grant, Occasion, Refusal, Sale, SaleConsent};
 
-/// The section's tenures (M38), kinds of owner, assessment (M39), price rule, first refusal and
-/// grants (M40), and rules of succession (M41).
+/// The section's tenures (M38), kinds of owner, assessment (M39), price rule, first refusal, sale
+/// of empty property and grants (M40), and rules of succession (M41).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct HoldingsSection {
@@ -70,6 +71,10 @@ pub struct HoldingsSection {
     /// once. Absent, no one has.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub first_refusal: Option<Vec<Refusal>>,
+    /// The owners who offer vacant lots, ruins and empty buildings for sale (M40). Absent, an
+    /// owner sells only where another rule makes it a seller.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub empty_property: Option<EmptyProperty>,
     /// The grants of holdings (M40), other than those a regrant rule makes.
     #[serde(default, skip_serializing_if = "Declarations::is_empty")]
     pub grants: Declarations<Grant>,
@@ -732,7 +737,8 @@ impl HoldingsSection {
     ///
     /// The first field found that breaks a rule, with its path from the top of the file: each
     /// tenure, in the order of its fields, then each kind of owner, then the assessment, the
-    /// price rule, first refusal, each grant and each rule of succession.
+    /// price rule, first refusal, the sale of empty property, each grant and each rule of
+    /// succession.
     pub fn validate(
         &self,
         terms: &TermsContext<'_>,
@@ -783,6 +789,9 @@ impl HoldingsSection {
         }
         if let Some(refusal) = &self.first_refusal {
             check_refusal(refusal, self).map_err(|error| error.within("first_refusal"))?;
+        }
+        if let Some(empty) = &self.empty_property {
+            check_empty_property(empty, self).map_err(|error| error.within("empty_property"))?;
         }
         let sections = GrantSections {
             holdings: self,

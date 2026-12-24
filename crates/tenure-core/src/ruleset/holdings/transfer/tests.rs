@@ -56,7 +56,9 @@ fn sale_first_refusal_and_grants_read_and_write_every_field() {
                 "licence": {"switch": "mortmain", "values": {"enacted": true}, "default": false},
             },
         }],
+        "price": {"kind": "area", "rates": [{"money": 100}]},
         "first_refusal": ["kin", "neighbours"],
+        "empty_property": {"months": 12, "share": 50},
         "grants": [
             {"id": "lots", "actor": "lord", "land": "arable", "area": 1000, "tenure": "fee"},
             {
@@ -92,6 +94,7 @@ fn sale_first_refusal_and_grants_read_and_write_every_field() {
         section.first_refusal.as_deref(),
         Some(&[Refusal::Kin, Refusal::Neighbours][..])
     );
+    assert_eq!(section.empty_property.as_ref().unwrap().share.get(), 50);
     assert_eq!(
         section.grants.get("made").unwrap().occasion,
         Some(Occasion::Made {})
@@ -229,6 +232,64 @@ fn first_refusal_is_checked() {
         failure(
             "first_refusal",
             "no tenure's holders may sell, so no holding is offered to anyone first"
+        )
+    );
+}
+
+#[test]
+fn the_sale_of_empty_property_is_checked() {
+    let empty = |months: u32, share: u32| {
+        changed(|files| {
+            files.get_mut("holdings.json").unwrap()["empty_property"] =
+                json!({"months": months, "share": share});
+        })
+    };
+    assert_eq!(empty(1, 1000), Ok(()));
+    for (months, share, field) in [
+        (0, 50, "empty_property.months"),
+        (12, 0, "empty_property.share"),
+        (12, 1001, "empty_property.share"),
+    ] {
+        let error = empty(months, share).unwrap_err();
+        assert!(
+            error.starts_with(&format!("holdings.json: {field}: ")),
+            "{error}"
+        );
+    }
+    // An empty property returns nothing, so years' purchase of its return is no price.
+    assert_eq!(
+        changed(|files| {
+            files.get_mut("holdings.json").unwrap()["price"] =
+                json!({"kind": "purchase", "years": 20});
+        }),
+        failure(
+            "empty_property",
+            "the price rule is not by area, so empty property has no price"
+        )
+    );
+    // A tenure of land alone gives no owner a lot or a building to sell.
+    assert_eq!(
+        changed(|files| {
+            for tenure in files.get_mut("holdings.json").unwrap()["tenures"]
+                .as_array_mut()
+                .unwrap()
+            {
+                if tenure["rights"]["sell"].is_null() {
+                    continue;
+                }
+                let tenure = tenure.as_object_mut().unwrap();
+                let objects = tenure["objects"].as_array_mut().unwrap();
+                if objects.iter().any(|object| object == "land") {
+                    objects.retain(|object| object != "parcel" && object != "dwelling");
+                } else if let Some(rights) = tenure.get_mut("rights") {
+                    rights.as_object_mut().unwrap().remove("sell");
+                    tenure.remove("sale");
+                }
+            }
+        }),
+        failure(
+            "empty_property",
+            "no tenure's holders may sell a parcel or a dwelling, so no owner offers one"
         )
     );
 }

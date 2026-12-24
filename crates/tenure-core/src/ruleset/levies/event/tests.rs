@@ -236,12 +236,14 @@ fn the_events_of_holdings_are_checked() {
 }
 
 /// Loads the fixture with `change` applied to each tenure, the levies of the kind of event
-/// `kind` and the holdings' first refusal removed, and a levy `extra` at an event of the kind
-/// for any tenure added.
+/// `kind`, the holdings' first refusal and the sale of empty property removed, and a levy
+/// `extra` at an event of the kind for any tenure added.
 fn every_tenure(kind: &str, change: impl Fn(&mut Value)) -> Result<(), String> {
     let mut files = fixture();
     let holdings = files.get_mut("holdings.json").unwrap();
-    holdings.as_object_mut().unwrap().remove("first_refusal");
+    for field in ["first_refusal", "empty_property"] {
+        holdings.as_object_mut().unwrap().remove(field);
+    }
     for tenure in holdings["tenures"].as_array_mut().unwrap() {
         change(tenure);
     }
@@ -345,12 +347,10 @@ fn the_rate_is_checked() {
         )
     );
     let mut files = fixture();
-    files
-        .get_mut("holdings.json")
-        .unwrap()
-        .as_object_mut()
-        .unwrap()
-        .remove("price");
+    let holdings = files.get_mut("holdings.json").unwrap();
+    for field in ["price", "empty_property"] {
+        holdings.as_object_mut().unwrap().remove(field);
+    }
     files.get_mut("levies.json").unwrap()["levies"]
         .as_array_mut()
         .unwrap()
