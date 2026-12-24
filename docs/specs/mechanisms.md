@@ -376,7 +376,7 @@ How the price of a good is set. Each good has one of four rules, and an actor ma
 
 #### M19 Stockholding rule
 
-The rule by which an owner acquires a stock of a good, keeps part for its own use and lets the rest go. The design's rule, release at the rate that lasts to the next harvest and faster as the price rises, is the default. The parameters cover a merchant who buys to resell, a public granary with a buying and a selling price, an institution filled by levy and emptied by rations, and a household whose income arrives in a good.
+The rule by which an owner acquires a stock of a good, keeps part for its own use and lets the rest go. The design's rule, release at the rate that lasts to the next harvest and faster as the price rises, is the default, also for most owners with no rule ([Stockholding rules](ruleset.md#stockholding-rules)). The parameters cover a merchant who buys to resell, a public granary with a buying and a selling price, an institution filled by levy and emptied by rations, and a household whose income arrives in a good.
 
 - Type: a rule on a kind of owner (a class of household, a kind of establishment or fund, a rural unit) for a good or a need.
 - Parameters:
@@ -674,6 +674,7 @@ The design's corporate actor: a body that owns property, receives levies, fills 
     - priors: instances for each thousand households, by kind of settlement;
     - for a body:
         - membership: whether practice of the occupation requires it; open, or a fixed number of places, each a share that passes with its holder's establishment by sale or inheritance and may state a quantity of an input, with a switch by which an actor scales the places or quantities; whether members' tenants are shut out; smaller groups within it (fives, tens) that guarantee their members; for a body joined by choice, the rung of the ladder at which a household joins ([M28](#m28-ladder-of-wants)), a household being free to belong to several;
+        - what an empty place in a fixed number does ([Rules of a body](ruleset.md#rules-of-a-body));
         - entry: years of apprenticeship, and apprentices to a master; entry by descent or by purchase; whether the transfer of a holding to a newcomer needs its consent, and the share refused. Its entry fee, dues, fee to enrol an apprentice, share of a sale price and fines are levies paid to the body or to another actor ([M42](#m42-levy));
         - ranks; its head, wardens and register, which are offices ([M36](#m36-office));
         - rules of work: night work forbidden and days closed ([M2](#m2-working-time)); whether its search reaches non-members;
@@ -700,7 +701,8 @@ A post of an actor that carries one of its functions: heading it, collecting, as
     - liability: whether the holder makes good from his own property a shortfall in what the office collects or keeps. Every levy, remittance and duty that names an answerable office refers to this rule;
     - what it does: the levies it collects, the assessments it makes, the household or store it keeps, the court whose fines it takes;
     - a status that holding it confers ([M25](#m25-status)).
-- A place that nobody eligible can be found for stays empty until the next occasion to fill it. What its holder would pay or do is not owed.
+- A place that nobody eligible can be found for stays empty until the next occasion to fill it. What its holder would pay or do is not owed ([Unfilled places](ruleset.md#unfilled-places)).
+- A status closed to the office can end it ([Offices](ruleset.md#offices)).
 - An entry fee, by size of settlement, and a fee to the overlord for confirmation are levies on an event, and a yearly charge on the office, paid to the overlord, is a direct levy ([M42](#m42-levy)).
 - Transfers: pay, from the fund to the holder; obligatory spending, as purchases by the holder's household, with the allowance from the fund; a liability, from the holder to the fund; the holder's hours to the office.
 - Kept because: pay for offices is a charge the design names, entry fees and obligatory spending are most of one sketch's town budget, and a drafted office with liability ruins the households it falls on.
@@ -713,7 +715,7 @@ An account of an actor with its own balance of money and stocks of goods, the re
 - Type: a fund declared on a kind of actor. A restricted fund may also be created during a run, by a gift ([M47](#m47-gift-and-offering)) or a bequest ([M41](#m41-succession)).
 - Parameters:
     - revenues assigned: named levies or a share of one, dues and rents of holdings, the takings of establishments, remittances, the dues of a body that households join by choice, gifts, loan charges;
-    - charges in order, each a fixed sum, a sum a head, a share of revenue or what remains: the pay of offices; the support of an institutional household and an allowance to the family household; the upkeep of named works ([M55](#m55-work)); a remittance ([M45](#m45-remittance)); debt service ([M48](#m48-loan)); a distribution ([M46](#m46-distribution)); purchases for a stock ([M19](#m19-stockholding-rule)); spending on a mark, which is the purchase of stated goods and services used that day (games, a festival); building; gifts;
+    - charges in order, each a fixed sum, a sum a head, a share of revenue or what remains, some of them only a limit on what is paid ([Funds](ruleset.md#funds)): the pay of offices; the support of an institutional household and an allowance to the family household; the upkeep of named works ([M55](#m55-work)); a remittance ([M45](#m45-remittance)); debt service ([M48](#m48-loan)); a distribution ([M46](#m46-distribution)); purchases for a stock ([M19](#m19-stockholding-rule)); spending on a mark, which is the purchase of stated goods and services used that day (games, a festival); building; gifts;
     - restriction: the purposes are fixed and the fund's holdings cannot be sold; or the fund and its revenue last for a term and one stated work;
     - the surplus rule, as steps in order: hold a reserve up to a target, in money or in a stock; pay down debt; build; buy holdings or rent charges ([M40](#m40-transfer-of-a-holding), [M48](#m48-loan)); lend; widen stated charges; pass the rest to another fund;
     - the deficit rule, which is a recourse list ([M50](#m50-recourse)).
