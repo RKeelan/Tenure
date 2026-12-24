@@ -1,4 +1,5 @@
-//! The rural units: the areas of land in each, by kind, and who holds them.
+//! The rural units: the areas of land in each, by kind, who holds them, and the households and
+//! people who live there.
 //!
 //! A rural unit is one of the city document's. A holding of land in it stands for several holdings
 //! of one kind of land, tenure and superior, with their number and their area together. Its holder
@@ -6,20 +7,28 @@
 //! own as the city's do.
 //!
 //! The whole of a rural unit is held by one of the [`Holdings`], as a lord holds a manor.
+//!
+//! The households of a rural unit are counted by class, and its people by status, sex and
+//! [band of age](AgeBands).
 
 use std::collections::BTreeMap;
 
 use tenure_core::columns;
 use tenure_core::layers::region;
 use tenure_core::random::text_key;
+use tenure_core::ruleset::society::MAX_DIMENSIONS;
 use tenure_core::table::{Handle, KeyedTable};
 
 use crate::actors::Actors;
-use crate::digest::Digest;
+use crate::digest::{Digest, list_word};
 use crate::groups::{Group, GroupedRows};
 use crate::holdings::{Holder, Holding, Holdings};
 use crate::id::{IdAllocator, Identified, Kind, RunId};
 use crate::population::Population;
+
+mod ages;
+
+pub use ages::AgeBands;
 
 /// The kind of the rural units' rows.
 pub struct RuralUnit;
@@ -50,6 +59,10 @@ columns! {
         pub land: Group,
         /// Where its holdings are among the rows that [`RuralUnits::holdings_of`] lists.
         pub holdings: Group,
+        /// Where its households are among the rows that [`RuralUnits::households_of`] lists.
+        pub households: Group,
+        /// Where its people are among the rows that [`RuralUnits::people_of`] lists.
+        pub people: Group,
     }
 }
 
@@ -99,19 +112,58 @@ columns! {
     }
 }
 
-/// The rural units, their land and its holdings, with the identifiers of units and holdings.
+columns! {
+    /// The households of one class in a rural unit.
+    pub struct ClassRow in ClassColumns {
+        /// The class, as a position among the ruleset's classes, from 0.
+        pub class: u8,
+        /// The number of households.
+        pub number: u32,
+    }
+}
+
+columns! {
+    /// The people of a rural unit who are alike in status, and who all live in households or are
+    /// all under one bond.
+    pub struct PeopleRow in PeopleColumns {
+        /// Their status in each of the ruleset's dimensions of status, as a
+        /// [person's](crate::population::PersonRow) is held.
+        pub statuses: [u8; MAX_DIMENSIONS],
+        /// The bond of those who live in no household of the unit, as a position among the
+        /// ruleset's bonds, from 0. It is `None` for the people of the unit's households.
+        pub bond: Option<u8>,
+        /// Where their numbers are among the rows that [`RuralUnits::bands_of`] lists.
+        pub bands: Group,
+    }
+}
+
+columns! {
+    /// The number of people in one of the [`AgeBands`].
+    pub struct BandRow in BandColumns {
+        /// The number of women and girls.
+        pub female: u32,
+        /// The number of men and boys.
+        pub male: u32,
+    }
+}
+
+/// The rural units with their land, its holdings, and their households and people, and the
+/// identifiers of units and holdings.
 #[derive(Default)]
 pub struct RuralUnits {
     units: KeyedTable<RuralUnit, RuralUnitId, RuralUnitColumns>,
     land: GroupedRows<LandColumns>,
     holdings: GroupedRows<(Vec<LandHoldingId>, LandHoldingColumns)>,
+    households: GroupedRows<ClassColumns>,
+    people: GroupedRows<PeopleColumns>,
+    bands: GroupedRows<BandColumns>,
     unit_ids: IdAllocator<RuralUnit>,
     holding_ids: IdAllocator<LandHolding>,
 }
 
 impl RuralUnits {
-    /// Adds a rural unit of the city document with its land, each kind of it once, and no holding
-    /// of that yet.
+    /// Adds a rural unit of the city document with its land, each kind of it once, and no
+    /// holding of that, households or people yet.
     pub fn add(
         &mut self,
         feature: Handle<region::RuralUnit>,
@@ -123,6 +175,8 @@ impl RuralUnits {
             feature,
             land: group,
             holdings: Group::default(),
+            households: Group::default(),
+            people: Group::default(),
         };
         self.units
             .insert(self.unit_ids.next_id(), row)
@@ -140,10 +194,7 @@ impl RuralUnits {
         unit: Handle<RuralUnit>,
         holdings: Vec<LandHoldingRow>,
     ) -> Vec<LandHoldingId> {
-        assert!(
-            self.units.table().contains(unit),
-            "there is no such rural unit"
-        );
+        self.check(unit);
         let holdings = holdings.into_iter();
         let holdings: Vec<_> = holdings
             .map(|holding| (self.holding_ids.next_id(), holding))
@@ -152,6 +203,43 @@ impl RuralUnits {
         let group = &mut self.units.columns_mut().holdings[unit.slot()];
         self.holdings.extend(group, holdings);
         ids
+    }
+
+    /// Adds households to a rural unit, those of each class once and of a class that has none there
+    /// yet.
+    ///
+    /// # Panics
+    ///
+    /// If there is no such rural unit.
+    pub fn add_households(&mut self, unit: Handle<RuralUnit>, households: Vec<ClassRow>) {
+        self.check(unit);
+        let group = &mut self.units.columns_mut().households[unit.slot()];
+        self.households.extend(group, households);
+    }
+
+    /// Adds people to a rural unit, who have statuses or a bond that none of its people have
+    /// together yet. `bands` gives the number in each of the [`AgeBands`], in order.
+    ///
+    /// # Panics
+    ///
+    /// If there is no such rural unit.
+    pub fn add_people(
+        &mut self,
+        unit: Handle<RuralUnit>,
+        statuses: [u8; MAX_DIMENSIONS],
+        bond: Option<u8>,
+        bands: Vec<BandRow>,
+    ) {
+        self.check(unit);
+        let mut group = Group::default();
+        self.bands.extend(&mut group, bands);
+        let row = PeopleRow {
+            statuses,
+            bond,
+            bands: group,
+        };
+        let people = &mut self.units.columns_mut().people[unit.slot()];
+        self.people.push(people, row);
     }
 
     /// Makes the holding at `position` among a rural unit's held of `superior`.
@@ -193,6 +281,26 @@ impl RuralUnits {
         (0..group.len()).filter_map(move |position| self.holdings.get(group, position))
     }
 
+    /// The households of a rural unit, by class.
+    pub fn households_of(&self, unit: Handle<RuralUnit>) -> impl Iterator<Item = ClassRow> {
+        let unit = self.units.table().get(unit);
+        let group = unit.map_or_else(Group::default, |unit| unit.households);
+        (0..group.len()).filter_map(move |position| self.households.get(group, position))
+    }
+
+    /// The people of a rural unit, by status and bond.
+    pub fn people_of(&self, unit: Handle<RuralUnit>) -> impl Iterator<Item = PeopleRow> {
+        let unit = self.units.table().get(unit);
+        let group = unit.map_or_else(Group::default, |unit| unit.people);
+        (0..group.len()).filter_map(move |position| self.people.get(group, position))
+    }
+
+    /// The number of `people` in each of the [`AgeBands`], in order.
+    pub fn bands_of(&self, people: &PeopleRow) -> impl Iterator<Item = BandRow> {
+        let group = people.bands;
+        (0..group.len()).filter_map(move |position| self.bands.get(group, position))
+    }
+
     /// Every holding of land, unit by unit, each with only the area that its holder works. That is
     /// its own area less what others hold of it. Land that is in no holding goes with the whole of
     /// the unit, and is not here.
@@ -221,15 +329,24 @@ impl RuralUnits {
         units.flat_map(move |(_, unit)| self.holdings_of(unit))
     }
 
+    /// Checks that there is such a rural unit.
+    fn check(&self, unit: Handle<RuralUnit>) {
+        assert!(
+            self.units.table().contains(unit),
+            "there is no such rural unit"
+        );
+    }
+
     /// Where the holdings of a rural unit are.
     fn group(&self, unit: Handle<RuralUnit>) -> Group {
         let unit = self.units.table().get(unit);
         unit.map_or_else(Group::default, |unit| unit.holdings)
     }
 
-    /// Adds every rural unit, its land and its holdings to `digest`, and how many identifiers have
-    /// been given. `features` are the rural units of the city document that the run started from,
-    /// whose identifiers stand for them. The others are the run's.
+    /// Adds every rural unit, its land, its holdings, its households and its people to `digest`,
+    /// and how many identifiers have been given. `features` are the rural units of the city
+    /// document that the run started from, whose identifiers stand for them. The others are the
+    /// run's.
     pub fn add_to_digest(
         &self,
         features: &region::RuralUnits,
@@ -250,6 +367,23 @@ impl RuralUnits {
                 // An identifier is below 2⁵³, so the kind can go beneath it.
                 let row = (unit_id << u8::BITS) | u64::from(land.kind);
                 digest.add("rural-units.land", row, land.area);
+            }
+            for households in self.households_of(unit) {
+                let row = (unit_id << u8::BITS) | u64::from(households.class);
+                digest.add("rural-units.households", row, households.number.into());
+            }
+            for people in self.people_of(unit) {
+                let mut statuses = [0; 8];
+                statuses[..MAX_DIMENSIONS].copy_from_slice(&people.statuses);
+                let statuses = u64::from_le_bytes(statuses);
+                let bond = people.bond.map_or(0, |bond| u64::from(bond) + 1);
+                // No two of a unit's values have the statuses, the bond and the band the same.
+                for (band, BandRow { female, male }) in (0..).zip(self.bands_of(&people)) {
+                    if female > 0 || male > 0 {
+                        let word = list_word([statuses, bond, band, female.into(), male.into()]);
+                        digest.add("rural-units.people", unit_id, word);
+                    }
+                }
             }
             for (id, row) in self.holdings_of(unit) {
                 let id = id.get();

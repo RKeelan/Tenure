@@ -7,10 +7,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use tenure_core::document::Id;
 use tenure_core::layers::holdings::Holding as Feature;
-use tenure_core::layers::region::{RuralStanding, RuralUnit as UnitFeature};
+use tenure_core::layers::region::RuralUnit as UnitFeature;
 use tenure_core::ruleset::mechanisms::Declarations;
 use tenure_core::table::Handle;
 
+use super::villages::Villages;
 use super::{Chain, Claimant, Document};
 use crate::holdings::Holder;
 use crate::populate::{PopulateError, Start, check_count, position};
@@ -41,8 +42,9 @@ pub(super) fn kind(start: Start<'_>, id: &Id) -> Result<u8, PopulateError> {
     position(kinds, "kind of land", id)
 }
 
-/// Makes the rural units of the document, in the order of their identifiers, with their land and
-/// the holdings of it. The holdings that households of the city share come after all the others.
+/// Makes the rural units of the document, in the order of their identifiers, with their land, the
+/// holdings of it, and their households and people. The holdings that households of the city share
+/// come after all the others.
 pub(super) fn rural_units(
     start: Start<'_>,
     claimants: &[Claimant<'_>],
@@ -50,9 +52,15 @@ pub(super) fn rural_units(
 ) -> Result<RuralUnits, PopulateError> {
     let mut rural = RuralUnits::default();
     let features = &start.layers.region.rural_units;
-    // The units, each with whether households live there, who then hold the land that is open.
+    let villages = Villages::read(start)?;
+    let mut on_land: BTreeMap<_, Vec<_>> = BTreeMap::new();
+    for given in &document.land {
+        on_land.entry(given.unit).or_default().push(given);
+    }
+    // The units, each with the classes of the households that live there, who then hold the land
+    // that is open.
     let mut units = BTreeMap::new();
-    for (_, feature) in features.index().iter() {
+    for (id, feature) in features.index().iter() {
         let Some((_, row)) = features.get(feature) else {
             continue;
         };
@@ -62,11 +70,16 @@ pub(super) fn rural_units(
             let area = given.area;
             land.push(LandRow { kind, area });
         }
-        // People of a status form households, and those under a bond do not.
-        let mut standings = row.people.iter().map(|people| &people.standing);
-        let settled = row.households > 0
-            || standings.any(|standing| matches!(standing, RuralStanding::Status(_)));
-        units.insert(feature, (rural.add(feature, land), settled));
+        let unit = rural.add(feature, land);
+        let on_land = on_land.get(&feature).map_or(&[][..], Vec::as_slice);
+        let count = villages.count(id, &row)?;
+        let households = villages.households(count.households, on_land);
+        let classes: BTreeSet<_> = households.iter().map(|row| row.class).collect();
+        rural.add_households(unit, households);
+        for people in villages.people(id, &row, &count)? {
+            rural.add_people(unit, people.statuses, people.bond, people.bands);
+        }
+        units.insert(feature, (unit, classes));
     }
 
     let let_out: BTreeSet<_> = document
@@ -77,13 +90,14 @@ pub(super) fn rural_units(
     let mut whole: BTreeMap<_, Vec<_>> = BTreeMap::new();
     let mut shared = Vec::new();
     for given in &document.land {
-        let Some(&(unit, settled)) = units.get(&given.unit) else {
+        let Some((unit, classes)) = units.get(&given.unit) else {
             continue;
         };
+        let unit = *unit;
         let holder = match (given.holder, given.class) {
             (Some(holder), _) => Some(LandHolder::One(holder)),
-            (None, Some(class)) if settled => Some(LandHolder::Class(class)),
-            (None, Some(class)) if !let_out.contains(&given.feature) => {
+            (None, Some(class)) if classes.contains(&class) => Some(LandHolder::Class(class)),
+            (None, Some(class)) if classes.is_empty() && !let_out.contains(&given.feature) => {
                 shared.push((unit, class, given));
                 continue;
             }
