@@ -130,9 +130,9 @@
     { "id": "cooper" },
     { "id": "harvest-worker" },
     { "id": "vintage-worker" },
-    { "id": "ploughman" },
-    { "id": "demesne-carter" },
-    { "id": "shepherd" },
+    { "id": "ploughman", "groups": ["man"] },
+    { "id": "demesne-carter", "groups": ["man"] },
+    { "id": "shepherd", "groups": ["man"] },
     { "id": "religious-servant" },
     { "id": "sergeant", "groups": ["man"] },
     { "id": "provost" },
@@ -145,7 +145,7 @@
     { "id": "chamberlain" },
     { "id": "constable" },
     { "id": "chancellor" },
-    { "id": "student" },
+    { "id": "student", "groups": ["man"] },
     { "id": "press-keeper" },
     { "id": "river-merchant" },
     { "id": "vine-grower" }
@@ -1071,7 +1071,7 @@
       "keeper": "priory",
       "building": "religious-house",
       "places": { "kind": "fixed", "count": { "value": 12, "source": "High Medieval France sketch, Institutional households", "note": "A small priory within the estimated range of 5 to 20 monks or canons, who are men." } },
-      "members": { "groups": ["man"] },
+      "members": { "groups": ["man"], "statuses": ["cleric"] },
       "admission": [{ "kind": "hire", "hire": "religious-servant-by-year" }],
       "stay": { "kind": "life" },
       "support": {
@@ -1123,7 +1123,7 @@
       "keeper": "chapter",
       "building": "college",
       "places": { "kind": "fixed", "count": { "value": 18, "source": "High Medieval France sketch, Institutional households", "note": "The eighteen poor clerks of the Paris Dix-Huit, who are men." } },
-      "members": { "groups": ["man"] },
+      "members": { "groups": ["man"], "statuses": ["cleric"] },
       "admission": [
         { "kind": "cohort", "status": "cleric", "age": { "value": 17, "note": "Placeholder: admit young clerks in their late teens." }, "share": { "value": 100, "note": "Placeholder: a minority of clerks seek endowed places." } }
       ],

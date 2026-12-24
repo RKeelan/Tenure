@@ -166,7 +166,7 @@ Only the [institutional households](upper-layers.md#households) that the documen
 - A person drawn is of a sex and an age that some labour group of the kind's members admits, or some labour group of the ruleset if the kind names none. A member of a kind that names none and admits people by a bond is instead an adult of either sex, as a [dependant](#dependants) held under a bond is. Each sex that is admitted is as likely as the other, and the age is drawn by the life table. An age that the document does not give is drawn in the same way, for the person's own sex.
 - A person has the statuses that the document gives them. In another dimension, a member of a kind that admits people by a bond has the status of the first bond that it names, if that is of the dimension. Otherwise they have the default, or if the kind names statuses of the dimension without the default among them, the first that it names.
 
-So the monks and canons of a kind that names no status for its members have the default, and only those whom the document gives as clerics are clerics.
+So all the monks of a kind whose members are to be clerics are clerics. In a kind that names no status for its members, only those whom the document gives as clerics are.
 
 These rules leave some things out:
 

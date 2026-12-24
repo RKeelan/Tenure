@@ -113,14 +113,15 @@ fn dependants_are_those_whom_the_ruleset_has_hired_or_bonded() {
     assert!(servants.iter().all(|(sex, _)| *sex == Sex::Female));
     let ages: std::collections::BTreeSet<_> = servants.iter().map(|(_, age)| *age).collect();
     assert_eq!(Vec::from_iter(ages), [15, 16, 17, 18, 19]);
-    // The ruleset does not say who ploughmen or slaves are, so they are adults of either sex.
-    for (town, class) in [
-        ("high-medieval-france", "substantial-peasants"),
-        ("imperial-rome", "notables"),
+    // Ploughmen are men, and slaves, of whom the ruleset does not say who they are, are of either
+    // sex. Both are adults of any age.
+    for (town, class, women) in [
+        ("high-medieval-france", "substantial-peasants", 0..1),
+        ("imperial-rome", "notables", 150..250),
     ] {
         let people = drawn(town, class);
-        let women = people.iter().filter(|(sex, _)| *sex == Sex::Female);
-        assert!((150..250).contains(&women.count()));
+        let found = people.iter().filter(|(sex, _)| *sex == Sex::Female);
+        assert!(women.contains(&found.count()));
         assert_eq!(people.iter().map(|(_, age)| *age).min(), Some(15));
         assert!(people.iter().any(|(_, age)| *age > 95));
     }

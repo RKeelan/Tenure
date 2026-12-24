@@ -365,6 +365,7 @@ Sizes are estimates, informed by Treggiari 1980, Joshel 1992, Jongman 1988 and t
 - carter or muleteer: one person and a team;
 - potter, smith, carpenter: 2–10;
 - fishing boat: 2–6;
+- bank: one banker, who is a man, since a later legal text calls banking a man's work and bars women from it (Dig. 2.13.12);
 - clerks and attendants of public and imperial offices: a few to dozens per office;
 - farms: slaves on villa estates, tenants and smallholders, and day labourers at harvest and vintage. Columella's vinedresser to 7 iugera (1.8 ha) and Cato's 13 people for an olive farm of 240 iugera (60 ha; Agr. 10) are the starting values.
 
