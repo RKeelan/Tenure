@@ -13,14 +13,14 @@ fn id(text: &str) -> Id {
 }
 
 /// A reference town's document, which a test may change, with its ruleset and what it is filled as.
-struct Town {
+pub(super) struct Town {
     files: BTreeMap<String, Vec<u8>>,
-    ruleset: Ruleset,
+    pub(super) ruleset: Ruleset,
     settlement_kind: Id,
 }
 
 impl Town {
-    fn new(town: &CheckedIn) -> Self {
+    pub(super) fn new(town: &CheckedIn) -> Self {
         let settlement_kind = match town.name {
             "high-medieval-france" => "bourg",
             "imperial-rome" => "other-settlement",
@@ -33,7 +33,7 @@ impl Town {
         }
     }
 
-    fn named(name: &str) -> Self {
+    pub(super) fn named(name: &str) -> Self {
         Self::new(CHECKED_IN.iter().find(|town| town.name == name).unwrap())
     }
 
@@ -58,7 +58,7 @@ impl Town {
         self
     }
 
-    fn layers(&self) -> Layers {
+    pub(super) fn layers(&self) -> Layers {
         let mut document = ParsedDocument::from_files(self.files.clone(), &LAYERS).unwrap();
         Layers::load(&mut document).unwrap()
     }
@@ -79,22 +79,27 @@ impl Town {
         lived_in
     }
 
-    fn fill(&self, seed: u64) -> Result<Filled, PopulateError> {
-        let layers = self.layers();
-        let populated = populate(Start {
-            layers: &layers,
+    /// How a run of the town starts.
+    pub(super) fn start<'a>(&'a self, layers: &'a Layers, seed: u64) -> Start<'a> {
+        Start {
+            layers,
             ruleset: &self.ruleset,
             settlement_kind: &self.settlement_kind,
             seed: Seed(seed),
-        })?;
+        }
+    }
+
+    pub(super) fn fill(&self, seed: u64) -> Result<Filled, PopulateError> {
+        let layers = self.layers();
+        let populated = populate(self.start(&layers, seed))?;
         Ok(Filled { layers, populated })
     }
 }
 
 /// A town and the run state made from it.
-struct Filled {
+pub(super) struct Filled {
     layers: Layers,
-    populated: Populated,
+    pub(super) populated: Populated,
 }
 
 impl Filled {
@@ -200,16 +205,13 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
             }
         }
         assert_eq!(town.fill(1).unwrap().digest(), filled.digest());
-        // The bourg has so few of some homes that each kind goes to one class, whatever the turns.
-        let other = town.fill(2).unwrap().digest();
-        let follows_seed = checked_in.name != "high-medieval-france";
-        assert_eq!(other != filled.digest(), follows_seed);
+        assert_ne!(town.fill(2).unwrap().digest(), filled.digest());
         (checked_in.name, filled.digest())
     });
     // These change only when the way that homes are filled does, or the towns do.
     let on_record = [
-        ("high-medieval-france", 13_143_739_844_296_111_626),
-        ("imperial-rome", 16_302_542_298_447_736_273),
+        ("high-medieval-france", 1_550_686_744_852_895_836),
+        ("imperial-rome", 834_406_282_893_235_441),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);
 }

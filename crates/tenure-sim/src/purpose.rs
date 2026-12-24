@@ -3,9 +3,31 @@
 //! Every purpose of the simulation's is listed here, so that no two have the same number. A number
 //! is part of every draw made for its purpose, so it never changes and is never given to another.
 //! Numbers 1 and 2 are those of `tenure-gen`, which draws the lots of a block and of a quarter.
+//!
+//! The draws are made when a run starts. Each is keyed by the home, or by the household if it has
+//! none.
 
 use tenure_core::random::Purpose;
 
-/// The turn in which a household whose class the document does not give takes one, when a run
-/// starts. It is keyed by the home, or by the household if it has none.
+/// The turn in which a household whose class the document does not give takes one.
 pub(crate) const CLASS_TURN: Purpose = Purpose(3);
+/// Whether the head of a household never marries.
+pub(crate) const NEVER_MARRIED: Purpose = Purpose(4);
+/// The sex of a head who has not married.
+pub(crate) const SINGLE_SEX: Purpose = Purpose(5);
+/// The age of a head who has not married.
+pub(crate) const SINGLE_AGE: Purpose = Purpose(6);
+/// The completed years since the couple of a household married.
+pub(crate) const YEARS_MARRIED: Purpose = Purpose(7);
+/// Who of the couple still lives, and when the other died.
+pub(crate) const SURVIVAL: Purpose = Purpose(8);
+/// Whether a child was born, by the year of the marriage, as the next three are.
+pub(crate) const BIRTH: Purpose = Purpose(9);
+/// A child's sex.
+pub(crate) const CHILD_SEX: Purpose = Purpose(10);
+/// Whether a child has lived until now.
+pub(crate) const CHILD_SURVIVAL: Purpose = Purpose(11);
+/// Whether a child is one of those who leave home for service.
+pub(crate) const LEAVING: Purpose = Purpose(12);
+/// The days since a person's last birthday, by the person's place in the family.
+pub(crate) const BIRTHDAY: Purpose = Purpose(13);
