@@ -11,7 +11,9 @@ use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 
 use tenure_core::document::Id;
-use tenure_core::layers::actors::{ActorRecord, HouseholdRecord, PersonRecord, PersonStatus, Sex};
+use tenure_core::layers::actors::{
+    ActorRecord, HouseholdRecord, PersonRecord, PersonStatus, Relation, Sex,
+};
 use tenure_core::layers::holdings::HoldingRecord;
 use tenure_core::layers::position::Side;
 use tenure_core::layers::region::{
@@ -191,10 +193,11 @@ fn institution(id: &str, kind: &str, keeper: &str, size: u32) -> Authored<Househ
     Authored::new(id, record)
 }
 
-/// The person `id` of the household `household`, with a status in each dimension of `statuses`.
+/// The person `id` of the household `household`, its head or with a relation to its head, with a
+/// status in each dimension of `statuses`.
 fn person(
     id: &str,
-    (household, head): (&str, bool),
+    (household, head, relation): (&str, bool, Option<Relation>),
     sex: Sex,
     statuses: &[(&str, &str)],
     occupation: Option<&str>,
@@ -206,6 +209,7 @@ fn person(
     let record = PersonRecord {
         household: key(household),
         head,
+        relation,
         sex,
         born: None,
         statuses: statuses.iter().map(status).collect(),

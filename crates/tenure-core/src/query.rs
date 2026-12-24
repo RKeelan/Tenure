@@ -1,8 +1,8 @@
 //! Queries about the place: what is at a point, where a point lies along a street, the distance
-//! and walking time between two places, and the band of wealth each building starts with.
-//! `docs/specs/queries.md` specifies them.
+//! and walking time between two places, the band of wealth each building starts with, and what a
+//! person is to the head of their household. `docs/specs/queries.md` specifies them.
 //!
-//! Every query is computed in integers from the document, and the bands from its ruleset too.
+//! Every query is computed in integers from the document, and the last two from its ruleset too.
 //! Every choice between equals is made by identifier, or for bands by the ruleset's order, so the
 //! answers do not depend on the order in which the document's rows are stored.
 
@@ -25,8 +25,10 @@ use crate::layers::{PhysicalLayers, Shape};
 use crate::table::{Columns, Handle};
 
 mod bands;
+mod relation;
 
 pub use self::bands::starting_bands;
+pub use self::relation::relation_to_head;
 
 /// The default walking speed, in metres an hour.
 pub const DEFAULT_WALKING_SPEED: u32 = 5000;

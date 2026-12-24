@@ -157,6 +157,7 @@ fn sample() -> Town {
                 PersonRecord {
                     household: key("mercer-household"),
                     head: true,
+                    relation: None,
                     sex: Sex::Female,
                     born: Some(1310),
                     statuses: vec![PersonStatus {

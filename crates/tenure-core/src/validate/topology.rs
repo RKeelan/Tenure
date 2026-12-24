@@ -95,6 +95,12 @@ pub const HOUSEHOLD_KEEPER_WITHOUT_KIND: &str = "household-keeper-without-kind";
 pub const HOUSEHOLD_SIZE_ZERO: &str = "household-size-zero";
 /// A household headed by more than one person.
 pub const HOUSEHOLD_TWO_HEADS: &str = "household-two-heads";
+/// An institutional household with a member who is not a dependant.
+pub const INSTITUTIONAL_HOUSEHOLD_WITH_KIN: &str = "institutional-household-with-kin";
+/// A household whose head has a child born before the head.
+pub const CHILD_BORN_BEFORE_HEAD: &str = "child-born-before-head";
+/// The head of a household with a relation to its head.
+pub const HEAD_WITH_RELATION: &str = "head-with-relation";
 /// A household with more persons than its size.
 pub const HOUSEHOLD_MORE_PERSONS_THAN_SIZE: &str = "household-more-persons-than-size";
 /// A person who gives a dimension of status twice.

@@ -2,7 +2,7 @@
 //! council and magistrates, from the ruleset's sketch in `docs/rulesets/imperial-rome.md`.
 
 use tenure_core::geom::Point;
-use tenure_core::layers::actors::{ActorRecord, HouseholdRecord, PersonRecord, Sex};
+use tenure_core::layers::actors::{ActorRecord, HouseholdRecord, PersonRecord, Relation, Sex};
 use tenure_core::layers::holdings::HoldingRecord;
 use tenure_core::layers::position::Side;
 use tenure_core::layers::region::ChannelRecord;
@@ -511,7 +511,12 @@ fn persons() -> Vec<Authored<PersonRecord>> {
     let person = |id: &str, household: &str, sex, (legal, order): (&str, &str), occupation| {
         let statuses = [("legal-status", legal), ("order", order)];
         let head = ["first-magistrate", "second-magistrate", "merchant"].contains(&id);
-        person(id, (household, head), sex, &statuses, occupation)
+        let relation = match id {
+            "first-magistrates-wife" => Some(Relation::Spouse),
+            "house-slave" | "merchants-clerk" => Some(Relation::Dependant),
+            _ => None,
+        };
+        person(id, (household, head, relation), sex, &statuses, occupation)
     };
     let (male, female) = (Sex::Male, Sex::Female);
     let (councillor, citizen) = (("citizen", "decurion"), ("citizen", "no-order"));
