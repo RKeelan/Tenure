@@ -1,0 +1,118 @@
+{"id":"arena-field-1-name","status":"canon","name":"The Arena Field","of":["arena-field-1"]}
+{"id":"arena-row","status":"canon","name":"Arena Row","of":["arena-row-1"]}
+{"id":"arena-street","status":"canon","name":"Arena Street","of":["arena-street-1","arena-street-2","arena-street-3","arena-street-4","arena-street-5","arena-street-6","arena-street-7","arena-street-8","arena-street-9"]}
+{"id":"arena-street-1-gate-name","status":"canon","name":"Arena Gate","of":["arena-street-1-gate"]}
+{"id":"augustales-name","status":"canon","name":"The Augustales","of":["augustales"]}
+{"id":"bankers-lane","status":"canon","name":"Bankers' Lane","of":["bankers-lane-1","bankers-lane-2"]}
+{"id":"bankers-well-name","status":"canon","name":"The Bankers' Well","of":["bankers-well"]}
+{"id":"baths-street","status":"canon","name":"Baths Street","of":["baths-street-1","baths-street-2","baths-street-3","baths-street-4","baths-street-5"]}
+{"id":"cross-street","status":"canon","name":"Cross Street","of":["cross-street-1","cross-street-2","cross-street-3","cross-street-4","cross-street-5","cross-street-6","cross-street-7","cross-street-8","cross-street-9","cross-street-10","cross-street-11"]}
+{"id":"cross-street-1-gate-name","status":"canon","name":"Harbour Gate","of":["cross-street-1-gate"]}
+{"id":"cross-street-2-gate-name","status":"canon","name":"North Gate","of":["cross-street-2-gate"]}
+{"id":"cross-street-start-gateway-name","status":"canon","name":"The Harbour Road","of":["cross-street-start-gateway"]}
+{"id":"distribution-tank-name","status":"canon","name":"The Distribution Tank","of":["distribution-tank"]}
+{"id":"east-baths-street","status":"canon","name":"East Baths Street","of":["east-baths-street-1","east-baths-street-2","east-baths-street-3","east-baths-street-4","east-baths-street-5"]}
+{"id":"east-estate-1-name","status":"canon","name":"East Estate 1","of":["east-estate-1"]}
+{"id":"east-estate-2-name","status":"canon","name":"East Estate 2","of":["east-estate-2"]}
+{"id":"east-estate-3-name","status":"canon","name":"East Estate 3","of":["east-estate-3"]}
+{"id":"east-estate-4-name","status":"canon","name":"East Estate 4","of":["east-estate-4"]}
+{"id":"east-fields-name","status":"canon","name":"East Fields","of":["east-fields"]}
+{"id":"east-forum-street","status":"canon","name":"East Forum Street","of":["east-forum-street-1","east-forum-street-2","east-forum-street-3","east-forum-street-4","east-forum-street-5","east-forum-street-6","east-forum-street-7"]}
+{"id":"east-forum-street-1-gate-name","status":"canon","name":"East Gate","of":["east-forum-street-1-gate"]}
+{"id":"east-garden-street","status":"canon","name":"East Garden Street","of":["east-garden-street-1","east-garden-street-2","east-garden-street-3","east-garden-street-4","east-garden-street-5"]}
+{"id":"east-hill-street","status":"canon","name":"East Hill Street","of":["east-hill-street-1","east-hill-street-2","east-hill-street-3","east-hill-street-4"]}
+{"id":"east-mill-street","status":"canon","name":"East Mill Street","of":["east-mill-street-1","east-mill-street-2","east-mill-street-3","east-mill-street-4","east-mill-street-5"]}
+{"id":"east-north-row","status":"canon","name":"East North Row","of":["east-north-row-1","east-north-row-2","east-north-row-3"]}
+{"id":"east-south-row","status":"canon","name":"East South Row","of":["east-south-row-1","east-south-row-2","east-south-row-3"]}
+{"id":"east-village-1-name","status":"canon","name":"East Village 1","of":["east-village-1"]}
+{"id":"east-village-2-name","status":"canon","name":"East Village 2","of":["east-village-2"]}
+{"id":"east-village-3-name","status":"canon","name":"East Village 3","of":["east-village-3"]}
+{"id":"east-village-4-name","status":"canon","name":"East Village 4","of":["east-village-4"]}
+{"id":"east-well-street","status":"canon","name":"East Well Street","of":["east-well-street-1","east-well-street-2","east-well-street-3"]}
+{"id":"emperor-name","status":"canon","name":"The Emperor","of":["emperor"]}
+{"id":"field-street","status":"canon","name":"Field Street","of":["field-street-1","field-street-2","field-street-3","field-street-4","field-street-5","field-street-6","field-street-7","field-street-8","field-street-9","field-street-10","field-street-11"]}
+{"id":"field-street-1-gate-name","status":"canon","name":"Field Gate","of":["field-street-1-gate"]}
+{"id":"field-street-2-gate-name","status":"canon","name":"Hill Gate","of":["field-street-2-gate"]}
+{"id":"fig-lane","status":"canon","name":"Fig Lane","of":["fig-lane-1","fig-lane-2","fig-lane-3","fig-lane-4","fig-lane-5","fig-lane-6","fig-lane-7"]}
+{"id":"forum-1-building-name","status":"canon","name":"The Market Hall","of":["forum-1-building"]}
+{"id":"forum-10-building-name","status":"canon","name":"The Forum Latrine","of":["forum-10-building"]}
+{"id":"forum-11-name","status":"canon","name":"The Forum","of":["forum-11"]}
+{"id":"forum-2-building-name","status":"canon","name":"The Forum Temple","of":["forum-2-building"]}
+{"id":"forum-3-building-name","status":"canon","name":"The Basilica","of":["forum-3-building"]}
+{"id":"forum-4-building-name","status":"canon","name":"The Bankers' Portico","of":["forum-4-building"]}
+{"id":"forum-5-building-name","status":"canon","name":"The Council House","of":["forum-5-building"]}
+{"id":"forum-6-building-name","status":"canon","name":"The Hall of the Augustales","of":["forum-6-building"]}
+{"id":"forum-7-building-name","status":"canon","name":"The West Portico","of":["forum-7-building"]}
+{"id":"forum-8-building-name","status":"canon","name":"The Emperor's Temple","of":["forum-8-building"]}
+{"id":"forum-9-building-name","status":"canon","name":"The East Portico","of":["forum-9-building"]}
+{"id":"forum-street","status":"canon","name":"Forum Street","of":["forum-street-1","forum-street-2","forum-street-3","forum-street-4","forum-street-5"]}
+{"id":"founders-street","status":"canon","name":"Founders' Street","of":["founders-street-1","founders-street-2","founders-street-3","founders-street-4","founders-street-5","founders-street-6","founders-street-7"]}
+{"id":"fullers-street","status":"canon","name":"Fullers' Street","of":["fullers-street-1","fullers-street-2","fullers-street-3","fullers-street-4","fullers-street-5"]}
+{"id":"garden-street","status":"canon","name":"Garden Street","of":["garden-street-1","garden-street-2","garden-street-3","garden-street-4","garden-street-5"]}
+{"id":"harbour-name","status":"canon","name":"The Harbour","of":["harbour"]}
+{"id":"hill-street","status":"canon","name":"Hill Street","of":["hill-street-1","hill-street-2","hill-street-3","hill-street-4"]}
+{"id":"laurel-street","status":"canon","name":"Laurel Street","of":["laurel-street-1","laurel-street-2","laurel-street-3"]}
+{"id":"mill-street","status":"canon","name":"Mill Street","of":["mill-street-1","mill-street-2","mill-street-3","mill-street-4","mill-street-5"]}
+{"id":"municipality-name","status":"canon","name":"The Municipality","of":["municipality"]}
+{"id":"new-lane","status":"canon","name":"New Lane","of":["new-lane-1","new-lane-2","new-lane-3","new-lane-4","new-lane-5","new-lane-6","new-lane-7"]}
+{"id":"north-estate-1-name","status":"canon","name":"North Estate 1","of":["north-estate-1"]}
+{"id":"north-estate-2-name","status":"canon","name":"North Estate 2","of":["north-estate-2"]}
+{"id":"north-estate-3-name","status":"canon","name":"North Estate 3","of":["north-estate-3"]}
+{"id":"north-fields-name","status":"canon","name":"North Fields","of":["north-fields"]}
+{"id":"north-row","status":"canon","name":"North Row","of":["north-row-1","north-row-2","north-row-3","north-row-4"]}
+{"id":"north-village-1-name","status":"canon","name":"North Village 1","of":["north-village-1"]}
+{"id":"north-village-2-name","status":"canon","name":"North Village 2","of":["north-village-2"]}
+{"id":"north-village-3-name","status":"canon","name":"North Village 3","of":["north-village-3"]}
+{"id":"north-west-estate-1-name","status":"canon","name":"North West Estate 1","of":["north-west-estate-1"]}
+{"id":"north-west-estate-2-name","status":"canon","name":"North West Estate 2","of":["north-west-estate-2"]}
+{"id":"north-west-estate-3-name","status":"canon","name":"North West Estate 3","of":["north-west-estate-3"]}
+{"id":"north-west-fields-name","status":"canon","name":"North West Fields","of":["north-west-fields"]}
+{"id":"north-west-village-1-name","status":"canon","name":"North West Village 1","of":["north-west-village-1"]}
+{"id":"north-west-village-2-name","status":"canon","name":"North West Village 2","of":["north-west-village-2"]}
+{"id":"north-west-village-3-name","status":"canon","name":"North West Village 3","of":["north-west-village-3"]}
+{"id":"olive-lane","status":"canon","name":"Olive Lane","of":["olive-lane-1","olive-lane-2","olive-lane-3","olive-lane-4"]}
+{"id":"potters-lane","status":"canon","name":"Potters' Lane","of":["potters-lane-1","potters-lane-2","potters-lane-3","potters-lane-4","potters-lane-5","potters-lane-6","potters-lane-7"]}
+{"id":"sea-name","status":"canon","name":"The Sea","of":["sea"]}
+{"id":"smiths-lane","status":"canon","name":"Smiths' Lane","of":["smiths-lane-1","smiths-lane-2","smiths-lane-3","smiths-lane-4","smiths-lane-5","smiths-lane-6","smiths-lane-7"]}
+{"id":"south-east-estate-1-name","status":"canon","name":"South East Estate 1","of":["south-east-estate-1"]}
+{"id":"south-east-estate-2-name","status":"canon","name":"South East Estate 2","of":["south-east-estate-2"]}
+{"id":"south-east-estate-3-name","status":"canon","name":"South East Estate 3","of":["south-east-estate-3"]}
+{"id":"south-east-fields-name","status":"canon","name":"South East Fields","of":["south-east-fields"]}
+{"id":"south-east-village-1-name","status":"canon","name":"South East Village 1","of":["south-east-village-1"]}
+{"id":"south-east-village-2-name","status":"canon","name":"South East Village 2","of":["south-east-village-2"]}
+{"id":"south-east-village-3-name","status":"canon","name":"South East Village 3","of":["south-east-village-3"]}
+{"id":"south-row","status":"canon","name":"South Row","of":["south-row-1","south-row-2","south-row-3","south-row-4","south-row-5"]}
+{"id":"south-west-estate-1-name","status":"canon","name":"South West Estate 1","of":["south-west-estate-1"]}
+{"id":"south-west-estate-2-name","status":"canon","name":"South West Estate 2","of":["south-west-estate-2"]}
+{"id":"south-west-estate-3-name","status":"canon","name":"South West Estate 3","of":["south-west-estate-3"]}
+{"id":"south-west-fields-name","status":"canon","name":"South West Fields","of":["south-west-fields"]}
+{"id":"south-west-village-1-name","status":"canon","name":"South West Village 1","of":["south-west-village-1"]}
+{"id":"south-west-village-2-name","status":"canon","name":"South West Village 2","of":["south-west-village-2"]}
+{"id":"south-west-village-3-name","status":"canon","name":"South West Village 3","of":["south-west-village-3"]}
+{"id":"temple-lane","status":"canon","name":"Temple Lane","of":["temple-lane-1","temple-lane-2","temple-lane-3","temple-lane-4"]}
+{"id":"theatre-garden-1-name","status":"canon","name":"The Theatre Garden","of":["theatre-garden-1"]}
+{"id":"theatre-street","status":"canon","name":"Theatre Street","of":["theatre-street-1","theatre-street-2","theatre-street-3","theatre-street-4","theatre-street-5"]}
+{"id":"town-aqueduct-name","status":"canon","name":"The Aqueduct","of":["town-aqueduct"]}
+{"id":"town-wall","status":"canon","name":"The Town Wall","of":["town-wall-1","town-wall-2","town-wall-3","town-wall-4","town-wall-5","town-wall-6","town-wall-7","town-wall-8","town-wall-9","town-wall-10","town-wall-11","town-wall-12","town-wall-13","town-wall-14","town-wall-15"]}
+{"id":"vine-lane","status":"canon","name":"Vine Lane","of":["vine-lane-1","vine-lane-2","vine-lane-3","vine-lane-4","vine-lane-5","vine-lane-6","vine-lane-7"]}
+{"id":"weavers-street","status":"canon","name":"Weavers' Street","of":["weavers-street-1","weavers-street-2","weavers-street-3","weavers-street-4","weavers-street-5","weavers-street-6","weavers-street-7"]}
+{"id":"well-street","status":"canon","name":"Well Street","of":["well-street-1","well-street-2","well-street-3","well-street-4","well-street-5"]}
+{"id":"west-baths-street","status":"canon","name":"West Baths Street","of":["west-baths-street-1","west-baths-street-2","west-baths-street-3","west-baths-street-4","west-baths-street-5"]}
+{"id":"west-estate-1-name","status":"canon","name":"West Estate 1","of":["west-estate-1"]}
+{"id":"west-estate-2-name","status":"canon","name":"West Estate 2","of":["west-estate-2"]}
+{"id":"west-estate-3-name","status":"canon","name":"West Estate 3","of":["west-estate-3"]}
+{"id":"west-estate-4-name","status":"canon","name":"West Estate 4","of":["west-estate-4"]}
+{"id":"west-fields-name","status":"canon","name":"West Fields","of":["west-fields"]}
+{"id":"west-forum-street","status":"canon","name":"West Forum Street","of":["west-forum-street-1","west-forum-street-2","west-forum-street-3","west-forum-street-4","west-forum-street-5","west-forum-street-6","west-forum-street-7"]}
+{"id":"west-forum-street-1-gate-name","status":"canon","name":"West Gate","of":["west-forum-street-1-gate"]}
+{"id":"west-garden-street","status":"canon","name":"West Garden Street","of":["west-garden-street-1","west-garden-street-2","west-garden-street-3","west-garden-street-4","west-garden-street-5"]}
+{"id":"west-hill-street","status":"canon","name":"West Hill Street","of":["west-hill-street-1","west-hill-street-2","west-hill-street-3","west-hill-street-4"]}
+{"id":"west-mill-street","status":"canon","name":"West Mill Street","of":["west-mill-street-1","west-mill-street-2","west-mill-street-3","west-mill-street-4","west-mill-street-5"]}
+{"id":"west-north-row","status":"canon","name":"West North Row","of":["west-north-row-1","west-north-row-2","west-north-row-3"]}
+{"id":"west-south-row","status":"canon","name":"West South Row","of":["west-south-row-1","west-south-row-2","west-south-row-3"]}
+{"id":"west-village-1-name","status":"canon","name":"West Village 1","of":["west-village-1"]}
+{"id":"west-village-2-name","status":"canon","name":"West Village 2","of":["west-village-2"]}
+{"id":"west-village-3-name","status":"canon","name":"West Village 3","of":["west-village-3"]}
+{"id":"west-village-4-name","status":"canon","name":"West Village 4","of":["west-village-4"]}
+{"id":"west-well-street","status":"canon","name":"West Well Street","of":["west-well-street-1","west-well-street-2","west-well-street-3","west-well-street-4"]}
+{"id":"willow-lane","status":"canon","name":"Willow Lane","of":["willow-lane-1","willow-lane-2","willow-lane-3"]}

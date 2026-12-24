@@ -343,29 +343,29 @@ fn baths_block() -> Block {
 }
 
 /// The tenancy of an ordinary household of the class `class` that owns the lot it lives on.
-fn owned(class: &str) -> Tenancy {
+pub(super) fn owned(class: &str) -> Tenancy {
     Tenancy::new("urban-ownership", Holder::open_to(OCCUPIER, class))
 }
 
 /// The tenancy of an actor or authored household that owns its lot.
-fn owned_by(holder: &str) -> Tenancy {
+pub(super) fn owned_by(holder: &str) -> Tenancy {
     Tenancy::new("urban-ownership", Holder::party(holder))
 }
 
 /// A lot owned by an actor or authored household.
-fn held_by(holder: &str) -> Lot {
+pub(super) fn held_by(holder: &str) -> Lot {
     Lot::new().held(owned_by(holder))
 }
 
 /// A lot owned by a landlord, who lets what is in `building`.
-fn let_out(building: Building) -> Lot {
+pub(super) fn let_out(building: Building) -> Lot {
     Lot::new()
         .held(Tenancy::new("urban-ownership", Holder::open(LANDLORD)))
         .building(building)
 }
 
 /// An atrium house, with a well in the garden behind it.
-fn domus(tenancy: Tenancy) -> Lot {
+pub(super) fn domus(tenancy: Tenancy) -> Lot {
     let building = Building::new("domus", 700).depth(DOMUS).dwelling(whole());
     yard_well(Lot::new(), DOMUS)
         .held(tenancy)
@@ -392,7 +392,7 @@ fn shop_dwelling() -> Dwelling {
 }
 
 /// The house of a shopkeeper who owns it, with an establishment of the kind `kind`, if given.
-fn shop_house(kind: Option<&str>) -> Lot {
+pub(super) fn shop_house(kind: Option<&str>) -> Lot {
     let lot = Lot::new()
         .held(owned("shopkeepers"))
         .building(house().dwelling(shop_dwelling()));
@@ -400,7 +400,7 @@ fn shop_house(kind: Option<&str>) -> Lot {
 }
 
 /// The house of a shopkeeper who rents it.
-fn rented_shop(kind: Option<&str>) -> Lot {
+pub(super) fn rented_shop(kind: Option<&str>) -> Lot {
     let dwelling = shop_dwelling().held(tenant("dwelling-lease", "shopkeepers"));
     with_trade(let_out(house().dwelling(dwelling)), kind, "dwelling-lease")
 }
@@ -416,7 +416,7 @@ fn with_trade(lot: Lot, kind: Option<&str>, tenure: &str) -> Lot {
 
 /// An insula of three storeys: two shops on the street, one of them with an establishment if
 /// `kind` is given, two flats above them and five rooms at the top, all let.
-fn insula(kind: Option<&str>) -> Lot {
+pub(super) fn insula(kind: Option<&str>) -> Lot {
     let homes = [
         ("shop", 60, "shopkeepers", 2),
         ("upper-floor", 70, "labourers", 2),
@@ -445,14 +445,14 @@ fn lodging_house() -> Lot {
 }
 
 /// The house of a smallholder who owns it and farms land outside the town.
-fn home() -> Lot {
+pub(super) fn home() -> Lot {
     Lot::new()
         .held(owned("smallholders"))
         .building(house().dwelling(whole()))
 }
 
 /// A garden or small vineyard of the townspeople inside the wall.
-fn garden() -> Lot {
+pub(super) fn garden() -> Lot {
     Lot::new().held(Tenancy::new("urban-ownership", Holder::open(OCCUPIER)))
 }
 
@@ -507,7 +507,7 @@ fn households() -> Vec<Authored<HouseholdRecord>> {
 /// The persons of the authored households: the two chief magistrates and the first's wife and
 /// slave, a freedman who deals in grain and his freed clerk, and a slave of the town who tends its
 /// water.
-fn persons() -> Vec<Authored<PersonRecord>> {
+pub(super) fn persons() -> Vec<Authored<PersonRecord>> {
     let person = |id: &str, household: &str, sex, (legal, order): (&str, &str), occupation| {
         let statuses = [("legal-status", legal), ("order", order)];
         let head = ["first-magistrate", "second-magistrate", "merchant"].contains(&id);
@@ -741,7 +741,12 @@ fn region() -> Region {
 }
 
 /// A channel of the region, fed by other channels, that feeds water of the town.
-fn channel(id: &str, kind: &str, fed_by: &[&str], feeds: &[&str]) -> Authored<ChannelRecord> {
+pub(super) fn channel(
+    id: &str,
+    kind: &str,
+    fed_by: &[&str],
+    feeds: &[&str],
+) -> Authored<ChannelRecord> {
     let record = ChannelRecord {
         kind: key(kind),
         fed_by: fed_by.iter().map(|id| key(id)).collect(),
@@ -763,7 +768,7 @@ fn area(place: &Village<'_>, kind: &str) -> u32 {
 /// The private land of a place: `estate` square metres of the wheat land, which `landlord` lets to
 /// tenants on `lease`, and the rest of the wheat land and all the other land under crops, which
 /// smallholders own. `farmers` are the numbers of owners and of tenants.
-fn farms(
+pub(super) fn farms(
     place: &Village<'_>,
     (owners, tenants): (u32, u32),
     estate: u32,
@@ -809,7 +814,7 @@ fn farms(
 
 /// The public land of a place, its pasture and woods, which the town owns and lets to `tenants`
 /// smallholders.
-fn public_land(place: &Village<'_>, tenants: u32) -> Vec<Authored<HoldingRecord>> {
+pub(super) fn public_land(place: &Village<'_>, tenants: u32) -> Vec<Authored<HoldingRecord>> {
     let mut holdings = Vec::new();
     for kind in ["pasture", "wood-pasture", "woodland"] {
         let land = (kind, area(place, kind));

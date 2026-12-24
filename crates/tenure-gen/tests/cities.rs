@@ -192,6 +192,7 @@ fn every_building_of_each_town_shows_a_band_of_wealth() {
             "high-medieval-france" => [("middling", 45), ("poor", 24), ("rich", 24)],
             "high-medieval-france-large" => [("middling", 296), ("poor", 197), ("rich", 118)],
             "imperial-rome" => [("middling", 51), ("poor", 6), ("rich", 19)],
+            "imperial-rome-large" => [("middling", 1_020), ("poor", 108), ("rich", 188)],
             name => panic!("nothing says which bands {name} has"),
         };
         let counts = tally(bands.values().map(|band| band.as_str()));
@@ -552,22 +553,20 @@ impl Workings {
             }
         }
         let mut recipes = self.rules("production", "recipes");
-        recipes.retain(|recipe| self.has_venue(&recipe["venue"], &land));
+        let establishments = self.layer("establishments");
+        let trades: BTreeSet<&str> = establishments.iter().map(|e| text(e, "kind")).collect();
+        recipes.retain(|recipe| self.has_venue(&recipe["venue"], &land, &trades));
         while let Some(at) = recipes.iter().position(|r| can_be_worked(r, &goods)) {
             goods.extend(names(&recipes.remove(at)["outputs"], "good"));
         }
         goods
     }
 
-    /// Whether the town has a place of the kind a recipe is worked in.
-    fn has_venue(&self, venue: &Value, land: &BTreeSet<String>) -> bool {
+    /// Whether the town, whose region has the kinds of land `land` and which has the kinds of
+    /// establishment `trades`, has a place of the kind a recipe is worked in.
+    fn has_venue(&self, venue: &Value, land: &BTreeSet<String>, trades: &BTreeSet<&str>) -> bool {
         match text(venue, "kind") {
-            "establishment" => {
-                let establishments = self.layer("establishments");
-                establishments
-                    .iter()
-                    .any(|e| e["kind"] == venue["establishment_kind"])
-            }
+            "establishment" => trades.contains(text(venue, "establishment_kind")),
             "site" => {
                 let production = self.section("production");
                 items(&production["land_use"]["kinds"]).any(|kind| {
@@ -615,12 +614,13 @@ fn each_holding_has_the_superior_its_tenure_and_dues_call_for() {
         let mut dues = town.rules("levies", "levies");
         dues.retain(|levy| levy["base"]["kind"] == "due" && levy["actor_kind"].is_null());
         let tenures = town.rules("holdings", "tenures");
+        let by_id: BTreeMap<&str, &Value> = holdings.iter().map(|h| (text(h, "id"), h)).collect();
         for holding in &holdings {
             let tenure = tenures
                 .iter()
                 .find(|t| t["id"] == holding["tenure"])
                 .unwrap();
-            let superior = holdings.iter().find(|h| h["id"] == holding["held_of"]);
+            let superior = by_id.get(text(holding, "held_of"));
             let paid = dues
                 .iter()
                 .any(|due| due["base"]["tenure"] == holding["tenure"]);
@@ -989,8 +989,7 @@ fn every_home_of_the_large_french_town_is_in_a_district() {
 /// The figures the specification and the description give for the Roman town.
 #[test]
 fn the_roman_town_is_the_size_and_make_up_documented() {
-    let town = CHECKED_IN.iter().find(|town| town.name == "imperial-rome");
-    let files = checked_in(town.unwrap());
+    let files = checked_in(checked_in_town("imperial-rome"));
     let [parcels, structures, establishments, water, units] = [
         "parcels",
         "structures",
@@ -1049,10 +1048,7 @@ fn the_roman_town_is_the_size_and_make_up_documented() {
     assert_eq!(supply, BTreeMap::from(expected));
 
     // The hectares under wheat and pulses, from which the description works out the grain.
-    let wheat = units.iter().flat_map(|unit| items(&unit["land"]));
-    let wheat = wheat.filter(|land| land["kind"] == "wheat-arable");
-    let area: u64 = wheat.filter_map(|land| land["area"].as_u64()).sum();
-    assert_eq!(area / 10_000, 865);
+    assert_eq!(hectares(&units, "wheat-arable"), 865);
     // The slaves whose number the description works out, and the households of the villages.
     let bound = units.iter().flat_map(|unit| items(&unit["people"]));
     let bound: Vec<_> = bound
@@ -1068,39 +1064,232 @@ fn the_roman_town_is_the_size_and_make_up_documented() {
     assert_eq!(areas, [Some(10_000)]);
 }
 
+/// The figures the specification and the description give for the large Roman town.
+#[test]
+fn the_large_roman_town_is_the_size_and_make_up_documented() {
+    let files = checked_in(checked_in_town("imperial-rome-large"));
+    let [structures, establishments, water, units, walls] = [
+        "structures",
+        "establishments",
+        "water",
+        "rural-units",
+        "fortifications",
+    ]
+    .map(|layer| features(&files, layer));
+
+    let mut kinds = tally(structures.iter().map(|structure| text(structure, "kind")));
+    assert!(kinds.remove("market-place").is_some());
+    let expected = [
+        ("basilica", 1),
+        ("baths", 3),
+        ("domus", 140),
+        ("guild-hall", 1),
+        ("house", 1_020),
+        ("insula", 100),
+        ("latrine", 3),
+        ("lodging-house", 8),
+        ("market-hall", 1),
+        ("palaestra", 2),
+        ("portico", 4),
+        ("shrine", 20),
+        ("temple", 8),
+        ("town-hall", 1),
+        ("warehouse", 3),
+    ];
+    assert_eq!(kinds, BTreeMap::from(expected));
+
+    let homes = homes_by_class(&files);
+    let expected = counts(&[
+        ("destitute", 80),
+        ("labourers", 700),
+        ("notables", 80),
+        ("rich-traders", 60),
+        ("shopkeepers", 640),
+        ("smallholders", 580),
+    ]);
+    assert_eq!(homes, expected);
+    // The people, at the mean number in a household that the description takes.
+    let town = 4 * homes.values().sum::<usize>();
+    let slaves = features(&files, "households");
+    let slaves: u64 = slaves.iter().filter_map(|h| h["size"].as_u64()).sum();
+    assert_eq!((town, slaves), (8_560, 40));
+
+    let trades = tally(establishments.iter().map(|e| text(e, "kind")));
+    let expected = [
+        ("bakery", 30),
+        ("bank", 3),
+        ("builders-yard", 21),
+        ("butchery", 20),
+        ("carpenter-shop", 10),
+        ("fullery", 10),
+        ("grain-shop", 10),
+        ("pottery", 10),
+        ("shoemaker-shop", 20),
+        ("smithy", 10),
+        ("tannery", 2),
+        ("tavern", 120),
+        ("tax-office", 3),
+        ("weaving-shop", 99),
+    ];
+    assert_eq!(trades, BTreeMap::from(expected));
+
+    let supply = tally(water.iter().map(|water| text(water, "kind")));
+    let expected = [
+        ("aqueduct", 1),
+        ("bath-pipe", 3),
+        ("distribution-tank", 1),
+        ("fountain", 40),
+        // The two strips of the sea are of the same kind as the harbour.
+        ("harbour", 3),
+        ("private-pipe", 40),
+        ("public-well", 1),
+        ("water-tower", 12),
+        // One behind each atrium house.
+        ("well", 140),
+    ];
+    assert_eq!(supply, BTreeMap::from(expected));
+    let gates = walls.iter().filter(|wall| wall["kind"] == "gate");
+    assert_eq!(gates.count(), 7);
+
+    // What the description works out the grain, the wine, the wool and the stone from.
+    let land = ["wheat-arable", "vineyard", "pasture", "quarry"];
+    assert_eq!(
+        land.map(|kind| hectares(&units, kind)),
+        [8_300, 1_098, 5_202, 13]
+    );
+    let villagers = units.iter().filter_map(|unit| unit["households"].as_u64());
+    assert_eq!(villagers.sum::<u64>(), 1_000);
+    let bound = units.iter().flat_map(|unit| items(&unit["people"]));
+    let bound = bound.filter_map(|people| people["number"].as_u64());
+    assert_eq!(bound.sum::<u64>(), 1_331);
+}
+
+/// How many hectares of land of the kind `kind` the rural units `units` have.
+fn hectares(units: &[Value], kind: &str) -> u64 {
+    let land = units.iter().flat_map(|unit| items(&unit["land"]));
+    let land = land.filter(|land| land["kind"] == kind);
+    land.filter_map(|land| land["area"].as_u64()).sum::<u64>() / 10_000
+}
+
 /// Every house of the Roman town is within 80 m of a fountain or a public well, the most the
 /// sketch allows, measured from its nearest corner.
 #[test]
 fn no_house_of_the_roman_town_is_far_from_water() {
-    let town = CHECKED_IN.iter().find(|town| town.name == "imperial-rome");
-    let files = checked_in(town.unwrap());
+    let files = checked_in(checked_in_town("imperial-rome"));
+    let far = houses_far_from(&files, &["fountain", "public-well"]);
+    assert!(far.is_empty(), "{far:?}");
+}
+
+/// The same is so of the large Roman town, where two houses rely on a public well. The private pipe of a
+/// house comes from the nearest water tower, which is at most 150 m away.
+#[test]
+fn no_house_of_the_large_roman_town_is_far_from_water() {
+    let files = checked_in(checked_in_town("imperial-rome-large"));
+    let far = houses_far_from(&files, &["fountain", "public-well"]);
+    assert!(far.is_empty(), "{far:?}");
+    let far = houses_far_from(&files, &["fountain"]);
+    assert_eq!(far.len(), 2, "{far:?}");
+
+    let water = features(&files, "water");
+    let of_kind = |kind| water.iter().filter(move |water| water["kind"] == kind);
+    for pipe in of_kind("private-pipe") {
+        let from = |tower: &Value| {
+            let along = |axis: usize| {
+                pipe["at"][axis].as_i64().unwrap() - tower["at"][axis].as_i64().unwrap()
+            };
+            along(0).pow(2) + along(1).pow(2)
+        };
+        let nearest = of_kind("water-tower").min_by_key(|tower| from(tower));
+        let nearest = nearest.unwrap();
+        assert_eq!(pipe["fed_by"], serde_json::json!([nearest["id"]]), "{pipe}");
+        assert!(from(nearest) <= 1500 * 1500, "{pipe}");
+    }
+}
+
+/// No block of a quarter of the large Roman town is mostly gardens, as one is whose lots at fixed points are
+/// cut along the wrong street.
+#[test]
+fn no_quarter_block_of_the_large_roman_town_is_mostly_open() {
+    let files = checked_in(checked_in_town("imperial-rome-large"));
+    let mut blocks: BTreeMap<String, (f64, f64)> = BTreeMap::new();
+    for parcel in features(&files, "parcels") {
+        let ground = serde_json::json!({ "footprint": parcel["ring"] });
+        let area = size(&ground, "square-metre");
+        let block = text(&parcel, "city_block");
+        let (all, open) = blocks.entry(block.to_owned()).or_default();
+        *all += area;
+        if text(&parcel, "id").starts_with(&format!("{block}-open-")) {
+            *open += area;
+        }
+    }
+    assert_eq!(blocks.len(), 90);
+    blocks.retain(|_, (all, open)| *open > *all / 2.0);
+    assert!(blocks.is_empty(), "{blocks:?}");
+}
+
+/// Every building of the large Roman town but the shrines is at least 4 m wide, and at most four times as long
+/// as it is wide.
+#[test]
+fn no_building_of_the_large_roman_town_is_a_narrow_strip() {
+    let files = checked_in(checked_in_town("imperial-rome-large"));
+    let mut buildings = features(&files, "structures");
+    buildings.retain(|building| building["kind"] != "shrine");
+    assert_eq!(buildings.len(), 1_296);
+    for building in &buildings {
+        let (width, length) = narrowest_rectangle(&points_in_metres(building, "footprint"));
+        let is_strip = width < 4.0 || length > 4.0 * width;
+        assert!(!is_strip, "{width} m by {length} m: {building}");
+    }
+}
+
+/// The width and the length of the narrowest rectangle round `ring` that has a side along one of its edges.
+fn narrowest_rectangle(ring: &[(f64, f64)]) -> (f64, f64) {
+    let next = ring.iter().cycle().skip(1);
+    let rectangles = ring.iter().zip(next).map(|(from, to)| {
+        let (east, north) = (to.0 - from.0, to.1 - from.1);
+        // How far the ring reaches in a direction as long as the edge.
+        let reach = |east: f64, north: f64| {
+            let along = ring.iter().map(|at| at.0 * east + at.1 * north);
+            let (least, most) = along.fold((f64::MAX, f64::MIN), |(least, most), at| {
+                (least.min(at), most.max(at))
+            });
+            (most - least) / east.hypot(north)
+        };
+        let (along, across) = (reach(east, north), reach(-north, east));
+        (along.min(across), along.max(across))
+    });
+    rectangles.min_by(|a, b| a.0.total_cmp(&b.0)).unwrap()
+}
+
+/// The buildings with homes that are more than 80 m from any water of the kinds `kinds`, measured from the
+/// nearest corner of each.
+fn houses_far_from(files: &Files, kinds: &[&str]) -> Vec<String> {
     let at = |feature: &Value| {
         let at = &feature["at"];
         Some((at[0].as_i64()?, at[1].as_i64()?))
     };
-    let water = features(&files, "water");
-    let public = water
+    let water = features(files, "water");
+    let water = water
         .iter()
-        .filter(|water| ["fountain", "public-well"].contains(&text(water, "kind")));
-    let public: Vec<_> = public.filter_map(at).collect();
-    assert_eq!(public.len(), 5);
-    let homes: BTreeSet<String> = features(&files, "dwellings")
+        .filter(|water| kinds.contains(&text(water, "kind")));
+    let water: Vec<_> = water.filter_map(at).collect();
+    let homes: BTreeSet<String> = features(files, "dwellings")
         .iter()
         .map(|dwelling| text(dwelling, "structure").to_owned())
         .collect();
-    for structure in features(&files, "structures") {
-        if !homes.contains(text(&structure, "id")) {
-            continue;
-        }
+    let mut structures = features(files, "structures");
+    structures.retain(|structure| {
         // The corner of the building nearest to any of the water.
         let corners = items(&structure["footprint"]);
         let near = corners.filter_map(|corner| {
             let (x, y) = (corner[0].as_i64()?, corner[1].as_i64()?);
-            let squared = public.iter().map(|(a, b)| (x - a).pow(2) + (y - b).pow(2));
+            let squared = water.iter().map(|(a, b)| (x - a).pow(2) + (y - b).pow(2));
             squared.min()
         });
-        assert!(near.min().unwrap() <= 800 * 800, "{}", structure["id"]);
-    }
+        homes.contains(text(structure, "id")) && near.min().unwrap() > 800 * 800
+    });
+    let far = structures.iter().map(|structure| text(structure, "id"));
+    far.map(ToOwned::to_owned).collect()
 }
 
 /// A number of a ruleset, which may be given with its source and note.
@@ -1114,17 +1303,19 @@ fn find(list: &Value, field: &str, id: &str) -> Value {
     found.unwrap_or_else(|| panic!("no {id}")).clone()
 }
 
+/// The points of the field `field` of a feature, in metres.
+fn points_in_metres(feature: &Value, field: &str) -> Vec<(f64, f64)> {
+    let metres = |at: &Value| at.as_f64().unwrap() / 10.0;
+    let points = items(&feature[field]).map(|at| (metres(&at[0]), metres(&at[1])));
+    points.collect()
+}
+
 /// How many units a feature is of a kind of work that is measured by the `unit`.
 fn size(feature: &Value, unit: &str) -> f64 {
-    let points = |field: &str| -> Vec<(f64, f64)> {
-        let metres = |at: &Value| at.as_f64().unwrap() / 10.0;
-        let points = items(&feature[field]).map(|at| (metres(&at[0]), metres(&at[1])));
-        points.collect()
-    };
     match unit {
         "each" => 1.0,
         "metre" => {
-            let line = points("line");
+            let line = points_in_metres(feature, "line");
             let lengths = line.windows(2).map(|ends| {
                 let ((a, b), (x, y)) = (ends[0], ends[1]);
                 (x - a).hypot(y - b)
@@ -1132,7 +1323,7 @@ fn size(feature: &Value, unit: &str) -> f64 {
             lengths.sum()
         }
         "square-metre" => {
-            let ring = points("footprint");
+            let ring = points_in_metres(feature, "footprint");
             let next = ring.iter().cycle().skip(1);
             let doubled = ring.iter().zip(next).map(|((a, b), (x, y))| a * y - x * b);
             doubled.sum::<f64>() / 2.0
@@ -1179,12 +1370,10 @@ impl Workings {
         }
     }
 
-    /// How many units of each kind of work with upkeep each kind of actor keeps.
-    fn kept(&self) -> BTreeMap<(String, String), f64> {
-        let settlements = self.section("settlements");
-        let (actors, holdings) = (self.layer("actors"), self.layer("holdings"));
+    /// Each work of the town but the paving of its streets: its kind, the lot it stands on, or nothing, and
+    /// the feature that it is or stands on.
+    fn works(&self) -> Vec<(String, String, Value)> {
         let parcels = self.layer("parcels");
-        // Each work, with the lot it stands on.
         let mut works: Vec<(&str, &str, &Value)> = Vec::new();
         let [structures, walls, water] =
             ["structures", "fortifications", "water"].map(|layer| self.layer(layer));
@@ -1201,10 +1390,23 @@ impl Workings {
             let pits = items(&parcel["points"]).filter(|point| point["kind"] == "cesspit");
             works.extend(pits.map(|pit| ("cesspit", text(parcel, "id"), pit)));
         }
+        let owned = |(kind, lot, feature): (&str, &str, &Value)| {
+            (kind.to_owned(), lot.to_owned(), feature.clone())
+        };
+        works.into_iter().map(owned).collect()
+    }
 
+    /// How many units of each kind of work with upkeep each kind of actor keeps.
+    fn kept(&self) -> BTreeMap<(String, String), f64> {
+        let settlements = self.section("settlements");
+        let (actors, holdings) = (self.layer("actors"), self.layer("holdings"));
+        // The first holding of each lot.
+        let held = holdings.iter().rev();
+        let held = held.filter(|holding| holding["parcel"].is_string());
+        let held: BTreeMap<&str, &Value> = held.map(|h| (text(h, "parcel"), h)).collect();
         let mut kept = BTreeMap::new();
-        for (kind, lot, feature) in works {
-            let work = find(&settlements["works"], "id", kind);
+        for (kind, lot, feature) in self.works() {
+            let work = find(&settlements["works"], "id", &kind);
             if work["upkeep"].is_null() {
                 continue;
             }
@@ -1212,18 +1414,15 @@ impl Workings {
             let keeper = if keeper["kind"] == "fund" {
                 text(keeper, "actor_kind")
             } else {
-                let holding = holdings.iter().find(|holding| holding["parcel"] == lot);
-                let holder = holding.map(|holding| &holding["holder"]);
+                let holder = held.get(lot.as_str()).map(|holding| &holding["holder"]);
                 // A household keeps what no actor holds.
                 let Some(actor) = actors.iter().find(|actor| Some(&actor["id"]) == holder) else {
                     continue;
                 };
                 text(actor, "kind")
             };
-            let size = size(feature, text(&work["cost"], "unit"));
-            *kept
-                .entry((keeper.to_owned(), kind.to_owned()))
-                .or_default() += size;
+            let size = size(&feature, text(&work["cost"], "unit"));
+            *kept.entry((keeper.to_owned(), kind)).or_default() += size;
         }
         kept
     }
@@ -1259,6 +1458,45 @@ impl Workings {
             found += 1;
         }
         assert_eq!(found, count);
+    }
+
+    /// The stone, in cubic metres, and the days of builders that a year's upkeep of all the works of the town
+    /// takes, whoever keeps them.
+    fn upkeep_takes(&self) -> (f64, f64) {
+        let kinds = &self.section("settlements")["works"];
+        let mut sizes: BTreeMap<String, f64> = BTreeMap::new();
+        for (kind, _, feature) in self.works() {
+            let unit = &find(kinds, "id", &kind)["cost"]["unit"];
+            *sizes.entry(kind).or_default() += size(&feature, unit.as_str().unwrap());
+        }
+        let nodes = self.layer("street-nodes");
+        let nodes: BTreeMap<&str, &Value> =
+            nodes.iter().map(|n| (text(n, "id"), &n["at"])).collect();
+        for street in self.layer("street-segments") {
+            let mut line = vec![nodes[text(&street, "from")].clone()];
+            line.extend(items(&street["via"]).cloned());
+            line.push(nodes[text(&street, "to")].clone());
+            let length = size(&serde_json::json!({ "line": line }), "metre");
+            for work in items(&street["works"]) {
+                assert_eq!(work, "paving");
+                let area = length * number(&street["width"]) / 10.0;
+                *sizes.entry("paving".to_owned()).or_default() += area;
+            }
+        }
+        let (mut stone, mut days) = (0.0, 0.0);
+        for (kind, size) in sizes {
+            let work = find(kinds, "id", &kind);
+            if work["upkeep"].is_null() {
+                continue;
+            }
+            assert_eq!(work["upkeep"]["kind"], "share", "{kind}");
+            // The share is in thousandths, and so are the quantities.
+            let units = size * number(&work["upkeep"]["share"]) / 1_000_000.0;
+            let (goods, labour) = (&work["cost"]["goods"], &work["cost"]["labour"]);
+            stone += units * number(&find(goods, "good", "building-stone")["quantity"]);
+            days += units * number(&find(labour, "occupation", "builder")["days"]);
+        }
+        (stone, days)
     }
 
     /// What the households of a class spend in a year on a rung of its ladder paid in money.
@@ -1449,14 +1687,63 @@ impl Workings {
     }
 }
 
-/// The chests of the Roman town and of its Augustales can each pay, from what comes in every year,
-/// for the upkeep of the works it keeps, and each charge for upkeep covers the works it is for. The
-/// fees of new magistrates, which come only as offices are filled, are not counted.
 #[test]
 fn the_roman_towns_chests_pay_for_the_upkeep_of_its_works() {
-    let town = CHECKED_IN.iter().find(|town| town.name == "imperial-rome");
-    let town = Workings::of(town.unwrap());
+    assert_roman_chests_pay(&Workings::of(checked_in_town("imperial-rome")));
+}
 
+/// The revenue is within what the sketch gives a town of 10,000 people, 100,000 to 300,000 HS.
+#[test]
+fn the_large_roman_towns_chests_pay_for_the_upkeep_of_its_works() {
+    const SESTERTIUS: f64 = 400.0;
+    let town = Workings::of(checked_in_town("imperial-rome-large"));
+    let revenue = assert_roman_chests_pay(&town) / SESTERTIUS;
+    assert!((221_000.0..223_000.0).contains(&revenue), "{revenue}");
+}
+
+/// The quarries yield the stone, and the builders' yards work the days, that a year's upkeep of the buildings
+/// and works of the large Roman town takes. A quarry is worked for 150 days, which the estates' slaves have
+/// time for, and a builder works for 250.
+#[test]
+fn the_large_roman_town_has_the_stone_and_builders_for_its_upkeep() {
+    let town = Workings::of(checked_in_town("imperial-rome-large"));
+    let (stone, days) = town.upkeep_takes();
+
+    let production = town.section("production");
+    let recipe = find(&production["recipes"], "id", "work-quarry");
+    let batch = find(&recipe["outputs"], "good", "building-stone");
+    let a_day = number(&recipe["venue"]["capacity"]) * number(&batch["quantity"]) / 1000.0;
+    let quarry = find(&production["land_use"]["kinds"], "id", "quarry");
+    let site = number(&quarry["site"]["hectares"]);
+    let hectares = hectares(&town.layer("rural-units"), "quarry");
+    let sites = f64::from(u32::try_from(hectares).unwrap()) / site;
+    let quarried = sites * a_day * 150.0;
+    assert!(stone <= quarried, "{stone} of {quarried}");
+
+    let yard = find(
+        &town.section("work")["establishments"],
+        "id",
+        "builders-yard",
+    );
+    let builders = number(&find(&yard["posts"], "occupation", "builder")["number"]["count"]);
+    let mut yards = town.layer("establishments");
+    yards.retain(|establishment| establishment["kind"] == "builders-yard");
+    let worked = f64::from(u32::try_from(yards.len()).unwrap()) * builders * 250.0;
+    assert!(days <= worked, "{days} of {worked}");
+
+    // What the description gives.
+    let given = [(stone, 3_570.0), (days, 49_950.0)];
+    assert!(
+        given.iter().all(|(is, given)| (is - given).abs() < 10.0),
+        "{given:?}"
+    );
+}
+
+/// Checks that the chests of the Roman town `town` and of its Augustales can each pay, from what comes in
+/// every year, for the upkeep of the works it keeps, and that each charge for upkeep covers the works it is
+/// for. The fees of new magistrates, which come only as offices are filled, are not counted. It gives the
+/// revenue of the town, in the base units of money.
+fn assert_roman_chests_pay(town: &Workings) -> f64 {
     // What the municipality's leases of public land bring, and the dues of every rich trader.
     let rents = find(
         &town.section("levies")["levies"],
@@ -1472,11 +1759,12 @@ fn the_roman_towns_chests_pay_for_the_upkeep_of_its_works() {
         let rate = find(rates, "land", text(holding, "land"));
         holding["area"].as_f64().unwrap() / 10_000.0 * number(&rate["amount"])
     });
+    let revenue = leases.sum();
     town.assert_chests_pay(&[
         Chest {
             actor_kind: "municipality",
             fund: "town-chest",
-            revenue: leases.sum(),
+            revenue,
             excess: 0.0,
         },
         Chest {
@@ -1487,6 +1775,7 @@ fn the_roman_towns_chests_pay_for_the_upkeep_of_its_works() {
         },
     ]);
     town.assert_tolls_pay(0, 0.0);
+    revenue
 }
 
 /// The funds that keep the French town's works can each pay for their upkeep, and each charge for

@@ -1,4 +1,4 @@
-use tenure_core::layers::holdings::HoldingObject;
+use tenure_core::layers::holdings::{Holder as GivenHolder, HoldingObject};
 use tenure_core::ruleset::mechanisms::Declared;
 use tenure_gen::reference_town::towns::CHECKED_IN;
 
@@ -85,25 +85,30 @@ fn every_area_of_the_document_is_held_as_it_says() {
             assert_eq!(land.collect::<Vec<_>>(), given.collect::<Vec<_>>());
         }
 
-        // The numbers and areas for each unit, kind of land and tenure.
+        // The numbers and areas for each unit, kind of land and tenure, and whether nobody holds them,
+        // since nothing says who holds the land that a landlord lets.
         let mut wanted: BTreeMap<_, (u32, u32)> = BTreeMap::new();
         let features = &filled.layers.holdings;
         for (_, feature) in features.index().iter() {
             let (_, row) = features.get(feature).unwrap();
             if let HoldingObject::RuralUnit(unit, Some(land)) = row.object {
                 let unit = region.id(unit).unwrap().to_string();
-                let sums = (unit, land.kind.to_string(), row.tenure.to_string());
+                let is_let = matches!(&row.holder, GivenHolder::Open(open)
+                    if open.owner_kind.as_str() == "private-landlord");
+                let sums = (unit, land.kind.to_string(), row.tenure.to_string(), is_let);
                 let sums = wanted.entry(sums).or_default();
                 *sums = (sums.0 + land.number.get(), sums.1 + land.area);
             }
         }
         let mut found: BTreeMap<_, (u32, u32)> = BTreeMap::new();
         for holding in land(&town, &filled) {
-            let holder = holding.holder.expect("somebody holds it");
             // Only the fields around the town have holders who live in it, or are actors.
-            let by_class = holder.starts_with('*');
-            assert!(!by_class || holding.unit != "town-fields", "{holder}");
-            let sums = (holding.unit, holding.land, holding.tenure);
+            let holder = holding.holder;
+            let by_class = holder
+                .as_ref()
+                .is_some_and(|holder| holder.starts_with('*'));
+            assert!(!by_class || holding.unit != "town-fields", "{holder:?}");
+            let sums = (holding.unit, holding.land, holding.tenure, holder.is_none());
             let sums = found.entry(sums).or_default();
             *sums = (sums.0 + holding.row.number, sums.1 + holding.row.area);
         }
@@ -118,6 +123,7 @@ fn every_peasant_household_of_a_reference_town_has_fields() {
             "high-medieval-france" => &[("smallholders", 15), ("substantial-peasants", 5)],
             "high-medieval-france-large" => &[("smallholders", 105), ("substantial-peasants", 35)],
             "imperial-rome" => &[("smallholders", 29)],
+            "imperial-rome-large" => &[("smallholders", 580)],
             name => panic!("nothing says how many households of `{name}` have fields"),
         };
         let town = Town::new(checked_in);

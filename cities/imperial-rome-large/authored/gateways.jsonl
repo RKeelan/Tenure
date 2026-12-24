@@ -1,0 +1,7 @@
+{"id":"arena-street-start-gateway","status":"canon","node":"arena-road-end","kind":"road-gate"}
+{"id":"cross-street-end-gateway","status":"canon","node":"cross-street-node-12","kind":"road-gate"}
+{"id":"cross-street-start-gateway","status":"canon","node":"cross-street-node-1","kind":"sea-port"}
+{"id":"east-forum-street-end-gateway","status":"canon","node":"east-road-end","kind":"road-gate"}
+{"id":"field-street-end-gateway","status":"canon","node":"hill-road-end","kind":"road-gate"}
+{"id":"field-street-start-gateway","status":"canon","node":"field-road-end","kind":"road-gate"}
+{"id":"west-forum-street-start-gateway","status":"canon","node":"west-road-end","kind":"road-gate"}
