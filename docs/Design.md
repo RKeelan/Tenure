@@ -353,7 +353,7 @@ The 512 MB of state is divided the same way: 160 MB for the place and its geomet
 
 ### Measuring
 
-The budgets are measured as soon as the simulation's kernel exists, before its content does. A throwaway generator produces synthetic cities with the ceiling's counts and with the supported maximum's. Every system in the day's list is present from the start. The parts most likely to dominate are written for real at once, against adversarial inputs: resolving competing claims, allotting carriage among shipments, creating and cancelling shipments, and rationing at markets. The rest are stand-ins that read and write the tables the real system will, in the same passes, with placeholder arithmetic. Each stand-in is then replaced under a budget that already exists.
+The budgets are measured as soon as the simulation's kernel exists, before its content does. A generator produces [synthetic cities](specs/synthetic-city.md) with the ceiling's counts and with the supported maximum's. Every system in the day's list is present from the start. The parts most likely to dominate are written for real at once, against adversarial inputs: resolving competing claims, allotting carriage among shipments, creating and cancelling shipments, and rationing at markets. The rest are stand-ins that read and write the tables the real system will, in the same passes, with placeholder arithmetic. Each stand-in is then replaced under a budget that already exists.
 
 The benchmark command steps each synthetic city through several years, including a famine, an epidemic, a fire and a burst of edits to the street graph. It measures, for each system:
 

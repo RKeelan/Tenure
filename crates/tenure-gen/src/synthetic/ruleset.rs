@@ -17,7 +17,7 @@ pub const SETTLEMENT_KIND: &str = "city";
 const RULESET: Purpose = Purpose(1000);
 
 /// The trades, each worked in a kind of workshop of its own.
-const TRADES: usize = 20;
+pub(super) const TRADES: usize = 20;
 /// The goods each trade makes, each from the ones before it.
 const STAGES: usize = 4;
 /// The crops of the arable land, which are the staples.
@@ -42,15 +42,15 @@ const DAY_WAGE: u64 = 240;
 const DAY: u32 = 480;
 
 /// A building type.
-struct BuildingType {
-    id: &'static str,
+pub(super) struct BuildingType {
+    pub(super) id: &'static str,
     /// The least and the most storeys.
-    storeys: (u32, u32),
+    pub(super) storeys: (u32, u32),
     /// The days a labourer takes to build one.
     days: u32,
 }
 
-const BUILDING_TYPES: [BuildingType; 4] = [
+pub(super) const BUILDING_TYPES: [BuildingType; 4] = [
     BuildingType {
         id: "great-house",
         storeys: (3, 4),
@@ -75,7 +75,7 @@ const BUILDING_TYPES: [BuildingType; 4] = [
 
 /// The homes of the city: a building type, a class that lives in it, and the share of all the
 /// households that are of that class in that type, in thousandths. The shares come to 1000.
-const HOMES: [(&str, &str, u32); 7] = [
+pub(super) const HOMES: [(&str, &str, u32); 7] = [
     ("great-house", "notable", 20),
     ("town-house", "merchant", 80),
     ("row-house", "craftsman", 300),
@@ -96,8 +96,8 @@ const CLASSES: [(&str, usize); 6] = [
 ];
 
 /// The share of a building that a household lives in, and the share that nobody seeks.
-const HOUSE: &str = "house";
-const LOFT: &str = "loft";
+pub(super) const HOUSE: &str = "house";
+pub(super) const LOFT: &str = "loft";
 
 /// The files of the ruleset for `seed`. The same seed always gives the same bytes.
 #[must_use]
@@ -204,7 +204,7 @@ fn product(trade: usize, stage: usize) -> String {
     format!("ware-{:02}-{}", trade + 1, stage + 1)
 }
 
-fn workshop(trade: usize) -> String {
+pub(super) fn workshop(trade: usize) -> String {
     format!("workshop-{:02}", trade + 1)
 }
 

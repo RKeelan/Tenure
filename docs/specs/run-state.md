@@ -280,7 +280,8 @@ The purposes have numbers, which never change and are never given to another pur
 - 14, the age of a child, other kin, a dependant or a member of an institutional household whom the document gives;
 - 15 and 16, the sex and the age of a drawn dependant or member of an institutional household;
 - 17, the turn in which a household has an odd dependant;
-- 18, the turn in which a household takes a status that a share of residents hold.
+- 18, the turn in which a household takes a status that a share of residents hold;
+- 1000 and 1001, the ruleset and the city that the generator of [synthetic cities](synthetic-city.md) makes.
 
 ## Money and goods at the start
 
