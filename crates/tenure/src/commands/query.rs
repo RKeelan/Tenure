@@ -48,7 +48,7 @@ enum Query {
     Distance {
         /// The city directory.
         city: PathBuf,
-        /// Where the walk starts: x,y for a point, <segment>@<offset> for a position along a
+        /// Where the walk starts: x,y for a point, `<segment>@<offset>` for a position along a
         /// street, or the identifier of a structure, parcel or street node.
         #[arg(allow_hyphen_values = true)]
         from: Place,
