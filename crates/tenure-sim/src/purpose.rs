@@ -5,7 +5,8 @@
 //! Numbers 1 and 2 are those of `tenure-gen`, which draws the lots of a block and of a quarter.
 //!
 //! The draws are made when a run starts. Each is keyed by the home, or by the household if it has
-//! none.
+//! none. Only the birthday of a person whom the document gives, and [`NAMED_AGE`], are keyed by
+//! the person.
 
 use tenure_core::random::Purpose;
 
@@ -31,3 +32,5 @@ pub(crate) const CHILD_SURVIVAL: Purpose = Purpose(11);
 pub(crate) const LEAVING: Purpose = Purpose(12);
 /// The days since a person's last birthday, by the person's place in the family.
 pub(crate) const BIRTHDAY: Purpose = Purpose(13);
+/// The age of a child, other kin or dependant whom the document gives without a year of birth.
+pub(crate) const NAMED_AGE: Purpose = Purpose(14);

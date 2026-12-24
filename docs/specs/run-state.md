@@ -78,16 +78,17 @@ A dwelling is home to one household at most, and a household has one home at mos
 
 ## Filling a run
 
-A run starts from the city document, its ruleset, the kind of settlement that the city is, and a seed. The document does not say which kind of settlement it is, so whoever starts the run does. Every ordinary household is made here, since the document holds only the exceptional ones.
+A run starts from the city document, its ruleset, the kind of settlement that the city is, a year, on whose first day the run starts, and a seed. The document gives neither the kind of settlement nor the year, so whoever starts the run does. Every ordinary household is made here, since the document holds only the exceptional ones.
 
 A run does not start, and the error says why, if:
 
 - the ruleset does not declare the kind of settlement, or a class or a kind of institutional household that the document gives a household of the city;
 - the ruleset has more classes or kinds of institutional household than a run has [room for](#people);
 - the ruleset gives no shares of households by class for any kind of settlement;
-- the default status of a dimension is not one that the ruleset declares in it, or a dimension has more than 256 statuses;
+- the document gives a person a status that the ruleset does not declare in its dimension, or a dimension has more than 256 statuses;
 - a building of a type that is divided into dwellings has none in the document. The document format has a run [divide such a building](upper-layers.md#dwellings) to suit its households, which is not built;
-- the ruleset has couples join the husband's parents on marrying, which is not built.
+- the ruleset has couples join the husband's parents on marrying, which is not built;
+- the document gives a person a year of birth from which they would not be born yet, or would be 110 years old or more.
 
 ### Homes
 
@@ -126,37 +127,56 @@ They then go round again in the same order. Each goes to the furthest below its 
 
 So no household alone could bring the classes nearer to their shares. A class whose homes are too few falls short, and another takes more than its share. The result gives the number of households of each class beside the number that its share comes to.
 
-Households have no [grade](ruleset.md#classes) within their class here. A grade depends on the status, office or occupation of the head, and people have only the default statuses.
+Households have no [grade](ruleset.md#classes) within their class here. A grade depends on the status, office or occupation of the head, and people have only the statuses that the document gives them.
 
 ### Families
 
-Each ordinary household starts with a head, and with the head's spouse and children, if any. Institutional households have no people yet, and no household has dependants.
+Each ordinary household starts with a head, and with the head's spouse and children, if any. Institutional households have no people yet, and no household has dependants beyond those whom the document gives.
 
-The people whom the document gives are not among them yet, and their households are drawn like any other.
+The people whom the document gives an ordinary household all have their places in it. What each is to the head is their [relation](queries.md#relation-to-the-head).
+
+- The head is the household's head. If the document gives none, one is drawn.
+- Every spouse is a spouse, whatever their sex. The rest of the family is that of the first of the other sex from the head, in the order of their identifiers, or if there is none, of the first of them.
+- Children, other kin and dependants are there beside the family that is drawn.
 
 The family is drawn in this order, from the ruleset's [vital rates](ruleset.md#population) for the household's class:
 
-- Whether the head never marries. Where the ruleset gives different shares for heirs and for others, the chance is half their sum.
-- How long ago the couple married. Everyone marries at the ruleset's mean age for their class and sex. Each number of years is as likely as it is that one of the two at least has lived through them.
-- Which of the two is still living, and when the other died. The husband is the head if both are, and the survivor if not.
-- The children. A couple may have one in each full year in which both lived, by the wife's age then. Each child is then alive or not by the life table, at the mean of the chances of living to its age and to the next, since its birthday may be any day of the year. Those who have reached the age at marriage have left home, and so has the share who leave for service at a younger age.
+- Whether the head never marries. Where the ruleset gives different shares for heirs and for others, the chance is half their sum. A head too young to have married has not either. One whose spouse or child the document gives has married.
+- How long ago the couple married. This is a year or more longer than the age of any child whom the document gives. Everyone marries at the ruleset's mean age for their class and sex, so an age that the document gives one of the couple settles it, the later marriage if it gives both. If that is too late for a child, the child's age settles it instead, and the ages stay as they are given. Otherwise each number of years is as likely as it is that those of the couple whom the document gives have lived through them, or if it gives neither, that one of the two at least has.
+- Which of the two is still living, and when the other died. A person whom the document gives is living, and both lived until the youngest child of a given age was born. The husband is the head if both are, and the survivor if not.
+- The children. A couple may have one in each full year in which both lived, by the wife's age then, but not in a year in which a child whom the document gives was born. A couple of one sex has none. Each child is then alive or not by the life table, at the mean of the chances of living to its age and to the next, since its birthday may be any day of the year. Those who have reached the age at marriage have left home, and so has the share who leave for service at a younger age.
 
 The chance of living is that of the ruleset's life table times its factor for the kind of settlement. The factors for the month, hunger, cold, ground fields and statuses are left out, and so are deaths in childbirth and by disease, factors on births for a status, and limits on the number of children.
 
-The head and spouse are as old as they were when they married and the years since. The age of a head who never marries is drawn by the life table, from the age at marriage on. No age is more than 109. A birthday is as likely on any day of the year, and a year counts as 365¼ days. Everyone has the [default](ruleset.md#dimensions) status in every dimension.
+A person whom the document gives without a year of birth, and whose age the couple's marriage does not settle, has an age drawn by the life table. For a child, it is below the age at marriage, and one at which the child was born while both of the couple lived. For anyone else, it is from the age at marriage on. No age that is drawn or worked out is more than 109. A birthday is as likely on any day of the year, and a year counts as 365¼ days. A person has the statuses that the document gives them, and the [default](ruleset.md#dimensions) in every other dimension.
 
-These rules leave out some things that a ruleset cannot say, or that they treat too simply:
+A run does not yet do these things:
+
+- It does not bring a household to the size that the document gives it.
+- It does not give a drawn child a status from the parents', only the default.
+
+These rules also leave out some things that a ruleset cannot say, or that they treat too simply:
 
 - Nobody remarries. So a widow or widower heads more households than one did in fact, and the result gives the number of them.
 - A head marries whatever their status. So the household of a cleric, unless it is an institution, may have a spouse and children.
+- A head with several spouses has births from one of them only.
 - The share who never marry is one of people, and is used here as one of households. A couple makes one household of two people, and two who never marry make two, so there are fewer single heads than the share means.
+
+### Size of household
+
+One factor on births, for the whole town, brings its ordinary households to the mean size that the ruleset's priors give, on average. It multiplies the chance of a birth in every year. It is 1 if the mean is within the range of the priors without it. Otherwise it is the nearest thousandth to 1, from a half to 2, that brings the mean to the range. If none does, as where most homes are those of a class that keeps many dependants, it is a half or 2, whichever is nearer to what the range needs, and the mean stays outside the range. The result gives the factor, and the mean reached beside the range.
+
+The mean counts the dependants that the ruleset has the households of each class keep, though a run does not make them yet. Of those kept under a bond, it counts no more than the share of the people that the priors give the bond's status, at its midpoint, and those whom the document gives count towards that. A household whose size the document gives is not counted.
+
+The factor makes up for the spouses missing for want of remarriage as well as for children. It is therefore not a measure of how many children people have, and it will be nearer to 1 for a ruleset that gives a rate of remarriage.
 
 ### Draws
 
-Each random draw is keyed by the run's seed, its purpose, and the text identifier of the home it is for, or of the authored household if it has no home. A draw for a child is also keyed by the year of the marriage. Changing or adding one home therefore leaves the draws of every other home as they were. These results depend on the whole town, and may still change:
+Each random draw is keyed by the run's seed, its purpose, and the text identifier of the home it is for, or of the authored household if it has no home. For a person whom the document gives, the birthday is keyed by their own identifier, and so is an age that is drawn for a child, other kin or a dependant. The age of a head or spouse follows from the draws for the household. A draw for a child is also keyed by the year of the marriage. Changing or adding one home therefore leaves the draws of every other home as they were. These results depend on the whole town, and may still change:
 
 - the class of a household that chooses among several, since the shares are of the whole town;
-- the 64-bit identifiers. Dwellings are numbered in the order of their text identifiers. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse and then the children, eldest first.
+- the factor on births, and so which children are there;
+- the 64-bit identifiers. Dwellings are numbered in the order of their text identifiers. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse, the others whom the document gives and then the drawn children, eldest first.
 
 The purposes have numbers, which never change and are never given to another purpose:
 
@@ -165,7 +185,8 @@ The purposes have numbers, which never change and are never given to another pur
 - 4 to 6, whether a head never marries, and the sex and the age of one who has not;
 - 7 and 8, how long ago a couple married, and who of them lives;
 - 9 to 12, a child's birth, sex and survival, and whether they have left for service;
-- 13, a birthday.
+- 13, a birthday;
+- 14, the age of a child, other kin or a dependant whom the document gives.
 
 ## Money and goods at the start
 

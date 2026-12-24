@@ -17,6 +17,7 @@ use tenure_core::layers::dwellings::Dwelling as DwellingFeature;
 use tenure_core::layers::holdings::{Holder, HoldingObject, Party};
 use tenure_core::random::{Seed, random, text_key};
 use tenure_core::ruleset::Ruleset;
+use tenure_core::ruleset::generation::People as PeoplePrior;
 use tenure_core::ruleset::mechanisms::{Declarations, Declared};
 use tenure_core::ruleset::society::{Class, ClassTest, Dwelling, SocietySection};
 use tenure_core::table::Handle;
@@ -42,6 +43,8 @@ pub struct Start<'a> {
     /// The kind of settlement that the city is at the start, as the ruleset declares it. The
     /// document does not give it.
     pub settlement_kind: &'a Id,
+    /// The year on whose first day the run starts, as the ruleset's calendar numbers years.
+    pub year: i32,
     /// The run's seed.
     pub seed: Seed,
 }
@@ -50,11 +53,14 @@ pub struct Start<'a> {
 pub struct Populated {
     /// The households, their people and their homes. The households have no grade within their
     /// class yet, which depends on the head's statuses, offices and occupation. Institutional
-    /// households have no people yet, and ordinary ones no dependants. The people whom the document
-    /// gives are not among them, and everyone has the default status in each dimension.
+    /// households have no people yet, and ordinary ones no dependants but those whom the document
+    /// gives. A household whose size the document gives may have more people or fewer, and a drawn
+    /// child has the default status in each dimension, whatever the parents' are.
     pub population: Population,
     /// The number of households of each class, in the ruleset's order.
     pub classes: Vec<ClassCount>,
+    /// The mean size of the ordinary households, and the factor on births that gives it.
+    pub size: MeanSize,
     /// The number of households that a widow or widower heads.
     pub widowed: usize,
 }
@@ -69,6 +75,20 @@ pub struct ClassCount {
     /// The number that its share of the settlement's households comes to, to the nearest one with
     /// halves up. The class has fewer where the city has too few of the homes that it seeks.
     pub wanted: u64,
+}
+
+/// The mean size of a town's ordinary households, but for those whose size the document gives.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MeanSize {
+    /// The factor on births, in thousandths.
+    pub births: u32,
+    /// The mean number of people in a household at that factor, in thousandths, to the nearest
+    /// one with halves up. It counts the dependants whom the households are to keep, whom a run
+    /// does not make yet. It is 0 if there are no such households.
+    pub mean: u64,
+    /// The least and the most that the mean is to be, in people, if the ruleset's priors say. The
+    /// mean is outside them where no factor that a run allows brings it within them.
+    pub wanted: Option<(u32, u32)>,
 }
 
 /// Why a run cannot start.
@@ -99,6 +119,12 @@ pub enum PopulateError {
         /// The household.
         household: Id,
     },
+    /// The document gives a person a year of birth from which nobody is living when the run
+    /// starts.
+    NotLiving {
+        /// The person.
+        person: Id,
+    },
     /// The ruleset has couples join the husband's parents, of whom a run makes no households.
     JoinsParents,
 }
@@ -124,6 +150,10 @@ impl fmt::Display for PopulateError {
                 "the household `{household}` has no class, and its head's statuses allow none that \
                  the settlement has"
             ),
+            Self::NotLiving { person } => write!(
+                f,
+                "the person `{person}` was not born when the run starts, or would be too old"
+            ),
             Self::JoinsParents => f.write_str(
                 "the ruleset has couples join the husband's parents, which is not built",
             ),
@@ -139,17 +169,18 @@ impl std::error::Error for PopulateError {}
 ///
 /// If the ruleset does not declare the kind of settlement, or a class or a kind of institutional
 /// household that the document gives a household of the city, declares too many of either, or
-/// gives no shares of households by class; if the default status of a dimension is not one of its
-/// own, or a dimension has too many; if a building that is divided into dwellings has none in the
-/// document; if no class is open to an authored household without one; or if the ruleset has
-/// couples join the husband's parents.
+/// gives no shares of households by class; if a status that the document gives a person is not one
+/// of its dimension, or a dimension has too many; if a building that is divided into dwellings has
+/// none in the document; if no class is open to an authored household without one; if a person of
+/// the document cannot be living; or if the ruleset has couples join the husband's parents.
 pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     let Plan {
+        classes,
         homes,
         planned,
         counts,
     } = plan(start)?;
-    let people = people::people(start, &planned)?;
+    let people = people::people(start, &classes, &planned)?;
 
     let mut population = Population::default();
     let dwellings: Vec<_> = homes
@@ -176,12 +207,14 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     Ok(Populated {
         population,
         classes: counts,
+        size: people.size.clone(),
         widowed: people.widowed(),
     })
 }
 
 /// The households to be made for a town.
 struct Plan<'a> {
+    classes: Classes<'a>,
     homes: Vec<Home<'a>>,
     /// The households, each of whose class is settled, in the order in which they are made.
     planned: Vec<Planned<'a>>,
@@ -211,6 +244,7 @@ fn plan(start: Start<'_>) -> Result<Plan<'_>, PopulateError> {
         if !matches!(&options, Options::Classes(classes) if classes.is_empty()) {
             planned.push(Planned {
                 key: home.id,
+                authored: None,
                 home: Some(at),
                 options,
             });
@@ -220,6 +254,7 @@ fn plan(start: Start<'_>) -> Result<Plan<'_>, PopulateError> {
     planned.sort_by_key(|planned| (planned.home.is_none(), planned.home, planned.key));
     let counts = choose_classes(&classes, &mut planned, start.seed);
     Ok(Plan {
+        classes,
         homes,
         planned,
         counts,
@@ -390,6 +425,7 @@ fn plan_authored<'a>(
         }
         planned.push(Planned {
             key: id,
+            authored: Some(household),
             home,
             options,
         });
@@ -489,8 +525,7 @@ struct Classes<'a> {
 }
 
 impl<'a> Classes<'a> {
-    /// Reads the shares of households by class from the row of priors for the whole of the
-    /// settlement, or if that gives none, from the first row for the whole of any that does.
+    /// Reads the ruleset's classes, and the shares of households by class from its [`prior`]s.
     fn read(ruleset: &'a Ruleset, settlement_kind: &Id) -> Result<Self, PopulateError> {
         let mechanisms = &ruleset.mechanisms;
         let society = &mechanisms.society;
@@ -500,18 +535,12 @@ impl<'a> Classes<'a> {
         let kinds = &mechanisms.settlements.settlement_kinds;
         position(kinds, "kind of settlement", settlement_kind)?;
 
-        let rows = || {
-            let priors = mechanisms.generation.priors.iter();
-            let priors = priors.filter(|prior| prior.location.is_none());
-            priors.filter_map(|prior| Some((&prior.settlement_kind, prior.people.as_ref()?)))
-        };
-        let with_classes = || rows().filter(|(_, people)| !people.classes.is_empty());
-        let (_, people) = with_classes()
-            .find(|(kind, _)| *kind == settlement_kind)
-            .or_else(|| with_classes().next())
-            .ok_or(PopulateError::NoClassShares)?;
+        let shares = prior(ruleset, settlement_kind, |people| {
+            (!people.classes.is_empty()).then_some(&people.classes)
+        });
+        let shares = shares.ok_or(PopulateError::NoClassShares)?;
         let weight = |class: &Class| {
-            let share = people.classes.get(class.id.as_str());
+            let share = shares.get(class.id.as_str());
             share.map_or(0, |share| {
                 i64::from(share.range.least.get()) + i64::from(share.range.most.get())
             })
@@ -571,6 +600,21 @@ impl<'a> Classes<'a> {
     }
 }
 
+/// What `pick` takes from the ruleset's prior on the people of the whole of a settlement of a
+/// kind, or if it takes nothing from that, from the first prior for the whole of any that it does.
+fn prior<'a, T>(
+    ruleset: &'a Ruleset,
+    settlement_kind: &Id,
+    pick: impl Fn(&'a PeoplePrior) -> Option<T>,
+) -> Option<T> {
+    let priors = ruleset.mechanisms.generation.priors.iter();
+    let priors = priors.filter(|prior| prior.location.is_none());
+    let mut found =
+        priors.filter_map(|prior| Some((&prior.settlement_kind, pick(prior.people.as_ref()?)?)));
+    let own = found.clone().find(|(kind, _)| *kind == settlement_kind);
+    own.or_else(|| found.next()).map(|(_, found)| found)
+}
+
 /// Whether the statuses `given` meet a test of the class that asks for nothing else.
 fn is_made_by(class: &Class, given: &[PersonStatus]) -> bool {
     class.tests.iter().any(|test| {
@@ -613,6 +657,8 @@ struct Planned<'a> {
     /// The identifier that its draws are keyed by: its home's, or if it has none, its own in the
     /// document.
     key: &'a Id,
+    /// The authored household that it is, if it is one.
+    authored: Option<Handle<AuthoredHousehold>>,
     /// Its home, as an index into the homes.
     home: Option<usize>,
     options: Options,
