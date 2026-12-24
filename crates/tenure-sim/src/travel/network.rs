@@ -1,0 +1,218 @@
+//! The part of the street graph that a kind of traveller can use.
+
+use tenure_core::geom::Point;
+use tenure_core::height_grid::HeightGrid;
+use tenure_core::layers::streets::{StreetNode, StreetSegment, Streets};
+use tenure_core::query::line_length;
+use tenure_core::table::Handle;
+
+use super::level::{SegmentState, Way, level_distance, slope_factor};
+
+/// The most segments of a network that meet at a node, so that a segment's place among them fits in
+/// a byte with a value to spare.
+pub(super) const MOST_ARMS: usize = 255;
+
+/// The entry of an index by slot for a row that is not in the network.
+const ABSENT: u32 = u32::MAX;
+
+/// A node of a network.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Node {
+    /// The street node.
+    pub handle: Handle<StreetNode>,
+    /// Where it is.
+    pub at: Point,
+}
+
+/// A segment of a network. Its nodes are given by their positions in [`Network::nodes`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Segment {
+    /// The street segment.
+    pub handle: Handle<StreetSegment>,
+    /// The node it starts at.
+    pub from: u32,
+    /// The node it ends at.
+    pub to: u32,
+    /// Its measured length.
+    pub length: u32,
+    /// Its level distance, at least 1.
+    pub level: u32,
+}
+
+/// A segment as it is met at one of its nodes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Arm {
+    /// The segment, by its position in [`Network::segments`].
+    pub segment: u32,
+    /// The node at its other end, by its position in [`Network::nodes`].
+    pub to: u32,
+}
+
+/// The part of the street graph that a kind of traveller can use, with the level distance of each
+/// segment.
+///
+/// Its nodes and segments are in identifier order, and are referred to by their positions, which
+/// change when the network is made again.
+#[derive(Clone, Debug)]
+pub struct Network {
+    nodes: Vec<Node>,
+    segments: Vec<Segment>,
+    /// The position of each street segment in the network, by its slot in the city's table.
+    segment_at: Vec<u32>,
+    /// The position of each street node in the network, by its slot in the city's table.
+    node_at: Vec<u32>,
+    /// Where the arms of each node start among `arms`, and where the last node's end.
+    starts: Vec<u32>,
+    arms: Vec<Arm>,
+}
+
+impl Network {
+    /// The foot network: every open segment on land, over the ground of `heights`, with the state
+    /// that `state` gives each segment.
+    ///
+    /// A segment whose first or second node already has 255 segments, in identifier order, is left
+    /// out.
+    pub fn foot(
+        streets: &Streets,
+        heights: &HeightGrid,
+        state: impl Fn(Handle<StreetSegment>) -> SegmentState,
+    ) -> Self {
+        let point = |node| {
+            let (_, (at, _)) = streets.nodes.get(node).expect("a segment's nodes exist");
+            at
+        };
+        // The segments, whose nodes are filled in once the nodes are known.
+        let mut arms_at = vec![0; streets.nodes.slot_count()];
+        let mut found = Vec::new();
+        for (_, handle) in streets.segments.index().iter() {
+            let state = state(handle);
+            if state.way != Way::Land {
+                continue;
+            }
+            let (_, row) = streets.segments.get(handle).expect("the index is current");
+            if row.from != row.to {
+                let slots = [row.from.slot(), row.to.slot()];
+                if slots.iter().any(|&slot| arms_at[slot] == MOST_ARMS) {
+                    continue;
+                }
+                slots.iter().for_each(|&slot| arms_at[slot] += 1);
+            }
+            let line = line(point(row.from), &row.via, point(row.to));
+            let length = line_length(&line);
+            let slope = slope_factor(&line, length, heights, state.carried);
+            let length = u32::try_from(length).unwrap_or(u32::MAX);
+            let segment = Segment {
+                handle,
+                from: ABSENT,
+                to: ABSENT,
+                length,
+                level: level_distance(length, slope, state),
+            };
+            found.push((segment, row.from, row.to));
+        }
+
+        let mut node_at = vec![ABSENT; streets.nodes.slot_count()];
+        for (_, from, to) in &found {
+            node_at[from.slot()] = 0;
+            node_at[to.slot()] = 0;
+        }
+        let mut nodes = Vec::new();
+        for (_, handle) in streets.nodes.index().iter() {
+            if node_at[handle.slot()] != ABSENT {
+                node_at[handle.slot()] = position(nodes.len());
+                let at = point(handle);
+                nodes.push(Node { handle, at });
+            }
+        }
+        let mut segment_at = vec![ABSENT; streets.segments.slot_count()];
+        let mut segments = Vec::with_capacity(found.len());
+        for (segment, from, to) in found {
+            segment_at[segment.handle.slot()] = position(segments.len());
+            segments.push(Segment {
+                from: node_at[from.slot()],
+                to: node_at[to.slot()],
+                ..segment
+            });
+        }
+        let (starts, arms) = arms(nodes.len(), &segments);
+        Self {
+            nodes,
+            segments,
+            segment_at,
+            node_at,
+            starts,
+            arms,
+        }
+    }
+
+    /// The nodes that its segments join, in identifier order.
+    #[must_use]
+    pub fn nodes(&self) -> &[Node] {
+        &self.nodes
+    }
+
+    /// Its segments, in identifier order.
+    #[must_use]
+    pub fn segments(&self) -> &[Segment] {
+        &self.segments
+    }
+
+    /// The segments that lead from the node at `node` to another, in identifier order.
+    #[must_use]
+    pub fn arms(&self, node: u32) -> &[Arm] {
+        let node = node as usize;
+        &self.arms[self.starts[node] as usize..self.starts[node + 1] as usize]
+    }
+
+    /// The position of a street segment, if it is in the network.
+    #[must_use]
+    pub fn segment(&self, handle: Handle<StreetSegment>) -> Option<u32> {
+        let at = *self.segment_at.get(handle.slot())?;
+        (at != ABSENT && self.segments[at as usize].handle == handle).then_some(at)
+    }
+
+    /// The position of a street node, if it is in the network.
+    #[must_use]
+    pub fn node(&self, handle: Handle<StreetNode>) -> Option<u32> {
+        let at = *self.node_at.get(handle.slot())?;
+        (at != ABSENT && self.nodes[at as usize].handle == handle).then_some(at)
+    }
+}
+
+/// The centreline of a segment.
+pub(super) fn line(from: Point, via: &[Point], to: Point) -> Vec<Point> {
+    let mut line = Vec::with_capacity(via.len() + 2);
+    line.push(from);
+    line.extend_from_slice(via);
+    line.push(to);
+    line
+}
+
+/// A position in a list, which is below 2³² because the list has no more rows than a table.
+fn position(at: usize) -> u32 {
+    u32::try_from(at).expect("a table has fewer than 2³² rows")
+}
+
+/// The arms of each of `nodes` nodes one after another, with where each node's start and the end.
+/// A segment from a node back to itself leads nowhere, and is not an arm.
+fn arms(nodes: usize, segments: &[Segment]) -> (Vec<u32>, Vec<Arm>) {
+    let leading = || segments.iter().zip(0..).filter(|(s, _)| s.from != s.to);
+    let mut starts = vec![0; nodes + 1];
+    for (segment, _) in leading() {
+        starts[segment.from as usize + 1] += 1;
+        starts[segment.to as usize + 1] += 1;
+    }
+    for node in 0..nodes {
+        starts[node + 1] += starts[node];
+    }
+    let mut next = starts.clone();
+    let mut arms = vec![Arm { segment: 0, to: 0 }; starts[nodes] as usize];
+    for (ends, segment) in leading() {
+        for (node, to) in [(ends.from, ends.to), (ends.to, ends.from)] {
+            let at = &mut next[node as usize];
+            arms[*at as usize] = Arm { segment, to };
+            *at += 1;
+        }
+    }
+    (starts, arms)
+}
