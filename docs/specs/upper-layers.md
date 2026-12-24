@@ -114,7 +114,7 @@ At least one of `rural_units`, `districts` and `parcels` must have a member. Eac
 
 ## Dwellings
 
-A dwelling is a home within a structure, where a structure holds more than one: a floor of a row house, a room of a tenement or a bed in a lodging house. A structure the document gives no dwellings is divided into dwellings when a run is populated, to suit the classes of the households placed in it, within the limits of its building type ([Design](../Design.md), "Status and class"). Who holds and who occupies a dwelling are holdings, in a layer above.
+A dwelling is a home within a structure, where a structure holds more than one: a floor of a row house, a room of a tenement or a bed in a lodging house. A structure the document gives no dwellings is divided into dwellings when a run is populated, to suit the classes of the households placed in it, within the limits of its building type ([Design](../Design.md), "Status and class"). Runs do not divide buildings yet ([Filling a run](run-state.md#filling-a-run)). Who holds and who occupies a dwelling are holdings, in a layer above.
 
 Population respects [design capacity](presentation.md#elevation-and-capacity). Allocating dwellings leaves the standing building's storeys, elevations and model eligibility unchanged.
 
@@ -147,7 +147,7 @@ An authored household is an ordinary household or an institutional one. An insti
 - `kind`: optional, a ruleset key, the kind of institutional household, declared in the ruleset's `work.json` ([ruleset](ruleset.md#kinds-of-institutional-household)). A household with a kind is institutional, and one without is ordinary.
 - `keeper`: optional, an actor, the one that keeps an institutional household. A gathering of visitors who pay their own way has none.
 - `family_of`: optional, an actor, the ruler or lord whose family household an ordinary household is, which the actor's fund supports.
-- `class`: optional, a ruleset key, the class of an ordinary household, declared in the ruleset's `society.json` ([ruleset](ruleset.md#classes)). Absent, the ruleset's rule of class sets it when a run is populated.
+- `class`: optional, a ruleset key, the class of an ordinary household, declared in the ruleset's `society.json` ([ruleset](ruleset.md#classes)). Absent, the ruleset's rule of class sets it when a run is populated. Runs do not apply that rule yet ([Filling a run](run-state.md#filling-a-run)).
 - `size`: optional, the number of its members, at least 1, the persons the document gives included. Absent, it is set when a run is populated, from the kind's places for an institutional household and from the class's size of household for an ordinary one.
 
 Only an institutional household has a keeper, and only an ordinary household has a class or is an actor's family household.

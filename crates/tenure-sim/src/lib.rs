@@ -6,9 +6,12 @@
 //! - [`id`]: the 64-bit identifiers of what a run creates;
 //! - [`groups`]: rows stored together by the row that owns them;
 //! - [`population`]: the households, their people and their homes;
+//! - [`populate`]: the run state that a run starts with, made from the city, the ruleset and a seed;
 //! - [`digest`]: a number that stands for the whole of a run state, for comparing two.
 
 pub mod digest;
 pub mod groups;
 pub mod id;
+pub mod populate;
 pub mod population;
+mod purpose;

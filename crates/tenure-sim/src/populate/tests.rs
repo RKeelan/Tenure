@@ -1,0 +1,425 @@
+//! Tests of filling the homes of the reference towns, as they are checked in and with parts of
+//! their documents taken out.
+
+use tenure_core::document::ParsedDocument;
+use tenure_core::layers::LAYERS;
+use tenure_gen::reference_town::towns::{CHECKED_IN, CheckedIn};
+
+use super::*;
+use crate::digest::Digest;
+
+fn id(text: &str) -> Id {
+    Id::new(text).unwrap()
+}
+
+/// A reference town's document, which a test may change, with its ruleset and what it is filled as.
+struct Town {
+    files: BTreeMap<String, Vec<u8>>,
+    ruleset: Ruleset,
+    settlement_kind: Id,
+}
+
+impl Town {
+    fn new(town: &CheckedIn) -> Self {
+        let settlement_kind = match town.name {
+            "high-medieval-france" => "bourg",
+            "imperial-rome" => "other-settlement",
+            name => panic!("say here which kind of settlement `{name}` is"),
+        };
+        Self {
+            files: (town.town)().build().unwrap(),
+            ruleset: Ruleset::read_dir(&town.ruleset()).unwrap(),
+            settlement_kind: id(settlement_kind),
+        }
+    }
+
+    fn named(name: &str) -> Self {
+        Self::new(CHECKED_IN.iter().find(|town| town.name == name).unwrap())
+    }
+
+    /// Puts `new` for every `old` in the authored features of a layer, of which there is one at
+    /// least.
+    fn replace(&mut self, layer: &str, old: &str, new: &str) {
+        let file = self.files.get_mut(&format!("authored/{layer}.jsonl"));
+        let file = file.unwrap();
+        let text = String::from_utf8(std::mem::take(file)).unwrap();
+        assert!(text.contains(old), "no feature of `{layer}` has {old}");
+        *file = text.replace(old, new).into_bytes();
+    }
+
+    /// Takes the class out of every open holding, so that the run chooses it.
+    fn without_classes(mut self) -> Self {
+        for class in &self.ruleset.mechanisms.society.classes {
+            let field = format!(r#","class":"{}""#, class.id);
+            let file = self.files.get_mut("authored/holdings.jsonl").unwrap();
+            let text = String::from_utf8(std::mem::take(file)).unwrap();
+            *file = text.replace(&field, "").into_bytes();
+        }
+        self
+    }
+
+    fn layers(&self) -> Layers {
+        let mut document = ParsedDocument::from_files(self.files.clone(), &LAYERS).unwrap();
+        Layers::load(&mut document).unwrap()
+    }
+
+    /// The home of each authored household that has one, by their identifiers in the document.
+    fn homes_of_authored(&self) -> BTreeMap<String, String> {
+        let layers = self.layers();
+        let classes = Classes::read(&self.ruleset, &self.settlement_kind).unwrap();
+        let mut homes = homes(&layers, &self.ruleset);
+        plan_authored(&layers, &self.ruleset, &classes, &mut homes).unwrap();
+        let mut lived_in = BTreeMap::new();
+        for home in &homes {
+            if let Resident::Authored(household) = home.resident {
+                let household = layers.actors.households.id(household).unwrap();
+                lived_in.insert(household.to_string(), home.id.to_string());
+            }
+        }
+        lived_in
+    }
+
+    fn fill(&self, seed: u64) -> Result<Filled, PopulateError> {
+        let layers = self.layers();
+        let populated = populate(Start {
+            layers: &layers,
+            ruleset: &self.ruleset,
+            settlement_kind: &self.settlement_kind,
+            seed: Seed(seed),
+        })?;
+        Ok(Filled { layers, populated })
+    }
+}
+
+/// A town and the run state made from it.
+struct Filled {
+    layers: Layers,
+    populated: Populated,
+}
+
+impl Filled {
+    fn digest(&self) -> u64 {
+        let mut digest = Digest::default();
+        let population = &self.populated.population;
+        population.add_to_digest(&self.layers.dwellings, &mut digest);
+        digest.total()
+    }
+
+    /// The standing of the household in each home, by the home's identifier in the document.
+    fn standings(&self) -> BTreeMap<&str, Option<Standing>> {
+        let population = &self.populated.population;
+        let dwellings = population.dwellings().table();
+        dwellings
+            .iter()
+            .map(|dwelling| {
+                let row = dwellings.get(dwelling).unwrap();
+                let household = row.household.map(|household| {
+                    let household = population.households().table().get(household).unwrap();
+                    assert_eq!(household.home, Some(dwelling));
+                    household.standing
+                });
+                let feature = self.layers.dwellings.id(row.feature).unwrap();
+                (feature.as_str(), household)
+            })
+            .collect()
+    }
+}
+
+/// The class of a household of the town's ruleset.
+fn class_of(town: &Town, standing: Option<Standing>) -> &Class {
+    let Some(Standing::Ordinary { class, .. }) = standing else {
+        panic!("{standing:?} is not an ordinary household");
+    };
+    let mut classes = town.ruleset.mechanisms.society.classes.iter();
+    classes.nth(usize::from(class)).unwrap()
+}
+
+#[test]
+fn every_home_of_a_reference_town_has_a_household_and_its_classes_are_within_their_shares() {
+    for checked_in in CHECKED_IN {
+        let town = Town::new(checked_in);
+        let filled = town.fill(1).unwrap();
+        let standings = filled.standings();
+        assert_eq!(standings.len(), checked_in.dwellings);
+        assert!(standings.values().all(Option::is_some));
+
+        let priors = &town.ruleset.mechanisms.generation.priors;
+        let mut rows = priors.iter().filter(|prior| {
+            prior.settlement_kind == town.settlement_kind && prior.location.is_none()
+        });
+        let shares = &rows.next().unwrap().people.as_ref().unwrap().classes;
+        let counts = &filled.populated.classes;
+        let households: u64 = counts.iter().map(|count| count.households).sum();
+        assert_eq!(households, checked_in.dwellings as u64);
+        for count in counts {
+            let range = &shares.get(count.class.as_str()).unwrap().range;
+            let share = count.households * 1000 / households;
+            assert!(
+                (u64::from(range.least.get())..=u64::from(range.most.get())).contains(&share),
+                "{}: {share} in a thousand households are {}",
+                checked_in.name,
+                count.class
+            );
+        }
+        // The households without homes are the document's institutional ones.
+        for household in filled.populated.population.households().table().iter() {
+            let households = filled.populated.population.households().table();
+            let row = households.get(household).unwrap();
+            let institution = matches!(row.standing, Standing::Institution { .. });
+            assert_eq!(row.home.is_none(), institution);
+        }
+    }
+}
+
+#[test]
+fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
+    let digests = CHECKED_IN.iter().map(|checked_in| {
+        let town = Town::new(checked_in).without_classes();
+        let filled = town.fill(1).unwrap();
+        let homes = homes(&filled.layers, &town.ruleset);
+        let standings = filled.standings();
+        let classes = Classes::read(&town.ruleset, &town.settlement_kind).unwrap();
+        let counts = &filled.populated.classes;
+        let households: u64 = counts.iter().map(|count| count.households).sum();
+        let total: i64 = classes.weights.iter().sum();
+        let short = |class: u8| {
+            let class = usize::from(class);
+            let wanted = households.cast_signed() * classes.weights[class];
+            wanted - counts[class].households.cast_signed() * total
+        };
+        for home in &homes {
+            if matches!(home.resident, Resident::Authored(_)) {
+                continue;
+            }
+            let class = class_of(&town, standings[home.id.as_str()]);
+            assert!(home.is_sought_by(class), "{} has {}", home.id, class.id);
+            // No other class of the home would bring the two nearer to their shares.
+            let class = classes.position(&class.id).unwrap();
+            for other in classes.with_shares(|class| home.is_sought_by(class)) {
+                assert!(short(other) - short(class) <= total, "{}", home.id);
+            }
+        }
+        assert_eq!(town.fill(1).unwrap().digest(), filled.digest());
+        // The bourg has so few of some homes that each kind goes to one class, whatever the turns.
+        let other = town.fill(2).unwrap().digest();
+        let follows_seed = checked_in.name != "high-medieval-france";
+        assert_eq!(other != filled.digest(), follows_seed);
+        (checked_in.name, filled.digest())
+    });
+    // These change only when the way that homes are filled does, or the towns do.
+    let on_record = [
+        ("high-medieval-france", 13_143_739_844_296_111_626),
+        ("imperial-rome", 16_302_542_298_447_736_273),
+    ];
+    assert_eq!(digests.collect::<Vec<_>>(), on_record);
+}
+
+#[test]
+fn a_class_is_chosen_by_how_far_it_is_below_its_share() {
+    let town = Town::named("imperial-rome");
+    let classes = Classes::read(&town.ruleset, &town.settlement_kind).unwrap();
+    let keys: Vec<Id> = (0..10).map(|n| id(&format!("home-{n}"))).collect();
+    // Shopkeepers have 600 of the 1890 that the weights come to, and smallholders 500.
+    let options = |n| match n {
+        0..3 => vec![2],
+        _ => vec![2, 3],
+    };
+    let mut planned: Vec<_> = keys
+        .iter()
+        .zip(0..)
+        .map(|(key, n)| Planned {
+            key,
+            home: None,
+            options: Options::Classes(options(n)),
+        })
+        .collect();
+    let counts = choose_classes(&classes, &mut planned, Seed(5));
+    let counts: Vec<_> = counts.iter().map(|c| (c.households, c.wanted)).collect();
+    assert_eq!(counts, [(0, 0), (0, 0), (5, 3), (5, 3), (0, 3), (0, 0)]);
+}
+
+#[test]
+fn a_new_home_leaves_the_turns_of_the_others_in_order() {
+    let keys: Vec<Id> = (0..50).map(|n| id(&format!("home-{n}"))).collect();
+    let order = |keys: &[Id]| -> Vec<Id> {
+        let turns = turns(Seed(3), keys.iter());
+        turns.into_iter().map(|at| keys[at].clone()).collect()
+    };
+    let all = order(&keys);
+    assert_ne!(all, keys);
+    let without: Vec<Id> = all.into_iter().filter(|key| *key != keys[20]).collect();
+    let mut fewer = keys.clone();
+    fewer.remove(20);
+    assert_eq!(order(&fewer), without);
+}
+
+#[test]
+fn a_home_had_only_by_grant_stays_empty_unless_the_document_gives_its_household() {
+    let mut town = Town::named("high-medieval-france");
+    // The lord's house is a palace that the lordship holds, and the lord's household lives in it.
+    let holder = |town: &mut Town, old: &str, new: &str| {
+        let field = |text: &str| format!(r#""held_of":"town-fields-manor",{text}"#);
+        town.replace("holdings", &field(old), &field(new));
+    };
+    let palace = "market-east-1-building-dwelling-1";
+    town.replace(
+        "structures",
+        r#""kind":"great-house""#,
+        r#""kind":"palace""#,
+    );
+    holder(
+        &mut town,
+        r#""holder":"lord-household""#,
+        r#""holder":"lordship""#,
+    );
+    let great = class_of(&town, town.fill(1).unwrap().standings()[palace]);
+    assert_eq!(great.id, id("great"));
+
+    // With no household of its own to live there, nobody does.
+    town.replace("households", r#""family_of":"lordship","#, "");
+    holder(&mut town, r#""holder":"lordship""#, r#""holder":"crown""#);
+    let filled = town.fill(1).unwrap();
+    assert_eq!(filled.standings()[palace], None);
+    let households = filled.populated.population.households().table();
+    let homeless = households.iter().filter(|&household| {
+        let row = households.get(household).unwrap();
+        row.home.is_none() && matches!(row.standing, Standing::Ordinary { .. })
+    });
+    assert_eq!(homeless.count(), 1);
+}
+
+#[test]
+fn the_family_of_an_actor_chooses_first_among_the_actors_homes_and_by_its_class() {
+    let house = "church-close-3-building-dwelling-1";
+    let great_house = "market-east-1-building-dwelling-1";
+    let mut town = Town::named("high-medieval-france");
+    // The lordship holds a house and the great house, and a household of the same class as the
+    // lord's, with an earlier identifier, has no home.
+    town.replace(
+        "holdings",
+        r#""holder":"lord-household""#,
+        r#""holder":"lordship""#,
+    );
+    town.replace(
+        "holdings",
+        r#""holder":"priest-household""#,
+        r#""holder":"lordship""#,
+    );
+    let bailiff = r#"{"id":"bailiff-household","status":"canon","class":"great"}"#;
+    let hospital = r#"{"id":"hospital-household""#;
+    town.replace("households", hospital, &format!("{bailiff}\n{hospital}"));
+    let homes = town.homes_of_authored();
+    assert_eq!(homes["lord-household"], great_house);
+    assert!(!homes.contains_key("bailiff-household"));
+
+    // A palace is a kind of dwelling the class has by grant, and still comes before a house.
+    let kind = r#""kind":"great-house""#;
+    town.replace("structures", kind, r#""kind":"palace""#);
+    assert_eq!(town.homes_of_authored()["lord-household"], great_house);
+
+    // A house will do if the actor has no more.
+    let great_house_holder = r#""held_of":"town-fields-manor","holder":"lordship""#;
+    let crown = r#""held_of":"town-fields-manor","holder":"crown""#;
+    town.replace("holdings", great_house_holder, crown);
+    assert_eq!(town.homes_of_authored()["lord-household"], house);
+}
+
+#[test]
+fn an_institutional_household_takes_no_home_that_its_keeper_holds() {
+    let mut town = Town::named("high-medieval-france");
+    let mayor = r#""holder":"mayor-household""#;
+    // The chapter keeps the hospital's household, whose identifier is before the mayor's.
+    town.replace("holdings", mayor, r#""holder":"chapter""#);
+    let homes = town.homes_of_authored();
+    assert_eq!(
+        homes["mayor-household"],
+        "water-middle-3-building-dwelling-1"
+    );
+    assert!(!homes.contains_key("hospital-household"));
+}
+
+#[test]
+fn an_authored_household_has_a_home_and_a_class_where_the_document_leaves_them_out() {
+    let mut town = Town::named("high-medieval-france");
+    let mayor = r#""id":"mayor-household","status":"canon","class":"notables""#;
+    let holder = r#""holder":"mayor-household""#;
+    let home = "water-middle-3-building-dwelling-1";
+    // The mayor's house is let, and no other home is without a household.
+    town.replace("holdings", holder, r#""owner_kind":"private-landlord""#);
+    let filled = town.fill(1).unwrap();
+    assert_eq!(class_of(&town, filled.standings()[home]).id, id("notables"));
+
+    // Without a class, the household takes one of those that seek a house.
+    let mut town = Town::named("high-medieval-france");
+    town.replace(
+        "households",
+        mayor,
+        r#""id":"mayor-household","status":"canon""#,
+    );
+    let filled = town.fill(1).unwrap();
+    let class = class_of(&town, filled.standings()[home]);
+    assert!(["notables", "artisans"].contains(&class.id.as_str()));
+
+    // With neither, it takes the home as well.
+    town.replace("holdings", holder, r#""owner_kind":"private-landlord""#);
+    assert_eq!(town.homes_of_authored()["mayor-household"], home);
+    let filled = town.fill(1).unwrap();
+    let class = class_of(&town, filled.standings()[home]);
+    assert!(["notables", "artisans"].contains(&class.id.as_str()));
+
+    // The notables are citizens or foreigners, and no other class is closed to a freedman.
+    let town = Town::named("imperial-rome");
+    let classes = Classes::read(&town.ruleset, &town.settlement_kind).unwrap();
+    let open = |given: &[(&str, &str)]| {
+        let given = given.iter().map(|(dimension, status)| PersonStatus {
+            dimension: id(dimension),
+            status: id(status),
+        });
+        classes.open_to(&given.collect::<Vec<_>>())
+    };
+    assert_eq!(open(&[("legal-status", "citizen")]), [0, 1, 2, 3, 4, 5]);
+    assert_eq!(open(&[("legal-status", "freedman")]), [1, 2, 3, 4, 5]);
+
+    // The order of decurions alone makes a citizen one of the notables.
+    let decurion = ("order", "decurion");
+    assert_eq!(open(&[("legal-status", "citizen"), decurion]), [0]);
+    assert_eq!(
+        open(&[("legal-status", "freedman"), decurion]),
+        [2, 3, 4, 5]
+    );
+}
+
+#[test]
+fn a_start_that_does_not_fit_is_refused() {
+    let refusal = |change: &dyn Fn(&mut Town)| {
+        let mut town = Town::named("high-medieval-france");
+        change(&mut town);
+        let error = town.fill(1).err().unwrap();
+        (error.to_string(), error)
+    };
+    let undeclared = |what, name| PopulateError::Undeclared { what, id: id(name) };
+    let (text, error) = refusal(&|town| town.settlement_kind = id("camp"));
+    assert_eq!(error, undeclared("kind of settlement", "camp"));
+    assert_eq!(text, "the ruleset declares no kind of settlement `camp`");
+
+    let class = r#""class":"smallholders""#;
+    let (_, error) = refusal(&|town| town.replace("holdings", class, r#""class":"hermits""#));
+    assert_eq!(error, undeclared("class", "hermits"));
+
+    let kind = r#""kind":"priory-household""#;
+    let (_, error) = refusal(&|town| town.replace("households", kind, r#""kind":"camp""#));
+    assert_eq!(error, undeclared("kind of institutional household", "camp"));
+
+    // The market hall can have no dwellings, and a house must be given some.
+    let hall = r#""kind":"market-hall""#;
+    let (text, error) = refusal(&|town| town.replace("structures", hall, r#""kind":"house""#));
+    assert!(matches!(error, PopulateError::Undivided { .. }), "{text}");
+    assert!(text.contains("divided into dwellings"), "{text}");
+
+    let (_, error) = refusal(&|town| town.ruleset.mechanisms.generation.priors.clear());
+    assert_eq!(error, PopulateError::NoClassShares);
+    assert_eq!(check_count("classes", 256), Ok(()));
+    let error = check_count("classes", 257).unwrap_err();
+    assert_eq!(error, PopulateError::TooMany { what: "classes" });
+    assert!(error.to_string().contains("more than 256 classes"));
+}

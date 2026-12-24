@@ -76,6 +76,68 @@ A dwelling has:
 
 A dwelling is home to one household at most, and a household has one home at most, however many dwellings it holds. The two always agree: a household that moves leaves its old home empty, and cannot take a home that another household has.
 
+## Filling a run
+
+A run starts from the city document, its ruleset, the kind of settlement that the city is, and a seed. The document does not say which kind of settlement it is, so whoever starts the run does. Every ordinary household is made here, since the document holds only the exceptional ones.
+
+A run does not start, and the error says why, if:
+
+- the ruleset does not declare the kind of settlement, or a class or a kind of institutional household that the document gives a household of the city;
+- the ruleset has more classes or kinds of institutional household than a run has [room for](#people);
+- the ruleset gives no shares of households by class for any kind of settlement;
+- a building of a type that is divided into dwellings has none in the document. The document format has a run [divide such a building](upper-layers.md#dwellings) to suit its households, which is not built.
+
+### Homes
+
+Each dwelling of the document becomes a dwelling of the run, and each has one household or stands empty. The holdings say who lives in it, by the rules by which [validation](validation.md#shares-of-the-city) counts classes:
+
+- An authored household that lives there has it as its home.
+- An open holding that is not a landlord's is held by an ordinary household that lives there, of the holding's class if it has one.
+- Otherwise the document does not say who lives there, as where a landlord lets it or an actor holds it.
+
+Each ordinary authored household that has no home by these rules then takes a dwelling of the third sort if it can, in two passes over these households in the order of their identifiers:
+
+- First, the family of an actor takes a dwelling that the actor holds: the first of a kind that its class lives in, those had by grant or with an office included, in the class's order, or if there is none, the first of any kind.
+- Then each household still without a home takes the first of the dwellings that its class seeks, in the class's order. If it may be of [several classes](#classes), it takes the first that any of them seeks.
+
+One that finds no home this way starts without one. An institutional household has a home only where a holding gives it one, since most live in buildings without dwellings.
+
+Every other dwelling for which the document gives neither an authored household nor a class has an ordinary household if a class with a share of the settlement's households seeks a dwelling of its [building type and share](ruleset.md#classes), and stands empty if none does. A dwelling that is had only by grant or with an office is not sought, so it stands empty unless the document gives one or the other. A bed in a lodging house is filled as any other dwelling is, with one household.
+
+A building's [band of wealth](ruleset.md#bands-of-wealth) keeps no household out of it at the start, since the band is that of the households the building starts with.
+
+### Classes
+
+The document gives the class of most households. Any other ordinary household takes one of these classes:
+
+- for a dwelling, the classes that seek a dwelling of its building type and share;
+- for an authored household whose head has statuses in the document that alone meet one of a class's [tests](ruleset.md#classes), such as a Roman town councillor, the first such class that is open to those statuses;
+- for any other authored household, every class that is open to the statuses the document gives its head, and of them only those that seek its dwelling, if any do. It is an error if no class is open.
+
+The document format has the ruleset's rule of class set the class of an authored household that the document leaves out. That rule needs an occupation, holdings and wealth, which households do not have here, so apart from the tests of status alone, the shares of the settlement's households by class stand in for it.
+
+Unless the document or a status gives the class, only one with a share of the settlement's households is taken. The shares are those of the ruleset's [priors](ruleset.md#people-priors) for the whole of a settlement of the kind. If the kind has none, they are those of the first kind in the ruleset's list of priors that has them. A share given as a range counts as its midpoint, half the sum of the least and the most, and the midpoints are scaled to come to the whole.
+
+A household with only one class to take has that one. The rest choose one after another, in an order drawn at random. Each takes the class that is then the furthest below its share, or if several are as far, the one of the highest precedence. How far below is the class's share of all the ordinary households of the run, less those that have the class already.
+
+They then go round again in the same order. Each goes to the furthest below its share of its classes if that brings the two classes nearer to their shares, and the rounds go on until one in which no household changes. An early choice of a class that others could only take later is put right this way.
+
+So no household alone could bring the classes nearer to their shares. A class whose homes are too few falls short, and another takes more than its share. The result gives the number of households of each class beside the number that its share comes to.
+
+Households have no [grade](ruleset.md#classes) within their class here. A grade depends on the status, office or occupation of the head, and households have no people yet.
+
+### Draws
+
+Each random draw is keyed by the run's seed, its purpose, and the text identifier of the home it is for, or of the authored household if it has no home. Changing or adding one home therefore leaves the draws of every other home as they were. These results depend on the whole town, and may still change:
+
+- the class of a household that chooses among several, since the shares are of the whole town;
+- the 64-bit identifiers. Dwellings are numbered in the order of their text identifiers. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers.
+
+The purposes have numbers, which never change and are never given to another purpose:
+
+- 1 and 2, the choice of lots by the generator of the reference towns;
+- 3, the turn in which a household chooses its class.
+
 ## Money and goods at the start
 
 Money and goods are conserved over all accounts ([Design](../Design.md), "The economy"), and a run's opening balances are no exception. The money that households, establishments and funds hold when a run starts is entered against the issue account, and the goods they hold against the production account. Each of these two accounts therefore starts below nothing by what the others hold, and the sum over all accounts, of money and of each good, starts at nothing and stays there.

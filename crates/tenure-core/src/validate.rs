@@ -585,7 +585,7 @@ pub fn validate(layers: &Layers, ruleset: Option<&Ruleset>) -> Vec<Finding> {
 /// each building not yet divided into dwellings, if those are asked of. A household lives in one
 /// home, the first, however many it holds.
 #[derive(Default)]
-pub(crate) struct Residents {
+pub struct Residents {
     open_holdings: BTreeSet<Handle<Holding>>,
     households: BTreeSet<Handle<Household>>,
 }
@@ -595,7 +595,7 @@ impl Residents {
     /// `held` are the holdings of the dwelling or, if it has none, of the parcel it stands on.
     /// `None` where the document does not give who lives there, as where an actor or a landlord
     /// holds it, or a household that lives in an earlier dwelling.
-    pub(crate) fn resident<'h>(
+    pub fn resident<'h>(
         &mut self,
         ruleset: &Ruleset,
         held: &'h [(Handle<Holding>, HoldingRow)],
@@ -612,8 +612,10 @@ impl Residents {
 
 /// The holding whose holder occupies what `held` are the holdings of, and that holder, one at the
 /// bottom of a chain and not a landlord, who lets it to a household the document does not give.
-/// Of several, it is the likeliest by [`occupier_rank`], and then the first.
-fn occupier<'h>(
+/// Of several, an authored household comes before an open holder, and that before an actor, and
+/// then the first is taken.
+#[must_use]
+pub fn occupier<'h>(
     ruleset: &Ruleset,
     held: &'h [(Handle<Holding>, HoldingRow)],
 ) -> Option<(Handle<Holding>, &'h Holder)> {
