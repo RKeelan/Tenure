@@ -8,6 +8,10 @@ updates:
       all-dependencies:
         patterns:
           - "*"
+  - package-ecosystem: "rust-toolchain"
+    directory: "/"
+    schedule:
+      interval: "monthly"
   - package-ecosystem: "bun"
     directory: "/client"
     schedule:

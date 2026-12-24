@@ -44,4 +44,4 @@ Rebuild the client and prepare the town again after changing the client, fixture
 
 ## Dependency Policy
 
-All dependencies are pinned to exact versions. In `Cargo.toml`, give the full version (`serde = "1.0.210"`, not `serde = "1"`), and keep `Cargo.lock` checked in; `cargo-deny` rejects wildcard requirements. In `client/package.json`, versions have no `^` or `~`: `client/bunfig.toml` makes `bun add` write exact versions, and `npm-package-json-lint` enforces it in CI. Dependabot handles upgrades.
+All dependencies are pinned to exact versions. In `Cargo.toml`, give the full version (`serde = "1.0.210"`, not `serde = "1"`), and keep `Cargo.lock` checked in; `cargo-deny` rejects wildcard requirements. `rust-toolchain.toml` names the version of Rust, with its components and targets, for local builds and for CI. In `client/package.json`, versions have no `^` or `~`: `client/bunfig.toml` makes `bun add` write exact versions, and `npm-package-json-lint` enforces it in CI. Dependabot handles upgrades.
