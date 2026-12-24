@@ -33,8 +33,12 @@
 //! # let _ = (dies, age_in_days);
 //! ```
 //!
-//! To resolve competing claims in a random order, sort them by `random(seed, id, day, purpose, 0)`
-//! with the identifier as the tie-break, so that the order depends on nothing but the claims.
+//! To resolve competing claims in a random order, sort them by
+//! `random(seed, id, day, purpose, counter)`, where `id` is the claimant's identifier, with the
+//! identifier as the tie-break, so that the order depends on nothing but the claims. Where claims
+//! of one kind are settled apart on the same day, the counter is the identifier of the thing that
+//! is short, so that a claimant's luck with one is no guide to its luck with another. Otherwise it
+//! is 0.
 //!
 //! # Algorithm
 //!
