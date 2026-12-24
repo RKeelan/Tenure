@@ -10,3 +10,6 @@ publish.workspace = true
 
 [dependencies]
 tenure-core = { path = "../tenure-core" }
+
+[dev-dependencies]
+tenure-gen = { path = "../tenure-gen", features = ["test-support"] }

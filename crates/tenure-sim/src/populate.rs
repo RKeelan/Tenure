@@ -1,0 +1,662 @@
+//! The run state that a run starts with, made from the city document, the ruleset and a seed.
+//!
+//! [`populate`] gives every home of the document a household with a class, as "Filling a run" in
+//! `docs/specs/run-state.md` specifies. Its steps are in the order of this file: the homes and who
+//! the document says lives in each, the authored households and the homes of those to which it
+//! gives none, the classes a household may take, and the choice among them.
+
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+
+use tenure_core::document::Id;
+use tenure_core::layers::Layers;
+use tenure_core::layers::actors::{Actor, Household as AuthoredHousehold, PersonStatus};
+use tenure_core::layers::dwellings::Dwelling as DwellingFeature;
+use tenure_core::layers::holdings::{Holder, HoldingObject, Party};
+use tenure_core::random::{Seed, random, text_key};
+use tenure_core::ruleset::Ruleset;
+use tenure_core::ruleset::mechanisms::{Declarations, Declared};
+use tenure_core::ruleset::society::{Class, ClassTest, Dwelling, SocietySection};
+use tenure_core::table::Handle;
+use tenure_core::validate::{Residents, occupier};
+
+use crate::population::{Population, Standing};
+use crate::purpose::CLASS_TURN;
+
+/// The most classes, or kinds of institutional household, that a run has room for.
+const MOST_POSITIONS: usize = 1 << u8::BITS;
+
+/// What a run starts from.
+#[derive(Clone, Copy)]
+pub struct Start<'a> {
+    /// The city document.
+    pub layers: &'a Layers,
+    /// Its ruleset.
+    pub ruleset: &'a Ruleset,
+    /// The kind of settlement that the city is at the start, as the ruleset declares it. The
+    /// document does not give it.
+    pub settlement_kind: &'a Id,
+    /// The run's seed.
+    pub seed: Seed,
+}
+
+/// The run state a run starts with, and how well the city's homes fit its ruleset.
+pub struct Populated {
+    /// The households and their homes. The households have no people yet, and so no grade within
+    /// their class, which depends on the head's statuses, offices and occupation.
+    pub population: Population,
+    /// The number of households of each class, in the ruleset's order.
+    pub classes: Vec<ClassCount>,
+}
+
+/// How many households of a class a run starts with.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ClassCount {
+    /// The class.
+    pub class: Id,
+    /// The number of its households.
+    pub households: u64,
+    /// The number that its share of the settlement's households comes to, to the nearest one with
+    /// halves up. The class has fewer where the city has too few of the homes that it seeks.
+    pub wanted: u64,
+}
+
+/// Why a run cannot start.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PopulateError {
+    /// The ruleset does not declare something that the start or the document names.
+    Undeclared {
+        /// What it should be, such as "class".
+        what: &'static str,
+        /// The name.
+        id: Id,
+    },
+    /// The ruleset declares more of something than a run has room for.
+    TooMany {
+        /// What there are too many of.
+        what: &'static str,
+    },
+    /// The ruleset gives no kind of settlement shares of households by class.
+    NoClassShares,
+    /// The document gives no dwellings for a building of a type that is divided into them.
+    Undivided {
+        /// The building.
+        structure: Id,
+    },
+    /// The document gives an ordinary household no class, and its head's statuses are open to
+    /// none that the settlement has.
+    NoClass {
+        /// The household.
+        household: Id,
+    },
+}
+
+impl fmt::Display for PopulateError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Undeclared { what, id } => write!(f, "the ruleset declares no {what} `{id}`"),
+            Self::TooMany { what } => write!(
+                f,
+                "the ruleset declares more than {MOST_POSITIONS} {what}, the most a run can have"
+            ),
+            Self::NoClassShares => {
+                f.write_str("the ruleset gives no shares of households by class")
+            }
+            Self::Undivided { structure } => write!(
+                f,
+                "the building `{structure}` is of a type that is divided into dwellings, and the \
+                 city gives it none"
+            ),
+            Self::NoClass { household } => write!(
+                f,
+                "the household `{household}` has no class, and its head's statuses allow none that \
+                 the settlement has"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for PopulateError {}
+
+/// Makes the run state that a run starts with. Each home has one household at most.
+///
+/// # Errors
+///
+/// If the ruleset does not declare the kind of settlement, or a class or a kind of institutional
+/// household that the document gives a household of the city, declares too many of either, or
+/// gives no shares of households by class; if a building that is divided into dwellings has none in
+/// the document; or if no class is open to an authored household without one.
+pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
+    let Start {
+        layers, ruleset, ..
+    } = start;
+    check_divided(layers, ruleset)?;
+    let classes = Classes::read(ruleset, start.settlement_kind)?;
+    let mut homes = homes(layers, ruleset);
+
+    let mut planned = plan_authored(layers, ruleset, &classes, &mut homes)?;
+    for (at, home) in homes.iter().enumerate() {
+        let options = match &home.resident {
+            // Its household is planned already.
+            Resident::Authored(_) => continue,
+            Resident::Open(Some(class)) => Options::Classes(vec![classes.position(class)?]),
+            Resident::Open(None) | Resident::NotGiven(_) => {
+                Options::Classes(classes.with_shares(|class| home.is_sought_by(class)))
+            }
+        };
+        // A home that no class seeks stays empty.
+        if !matches!(&options, Options::Classes(classes) if classes.is_empty()) {
+            planned.push(Planned {
+                key: home.id,
+                home: Some(at),
+                options,
+            });
+        }
+    }
+    // In the order of the homes, and then those without one in the order of their identifiers.
+    planned.sort_by_key(|planned| (planned.home.is_none(), planned.home, planned.key));
+    let counts = choose_classes(&classes, &mut planned, start.seed);
+
+    let mut population = Population::default();
+    let dwellings: Vec<_> = homes
+        .iter()
+        .map(|home| population.add_dwelling(home.feature))
+        .collect();
+    for planned in &planned {
+        let standing = match &planned.options {
+            Options::Institution(kind) => Standing::Institution { kind: *kind },
+            Options::Classes(classes) => Standing::Ordinary {
+                class: classes[0],
+                grade: None,
+            },
+        };
+        let household = population.add_household(standing);
+        population
+            .set_home(household, planned.home.map(|at| dwellings[at]))
+            .expect("each home is planned for one household");
+    }
+    Ok(Populated {
+        population,
+        classes: counts,
+    })
+}
+
+/// Checks that every building of a type that is divided into dwellings has some.
+fn check_divided(layers: &Layers, ruleset: &Ruleset) -> Result<(), PopulateError> {
+    let divided: BTreeSet<_> = layers
+        .dwellings
+        .iter()
+        .filter_map(|dwelling| Some(layers.dwellings.get(dwelling)?.1.structure))
+        .collect();
+    let works = &ruleset.mechanisms.settlements.works;
+    for (id, structure) in layers.physical.structures.index().iter() {
+        let row = layers.physical.structures.get(structure);
+        let kind = row.and_then(|(_, row)| works.get(row.kind.as_str()));
+        let building = kind.and_then(|kind| kind.building());
+        if building.is_some_and(|building| !building.shares.is_empty())
+            && !divided.contains(&structure)
+        {
+            return Err(PopulateError::Undivided {
+                structure: id.clone(),
+            });
+        }
+    }
+    Ok(())
+}
+
+/// A dwelling of the document.
+struct Home<'a> {
+    id: &'a Id,
+    feature: Handle<DwellingFeature>,
+    building_type: Id,
+    share: Id,
+    resident: Resident,
+}
+
+/// Who the document says lives in a dwelling.
+enum Resident {
+    /// An authored household.
+    Authored(Handle<AuthoredHousehold>),
+    /// An ordinary household, of a class if the document gives it.
+    Open(Option<Id>),
+    /// Nobody in particular. The actor that holds the dwelling is given, if one does and does not
+    /// let it.
+    NotGiven(Option<Handle<Actor>>),
+}
+
+impl Home<'_> {
+    /// Whether households of the class seek dwellings of this one's kind. One had only by grant or
+    /// with an office is not sought.
+    fn is_sought_by(&self, class: &Class) -> bool {
+        let mut sought = class.dwellings.iter().filter(|kind| !kind.by_grant);
+        sought.any(|kind| self.is_of(kind))
+    }
+
+    /// Whether the dwelling is of the kind.
+    fn is_of(&self, kind: &Dwelling) -> bool {
+        kind.is(&self.building_type, &self.share)
+    }
+}
+
+/// The dwellings of the document, in identifier order, and who it says lives in each.
+fn homes<'a>(layers: &'a Layers, ruleset: &Ruleset) -> Vec<Home<'a>> {
+    let mut of_dwellings: BTreeMap<_, Vec<_>> = BTreeMap::new();
+    let mut of_parcels: BTreeMap<_, Vec<_>> = BTreeMap::new();
+    for (_, holding) in layers.holdings.index().iter() {
+        let Some((_, row)) = layers.holdings.get(holding) else {
+            continue;
+        };
+        match row.object {
+            HoldingObject::Dwelling(dwelling) => {
+                of_dwellings
+                    .entry(dwelling)
+                    .or_default()
+                    .push((holding, row));
+            }
+            HoldingObject::Parcel(parcel) => {
+                of_parcels.entry(parcel).or_default().push((holding, row));
+            }
+            HoldingObject::RuralUnit(..) => {}
+        }
+    }
+    let mut residents = Residents::default();
+    let mut homes = Vec::new();
+    for (id, feature) in layers.dwellings.index().iter() {
+        let Some((_, dwelling)) = layers.dwellings.get(feature) else {
+            continue;
+        };
+        let Some((_, structure)) = layers.physical.structures.get(dwelling.structure) else {
+            continue;
+        };
+        let held = of_dwellings
+            .get(&feature)
+            .or_else(|| of_parcels.get(&structure.parcel))
+            .map_or(&[][..], Vec::as_slice);
+        let resident = match residents.resident(ruleset, held) {
+            Some(Holder::Party(Party::Household(household))) => Resident::Authored(*household),
+            Some(Holder::Open(open)) => Resident::Open(open.class.clone()),
+            _ => Resident::NotGiven(match occupier(ruleset, held) {
+                Some((_, Holder::Party(Party::Actor(actor)))) => Some(*actor),
+                _ => None,
+            }),
+        };
+        homes.push(Home {
+            id,
+            feature,
+            building_type: structure.kind,
+            share: dwelling.share,
+            resident,
+        });
+    }
+    homes
+}
+
+/// Plans the authored households, in the order of their identifiers: what each may be, and its
+/// home, which is that of the document's holdings or else one that [`house`] finds.
+fn plan_authored<'a>(
+    layers: &'a Layers,
+    ruleset: &Ruleset,
+    classes: &Classes<'_>,
+    homes: &mut [Home<'a>],
+) -> Result<Vec<Planned<'a>>, PopulateError> {
+    let actors = &layers.actors;
+    let mut heads = BTreeMap::new();
+    for person in actors.persons.iter() {
+        if let Some((_, person)) = actors.persons.get(person)
+            && person.head
+        {
+            heads.entry(person.household).or_insert(person.statuses);
+        }
+    }
+    let mut lived_in = BTreeMap::new();
+    for (at, home) in homes.iter().enumerate() {
+        if let Resident::Authored(household) = home.resident {
+            lived_in.insert(household, at);
+        }
+    }
+
+    let mut planned = Vec::new();
+    let mut homeless = Vec::new();
+    for (id, household) in actors.households.index().iter() {
+        let Some((_, row)) = actors.households.get(household) else {
+            continue;
+        };
+        let options = if let Some(kind) = &row.kind {
+            let kinds = &ruleset.mechanisms.work.institutional_households;
+            Options::Institution(position(kinds, "kind of institutional household", kind)?)
+        } else if let Some(class) = &row.class {
+            Options::Classes(vec![classes.position(class)?])
+        } else {
+            let open = classes.open_to(heads.get(&household).map_or(&[][..], Vec::as_slice));
+            if open.is_empty() {
+                let household = id.clone();
+                return Err(PopulateError::NoClass { household });
+            }
+            Options::Classes(open)
+        };
+        let home = lived_in.get(&household).copied();
+        if let (None, Options::Classes(options)) = (home, &options) {
+            homeless.push(Homeless {
+                planned: planned.len(),
+                household,
+                family_of: row.family_of,
+                classes: options.iter().map(|&class| classes.at(class)).collect(),
+            });
+        }
+        planned.push(Planned {
+            key: id,
+            home,
+            options,
+        });
+    }
+
+    house(&homeless, &mut planned, homes);
+    for planned in &mut planned {
+        let Some(home) = planned.home.map(|at| &homes[at]) else {
+            continue;
+        };
+        planned.key = home.id;
+        if let Options::Classes(options) = &mut planned.options {
+            let seeks = |class: &u8| home.is_sought_by(classes.at(*class));
+            if options.iter().any(seeks) {
+                options.retain(seeks);
+            }
+        }
+    }
+    Ok(planned)
+}
+
+/// An ordinary authored household that lives in no dwelling by the document's holdings.
+struct Homeless<'c> {
+    /// Its index into the planned households.
+    planned: usize,
+    household: Handle<AuthoredHousehold>,
+    /// The actor whose family it is.
+    family_of: Option<Handle<Actor>>,
+    /// The classes it may be of.
+    classes: Vec<&'c Class>,
+}
+
+impl Homeless<'_> {
+    /// Makes the home at the index `home` its own.
+    fn move_in(&self, home: usize, planned: &mut [Planned<'_>], homes: &mut [Home<'_>]) {
+        homes[home].resident = Resident::Authored(self.household);
+        planned[self.planned].home = Some(home);
+    }
+}
+
+/// Gives each of the homeless, where it can, a home whose resident the document does not give:
+/// first a home of the actor whose family it is, and once every family has had its turn, a home of
+/// a kind that its class seeks.
+fn house(homeless: &[Homeless<'_>], planned: &mut [Planned<'_>], homes: &mut [Home<'_>]) {
+    for family in homeless {
+        let Some(actor) = family.family_of else {
+            continue;
+        };
+        let held = |home: &Home<'_>| match home.resident {
+            Resident::NotGiven(holder) => holder == Some(actor),
+            _ => false,
+        };
+        let lived_in = first_home(homes, &family.classes, |_| true, held);
+        if let Some(home) = lived_in.or_else(|| homes.iter().position(held)) {
+            family.move_in(home, planned, homes);
+        }
+    }
+    let free = |home: &Home<'_>| matches!(home.resident, Resident::NotGiven(_));
+    for household in homeless {
+        if planned[household.planned].home.is_some() {
+            continue;
+        }
+        if let Some(home) = first_home(homes, &household.classes, |kind| !kind.by_grant, free) {
+            household.move_in(home, planned, homes);
+        }
+    }
+}
+
+/// The first of the homes that `free` accepts for a household of one of `classes`. Only the kinds
+/// of dwelling that the classes live in and that `kinds` accepts will do. For one class, a home of
+/// a kind that comes earlier in its order is taken before any of a later kind. Several have no
+/// common order, so the first home of any of their kinds is taken.
+fn first_home(
+    homes: &[Home<'_>],
+    classes: &[&Class],
+    kinds: impl Fn(&Dwelling) -> bool,
+    free: impl Fn(&Home<'_>) -> bool,
+) -> Option<usize> {
+    let lived_in = classes.iter().flat_map(|class| &class.dwellings);
+    let lived_in: Vec<_> = lived_in.filter(|kind| kinds(kind)).collect();
+    let first = |kinds: &[&Dwelling]| {
+        let mut homes = homes.iter();
+        homes.position(|home| free(home) && kinds.iter().any(|kind| home.is_of(kind)))
+    };
+    match classes {
+        [_] => lived_in.chunks(1).find_map(first),
+        _ => first(&lived_in),
+    }
+}
+
+/// The ruleset's classes, with their weights in the settlement.
+struct Classes<'a> {
+    society: &'a SocietySection,
+    /// The weight of each class, in the ruleset's order: the least and the most of its share of
+    /// households added together, and so twice the midpoint. It is 0 for a class with no share.
+    weights: Vec<i64>,
+}
+
+impl<'a> Classes<'a> {
+    /// Reads the shares of households by class from the row of priors for the whole of the
+    /// settlement, or if that gives none, from the first row for the whole of any that does.
+    fn read(ruleset: &'a Ruleset, settlement_kind: &Id) -> Result<Self, PopulateError> {
+        let mechanisms = &ruleset.mechanisms;
+        let society = &mechanisms.society;
+        let institutions = &mechanisms.work.institutional_households;
+        check_count("classes", society.classes.len())?;
+        check_count("kinds of institutional household", institutions.len())?;
+        let kinds = &mechanisms.settlements.settlement_kinds;
+        position(kinds, "kind of settlement", settlement_kind)?;
+
+        let rows = || {
+            let priors = mechanisms.generation.priors.iter();
+            let priors = priors.filter(|prior| prior.location.is_none());
+            priors.filter_map(|prior| Some((&prior.settlement_kind, prior.people.as_ref()?)))
+        };
+        let with_classes = || rows().filter(|(_, people)| !people.classes.is_empty());
+        let (_, people) = with_classes()
+            .find(|(kind, _)| *kind == settlement_kind)
+            .or_else(|| with_classes().next())
+            .ok_or(PopulateError::NoClassShares)?;
+        let weight = |class: &Class| {
+            let share = people.classes.get(class.id.as_str());
+            share.map_or(0, |share| {
+                i64::from(share.range.least.get()) + i64::from(share.range.most.get())
+            })
+        };
+        let weights: Vec<i64> = society.classes.iter().map(weight).collect();
+        if weights.iter().all(|&weight| weight == 0) {
+            return Err(PopulateError::NoClassShares);
+        }
+        Ok(Self { society, weights })
+    }
+
+    /// The position of a class the document names.
+    fn position(&self, class: &Id) -> Result<u8, PopulateError> {
+        position(&self.society.classes, "class", class)
+    }
+
+    /// The class at a position.
+    fn at(&self, position: u8) -> &'a Class {
+        let class = self.society.classes.iter().nth(usize::from(position));
+        class.expect("a position is that of a class")
+    }
+
+    /// The positions of the classes that a household may take whose head has the statuses
+    /// `given`: the first that they alone make it one of, whatever its share, or if there is none,
+    /// every class with a share that is open to them.
+    fn open_to(&self, given: &[PersonStatus]) -> Vec<u8> {
+        let mut classes = self.society.classes.iter();
+        let made = classes.position(|class| self.allows(class, given) && is_made_by(class, given));
+        if let Some(class) = made {
+            return vec![u8::try_from(class).expect("the classes were counted")];
+        }
+        self.with_shares(|class| self.allows(class, given))
+    }
+
+    /// The positions of the classes that have a share of the settlement's households and that
+    /// `admit` accepts.
+    fn with_shares(&self, admit: impl Fn(&Class) -> bool) -> Vec<u8> {
+        (0..=u8::MAX)
+            .zip(self.society.classes.iter().zip(&self.weights))
+            .filter(|(_, (class, weight))| **weight > 0 && admit(class))
+            .map(|(position, _)| position)
+            .collect()
+    }
+
+    /// Whether a head with the statuses `given` can be of the class: in each dimension of the
+    /// statuses it sits within, the head holds one of them. A dimension that `given` leaves out
+    /// rules nothing out.
+    fn allows(&self, class: &Class, given: &[PersonStatus]) -> bool {
+        given.iter().all(|given| {
+            let of_dimension = |status: &&Id| {
+                let status = self.society.statuses.get(status.as_str());
+                status.is_some_and(|status| status.dimension == given.dimension)
+            };
+            let mut within = class.statuses.iter().filter(of_dimension).peekable();
+            within.peek().is_none() || within.any(|status| *status == given.status)
+        })
+    }
+}
+
+/// Whether the statuses `given` meet a test of the class that asks for nothing else.
+fn is_made_by(class: &Class, given: &[PersonStatus]) -> bool {
+    class.tests.iter().any(|test| {
+        let statuses = test.statuses.clone();
+        let only_statuses = ClassTest {
+            statuses,
+            ..ClassTest::default()
+        };
+        *test == only_statuses
+            && given
+                .iter()
+                .any(|given| test.statuses.contains(&given.status))
+    })
+}
+
+/// Checks that a run has room for the position of each of `count` declarations.
+fn check_count(what: &'static str, count: usize) -> Result<(), PopulateError> {
+    if count > MOST_POSITIONS {
+        return Err(PopulateError::TooMany { what });
+    }
+    Ok(())
+}
+
+/// The position of the declaration `id` in the ruleset's list.
+fn position<T: Declared>(
+    declared: &Declarations<T>,
+    what: &'static str,
+    id: &Id,
+) -> Result<u8, PopulateError> {
+    let at = declared.iter().position(|item| item.id() == id);
+    let at = at.ok_or_else(|| PopulateError::Undeclared {
+        what,
+        id: id.clone(),
+    })?;
+    u8::try_from(at).map_err(|_| PopulateError::TooMany { what })
+}
+
+/// A household to be made.
+struct Planned<'a> {
+    /// The identifier that its draws are keyed by: its home's, or if it has none, its own in the
+    /// document.
+    key: &'a Id,
+    /// Its home, as an index into the homes.
+    home: Option<usize>,
+    options: Options,
+}
+
+/// What a household to be made may be.
+enum Options {
+    /// An institutional household, of the kind at a position in the ruleset's list.
+    Institution(u8),
+    /// An ordinary household, of one of the classes at these positions. There is at least one.
+    Classes(Vec<u8>),
+}
+
+/// Settles the class of every ordinary household. Those with one option are counted first. The
+/// others choose in random turns, each the class that is then furthest below its share, or the
+/// highest of several. In further rounds of the same turns, each goes to another of its classes
+/// where that brings the two nearer to their shares, until a round moves none.
+fn choose_classes(
+    classes: &Classes<'_>,
+    planned: &mut [Planned<'_>],
+    seed: Seed,
+) -> Vec<ClassCount> {
+    let total: i64 = classes.weights.iter().sum();
+    let mut counts = vec![0_i64; classes.weights.len()];
+    let mut households = 0_i64;
+    for planned in planned.iter() {
+        if let Options::Classes(options) = &planned.options {
+            households += 1;
+            if let [class] = options[..] {
+                counts[usize::from(class)] += 1;
+            }
+        }
+    }
+    // How many households a class is short of its share, times the total of the weights.
+    let short = |counts: &[i64], class: u8| {
+        let class = usize::from(class);
+        households * classes.weights[class] - counts[class] * total
+    };
+    let furthest_below = |counts: &[i64], options: &[u8]| {
+        let furthest = options
+            .iter()
+            .min_by_key(|&&class| Reverse(short(counts, class)));
+        *furthest.expect("a household has at least one option")
+    };
+    let mut choices = Vec::new();
+    for at in turns(seed, planned.iter().map(|planned| planned.key)) {
+        if let Options::Classes(options) = &planned[at].options
+            && options.len() > 1
+        {
+            let chosen = furthest_below(&counts, options);
+            counts[usize::from(chosen)] += 1;
+            choices.push((at, options.clone(), chosen));
+        }
+    }
+    // Each move brings the counts nearer to the shares, so the rounds come to an end.
+    let mut moved = true;
+    while moved {
+        moved = false;
+        for (_, options, chosen) in &mut choices {
+            let other = furthest_below(&counts, options);
+            if short(&counts, other) - short(&counts, *chosen) > total {
+                counts[usize::from(*chosen)] -= 1;
+                counts[usize::from(other)] += 1;
+                *chosen = other;
+                moved = true;
+            }
+        }
+    }
+    for (at, _, chosen) in choices {
+        planned[at].options = Options::Classes(vec![chosen]);
+    }
+    let count = |((class, &weight), &count): ((&Class, &i64), &i64)| ClassCount {
+        class: class.id.clone(),
+        households: count.cast_unsigned(),
+        wanted: ((2 * households * weight + total) / (2 * total)).cast_unsigned(),
+    };
+    let classes = classes.society.classes.iter().zip(&classes.weights);
+    classes.zip(&counts).map(count).collect()
+}
+
+/// The order in which the households with the keys `keys` choose, as indices into them: by a draw
+/// for each, and then as they are given. Adding a key changes the order of no others.
+fn turns<'a>(seed: Seed, keys: impl Iterator<Item = &'a Id>) -> Vec<usize> {
+    let draw = |key: &Id| random(seed, text_key(key.as_str()), 0, CLASS_TURN, 0);
+    let mut turns: Vec<_> = keys.map(draw).zip(0..).collect();
+    turns.sort_unstable();
+    turns.into_iter().map(|(_, at)| at).collect()
+}
+
+#[cfg(test)]
+mod tests;

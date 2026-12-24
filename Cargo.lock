@@ -570,6 +570,7 @@ name = "tenure-sim"
 version = "0.1.0"
 dependencies = [
  "tenure-core",
+ "tenure-gen",
 ]
 
 [[package]]
