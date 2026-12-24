@@ -39,7 +39,10 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@cargo-llvm-cov
-      - run: cargo llvm-cov --all-targets --all-features --fail-under-lines 75
+      - uses: taiki-e/install-action@nextest
+      # Each test runs in a process of its own. As threads of one, they slow each other down by sharing
+      # their coverage counters.
+      - run: cargo llvm-cov nextest --all-targets --all-features --fail-under-lines 75
 
   deny:
     runs-on: ubuntu-latest

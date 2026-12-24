@@ -24,7 +24,7 @@ Rust, from the repository root:
 - `cargo test --all-features`—run the tests
 - `cargo fmt --all`—format
 - `cargo clippy --all-targets --all-features -- -D warnings`—lint
-- `cargo llvm-cov --all-targets --all-features --fail-under-lines 75`—tests with the coverage CI enforces
+- `cargo llvm-cov --all-targets --all-features --fail-under-lines 75`—tests with the coverage CI enforces, which it runs faster with `cargo llvm-cov nextest`
 - `cargo deny check`—audit dependencies
 
 Client, from `client/`:
