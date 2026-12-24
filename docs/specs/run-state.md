@@ -61,7 +61,7 @@ A person has:
 - their [occupation](ruleset.md#occupations), if they have one, as its position in the ruleset's list;
 - the [bond](ruleset.md#bonds) or the [term of hire](ruleset.md#terms-of-hire) by which the household keeps them, if it keeps them by either, as its position in one list of the ruleset's bonds and then its terms of hire. The household is the master of one kept by a bond.
 
-These take 22 bytes a person. A position in the ruleset is held in one byte, so a run takes a ruleset with at most 256 each of classes, grades in a class, kinds of institutional household, statuses in a dimension, bonds, kinds of actor, funds of one kind of actor, tenures, kinds of land and kinds of establishment. One value of the byte of an occupation, and of the byte for what keeps a person, stands for none. A ruleset therefore has at most 255 occupations, and at most 255 bonds and terms of hire together.
+These take 22 bytes a person. A position in the ruleset is held in one byte, so a run takes a ruleset with at most 256 each of classes, grades in a class, kinds of institutional household, statuses in a dimension, bonds, kinds of actor, funds of one kind of actor, tenures, kinds of land, kinds of establishment and posts of one kind of establishment. One value of the byte of an occupation, and of the byte for what keeps a person, stands for none. A ruleset therefore has at most 255 occupations, and at most 255 bonds and terms of hire together.
 
 A person's age is in full years of 365¼ days, counted from the day after the birth: they are `y` years old once `y × 1461 / 4` days, rounded down, have passed since that day. So whoever starts a run at a given age is of that age on its first day, whichever birthday they have.
 
@@ -132,9 +132,24 @@ An establishment is a workplace, such as a bakery, a mill or a tavern. It has:
 - its premises, a building or a parcel of open ground;
 - its operator, the household or the actor that runs it, or none if nobody does.
 
-The operator is another row of the run, as the holder of a holding is. The rule that ends a household says first who has its establishments, or that nobody does. The posts of an establishment are those of its kind. A run does not yet say which person fills which post, only what each person's occupation is.
+The operator is another row of the run, as the holder of a holding is. The rule that ends a household says first who has its establishments, or that nobody does. The posts of an establishment are those of its kind, and the people who fill them are its [jobs](#jobs).
 
 An establishment takes about 72 bytes, its index included. The 20,000 of a city at the ceiling come to about 1.5 MB.
+
+## Jobs
+
+A job is a person's work at an establishment. It has:
+
+- the person, who has one job at most;
+- the establishment;
+- the post, as its position among the [posts](ruleset.md#kinds-of-establishment) of the establishment's kind;
+- the [term of hire](ruleset.md#terms-of-hire), or none if the person works there as one of the household that runs the establishment. It is a position in the same list as [what keeps a person](#people).
+
+A job has no identifier, since its person stands for it. The jobs of an establishment are a [group](#tables), and an index finds where a person works. The person's occupation is that of the post. The positions of a post that nobody fills are its number less its jobs, and are not stored.
+
+Nothing matches workers to jobs once the run has started, so the jobs stay as they are at the [start](#posts-filled-by-hire).
+
+A job takes about 40 bytes, with its place in the index and the room that its group keeps. The 60,000 of a city at the ceiling come to about 2.5 MB.
 
 ## Rural units
 
@@ -189,7 +204,7 @@ A run starts from the city document, its ruleset, the kind of settlement that th
 A run does not start, and the error says why, if:
 
 - the ruleset does not declare the kind of settlement, a class or a kind of institutional household that the document gives a household of the city, the kind of one of the city's actors, the tenure, the kind of owner or the class of a holding, one of an area of land included, a kind of land, the bond or the status of people of a rural unit, the occupation of a person, or the kind of an establishment or the tenure or the kind of owner of its open operator;
-- the ruleset has more classes, kinds of institutional household, bonds, kinds of actor, funds of one kind of actor, tenures, kinds of land, kinds of establishment or occupations than a run has [room for](#people), or more bonds and terms of hire together;
+- the ruleset has more classes, kinds of institutional household, bonds, kinds of actor, funds of one kind of actor, tenures, kinds of land, kinds of establishment, posts of one kind of establishment or occupations than a run has [room for](#people), or more bonds and terms of hire together;
 - the ruleset gives no shares of households by class for any kind of settlement;
 - the ruleset gives no size of household for any kind of settlement, and the document has a rural unit in which households live;
 - a rural unit has more than 4,294,967,295 households, or more people than that, counting the [households](#rural-households) that its people of a status form and the [people](#rural-people) of its households, since a run holds either number in four bytes;
@@ -515,7 +530,7 @@ The people whom the document gives an occupation keep it, and so do the dependan
 
 The members of an institutional household follow the occupations of its [kind's](ruleset.md#kinds-of-institutional-household) work in turn: each, in the order of their identifiers, takes the one that the fewest members follow so far, of those that they may, and the first in the kind's list of several. If the kind has no work, or none that a member may follow, the member has no occupation. How many follow each is an assumption, since the ruleset gives the occupations and not their shares.
 
-Then the household that runs an establishment fills its posts, if it is an ordinary household. The establishments are taken in the order of their identifiers, and the posts of each in the order of its kind's list. Only a post whose first [source](ruleset.md#kinds-of-establishment) is the household is filled, since an earlier source has the first claim. Nothing asks the later sources of a post yet. A post has as many positions as the ruleset gives it, or one if the number depends on output, since nothing has been made yet. Each person fills one position at most, in all the household's establishments, and takes the post's occupation:
+Then the household that runs an establishment fills its posts, if it is an ordinary household. The establishments are taken in the order of their identifiers, and the posts of each in the order of its kind's list. Only a post whose first [source](ruleset.md#kinds-of-establishment) is the household is filled, since an earlier source has the first claim. A post has as many positions as the ruleset gives it, or one if the number depends on output, since nothing has been made yet. Each person fills one position at most, in all the household's establishments, and takes the post's occupation, with a [job](#jobs) that has no term of hire:
 
 - One who has an occupation already fills only a post of that occupation. A servant is therefore not a baker's hand, and keeps to the household's work.
 - The head comes first, then the dependants, the children, the other kin, and last the spouse. Of several alike, one who has the occupation already comes first, and then the one with the lowest identifier.
@@ -523,18 +538,47 @@ Then the household that runs an establishment fills its posts, if it is an ordin
 
 That order is an assumption: an heir or an apprentice is more likely to be at work in the shop than the wife, whose work in the household comes first. The head who fills no post of an establishment that the household runs has no occupation, unless the document gives one.
 
-Last, the other heads of ordinary households without an occupation take one by the shares of occupations within their class, which are those of the [priors](ruleset.md#people-priors) for the city's kind of settlement, or if they give none, of the first kind that has them. The shares are of all the heads of the class, so the heads who have one of the occupations already count towards it, and the shops of a town are not added to its craftsmen. The heads choose in an order drawn at random, among the occupations that they may follow and that are open to their class as a [first post's](#operators-of-establishments) is, in the way in which households choose [classes](#classes): each takes the one that is furthest below its share, or the first listed of several, and then they go round again until nobody changes. A head who may follow none of them has none, and so has one whose class has no shares, such as a noble.
+Then positions are [filled by hire](#posts-filled-by-hire), and those who are hired take the occupation of the post.
+
+Last, the other heads of ordinary households without an occupation take one by the shares of occupations within their class, which are those of the [priors](ruleset.md#people-priors) for the city's kind of settlement, or if they give none, of the first kind that has them. The shares are of all the heads of the class, so the heads who have one of the occupations already count towards it, and the shops and the hired workers of a town are not added to its craftsmen and labourers.
+
+An occupation that already has more than its share of the class's heads is set aside, and the heads who are left are shared among the others by their shares, as if those were all. This is repeated while another has more than its share. So where a town's yards hire more builders than the builders' share comes to, every other occupation of labourers has fewer heads in the same proportion.
+
+The heads choose in an order drawn at random, among the occupations that they may follow and that are open to their class as a [first post's](#operators-of-establishments) is. One that is set aside is open only to a head who may follow no other. They choose in the way in which households choose [classes](#classes): each takes the one that is furthest below its share, or the first listed of several, and then they go round again until nobody changes. A head who may follow none of them has none, and so has one whose class has no shares, such as a noble.
 
 The result gives:
 
-- for each class and each occupation with a share, the number of heads who follow it and the number that its share comes to;
-- the openings: for each post that is not filled, the establishment and the number of positions left. They include every post of an establishment that an actor, an institutional household or nobody runs, and the posts for which the household is not the first source.
+- for each class and each occupation with a share, the number of heads who follow it and the number that its share of all the class's heads comes to;
+- the openings: for each post that is not filled, the establishment and the number of positions left.
 
 These rules leave some things out:
 
-- The spouses, children and kin of heads have no occupation unless they fill a post, though many worked for wages or at a trade of their own.
-- Nobody is hired to fill an opening, and no member of an institutional household fills a post of an establishment that it or its keeper runs.
-- The slaves and servants of a household that runs nothing have no occupation, but for those with a term of hire.
+- The spouses, children and kin of heads have no occupation unless they fill a post of their own household's, though many worked for wages or at a trade of their own.
+- No member of an institutional household fills a post of an establishment that it or its keeper runs, and nobody fills one with labour that they owe.
+- The slaves and servants of a household that runs nothing have no occupation, but for those with a term of hire. A master does not hire out a slave.
+
+### Posts filled by hire
+
+The positions that the operators' households leave are filled by [hire](mechanisms.md#m31-term-of-hire), if:
+
+- somebody runs the establishment. An actor or an institutional household hires as a household does;
+- hire is a source of the post, and only the household comes before it in the post's list. The members of an institutional household and labour owed have the first claim where they come first, and nothing asks them yet;
+- the post's occupation has a term of hire by which the worker neither lives with the employer nor holds a status for the term. The first listed is the one on which the worker is hired. A post without such a term stays open. A head would have to leave their household to live with the employer, as a servant may, and hire at the start changes nobody's status.
+
+Those who may be hired for a post are heads of ordinary households:
+
+- whose household runs no establishment;
+- who have no occupation, or have the post's;
+- whose class lives by the occupation: one of its [tests](ruleset.md#classes) names it, and asks for no status or for one that the head holds. The head of a smallholding is therefore not hired, though the class admits any occupation;
+- who may follow the occupation, and to whose class it is open as a [first post's](#operators-of-establishments) is.
+
+The positions go by lot, by the rule for [giving out places](claims.md#giving-out-places). All the positions of an occupation are one place, since nothing that a worker would choose by tells them apart. A head who may be hired in several occupations asks for them in the ruleset's order. Those who are hired in an occupation take its positions in the order of the establishments' identifiers and then of the posts, the lowest lot first.
+
+These are assumptions:
+
+- Every position that can be filled is filled, whatever the share of its occupation comes to. The number of positions is the ruleset's, and the document says which establishments there are.
+- The lot takes no account of the distance from home to work, so some people work across the town from where they live.
+- Whether an employer can pay is not considered either.
 
 ### Accounts
 
@@ -553,6 +597,7 @@ Each random draw is keyed by the run's seed, its purpose, and the text identifie
 - the holders of gardens and barns, if the new home is near one. It may take one from its holder, who then takes another's, and so on for several of them;
 - which households of the city hold land in the rural units, if the new home's is of a class that holds some;
 - who runs an open establishment, if the new home is on the same lot, or its household comes to hold that lot;
+- who is hired, and where, since the positions go by lot over the whole town;
 - the occupations of the heads of a class, which are shared out over the whole town;
 - the 64-bit identifiers. Dwellings and actors are numbered in the order of their text identifiers, and funds in the order of their actors, and then of the list of the actor's kind. The document's holdings are numbered in the order of their text identifiers, and then the leases that it leaves out in the order of their dwellings. Rural units and establishments are each numbered in the order of their text identifiers. The holdings of land are numbered unit by unit, and in a unit in the order of theirs. Those that households of the city share come after all the others, unit by unit too, and each household's part of one in the order in which they are given out. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse, the others whom the document gives then the drawn children, eldest first, and then the drawn dependants, or the drawn members of an institutional household.
 
@@ -571,6 +616,7 @@ The purposes have numbers, which never change and are never given to another pur
 - 19, the turn in which a landlord has a holding, among those with as few;
 - 20, where the people of a rural unit are taken from the life table;
 - 21, the turn in which the head of a household chooses an occupation;
+- 22, the lot of the head of a household who may be hired;
 - 1000 and 1001, the ruleset and the city that the generator of [synthetic cities](synthetic-city.md) makes.
 
 ## Money and goods at the start

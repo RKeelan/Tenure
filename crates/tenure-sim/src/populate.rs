@@ -7,8 +7,8 @@
 //! gives none, the classes a household may take, and the choice among them. The people come next,
 //! in `people`, and then the holdings, in `holdings`, with the rural units, their land and those
 //! who live there. The actors, in `actors`, depend on none of this. The establishments, who runs
-//! them and what people do are in `work`. Last, an account is opened for each household and each
-//! fund.
+//! them, who works there and what people do are in `work`. Last, an account is opened for each
+//! household and each fund.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
@@ -33,6 +33,7 @@ use crate::accounts::{Accounts, owners};
 use crate::actors::Actors;
 use crate::establishments::{Establishment, Establishments};
 use crate::holdings::Holdings;
+use crate::jobs::Jobs;
 use crate::population::{Population, Position, Standing};
 use crate::purpose::CLASS_TURN;
 use crate::rural::RuralUnits;
@@ -47,8 +48,8 @@ mod strangers;
 mod work;
 
 /// The most classes, kinds of institutional household, statuses in a dimension, bonds, kinds of
-/// actor, funds of one kind of actor, tenures, kinds of land, or kinds of establishment, that a run
-/// has room for.
+/// actor, funds of one kind of actor, tenures, kinds of land, kinds of establishment, or posts of
+/// one kind of establishment, that a run has room for.
 const MOST_POSITIONS: usize = 1 << u8::BITS;
 
 /// What a run starts from.
@@ -78,6 +79,8 @@ pub struct Populated {
     pub holdings: Holdings,
     /// The establishments, and who runs each.
     pub establishments: Establishments,
+    /// Who works at each establishment, in which of its posts.
+    pub jobs: Jobs,
     /// The rural units, their land, its holdings, and their households and people.
     pub rural: RuralUnits,
     /// An account for each household and each fund, with nothing in it.
@@ -96,7 +99,7 @@ pub struct Populated {
     /// How well the households fit their homes, and the sizes that the document gives them.
     pub fit: Fit,
     /// The positions that nobody fills, in the order of the establishments and then of the posts
-    /// of the kind. They are for the other sources of the post, such as hire.
+    /// of the kind.
     pub openings: Vec<Opening>,
     /// The occupations of the heads of households, by class and then in the order of the
     /// ruleset's shares, for the classes and occupations that have one.
@@ -109,7 +112,7 @@ pub struct Opening {
     /// The establishment.
     pub establishment: Handle<Establishment>,
     /// The post, as a position among those of the establishment's kind, from 0.
-    pub post: usize,
+    pub post: u8,
     /// The number of positions, at least 1.
     pub positions: u32,
 }
@@ -305,13 +308,13 @@ impl std::error::Error for PopulateError {}
 /// people of a rural unit, the occupation of a person, or the kind of an establishment or the
 /// tenure or the kind of owner of its operator; if it declares too many classes, kinds of
 /// institutional household or of actor, bonds, funds of a kind of actor, tenures, kinds of land or
-/// of establishment, occupations, or bonds and terms of hire together; if it gives no shares of
-/// households by class, or no size of household and a rural unit has households; if a rural unit
-/// has too many households or people; if a status that the document gives a person is not one of
-/// its dimension, or a dimension has too many; if a building that is divided into dwellings has
-/// none in the document; if no class is open to an authored household without one; if a person of
-/// the document cannot be living; or if the ruleset has couples join the husband's parents, or a
-/// status drawn at birth.
+/// of establishment, posts of a kind of establishment, occupations, or bonds and terms of hire
+/// together; if it gives no shares of households by class, or no size of household and a rural unit
+/// has households; if a rural unit has too many households or people; if a status that the document
+/// gives a person is not one of its dimension, or a dimension has too many; if a building that is
+/// divided into dwellings has none in the document; if no class is open to an authored household
+/// without one; if a person of the document cannot be living; or if the ruleset has couples join
+/// the husband's parents, or a status drawn at birth.
 pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     let Plan {
         homes,
@@ -353,7 +356,11 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     };
     let (holdings, rural) = holdings::holdings(start, &homes, &planned, &made)?;
     let establishments = work::establishments(start, &homes, &planned, &made, &holdings)?;
-    let (openings, occupations) = work::occupations(
+    let work::Work {
+        jobs,
+        openings,
+        occupations,
+    } = work::work(
         start,
         &planned,
         &households,
@@ -370,6 +377,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         actors,
         holdings,
         establishments,
+        jobs,
         rural,
         accounts,
         classes: counts,
@@ -907,16 +915,49 @@ struct Tally {
     counts: Vec<i64>,
     /// How many the shares are of, those who have none of the things included.
     all: i64,
+    /// How many the share of each thing comes to, to the nearest one with halves up.
+    wanted: Vec<i64>,
 }
 
 impl Tally {
     /// Things that nobody has yet, whose shares are of `all`.
     fn new(weights: Vec<i64>, all: usize) -> Self {
+        let total: i64 = weights.iter().sum();
+        let all = i64::try_from(all).expect("a table has fewer rows than 2^32");
+        let wanted = weights
+            .iter()
+            .map(|weight| (2 * all * weight + total) / (2 * total));
         Self {
-            total: weights.iter().sum(),
+            total,
             counts: vec![0; weights.len()],
+            wanted: wanted.collect(),
             weights,
-            all: i64::try_from(all).expect("a table has fewer rows than 2^32"),
+            all,
+        }
+    }
+
+    /// Sets aside each thing that more have than its share comes to. Those who are left then share
+    /// out the other things by their weights, as if those were all, and so on until no other has
+    /// more than its share. A thing that is set aside is taken out of the `options` of each chooser
+    /// who may have another.
+    fn set_aside(&mut self, options: &mut [Vec<u8>]) {
+        let mut aside = vec![false; self.weights.len()];
+        // Those who are left are at least as many as have the other things, so not every thing can
+        // be over its share, and the total stays above zero.
+        while let Some(over) = (0..=u8::MAX)
+            .zip(&aside)
+            .find(|&(thing, aside)| !aside && self.short(thing) < 0)
+            .map(|(thing, _)| usize::from(thing))
+        {
+            aside[over] = true;
+            self.all -= self.counts[over];
+            self.total -= self.weights[over];
+        }
+        for options in options {
+            let is_left = |thing: &u8| !aside[usize::from(*thing)];
+            if options.iter().any(is_left) {
+                options.retain(is_left);
+            }
         }
     }
 
@@ -973,11 +1014,8 @@ impl Tally {
     /// For each thing, how many have it, and how many its share comes to, to the nearest one with
     /// halves up.
     fn results(&self) -> impl Iterator<Item = (u64, u64)> {
-        let counts = self.counts.iter().zip(&self.weights);
-        counts.map(|(count, weight)| {
-            let wanted = (2 * self.all * weight + self.total) / (2 * self.total);
-            (count.cast_unsigned(), wanted.cast_unsigned())
-        })
+        let counts = self.counts.iter().zip(&self.wanted);
+        counts.map(|(count, wanted)| (count.cast_unsigned(), wanted.cast_unsigned()))
     }
 }
 

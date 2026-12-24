@@ -1,4 +1,5 @@
 use tenure_core::layers::actors::Sex;
+use tenure_core::random::Seed;
 use tenure_core::ruleset::mechanisms::{Declarations, Declared};
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::society::{Access, MAX_DIMENSIONS};
@@ -6,7 +7,7 @@ use tenure_gen::reference_town::towns::CHECKED_IN;
 
 use super::*;
 use crate::digest::Digest;
-use crate::populate::tests::{Filled, Town, id};
+use crate::populate::tests::{Filled, Town, class_of, id};
 use crate::populate::{MOST_POSITIONS, Populated};
 
 /// The name of what is at a position in the ruleset's list.
@@ -85,7 +86,7 @@ fn home(filled: &Filled, household: Handle<Household>) -> String {
 }
 
 /// The positions that nobody fills at an establishment, by post.
-fn openings(filled: &Filled, establishment: &str) -> Vec<(usize, u32)> {
+fn openings(filled: &Filled, establishment: &str) -> Vec<(u8, u32)> {
     let features = &filled.layers.establishments;
     let rows = filled.populated.establishments.establishments().table();
     let openings = filled.populated.openings.iter().filter(|opening| {
@@ -97,10 +98,75 @@ fn openings(filled: &Filled, establishment: &str) -> Vec<(usize, u32)> {
         .collect()
 }
 
-/// What a town starts with: its establishments and those that actors run, the positions that
-/// nobody fills by occupation, the ordinary heads without an occupation, and the heads who follow
-/// each occupation that has a share, by class.
+/// Checks every job of a town against its post and the person who has it, and that the openings are
+/// the positions without one. Gives the number of jobs, and of those that are filled by hire.
+fn check_jobs(town: &Town, filled: &Filled) -> [usize; 2] {
+    let Populated {
+        population,
+        establishments,
+        jobs,
+        ..
+    } = &filled.populated;
+    let mechanisms = &town.ruleset.mechanisms;
+    let work = &mechanisms.work;
+    let table = establishments.establishments();
+    let rows: Vec<_> = table.index().iter().map(|(_, row)| row).collect();
+    let operator = |establishment| table.table().get(establishment).unwrap().operator;
+    let mut counts = [0; 2];
+    let mut open = Vec::new();
+    for &establishment in &rows {
+        let kind = table.table().get(establishment).unwrap().kind;
+        let kind = work.establishments.iter().nth(kind.into()).unwrap();
+        let mut filled = vec![0; kind.posts.len()];
+        for job in jobs.at(establishment) {
+            assert_eq!(jobs.workplace(job.person), Some(establishment));
+            let occupation = &kind.posts[usize::from(job.post)].occupation;
+            let person = population.person(job.person).unwrap();
+            let own = name_at(&work.occupations, person.occupation.unwrap().get());
+            assert_eq!(own, occupation.as_str());
+            let household = population.address(job.person).unwrap().household;
+            let runs = |row: &Handle<_>| operator(*row) == Some(Holder::Household(household));
+            counts[0] += 1;
+            filled[usize::from(job.post)] += 1;
+            let Some(term) = job.term else {
+                assert!(runs(&establishment));
+                continue;
+            };
+            // One who is hired heads a household that lives by the trade and runs nothing, and
+            // does not live with the employer.
+            counts[1] += 1;
+            assert!(operator(establishment).is_some() && !rows.iter().any(runs));
+            assert_eq!(person.relation, Relation::Head);
+            let standing = population.households().table().get(household).unwrap();
+            let mut tests = class_of(town, Some(standing.standing)).tests.iter();
+            assert!(tests.any(|test| test.occupations.contains(occupation)));
+            let term = term.get() - mechanisms.society.bonds.len();
+            let term = work.terms_of_hire.iter().nth(term).unwrap();
+            assert_eq!(term.occupation, *occupation);
+            assert_ne!(term.keep, Some(Keep::Resident));
+            assert_eq!(term.status, None);
+        }
+        for (post, filled) in (0_u8..).zip(filled) {
+            let positions = positions(&kind.posts[usize::from(post)]) - filled;
+            if positions > 0 {
+                open.push(Opening {
+                    establishment,
+                    post,
+                    positions,
+                });
+            }
+        }
+    }
+    assert_eq!(open, filled.populated.openings);
+    assert_eq!(jobs.len(), counts[0]);
+    counts
+}
+
+/// What a town starts with: its establishments and those that actors run, the jobs and those that
+/// are filled by hire, the positions that nobody fills by occupation, the ordinary heads without an
+/// occupation, and the heads who follow each occupation that has a share, by class.
 type Expected = (
+    [usize; 2],
     [usize; 2],
     &'static [(&'static str, u32)],
     usize,
@@ -111,19 +177,15 @@ fn expected(town: &str) -> Expected {
     match town {
         "high-medieval-france" => (
             [30, 5],
-            &[
-                ("baker", 1),
-                ("miller", 2),
-                ("press-keeper", 1),
-                ("servant", 1),
-            ],
+            [29, 4],
+            &[("servant", 1)],
             28,
             [
                 ("notables", &[3, 3, 2, 1, 1, 0, 0]),
                 (
                     "artisans",
                     &[
-                        4, 3, 2, 2, 1, 2, 2, 1, 1, 2, 2, 1, 1, 1, 2, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0,
+                        3, 2, 2, 2, 1, 2, 1, 1, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 0, 1, 0, 0, 0,
                         0, 1, 0, 1, 0, 1, 1, 0, 0, 1,
                     ],
                 ),
@@ -132,20 +194,16 @@ fn expected(town: &str) -> Expected {
         ),
         "high-medieval-france-large" => (
             [125, 7],
-            &[
-                ("baker", 3),
-                ("miller", 2),
-                ("press-keeper", 1),
-                ("servant", 1),
-            ],
+            [124, 6],
+            &[("servant", 1)],
             196,
             [
                 ("notables", &[21, 21, 16, 10, 6, 4, 4]),
                 (
                     "artisans",
                     &[
-                        29, 22, 18, 15, 11, 13, 12, 4, 4, 16, 12, 10, 10, 8, 8, 6, 6, 3, 3, 4, 2,
-                        2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2,
+                        29, 22, 18, 14, 11, 13, 12, 4, 4, 16, 12, 10, 9, 8, 8, 6, 6, 3, 3, 4, 3, 3,
+                        2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2,
                     ],
                 ),
                 ("labourers", &[70, 56, 18, 17, 7, 7]),
@@ -153,28 +211,30 @@ fn expected(town: &str) -> Expected {
         ),
         "imperial-rome" => (
             [24, 0],
-            &[("baker", 1), ("builder", 9), ("clerk", 2)],
+            [40, 12],
+            &[],
             38,
             [
                 ("rich-traders", &[1, 1, 0, 0]),
                 (
                     "shopkeepers",
-                    &[10, 5, 3, 2, 2, 2, 2, 2, 1, 1, 1, 0, 0, 1, 0],
+                    &[9, 5, 3, 3, 2, 2, 1, 1, 1, 1, 1, 0, 2, 1, 0],
                 ),
-                ("labourers", &[16, 5, 5, 4, 2, 1, 1, 1]),
+                ("labourers", &[14, 9, 5, 3, 1, 1, 1, 1]),
             ],
         ),
         "imperial-rome-large" => (
             [368, 0],
-            &[("baker", 2), ("builder", 186), ("clerk", 6)],
+            [620, 194],
+            &[],
             742,
             [
                 ("rich-traders", &[30, 12, 8, 8]),
                 (
                     "shopkeepers",
-                    &[205, 107, 57, 49, 32, 32, 32, 32, 24, 16, 21, 9, 8, 8, 8],
+                    &[203, 106, 57, 49, 33, 33, 32, 32, 24, 17, 21, 9, 8, 8, 8],
                 ),
-                ("labourers", &[315, 105, 105, 70, 35, 28, 21, 21]),
+                ("labourers", &[272, 186, 91, 61, 30, 24, 18, 18]),
             ],
         ),
         town => panic!("say here what `{town}` starts with"),
@@ -182,13 +242,13 @@ fn expected(town: &str) -> Expected {
 }
 
 #[test]
-fn a_reference_town_starts_with_its_establishments_run_and_its_heads_at_work() {
+fn a_reference_town_starts_with_its_establishments_run_and_staffed_and_its_heads_at_work() {
     for checked_in in CHECKED_IN {
         let town = Town::new(checked_in);
         let filled = town.fill(1).unwrap();
         let Filled { layers, populated } = &filled;
         let work = &town.ruleset.mechanisms.work;
-        let (establishments, open, idle, heads) = expected(checked_in.name);
+        let (establishments, jobs, open, idle, heads) = expected(checked_in.name);
 
         // Every establishment of the document has its row, and somebody runs it.
         let table = populated.establishments.establishments();
@@ -224,11 +284,12 @@ fn a_reference_town_starts_with_its_establishments_run_and_its_heads_at_work() {
             assert!(head.occupation == Some(trade) || !rules.may_follow(&head, occupation));
         }
 
+        assert_eq!(check_jobs(&town, &filled), jobs, "{}", checked_in.name);
         let mut left: BTreeMap<_, u32> = BTreeMap::new();
         for opening in &populated.openings {
             let row = table.table().get(opening.establishment).unwrap();
             let kind = work.establishments.iter().nth(row.kind.into()).unwrap();
-            let occupation = kind.posts[opening.post].occupation.as_str();
+            let occupation = kind.posts[usize::from(opening.post)].occupation.as_str();
             *left.entry(occupation).or_default() += opening.positions;
         }
         assert_eq!(
@@ -573,39 +634,263 @@ fn household(
     (household, people)
 }
 
+/// Establishments of the kinds given, each with the household that runs it, if one does.
+fn establishments_of<'a>(
+    town: &Town,
+    kinds: impl Iterator<Item = (&'a str, Option<Handle<Household>>)>,
+) -> Establishments {
+    let layers = town.layers();
+    let (_, structure) = layers.physical.structures.index().iter().next().unwrap();
+    let declared = &town.ruleset.mechanisms.work.establishments;
+    let mut establishments = Establishments::default();
+    for (kind, operator) in kinds {
+        establishments.add(EstablishmentRow {
+            feature: None,
+            kind: position(declared, "kind of establishment", &id(kind)).unwrap(),
+            premises: Premises::Structure(structure),
+            operator: operator.map(Holder::Household),
+        });
+    }
+    establishments
+}
+
+/// The post and the number of positions of each opening.
+fn left(openings: &[Opening]) -> Vec<(u8, u32)> {
+    let openings = openings.iter();
+    openings
+        .map(|opening| (opening.post, opening.positions))
+        .collect()
+}
+
 /// The occupation of each person, after the posts of establishments of the kinds given, which the
 /// household runs, are filled from it, and the positions that are left.
 fn filled_from(
     town: &Town,
     kinds: &[&str],
     given: &[(Relation, Sex, i32, Option<&str>)],
-) -> (Vec<Option<String>>, Vec<(usize, u32)>) {
+) -> (Vec<Option<String>>, Vec<(u8, u32)>) {
     let mut population = Population::default();
     let (household, people) = household(town, &mut population, given);
-    let layers = town.layers();
-    let (_, structure) = layers.physical.structures.index().iter().next().unwrap();
-    let work = &town.ruleset.mechanisms.work;
-    let mut establishments = Establishments::default();
-    for kind in kinds {
-        establishments.add(EstablishmentRow {
-            feature: None,
-            kind: position(&work.establishments, "kind of establishment", &id(kind)).unwrap(),
-            premises: Premises::Structure(structure),
-            operator: Some(Holder::Household(household)),
-        });
-    }
+    let establishments = establishments_of(town, kinds.iter().map(|&kind| (kind, Some(household))));
     let rules = Rules::read(&town.ruleset);
-    let openings = posts(&rules, &establishments, &mut population).unwrap();
+    let mut jobs = Jobs::default();
+    let openings = posts(&rules, &establishments, &mut population, &mut jobs).unwrap();
+    let occupations = &town.ruleset.mechanisms.work.occupations;
     let occupation = |person: PersonId| {
         let occupation = population.person(person).unwrap().occupation?;
-        Some(name_at(&work.occupations, occupation.get()))
+        Some(name_at(occupations, occupation.get()))
     };
-    let openings = openings.iter();
-    let openings = openings.map(|opening| (opening.post, opening.positions));
-    (
-        people.into_iter().map(occupation).collect(),
-        openings.collect(),
+    let occupations = people.into_iter().map(occupation).collect();
+    (occupations, left(&openings))
+}
+
+/// The place of an establishment in a list, and the name of the term on which it hires somebody.
+type Hired = (usize, String);
+
+/// The place of the establishment among those given at which each head works, with the name of the
+/// term, after the heads of households of the classes given are hired, and the positions that are
+/// left. Each establishment is run by an institutional household with nobody in it, or by nobody.
+/// The households are at `home-0`, `home-1` and so on.
+fn hired_from(
+    town: &Town,
+    kinds: &[(&str, bool)],
+    given: &[(u8, Sex, i32, Option<&str>)],
+) -> (Vec<Option<Hired>>, Vec<(u8, u32)>) {
+    let mut population = Population::default();
+    let mut households = Vec::new();
+    let mut heads = Vec::new();
+    let keys: Vec<_> = (0..given.len()).map(home_key).collect();
+    let mut planned = Vec::new();
+    for (key, &(class, sex, age, occupation)) in keys.iter().zip(given) {
+        let head = (Relation::Head, sex, age, occupation);
+        let (household, people) = household(town, &mut population, &[head]);
+        households.push(household);
+        heads.push(people[0]);
+        planned.push(Planned {
+            key,
+            authored: None,
+            home: None,
+            options: Options::Classes(vec![class]),
+        });
+    }
+    let institution = population.add_household(Standing::Institution { kind: 0 });
+    let kinds = kinds.iter();
+    let kinds = kinds.map(|&(kind, is_run)| (kind, is_run.then_some(institution)));
+    let establishments = establishments_of(town, kinds);
+    let rules = Rules::read(&town.ruleset);
+    let mut jobs = Jobs::default();
+    let mut openings = posts(&rules, &establishments, &mut population, &mut jobs).unwrap();
+    let layers = town.layers();
+    let hiring = Heads {
+        start: town.start(&layers, 1),
+        rules,
+        planned: &planned,
+        households: &households,
+        operators: BTreeSet::new(),
+    };
+    hire(
+        &hiring,
+        &establishments,
+        &mut openings,
+        &mut population,
+        &mut jobs,
     )
+    .unwrap();
+    let mechanisms = &town.ruleset.mechanisms;
+    let work = |person| {
+        let establishment = jobs.workplace(person)?;
+        let mut there = jobs.at(establishment);
+        let job = there.find(|job| job.person == person).unwrap();
+        let term = job.term.unwrap().get() - mechanisms.society.bonds.len();
+        let term = name_at(&mechanisms.work.terms_of_hire, term);
+        Some((establishment.slot(), term))
+    };
+    (heads.into_iter().map(work).collect(), left(&openings))
+}
+
+/// The key of the household that [`hired_from`] makes at `place`.
+fn home_key(place: usize) -> Id {
+    id(&format!("home-{place}"))
+}
+
+#[test]
+fn positions_filled_by_hire_go_by_lot() {
+    let town = Town::named("imperial-rome");
+    let shopkeeper = (2, Sex::Male, 40, None);
+    let bakeries = [("bakery", true), ("bakery", true)];
+    let (hired, open) = hired_from(&town, &bakeries, &[shopkeeper; 5]);
+    let keys: Vec<_> = (0..5).map(home_key).collect();
+    let turns = turns(Seed(1), HIRE_LOT, keys.iter());
+    let places: Vec<_> = turns
+        .into_iter()
+        .map(|head| hired[head].as_ref().map(|(place, _)| *place))
+        .collect();
+    assert_eq!(places, [Some(0), Some(0), Some(1), Some(1), None]);
+    assert_eq!(open, []);
+
+    // One who is out of luck in the first trade has another that nobody better placed takes.
+    let two = [("bakery", true), ("bank", true)];
+    let (hired, open) = hired_from(&town, &two, &[shopkeeper; 3]);
+    let count = |place| {
+        let there = hired.iter().flatten();
+        there.filter(|(at, _)| *at == place).count()
+    };
+    assert_eq!([count(0), count(1)], [2, 1]);
+    // A banker is not hired.
+    assert_eq!(open, [(0, 1)]);
+}
+
+#[test]
+fn the_heads_who_are_hired_live_by_the_trade_and_have_no_other_work() {
+    use Sex::{Female, Male};
+    let mut town = Town::named("imperial-rome");
+    let heads = [
+        (2, Male, 40, None),
+        (2, Female, 40, None),
+        (2, Male, 40, Some("baker")),
+        (2, Male, 40, Some("weaver")),
+        // Bakers are neither smallholders nor labourers, and one of 12 has no work.
+        (3, Male, 40, None),
+        (4, Male, 40, None),
+        (2, Male, 12, None),
+    ];
+    let hired = |town: &Town| {
+        let two = [("bakery", true), ("bakery", true)];
+        let (hired, open) = hired_from(town, &two, &heads);
+        let hired: Vec<_> = hired.iter().map(Option::is_some).collect();
+        let open: u32 = open.iter().map(|(_, positions)| positions).sum();
+        (hired, open)
+    };
+    let (no, yes) = (false, true);
+    assert_eq!(hired(&town), (vec![yes, yes, yes, no, no, no, no], 1));
+    only_for(&mut town, "baker", "woman");
+    // One who has the occupation already is held to the same rule.
+    assert_eq!(hired(&town), (vec![no, yes, no, no, no, no, no], 3));
+
+    // The test that names the trade asks for a status that nobody here has.
+    let mut town = Town::named("imperial-rome");
+    change(&mut town.ruleset.mechanisms.society.classes, |class| {
+        for test in &mut class.tests {
+            if test.occupations.contains(&id("baker")) {
+                test.statuses = vec![id("slave")];
+            }
+        }
+    });
+    assert_eq!(hired(&town), (vec![no; 7], 4));
+}
+
+#[test]
+fn a_post_is_filled_by_hire_where_no_source_but_the_household_comes_before() {
+    use Source::{Hire, Household, Owed};
+    let town = Town::named("imperial-rome");
+    let heads = [(2, Sex::Male, 40, None); 3];
+    let hired = |town: &Town, kind: &str, is_run: bool| {
+        let (hired, open) = hired_from(town, &[(kind, is_run)], &heads);
+        (hired.into_iter().flatten().count(), open)
+    };
+    assert_eq!(hired(&town, "bakery", true), (2, vec![]));
+    // Nobody is there to hire them.
+    assert_eq!(hired(&town, "bakery", false), (0, vec![(0, 2)]));
+    // The members of an institution come before the clerks who are hired.
+    let office = vec![(0, 40), (1, 10)];
+    assert_eq!(hired(&town, "grain-office", true), (0, office));
+
+    let with_sources = |sources: &[Source]| {
+        let mut town = Town::named("imperial-rome");
+        let kinds = &mut town.ruleset.mechanisms.work.establishments;
+        change(kinds, |kind| kind.posts[0].sources = sources.to_vec());
+        hired(&town, "bakery", true)
+    };
+    assert_eq!(with_sources(&[Hire, Household]), (2, vec![]));
+    assert_eq!(with_sources(&[Household, Hire, Owed]), (2, vec![]));
+    assert_eq!(with_sources(&[Household, Owed, Hire]), (0, vec![(0, 2)]));
+}
+
+#[test]
+fn a_head_is_hired_on_the_first_term_by_which_they_stay_at_home_and_take_no_status() {
+    let mut town = Town::named("imperial-rome");
+    let heads = [(2, Sex::Male, 40, None)];
+    let term = |town: &Town| {
+        let (hired, _) = hired_from(town, &[("weaving-shop", true)], &heads);
+        hired[0].as_ref().map(|(_, term)| term.clone())
+    };
+    // An apprentice weaver, whose term is listed first, lives with the master.
+    assert_eq!(term(&town).as_deref(), Some("weaver-by-day"));
+    let terms = &mut town.ruleset.mechanisms.work.terms_of_hire;
+    change(terms, |term| term.keep = Some(Keep::Table));
+    assert_eq!(term(&town).as_deref(), Some("weaver-apprenticeship"));
+    // A term that gives the worker a status is passed over too, and so may be all there are.
+    let with_status = |town: &mut Town, given: &[&str]| {
+        let terms = &mut town.ruleset.mechanisms.work.terms_of_hire;
+        change(terms, |term| {
+            let gives = given.contains(&term.id.as_str());
+            term.status = gives.then(|| id("freedman"));
+        });
+    };
+    with_status(&mut town, &["weaver-apprenticeship"]);
+    assert_eq!(term(&town).as_deref(), Some("weaver-by-day"));
+    with_status(&mut town, &["weaver-apprenticeship", "weaver-by-day"]);
+    assert_eq!(term(&town), None);
+    with_status(&mut town, &[]);
+    let terms = &mut town.ruleset.mechanisms.work.terms_of_hire;
+    change(terms, |term| term.keep = Some(Keep::Resident));
+    assert_eq!(term(&town), None);
+}
+
+#[test]
+fn more_positions_than_a_number_holds_are_left_open() {
+    let mut town = Town::named("imperial-rome");
+    let kinds = &mut town.ruleset.mechanisms.work.establishments;
+    let all = u32::MAX;
+    change(kinds, |kind| {
+        kind.posts[0].number = PostNumber::Fixed {
+            count: Number::new(all),
+        };
+    });
+    let bakeries = [("bakery", true), ("bakery", true)];
+    let (hired, open) = hired_from(&town, &bakeries, &[(2, Sex::Male, 40, None); 3]);
+    assert!(hired.iter().flatten().all(|(place, _)| *place == 0));
+    assert_eq!(open, [(0, all - 3), (0, all)]);
 }
 
 #[test]
@@ -831,6 +1116,22 @@ fn a_town_that_a_run_has_no_room_or_no_name_for_is_refused() {
     assert_eq!(refused, too_many("bonds and terms of hire", 255));
     let text = refused.unwrap().to_string();
     assert!(text.contains("more than 255 bonds and terms"), "{text}");
+
+    let posts = |count| {
+        error(&move |town| {
+            let kinds = &mut town.ruleset.mechanisms.work.establishments;
+            change(kinds, |kind| {
+                // Every kind is checked, and the town has no establishment of this one.
+                if kind.id == id("grain-office") {
+                    let post = kind.posts[0].clone();
+                    kind.posts.resize(count, post);
+                }
+            });
+        })
+    };
+    assert_eq!(posts(MOST_POSITIONS), None);
+    let what = "posts in a kind of establishment";
+    assert_eq!(posts(MOST_POSITIONS + 1), too_many(what, MOST_POSITIONS));
 
     let kinds = |count| {
         error(&move |town| {

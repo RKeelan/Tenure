@@ -69,7 +69,7 @@ Quantities are divided in proportion to what was sought:
 The caller draws the random numbers, with the keyed function of `tenure_core::random`. A draw is keyed by the day and by the thing that is short. Two shortages on one day with the same key would favour the same claimants in both.
 
 - The remainder that a division starts with is one draw for the division. It is keyed by the identifier of the place where the thing is short, the day and the purpose. Where several things may be short at one place, as goods are at a market, the counter is the position of the good. Otherwise it is 0.
-- A lot is one draw for each claimant. It is keyed by the claimant's identifier, the day and the purpose. Where claims of one kind are settled apart on the same day, as for the lists of two distributions, the counter is the identifier of the thing that is short. Otherwise it is 0.
+- A lot is one draw for each claimant. It is keyed by the claimant's identifier, the day and the purpose. When a run is [filled](run-state.md#draws), it is keyed as the other draws made then are, by the text identifier of the claimant's home. Where claims of one kind are settled apart on the same day, as for the lists of two distributions, the counter is the identifier of the thing that is short. Otherwise it is 0.
 
 Each kind of shortage has a purpose of its own.
 

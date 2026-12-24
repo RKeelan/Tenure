@@ -111,7 +111,7 @@ pub(super) struct Filled {
 
 impl Filled {
     /// The digest of the state in two parts: all that is not in the second, and the
-    /// establishments with what people do and what keeps them.
+    /// establishments with the jobs there, what people do and what keeps them.
     fn digest(&self) -> [u64; 2] {
         let mut digest = Digest::default();
         let population = &self.populated.population;
@@ -122,6 +122,8 @@ impl Filled {
         holdings.add_to_digest(&self.layers, population, actors, &mut digest);
         let establishments = &self.populated.establishments;
         establishments.add_to_digest(&self.layers, population, actors, &mut digest);
+        let jobs = &self.populated.jobs;
+        jobs.add_to_digest(establishments, &mut digest);
         let units = &self.layers.region.rural_units;
         let rural = &self.populated.rural;
         rural.add_to_digest(units, population, actors, holdings, &mut digest);
@@ -129,6 +131,7 @@ impl Filled {
         let mut parts = [0_u64; 2];
         for (name, sum) in digest.columns() {
             let work = name.starts_with("establishments.")
+                || name.starts_with("jobs.")
                 || ["people.occupation", "people.kept-by"].contains(&name);
             let part = &mut parts[usize::from(work)];
             *part = part.wrapping_add(sum);
@@ -271,19 +274,19 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
     let on_record = [
         (
             "high-medieval-france",
-            [11_608_380_000_688_075_104, 9_644_636_585_702_654_337],
+            [11_608_380_000_688_075_104, 17_365_308_671_919_636_158],
         ),
         (
             "high-medieval-france-large",
-            [374_277_968_827_640_646, 1_216_423_385_637_752_602],
+            [374_277_968_827_640_646, 14_181_439_389_606_785_036],
         ),
         (
             "imperial-rome",
-            [5_882_468_224_390_577_155, 8_189_392_981_321_351_966],
+            [5_882_468_224_390_577_155, 4_801_772_332_376_846_183],
         ),
         (
             "imperial-rome-large",
-            [2_791_762_363_870_379_574, 3_590_255_797_370_803_570],
+            [2_791_762_363_870_379_574, 12_446_940_247_810_135_576],
         ),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);
@@ -299,19 +302,19 @@ fn a_reference_town_starts_with_the_state_on_record() {
     let on_record = [
         (
             "high-medieval-france",
-            [3_453_677_619_365_840_025, 4_085_190_971_918_100_070],
+            [3_453_677_619_365_840_025, 9_599_630_347_082_924_731],
         ),
         (
             "high-medieval-france-large",
-            [14_248_722_854_039_864_508, 16_968_760_745_839_017_301],
+            [14_248_722_854_039_864_508, 18_276_762_915_694_429_157],
         ),
         (
             "imperial-rome",
-            [8_262_042_724_563_367_813, 11_004_353_280_792_259_764],
+            [8_262_042_724_563_367_813, 11_121_332_832_848_666_334],
         ),
         (
             "imperial-rome-large",
-            [10_665_318_461_567_650_425, 15_681_421_584_555_857_206],
+            [10_665_318_461_567_650_425, 6_549_373_749_567_046_376],
         ),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);
@@ -340,6 +343,37 @@ fn a_class_is_chosen_by_how_far_it_is_below_its_share() {
     let counts = choose_classes(&classes, &mut planned, Seed(5));
     let counts: Vec<_> = counts.iter().map(|c| (c.households, c.wanted)).collect();
     assert_eq!(counts, [(0, 0), (0, 0), (5, 3), (5, 3), (0, 3), (0, 0)]);
+}
+
+#[test]
+fn a_thing_that_too_many_have_is_set_aside_and_the_rest_is_shared_out_in_proportion() {
+    let tally = |counts: [i64; 4]| {
+        let mut tally = Tally::new(vec![400, 200, 250, 150], 20);
+        tally.counts = counts.to_vec();
+        tally
+    };
+    let results = |tally: &Tally| tally.results().unzip::<_, _, Vec<_>, Vec<_>>();
+    // Eight have the third thing, whose share is five. Of the twelve who are left, the share of the
+    // last is less than the three who have it, and the other nine divide by two to one.
+    let mut options = vec![vec![0, 1, 2, 3]; 9];
+    let mut all = tally([0, 0, 8, 3]);
+    all.set_aside(&mut options);
+    assert_eq!(options, vec![vec![0, 1]; 9]);
+    all.choose(&options);
+    assert_eq!(results(&all), (vec![6, 3, 8, 3], vec![8, 4, 5, 3]));
+
+    // One who may have nothing else still takes it.
+    let mut options = vec![vec![0, 1, 2], vec![2]];
+    let mut one = tally([0, 0, 8, 3]);
+    one.set_aside(&mut options);
+    assert_eq!(options, [vec![0, 1], vec![2]]);
+    assert_eq!(one.choose(&options), [0, 2]);
+
+    // Nothing is set aside where each has its share at most, even of all of them.
+    let mut options = vec![vec![0, 1, 2, 3]];
+    let mut full = tally([8, 4, 5, 3]);
+    full.set_aside(&mut options);
+    assert_eq!(options, [vec![0, 1, 2, 3]]);
 }
 
 #[test]
