@@ -1,5 +1,6 @@
 mod buildings;
 mod plots;
+mod quarters;
 mod walls;
 mod ways;
 mod works;

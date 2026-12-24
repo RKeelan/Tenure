@@ -138,13 +138,14 @@ pub(super) fn add(
         segments.collect()
     });
     let mut taken = Taken::new(town, grid, wall, water, network.routes.iter().zip(segments))?;
-    let streets = ways.iter().flat_map(|way| &way.segments);
-    let streets = streets.map(|segment| {
-        let street = block::Street {
-            line: segment.line.clone(),
-            width: segment.width,
-        };
-        (segment.id.clone(), street)
+    let streets = ways.iter().flat_map(|placed| {
+        placed.segments.iter().map(|segment| {
+            let street = block::Street {
+                line: segment.line.clone(),
+                width: segment.width,
+            };
+            (segment.id.clone(), placed.way.id.as_str(), street)
+        })
     });
     plots::add(builder, grid, wall, streets.collect(), &mut taken)?;
     for strip in &town.strips {

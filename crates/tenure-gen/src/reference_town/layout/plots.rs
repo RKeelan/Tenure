@@ -6,16 +6,27 @@ use tenure_core::layers::cadastre::{CityBlock, CityBlockRecord};
 use tenure_core::layers::position::{Position, Span};
 use tenure_core::random::{Seed, Stream, text_key};
 
-use super::super::{Building, CutReport, Error, Lot, PlotLot, Plots, Spot};
+use super::super::{Building, CutReport, Error, Lot, Mark, PlotLot, Plots, Spot};
 use super::buildings::{self, Standing, structure_id};
 use super::land::Taken;
 use super::walls::PlacedWall;
-use super::{Builder, Face, Grid, Ground, external, fault, id, lot_features, parcel_id};
-use crate::block::{self, Block, Cut, Kind, LOTS, ListFault, Street, Wanted};
+use super::{Builder, Face, Grid, Ground, external, fault, id, lot_features, parcel_id, quarters};
+use crate::block::{self, Block, Cut, Enclosed, Kind, LOTS, ListFault, Street, Wanted};
 use crate::strip::LEAST_SIZE;
 
+/// A segment of a street: its identifier, that of its street, and its line and width.
+type Segment<'a> = (Id, &'a str, Street);
+
+/// The segments of the town's streets, on the grid and off it.
+pub(super) struct Segments<'a> {
+    ids: Vec<Id>,
+    /// The identifier of the street that each is part of.
+    pub(super) of: Vec<&'a str>,
+    pub(super) streets: Vec<Street>,
+}
+
 /// The segments of the streets of the grid, with those to its gates in the wall `wall`.
-fn on_grid(grid: &Grid<'_>, wall: Option<&PlacedWall<'_>>) -> Result<Vec<(Id, Street)>, Error> {
+fn on_grid<'a>(grid: &Grid<'a>, wall: Option<&PlacedWall<'_>>) -> Result<Vec<Segment<'a>>, Error> {
     let north = (0..grid.north_south.len()).map(|n| (true, n));
     let east = (0..grid.east_west.len()).map(|n| (false, n));
     let mut segments = Vec::new();
@@ -28,7 +39,7 @@ fn on_grid(grid: &Grid<'_>, wall: Option<&PlacedWall<'_>>) -> Result<Vec<(Id, St
         let mut add = |segment: &str, from: Point, to: Point| -> Result<(), Error> {
             let line = vec![from, to];
             let width = street.width;
-            segments.push((id(segment)?, Street { line, width }));
+            segments.push((id(segment)?, street.id.as_str(), Street { line, width }));
             Ok(())
         };
         for (i, pair) in points.windows(2).enumerate() {
@@ -50,57 +61,81 @@ fn on_grid(grid: &Grid<'_>, wall: Option<&PlacedWall<'_>>) -> Result<Vec<(Id, St
     Ok(segments)
 }
 
-/// Adds the town's blocks between streets of any shape, among the streets of the grid and those with
-/// the segments `off_grid` and those to the gates of the wall `wall`, with every lot in them, and
-/// takes their land.
-pub(super) fn add(
+/// Adds the town's blocks between streets of any shape, those of its quarters included, among the
+/// streets of the grid and those with the segments `off_grid` and those to the gates of the wall `wall`,
+/// with every lot in them, and takes their land.
+pub(super) fn add<'a>(
     builder: &mut Builder<'_>,
-    grid: &Grid<'_>,
+    grid: &Grid<'a>,
     wall: Option<&PlacedWall<'_>>,
-    off_grid: Vec<(Id, Street)>,
+    off_grid: Vec<Segment<'a>>,
     taken: &mut Taken,
 ) -> Result<(), Error> {
     let town = builder.town;
-    if town.plots.is_empty() {
+    if town.plots.is_empty() && town.quarters.is_empty() {
         return Ok(());
     }
     let mut segments = on_grid(grid, wall)?;
     segments.extend(off_grid);
-    let (ids, streets): (Vec<Id>, Vec<Street>) = segments.into_iter().unzip();
-    let enclosed = block::enclosed(&streets);
+    let mut all = Segments {
+        ids: Vec::with_capacity(segments.len()),
+        of: Vec::with_capacity(segments.len()),
+        streets: Vec::with_capacity(segments.len()),
+    };
+    for (id, of, street) in segments {
+        all.ids.push(id);
+        all.of.push(of);
+        all.streets.push(street);
+    }
+    let enclosed = block::enclosed(&all.streets);
     for plots in &town.plots {
-        let holds = |ring: &[Point]| locate(plots.inside, ring) != Location::Outside;
-        let Some(found) = enclosed.blocks.iter().find(|block| holds(&block.ring)) else {
-            let why = if enclosed.cramped.iter().any(|face| holds(face)) {
-                "has no room between its streets"
-            } else {
-                "is not around a point in a block between streets"
-            };
-            return Err(fault(format!("the block `{}` {why}", plots.id)));
-        };
-        cut(builder, plots, found, &ids, &streets, taken)?;
+        let found = find(&enclosed, &plots.id, plots.inside)?;
+        let laid = cut(plots, &enclosed.blocks[found], &all.streets)?;
+        place(builder, &laid, &all, taken)?;
+    }
+    for quarter in &town.quarters {
+        quarters::add(builder, quarter, &enclosed, &all, taken)?;
     }
     Ok(())
 }
 
-/// Adds the block `plots`, whose land is `found`, and its lots. `ids` are the identifiers of the street
-/// segments `streets`.
-fn cut(
-    builder: &mut Builder<'_>,
-    plots: &Plots,
-    found: &Block,
-    ids: &[Id],
-    streets: &[Street],
-    taken: &mut Taken,
-) -> Result<(), Error> {
+/// The place among `enclosed` of the block `id`, which is around the point `inside`.
+pub(super) fn find(enclosed: &Enclosed, id: &str, inside: Point) -> Result<usize, Error> {
+    let holds = |ring: &[Point]| locate(inside, ring) != Location::Outside;
+    let found = enclosed.blocks.iter().position(|block| holds(&block.ring));
+    found.ok_or_else(|| {
+        let why = if enclosed.cramped.iter().any(|face| holds(face)) {
+            "has no room between its streets"
+        } else {
+            "is not around a point in a block between streets"
+        };
+        fault(format!("the block `{id}` {why}"))
+    })
+}
+
+/// Whether `lot`, which is described as a kind of lot, has something that only a lot of its own can.
+pub(super) fn is_sized(lot: &Lot) -> bool {
+    lot.id.is_some() || lot.width.is_some() || lot.depth.is_some()
+}
+
+/// A block that is cut into lots.
+pub(super) struct Laid<'a> {
+    pub(super) id: String,
+    pub(super) mark: Option<Mark>,
+    pub(super) external: Option<&'a String>,
+    pub(super) cut: Cut,
+    /// The parcel of each lot, and the lot as it is described.
+    pub(super) lots: Vec<(Id, &'a Lot)>,
+}
+
+/// Cuts the block `plots`, whose land is `found`, among the street segments `streets`.
+fn cut<'a>(plots: &'a Plots, found: &Block, streets: &[Street]) -> Result<Laid<'a>, Error> {
     let of = |what: &str| fault(format!("the block `{}` {what}", plots.id));
     let lots = plots.mix.iter().map(|kind| &kind.lot).chain([&plots.open]);
-    for lot in lots.clone() {
-        if lot.id.is_some() || lot.width.is_some() || lot.depth.is_some() {
-            return Err(of(
-                "has a kind of lot with an identifier, a width or a depth",
-            ));
-        }
+    if lots.clone().any(is_sized) {
+        return Err(of(
+            "has a kind of lot with an identifier, a width or a depth",
+        ));
     }
     let listed = plots.lots.iter().map(|listed| &listed.lot);
     for building in lots.chain(listed).flat_map(|lot| &lot.buildings) {
@@ -116,29 +151,9 @@ fn cut(
     } else {
         return Err(of("has both a mix and a list of lots"));
     };
-    if !taken.is_free(&cut.ring) {
-        return Err(of(
-            "is on the land of the wall, of water or of another block",
-        ));
-    }
-    let reports = cut.reports.iter().map(|report| CutReport {
-        block: plots.id.clone(),
-        what: report.what,
-        at: report.at,
-    });
-    builder.cut_reports.extend(reports);
-
-    let block = id(&plots.id)?;
-    let mark = plots.mark.unwrap_or(builder.town.mark);
-    let record = CityBlockRecord {
-        generation: 0,
-        ring: cut.ring.clone(),
-    };
-    let reference = external(plots.external.as_ref())?;
-    builder.add::<CityBlock>(block.clone(), mark, reference, record)?;
     // Open ground is numbered after the lots of a list.
     let mut open = plots.lots.len();
-    for (n, lot) in cut.lots.iter().enumerate() {
+    let described = |(n, lot): (usize, &block::Lot)| -> Result<(Id, &'a Lot), Error> {
         let (described, number): (&Lot, usize) = match lot.kind {
             Some(place) if !plots.lots.is_empty() => (&plots.lots[place].lot, place + 1),
             Some(kind) => (&plots.mix[kind].lot, n + 1),
@@ -148,20 +163,63 @@ fn cut(
                 (&plots.open, open)
             }
         };
-        let parcel = parcel_id(described, &plots.id, number)?;
-        let standing = stand(lot, &parcel, &described.buildings)?;
+        Ok((parcel_id(described, &plots.id, number)?, described))
+    };
+    let lots = cut.lots.iter().enumerate().map(described);
+    let lots = lots.collect::<Result<_, _>>()?;
+    Ok(Laid {
+        id: plots.id.clone(),
+        mark: plots.mark,
+        external: plots.external.as_ref(),
+        cut,
+        lots,
+    })
+}
+
+/// Adds the block `laid` and its lots, which front some of the street segments `segments`, and takes its
+/// land.
+pub(super) fn place(
+    builder: &mut Builder<'_>,
+    laid: &Laid<'_>,
+    segments: &Segments<'_>,
+    taken: &mut Taken,
+) -> Result<(), Error> {
+    let cut = &laid.cut;
+    if !taken.is_free(&cut.ring) {
+        return Err(fault(format!(
+            "the block `{}` is on the land of the wall, of water or of another block",
+            laid.id
+        )));
+    }
+    let reports = cut.reports.iter().map(|report| CutReport {
+        block: laid.id.clone(),
+        what: report.what,
+        at: report.at,
+    });
+    builder.cut_reports.extend(reports);
+
+    let block = id(&laid.id)?;
+    let mark = laid.mark.unwrap_or(builder.town.mark);
+    let record = CityBlockRecord {
+        generation: 0,
+        ring: cut.ring.clone(),
+    };
+    let reference = external(laid.external)?;
+    builder.add::<CityBlock>(block.clone(), mark, reference, record)?;
+    for (lot, (parcel, described)) in cut.lots.iter().zip(&laid.lots) {
+        let standing = stand(lot, parcel, &described.buildings)?;
         let place = CutLot {
             block: &block,
             lot,
             footprints: standing.iter().map(|s| s.footprint.clone()).collect(),
             standing,
-            ids,
-            streets,
+            ids: &segments.ids,
+            streets: &segments.streets,
         };
         let mark = described.mark.unwrap_or(mark);
-        lot_features(builder, &place, &parcel, described, mark)?;
+        lot_features(builder, &place, parcel, described, mark)?;
     }
-    taken.take(cut.ring);
+    taken.take(cut.ring.clone());
     Ok(())
 }
 
@@ -181,7 +239,12 @@ fn cut_listed(plots: &Plots, ring: &[Point], streets: &[Street]) -> Result<Cut, 
             )));
         }
         let (depth, at) = (lot.depth, *at);
-        wanted.push(Wanted { width, depth, at });
+        wanted.push(Wanted {
+            width,
+            depth,
+            at,
+            along: None,
+        });
     }
     block::cut_listed(ring, streets, &wanted).map_err(|error| match error {
         ListFault::Ring(_) => fault(format!(
@@ -374,7 +437,8 @@ mod tests {
         let streets = &layers.physical.streets;
         let segments = on_grid(&grid, Some(&wall)).unwrap();
         assert_eq!(segments.len(), 8);
-        for (id, street) in segments {
+        for (id, of, street) in segments {
+            assert!(id.as_str().starts_with(of));
             let handle = streets.segments.handle(id.as_str()).unwrap();
             let (_, segment) = streets.segments.get(handle).unwrap();
             let ends = [segment.from, segment.to].map(|node| {

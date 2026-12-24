@@ -911,6 +911,21 @@ impl Lot {
         &self.front
     }
 
+    /// The street that its front lies beside for the longest, by its place among `streets`, if it is beside
+    /// any.
+    #[must_use]
+    pub fn street(&self, streets: &[Street]) -> Option<usize> {
+        let long = |street: &Street| -> u32 {
+            let edges = self.front.windows(2);
+            let beside = edges.flat_map(|w| street.beside(w[0], w[1], 0));
+            beside.map(|(from, to)| to - from).sum()
+        };
+        let streets = streets.iter().enumerate();
+        let streets = streets.map(|(n, street)| (long(street), Reverse(n)));
+        let longest = streets.filter(|&(long, _)| long > 0).max();
+        longest.map(|(_, Reverse(n))| n)
+    }
+
     /// The middle of its front.
     fn middle(&self) -> Option<Point> {
         let front = Line::new(&self.front)?;
