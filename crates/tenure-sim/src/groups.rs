@@ -92,6 +92,24 @@ where
         group.len += 1;
     }
 
+    /// Adds `rows` at the end of `group`, which moves once at most.
+    ///
+    /// # Panics
+    ///
+    /// If the store would have more than `u32::MAX` slots.
+    pub fn extend(&mut self, group: &mut Group, rows: Vec<C::Row>) {
+        let Some(filler) = rows.first().cloned() else {
+            return;
+        };
+        let added = u32::try_from(rows.len()).ok();
+        let len = added.and_then(|added| group.len.checked_add(added));
+        self.fit(group, len.expect("a group has at most 2^31 rows"), &filler);
+        for row in rows {
+            self.columns.put(group.slots().end, row);
+            group.len += 1;
+        }
+    }
+
     /// Removes the row at `position` in `group` and returns it. The last row of the group takes
     /// its position.
     ///
@@ -238,6 +256,21 @@ mod tests {
         numbers.push(&mut next, 2);
         assert_eq!(next.slots(), 1..2);
         assert_eq!(numbers.slot_count(), 4);
+    }
+
+    #[test]
+    fn rows_added_together_take_only_the_block_that_they_need() {
+        let mut numbers = Numbers::default();
+        let mut group = Group::default();
+        numbers.extend(&mut group, Vec::new());
+        assert_eq!(numbers.slot_count(), 0);
+        numbers.extend(&mut group, vec![1, 2, 3, 4, 5]);
+        assert_eq!(numbers.slot_count(), 8);
+        numbers.extend(&mut group, vec![6, 7, 8]);
+        assert_eq!(numbers.slot_count(), 8);
+        numbers.extend(&mut group, vec![9]);
+        assert_eq!(rows(&numbers, group), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        assert_eq!(numbers.slot_count(), 8 + 16);
     }
 
     /// Random changes to 40 groups leave each with the rows that a list of its own would have, no

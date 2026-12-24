@@ -118,6 +118,9 @@ impl Filled {
         actors.add_to_digest(&self.layers.actors.actors, &mut digest);
         let holdings = &self.populated.holdings;
         holdings.add_to_digest(&self.layers, population, actors, &mut digest);
+        let units = &self.layers.region.rural_units;
+        let rural = &self.populated.rural;
+        rural.add_to_digest(units, population, actors, holdings, &mut digest);
         self.populated.accounts.add_to_digest(&mut digest);
         digest.total()
     }
@@ -255,8 +258,22 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
     });
     // These change only when the way that homes are filled does, or the towns do.
     let on_record = [
-        ("high-medieval-france", 4_644_650_926_970_151_922),
-        ("imperial-rome", 5_674_826_293_872_478_427),
+        ("high-medieval-france", 2_946_445_855_924_052_631),
+        ("imperial-rome", 5_571_135_057_294_932_350),
+    ];
+    assert_eq!(digests.collect::<Vec<_>>(), on_record);
+}
+
+/// The state of each town as it is checked in, whose holdings give their classes.
+#[test]
+fn a_reference_town_starts_with_the_state_on_record() {
+    let digests = CHECKED_IN.iter().map(|checked_in| {
+        let filled = Town::new(checked_in).fill(1).unwrap();
+        (checked_in.name, filled.digest())
+    });
+    let on_record = [
+        ("high-medieval-france", 2_063_545_832_220_857_393),
+        ("imperial-rome", 724_119_129_184_569_618),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);
 }

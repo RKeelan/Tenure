@@ -15,7 +15,7 @@ fn rows(filled: &Filled) -> Vec<HoldingRow> {
 }
 
 /// The name in the document of a household's home or of an actor.
-fn name(filled: &Filled, holder: Holder) -> String {
+pub(super) fn name(filled: &Filled, holder: Holder) -> String {
     match holder {
         Holder::Actor(actor) => {
             let actor = filled.populated.actors.actors().table().get(actor);

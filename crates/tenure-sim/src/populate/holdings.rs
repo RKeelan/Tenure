@@ -2,7 +2,8 @@
 //!
 //! "Holdings" in `docs/specs/run-state.md` specifies the rules, in the order of this file: the
 //! holdings of the document, the landlords of those that are let, the holders of the others by
-//! which nobody lives, and the leases of the dwellings of which the document gives no holding.
+//! which nobody lives, and the leases of the dwellings of which the document gives no holding. The
+//! land of the rural units is in `land`.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -22,8 +23,11 @@ use crate::actors::{Actor, Actors};
 use crate::holdings::{Holder, Holding, HoldingRow, Holdings, Object};
 use crate::population::{Dwelling, Household, Population};
 use crate::purpose;
+use crate::rural::RuralUnits;
+use land::Given;
 use nearby::Nearby;
 
+mod land;
 mod nearby;
 
 /// What of the run is there already.
@@ -37,13 +41,14 @@ pub(super) struct Made<'a> {
 }
 
 /// Makes the holdings of the document that are of a lot, a dwelling or the whole of a rural unit,
-/// in the order of their identifiers, and then the leases that it leaves out.
+/// in the order of their identifiers, and then the leases that it leaves out. Makes the rural units
+/// as well, with the holdings of their land.
 pub(super) fn holdings(
     start: Start<'_>,
     homes: &[Home<'_>],
     planned: &[Planned<'_>],
     made: &Made<'_>,
-) -> Result<Holdings, PopulateError> {
+) -> Result<(Holdings, RuralUnits), PopulateError> {
     let actors = made.actors.actors().table();
     let actors: BTreeMap<_, _> = actors
         .iter()
@@ -55,11 +60,12 @@ pub(super) fn holdings(
     landlords(start, &claimants, &let_lots, &mut document);
     nearest(start, &claimants, &others, &mut document);
     let leases = leases(start, homes, made, &claimants, &document);
+    let rural = land::rural_units(start, &document)?;
     let mut holdings = document.holdings;
     for lease in leases {
         holdings.add(lease);
     }
-    Ok(holdings)
+    Ok((holdings, rural))
 }
 
 /// The holdings of the document, as rows of the run.
@@ -69,6 +75,8 @@ struct Document {
     of_features: BTreeMap<Handle<Feature>, Handle<Holding>>,
     /// The holdings that are held of each holding.
     inferiors: BTreeMap<Handle<Holding>, Vec<Handle<Holding>>>,
+    /// The holdings of land in the rural units, which are not among `holdings`.
+    land: Vec<Given>,
 }
 
 /// A holding of a lot, or of a dwelling on it, whose holder is still to be found.
@@ -146,7 +154,20 @@ fn document<'a>(
                 (Object::Dwelling(dwelling), Some(parcel))
             }
             HoldingObject::RuralUnit(unit, None) => (Object::RuralUnit(unit), None),
-            HoldingObject::RuralUnit(_, Some(_)) => continue,
+            HoldingObject::RuralUnit(unit, Some(land)) => {
+                document.land.push(Given {
+                    feature,
+                    unit,
+                    kind: land::kind(start, &land.kind)?,
+                    tenure: at,
+                    held_of: row.held_of,
+                    holder,
+                    class: class.filter(|_| !lets),
+                    number: land.number.get(),
+                    area: land.area,
+                });
+                continue;
+            }
         };
         let holding = document.holdings.add(HoldingRow {
             feature: Some(feature),

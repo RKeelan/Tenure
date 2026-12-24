@@ -31,7 +31,9 @@ The kinds are:
 - 3, a dwelling;
 - 4, a corporate actor;
 - 5, a fund;
-- 6, a holding.
+- 6, a holding;
+- 7, a rural unit;
+- 8, a holding of land in a rural unit.
 
 A kind's number is from 1 to 31, and is never changed or given to another kind. Each kind counts on its own, and how many identifiers it has given is part of the run state. Every identifier is below 2⁵³, so a JavaScript number holds it exactly. Consecutive identifiers fall on consecutive days when work is spread over 7 or 28 days by the remainder of the identifier.
 
@@ -56,7 +58,7 @@ A person has:
 - their relation to the head of the household: the head, the head's spouse, child or other kin, or a dependant who is not kin, such as a servant, a slave or a member of a garrison;
 - their status in each of the ruleset's [dimensions](ruleset.md#dimensions), as the status's position among those of the dimension.
 
-These take 20 bytes a person. A position in the ruleset is held in one byte, so a run takes a ruleset with at most 256 each of classes, grades in a class, kinds of institutional household, statuses in a dimension, kinds of actor, funds of one kind of actor and tenures.
+These take 20 bytes a person. A position in the ruleset is held in one byte, so a run takes a ruleset with at most 256 each of classes, grades in a class, kinds of institutional household, statuses in a dimension, kinds of actor, funds of one kind of actor, tenures and kinds of land.
 
 A person's age is in full years of 365¼ days, counted from the day after the birth: they are `y` years old once `y × 1461 / 4` days, rounded down, have passed since that day. So whoever starts a run at a given age is of that age on its first day, whichever birthday they have.
 
@@ -115,7 +117,30 @@ A dwelling without a holding of its own goes with its lot. The holder and the su
 
 A holding takes about 75 bytes, its index included. A city at the [ceiling](../Design.md#scale-and-budgets) has about 180,000, which come to 13.5 MB of the 16 MB that the design allots to holdings, actors and funds.
 
-The areas of land in a rural unit that the document gives as holdings are not in this table.
+The areas of land in a rural unit that the document gives as holdings are not in this table, but [with the unit](#rural-units).
+
+## Rural units
+
+A rural unit has:
+
+- its identifier;
+- the [rural unit of the city document](upper-layers.md#rural-units) that it is;
+- its land, as a group, with one row for each [kind of land](ruleset.md#kinds-of-land) in it: the kind, as its position in the ruleset's list, and the area in square metres;
+- its holdings of land, as a group.
+
+A holding of land stands for several holdings alike, as one of the document does, and has:
+
+- its identifier;
+- its kind of land and its tenure, as positions in the ruleset's lists;
+- its superior, if any, which is a [holding](#holdings), such as the whole of the unit, or another holding of land;
+- its holder, which is a household of the city, an actor, or the unit's households of one class, as the class's position in the ruleset's list, or none if nobody holds it;
+- the number of holdings that it stands for, and the area of them all in square metres.
+
+The household that works land is the one that holds it with nothing held of it. What a holder works of a holding is therefore its area, less the areas of the same kind of land that are held of it. Land that is in no holding goes with the whole of the unit, whose holder is that of the holding of the whole.
+
+A holding of land does not say which holding of the document it started as, since holdings are divided and joined in a run, and several households may each have a part of one.
+
+A row of land takes 9 bytes and a holding of land 46. A city at the ceiling has 10,000 rural units. With up to 16 kinds of land and 16 holdings in each, which is more than any unit of the reference towns has, they take 9.4 MB, with the index of the units. The households of the Roman town hold land of the fields around it in about 1.35 rows for each household, more than those of the French one. At that rate the 60,000 households of the ceiling take another 6 MB, since the rows of one unit have room for a power of two. The design allots 16 MB to the two together. At the supported maximum both are four times as large, and so is the allotment.
 
 ## Filling a run
 
@@ -123,8 +148,8 @@ A run starts from the city document, its ruleset, the kind of settlement that th
 
 A run does not start, and the error says why, if:
 
-- the ruleset does not declare the kind of settlement, a class or a kind of institutional household that the document gives a household of the city, the kind of one of the city's actors, or the tenure, the kind of owner or the class of a holding, one of an area of land included;
-- the ruleset has more classes, kinds of institutional household, kinds of actor, funds of one kind of actor or tenures than a run has [room for](#people);
+- the ruleset does not declare the kind of settlement, a class or a kind of institutional household that the document gives a household of the city, the kind of one of the city's actors, the tenure, the kind of owner or the class of a holding, one of an area of land included, or a kind of land;
+- the ruleset has more classes, kinds of institutional household, kinds of actor, funds of one kind of actor, tenures or kinds of land than a run has [room for](#people);
 - the ruleset gives no shares of households by class for any kind of settlement;
 - the document gives a person a status that the ruleset does not declare in its dimension, or a dimension has more than 256 statuses;
 - a building of a type that is divided into dwellings has none in the document. The document format has a run [divide such a building](upper-layers.md#dwellings) to suit its households, which is not built;
@@ -305,7 +330,7 @@ Each actor of the document becomes an actor of the run, and has every fund of it
 
 ### Holdings
 
-Each holding of the document becomes a holding of the run, with the same object, tenure and superior, unless it is of an area of land in a rural unit. Whatever is held of an area of land is held of nobody here. The holder is found in this way:
+Each holding of the document becomes a holding of the run, with the same object, tenure and superior, unless it is of an [area of land in a rural unit](#land). A lot, a dwelling or the whole of a rural unit that is held of an area of land is held of nobody here. The holder is found in this way:
 
 - An actor or an authored household that the document names is the holder.
 - An open holding that is not a landlord's is held by the household that [lives there](#homes), if one does.
@@ -359,6 +384,19 @@ The document does not say who holds an open lot on which nobody lives. It goes t
 - The nearest household comes first. That is the one whose lot has its centre closest to the centre of the lot.
 - Of several as near, the one whose home comes first in the order of the text identifiers has it.
 
+### Land
+
+Each rural unit of the document becomes a rural unit of the run, with the same land. Each holding of an area of land in it becomes a holding of land, with the same kind of land, tenure, superior, number and area. The holder is found in this way:
+
+- An actor or an authored household that the document names is the holder.
+- An open holding in a unit where households live is held by the unit's households of the class that the document gives it. People of the unit who are [of a status](upper-layers.md#rural-units) form households, and count as such here. Those under a bond do not.
+
+These open holdings have no holder:
+
+- one in any other unit, such as the fields around a town, which its own people work, since a run does not yet say which of them do;
+- one that a landlord lets, since nothing says who lets land;
+- one whose class the document does not give, since nothing says who then works it.
+
 ### Accounts
 
 Each household and each fund has an [account](accounts.md#the-accounts) opened, with neither money nor goods in it.
@@ -374,7 +412,7 @@ Each random draw is keyed by the run's seed, its purpose, and the text identifie
 - the number of people in an institutional household whose places are for each thousand residents;
 - the landlords of lots that are let, if the new home is a landlord's;
 - the holders of gardens and barns, if the new home is near one. It may take one from its holder, who then takes another's, and so on for several of them;
-- the 64-bit identifiers. Dwellings and actors are numbered in the order of their text identifiers, and funds in the order of their actors, and then of the list of the actor's kind. The document's holdings are numbered in the order of their text identifiers, and then the leases that it leaves out in the order of their dwellings. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse, the others whom the document gives then the drawn children, eldest first, and then the drawn dependants, or the drawn members of an institutional household.
+- the 64-bit identifiers. Dwellings and actors are numbered in the order of their text identifiers, and funds in the order of their actors, and then of the list of the actor's kind. The document's holdings are numbered in the order of their text identifiers, and then the leases that it leaves out in the order of their dwellings. Rural units are numbered in the order of their text identifiers. The holdings of land are numbered unit by unit, and in a unit in the order of theirs. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse, the others whom the document gives then the drawn children, eldest first, and then the drawn dependants, or the drawn members of an institutional household.
 
 The purposes have numbers, which never change and are never given to another purpose:
 
