@@ -22,6 +22,8 @@
 //! `docs/specs/claims.md`.
 //!
 //! [`needs`] works out what a household needs in a day, which is not part of the state.
+//!
+//! [`travel`] says how long it takes to go from one place in the city to another.
 
 pub mod accounts;
 pub mod actors;
@@ -42,3 +44,4 @@ mod purpose;
 pub mod rural;
 pub mod span;
 pub mod step;
+pub mod travel;
