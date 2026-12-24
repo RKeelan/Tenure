@@ -15,10 +15,14 @@ use tenure_core::layers::Layers;
 use tenure_core::ruleset::Ruleset;
 use tenure_core::table::Handle;
 
+use crate::accounts::Accounts;
+use crate::actors::Actors;
 use crate::command::{CommandQueue, CommandSink};
 use crate::digest::Digest;
 use crate::events::EventQueue;
+use crate::holdings::Holdings;
 use crate::place::add_streets_to_digest;
+use crate::populate::Populated;
 use crate::population::{Household, HouseholdId, Population};
 use crate::span::Span;
 
@@ -96,6 +100,13 @@ impl Observer for () {
 pub struct Run {
     /// The households and their people.
     pub population: Population,
+    /// The corporate actors and their funds.
+    pub actors: Actors,
+    /// The holdings of the lots, the dwellings and whole rural units.
+    pub holdings: Holdings,
+    /// The accounts of money and goods. Each household and each fund has one, which is opened by
+    /// whatever adds the owner to the run and closed by whatever removes it.
+    pub accounts: Accounts,
     /// The events that are to come, and the count of days.
     pub events: EventQueue,
     /// The run's own version of the city, which only commands change.
@@ -107,15 +118,47 @@ pub struct Run {
 }
 
 impl Run {
-    /// A run in the city `place` before day 0, with nobody in it.
+    /// A run in the city `place` before day 0, with no households, actors or holdings.
     #[must_use]
     pub fn new(place: Layers, ruleset: Arc<Ruleset>) -> Self {
         Self {
             population: Population::default(),
+            actors: Actors::default(),
+            holdings: Holdings::default(),
+            accounts: Accounts::new(ruleset.mechanisms.goods.goods.len()),
             events: EventQueue::default(),
             place,
             ruleset,
             commands: CommandQueue::default(),
+        }
+    }
+
+    /// A run in the city `place` before day 0, with the households, actors, holdings and
+    /// accounts that [`populate`](crate::populate::populate) made from the same city and ruleset.
+    ///
+    /// The run does not keep the rest of `populated`, which says how well the homes of the city
+    /// fit its ruleset.
+    #[must_use]
+    pub fn filled(place: Layers, ruleset: Arc<Ruleset>, populated: Populated) -> Self {
+        // Every field is named, so that a new part of the run state cannot be left out unseen.
+        let Populated {
+            population,
+            actors,
+            holdings,
+            accounts,
+            classes: _,
+            size: _,
+            widowed: _,
+            dependants: _,
+            statuses: _,
+            fit: _,
+        } = populated;
+        Self {
+            population,
+            actors,
+            holdings,
+            accounts,
+            ..Self::new(place, ruleset)
         }
     }
 
@@ -217,6 +260,11 @@ impl Run {
         add_streets_to_digest(&self.place.physical, &mut digest);
         self.population
             .add_to_digest(&self.place.dwellings, &mut digest);
+        self.actors
+            .add_to_digest(&self.place.actors.actors, &mut digest);
+        self.holdings
+            .add_to_digest(&self.place, &self.population, &self.actors, &mut digest);
+        self.accounts.add_to_digest(&mut digest);
         self.events.add_to_digest(&mut digest);
         digest
     }

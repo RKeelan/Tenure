@@ -1,13 +1,18 @@
 //! Tests of filling the homes of the reference towns, as they are checked in and with parts of
 //! their documents taken out.
 
+use std::sync::Arc;
+
 use tenure_core::document::ParsedDocument;
+use tenure_core::fixed::{Money, Quantity};
 use tenure_core::layers::LAYERS;
 use tenure_gen::reference_town::towns::{CHECKED_IN, CheckedIn};
 
 use super::*;
+use crate::accounts::{Account, Good};
 use crate::digest::Digest;
 use crate::needs::NeedRules;
+use crate::step::Run;
 
 pub(super) fn id(text: &str) -> Id {
     Id::new(text).unwrap()
@@ -113,6 +118,7 @@ impl Filled {
         actors.add_to_digest(&self.layers.actors.actors, &mut digest);
         let holdings = &self.populated.holdings;
         holdings.add_to_digest(&self.layers, population, actors, &mut digest);
+        self.populated.accounts.add_to_digest(&mut digest);
         digest.total()
     }
 
@@ -183,6 +189,39 @@ fn every_home_of_a_reference_town_has_a_household_and_its_classes_are_within_the
 }
 
 #[test]
+fn each_household_and_fund_of_a_reference_town_starts_with_an_empty_account() {
+    for checked_in in CHECKED_IN {
+        let town = Town::new(checked_in);
+        let Filled { layers, populated } = town.fill(1).unwrap();
+        let goods = town.ruleset.mechanisms.goods.goods.len();
+        let mut run = Run::filled(layers, Arc::new(town.ruleset), populated);
+        let funds = run.actors.funds().len();
+        assert!(funds > 0);
+        assert!(!run.holdings.holdings().is_empty());
+        let households = run.population.households().len();
+        assert!(households >= checked_in.dwellings);
+        let holders = run.accounts.holders();
+        assert_eq!(holders.len(), households + funds);
+        for holder in holders.table().iter() {
+            let account = Account::Holder(holder);
+            assert_eq!(run.accounts.money(account), Some(Money::ZERO));
+            assert_eq!(run.accounts.stocks(holder).count(), 0);
+        }
+        // The accounts have room for the last of the ruleset's goods.
+        let last = Good(u8::try_from(goods - 1).unwrap());
+        let stock = run.accounts.stock(Account::Production, last);
+        assert_eq!(stock, Some(Quantity::ZERO));
+
+        let check = |run: &Run| run.accounts.check(owners(&run.population, &run.actors));
+        assert_eq!(check(&run), Ok(()));
+        for day in 0..60 {
+            run.step(&mut (), &mut ());
+            assert_eq!(check(&run), Ok(()), "{}, day {day}", checked_in.name);
+        }
+    }
+}
+
+#[test]
 fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
     let digests = CHECKED_IN.iter().map(|checked_in| {
         let town = Town::new(checked_in).without_classes();
@@ -216,8 +255,8 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
     });
     // These change only when the way that homes are filled does, or the towns do.
     let on_record = [
-        ("high-medieval-france", 17_363_103_164_743_719_536),
-        ("imperial-rome", 14_524_187_559_600_764_749),
+        ("high-medieval-france", 4_644_650_926_970_151_922),
+        ("imperial-rome", 5_674_826_293_872_478_427),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);
 }

@@ -5,8 +5,8 @@
 //! `docs/specs/run-state.md` specifies. Its steps are in the order of this file: the homes and who
 //! the document says lives in each, the authored households and the homes of those to which it
 //! gives none, the classes a household may take, and the choice among them. The people come next,
-//! in `people`, and the holdings last, in `holdings`. The actors, in `actors`, depend on none of
-//! this.
+//! in `people`, and then the holdings, in `holdings`. The actors, in `actors`, depend on none of
+//! this. Last, an account is opened for each household and each fund.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
@@ -26,6 +26,7 @@ use tenure_core::ruleset::society::{Class, ClassTest, Dwelling, SocietySection};
 use tenure_core::table::Handle;
 use tenure_core::validate::{Residents, last_holder, occupier};
 
+use crate::accounts::{Accounts, owners};
 use crate::actors::Actors;
 use crate::holdings::Holdings;
 use crate::population::{Population, Standing};
@@ -68,6 +69,8 @@ pub struct Populated {
     pub actors: Actors,
     /// The holdings of the lots, the dwellings and whole rural units.
     pub holdings: Holdings,
+    /// An account for each household and each fund, with nothing in it.
+    pub accounts: Accounts,
     /// The number of households of each class, in the ruleset's order.
     pub classes: Vec<ClassCount>,
     /// The mean size of the ordinary households, and the factor on births that gives it.
@@ -284,10 +287,16 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         actors: &actors,
     };
     let holdings = holdings::holdings(start, &homes, &planned, &made)?;
+    let mut accounts = Accounts::new(start.ruleset.mechanisms.goods.goods.len());
+    for owner in owners(&population, &actors) {
+        let opened = accounts.open(owner);
+        opened.expect("no two households or funds have the same identifier");
+    }
     Ok(Populated {
         population,
         actors,
         holdings,
+        accounts,
         classes: counts,
         widowed: people.widowed(),
         size: people.size,

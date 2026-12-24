@@ -96,7 +96,7 @@ A [fund](ruleset.md#funds) has:
 - its actor;
 - which of the funds of the actor's kind it is, as its position in the kind's list.
 
-A fund is a row of its own, since what an actor receives and pays goes through one of its funds, and each holds money and goods apart from the others. An actor that is seated outside the map has no funds, as the [document format](upper-layers.md#actors) says: its receipts go to the outside world's account, and what it pays for comes from there.
+A fund is a row of its own, since what an actor receives and pays goes through one of its funds, and each holds money and goods apart from the others, in its own [account](accounts.md#the-accounts). An actor that is seated outside the map has no funds, as the [document format](upper-layers.md#actors) says: its receipts go to the outside world's account, and what it pays for comes from there.
 
 A run does not yet say who holds an actor's offices.
 
@@ -358,6 +358,10 @@ The document does not say who holds an open lot on which nobody lives. It goes t
 - The household with the fewest holdings from this rule so far comes first. Nobody therefore has a second while another who holds the lot they live on may have it and has none.
 - The nearest household comes first. That is the one whose lot has its centre closest to the centre of the lot.
 - Of several as near, the one whose home comes first in the order of the text identifiers has it.
+
+### Accounts
+
+Each household and each fund has an [account](accounts.md#the-accounts) opened, with neither money nor goods in it.
 
 ### Draws
 

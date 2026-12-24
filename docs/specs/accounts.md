@@ -6,7 +6,7 @@ Labour hours are conserved in the same way ([Mechanisms](mechanisms.md#what-the-
 
 ## The accounts
 
-Each holder of money and goods has an account. Households are the only holders. A new kind of holder is a new kind of owner and of account, and the transfers are the same for it.
+Each holder of money and goods has an account. The holders are the [households](run-state.md#households) and the [funds](run-state.md#actors-and-funds) of the corporate actors. An actor holds nothing apart from its funds, and one that is seated outside the map has none, so what it receives and pays goes through the outside world's account. A new kind of holder is a new kind of owner and of account, and the transfers are the same for it.
 
 Five accounts are fixed:
 
@@ -24,9 +24,11 @@ Three limits hold at all times:
 
 ## Holders
 
-A holder's account is a row of a table, found by its owner's identifier. A transfer names it by its handle. Once an account is closed its handle addresses nothing, even when another account has taken its slot, and a transfer to or from it is refused.
+A holder's account is a row of a table, found by its owner, which is a kind of owner and an identifier. A transfer names it by its handle. Once an account is closed its handle addresses nothing, even when another account has taken its slot, and a transfer to or from it is refused.
 
-Whatever adds an owner to a run opens its account, and whatever removes the owner closes it. Removing a household from the population does not close its account, since the population knows nothing of accounts. An account that still has money or goods cannot be closed. The rule that ends a household says first where they go.
+[Filling a run](run-state.md#accounts) opens an account for each household and each fund. From then on, whatever adds an owner to a run opens its account, and whatever removes the owner closes it. Removing a household from the population does not close its account, since the population knows nothing of accounts. An account that still has money or goods cannot be closed. The rule that ends a household says first where they go.
+
+An account takes 36 bytes in the columns of the table, and about 50 in the index that finds it by its owner. At 60,000 households the accounts take about 5 MB, without the stocks and the spare capacity of the columns. That is part of the 64 MB that the design allots to establishments, stocks and shipments ([Design](../Design.md), "The allocation"). A city has too few funds for their accounts to matter.
 
 A holder's stocks are rows of a good and a quantity, stored together as the people of a household are ([Tables](run-state.md#tables)). A good that the holder has none of has no row. A stock takes 9 bytes, and a holder has room for the next power of two of them. At 60,000 households with 9 to 16 goods each, stocks take 8.6 MB if each household's opening stocks are given together, so that the next household uses again the room that this one outgrew. Given in another order, they take up to about twice that. A place for each of 100 goods would take 48 MB.
 
@@ -70,7 +72,7 @@ The money for a price times a quantity is worked out once, by the rounding rule 
 
 ## Totals
 
-Individual transfers are not stored. Each is added into the totals of the current period: how much of each asset, money or a good, the accounts of each kind paid out and received, by category. The kinds of account are the five fixed ones, numbered from 0 in the order above, and the household, 5. These numbers too are permanent. A transfer between two households is in both what households paid and what they received.
+Individual transfers are not stored. Each is added into the totals of the current period: how much of each asset, money or a good, the accounts of each kind paid out and received, by category. The kinds of account are the five fixed ones, numbered from 0 in the order above, the household, 5, and the fund, 6. These numbers too are permanent. A transfer between two households is in both what households paid and what they received.
 
 Over a period, what the accounts of a kind received less what they paid is the change in what they hold.
 
@@ -79,7 +81,7 @@ The caller ends a period and is given its totals, and the next starts from nothi
 The totals leave out two things that the design's reports are divided by:
 
 - district, because no holder is recorded as being in one;
-- the kind of actor and the class of household. A total of household accounts is of all households together.
+- the kind of actor and the class of household. A total of household accounts is of all households together, and one of funds' accounts is of all funds together.
 
 Either one is a finer division of the kind of account. A transfer already finds each holder's row to change its balance, and the division would be read from there. Adding one changes what the totals are listed by, and leaves the transfers and their callers as they are.
 
