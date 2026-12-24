@@ -90,6 +90,7 @@ fn each_holding_of_a_reference_town_is_that_of_the_document_with_a_holder() {
             "high-medieval-france" => [98, 35, 6],
             "high-medieval-france-large" => [732, 267, 36],
             "imperial-rome" => [86, 60, 1],
+            "imperial-rome-large" => [1_376, 1_199, 20],
             name => panic!("nothing says how many holdings `{name}` has"),
         };
         let town = Town::new(checked_in);
@@ -104,13 +105,17 @@ fn each_holding_of_a_reference_town_is_that_of_the_document_with_a_holder() {
             assert_eq!(tenure(&town, &row), given.tenure.as_str());
             let superior = row.superior.map(|superior| table.get(superior).unwrap());
             assert_eq!(superior.and_then(|row| row.feature), given.held_of);
-            let holder = row.holder.unwrap();
+            let holder = row.holder;
+            // Nobody holds an open rural unit, since the households of the country are not made yet.
+            let is_open = matches!(given.holder, Given::Open(_));
+            let is_unit = matches!(given.object, HoldingObject::RuralUnit(_, None));
+            assert_eq!(holder.is_none(), is_open && is_unit);
             match &given.holder {
                 Given::Party(Party::Actor(actor)) => {
                     let actor = filled.layers.actors.actors.id(*actor).unwrap();
-                    assert_eq!(name(&filled, holder), actor.as_str());
+                    assert_eq!(name(&filled, holder.unwrap()), actor.as_str());
                 }
-                _ => assert!(matches!(holder, Holder::Household(_))),
+                _ => assert!(!matches!(holder, Some(Holder::Actor(_)))),
             }
             match row.object {
                 Object::Parcel(parcel) => {
@@ -121,7 +126,7 @@ fn each_holding_of_a_reference_town_is_that_of_the_document_with_a_holder() {
                     let row = population.dwellings().table().get(dwelling).unwrap();
                     assert_eq!(given.object, HoldingObject::Dwelling(row.feature));
                     // Everyone who rents a dwelling lives in it.
-                    assert_eq!(row.household.map(Holder::Household), Some(holder));
+                    assert_eq!(row.household.map(Holder::Household), holder);
                     homes.insert(dwelling);
                     found[1] += 1;
                 }
@@ -132,6 +137,12 @@ fn each_holding_of_a_reference_town_is_that_of_the_document_with_a_holder() {
             }
         }
         assert_eq!(found, counts, "{}", checked_in.name);
+        let is_large_rome = checked_in.name == "imperial-rome-large";
+        let unheld = rows(&filled)
+            .iter()
+            .filter(|row| row.holder.is_none())
+            .count();
+        assert_eq!(unheld, if is_large_rome { 19 } else { 0 });
 
         // Every other household holds the lot that it lives on.
         let structures = &filled.layers.physical.structures;
@@ -168,7 +179,7 @@ fn landlords_are_households_of_the_richest_band_who_live_elsewhere() {
         let expected = match checked_in.name {
             "high-medieval-france" => (1, 1),
             "high-medieval-france-large" => (1, 2),
-            "imperial-rome" => (2, 3),
+            "imperial-rome" | "imperial-rome-large" => (2, 3),
             name => panic!("nothing says how many lots a landlord of `{name}` has"),
         };
         let town = Town::new(checked_in);

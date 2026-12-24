@@ -7,6 +7,7 @@
 mod high_medieval_france;
 mod high_medieval_france_large;
 mod imperial_rome;
+mod imperial_rome_large;
 
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
@@ -29,6 +30,7 @@ use super::{
 pub use high_medieval_france::high_medieval_france;
 pub use high_medieval_france_large::high_medieval_france_large;
 pub use imperial_rome::imperial_rome;
+pub use imperial_rome_large::imperial_rome_large;
 
 /// The kind of owner of a holding whose household lives in it, whether it owns or rents.
 const OCCUPIER: &str = "owner-occupied";
@@ -68,6 +70,12 @@ pub const CHECKED_IN: &[CheckedIn] = &[
         ruleset: "imperial-rome",
         dwellings: 107,
         town: imperial_rome,
+    },
+    CheckedIn {
+        name: "imperial-rome-large",
+        ruleset: "imperial-rome",
+        dwellings: 2_140,
+        town: imperial_rome_large,
     },
 ];
 

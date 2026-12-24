@@ -1,0 +1,4 @@
+{"id":"first-magistrate-household","status":"canon","class":"notables"}
+{"id":"merchant-household","status":"canon","class":"rich-traders"}
+{"id":"second-magistrate-household","status":"canon","class":"notables"}
+{"id":"town-slaves","status":"canon","kind":"public-slaves","keeper":"municipality","size":40}

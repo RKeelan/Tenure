@@ -4,3 +4,5 @@
 * text=auto eol=lf
 # Built from descriptions by a test. Each file is a layer of a town of several hundred homes.
 cities/high-medieval-france-large/** linguist-generated
+# Built from descriptions by a test. Each file is a layer of a town of over two thousand homes.
+cities/imperial-rome-large/** linguist-generated
