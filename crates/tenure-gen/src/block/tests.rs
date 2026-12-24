@@ -1217,3 +1217,232 @@ fn lots_divided_and_joined_at_random_validate() {
 fn lots_of_many_blocks_divided_and_joined_at_random_validate() {
     check_changes(1000);
 }
+
+/// Lots `width` wide and as deep as their rows, `count` of them.
+fn wanted(count: usize, width: u32) -> Vec<Wanted> {
+    let lot = Wanted {
+        width,
+        depth: None,
+        at: None,
+    };
+    vec![lot; count]
+}
+
+/// Asserts that `cut` has each of the lots `wanted` once, about as wide as it is described and at its
+/// place.
+fn assert_listed(cut: &Cut, wanted: &[Wanted]) {
+    let mut found: Vec<usize> = cut.lots.iter().filter_map(|lot| lot.kind).collect();
+    found.sort_unstable();
+    assert_eq!(found, (0..wanted.len()).collect::<Vec<_>>());
+    for lot in &cut.lots {
+        let Some(wanted) = lot.kind.map(|n| wanted[n]) else {
+            continue;
+        };
+        let width = lot.width();
+        let is_as_wide = 5 * width >= 4 * wanted.width && 2 * width <= 3 * wanted.width;
+        assert!(is_as_wide, "{width} for {wanted:?}");
+        let is_there = |at| locate(at, &lot.ring) != Location::Outside;
+        assert!(wanted.at.is_none_or(is_there), "{lot:?} for {wanted:?}");
+    }
+}
+
+#[test]
+fn a_block_has_every_lot_of_its_list_once() {
+    let mut streets = round(&[(0, 0), (1000, 0), (1000, 600), (0, 600)], 60);
+    streets[2].width = 100;
+    let ring = &enclosed(&streets).blocks[0].ring;
+    let mut wanted = wanted(20, 80);
+    wanted[3].at = Some(p(700, 100));
+    wanted[7] = Wanted {
+        width: 200,
+        depth: Some(120),
+        at: Some(p(300, 60)),
+    };
+    let cut = cut_listed(ring, &streets, &wanted).unwrap();
+    assert_listed(&cut, &wanted);
+    let found = findings(
+        &streets,
+        &[(cut.ring.clone(), cut.lots.clone(), houses(&cut.lots))],
+    );
+    assert!(found.is_empty(), "{found:#?}");
+    // The widest street has the first of the lots without a place, and the south the lots placed there.
+    let streets_of = |n: usize| {
+        let lot = cut.lots.iter().find(|lot| lot.kind == Some(n)).unwrap();
+        let streets = lot.frontage.iter().map(|frontage| frontage.street);
+        streets.collect::<BTreeSet<_>>()
+    };
+    // The first is at a corner, and so on the street to the east as well.
+    let expected = [vec![1, 2], vec![2], vec![2], vec![0], vec![0], vec![0]];
+    let expected = expected.map(BTreeSet::from_iter);
+    assert_eq!([0, 1, 2, 3, 7, 19].map(streets_of), expected);
+}
+
+#[test]
+fn a_few_lots_leave_the_rest_of_a_block_open() {
+    let streets = round(&[(0, 0), (1000, 0), (1000, 900), (0, 900)], 60);
+    let ring = &enclosed(&streets).blocks[0].ring;
+    let mut wanted = wanted(3, 100);
+    for lot in &mut wanted {
+        lot.depth = Some(250);
+    }
+    let cut = cut_listed(ring, &streets, &wanted).unwrap();
+    assert_listed(&cut, &wanted);
+    let open = cut.lots.iter().filter(|lot| lot.kind.is_none());
+    let open: i128 = open.map(|lot| area(&lot.ring)).sum();
+    assert!(2 * open > area(ring), "{open}");
+    // One lot can have the whole block.
+    let whole = [Wanted {
+        width: 900,
+        depth: None,
+        at: None,
+    }];
+    let cut = cut_listed(ring, &streets, &whole).unwrap();
+    assert_eq!(cut.lots.len(), 1);
+    assert_eq!(cut.lots[0].kind, Some(0));
+}
+
+#[test]
+fn a_list_that_a_block_has_no_room_for_is_refused() {
+    let streets = round(&[(0, 0), (1000, 0), (1000, 600), (0, 600)], 60);
+    let ring = &enclosed(&streets).blocks[0].ring;
+    let no_place = |wanted: &[Wanted]| match cut_listed(ring, &streets, wanted) {
+        Err(ListFault::NoPlace(lots)) => lots,
+        other => panic!("{other:?}"),
+    };
+    let many = no_place(&wanted(60, 80));
+    assert!(many.contains(&59) && !many.contains(&0), "{many:?}");
+    // Two lots cannot be at one place.
+    let mut same = wanted(12, 80);
+    same[4].at = Some(p(500, 60));
+    same[5].at = same[4].at;
+    let refused = no_place(&same);
+    assert!(refused.contains(&4) || refused.contains(&5), "{refused:?}");
+    // One cannot be off the block.
+    let mut off = wanted(12, 80);
+    off[2].at = Some(p(500, -500));
+    assert_eq!(no_place(&off), [2]);
+    let clockwise: Vec<Point> = ring.iter().rev().copied().collect();
+    assert_eq!(
+        cut_listed(&clockwise, &streets, &off),
+        Err(ListFault::Ring(RingError::Clockwise))
+    );
+}
+
+#[test]
+fn lists_of_lots_fit_random_blocks() {
+    let (mut fitted, mut refused) = (0, 0);
+    for (n, streets) in (0..60).filter_map(|n| Some((n, random_streets(n)?))) {
+        let mut cuts = Vec::new();
+        for block in enclosed(&streets).blocks {
+            // About as many lots as the mix gives, a few of them with depths of their own.
+            let mixed = cut(&block.ring, &streets, &MIX, &mut stream(n)).unwrap();
+            let kinds = mixed.lots.iter().filter(|lot| lot.kind.is_some());
+            let mut wanted = wanted(3 * kinds.count() / 4, 75);
+            for lot in wanted.iter_mut().step_by(3) {
+                lot.depth = Some(220);
+            }
+            match cut_listed(&block.ring, &streets, &wanted) {
+                Ok(cut) => {
+                    assert_listed(&cut, &wanted);
+                    fitted += 1;
+                    let houses = houses(&cut.lots);
+                    cuts.push((cut.ring, cut.lots, houses));
+                }
+                Err(ListFault::NoPlace(lots)) => {
+                    assert!(!lots.is_empty());
+                    refused += 1;
+                }
+                Err(fault) => panic!("{n}: {fault:?}"),
+            }
+        }
+        let found = findings(&streets, &cuts);
+        assert!(found.is_empty(), "{n}: {found:#?}");
+    }
+    println!("{fitted} fitted, {refused} refused");
+    assert!(fitted > 2 * refused, "{fitted} fitted, {refused} refused");
+}
+
+/// A lot with the given width, depth and place.
+fn placed(width: u32, depth: u32, at: Point) -> Wanted {
+    Wanted {
+        width,
+        depth: Some(depth),
+        at: Some(at),
+    }
+}
+
+#[test]
+fn a_row_leaves_a_gap_that_its_lots_cannot_fill() {
+    let streets = round(&[(0, 0), (1000, 0), (1000, 600), (0, 600)], 60);
+    let ring = &enclosed(&streets).blocks[0].ring;
+    let wanted = [placed(100, 200, p(230, 60)), placed(100, 200, p(830, 60))];
+    let cut = cut_listed(ring, &streets, &wanted).unwrap();
+    assert_listed(&cut, &wanted);
+    // The ground between them is open.
+    let between = cut
+        .lots
+        .iter()
+        .find(|lot| locate(p(530, 60), &lot.ring) != Location::Outside);
+    assert_eq!(between.unwrap().kind, None);
+}
+
+#[test]
+fn a_lot_has_room_for_the_passage_beside_it() {
+    let streets = round(&[(0, 0), (1000, 0), (1000, 900), (0, 900)], 60);
+    let ring = &enclosed(&streets).blocks[0].ring;
+    let mut wanted = wanted(34, 80);
+    for lot in &mut wanted {
+        lot.depth = Some(200);
+    }
+    let cut = cut_listed(ring, &streets, &wanted).unwrap();
+    assert_listed(&cut, &wanted);
+    let open: Vec<&Lot> = cut.lots.iter().filter(|lot| lot.kind.is_none()).collect();
+    assert_eq!(open.len(), 1);
+    assert_eq!(open[0].width(), 30);
+    let sides: BTreeSet<usize> = cut
+        .lots
+        .iter()
+        .flat_map(|lot| lot.frontage.iter().map(|frontage| frontage.street))
+        .collect();
+    assert_eq!(sides.len(), 4);
+}
+
+#[test]
+fn a_listed_row_has_its_depth_or_a_report_that_it_does_not() {
+    let streets = round(&[(0, 0), (1000, 0), (1000, 460), (0, 460)], 60);
+    let ring = &enclosed(&streets).blocks[0].ring;
+    let cut_to = |depth: u32| {
+        // The first row has nine lots, and the rest are as deep as the ground left for them.
+        let mut wanted = wanted(16, 100);
+        for lot in &mut wanted[..9] {
+            lot.depth = Some(depth);
+        }
+        let cut = cut_listed(ring, &streets, &wanted).unwrap();
+        assert_listed(&cut, &wanted);
+        let first = cut.lots.iter().find(|lot| lot.kind == Some(1)).unwrap();
+        let reports = cut.reports.iter();
+        let shallower = reports.filter(|report| report.what == What::Shallower);
+        (first.depth(), shallower.count())
+    };
+    let (depth, reports) = cut_to(250);
+    assert!(depth.abs_diff(250) <= 3, "{depth}");
+    assert_eq!(reports, 0);
+    // The ground is 40 m deep, which leaves too little behind lots of 36 m.
+    let (depth, reports) = cut_to(360);
+    assert!(depth.abs_diff(200) <= 3, "{depth}");
+    assert_eq!(reports, 1);
+}
+
+#[test]
+fn a_placed_lot_is_on_the_stretch_of_street_nearest_to_it() {
+    // The south of the block has a street at each end of it, and none in the middle.
+    let ring = [p(0, 0), p(1000, 0), p(1000, 500), p(0, 500)];
+    let street = |from, to| Street {
+        line: vec![p(from, -30), p(to, -30)],
+        width: 60,
+    };
+    let streets = [street(0, 400), street(600, 1000)];
+    let wanted = [placed(100, 200, p(800, 40)), placed(100, 200, p(200, 40))];
+    let cut = cut_listed(&ring, &streets, &wanted).unwrap();
+    assert_listed(&cut, &wanted);
+}

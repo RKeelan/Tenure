@@ -3,7 +3,8 @@
 //!
 //! [`enclosed`] finds the blocks. [`cut`] divides one into rows of lots, each lot with a front on a
 //! street, and leaves the middle of a deep block as open ground. It never fails: a block that no lot
-//! fits is one open lot. [`Partition`] holds a block that is divided already, and divides and joins
+//! fits is one open lot. [`cut_listed`] divides one into lots that are listed, and fails if it cannot
+//! have them all. [`Partition`] holds a block that is divided already, and divides and joins
 //! its lots, answering for the ground and not for who holds it. [`beside_street`] lays lots along a
 //! street with no block behind it.
 //!
@@ -50,6 +51,7 @@
 //! of a short side often have all of its ground.
 
 mod faces;
+mod listed;
 mod lot;
 mod partition;
 mod rows;
@@ -65,6 +67,7 @@ use crate::line::Line;
 use crate::strip::{Fault, Frontage as StreetSide, Judged, Refusal, Size, Strip};
 
 pub use faces::{Enclosed, enclosed};
+pub use listed::{ListFault, Wanted, cut_listed};
 pub use lot::{Entrance, Frontage, Lot};
 pub use partition::Partition;
 

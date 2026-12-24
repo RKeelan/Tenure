@@ -79,8 +79,8 @@ pub struct Lot {
     /// Its frontage: at most one stretch of each street. Every lot of a block that is cut has some, if
     /// the block has. The open ground in the middle of a block has that of the passage to it.
     pub frontage: Vec<Frontage>,
-    /// The place of its kind in the mix that it was cut from, or `None` for open ground, and for a lot
-    /// that was not cut from a mix.
+    /// The place of its kind in the mix that it was cut from, or its own in the list, or `None` for open
+    /// ground, and for a lot that was cut from neither.
     pub kind: Option<usize>,
     /// The stretch of its edge at which its building stands, with the lot on the left. It is empty if
     /// the lot is on no street.

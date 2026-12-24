@@ -7,12 +7,13 @@ use tenure_core::layers::holdings::HoldingRecord;
 use tenure_core::layers::position::Side;
 
 use super::{
-    LANDLORD, LandHolder, OCCUPIER, Village, actor, block, family, institution, key, land_holding,
-    manor, person, public_well, road, shop, tenant, whole, widths, yard_well,
+    LANDLORD, LandHolder, OCCUPIER, Village, actor, family, institution, key, land_holding, manor,
+    person, public_well, road, shop, tenant, whole, widths, yard_well,
 };
 use crate::reference_town::{
-    Authored, Block, Building, Dwelling, Establishment, Face, FloorArea, Gate, Gateway, Holder,
-    Lot, Mark, Operator, Region, Spot, Street, Tenancy, Town, Wall, Water, WaterSite,
+    Authored, Building, Centreline, Dwelling, Establishment, FloorArea, Gate, GatePlace, Gateway,
+    GatewayPlace, Holder, Junction, Lot, Mark, Operator, Place, Plots, Region, Spot, Stop, Strip,
+    Tenancy, Town, Wall, Water, WaterSite, Way,
 };
 
 /// The lord's holding of the town's fields, of which the lots of the town are held.
@@ -20,6 +21,10 @@ const TOWN_MANOR: &str = "town-fields-manor";
 
 /// The depth of a house at the street, in decimetres.
 const HOUSE: u32 = 100;
+
+/// Further back than any lot of a block is deep, in decimetres. A point there is moved to the back of
+/// its lot.
+const FAR_BACK: u32 = 1000;
 
 /// The depth of a farmhouse, in decimetres.
 const FARMHOUSE: u32 = 70;
@@ -34,12 +39,20 @@ const GREAT_HOUSE: u32 = 120;
 /// It has 100 dwellings, each of one household: 3 of the great, 12 of notables, 5 of substantial
 /// peasants, 35 of artisans, 15 of smallholders, 25 of labourers and 5 of the destitute, the
 /// sketch's shares for the reference town. At 4 people to an urban household, with 8 in the
-/// priory and 12 in the hospital, that is about 420 people, or a little over 100 a hectare on
+/// priory and 12 in the hospital, that is about 420 people, or about 105 a hectare on
 /// the 4 ha inside the wall. Only the lord's, provost's, mayor's and priest's households, the
 /// two institutions' and one or two persons of each are in the document.
 ///
 /// A household holds the lot it lives on, or, if it is a tenant, the dwelling. A lot let whole
 /// is held by a landlord, who lives elsewhere in the town.
+///
+/// # Plan
+///
+/// The town was not laid out at one time, so its streets are not a grid. Market Street bends through
+/// it from the West Gate to the East Gate and forks round the market place, and the lanes meet it at
+/// different places and angles. The commune's wall goes round the outer streets, close behind them
+/// except in the south, where the mill stream runs between. The stream comes under the wall in the
+/// south-west and leaves in the south-east, south of Water Street and without crossing a street.
 ///
 /// # Food
 ///
@@ -49,7 +62,7 @@ const GREAT_HOUSE: u32 = 120;
 ///
 /// At the ruleset's wages and prices, in livres of 24,000 units a year:
 ///
-/// - The commune needs 20.2 livres: 17 for the 814 m of wall, 2.3 for the twelve towers, 0.5 for
+/// - The commune needs 18.4 livres: 15.5 for the 741 m of wall, 1.9 for the ten towers, 0.5 for
 ///   the two gates and 0.5 for the market hall, the market place, the town hall and the two public
 ///   wells. Its charges cover that out of a revenue of 25 livres. The excise on the 80,000 litres
 ///   the town drinks brings about 5, which leaves a taille of 20: 4 sous from each household but
@@ -74,44 +87,30 @@ const GREAT_HOUSE: u32 = 120;
 ///   gives such houses tithes, but no share.
 #[must_use]
 pub fn high_medieval_france() -> Town {
-    let street = |id: &str, at, width, rank: &str, name: &str| {
-        Street::new(id, at, width, "road").rank(rank).name(name)
-    };
     Town {
         mark: Mark::Canon,
         district: Some("town".into()),
-        north_south: vec![
-            street("west-street", 0, 50, "street", "West Street"),
-            street("church-street", 680, 60, "street", "Church Street"),
-            Street::new("well-lane", 1360, 18, "footpath")
-                .rank("lane")
-                .name("Well Lane"),
-            street("east-street", 2040, 50, "street", "East Street"),
-        ],
-        east_west: vec![
-            street("water-street", 0, 70, "street", "Water Street"),
-            street("market-street", 600, 100, "main", "Market Street").work("paving"),
-            street("priory-street", 1210, 50, "street", "Priory Street"),
-            street("north-street", 1800, 50, "street", "North Street"),
-        ],
-        blocks: blocks(),
-        ways: vec![],
-        junctions: vec![],
-        plots: vec![],
-        strips: vec![],
-        wall: Some(
-            Wall::new("town-wall", "town-wall", 20, 20)
-                .name("The Town Wall")
-                .towers("tower", 700)
-                .gate(Gate::new("market-street", Face::West, "gate").name("West Gate"))
-                .gate(Gate::new("market-street", Face::East, "gate").name("East Gate")),
-        ),
+        ways: streets(),
+        junctions: junctions(),
+        plots: blocks(),
+        strips: stream_side(),
+        wall: Some(wall()),
         water: vec![
-            // It runs down the south side of Water Street, past the mill and the tannery.
             Water::new(
                 "river",
-                WaterSite::Line {
-                    line: vec![Point::new(-300, -20), Point::new(2340, -20)],
+                WaterSite::Along {
+                    centreline: Centreline::new(at(-250, 150)).curve([
+                        at(150, 190),
+                        at(400, 218),
+                        at(640, 248),
+                        at(865, 268),
+                        at(1130, 211),
+                        at(1600, -70),
+                        at(1850, 1),
+                        at(2100, 69),
+                        at(2320, 190),
+                        at(2650, 240),
+                    ]),
                     width: 20,
                 },
             )
@@ -121,7 +120,7 @@ pub fn high_medieval_france() -> Town {
                 "public-well",
                 "market-well",
                 "market-street",
-                900,
+                1400,
                 Side::Left,
             )
             .name("Market Well"),
@@ -129,7 +128,7 @@ pub fn high_medieval_france() -> Town {
                 "public-well",
                 "priory-well",
                 "priory-street",
-                1500,
+                780,
                 Side::Centre,
             )
             .name("Priory Well"),
@@ -138,82 +137,337 @@ pub fn high_medieval_france() -> Town {
         households: households(),
         persons: persons(),
         region: region(),
+        ..Town::default()
     }
 }
 
-/// The city blocks, from the south-west.
-fn blocks() -> Vec<Block> {
-    let small = || small_house(258, "artisans");
+/// The point at `x` and `y`, in decimetres.
+const fn at(x: i32, y: i32) -> Point {
+    Point::new(x, y)
+}
+
+/// The places where the streets meet.
+fn junctions() -> Vec<Junction> {
+    [
+        ("mill-corner", at(330, 902)),
+        ("west-corner", at(440, 930)),
+        ("oven-corner", at(980, 1025)),
+        ("market-west-corner", at(1050, 1025)),
+        ("well-corner", at(1620, 870)),
+        ("market-east-corner", at(1690, 863)),
+        ("east-corner", at(2230, 890)),
+        ("mill-lane-end", at(360, 317)),
+        ("oven-lane-end", at(920, 403)),
+        ("well-lane-end", at(1540, 274)),
+        ("east-street-end", at(2220, 269)),
+        ("church-west-corner", at(1110, 1320)),
+        ("church-east-corner", at(1640, 1234)),
+        ("priory-west-corner", at(470, 1535)),
+        ("cloister-corner", at(960, 1629)),
+        ("church-lane-end", at(1100, 1632)),
+        ("granary-lane-end", at(1650, 1507)),
+        ("priory-east-corner", at(2180, 1449)),
+        ("cloister-lane-end", at(940, 2093)),
+        ("barn-lane-end", at(1680, 1964)),
+    ]
+    .map(|(id, at)| Junction::new(id, Place::Point(at)))
+    .into()
+}
+
+/// The streets. Market Street runs from gate to gate and bends on the way, and Church Street leaves it
+/// and comes back to it round the market place. Water Street and Priory Street run along the backs
+/// of the blocks on either side of Market Street, and lanes join them to it.
+fn streets() -> Vec<Way> {
+    let street = |id: &str, name: &str, width, rank: &str, stops: &[Stop]| {
+        Way::new(id, stops[0].clone())
+            .curve(stops[1..].iter().cloned(), width, "road")
+            .rank(rank)
+            .name(name)
+    };
+    vec![
+        street(
+            "market-street",
+            "Market Street",
+            100,
+            "main",
+            &[
+                at(-60, 845).into(),
+                "mill-corner".into(),
+                "west-corner".into(),
+                "oven-corner".into(),
+                "market-west-corner".into(),
+                at(1350, 955).into(),
+                "well-corner".into(),
+                "market-east-corner".into(),
+                "east-corner".into(),
+                at(2640, 915).into(),
+            ],
+        )
+        .work("paving"),
+        street(
+            "church-street",
+            "Church Street",
+            60,
+            "street",
+            &[
+                "market-west-corner".into(),
+                at(1060, 1203).into(),
+                "church-west-corner".into(),
+                at(1370, 1309).into(),
+                "church-east-corner".into(),
+                at(1680, 1059).into(),
+                "market-east-corner".into(),
+            ],
+        ),
+        street(
+            "water-street",
+            "Water Street",
+            60,
+            "street",
+            &[
+                "mill-lane-end".into(),
+                at(640, 363).into(),
+                "oven-lane-end".into(),
+                at(1280, 356).into(),
+                "well-lane-end".into(),
+                at(1900, 235).into(),
+                "east-street-end".into(),
+            ],
+        ),
+        street(
+            "priory-street",
+            "Priory Street",
+            50,
+            "street",
+            &[
+                "priory-west-corner".into(),
+                at(740, 1600).into(),
+                "cloister-corner".into(),
+                "church-lane-end".into(),
+                at(1380, 1616).into(),
+                "granary-lane-end".into(),
+                "priory-east-corner".into(),
+            ],
+        ),
+        street(
+            "north-street",
+            "North Street",
+            50,
+            "street",
+            &[
+                "priory-west-corner".into(),
+                at(510, 1802).into(),
+                at(680, 1997).into(),
+                "cloister-lane-end".into(),
+                at(1350, 2085).into(),
+                "barn-lane-end".into(),
+                at(2030, 1815).into(),
+                at(2185, 1649).into(),
+                "priory-east-corner".into(),
+            ],
+        ),
+        street(
+            "west-street",
+            "West Street",
+            50,
+            "street",
+            &[
+                "west-corner".into(),
+                at(425, 1228).into(),
+                "priory-west-corner".into(),
+            ],
+        ),
+        street(
+            "east-street",
+            "East Street",
+            50,
+            "street",
+            &[
+                "east-street-end".into(),
+                at(2250, 580).into(),
+                "east-corner".into(),
+                at(2215, 1229).into(),
+                "priory-east-corner".into(),
+            ],
+        ),
+        street(
+            "mill-lane",
+            "Mill Lane",
+            50,
+            "street",
+            &[
+                "mill-corner".into(),
+                at(310, 611).into(),
+                "mill-lane-end".into(),
+            ],
+        ),
+        street(
+            "oven-lane",
+            "Oven Lane",
+            40,
+            "street",
+            &[
+                "oven-corner".into(),
+                at(990, 725).into(),
+                "oven-lane-end".into(),
+            ],
+        ),
+        Way::new("well-lane", "well-corner")
+            .straight("well-lane-end", 18, "footpath")
+            .rank("lane")
+            .name("Well Lane"),
+        street(
+            "church-lane",
+            "Church Lane",
+            40,
+            "street",
+            &["church-west-corner".into(), "church-lane-end".into()],
+        ),
+        street(
+            "granary-lane",
+            "Granary Lane",
+            40,
+            "street",
+            &["church-east-corner".into(), "granary-lane-end".into()],
+        ),
+        street(
+            "cloister-lane",
+            "Cloister Lane",
+            40,
+            "street",
+            &["cloister-corner".into(), "cloister-lane-end".into()],
+        ),
+        street(
+            "barn-lane",
+            "Barn Lane",
+            40,
+            "street",
+            &["granary-lane-end".into(), "barn-lane-end".into()],
+        ),
+    ]
+}
+
+/// The commune's wall, with a gate at each end of Market Street. It is about 5 m behind the outer
+/// streets, and further in the south, where the mill stream and the tannery are inside it.
+fn wall() -> Wall {
+    let line = Centreline::new(at(1390, 2140)).curve([
+        at(1300, 2159),
+        at(1150, 2183),
+        at(720, 2099),
+        at(432, 1830),
+        at(380, 1520),
+        at(335, 1230),
+        at(290, 1030),
+        at(238, 850),
+        at(222, 620),
+        at(262, 340),
+        at(370, 190),
+        at(720, 149),
+        at(1130, 81),
+        at(1640, -145),
+        at(1950, -65),
+        at(2280, 150),
+        at(2330, 400),
+        at(2336, 620),
+        at(2316, 880),
+        at(2302, 1200),
+        at(2280, 1430),
+        at(2278, 1600),
+        at(2215, 1775),
+        at(1850, 1996),
+        at(1610, 2084),
+        at(1390, 2140),
+    ]);
+    let gate = |crossing, name| {
+        Gate::new("market-street", GatePlace::Crossing(crossing), "gate").name(name)
+    };
+    Wall::along("town-wall", "town-wall", line, 20)
+        .name("The Town Wall")
+        .towers("tower", 700)
+        .gate(gate(1, "West Gate"))
+        .gate(gate(2, "East Gate"))
+}
+
+/// The lots between Water Street and the mill stream. The stream is beside the street at the mill,
+/// and further down it is behind the yard of the tannery.
+fn stream_side() -> Vec<Strip> {
+    let strip = |id: &str, along, depth, lot| {
+        Strip::new(id, "water-street", Side::Right, along, depth).lots(vec![lot])
+    };
+    let mill = Building::new("mill", 550).depth(80);
+    let tannery = Lot {
+        points: vec![],
+        ..trade(artisan(), "tannery")
+    };
+    let pit = Spot {
+        along: 10,
+        back: 235,
+    };
+    vec![
+        strip(
+            "mill-yard",
+            (430, 580),
+            85,
+            lords_monopoly("The Mill", &["banal-mill", "mill"], mill),
+        ),
+        strip("tan-yard", (1260, 1345), 255, tannery.point("cesspit", pit)),
+    ]
+}
+
+/// The blocks between the streets, from the south-west. A block's lots start along its widest
+/// street, which is Market Street for those beside it, and go on along the others.
+fn blocks() -> Vec<Plots> {
+    let small = || small_house("artisans");
     let small_let = || {
         let dwelling = whole().held(tenant("house-lease", "artisans"));
         let building = Building::new("small-house", 400).depth(80);
-        let_out(258, building.dwelling(dwelling))
+        let_out(building.dwelling(dwelling))
     };
-    let holding = || small_house(258, "smallholders");
-    let shop_257 = |kind: &str| trade(artisan(257), kind);
-    let lodger_257 = |kind: &str| trade(lodger(artisan(257)), kind);
-    let merchant = |kind: &str| trade(notable(257), kind);
-    let west = block(
-        ("water-west", 0, 0),
-        (Face::North, 257),
-        widths(
-            [80, 70, 75, 90, 72, 78, 70, 90],
-            [
-                shop_257("farriery"),
-                lodger_257("butchery"),
-                shop_257("shoemaker-shop"),
-                merchant("grain-shop"),
-                lodger_257("smithy"),
-                shop_257("saddler-shop"),
-                lodger_257("tailor-shop"),
-                notable(257),
-            ],
-        ),
-        widths(
-            [85, 66, 70, 64, 68, 72, 65, 70, 65],
-            [
-                trade(artisan(258), "tannery"),
-                small_let(),
-                small(),
-                small(),
-                small_let(),
-                small(),
-                small(),
-                holding(),
-                holding(),
-            ],
-        ),
-    );
+    let holding = || small_house("smallholders");
+    let artisans = |kind: &str| trade(artisan(), kind);
+    let lodgers = |kind: &str| trade(lodger(artisan()), kind);
+    let merchant = |kind: &str| trade(notable(), kind);
+    let west = Plots::listed("water-west", at(650, 665)).lots(widths(
+        [
+            80, 74, 76, 86, 74, 78, 74, 86, 70, 72, 70, 72, 74, 70, 72, 70,
+        ],
+        [
+            artisans("farriery"),
+            lodgers("butchery"),
+            artisans("shoemaker-shop"),
+            merchant("grain-shop"),
+            lodgers("smithy"),
+            artisans("saddler-shop"),
+            lodgers("tailor-shop"),
+            notable(),
+            small_let(),
+            small(),
+            small(),
+            small_let(),
+            small(),
+            small(),
+            holding(),
+            holding(),
+        ],
+    ));
     let mayor = Operator::party("mayor-household");
-    let middle = block(
-        ("water-middle", 1, 0),
-        (Face::North, 257),
-        widths(
-            [90, 72, 95, 70, 85, 74, 85, 70],
+    let oven = lords_monopoly(
+        "The Common Oven",
+        &["bakehouse"],
+        Building::new("bakehouse", 300).depth(80),
+    );
+    let middle = Plots::listed("water-middle", at(1300, 684))
+        .lots(widths(
+            [86, 74, 88, 74, 84, 76, 84, 74, 72, 74, 72, 72, 72, 72],
             [
                 merchant("mercery"),
-                lodger_257("shoemaker-shop"),
-                shop(notable(257), "drapery", mayor).held(owned_by("mayor-household")),
-                shop_257("barber-shop"),
-                shop_257("scribe-office"),
-                lodger_257("tavern"),
-                notable(257),
-                shop_257("bakery"),
-            ],
-        ),
-        widths(
-            [150, 100, 62, 68, 64, 66, 65, 66],
-            [
-                lords_monopoly(
-                    "The Mill",
-                    &["banal-mill", "mill"],
-                    Building::new("mill", 550).depth(90),
-                ),
-                lords_monopoly(
-                    "The Common Oven",
-                    &["bakehouse"],
-                    Building::new("bakehouse", 300).depth(80),
-                ),
+                lodgers("shoemaker-shop"),
+                shop(notable(), "drapery", mayor).held(owned_by("mayor-household")),
+                artisans("barber-shop"),
+                artisans("scribe-office"),
+                lodgers("tavern"),
+                notable(),
+                artisans("bakery"),
                 small(),
                 small(),
                 small_let(),
@@ -221,44 +475,39 @@ fn blocks() -> Vec<Block> {
                 holding(),
                 holding(),
             ],
-        ),
-    );
-    let east = block(
-        ("water-east", 2, 0),
-        (Face::North, 257),
-        widths(
-            [74, 92, 78, 76, 84, 80, 76, 86],
-            [
-                lodger_257("weaving-shop"),
-                notable(257),
-                shop_257("cooperage"),
-                lodger_257("chandlery"),
-                merchant("spice-shop"),
-                shop_257("used-clothing-shop"),
-                lodger_257("weaving-shop"),
-                shop_257("roofing-yard"),
-            ],
-        ),
-        widths(
-            [85, 78, 84, 76, 82, 80, 79, 82],
-            [
-                small(),
-                small(),
-                small_let(),
-                small(),
-                holding(),
-                holding(),
-                holding(),
-                holding(),
-            ],
-        ),
-    );
+        ))
+        // At the foot of Oven Lane.
+        .lot_at(oven.width(100), at(1000, 459));
+    let east = Plots::listed("water-east", at(1900, 545)).lots(widths(
+        [
+            72, 84, 76, 74, 80, 76, 74, 80, 78, 72, 76, 72, 76, 74, 74, 76,
+        ],
+        [
+            lodgers("weaving-shop"),
+            notable(),
+            artisans("cooperage"),
+            lodgers("chandlery"),
+            merchant("spice-shop"),
+            artisans("used-clothing-shop"),
+            lodgers("weaving-shop"),
+            artisans("roofing-yard"),
+            small(),
+            small(),
+            small_let(),
+            small(),
+            holding(),
+            holding(),
+            holding(),
+            holding(),
+        ],
+    ));
     vec![
         west,
         middle,
         east,
         halls_block(),
         market_block(),
+        church_block(),
         great_houses_block(),
         farms_block(),
         priory_block(),
@@ -266,9 +515,9 @@ fn blocks() -> Vec<Block> {
     ]
 }
 
-/// The town hall, the prévôté and the lodging house by the West Gate, with houses let in rooms
-/// and the lord's wine press behind them.
-fn halls_block() -> Block {
+/// The lodging house by the West Gate, and the prévôté and the town hall, which is beside the market
+/// place, with houses let in rooms and the lord's wine press behind them.
+fn halls_block() -> Plots {
     let hall = |holder: &str, name: &str| {
         let building = Building::new("town-hall", 750).depth(130).name(name);
         actors_lot(holder).building(building)
@@ -280,161 +529,144 @@ fn halls_block() -> Block {
             building.dwelling(bed.held(tenant("night-lodging", "destitute")))
         },
     );
-    block(
-        ("market-west", 0, 1),
-        (Face::South, 270),
-        widths(
-            [105, 130, 120, 90, 80, 100],
+    let press = Building::new("press-house", 450).depth(100);
+    Plots::listed("market-west", at(740, 1300))
+        .lots(widths(
+            [105, 88, 80, 88, 120, 76, 78, 80, 76, 80, 76, 160],
             [
-                let_out(270, beds),
-                hall("commune", "Town Hall"),
+                let_out(beds),
+                notable(),
+                trade(artisan(), "brewery"),
+                notable().held(owned_by("provost-household")),
                 hall("crown", "The Prévôté"),
-                notable(270).held(owned_by("provost-household")),
-                trade(artisan(270), "brewery"),
-                notable(270),
+                rooming_house(),
+                rooming_house(),
+                rooming_house(),
+                rooming_house(),
+                rooming_house(),
+                rooming_house(),
+                lords_monopoly("The Press", &["banal-press"], press),
             ],
-        ),
-        widths(
-            [78, 74, 82, 76, 80, 75, 160],
-            [
-                rooming_house(),
-                rooming_house(),
-                rooming_house(),
-                rooming_house(),
-                rooming_house(),
-                rooming_house(),
-                lords_monopoly(
-                    "The Press",
-                    &["banal-press"],
-                    Building::new("press-house", 450).depth(100),
-                ),
-            ],
-        ),
-    )
+        ))
+        .lot_at(hall("commune", "Town Hall").width(130), at(950, 1093))
 }
 
-/// The market place and its hall, with the parish church, its cemetery and its priest's house,
-/// and the lord's granary, behind them.
-fn market_block() -> Block {
+/// The market place and its hall, between Market Street and Church Street.
+fn market_block() -> Plots {
+    let hall = Building::new("market-hall", 450).depth(130);
+    let place = actors_lot("lordship")
+        .id("market-place")
+        .name("Market Place");
+    Plots::listed("market", at(1370, 1129))
+        .lots([place.ground("market-place").width(370)])
+        .lot_at(
+            actors_lot("lordship")
+                .building(hall.name("Market Hall"))
+                .width(210),
+            at(1560, 963),
+        )
+}
+
+/// The parish church, its cemetery and its priest's house, and the lord's granary, across Church
+/// Street from the market place.
+fn church_block() -> Plots {
+    let church = Building::new("parish-church", 1200).name("Parish Church");
+    let cemetery = actors_lot("parish").id("cemetery").name("Cemetery");
     let priest = whole().held(Tenancy::new(
         "house-lease",
         Holder::party("priest-household"),
     ));
-    block(
-        ("market", 1, 1),
-        (Face::South, 270),
-        widths(
-            [391, 250],
-            [
-                actors_lot("lordship")
-                    .id("market-place")
-                    .name("Market Place")
-                    .ground("market-place"),
-                actors_lot("lordship").building(
-                    Building::new("market-hall", 450)
-                        .depth(130)
-                        .name("Market Hall"),
-                ),
-            ],
-        ),
-        widths(
-            [150, 255, 90, 146],
-            [
-                actors_lot("parish")
-                    .building(Building::new("parish-church", 1200).name("Parish Church")),
-                actors_lot("parish")
-                    .id("cemetery")
-                    .name("Cemetery")
-                    .ground("cemetery"),
-                cesspit(actors_lot("parish"), 265).building(house().dwelling(priest)),
-                actors_lot("lordship").building(Building::new("granary", 600).depth(110)),
-            ],
-        ),
-    )
+    let granary = Building::new("granary", 600).depth(110);
+    Plots::listed("church-close", at(1380, 1430)).lots(widths(
+        [150, 150, 78, 130],
+        [
+            actors_lot("parish").building(church),
+            cemetery.ground("cemetery"),
+            cesspit(actors_lot("parish")).building(house().dwelling(priest)),
+            actors_lot("lordship").building(granary),
+        ],
+    ))
 }
 
 /// The great houses, among notables' and artisans'.
-fn great_houses_block() -> Block {
-    let great = |depth| {
+fn great_houses_block() -> Plots {
+    let great = || {
         let dwelling = Dwelling::new("whole", FloorArea::SquareMetres(500));
         let building = Building::new("great-house", 900).depth(GREAT_HOUSE);
-        cesspit(yard_well(Lot::new(), GREAT_HOUSE), depth)
+        cesspit(wide_yard_well(Lot::new(), 95, GREAT_HOUSE))
             .held(owned("great", "burgage"))
             .building(building.dwelling(dwelling))
     };
-    block(
-        ("market-east", 2, 1),
-        (Face::South, 270),
-        widths(
-            [270, 92, 98, 90, 96],
-            [
-                great(270).held(owned_by("lord-household")),
-                notable(270),
-                trade(artisan(270), "plastering-yard"),
-                notable(270),
-                trade(lodger(artisan(270)), "locksmith-shop"),
-            ],
-        ),
-        widths(
-            [240, 226, 88, 92],
-            [great(265), great(265), rooming_house(), rooming_house()],
-        ),
-    )
+    Plots::listed("market-east", at(1950, 1120)).lots(widths(
+        [212, 80, 80, 80, 78, 200, 195, 74, 74],
+        [
+            great().held(owned_by("lord-household")),
+            notable(),
+            trade(artisan(), "plastering-yard"),
+            notable(),
+            trade(lodger(artisan()), "locksmith-shop"),
+            great(),
+            great(),
+            rooming_house(),
+            rooming_house(),
+        ],
+    ))
 }
 
 /// The farmhouses of the peasants who farm most, with smallholders' cottages behind them.
-fn farms_block() -> Block {
-    block(
-        ("north-west", 0, 2),
-        (Face::West, 312),
-        vec![farmhouse(312); 3],
-        vec![cottage(313); 6],
-    )
+fn farms_block() -> Plots {
+    Plots::listed("north-west", at(720, 1769)).lots(widths(
+        [170, 170, 170, 84, 84, 84, 84, 84, 84],
+        [
+            farmhouse(),
+            farmhouse(),
+            farmhouse(),
+            cottage(),
+            cottage(),
+            cottage(),
+            cottage(),
+            cottage(),
+            cottage(),
+        ],
+    ))
 }
 
 /// The priory and its garden, with the hospital and the tithe barn behind them.
-fn priory_block() -> Block {
+fn priory_block() -> Plots {
     let alms = Establishment::new("alms-house", Operator::party("priory"));
-    let priory = Building::new("religious-house", 900).depth(150);
+    let priory = Building::new("religious-house", 900).depth(130);
     let hospital = Building::new("hospital", 550).depth(110);
-    block(
-        ("priory-close", 1, 2),
-        (Face::South, 290),
-        widths(
-            [330, 311],
-            [
-                cesspit(yard_well(actors_lot("priory"), 150), 290)
-                    .building(priory.name("The Cloister").establishment(alms)),
-                actors_lot("priory").name("Priory Garden"),
-            ],
-        ),
-        widths(
-            [240, 180, 221],
-            [
-                cesspit(yard_well(actors_lot("chapter"), 110), 250)
-                    .building(hospital.name("The Hospital")),
-                actors_lot("parish")
-                    .building(Building::new("barn", 500).depth(110).name("Tithe Barn")),
-                actors_lot("chapter").name("Hospital Garden"),
-            ],
-        ),
-    )
+    Plots::listed("priory-close", at(1350, 1835)).lots(widths(
+        [330, 311, 240, 180, 221],
+        [
+            cesspit(wide_yard_well(actors_lot("priory"), 130, 130))
+                .building(priory.name("The Cloister").establishment(alms)),
+            actors_lot("priory").name("Priory Garden"),
+            cesspit(wide_yard_well(actors_lot("chapter"), 95, 110))
+                .building(hospital.name("The Hospital")),
+            actors_lot("parish").building(Building::new("barn", 500).depth(110).name("Tithe Barn")),
+            actors_lot("chapter").name("Hospital Garden"),
+        ],
+    ))
 }
 
 /// The other farmhouses and a barn, with gardens and a cottage behind them.
-fn gardens_block() -> Block {
+fn gardens_block() -> Plots {
     let barn = Lot::new()
         .held(owned("substantial-peasants", "censive"))
         .building(Building::new("barn", 500).depth(110));
-    block(
-        ("north-east", 2, 2),
-        (Face::East, 323),
-        widths([190, 190, 160], [farmhouse(323), farmhouse(323), barn]),
-        widths(
-            [90, 150, 150, 150],
-            [cottage(323), garden(), garden(), garden()],
-        ),
-    )
+    Plots::listed("north-east", at(1950, 1620)).lots(widths(
+        [170, 170, 140, 84, 120, 120, 120],
+        [
+            farmhouse(),
+            farmhouse(),
+            barn,
+            cottage(),
+            garden(),
+            garden(),
+            garden(),
+        ],
+    ))
 }
 
 /// The tenancy of a lot held of the lord of the town.
@@ -459,16 +691,26 @@ fn room() -> Dwelling {
 
 /// A timber-framed house of two storeys.
 fn house() -> Building {
-    Building::new("house", 550).depth(HOUSE)
+    Building::new("house", 600).depth(HOUSE)
 }
 
-/// `lot`, `depth` decimetres deep, with a cesspit at the back.
-fn cesspit(lot: Lot, depth: u32) -> Lot {
+/// `lot` with a cesspit in the corner at the back, wherever that is.
+fn cesspit(lot: Lot) -> Lot {
     let at = Spot {
         along: 10,
-        back: depth - 15,
+        back: FAR_BACK,
     };
     lot.point("cesspit", at)
+}
+
+/// `lot`, a wide one, with a private well 1 m behind a building `building` decimetres deep, and
+/// `along` decimetres along the lot, which is far from its cesspit.
+fn wide_yard_well(lot: Lot, along: u32, building: u32) -> Lot {
+    let spot = Spot {
+        along,
+        back: building + 10,
+    };
+    lot.water(Water::new("well", spot).work("well"))
 }
 
 /// A lot held outright by an actor.
@@ -491,27 +733,27 @@ fn garden() -> Lot {
 }
 
 /// A lot let whole by a landlord, with `building` on it.
-fn let_out(depth: u32, building: Building) -> Lot {
-    cesspit(Lot::new(), depth)
+fn let_out(building: Building) -> Lot {
+    cesspit(Lot::new())
         .held(of_the_lord("censive", Holder::open(LANDLORD)))
         .building(building)
 }
 
-/// A house on Priory Street let to two labourers, a room each.
+/// A house let to two labourers, a room each.
 fn rooming_house() -> Lot {
-    let_out(265, house().dwelling(room()).dwelling(room()))
+    let_out(house().dwelling(room()).dwelling(room()))
 }
 
 /// A notable's house, with its own well.
-fn notable(depth: u32) -> Lot {
-    cesspit(yard_well(Lot::new(), HOUSE), depth)
+fn notable() -> Lot {
+    cesspit(yard_well(Lot::new(), HOUSE))
         .held(owned("notables", "burgage"))
         .building(house().dwelling(whole()))
 }
 
 /// An artisan's house: the workshop below and the household on the floor above.
-fn artisan(depth: u32) -> Lot {
-    cesspit(Lot::new(), depth)
+fn artisan() -> Lot {
+    cesspit(Lot::new())
         .held(owned("artisans", "burgage"))
         .building(house().dwelling(Dwelling::new("floor", FloorArea::Storey)))
 }
@@ -528,27 +770,25 @@ fn trade(lot: Lot, kind: &str) -> Lot {
 }
 
 /// A small house, held by a household of the class `class`.
-fn small_house(depth: u32, class: &str) -> Lot {
-    cesspit(Lot::new(), depth)
-        .held(owned(class, "censive"))
-        .building(
-            Building::new("small-house", 400)
-                .depth(80)
-                .dwelling(whole()),
-        )
+fn small_house(class: &str) -> Lot {
+    cesspit(Lot::new()).held(owned(class, "censive")).building(
+        Building::new("small-house", 400)
+            .depth(80)
+            .dwelling(whole()),
+    )
 }
 
 /// A smallholder's cottage.
-fn cottage(depth: u32) -> Lot {
-    cesspit(Lot::new(), depth)
+fn cottage() -> Lot {
+    cesspit(Lot::new())
         .held(owned("smallholders", "censive"))
         .building(Building::new("cottage", 280).depth(60).dwelling(whole()))
 }
 
 /// A substantial peasant's farmhouse and yard, with its own well.
-fn farmhouse(depth: u32) -> Lot {
+fn farmhouse() -> Lot {
     let building = Building::new("farmhouse", 450).depth(FARMHOUSE);
-    cesspit(yard_well(Lot::new(), FARMHOUSE), depth)
+    cesspit(wide_yard_well(Lot::new(), 95, FARMHOUSE))
         .held(owned("substantial-peasants", "censive"))
         .building(building.dwelling(whole()))
 }
@@ -566,8 +806,8 @@ fn actors() -> Vec<Authored<ActorRecord>> {
         "hill-village",
         "east-village",
         "vale-village",
-        "market-street-west-gateway",
-        "market-street-east-gateway",
+        "market-street-start-gateway",
+        "market-street-end-gateway",
     ];
     let crown = Some("crown");
     let (towns, vales) = (&everywhere[..4], &everywhere[4..7]);
@@ -713,7 +953,7 @@ fn persons() -> Vec<Authored<PersonRecord>> {
 /// household and the amount the ruleset has each class want, the town drinks about 80,000 litres a
 /// year and the villages 160,000, a little more than the ale and the wine together.
 fn region() -> Region {
-    let (west, east) = ("market-street-west-gateway", "market-street-east-gateway");
+    let (west, east) = ("market-street-start-gateway", "market-street-end-gateway");
     let village = |id, name, households, gateway, legs| {
         let of = u64::from(households);
         Village {
@@ -787,8 +1027,8 @@ fn region() -> Region {
     Region {
         rural_units: places().map(Village::unit).collect(),
         gateways: vec![
-            Gateway::new("market-street", Face::West, "road-gate"),
-            Gateway::new("market-street", Face::East, "road-gate"),
+            Gateway::new("market-street", GatewayPlace::Start, "road-gate"),
+            Gateway::new("market-street", GatewayPlace::End, "road-gate"),
         ],
         route_legs: vec![
             road("west-road", 2500),

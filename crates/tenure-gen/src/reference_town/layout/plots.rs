@@ -6,11 +6,12 @@ use tenure_core::layers::cadastre::{CityBlock, CityBlockRecord};
 use tenure_core::layers::position::{Position, Span};
 use tenure_core::random::{Seed, Stream, text_key};
 
-use super::super::{CutReport, Error, Lot, Plots, Spot};
+use super::super::{CutReport, Error, Lot, PlotLot, Plots, Spot};
 use super::land::Taken;
 use super::walls::PlacedWall;
-use super::{Builder, Face, Grid, Ground, external, fault, id, lot_features};
-use crate::block::{self, Block, Kind, LOTS, Street};
+use super::{Builder, Face, Grid, Ground, external, fault, id, lot_features, parcel_id};
+use crate::block::{self, Block, Cut, Kind, LOTS, ListFault, Street, Wanted};
+use crate::strip::LEAST_SIZE;
 
 /// The segments of the streets of the grid, with those to its gates in the wall `wall`.
 fn on_grid(grid: &Grid<'_>, wall: Option<&PlacedWall<'_>>) -> Result<Vec<(Id, Street)>, Error> {
@@ -100,10 +101,16 @@ fn cut(
             ));
         }
     }
-    let mix: Vec<Kind> = plots.mix.iter().map(|kind| kind.size).collect();
-    let mut stream = Stream::new(Seed(plots.seed), text_key(&plots.id), 0, LOTS);
-    let cut = block::cut(&found.ring, streets, &mix, &mut stream)
-        .map_err(|_| of("does not have a simple ring"))?;
+    let cut = if plots.lots.is_empty() {
+        let mix: Vec<Kind> = plots.mix.iter().map(|kind| kind.size).collect();
+        let mut stream = Stream::new(Seed(plots.seed), text_key(&plots.id), 0, LOTS);
+        block::cut(&found.ring, streets, &mix, &mut stream)
+            .map_err(|_| of("does not have a simple ring"))?
+    } else if plots.mix.is_empty() {
+        cut_listed(plots, &found.ring, streets)?
+    } else {
+        return Err(of("has both a mix and a list of lots"));
+    };
     if !taken.is_free(&cut.ring) {
         return Err(of(
             "is on the land of the wall, of water or of another block",
@@ -124,8 +131,18 @@ fn cut(
     };
     let reference = external(plots.external.as_ref())?;
     builder.add::<CityBlock>(block.clone(), mark, reference, record)?;
+    // Open ground is numbered after the lots of a list.
+    let mut open = plots.lots.len();
     for (n, lot) in cut.lots.iter().enumerate() {
-        let described: &Lot = lot.kind.map_or(&plots.open, |kind| &plots.mix[kind].lot);
+        let (described, number): (&Lot, usize) = match lot.kind {
+            Some(place) if !plots.lots.is_empty() => (&plots.lots[place].lot, place + 1),
+            Some(kind) => (&plots.mix[kind].lot, n + 1),
+            None if plots.lots.is_empty() => (&plots.open, n + 1),
+            None => {
+                open += 1;
+                (&plots.open, open)
+            }
+        };
         let building = described
             .building
             .as_ref()
@@ -137,7 +154,7 @@ fn cut(
             ids,
             streets,
         };
-        let parcel = id(&format!("{}-{}", plots.id, n + 1))?;
+        let parcel = parcel_id(described, &plots.id, number)?;
         let mark = described.mark.unwrap_or(mark);
         lot_features(builder, &place, &parcel, described, mark)?;
     }
@@ -145,7 +162,42 @@ fn cut(
     Ok(())
 }
 
-/// A lot of a block that was cut from a mix.
+/// Cuts the block `plots`, whose ring is `ring`, into the lots of its list.
+fn cut_listed(plots: &Plots, ring: &[Point], streets: &[Street]) -> Result<Cut, Error> {
+    let name = |n: usize| {
+        let parcel = parcel_id(&plots.lots[n].lot, &plots.id, n + 1);
+        parcel.map(|parcel| format!("`{parcel}`"))
+    };
+    let mut wanted = Vec::with_capacity(plots.lots.len());
+    for (n, PlotLot { lot, at }) in plots.lots.iter().enumerate() {
+        let width = lot.width.unwrap_or_default();
+        if width < LEAST_SIZE || lot.depth.is_some_and(|depth| depth < LEAST_SIZE) {
+            return Err(fault(format!(
+                "the lot {} is not at least {LEAST_SIZE} dm wide and deep",
+                name(n)?
+            )));
+        }
+        let (depth, at) = (lot.depth, *at);
+        wanted.push(Wanted { width, depth, at });
+    }
+    block::cut_listed(ring, streets, &wanted).map_err(|error| match error {
+        ListFault::Ring(_) => fault(format!(
+            "the block `{}` does not have a simple ring",
+            plots.id
+        )),
+        ListFault::NoPlace(lots) => match lots.into_iter().map(name).collect::<Result<Vec<_>, _>>()
+        {
+            Ok(lots) => fault(format!(
+                "the block `{}` has no place for its lots {}",
+                plots.id,
+                lots.join(", ")
+            )),
+            Err(error) => error,
+        },
+    })
+}
+
+/// A lot of a block that was cut from a mix or a list.
 struct CutLot<'a> {
     block: &'a Id,
     lot: &'a block::Lot,

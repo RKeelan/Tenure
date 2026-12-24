@@ -1,7 +1,7 @@
 //! Tests of blocks between streets of any shape.
 
 use serde_json::{Value, json};
-use tenure_core::geom::Point;
+use tenure_core::geom::{Location, Point, locate};
 
 use super::ways::{feature, features};
 use super::*;
@@ -181,4 +181,96 @@ fn a_block_is_clear_of_walls_and_water() {
         ),
     ];
     assert_refused(&triangle(), cases);
+}
+
+/// The town of [`triangle`] with a list of ten lots in its block, one of them a hall with an
+/// identifier and a place.
+fn listed() -> Town {
+    let mut town = triangle();
+    let house = town.plots[0].mix[0].lot.clone().width(80);
+    let hall = Lot::new().id("hall").width(150).depth(200);
+    let hall = hall.building(Building::new("house", 900).depth(110));
+    let block = Plots::listed("green", town.plots[0].inside)
+        .lots(vec![house.clone(); 6])
+        .lot_at(hall, HALL)
+        .lots(vec![house; 3])
+        .open(Lot::new().name("The Green"));
+    town.plots = vec![block];
+    town
+}
+
+/// Where the hall of [`listed`] is.
+const HALL: Point = Point::new(700, 60);
+
+#[test]
+fn a_block_has_each_lot_of_its_list() {
+    let town = listed();
+    let findings = validate(&town_layers(&town), None);
+    assert!(findings.is_empty(), "{findings:#?}");
+    let parcels = features(&town.build().unwrap(), "parcels");
+    let ids: Vec<&str> = parcels.iter().map(|p| p["id"].as_str().unwrap()).collect();
+    for n in (1..=6).chain(8..=10) {
+        assert!(ids.contains(&&*format!("green-{n}")), "{ids:?}");
+    }
+    let hall = feature(&town, "parcels", "hall");
+    let ring: Vec<Point> = serde_json::from_value(hall["ring"].clone()).unwrap();
+    assert_ne!(locate(HALL, &ring), Location::Outside);
+    assert!(!feature(&town, "structures", "hall-building").is_null());
+    // Open ground is numbered after the lots.
+    assert_eq!(
+        feature(&town, "names", "green-11-name")["name"],
+        "The Green"
+    );
+}
+
+#[test]
+fn lists_of_lots_that_a_block_cannot_have_are_refused() {
+    let cases: Vec<(&str, Change)> = vec![
+        (
+            "`green` has both a mix and a list of lots",
+            Box::new(|t| t.plots[0].mix = triangle().plots[0].mix.clone()),
+        ),
+        (
+            "the lot `green-3` is not at least 30 dm wide and deep",
+            Box::new(|t| t.plots[0].lots[2].lot.width = None),
+        ),
+        (
+            "the lot `hall` is not at least 30 dm wide and deep",
+            Box::new(|t| t.plots[0].lots[6].lot.depth = Some(20)),
+        ),
+        (
+            "the block `green` has no place for its lots `hall`",
+            Box::new(|t| t.plots[0].lots[6].at = Some(Point::new(700, -900))),
+        ),
+        (
+            "`green-99`, `green-100`",
+            Box::new(|t| {
+                let more = vec![t.plots[0].lots[0].clone(); 90];
+                t.plots[0].lots.extend(more);
+            }),
+        ),
+    ];
+    assert_refused(&listed(), cases);
+}
+
+#[test]
+fn the_district_of_a_town_without_a_grid_is_within_its_wall() {
+    let p = Point::new;
+    let mut town = triangle();
+    town.district = Some("town".into());
+    // Clockwise, though the ring of a district is not.
+    let line = Centreline::new(p(-300, -300))
+        .straight(p(-300, 1500))
+        .straight(p(1900, 1500))
+        .straight(p(1900, -300))
+        .straight(p(-300, -300));
+    town.wall = Some(Wall::along("wall", "town-wall", line, 20));
+    let findings = validate(&town_layers(&town), None);
+    assert!(findings.is_empty(), "{findings:#?}");
+    let ring = &feature(&town, "districts", "town")["ring"];
+    assert_eq!(ring.as_array().unwrap().len(), 4);
+    // A wall that is not closed goes round nothing.
+    let line = Centreline::new(p(-300, -300)).straight(p(-300, 1500));
+    town.wall = Some(Wall::along("wall", "town-wall", line, 20));
+    assert!(description_error(&town).contains("a district, but no grid or closed wall"));
 }

@@ -33,7 +33,7 @@ use super::{
     StreetWork, Tenancy, Town,
 };
 use crate::line::{LONGEST_CURVE, LineError, Step, trace};
-use walls::PlacedGate;
+use walls::{PlacedGate, PlacedWall};
 
 /// The error of a description that cannot be laid out.
 fn fault(message: impl Into<String>) -> Error {
@@ -365,8 +365,6 @@ pub(super) fn lay_out(town: &Town) -> Result<Builder<'_>, Error> {
     if town.ways.is_empty() || !town.north_south.is_empty() || !town.east_west.is_empty() {
         check_streets(&town.north_south, "north")?;
         check_streets(&town.east_west, "east")?;
-    } else if town.district.is_some() {
-        return Err(fault("the town has a district, but no grid"));
     }
     let mut grid = Grid {
         north_south: &town.north_south,
@@ -383,12 +381,12 @@ pub(super) fn lay_out(town: &Town) -> Result<Builder<'_>, Error> {
         left_out: Vec::new(),
         leaving_out: None,
     };
-    district(&mut builder, &grid)?;
     let mut wall = town
         .wall
         .as_ref()
         .map(|wall| walls::place(town, &grid, wall))
         .transpose()?;
+    district(&mut builder, &grid, wall.as_ref())?;
     let water = water::lines(town)?;
     let network = junctions::network(town, &grid, wall.as_mut(), &water)?;
     let gates: &[PlacedGate<'_>] = wall.as_ref().map_or(&[], |wall| &wall.gates);
@@ -413,23 +411,29 @@ pub(super) fn lay_out(town: &Town) -> Result<Builder<'_>, Error> {
     Ok(builder)
 }
 
-/// Adds the town's district, if it has one.
-fn district(builder: &mut Builder<'_>, grid: &Grid<'_>) -> Result<(), Error> {
+/// Adds the town's district, if it has one: the land of the grid, or, in a town without a grid, the
+/// land within the centreline of the wall `wall`.
+fn district(
+    builder: &mut Builder<'_>,
+    grid: &Grid<'_>,
+    wall: Option<&PlacedWall<'_>>,
+) -> Result<(), Error> {
     let Some(district) = &builder.town.district else {
         return Ok(());
     };
-    let (west, east) = (
-        grid.north_south[0].at,
-        grid.north_south[grid.north_south.len() - 1].at,
-    );
-    let (south, north) = (
-        grid.east_west[0].at,
-        grid.east_west[grid.east_west.len() - 1].at,
-    );
-    let record = DistrictRecord {
-        within: None,
-        ring: rectangle(west, south, east, north),
+    let ring = if let ([west, .., east], [south, .., north]) = (grid.north_south, grid.east_west) {
+        rectangle(west.at, south.at, east.at, north.at)
+    } else if let Some(wall) = wall.filter(|wall| wall.is_closed()) {
+        let mut ring = wall.line();
+        ring.pop();
+        if twice_area(&ring) < 0 {
+            ring.reverse();
+        }
+        ring
+    } else {
+        return Err(fault("the town has a district, but no grid or closed wall"));
     };
+    let record = DistrictRecord { within: None, ring };
     let mark = builder.town.mark;
     builder.add::<District>(id(district)?, mark, None, record)
 }

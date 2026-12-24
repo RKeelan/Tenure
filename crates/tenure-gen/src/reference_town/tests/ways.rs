@@ -340,7 +340,7 @@ fn streets_and_strips_that_cannot_be_laid_out_are_refused() {
             Box::new(move |t| course(t, Course::Curve(vec![p(300, 100).into()]))),
         ),
         (
-            "a district, but no grid",
+            "a district, but no grid or closed wall",
             Box::new(|t| t.district = Some("town".into())),
         ),
         ("outside the grid", Box::new(|t| t.blocks = sample().blocks)),

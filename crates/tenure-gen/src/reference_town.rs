@@ -64,7 +64,7 @@ use tenure_core::document::{LoadError, ParsedDocument, SaveError, Status};
 use tenure_core::layers::actors::{ActorRecord, HouseholdRecord, PersonRecord};
 use tenure_core::layers::{LAYERS, Layers};
 
-pub use plots::{CutReport, PlotKind, Plots};
+pub use plots::{CutReport, PlotKind, PlotLot, Plots};
 pub use ways::{Bridge, Course, Junction, Place, Shortened, Stop, Stretch, Strip, Way};
 pub use works::{
     Centreline, CentrelinePart, Gate, GatePlace, Gateway, GatewayPlace, OnStreet, PointWork,
@@ -104,7 +104,7 @@ pub struct Town {
     /// The mark of every feature that is not given one.
     pub mark: Mark,
     /// The identifier of a district covering the grid, from the outer streets' centrelines, if
-    /// the town has one.
+    /// the town has one. In a town without a grid it covers what the wall goes round.
     pub district: Option<String>,
     /// The streets that run from south to north, in order from west to east: at least two, or
     /// none in a town without a grid.
@@ -120,7 +120,7 @@ pub struct Town {
     /// and the crossings of its grid.
     pub ways: Vec<Way>,
     /// The blocks between streets of any shape, on the grid or off it, that are cut into lots from a
-    /// mix.
+    /// mix or a list.
     pub plots: Vec<Plots>,
     /// The strips of lots along those streets.
     pub strips: Vec<Strip>,
@@ -345,7 +345,7 @@ pub struct Lot {
     /// Its width along the street, in decimetres, or `None` for a share of what the row's other
     /// lots leave.
     pub width: Option<u32>,
-    /// Its depth in decimetres, if not its strip's. A lot of a block has its row's depth, and gives
+    /// Its depth in decimetres, if not that of its strip or row. A lot of a [`Block`] gives
     /// none.
     pub depth: Option<u32>,
     /// Its mark, if not its block's or its strip's.

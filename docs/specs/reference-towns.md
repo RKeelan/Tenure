@@ -9,13 +9,13 @@ A description is a Rust value, a `Town`, built in the test or fixture that uses 
 A town gives:
 
 - `mark`: canon or placeholder, the mark of every feature the description does not mark otherwise. It is placeholder unless given.
-- `district`: optional, the identifier of a district covering the grid.
+- `district`: optional, the identifier of a district covering the grid, or, in a town without one, the land within the centreline of its wall, which must be closed.
 - `north_south`: the streets running from south to north, in order from west to east, at least two.
 - `east_west`: the streets running from west to east, in order from south to north, at least two.
 - `blocks`: the city blocks, each in a cell of the grid.
-- `ways`: default empty, the streets off the grid, which follow any line. A town has a grid, streets off it, or both. One without a grid has no district or blocks, and leaves out `north_south` and `east_west`.
+- `ways`: default empty, the streets off the grid, which follow any line. A town has a grid, streets off it, or both. One without a grid has no `blocks`, and leaves out `north_south` and `east_west`.
 - `junctions`: default empty, the places where streets off the grid meet other streets.
-- `plots`: default empty, the city blocks between streets of any shape, on the grid or off it, that are cut into lots from a mix.
+- `plots`: default empty, the city blocks between streets of any shape, on the grid or off it, that are cut into lots from a mix or into those of a list.
 - `strips`: default empty, the strips of lots along the streets off the grid.
 - `wall`: optional, a wall around the grid or along any line, with its towers and gates.
 - `water`: default empty, the water that is not on a lot, such as street wells and fountains, rivers and channels.
@@ -195,7 +195,7 @@ Elsewhere, a row takes all the ground behind it if less than 10 m would be left.
 
 The open ground in the middle of a block is a parcel of its own, with a passage 3 m wide to a street along the side of a lot. The passage is part of the parcel, and gives it its frontage, so that it can be held, entered and built on as any other lot can. If no lot can spare a passage, the ground is joined to a lot, as the back of its plot, or to other open ground if no lot is beside it. Every parcel of the block therefore has frontage on a street, and a block in which some ground could not be given any is one open lot.
 
-The widths of a row's lots are drawn from the mix until they fill it, and are then stretched or squeezed to fit. The side between two lots runs back from the street in whole-number steps, as in a strip, and its last part, up to 3 m, leads to the nearest whole point of the rear. A side that would start within 2.5 m of a point where the front bends inwards starts at that point, and one that would leave a lot with no frontage or no room for a building is moved by up to 3.5 m along the front. A lot that was drawn shallower than its row gives the ground behind it to the open ground there, if there is some and the ground given up is not along a street, as it can be at a corner.
+The widths of a row's lots are drawn from the mix until they fill it, and are then stretched or squeezed to fit. The side between two lots runs back from the street in whole-number steps, as in a strip, and its last part, up to 3 m, leads to the nearest whole point of the rear. A side that would start within 2.5 m of a point where the front bends inwards, or 1 m if the lots are listed, starts at that point, and one that would leave a lot with no frontage or no room for a building is moved by up to 3.5 m along the front. A lot that was drawn shallower than its row gives the ground behind it to the open ground there, if there is some and the ground given up is not along a street, as it can be at a corner.
 
 What cannot be done by these rules is done in this order, and the builder reports each case:
 
@@ -210,7 +210,21 @@ A building has four corners, none under 60°. It is as wide as its lot, unless a
 
 A lot fronts every street that it lies beside for at least 1 m, so that a lot opposite the point where one street segment gives way to the next fronts both, and a lot across the end of a street has a span of 8 dm there. Its entrance is on the nearest of the streets that its building is beside, opposite the middle of its front, or of the building if that is more than 10 m from there.
 
-A block cut from a mix is laid out before the strips, which give way to it. One on the land of the wall, of water or of another block is refused.
+A block between streets is laid out before the strips, which give way to it. One on the land of the wall, of water or of another block is refused.
+
+### Blocks cut into listed lots
+
+A block can give a list of lots in place of a mix, where a town must have exactly those. Each has a width, and optionally a depth and an identifier, and can have a place: a point that it must hold. The block has every lot of the list once, or it is refused, with the lots that have no place in it named. A block that gives both a mix and a list is refused.
+
+The block is cut as one from a mix is, except for how lots are chosen for a row. The rows are cut along the sides in the same order, so the list starts along the widest street:
+
+- A lot with a place is in the row along the nearest stretch of street to there, with the middle of its front as near as can be to the point. The lots without a place fill the rest of each row in the order of the list, from the right as seen from the lots. A row ends before a gap between two placed lots that is too wide to fill, and another starts after it.
+- A lot is made up to a fifth narrower or up to half wider than it is described, so that the lots fill their row. The widths are tried as they are described, and then up to 25% wider and 20% narrower by steps of 5%, the nearest first, until every lot has a place.
+- A row is as deep as the deepest of its lots with a depth, or as deep as it can be if none has one. Where there is a street on the far side, it has that depth if at least 6 m is left behind it for another row, and otherwise half the ground. The last row can take all the ground behind it, up to a street on the far side.
+- A row whose lots would have to be too wide to fill it stops short. Ground that is then left beside a street is open ground if it is broad enough.
+- A lot that gives up a passage to the open ground is planned wider by the passage if it would otherwise be too narrow.
+
+Nothing is drawn at random. The buildings and points on the lots are as in a block cut from a mix, and a lot can be deeper than it is described if there is no open ground behind it.
 
 ### Water and works on lots
 
@@ -243,6 +257,7 @@ The description gives the identifiers of the streets, junctions, blocks, wall, d
 - water that is not on a lot, without an identifier of its own: `water-1`, `water-2` and so on, counting all such water whether it has its own identifier or not; and water on a lot whose parcel is `p`, in the same way: `<p>-water-1`, `<p>-water-2` and so on;
 - the parcel of a lot of block `b` without an identifier of its own: `<b>-1`, `<b>-2` and so on, through the front row and then the back row, counting every lot of the block whether it has its own identifier or not;
 - the parcel of a lot of a block cut from a mix `b`: `<b>-1`, `<b>-2` and so on, counting its open ground;
+- the parcel of the `n`th lot of the list of a block `b`: `<b>-<n>`, and its open ground is numbered on from there;
 - the parcel of a lot of a strip `s` without an identifier of its own: `<s>-1`, `<s>-2` and so on, in the same way;
 - the holding of a parcel `p`: `<p>-holding`;
 - the structure of a building on a parcel `p`: `<p>-building`, and that of its open ground: `<p>-ground`;
@@ -328,7 +343,9 @@ The market town of [the High Medieval France sketch](../rulesets/high-medieval-f
 - Five villages of 240 households and the town's own fields feed it, through its west and east gates. They grow wheat, rye, oats, peas and beans, barley for ale and grapes for wine, and keep animals on their pasture and pigs in their woods. The town's description sums the grain as the sketch does, with oats, peas and beans as part of the peasants' food. The ruleset's peasants have only rye as their staple, and the region grows much less rye than they eat, so in a run they depend on bread they buy and on grain from outside.
 - The lots of the townspeople are held of the lord's manor of the town's fields, and the peasants' land of the manor of their village. The lord of the town holds two of the villages, and another lord the other three. Each village is a parish, though the document cannot say which holdings owe it a tithe. The Crown's jurisdiction is the whole region and the town's gateways.
 
-It has no mill on a river or bridge, no leper house and nothing else outside its wall, since every lot lies in the grid. Its mill and tannery stand on a street with a stream in it instead. Its smallholders are partly in small houses, since the builder puts one building on a lot and a back-yard cottage would be a second. The sketch's carpenters and masons have no establishments, since the ruleset has no kind for them.
+Its plan is that of a town that was not laid out at one time, with no grid. Market Street, paved and 10 m wide, runs from the West Gate to the East Gate with bends on the way. Church Street leaves it and comes back to it, and the market place and its hall are between the two, with the parish church across Church Street. Water Street, to the south, and Priory Street, to the north, run along the far sides of the blocks beside Market Street, and lanes join them to it at different places and angles. Beyond Priory Street, North Street curves round the farms, the priory and the gardens. The plots of the townspeople are 6 to 10 m wide with a garden behind the house, as in the sketch, and are laid out by [listing them](#blocks-cut-into-listed-lots) for each block. The wall is about 741 m round, with ten towers. It follows the outline of the outer streets, about 5 m behind them, except in the south, where the mill stream is between them. The mill stream comes in under the wall in the south-west, turns the mill below Water Street, passes behind the yard of the tannery and leaves in the south-east.
+
+It has no bridge, no leper house and nothing else outside its wall. Its smallholders are partly in small houses, since the builder puts one building on a lot and a back-yard cottage would be a second. The sketch's carpenters and masons have no establishments, since the ruleset has no kind for them.
 
 ### imperial-rome
 
