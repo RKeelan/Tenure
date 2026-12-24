@@ -131,7 +131,7 @@ Households have no [grade](ruleset.md#classes) within their class here. A grade 
 
 ### Families
 
-Each ordinary household starts with a head, and with the head's spouse and children, if any. Institutional households have no people yet, and no household has dependants beyond those whom the document gives.
+Each ordinary household starts with a head, and with the head's spouse and children, if any. It has no dependants yet beyond those whom the document gives.
 
 The people whom the document gives an ordinary household all have their places in it. What each is to the head is their [relation](queries.md#relation-to-the-head).
 
@@ -162,6 +162,23 @@ These rules also leave out some things that a ruleset cannot say, or that they t
 - A head with several spouses has births from one of them only.
 - The share who never marry is one of people, and is used here as one of households. A couple makes one household of two people, and two who never marry make two, so there are fewer single heads than the share means.
 
+### Institutional households
+
+Only the [institutional households](upper-layers.md#households) that the document gives are made. Each has as many people as its `size`. If the document gives none, it has as many as its [kind](ruleset.md#kinds-of-institutional-household) has places, and one at least. A number of places for each thousand residents is for each thousand people of the town's ordinary households, to the nearest one with halves up. A number for each establishment is for each of the kind in the document. A number that depends on a switch is the one for the switch's default value.
+
+- The people whom the document gives the household are all in it, even if they are more than its size, and the result gives the number of households where they are. The others are drawn.
+- The head is the one whom the document gives. If it gives none, the head is the first person drawn, or if nobody is, the first in the order of their identifiers whom it gives. Everyone else is a dependant.
+- A person drawn is of a sex and an age that some labour group of the kind's members admits, or some labour group of the ruleset if the kind names none. Each sex that is admitted is as likely as the other, and the age is drawn by the life table. An age that the document does not give is drawn in the same way, for the person's own sex.
+- A person has the statuses that the document gives them. In another dimension, a member of a kind that admits people by a bond has the status of the first bond that it names, if that is of the dimension. Otherwise they have the default, or if the kind names statuses of the dimension without the default among them, the first that it names.
+
+So the monks and canons of a kind that names no status for its members have the default, and only those whom the document gives as clerics are clerics.
+
+These rules leave some things out:
+
+- An institutional household is there from the start, even if its kind is one that is present only at times, as a travelling court is.
+- Members' families do not live with them, even if the kind says that they do.
+- The ages at which a kind admits people, and the length of their stay, are not used.
+
 ### Size of household
 
 One factor on births, for the whole town, brings its ordinary households to the mean size that the ruleset's priors give, on average. It multiplies the chance of a birth in every year. It is 1 if the mean is within the range of the priors without it. Otherwise it is the nearest thousandth to 1, from a half to 2, that brings the mean to the range. If none does, as where most homes are those of a class that keeps many dependants, it is a half or 2, whichever is nearer to what the range needs, and the mean stays outside the range. The result gives the factor, and the mean reached beside the range.
@@ -172,11 +189,12 @@ The factor makes up for the spouses missing for want of remarriage as well as fo
 
 ### Draws
 
-Each random draw is keyed by the run's seed, its purpose, and the text identifier of the home it is for, or of the authored household if it has no home. For a person whom the document gives, the birthday is keyed by their own identifier, and so is an age that is drawn for a child, other kin or a dependant. The age of a head or spouse follows from the draws for the household. A draw for a child is also keyed by the year of the marriage. Changing or adding one home therefore leaves the draws of every other home as they were. These results depend on the whole town, and may still change:
+Each random draw is keyed by the run's seed, its purpose, and the text identifier of the home it is for, or of the authored household if it has no home. For a person whom the document gives, the birthday is keyed by their own identifier, and so is an age that is drawn for a child, other kin, a dependant or a member of an institutional household. The age of the head or spouse of an ordinary household follows from the draws for the household. A draw for a child is also keyed by the year of the marriage, and one for a member of an institutional household by their place among those who are drawn for it. Changing or adding one home therefore leaves the draws of every other home as they were. These results depend on the whole town, and may still change:
 
 - the class of a household that chooses among several, since the shares are of the whole town;
 - the factor on births, and so which children are there;
-- the 64-bit identifiers. Dwellings are numbered in the order of their text identifiers. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse, the others whom the document gives and then the drawn children, eldest first.
+- the number of people in an institutional household whose places are for each thousand residents;
+- the 64-bit identifiers. Dwellings are numbered in the order of their text identifiers. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse, the others whom the document gives and then the drawn children, eldest first, or the drawn members of an institutional household.
 
 The purposes have numbers, which never change and are never given to another purpose:
 
@@ -186,7 +204,8 @@ The purposes have numbers, which never change and are never given to another pur
 - 7 and 8, how long ago a couple married, and who of them lives;
 - 9 to 12, a child's birth, sex and survival, and whether they have left for service;
 - 13, a birthday;
-- 14, the age of a child, other kin or a dependant whom the document gives.
+- 14, the age of a child, other kin, a dependant or a member of an institutional household whom the document gives;
+- 15 and 16, the sex and the age of a drawn member of an institutional household.
 
 ## Money and goods at the start
 

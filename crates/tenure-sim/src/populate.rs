@@ -1,7 +1,7 @@
 //! The run state that a run starts with, made from the city document, the ruleset and a seed.
 //!
-//! [`populate`] gives every home of the document a household with a class, and every ordinary
-//! household its people, as "Filling a run" in `docs/specs/run-state.md` specifies. Its steps are
+//! [`populate`] gives every home of the document a household with a class, and every household its
+//! people, as "Filling a run" in `docs/specs/run-state.md` specifies. Its steps are
 //! in the order of this file: the homes and who the document says lives in each, the authored
 //! households and the homes of those to which it gives none, the classes a household may take, and
 //! the choice among them. The people come last, in `people`.
@@ -28,6 +28,7 @@ use crate::purpose::CLASS_TURN;
 
 mod families;
 mod people;
+mod strangers;
 
 /// The most classes, kinds of institutional household, or statuses in a dimension, that a run has
 /// room for.
@@ -52,10 +53,10 @@ pub struct Start<'a> {
 /// The run state a run starts with, and how well the city's homes fit its ruleset.
 pub struct Populated {
     /// The households, their people and their homes. The households have no grade within their
-    /// class yet, which depends on the head's statuses, offices and occupation. Institutional
-    /// households have no people yet, and ordinary ones no dependants but those whom the document
-    /// gives. A household whose size the document gives may have more people or fewer, and a drawn
-    /// child has the default status in each dimension, whatever the parents' are.
+    /// class yet, which depends on the head's statuses, offices and occupation. Ordinary
+    /// households have no dependants but those whom the document gives. A household whose size the
+    /// document gives may have more people or fewer, and a drawn child has the default status in
+    /// each dimension, whatever the parents' are.
     pub population: Population,
     /// The number of households of each class, in the ruleset's order.
     pub classes: Vec<ClassCount>,
@@ -63,6 +64,9 @@ pub struct Populated {
     pub size: MeanSize,
     /// The number of households that a widow or widower heads.
     pub widowed: usize,
+    /// The number of institutional households whose people the document gives are more than their
+    /// size. All of them are there.
+    pub overfull: usize,
 }
 
 /// How many households of a class a run starts with.
@@ -207,6 +211,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     Ok(Populated {
         population,
         classes: counts,
+        overfull: people.overfull,
         size: people.size.clone(),
         widowed: people.widowed(),
     })

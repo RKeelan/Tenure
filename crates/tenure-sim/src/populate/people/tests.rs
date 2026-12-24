@@ -27,7 +27,10 @@ fn a_reference_town_has_families_of_the_mean_size() {
                 Standing::Ordinary { .. }
             );
             let members: Vec<_> = population.members(household).map(|(_, row)| row).collect();
-            assert_eq!(members.is_empty(), !ordinary);
+            assert!(!members.is_empty());
+            if !ordinary {
+                continue;
+            }
             assert!(members.iter().all(|person| person.born < 0));
             let spouse = |person: &&PersonRow| person.relation == Relation::Spouse;
             let count = members.iter().filter(spouse).count();
@@ -94,8 +97,8 @@ fn everyone_whom_the_document_gives_is_there_and_as_it_says() {
     );
     assert_eq!(given[2].age, Some(39));
     // Decurion is the fourth order, and slave the sixth legal status.
-    assert_eq!(given[0].statuses[1], 3);
-    assert_eq!(given[2].statuses[0], 5);
+    assert_eq!(given[0].statuses[1], Some(3));
+    assert_eq!(given[2].statuses[0], Some(5));
 
     let filled = town.fill(1).unwrap();
     let population = &filled.populated.population;
@@ -107,6 +110,70 @@ fn everyone_whom_the_document_gives_is_there_and_as_it_says() {
         .1;
     // Born in the year 60, 39 full years and part of another before the first day of 100.
     assert!((-14_609..=-14_245).contains(&slave.born), "{}", slave.born);
+}
+
+#[test]
+fn institutional_households_have_their_members() {
+    let members = |town: &Town, name: &str| {
+        let filled = town.fill(1).unwrap();
+        let population = &filled.populated.population;
+        let kinds = &town.ruleset.mechanisms.work.institutional_households;
+        let kind = kinds.iter().position(|kind| *kind.id.as_str() == *name);
+        let kind = u8::try_from(kind.unwrap()).unwrap();
+        let table = population.households().table();
+        let is_it = |household: &_| {
+            table.get(*household).unwrap().standing == Standing::Institution { kind }
+        };
+        let household = table.iter().find(is_it).unwrap();
+        let members = population.members(household).map(|(_, person)| person);
+        (members.collect::<Vec<_>>(), filled.populated.overfull)
+    };
+    let grown = |person: &PersonRow| person.born <= -days(15);
+
+    // The prior, a cleric, heads the priory, and the others, all men, have the default statuses.
+    let town = Town::named("high-medieval-france");
+    let (priory, overfull) = members(&town, "priory-household");
+    assert_eq!((priory.len(), overfull), (8, 0));
+    assert_eq!(priory[0].relation, Relation::Head);
+    assert_eq!(priory[0].statuses[..3], [0, 2, 0]);
+    for person in &priory[1..] {
+        assert_eq!(person.relation, Relation::Dependant);
+        assert_eq!((person.sex, person.statuses[1]), (Sex::Male, 0));
+        assert!(grown(person));
+    }
+
+    // The town's slaves have no head in the document, and one is drawn.
+    let mut town = Town::named("imperial-rome");
+    let (slaves, _) = members(&town, "public-slaves");
+    assert_eq!(slaves.len(), 4);
+    let heads = slaves
+        .iter()
+        .filter(|person| person.relation == Relation::Head);
+    assert_eq!(heads.count(), 1);
+    assert!(
+        slaves
+            .iter()
+            .all(|person| person.statuses[0] == 5 && grown(person))
+    );
+
+    // Nobody whom the document gives is left out, and one of them is the head if nobody is drawn.
+    town.replace("households", r#""size":4"#, r#""size":1"#);
+    let (slaves, overfull) = members(&town, "public-slaves");
+    assert_eq!((slaves.len(), overfull), (1, 0));
+    assert_eq!(
+        (slaves[0].relation, slaves[0].sex),
+        (Relation::Head, Sex::Male)
+    );
+    let slave = r#"{"id":"water-slave""#;
+    let other = r#"{"id":"street-slave","status":"canon","household":"town-slaves","sex":"male"}"#;
+    town.replace("persons", slave, &format!("{other}\n{slave}"));
+    let (slaves, overfull) = members(&town, "public-slaves");
+    assert_eq!((slaves.len(), overfull), (2, 1));
+
+    // Without a size, there are 4 for each thousand people, and so 1 or 2 of them.
+    town.replace("persons", &format!("{other}\n"), "");
+    town.replace("households", r#","size":1"#, "");
+    assert!((1..=2).contains(&members(&town, "public-slaves").0.len()));
 }
 
 #[test]
@@ -127,7 +194,7 @@ fn every_named_spouse_keeps_their_place() {
         sex,
         age: None,
         key,
-        statuses: [0; MAX_DIMENSIONS],
+        statuses: [None; MAX_DIMENSIONS],
         bond: None,
     };
     let given = [
@@ -139,10 +206,10 @@ fn every_named_spouse_keeps_their_place() {
         // Validation finds a second head.
         person(6, Relation::Head, Sex::Male),
     ];
-    let household = Household::draw(Seed(1), 7, &rules, &given);
+    let household = Household::draw(Seed(1), 7, &rules, &given, [0; MAX_DIMENSIONS]);
     let members = household.members.iter();
     let members: Vec<_> = members
-        .map(|member| (member.named.unwrap().0, member.relation))
+        .map(|member| (member.birthday.0, member.relation))
         .collect();
     // The family is that of the first wife, so she comes next to the head.
     let [head, spouse, child, kin] = [

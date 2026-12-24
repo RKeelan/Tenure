@@ -32,5 +32,10 @@ pub(crate) const CHILD_SURVIVAL: Purpose = Purpose(11);
 pub(crate) const LEAVING: Purpose = Purpose(12);
 /// The days since a person's last birthday, by the person's place in the family.
 pub(crate) const BIRTHDAY: Purpose = Purpose(13);
-/// The age of a child, other kin or dependant whom the document gives without a year of birth.
+/// The age of a child, other kin, dependant or member of an institutional household whom the
+/// document gives without a year of birth.
 pub(crate) const NAMED_AGE: Purpose = Purpose(14);
+/// The sex of a member of an institutional household, by their place among those drawn for it.
+pub(crate) const STRANGER_SEX: Purpose = Purpose(15);
+/// The age of such a member.
+pub(crate) const STRANGER_AGE: Purpose = Purpose(16);
