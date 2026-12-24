@@ -2,6 +2,7 @@
 //! size that the ruleset's sketch in `docs/rulesets/high-medieval-france.md` gives its reference town.
 
 use tenure_core::layers::actors::{ActorRecord, HouseholdRecord};
+use tenure_core::layers::districts::DistrictRecord;
 use tenure_core::layers::position::Side;
 
 use super::high_medieval_france::{
@@ -120,10 +121,11 @@ const ROADSIDE: u32 = 300;
 /// The town has both a castle and a prévôté, where the sketch gives it one or the other. The castle is the
 /// lord's, and the prévôté has the Crown's officer.
 ///
-/// The document's district is the ground inside the wall, which is where the commune has its charter. The
-/// sketch has most suburbs outside the charter. The blocks outside the wall are in the jurisdiction of the
-/// Crown, the lord and the parish by name, and are in no district. What a ruleset applies to each district of
-/// a town, such as private building, does not reach the 42 homes there.
+/// The town has five districts: the ground inside the wall, which is where the commune has its charter, and
+/// four suburbs outside it. The sketch has most suburbs outside the charter, so they are in the jurisdiction
+/// of the Crown, the lord and the parish only. Of the 42 homes there, 26 are in the west suburb, 10 in the
+/// north and 6 on Water Lane. The south suburb, beyond the bridge, has only the leper house. Where each
+/// suburb ends is a guess.
 ///
 /// # Food
 ///
@@ -163,6 +165,7 @@ pub fn high_medieval_france_large() -> Town {
     let mut town = Town {
         mark: Mark::Canon,
         district: Some("town".into()),
+        districts: suburbs(),
         ways: old_streets(),
         junctions: junctions(),
         plots: vec![
@@ -1129,15 +1132,68 @@ fn roadside() -> Vec<Strip> {
     ]
 }
 
+/// The suburbs, each round the lots along a road and the road between them. None reaches the wall.
+fn suburbs() -> Vec<Authored<DistrictRecord>> {
+    let west = vec![
+        at(-1155, 2015),
+        at(-680, 2070),
+        at(-650, 1770),
+        at(110, 1860),
+        at(10, 2580),
+        at(-1200, 2440),
+    ];
+    let north = vec![
+        at(3140, 4665),
+        at(3460, 4620),
+        at(3825, 4590),
+        at(3850, 4800),
+        at(3575, 4835),
+        at(3595, 5440),
+        at(3195, 5440),
+    ];
+    // Its south side runs along the bank of the river as far east as x = 2310, then draws away from it, and
+    // from x = 2620 follows the lane.
+    let water_lane = vec![
+        at(1385, -170),
+        at(1660, -170),
+        at(1800, -185),
+        at(2000, -215),
+        at(2310, -275),
+        at(2610, -255),
+        at(2620, -60),
+        at(2910, -30),
+        at(2865, 335),
+        at(2665, 315),
+        at(2698, 20),
+        at(2000, -20),
+        at(1385, -20),
+    ];
+    let south = vec![
+        at(3205, -1570),
+        at(3590, -1570),
+        at(3585, -1262),
+        at(3205, -1235),
+    ];
+    let suburbs = [
+        ("west-suburb", west),
+        ("north-suburb", north),
+        ("water-lane-suburb", water_lane),
+        ("south-suburb", south),
+    ];
+    let suburbs =
+        suburbs.map(|(id, ring)| Authored::new(id, DistrictRecord { within: None, ring }));
+    suburbs.into()
+}
+
 /// The corporate actors. The Crown and the chapter of the diocese, which keeps the hospital and the leper
 /// house, are seated outside the map. The Crown's jurisdiction is the whole region and the gates of the
 /// town. The lord of the town also holds 14 of the villages, and two other lords the rest. Each village is a
 /// parish. The ground outside the wall is not the commune's.
 fn actors() -> Vec<Authored<ActorRecord>> {
     let sites = sites();
-    let suburbs: Vec<String> = roadside().into_iter().map(|strip| strip.id).collect();
+    let suburbs = suburbs();
     let mut town = vec!["town"];
-    town.extend(suburbs.iter().map(String::as_str));
+    town.extend(suburbs.iter().map(|suburb| suburb.id.as_str()));
     town.push("town-fields");
     let with_villages = |lord: Option<&str>| -> Vec<&str> {
         let held = sites

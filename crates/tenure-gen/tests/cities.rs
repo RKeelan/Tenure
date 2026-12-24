@@ -85,10 +85,13 @@ fn checked_in_town(name: &str) -> &'static CheckedIn {
 
 /// The points of a ring or a line.
 fn points(list: &Value) -> Vec<Point> {
+    items(list).map(point).collect()
+}
+
+/// The point given as the pair `at`.
+fn point(at: &Value) -> Point {
     let part = |at: &Value| i32::try_from(at.as_i64().unwrap()).unwrap();
-    items(list)
-        .map(|at| Point::new(part(&at[0]), part(&at[1])))
-        .collect()
+    Point::new(part(&at[0]), part(&at[1]))
 }
 
 /// The features of a layer, one to a line of its file.
@@ -515,6 +518,13 @@ impl Workings {
         features.iter().map(|f| text(f, "id").to_owned()).collect()
     }
 
+    /// The identifiers and rings of the town's districts.
+    fn districts(&self) -> Vec<(String, Vec<Point>)> {
+        let districts = self.layer("districts");
+        let rings = districts.iter().map(|d| points(&d["ring"]));
+        self.ids("districts").into_iter().zip(rings).collect()
+    }
+
     /// The land kinds of the region.
     fn land(&self) -> BTreeSet<String> {
         let units = self.layer("rural-units");
@@ -712,25 +722,45 @@ fn each_need_of_each_class_has_a_source() {
     }
 }
 
+/// The districts of `districts`, each with its ring, that `at` is strictly inside.
+fn districts_at(at: Point, districts: &[(String, Vec<Point>)]) -> Vec<&str> {
+    let around = districts
+        .iter()
+        .filter(|(_, ring)| locate(at, ring) == Location::Inside);
+    around.map(|(id, _)| id.as_str()).collect()
+}
+
 /// A work kept from an actor's fund or from a toll has an actor of the kind with jurisdiction over
-/// the town, and over its gateways where it is kept from a toll.
+/// the town, over every district that a point of such a work is inside, and over the gateways where it is
+/// kept from a toll. Gates, which have no point of their own, and works outside every district, such as a wall
+/// along the edge of one or a bridge beyond it, are checked only against the town.
 #[test]
 fn each_work_kept_by_an_actor_has_one() {
     for town in CHECKED_IN {
         let town = Workings::of(town);
         let levies = town.rules("levies", "levies");
-        let present: BTreeSet<String> = ["structures", "fortifications", "water"]
+        let districts = town.districts();
+        let present: Vec<(String, Value)> = ["structures", "fortifications", "water"]
             .iter()
             .flat_map(|layer| town.layer(layer))
-            .map(|feature| text(&feature, "kind").to_owned())
-            .chain(town.street_works().into_iter().map(|(work, _)| work))
+            .map(|feature| (text(&feature, "kind").to_owned(), feature))
+            .chain(town.street_works())
             .collect();
         for work in town.rules("settlements", "works") {
             let keeper = &work["keeper"];
-            if !present.contains(text(&work, "id")) {
+            let found = present.iter().filter(|(kind, _)| work["id"] == *kind);
+            let found: Vec<&Value> = found.map(|(_, feature)| feature).collect();
+            if found.is_empty() {
                 continue;
             }
-            let mut places = town.ids("districts");
+            let mut places = vec!["town".to_owned()];
+            for feature in found {
+                let mut place = points(&feature["footprint"]);
+                place.extend(points(&feature["line"]));
+                place.extend(feature.get("at").map(point));
+                let around = place.iter().flat_map(|&at| districts_at(at, &districts));
+                places.extend(around.map(ToOwned::to_owned));
+            }
             let kind = match text(keeper, "kind") {
                 "fund" => &keeper["actor_kind"],
                 "toll" => {
@@ -917,50 +947,43 @@ fn the_large_french_town_is_the_size_and_make_up_documented() {
     assert_eq!(villagers.sum::<u64>(), 1_680);
 }
 
-/// The district of the large French town is the ground inside its wall. The blocks outside, with the 42 homes
-/// there, are in the jurisdiction of the Crown, the lord and the parish, and not of the commune.
+/// Every block and building of the large French town, and so every lot and home, is inside one of its
+/// districts and clear of the others. The Crown, the lord and the parish have jurisdiction over all of them,
+/// and the commune only inside the wall.
 #[test]
-fn the_suburbs_of_the_large_french_town_are_not_left_out() {
+fn every_home_of_the_large_french_town_is_in_a_district() {
     let town = Workings::of(checked_in_town("high-medieval-france-large"));
-    let crown = town.layer("actors");
-    let crown = find(&crown.into(), "id", "crown");
-    let blocks = town.ids("city-blocks");
-    let named = names_of(&crown["jurisdiction"]);
-    let suburbs: Vec<String> = blocks.into_iter().filter(|id| named.contains(id)).collect();
-    for kind in ["lordship", "parish"] {
-        assert!(town.governs(kind, &suburbs), "{kind}");
+    let districts = town.districts();
+    let mut within = BTreeMap::new();
+    for (layer, ring) in [("city-blocks", "ring"), ("structures", "footprint")] {
+        for feature in town.layer(layer) {
+            let ring = points(&feature[ring]);
+            let around = districts_at(ring[0], &districts);
+            assert_eq!(around.len(), 1, "{} is in {around:?}", feature["id"]);
+            for at in ring {
+                assert_eq!(districts_at(at, &districts), around, "{}", feature["id"]);
+            }
+            within.insert(text(&feature, "id").to_owned(), around[0]);
+        }
     }
-    for suburb in &suburbs {
-        assert!(
-            !town.governs("commune", std::slice::from_ref(suburb)),
-            "{suburb}"
-        );
-    }
-
-    let is_outside = |block: &str| suburbs.iter().any(|suburb| suburb == block);
-    let parcels = town.layer("parcels");
-    let ids = parcels.iter().filter(|p| is_outside(text(p, "city_block")));
-    let ids: BTreeSet<&str> = ids.map(|parcel| text(parcel, "id")).collect();
-    let structures = town.layer("structures");
-    let outside = structures
-        .iter()
-        .filter(|s| ids.contains(text(s, "parcel")));
-    let outside: BTreeSet<&str> = outside.map(|s| text(s, "id")).collect();
     let homes = town.layer("dwellings");
-    let homes = homes
-        .iter()
-        .filter(|home| outside.contains(text(home, "structure")));
-    assert_eq!(homes.count(), 42);
+    let homes = tally(homes.iter().map(|home| within[text(home, "structure")]));
+    let expected = [
+        ("north-suburb", 10),
+        ("town", 658),
+        ("water-lane-suburb", 6),
+        ("west-suburb", 26),
+    ];
+    assert_eq!(homes, BTreeMap::from(expected));
 
-    // Every other block is inside the district.
-    let district = &town.layer("districts")[0];
-    let ring = points(&district["ring"]);
-    for block in town.layer("city-blocks") {
-        let is_inside = points(&block["ring"])
-            .iter()
-            .all(|&at| locate(at, &ring) == Location::Inside);
-        assert_ne!(is_inside, is_outside(text(&block, "id")), "{}", block["id"]);
+    let all = town.ids("districts");
+    for kind in ["crown", "lordship", "parish"] {
+        assert!(town.governs(kind, &all), "{kind}");
     }
+    let chartered = all
+        .iter()
+        .filter(|&d| town.governs("commune", std::slice::from_ref(d)));
+    assert!(chartered.eq(["town"]));
 }
 
 /// The figures the specification and the description give for the Roman town.
@@ -1328,16 +1351,17 @@ impl Workings {
     }
 
     /// What the commune's taille brings, at 4 sous of 1,200 units from each household in its jurisdiction that
-    /// is not one of the great. A home outside it is on a block that is in the parish's by name.
+    /// is not one of the great.
     fn taille(&self) -> f64 {
-        let parish = find(&self.layer("actors").into(), "id", "parish");
-        let outside = names_of(&parish["jurisdiction"]);
-        let mut lots = self.layer("parcels");
-        lots.retain(|lot| outside.contains(&text(lot, "city_block").to_owned()));
+        let mut districts = self.districts();
+        districts.retain(|(id, _)| self.governs("commune", std::slice::from_ref(id)));
         let mut buildings = self.layer("structures");
-        buildings.retain(|building| lots.iter().any(|lot| lot["id"] == building["parcel"]));
+        buildings.retain(|building| {
+            let corner = points(&building["footprint"])[0];
+            !districts_at(corner, &districts).is_empty()
+        });
         let mut homes = self.layer("dwellings");
-        homes.retain(|home| buildings.iter().all(|b| b["id"] != home["structure"]));
+        homes.retain(|home| buildings.iter().any(|b| b["id"] == home["structure"]));
         let homes = homes.len() - homes_by_class(&self.files)["great"];
         4.0 * 1200.0 * f64::from(u32::try_from(homes).unwrap())
     }

@@ -8,8 +8,8 @@
 //! out one list of lots ([`Quarter`]), and what stands on each lot: a list of buildings, each of a
 //! building type with its dwellings and establishments, and the holdings of the lot and its dwellings.
 //! It can also have a [`Wall`] with towers and gates, [`Water`], works on its streets and lots, and a
-//! [`Region`]. It carries the authored actors, households and persons the holdings and establishments
-//! name. [`SlopedGrid`] makes regular streets at an angle for it.
+//! [`Region`]. It carries the authored districts, such as suburbs, and the actors, households and persons
+//! the holdings and establishments name. [`SlopedGrid`] makes regular streets at an angle for it.
 //! Building it gives every layer file of the city document, each feature marked canon or
 //! placeholder, and the same description always gives the same bytes.
 //! `docs/specs/reference-towns.md` specifies the description and the layout rules. [`towns`] holds
@@ -65,6 +65,7 @@ use std::path::Path;
 use tenure_core::directory::{CityDirectory, DirectoryError};
 use tenure_core::document::{LoadError, ParsedDocument, SaveError, Status};
 use tenure_core::layers::actors::{ActorRecord, HouseholdRecord, PersonRecord};
+use tenure_core::layers::districts::DistrictRecord;
 use tenure_core::layers::{LAYERS, Layers};
 
 pub use plots::{CutReport, PlotKind, PlotLot, Plots};
@@ -98,9 +99,9 @@ impl Mark {
     }
 }
 
-/// A town: its streets, city blocks and strips of lots, what stands on them, and the authored actors,
-/// households and persons. Streets that run due north and east can be described as a grid, with the
-/// blocks between them. A town with other streets can be without one.
+/// A town: its streets, city blocks and strips of lots, what stands on them, and the authored districts,
+/// actors, households and persons. Streets that run due north and east can be described as a grid, with
+/// the blocks between them. A town with other streets can be without one.
 ///
 /// Every part of the description with a `mark` of `None` takes the mark of the part that contains
 /// it, and the town's mark is the default for the rest.
@@ -111,6 +112,8 @@ pub struct Town {
     /// The identifier of a district covering the grid, from the outer streets' centrelines, if
     /// the town has one. In a town without a grid it covers what the wall goes round.
     pub district: Option<String>,
+    /// Its other districts, such as its suburbs.
+    pub districts: Vec<Authored<DistrictRecord>>,
     /// The streets that run from south to north, in order from west to east: at least two, or
     /// none in a town without a grid.
     pub north_south: Vec<Street>,
@@ -782,8 +785,8 @@ impl Operator {
     }
 }
 
-/// An authored feature given whole: an actor, a household or a person, with its record as the
-/// document has it.
+/// An authored feature given whole, such as a district, an actor, a household or a person, with its
+/// record as the document has it.
 #[derive(Clone, Debug)]
 pub struct Authored<R> {
     /// Its identifier.
