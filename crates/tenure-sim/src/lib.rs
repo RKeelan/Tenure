@@ -19,6 +19,8 @@
 //!
 //! [`claims`] settles who gets what when there is not enough for all, as specified in
 //! `docs/specs/claims.md`.
+//!
+//! [`needs`] works out what a household needs in a day, which is not part of the state.
 
 pub mod accounts;
 pub mod actors;
@@ -31,6 +33,7 @@ mod fixtures;
 pub mod groups;
 pub mod holdings;
 pub mod id;
+pub mod needs;
 mod place;
 pub mod populate;
 pub mod population;

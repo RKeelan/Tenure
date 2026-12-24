@@ -58,6 +58,8 @@ A person has:
 
 These take 20 bytes a person. A position in the ruleset is held in one byte, so a run takes a ruleset with at most 256 each of classes, grades in a class, kinds of institutional household, statuses in a dimension, kinds of actor, funds of one kind of actor and tenures.
 
+A person's age is in full years of 365¼ days, counted from the day after the birth: they are `y` years old once `y × 1461 / 4` days, rounded down, have passed since that day. So whoever starts a run at a given age is of that age on its first day, whichever birthday they have.
+
 A person is addressed by their household and their position in it, which change as the household does. Whatever refers to a person across days, such as a scheduled event, stores the person's identifier, and an index gives the household and position.
 
 The first person of a household is its head, and nobody else in it is. Every change keeps this so:
