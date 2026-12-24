@@ -40,7 +40,7 @@ fn ids(population: &Population, household: Handle<Household>) -> Vec<PersonId> {
 
 fn total(population: &Population) -> u64 {
     let mut digest = Digest::default();
-    population.add_to_digest(&mut digest);
+    population.add_to_digest(&Dwellings::default(), &mut digest);
     digest.total()
 }
 
@@ -317,7 +317,7 @@ fn the_digest_of_a_fixed_population_is_on_record() {
             .unwrap();
     }
     let mut digest = Digest::default();
-    population.add_to_digest(&mut digest);
+    population.add_to_digest(&Dwellings::default(), &mut digest);
     assert_eq!(digest.columns().count(), 12);
     assert_eq!(digest.total(), 1_583_577_550_319_446_107);
 }

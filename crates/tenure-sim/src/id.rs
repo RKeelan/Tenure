@@ -28,6 +28,8 @@ pub enum Kind {
     Household = 1,
     /// A person.
     Person = 2,
+    /// A dwelling.
+    Dwelling = 3,
 }
 
 /// A marker type for rows of one [`Kind`].

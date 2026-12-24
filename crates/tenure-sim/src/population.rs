@@ -1,4 +1,4 @@
-//! The households and their people.
+//! The households, their people and their homes.
 //!
 //! Households are rows of a [`KeyedTable`]. People are not: a household's members lie side by side
 //! in [`GroupedRows`], so that a pass over households reads their people in order, and a person
@@ -11,18 +11,26 @@
 //! [`Population`] keeps this so through every change. It does not choose who heads a household
 //! next, nor what becomes of a household's property. Those are rules of the simulation, and it
 //! refuses a change that would leave either undecided.
+//!
+//! A dwelling is home to one household at most, and a household has one home at most. Each stores
+//! the other, and [`Population::set_home`] changes both.
 
 use std::collections::BTreeMap;
 use std::fmt;
 
 use tenure_core::columns;
 use tenure_core::layers::actors::Sex;
+use tenure_core::layers::dwellings::Dwellings;
 use tenure_core::ruleset::society::MAX_DIMENSIONS;
 use tenure_core::table::{Handle, KeyedTable};
 
 use crate::digest::Digest;
 use crate::groups::{Group, GroupedRows};
 use crate::id::{IdAllocator, Identified, Kind, RunId};
+
+mod homes;
+
+pub use homes::{Dwelling, DwellingColumns, DwellingId, DwellingRow};
 
 /// The kind of the households' rows.
 pub struct Household;
@@ -84,6 +92,8 @@ columns! {
         pub standing: Standing,
         /// Where its people are among the rows of people, the head first.
         pub people: Group,
+        /// Its home, if it has one.
+        pub home: Option<Handle<Dwelling>>,
     }
 }
 
@@ -128,6 +138,10 @@ pub enum PopulationError {
     AlreadyThere,
     /// The household still has people.
     HasPeople,
+    /// There is no such dwelling.
+    NoDwelling,
+    /// The dwelling is another household's home.
+    Occupied,
 }
 
 impl fmt::Display for PopulationError {
@@ -139,35 +153,40 @@ impl fmt::Display for PopulationError {
             Self::HeadOfOthers => "the person heads a household with others in it",
             Self::AlreadyThere => "the person is already in the household",
             Self::HasPeople => "the household still has people",
+            Self::NoDwelling => "there is no such dwelling",
+            Self::Occupied => "the dwelling is another household's home",
         })
     }
 }
 
 impl std::error::Error for PopulationError {}
 
-/// The households and their people, with the identifiers of both.
+/// The households, their people and the dwellings, with the identifiers of each.
 #[derive(Default)]
 pub struct Population {
     households: KeyedTable<Household, HouseholdId, HouseholdColumns>,
     people: GroupedRows<(Vec<PersonId>, PersonColumns)>,
     addresses: BTreeMap<PersonId, PersonAddress>,
+    dwellings: KeyedTable<Dwelling, DwellingId, DwellingColumns>,
     household_ids: IdAllocator<Household>,
     person_ids: IdAllocator<Person>,
+    dwelling_ids: IdAllocator<Dwelling>,
 }
 
 impl Population {
-    /// Adds a household with nobody in it yet.
+    /// Adds a household with nobody in it yet and no home.
     pub fn add_household(&mut self, standing: Standing) -> Handle<Household> {
         let row = HouseholdRow {
             standing,
             people: Group::default(),
+            home: None,
         };
         self.households
             .insert(self.household_ids.next_id(), row)
             .expect("an allocator never gives an identifier twice")
     }
 
-    /// Ends a household and returns its identifier.
+    /// Ends a household, which leaves its home empty, and returns its identifier.
     ///
     /// # Errors
     ///
@@ -179,6 +198,7 @@ impl Population {
         if !self.group(household)?.is_empty() {
             return Err(PopulationError::HasPeople);
         }
+        self.set_home(household, None)?;
         self.households
             .remove(household)
             .ok_or(PopulationError::NoHousehold)
@@ -321,8 +341,11 @@ impl Population {
         self.addresses.len()
     }
 
-    /// Adds every household and person to `digest`, and how many identifiers each has been given.
-    pub fn add_to_digest(&self, digest: &mut Digest) {
+    /// Adds every household, person and dwelling to `digest`, and how many identifiers each has
+    /// been given. `features` are the dwellings of the city document that the run started from,
+    /// whose identifiers stand for them.
+    pub fn add_to_digest(&self, features: &Dwellings, digest: &mut Digest) {
+        self.add_dwellings_to_digest(features, digest);
         digest.add(
             "households.identifiers-given",
             0,
