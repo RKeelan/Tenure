@@ -28,6 +28,7 @@ use crate::purpose::CLASS_TURN;
 
 mod families;
 mod people;
+mod sizes;
 mod strangers;
 
 /// The most classes, kinds of institutional household, or statuses in a dimension, that a run has
@@ -53,10 +54,8 @@ pub struct Start<'a> {
 /// The run state a run starts with, and how well the city's homes fit its ruleset.
 pub struct Populated {
     /// The households, their people and their homes. The households have no grade within their
-    /// class yet, which depends on the head's statuses, offices and occupation. Ordinary
-    /// households have no dependants but those whom the document gives. A household whose size the
-    /// document gives may have more people or fewer, and a drawn child has the default status in
-    /// each dimension, whatever the parents' are.
+    /// class yet, which depends on the head's statuses, offices and occupation. A drawn
+    /// child has the default status in each dimension, whatever the parents' are.
     pub population: Population,
     /// The number of households of each class, in the ruleset's order.
     pub classes: Vec<ClassCount>,
@@ -64,9 +63,10 @@ pub struct Populated {
     pub size: MeanSize,
     /// The number of households that a widow or widower heads.
     pub widowed: usize,
-    /// The number of institutional households whose people the document gives are more than their
-    /// size. All of them are there.
-    pub overfull: usize,
+    /// The dependants that the ordinary households keep, by class and then in the class's order.
+    pub dependants: Vec<DependantCount>,
+    /// How well the households fit their homes, and the sizes that the document gives them.
+    pub fit: Fit,
 }
 
 /// How many households of a class a run starts with.
@@ -86,13 +86,43 @@ pub struct ClassCount {
 pub struct MeanSize {
     /// The factor on births, in thousandths.
     pub births: u32,
-    /// The mean number of people in a household at that factor, in thousandths, to the nearest
-    /// one with halves up. It counts the dependants whom the households are to keep, whom a run
-    /// does not make yet. It is 0 if there are no such households.
+    /// The mean number of people in a household, in thousandths, to the nearest one with halves
+    /// up. It counts dependants. It is 0 if there are no such households.
     pub mean: u64,
     /// The least and the most that the mean is to be, in people, if the ruleset's priors say. The
     /// mean is outside them where no factor that a run allows brings it within them.
     pub wanted: Option<(u32, u32)>,
+}
+
+/// How many dependants the households of a class keep by a bond or a term of hire, beyond those
+/// whom the document gives.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DependantCount {
+    /// The class.
+    pub class: Id,
+    /// The bond or the term of hire.
+    pub kept_by: Id,
+    /// The number that the ruleset has them keep.
+    pub wanted: u64,
+    /// The number they have. It is less where homes have no room, or where the town would have more
+    /// people of the bond's status than the ruleset's priors say, and more where a household needs
+    /// them to reach the size that the document gives it.
+    pub kept: u64,
+}
+
+/// How many households do not fit their homes, or the sizes that the document gives them.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Fit {
+    /// The ordinary households from which somebody is left out, because they would be more than
+    /// the home holds or than the size.
+    pub cut: usize,
+    /// The households whose people who are never left out are more than the home holds or than the
+    /// size.
+    pub overfull: usize,
+    /// The ordinary households with fewer people than the size.
+    pub short: usize,
+    /// The ordinary households whose size is more than the home holds.
+    pub crowded: usize,
 }
 
 /// Why a run cannot start.
@@ -179,12 +209,11 @@ impl std::error::Error for PopulateError {}
 /// the document cannot be living; or if the ruleset has couples join the husband's parents.
 pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     let Plan {
-        classes,
         homes,
         planned,
         counts,
     } = plan(start)?;
-    let people = people::people(start, &classes, &planned)?;
+    let people = people::people(start, &homes, &planned)?;
 
     let mut population = Population::default();
     let dwellings: Vec<_> = homes
@@ -211,15 +240,15 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     Ok(Populated {
         population,
         classes: counts,
-        overfull: people.overfull,
-        size: people.size.clone(),
         widowed: people.widowed(),
+        size: people.size,
+        dependants: people.dependants,
+        fit: people.fit,
     })
 }
 
 /// The households to be made for a town.
 struct Plan<'a> {
-    classes: Classes<'a>,
     homes: Vec<Home<'a>>,
     /// The households, each of whose class is settled, in the order in which they are made.
     planned: Vec<Planned<'a>>,
@@ -259,7 +288,6 @@ fn plan(start: Start<'_>) -> Result<Plan<'_>, PopulateError> {
     planned.sort_by_key(|planned| (planned.home.is_none(), planned.home, planned.key));
     let counts = choose_classes(&classes, &mut planned, start.seed);
     Ok(Plan {
-        classes,
         homes,
         planned,
         counts,
@@ -295,6 +323,8 @@ struct Home<'a> {
     feature: Handle<DwellingFeature>,
     building_type: Id,
     share: Id,
+    /// The most people that it holds, if there is a limit.
+    holds: Option<u32>,
     resident: Resident,
 }
 
@@ -365,9 +395,12 @@ fn homes<'a>(layers: &'a Layers, ruleset: &Ruleset) -> Vec<Home<'a>> {
                 _ => None,
             }),
         };
+        let shares = &ruleset.mechanisms.society.dwelling_shares;
+        let share = shares.get(dwelling.share.as_str());
         homes.push(Home {
             id,
             feature,
+            holds: share.and_then(|share| share.holds(dwelling.floor_area)),
             building_type: structure.kind,
             share: dwelling.share,
             resident,

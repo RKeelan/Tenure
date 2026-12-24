@@ -1,4 +1,5 @@
 use tenure_core::random::Seed;
+use tenure_core::ruleset::mechanisms::Declarations;
 
 use super::*;
 use crate::populate::families::draws;
@@ -69,4 +70,58 @@ fn places_are_fixed_or_follow_the_people_or_the_establishments() {
     // The places of the emperor's staff depend on a switch, which has its default value.
     let staff = read(&town, "state-staff").places(start, 10_000);
     assert!(staff > 0);
+}
+
+#[test]
+fn an_adult_does_the_greatest_share_of_the_work() {
+    let mut town = Town::named("imperial-rome");
+    assert_eq!(adult(&town.ruleset), 15);
+    let work = &mut town.ruleset.mechanisms.work;
+    let mut groups: Vec<_> = work.labour_groups.iter().cloned().collect();
+    let mut younger = groups[0].clone();
+    younger.id = id("younger");
+    younger.age.as_mut().unwrap().at_least = Some(10.into());
+    for group in &mut groups {
+        group.share = 900.into();
+    }
+    younger.share = 500.into();
+    groups.push(younger);
+    work.labour_groups = Declarations::new(groups).unwrap();
+    assert_eq!(adult(&town.ruleset), 15);
+}
+
+#[test]
+fn dependants_are_those_whom_the_ruleset_has_hired_or_bonded() {
+    let life = LifeTable::new(&[], 1000);
+    let drawn = |town: &str, class: &str| -> Vec<_> {
+        let town = Town::named(town);
+        let classes = &town.ruleset.mechanisms.society.classes;
+        let class = classes.get(class).unwrap();
+        let kinds = Kind::of_class(&town.ruleset, 0, class, [0; MAX_DIMENSIONS]).unwrap();
+        assert_eq!(kinds.len(), 1);
+        let kind = &kinds[0];
+        assert_eq!(
+            kind.statuses[0],
+            kind.bond.map_or(0, |(_, position)| position)
+        );
+        let draw = |at| kind.ages.draw(&life, draws(Seed(1), 7), at);
+        (0..400).map(draw).collect()
+    };
+    // The daughters of smallholders and labourers leave home at 15 to be servants, and those of
+    // labourers would marry at 20.
+    let servants = drawn("high-medieval-france", "great");
+    assert!(servants.iter().all(|(sex, _)| *sex == Sex::Female));
+    let ages: std::collections::BTreeSet<_> = servants.iter().map(|(_, age)| *age).collect();
+    assert_eq!(Vec::from_iter(ages), [15, 16, 17, 18, 19]);
+    // The ruleset does not say who ploughmen or slaves are, so they are adults of either sex.
+    for (town, class) in [
+        ("high-medieval-france", "substantial-peasants"),
+        ("imperial-rome", "notables"),
+    ] {
+        let people = drawn(town, class);
+        let women = people.iter().filter(|(sex, _)| *sex == Sex::Female);
+        assert!((150..250).contains(&women.count()));
+        assert_eq!(people.iter().map(|(_, age)| *age).min(), Some(15));
+        assert!(people.iter().any(|(_, age)| *age > 95));
+    }
 }

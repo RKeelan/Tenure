@@ -1,16 +1,24 @@
 use tenure_gen::reference_town::towns::CHECKED_IN;
 
 use super::*;
+use crate::populate::plan;
 use crate::populate::tests::{Town, id};
-use crate::populate::{Plan, plan};
 use crate::population::Standing;
 
-/// The people of the households of a town, as they are planned.
-fn people_of(town: &Town, seed: u64) -> People {
+/// The families of a town's ordinary households, with room for all, once `change` has been made to
+/// what is planned.
+fn families_of(
+    town: &Town,
+    seed: u64,
+    change: impl Fn(&mut Vec<Planned<'_>>),
+) -> Vec<Option<Household>> {
     let layers = town.layers();
     let start = town.start(&layers, seed);
-    let plan = plan(start).unwrap();
-    people(start, &plan.classes, &plan.planned).unwrap()
+    let mut plan = plan(start).unwrap();
+    change(&mut plan.planned);
+    let rulebook = Rulebook::read(start).unwrap();
+    let mut named = named(start).unwrap();
+    families(start, &rulebook, &plan.homes, &plan.planned, &mut named).0
 }
 
 #[test]
@@ -49,32 +57,23 @@ fn a_reference_town_has_families_of_the_mean_size() {
         (checked_in.name, size.births)
     });
     // These change only when the way that families are drawn does, or the towns do.
-    let on_record = [("high-medieval-france", 1401), ("imperial-rome", 1418)];
+    let on_record = [("high-medieval-france", 1401), ("imperial-rome", 1441)];
     assert_eq!(births.collect::<Vec<_>>(), on_record);
 }
 
 #[test]
 fn the_people_of_a_home_do_not_depend_on_the_other_homes() {
     let town = Town::named("imperial-rome");
-    let layers = town.layers();
-    let start = town.start(&layers, 1);
-    let Plan {
-        classes,
-        mut planned,
-        ..
-    } = plan(start).unwrap();
-    let mut all = people(start, &classes, &planned).unwrap();
+    let mut all = families_of(&town, 1, |_| {});
     // One home is of another class, and another is gone.
-    planned[3].options = Options::Classes(vec![0]);
-    planned.remove(20);
-    all.households.remove(20);
-    let changed = people(start, &classes, &planned).unwrap();
-    assert_eq!(all.households[..3], changed.households[..3]);
-    assert_eq!(all.households[4..], changed.households[4..]);
-    assert_ne!(
-        people_of(&town, 1).households,
-        people_of(&town, 2).households
-    );
+    let changed = families_of(&town, 1, |planned| {
+        planned[3].options = Options::Classes(vec![0]);
+        planned.remove(20);
+    });
+    assert_ne!(all, families_of(&town, 2, |_| {}));
+    all.remove(20);
+    assert_eq!(all[..3], changed[..3]);
+    assert_eq!(all[4..], changed[4..]);
 }
 
 #[test]
@@ -82,9 +81,11 @@ fn everyone_whom_the_document_gives_is_there_and_as_it_says() {
     let mut town = Town::named("imperial-rome");
     let slave = r#""id":"house-slave","status":"canon","household":"first-magistrate-household""#;
     town.replace("persons", slave, &format!(r#"{slave},"born":60"#));
+    let magistrate = r#""id":"first-magistrate","status":"canon""#;
+    let born = format!(r#"{magistrate},"born":40"#);
+    town.replace("persons", magistrate, &born);
     let layers = town.layers();
-    let society = &town.ruleset.mechanisms.society;
-    let named = named(town.start(&layers, 1), society).unwrap();
+    let named = named(town.start(&layers, 1)).unwrap();
     let household = layers
         .actors
         .households
@@ -103,13 +104,22 @@ fn everyone_whom_the_document_gives_is_there_and_as_it_says() {
     let filled = town.fill(1).unwrap();
     let population = &filled.populated.population;
     let households = population.households().table().iter();
-    let mut people = households.flat_map(|household| population.members(household));
-    let slave = people
-        .find(|(_, person)| person.statuses[0] == 5)
-        .unwrap()
-        .1;
-    // Born in the year 60, 39 full years and part of another before the first day of 100.
+    let mut households = households.map(|household| -> Vec<_> {
+        let members = population.members(household);
+        members.map(|(_, person)| person).collect()
+    });
+    // Born in the year 40, 59 full years and part of another before the first day of 100.
+    let magistrates = households.find(|members| {
+        let head = &members[0];
+        head.statuses[1] == 3 && (-21_914..=-21_550).contains(&head.born)
+    });
+    let magistrates = magistrates.unwrap();
+    let mut people = magistrates.iter();
+    let slave = people.find(|person| person.relation == Relation::Dependant);
+    let slave = slave.unwrap();
+    // Born in the year 60.
     assert!((-14_609..=-14_245).contains(&slave.born), "{}", slave.born);
+    assert_eq!((slave.sex, slave.statuses[0]), (Sex::Female, 5));
 }
 
 #[test]
@@ -126,7 +136,7 @@ fn institutional_households_have_their_members() {
         };
         let household = table.iter().find(is_it).unwrap();
         let members = population.members(household).map(|(_, person)| person);
-        (members.collect::<Vec<_>>(), filled.populated.overfull)
+        (members.collect::<Vec<_>>(), filled.populated.fit.overfull)
     };
     let grown = |person: &PersonRow| person.born <= -days(15);
 
@@ -231,25 +241,106 @@ fn every_named_spouse_keeps_their_place() {
 }
 
 #[test]
-fn dependants_are_no_more_than_the_share_of_their_status() {
-    let slave = id("slave");
-    let mut size = Size {
-        members: 800,
-        ..Size::default()
+fn the_dependants_of_a_reference_town_are_those_its_classes_keep() {
+    let of = |town: &Town| town.fill(1).unwrap().populated;
+    // The great keep 6 servants, notables 2, and substantial peasants 2 to plough.
+    let bourg = of(&Town::named("high-medieval-france"));
+    let kept = bourg.dependants.iter();
+    let kept: Vec<_> = kept
+        .map(|count| (count.class.as_str(), count.wanted, count.kept))
+        .collect();
+    let expected = [
+        ("great", 18, 18),
+        ("notables", 24, 24),
+        ("substantial-peasants", 10, 10),
+    ];
+    assert_eq!(kept, expected);
+
+    // A fifth of the town's people may be slaves, fewer than its households would keep. One of
+    // a household is named, and the town itself has four.
+    let town = of(&Town::named("imperial-rome"));
+    let people = town.population.person_count() as u64;
+    let kept: u64 = town.dependants.iter().map(|count| count.kept).sum();
+    assert_eq!(kept + 5, people / 5);
+    assert_eq!(
+        town.dependants
+            .iter()
+            .map(|count| count.wanted)
+            .sum::<u64>(),
+        138
+    );
+    for count in &town.dependants {
+        let part = count.wanted as f64 * kept as f64 / 138.0;
+        assert!((count.kept as f64 - part).abs() <= 1.0, "{count:?}");
+    }
+    // The mean that is reported is the mean that there is.
+    let ordinary = people - 4;
+    assert_eq!(town.size.mean, (1000 * ordinary + 53) / 107);
+}
+
+#[test]
+fn a_household_is_brought_to_the_size_that_the_document_gives() {
+    let household = |size: u32| {
+        let mut town = Town::named("imperial-rome");
+        let magistrates = r#""id":"second-magistrate-household""#;
+        town.replace(
+            "households",
+            magistrates,
+            &format!(r#"{magistrates},"size":{size}"#),
+        );
+        let filled = town.fill(1).unwrap().populated;
+        let household = filled.population.households().table().iter().find(|own| {
+            let mut members = filled.population.members(*own);
+            let decurion = members
+                .next()
+                .is_some_and(|(_, head)| head.statuses[1] == 3);
+            // The first magistrate, whose wife and slave are named, has neither 1 person nor many.
+            decurion && filled.population.members(*own).count() == size as usize
+        });
+        let household = household.expect("a magistrate's household has the size");
+        let members = filled.population.members(household);
+        let slaves = members
+            .filter(|(_, person)| person.statuses[0] == 5)
+            .count();
+        (slaves, filled.fit)
     };
-    size.children.insert(1200, 100);
-    size.dependants.insert(Some(&slave), 500);
-    // A fifth of everyone, and so a quarter of the 800 others.
-    let share = |status: &Id| (*status == slave).then_some(400);
-    assert!((998..=1000).contains(&size.people(1199, share)));
-    assert!((1123..=1125).contains(&size.people(1200, share)));
-    assert_eq!(size.people(1000, |_| None), 1300);
-    // Those whom the document gives count towards the share.
-    size.members += 50;
-    size.given.insert(Some(&slave), 50);
-    assert!((998..=1000).contains(&size.people(1199, share)));
-    size.dependants.insert(None, 10);
-    assert!((1010..=1012).contains(&size.people(1000, share)));
+    // Even one who is alone, so that a spouse who is drawn is left out.
+    let (slaves, fit) = household(1);
+    assert_eq!((slaves, fit.short), (0, 0));
+    // A household of notables may keep up to 400 slaves.
+    let (slaves, fit) = household(60);
+    assert!(slaves > 40);
+    assert_eq!((fit.short, fit.crowded), (0, 0));
+    let (slaves, fit) = household(100);
+    assert!(slaves > 80);
+    assert_eq!((fit.short, fit.crowded), (0, 1));
+}
+
+#[test]
+fn named_dependants_count_towards_those_that_the_class_keeps() {
+    let town = Town::named("imperial-rome");
+    let layers = town.layers();
+    let rulebook = Rulebook::read(town.start(&layers, 1)).unwrap();
+    let slave = held(&town.ruleset.mechanisms.society, &id("slave")).unwrap();
+    let dependant = |bond| Named {
+        relation: Relation::Dependant,
+        sex: Sex::Male,
+        age: None,
+        key: 1,
+        statuses: [None; MAX_DIMENSIONS],
+        bond,
+    };
+    // Shopkeepers are the third class, and keep 1 slave and at most 3.
+    let wants = |slaves: usize| {
+        let mut named: Vec<_> = (0..slaves).map(|_| dependant(Some(slave))).collect();
+        named.push(dependant(None));
+        let wants = rulebook.wants(2, &named);
+        (wants.len(), wants[0].number, wants[0].more)
+    };
+    assert_eq!(wants(0), (1, 1, Some(2)));
+    assert_eq!(wants(1), (1, 0, Some(2)));
+    assert_eq!(wants(2), (1, 0, Some(1)));
+    assert_eq!(wants(9), (1, 0, Some(0)));
 }
 
 #[test]
