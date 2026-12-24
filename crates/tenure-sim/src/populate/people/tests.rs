@@ -244,8 +244,8 @@ fn every_named_spouse_keeps_their_place() {
 fn the_dependants_of_a_reference_town_are_those_its_classes_keep() {
     let of = |town: &Town| town.fill(1).unwrap().populated;
     // The great keep 6 servants, notables 2, and substantial peasants 2 to plough.
-    let bourg = of(&Town::named("high-medieval-france"));
-    let kept = bourg.dependants.iter();
+    let town = of(&Town::named("high-medieval-france"));
+    let kept = town.dependants.iter();
     let kept: Vec<_> = kept
         .map(|count| (count.class.as_str(), count.wanted, count.kept))
         .collect();

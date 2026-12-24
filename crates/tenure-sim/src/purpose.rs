@@ -43,3 +43,6 @@ pub(crate) const STRANGER_AGE: Purpose = Purpose(16);
 /// The turn in which a household has an odd dependant of those that a share of residents allows,
 /// by the kind's place among those that its class keeps.
 pub(crate) const DEPENDANT_TURN: Purpose = Purpose(17);
+/// The turn in which a household takes a status that a share of residents hold, by the status's
+/// position among the ruleset's.
+pub(crate) const STATUS_TURN: Purpose = Purpose(18);

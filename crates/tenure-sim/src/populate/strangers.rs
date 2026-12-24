@@ -21,7 +21,7 @@ pub(super) struct Ages([Vec<u32>; 2]);
 
 /// The age from which people are adults: the least of the labour groups that do the greatest share
 /// of an adult's work, which is the whole of it in most rulesets.
-fn adult(ruleset: &Ruleset) -> u32 {
+pub(super) fn adult(ruleset: &Ruleset) -> u32 {
     let groups = &ruleset.mechanisms.work.labour_groups;
     let share = |group: &LabourGroup| group.share.get();
     let most = groups.iter().map(share).max();
