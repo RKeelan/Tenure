@@ -758,27 +758,29 @@ fn a_point_on_a_lot_is_a_metre_inside_it_and_clear_of_its_building() {
         (78, 100, p(70, 100)),
         (500, 100, p(70, 100)),
     ] {
-        assert_eq!(deep.point(along, back, None), Some(at), "{along}, {back}");
+        assert_eq!(deep.point(along, back, &[]), Some(at), "{along}, {back}");
     }
     // A lot too narrow for that has it in the middle.
     let narrow = lot(&[p(0, 0), p(16, 0), p(16, 200), p(0, 200)]);
-    assert_eq!(narrow.point(2, 100, None), Some(p(8, 100)));
+    assert_eq!(narrow.point(2, 100, &[]), Some(p(8, 100)));
     // At the sharp end of a block, the nearest place on the lot is on its edge.
     let sharp = lot(&[p(0, 0), p(80, 0), p(0, 60)]);
-    let at = sharp.point(45, 160, None).unwrap();
+    let at = sharp.point(45, 160, &[]).unwrap();
     assert!(inside(at, &sharp.ring) >= Some(10), "{at:?}");
     // The yard behind the house is only a metre deep.
     let shallow = lot(&[p(0, 0), p(80, 0), p(80, 130), p(0, 130)]);
-    let house = [p(0, 0), p(80, 0), p(80, 120), p(0, 120)];
-    let at = shallow.point(45, 160, Some(&house));
+    let house = vec![p(0, 0), p(80, 0), p(80, 120), p(0, 120)];
+    let at = shallow.point(45, 160, &[house]);
     assert_eq!(at, Some(p(45, 120)));
     // With no yard, it is in the house and not on the edge of the lot.
-    let at = shallow.point(45, 160, Some(&shallow.ring)).unwrap();
+    let at = shallow
+        .point(45, 160, std::slice::from_ref(&shallow.ring))
+        .unwrap();
     assert_eq!(inside(at, &shallow.ring), Some(10));
     // The yard is further back than the point, or beside the house where the lot is wider than its
     // front.
     let house = [p(0, 0), p(80, 0), p(80, 120), p(0, 120)];
-    assert_eq!(deep.point(2, 100, Some(&house)), Some(p(10, 120)));
+    assert_eq!(deep.point(2, 100, &[house.to_vec()]), Some(p(10, 120)));
     let ring = [
         p(0, 0),
         p(40, 0),
@@ -788,8 +790,168 @@ fn a_point_on_a_lot_is_a_metre_inside_it_and_clear_of_its_building() {
         p(0, 200),
     ];
     let house = [p(0, 0), p(40, 0), p(40, 200), p(0, 200)];
-    let at = lot(&ring).point(20, 195, Some(&house));
+    let at = lot(&ring).point(20, 195, &[house.to_vec()]);
     assert_eq!(at, Some(p(40, 189)));
+}
+
+#[test]
+fn a_point_that_is_moved_is_clear_of_every_building_on_the_lot() {
+    let streets = round(&[(-300, -30), (500, -30), (500, 600), (-300, 600)], 60);
+    let ring = [p(0, 0), p(80, 0), p(80, 200), p(0, 200)];
+    let lot = Lot::new(&ring, vec![ring[0], ring[1]], &streets, Some(0));
+    let house = vec![p(0, 0), p(80, 0), p(80, 120), p(0, 120)];
+    let cottage = vec![p(20, 150), p(80, 150), p(80, 200), p(20, 200)];
+    let at = |buildings: &[Vec<Point>]| lot.point(45, 195, buildings);
+    assert_eq!(at(std::slice::from_ref(&house)), Some(p(45, 189)));
+    assert_eq!(at(&[house.clone(), cottage.clone()]), Some(p(19, 189)));
+    assert_eq!(at(&[cottage, house]), Some(p(19, 189)));
+}
+
+#[test]
+fn a_building_stands_on_the_part_of_its_lot_that_it_is_given() {
+    let streets = round(&[(-300, -30), (500, -30), (500, 600), (-300, 600)], 60);
+    // The sides lean, by one across for ten back.
+    let ring = [p(0, 0), p(80, 0), p(100, 200), p(20, 200)];
+    let lot = Lot::new(&ring, vec![ring[0], ring[1]], &streets, Some(0));
+    let whole = lot.footprint_at((0, None), 0, Some(90));
+    assert_eq!(whole, lot.footprint(90));
+    // It shares the wall at the end of the front with a neighbour, and the other is square to the
+    // front.
+    let house = lot.footprint_at((15, None), 0, Some(90)).unwrap();
+    assert_eq!(house, [p(15, 0), p(80, 0), p(89, 90), p(15, 90)]);
+    let cottage = lot.footprint_at((20, Some(50)), 120, Some(60)).unwrap();
+    assert_eq!(cottage, [p(20, 120), p(70, 120), p(70, 180), p(20, 180)]);
+    // It is made shallower to fit, and there is nothing where there is no room for the least building.
+    let shallow = lot.footprint_at((20, Some(50)), 130, Some(120)).unwrap();
+    assert_eq!(shallow, [p(20, 130), p(70, 130), p(70, 190), p(20, 190)]);
+    for (along, back) in [((20, Some(50)), 180), ((60, Some(20)), 0), ((80, None), 0)] {
+        assert_eq!(lot.footprint_at(along, back, Some(60)), None);
+    }
+    assert_eq!(lot.corner(30, 40), Some(p(30, 40)));
+    assert_eq!((lot.corner(5, 100), lot.corner(81, 0)), (None, None));
+}
+
+#[test]
+fn a_corner_of_a_footprint_that_is_rounded_off_a_slanted_front_is_on_the_lot() {
+    let streets = round(&[(-300, -300), (700, -300), (700, 700), (-300, 700)], 60);
+    for (x, y) in [(100, 37), (90, -41), (71, 70), (13, 99)] {
+        let ring = [p(0, 0), p(x, y), p(x - 2 * y, y + 2 * x), p(-2 * y, 2 * x)];
+        let lot = Lot::new(&ring, vec![ring[0], ring[1]], &streets, Some(0));
+        for along in 0..=lot.width() {
+            let corner = lot.corner(along, 0).unwrap();
+            assert_ne!(locate(corner, &ring), Location::Outside);
+            let front = [(ring[0], ring[1])].into_iter();
+            assert!(is_near(corner, front, 3), "{along}: {corner:?}");
+        }
+        // Rounding its corners does not make the least building too narrow.
+        for along in 5..=60 {
+            let least = lot.footprint_at((along, Some(30)), 0, Some(60));
+            assert!(least.is_some(), "({x}, {y}), {along}");
+            assert_eq!(lot.footprint_at((along, Some(28)), 0, Some(60)), None);
+        }
+    }
+    // One that is off the lot by more than rounding is still off it.
+    let ring = [p(0, 0), p(80, 0), p(100, 200), p(20, 200)];
+    let lot = Lot::new(&ring, vec![ring[0], ring[1]], &streets, Some(0));
+    assert_eq!((lot.corner(4, 60), lot.corner(30, 203)), (None, None));
+}
+
+#[test]
+fn buildings_on_open_ground_are_as_wide_as_they_are_given_and_leave_it_open_together() {
+    let streets = round(&[(-300, -30), (500, -30), (500, 600), (-300, 600)], 60);
+    // Behind the passage is ground 200 dm wide and deep, measured from a line 2 dm inside it.
+    let ring = [
+        p(0, 0),
+        p(30, 0),
+        p(30, 200),
+        p(200, 200),
+        p(200, 400),
+        p(0, 400),
+    ];
+    let lot = Lot::new(&ring, vec![p(0, 0), p(30, 0)], &streets, None);
+    assert!(lot.has_passage());
+    let rect = |(west, south), (east, north)| {
+        vec![
+            p(west, south),
+            p(east, south),
+            p(east, north),
+            p(west, north),
+        ]
+    };
+    let at_start = lot.footprint_at((0, Some(60)), 100, Some(60));
+    assert_eq!(at_start, Some(rect((0, 302), (60, 362))));
+    let at_end = lot.footprint_at((140, None), 0, Some(80));
+    assert_eq!(at_end, Some(rect((140, 202), (200, 282))));
+    let least = lot.footprint_at((0, Some(30)), 100, Some(30));
+    assert_eq!(least, Some(rect((0, 302), (30, 332))));
+
+    // Two buildings that each leave the ground behind them open, but shut it off if there is less than
+    // the width of a passage between them.
+    let west = rect((0, 300), (85, 340));
+    for (gap, is_open) in [(30, true), (20, false)] {
+        let east = rect((85 + gap, 300), (200, 340));
+        assert!(lot.is_open_beside(&[&west]) && lot.is_open_beside(&[&east]));
+        assert_eq!(lot.is_open_beside(&[&west, &east]), is_open, "{gap}");
+    }
+
+    // The ground behind a building that is itself behind another is shut off once, not twice, and the
+    // ground under it is not shut off.
+    let ring = [
+        p(0, 0),
+        p(30, 0),
+        p(30, 200),
+        p(200, 200),
+        p(200, 1200),
+        p(0, 1200),
+    ];
+    let long = Lot::new(&ring, vec![p(0, 0), p(30, 0)], &streets, None);
+    let near = rect((0, 1080), (200, 1110));
+    let far = rect((0, 1145), (200, 1175));
+    assert!(long.is_open_beside(&[&near, &far]) && long.is_open_beside(&[&far, &near]));
+    assert!(long.is_open_beside(&[&rect((0, 1050), (200, 1080)), &far]));
+    assert!(!long.is_open_beside(&[&rect((0, 1030), (200, 1060)), &far]));
+
+    // A yard with buildings all round it is theirs, in whatever order they are given, but not one that is
+    // open on the side away from the front.
+    for back in [0, 40] {
+        let barns = [
+            rect((0, 900 - back), (200, 930 - back)),
+            rect((170, 930 - back), (200, 1170 - back)),
+            rect((0, 1170 - back), (200, 1200 - back)),
+            rect((0, 930 - back), (30, 1170 - back)),
+        ];
+        for first in 0..4 {
+            let mut around: Vec<&[Point]> = (0..4).map(|n| &barns[(first + n) % 4][..]).collect();
+            assert!(long.is_open_beside(&around), "{back}, {first}");
+            around.reverse();
+            assert!(long.is_open_beside(&around), "{back}, {first}");
+        }
+        assert!(!long.is_open_beside(&[&barns[0], &barns[1], &barns[3]]));
+    }
+}
+
+#[test]
+fn a_shared_wall_in_line_with_the_passage_does_not_change_what_buildings_shut_off() {
+    let streets = round(&[(-300, -30), (500, -30), (500, 600), (-300, 600)], 60);
+    let east = [p(30, 220), p(130, 220), p(130, 300), p(30, 300)];
+    let west = [p(-50, 220), p(30, 220), p(30, 300), p(-50, 300)];
+    // The buildings reach the rear of the ground, or shut off what is behind them.
+    for (rear, is_open) in [(300, true), (400, false)] {
+        let ring = [
+            p(0, 0),
+            p(30, 0),
+            p(30, 200),
+            p(130, 200),
+            p(130, rear),
+            p(-50, rear),
+            p(-50, 150),
+            p(0, 150),
+        ];
+        let lot = Lot::new(&ring, vec![p(0, 0), p(30, 0)], &streets, None);
+        assert!(lot.has_passage());
+        assert_eq!(lot.is_open_beside(&[&east, &west]), is_open, "{rear}");
+        assert_eq!(lot.is_open_beside(&[&west, &east]), is_open, "{rear}");
+    }
 }
 
 #[test]
@@ -814,7 +976,7 @@ fn a_block_whose_streets_are_unknown_is_left_whole() {
     let cut = cut(&ring, &[], &MIX, &mut stream(0)).unwrap();
     assert_eq!(cut.lots.len(), 1);
     assert_eq!(cut.lots[0].footprint(90), None);
-    assert_eq!(cut.lots[0].point(0, 0, None), None);
+    assert_eq!(cut.lots[0].point(0, 0, &[]), None);
 }
 
 #[test]
@@ -1043,9 +1205,7 @@ fn check_random_blocks(count: u64) {
                 let is_open = share.is_none_or(|share| share > 85);
                 assert!(is_open, "{n}: the passage of {lot:?} is shut");
                 // A well in the yard is at least a metre inside.
-                let well = lot
-                    .point(45, 160, None)
-                    .and_then(|at| inside(at, &lot.ring));
+                let well = lot.point(45, 160, &[]).and_then(|at| inside(at, &lot.ring));
                 assert!(lot.kind.is_none() || well >= Some(10), "{n}: {lot:?}");
                 lots += usize::from(lot.kind.is_some());
                 if lot.kind.is_none() {

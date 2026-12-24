@@ -229,7 +229,13 @@ impl Plot {
         street: &[Point],
         width: u32,
     ) -> Result<Self, Fault> {
-        let quad = quad(start, end, depth, side)?;
+        if depth < LEAST_SIZE {
+            return Err(Fault::Shallow);
+        }
+        let (Some(first), Some(last)) = (start.back(depth), end.back(depth)) else {
+            return Err(Fault::BeyondLimit);
+        };
+        let quad = quad((start.front, first), (end.front, last), side, LEAST_SIZE)?;
         let whole: Vec<Point> = [vec![start.front], edge, vec![end.front]].concat();
         let mut front = vec![start.front];
         follow(&whole, FRONT_REACH, &mut front);
@@ -299,7 +305,81 @@ impl Plot {
     ///
     /// What is wrong with the building.
     pub fn footprint(&self, depth: u32) -> Result<Vec<Point>, Fault> {
-        quad(self.start, self.end, depth.min(self.depth), self.side)
+        self.footprint_within((0, self.width()), (0, depth))
+    }
+
+    /// The footprint of a building on the part of the lot between the distances `from` and `to` along
+    /// its width, and from `front` to `rear` decimetres back from its front. It has four corners. A
+    /// side of it at a side of the lot is on the lot's own, and any other runs back in whole-number
+    /// steps too, in a direction between those of the lot's sides. Two buildings that meet at one
+    /// distance along the lot therefore share a wall exactly.
+    ///
+    /// # Errors
+    ///
+    /// What is wrong with the building.
+    pub fn footprint_within(
+        &self,
+        (from, to): (u32, u32),
+        (front, rear): (u32, u32),
+    ) -> Result<Vec<Point>, Fault> {
+        let rear = rear.min(self.depth);
+        if rear.saturating_sub(front) < LEAST_SIZE {
+            return Err(Fault::Shallow);
+        }
+        let whole = (0, self.width());
+        let side = |along| {
+            let cut = self.cut_at(along)?;
+            // The most steps that a building has over the least depth.
+            let spare = cut.steps(rear).saturating_sub(cut.steps(front));
+            let spare = spare.saturating_sub(cut.steps(LEAST_SIZE));
+            // Rounded to a whole step, a corner at the rear of the lot can be just past it. The rear is a
+            // straight line between the lot's sides, so another line can reach it several steps sooner.
+            let at = |back, most: u128| {
+                let steps = cut.steps(back);
+                (0..=most.min(steps))
+                    .filter_map(|less| cut.after(steps - less))
+                    .find(|&p| locate(p, &self.ring) != Location::Outside)
+            };
+            let is_own = along == whole.0 || along >= whole.1;
+            Some((
+                at(front, 2)?,
+                at(rear, if is_own { 2 } else { spare.max(2) })?,
+            ))
+        };
+        let (Some(start), Some(end)) = (side(from), side(to)) else {
+            return Err(Fault::TooTight);
+        };
+        let narrowest = if (from, to) == whole {
+            LEAST_SIZE
+        } else {
+            least_width(to.saturating_sub(from))
+        };
+        quad(start, end, self.side, narrowest)
+    }
+
+    /// The line that runs back from the front at the distance `along` the lot's width: its own side at
+    /// either end.
+    fn cut_at(&self, along: u32) -> Option<Cut> {
+        if along == 0 {
+            return Some(self.start);
+        }
+        if along >= self.width() {
+            return Some(self.end);
+        }
+        let front = self.point(along, 0)?;
+        let step = if self.start.step == self.end.step {
+            self.start.step
+        } else {
+            let (x, y) = between(front, self.point(along, self.rounded_depth())?);
+            nearest_step((x as i64, y as i64), LONGEST_STEP)
+        };
+        Some(Cut { front, step })
+    }
+
+    /// Its front, from its start to its end.
+    #[must_use]
+    pub fn front(&self) -> &[Point] {
+        &self.front
     }
 
     /// The depth of the shallower of its two sides, rounded as they are to a whole number of steps
@@ -360,24 +440,34 @@ fn wind(ring: &mut [Point], side: Side) {
     }
 }
 
-/// The four corners of the land between `start` and `end`, `depth` back from the street,
-/// counter-clockwise, if it is wide and deep enough and no corner is too sharp.
-fn quad(start: Cut, end: Cut, depth: u32, side: Side) -> Result<Vec<Point>, Fault> {
-    if depth < LEAST_SIZE {
-        return Err(Fault::Shallow);
+/// The least distance between two corners of a building that is described as `width` wide and is on part
+/// of its lot. Rounding both to whole points can bring them up to 1.5 dm nearer to each other.
+pub(crate) fn least_width(width: u32) -> u32 {
+    if width < LEAST_SIZE {
+        LEAST_SIZE
+    } else {
+        LEAST_SIZE - 2
     }
-    let (Some(first), Some(last)) = (start.back(depth), end.back(depth)) else {
-        return Err(Fault::BeyondLimit);
-    };
-    let mut ring = vec![start.front, end.front, last, first];
+}
+
+/// The four corners of the land between the sides `start` and `end`, each given by its ends, the one
+/// nearer the street first. They are counter-clockwise. The land is at least `narrowest` decimetres wide
+/// and no corner is too sharp.
+fn quad(
+    start: (Point, Point),
+    end: (Point, Point),
+    side: Side,
+    narrowest: u32,
+) -> Result<Vec<Point>, Fault> {
+    let mut ring = vec![start.0, end.0, end.1, start.1];
     wind(&mut ring, side);
-    check_quad(&ring)?;
+    check_quad(&ring, narrowest)?;
     Ok(ring)
 }
 
 /// Checks a shape of four corners, counter-clockwise, whose first edge is its front or its rear: that
-/// it is convex, is wide enough at both and has no corner that is too sharp.
-pub(crate) fn check_quad(ring: &[Point]) -> Result<(), Fault> {
+/// it is convex, is `narrowest` decimetres wide or more at both and has no corner that is too sharp.
+pub(crate) fn check_quad(ring: &[Point], narrowest: u32) -> Result<(), Fault> {
     // The cross and dot products of the edges that meet at each corner.
     let corners: Vec<(i128, i128)> = (0..4)
         .map(|i| {
@@ -389,7 +479,7 @@ pub(crate) fn check_quad(ring: &[Point]) -> Result<(), Fault> {
     if corners.iter().any(|&(cross, _)| cross <= 0) {
         return Err(Fault::TooTight);
     }
-    let least = u64::from(LEAST_SIZE) * u64::from(LEAST_SIZE);
+    let least = u64::from(narrowest) * u64::from(narrowest);
     if [(0, 1), (2, 3)]
         .iter()
         .any(|&(a, b)| squared_distance(ring[a], ring[b]) < least)
@@ -822,6 +912,61 @@ mod tests {
                 };
                 let (a, b) = (back(&pair[0]), back(&pair[1]));
                 assert!(on_segment(a, front, b) || on_segment(b, front, a));
+            }
+        }
+    }
+
+    #[test]
+    fn a_building_can_reach_the_rear_of_a_lot_on_a_curve() {
+        // The rear corners of this lot are 6 dm nearer to the street than its depth, and so is its rear.
+        let p = Point::new;
+        let ring = vec![p(0, 0), p(100, 0), p(121, 294), p(-21, 294)];
+        let plot = Plot {
+            ring: ring.clone(),
+            along: (0, 100),
+            depth: 300,
+            side: Side::Left,
+            start: Cut {
+                front: ring[0],
+                step: (-1, 14),
+            },
+            end: Cut {
+                front: ring[1],
+                step: (1, 14),
+            },
+            front: vec![ring[0], ring[1]],
+        };
+        let half = plot.footprint_within((50, 100), (150, 300)).unwrap();
+        assert!(ring_contains(&ring, &half) && half.contains(&ring[2]));
+        assert!(half.contains(&p(50, 294)), "{half:?}");
+        for side in [Side::Left, Side::Right] {
+            let strip = cut(&street(), side, 60, 40, &sizes()).unwrap();
+            for plot in &strip.plots {
+                for along in [(0, 35), (20, 55), (35, plot.width())] {
+                    // On the inside of the curve, one can be too narrow at the rear.
+                    match plot.footprint_within(along, (150, plot.depth)) {
+                        Ok(building) => assert!(ring_contains(&plot.ring, &building)),
+                        Err(fault) => assert_eq!(fault, Fault::Narrow, "{along:?} of {plot:?}"),
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn rounding_does_not_make_the_least_building_too_narrow() {
+        let line = straight(&[(0, 0), (710, 700)]);
+        let size = Size {
+            width: 100,
+            depth: 150,
+        };
+        for side in [Side::Left, Side::Right] {
+            let strip = cut(&line, side, 60, 100, &[size]).unwrap();
+            for from in 0..=70 {
+                let least = strip.plots[0].footprint_within((from, from + 30), (0, 60));
+                assert!(least.is_ok(), "{from}: {least:?}");
+                let narrow = strip.plots[0].footprint_within((from, from + 28), (0, 60));
+                assert_eq!(narrow, Err(Fault::Narrow), "{from}");
             }
         }
     }

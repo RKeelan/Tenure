@@ -760,7 +760,9 @@ fn artisan() -> Lot {
 
 /// `lot` with a room of its house let to a labourer.
 fn lodger(mut lot: Lot) -> Lot {
-    lot.building = lot.building.map(|building| building.dwelling(room()));
+    if let Some(house) = lot.buildings.first_mut() {
+        house.dwellings.push(room());
+    }
     lot
 }
 

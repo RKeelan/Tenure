@@ -3,7 +3,10 @@
 //!
 //! Everything is computed in whole numbers, so the same points always give the same line.
 
-use tenure_core::geom::{Point, squared_distance};
+use tenure_core::geom::{
+    Point, Rect, SegmentIntersection, segment_intersection, squared_distance,
+    squared_distance_to_segment,
+};
 use tenure_core::layers::position::Side;
 use tenure_core::query::piece_length;
 
@@ -50,6 +53,19 @@ pub(crate) type Vector = (i128, i128);
 /// `n / d` rounded to the nearest whole number, halves up, for `d` above 0.
 pub(crate) fn round_div(n: i128, d: i128) -> i128 {
     (2 * n + d).div_euclid(2 * d)
+}
+
+/// Whether the straight line from `a` to `b` comes within `reach` decimetres of the one from `c` to `d`.
+pub(crate) fn are_near((a, b): (Point, Point), (c, d): (Point, Point), reach: u32) -> bool {
+    let is_within = |p: Point, a, b| squared_distance_to_segment(p, a, b).is_within(reach);
+    // Two lines that do not cross are nearest at an end of one of them.
+    let around = Rect::new(a, b).expanded(reach);
+    around.intersects(&Rect::new(c, d))
+        && (segment_intersection(a, b, c, d) != SegmentIntersection::Disjoint
+            || is_within(a, c, d)
+            || is_within(b, c, d)
+            || is_within(c, a, b)
+            || is_within(d, a, b))
 }
 
 /// The vector from `a` to `b`, in decimetres.

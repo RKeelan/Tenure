@@ -1,3 +1,4 @@
+mod buildings;
 mod plots;
 mod walls;
 mod ways;

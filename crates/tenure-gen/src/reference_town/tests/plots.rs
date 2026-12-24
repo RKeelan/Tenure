@@ -9,7 +9,7 @@ use crate::block::{Kind, What};
 
 /// Two streets round a block of houses with three sides. One of them is straight along the south of it
 /// and curves round to the north.
-fn triangle() -> Town {
+pub(super) fn triangle() -> Town {
     let p = Point::new;
     let around = Way::new("around", "south-west")
         .straight(p(1200, 0), 60, "road")
@@ -185,7 +185,7 @@ fn a_block_is_clear_of_walls_and_water() {
 
 /// The town of [`triangle`] with a list of ten lots in its block, one of them a hall with an
 /// identifier and a place.
-fn listed() -> Town {
+pub(super) fn listed() -> Town {
     let mut town = triangle();
     let house = town.plots[0].mix[0].lot.clone().width(80);
     let hall = Lot::new().id("hall").width(150).depth(200);
