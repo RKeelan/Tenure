@@ -390,12 +390,22 @@ Each rural unit of the document becomes a rural unit of the run, with the same l
 
 - An actor or an authored household that the document names is the holder.
 - An open holding in a unit where households live is held by the unit's households of the class that the document gives it. People of the unit who are [of a status](upper-layers.md#rural-units) form households, and count as such here. Those under a bond do not.
+- An open holding in any other unit is shared out among the households of the city, as below. The fields around a town, which its own people work, are such a unit.
 
 These open holdings have no holder:
 
-- one in any other unit, such as the fields around a town, which its own people work, since a run does not yet say which of them do;
-- one that a landlord lets, since nothing says who lets land;
+- one that a landlord lets, and in a unit where nobody lives, one of which another holding of land is held, since nothing says who lets land;
 - one whose class the document does not give, since nothing says who then works it.
+
+The holdings that the city's households share are given out in the order of their identifiers. A household may have a holding if it is of the class that the document gives, the tenure is open to it, as for a [landlord](#holdings), and neither it nor the actor whose family it is, or that keeps it, holds above in the chain. If nobody may have it, it has no holder. Otherwise it goes to as many households as the number of holdings that it stands for, one each, by these tests in turn:
+
+- Those with the least land of the same kind come first, so that nobody has two such fields while another who may hold them has none.
+- Those with the least land in all come first.
+- Those whose home comes first in the order of the text identifiers come first, and then the households without a home.
+
+If the number of holdings is greater than that of the households, every household has one or more, as evenly as whole numbers allow, and those who come first by the tests have one more than the others. Only land that is given out by this rule counts in the tests. Each household's part becomes a holding of land of its own, with an equal share of the area for each of its holdings, to the square metre, and nothing of the whole is lost.
+
+This is an assumption: the document gives how many hold land, and not which of the city's households they are. Counting land by its kind first shares out the arable that a household lives from apart from its pasture and woods, which are larger and are worth less.
 
 ### Accounts
 
@@ -412,7 +422,8 @@ Each random draw is keyed by the run's seed, its purpose, and the text identifie
 - the number of people in an institutional household whose places are for each thousand residents;
 - the landlords of lots that are let, if the new home is a landlord's;
 - the holders of gardens and barns, if the new home is near one. It may take one from its holder, who then takes another's, and so on for several of them;
-- the 64-bit identifiers. Dwellings and actors are numbered in the order of their text identifiers, and funds in the order of their actors, and then of the list of the actor's kind. The document's holdings are numbered in the order of their text identifiers, and then the leases that it leaves out in the order of their dwellings. Rural units are numbered in the order of their text identifiers. The holdings of land are numbered unit by unit, and in a unit in the order of theirs. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse, the others whom the document gives then the drawn children, eldest first, and then the drawn dependants, or the drawn members of an institutional household.
+- which households of the city hold land in the rural units, if the new home's is of a class that holds some;
+- the 64-bit identifiers. Dwellings and actors are numbered in the order of their text identifiers, and funds in the order of their actors, and then of the list of the actor's kind. The document's holdings are numbered in the order of their text identifiers, and then the leases that it leaves out in the order of their dwellings. Rural units are numbered in the order of their text identifiers. The holdings of land are numbered unit by unit, and in a unit in the order of theirs. Those that households of the city share come after all the others, unit by unit too, and each household's part of one in the order in which they are given out. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse, the others whom the document gives then the drawn children, eldest first, and then the drawn dependants, or the drawn members of an institutional household.
 
 The purposes have numbers, which never change and are never given to another purpose:
 
