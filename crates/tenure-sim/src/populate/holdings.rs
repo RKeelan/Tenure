@@ -18,6 +18,7 @@ use tenure_core::ruleset::holdings::{ObjectKind, Superior, Tenure, TenureTerm};
 use tenure_core::ruleset::society::{Class, SocietySection, Status};
 use tenure_core::table::Handle;
 
+use super::statuses::by_dimension;
 use super::{Home, Options, Planned, PopulateError, Start, check_count, position};
 use crate::actors::{Actor, Actors};
 use crate::holdings::{Holder, Holding, HoldingRow, Holdings, Object};
@@ -321,15 +322,7 @@ fn claimants<'a>(
     document: &Document,
 ) -> Vec<Claimant<'a>> {
     let society = &start.ruleset.mechanisms.society;
-    let statuses: Vec<Vec<&Status>> = society
-        .dimensions
-        .iter()
-        .map(|dimension| {
-            let statuses = society.statuses.iter();
-            let statuses = statuses.filter(|status| status.dimension == dimension.id);
-            statuses.collect()
-        })
-        .collect();
+    let statuses = by_dimension(society);
     let rows = document.holdings.holdings().table();
     let lots_held: BTreeSet<_> = rows
         .iter()

@@ -41,7 +41,7 @@ pub enum Object {
     RuralUnit(Handle<RuralUnit>),
 }
 
-/// Who holds a holding.
+/// Who holds a holding, or runs an [establishment](crate::establishments).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Holder {
     /// A household.

@@ -17,6 +17,7 @@
 
 use std::collections::BTreeMap;
 use std::fmt;
+use std::num::NonZeroU8;
 
 use tenure_core::columns;
 use tenure_core::layers::actors::Sex;
@@ -85,6 +86,34 @@ pub enum Relation {
     Dependant = 4,
 }
 
+/// A position in a list of the run's ruleset, from 0, for a list of which a person may have an
+/// item or none. An `Option` of one takes a byte, which has room for a list of [`Position::MOST`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Position(NonZeroU8);
+
+impl Position {
+    /// The most items that the list may have.
+    pub const MOST: usize = 255;
+
+    /// The position `at`, or `None` if it is not below [`MOST`](Position::MOST).
+    #[must_use]
+    pub fn new(at: usize) -> Option<Self> {
+        let number = u8::try_from(at.checked_add(1)?).ok()?;
+        NonZeroU8::new(number).map(Self)
+    }
+
+    /// The position as a number.
+    #[must_use]
+    pub const fn get(self) -> usize {
+        self.0.get() as usize - 1
+    }
+
+    /// The word that stands for a position, or for none, in a digest.
+    fn word(position: Option<Self>) -> u64 {
+        position.map_or(0, |position| position.0.get().into())
+    }
+}
+
 columns! {
     /// A household.
     pub struct HouseholdRow in HouseholdColumns {
@@ -111,6 +140,12 @@ columns! {
         /// order: its position among the statuses of the dimension, from 0. It is 0 in a dimension
         /// the ruleset does not have.
         pub statuses: [u8; MAX_DIMENSIONS],
+        /// The person's occupation, among the ruleset's occupations, or `None` if they have none.
+        pub occupation: Option<Position>,
+        /// The bond or the term of hire by which the household keeps the person, or `None` if it
+        /// keeps them by neither. It is a position in one list, which is the ruleset's bonds and
+        /// then its terms of hire.
+        pub kept_by: Option<Position>,
     }
 }
 
@@ -314,6 +349,22 @@ impl Population {
         Ok(())
     }
 
+    /// Gives a person an occupation, or none.
+    ///
+    /// # Errors
+    ///
+    /// If the person is gone.
+    pub fn set_occupation(
+        &mut self,
+        person: PersonId,
+        occupation: Option<Position>,
+    ) -> Result<(), PopulationError> {
+        let address = self.address(person).ok_or(PopulationError::NoPerson)?;
+        let slot = self.group(address.household)?.slots().start + address.position;
+        self.people.columns_mut().1.occupation[slot] = occupation;
+        Ok(())
+    }
+
     /// Where a person is now, or `None` if they are gone.
     #[must_use]
     pub fn address(&self, person: PersonId) -> Option<PersonAddress> {
@@ -387,6 +438,9 @@ impl Population {
                 let mut statuses = [0; 8];
                 statuses[..MAX_DIMENSIONS].copy_from_slice(&row.statuses);
                 digest.add("people.statuses", person, u64::from_le_bytes(statuses));
+                let occupation = Position::word(row.occupation);
+                digest.add("people.occupation", person, occupation);
+                digest.add("people.kept-by", person, Position::word(row.kept_by));
             }
         }
     }

@@ -8,6 +8,7 @@
 //! - [`population`]: the households, their people and their homes;
 //! - [`actors`]: the corporate actors and their funds;
 //! - [`holdings`]: who holds each lot and dwelling, on what tenure and of whom;
+//! - [`establishments`]: the workplaces, such as bakeries and mills, and who runs each;
 //! - [`rural`]: the rural units, their land and who holds it, and their households and people;
 //! - [`populate`]: the run state that a run starts with, made from the city, the ruleset and a seed;
 //! - [`accounts`]: all the money and goods, and what moves them;
@@ -30,6 +31,7 @@ pub mod actors;
 pub mod claims;
 pub mod command;
 pub mod digest;
+pub mod establishments;
 pub mod events;
 #[cfg(test)]
 mod fixtures;

@@ -110,7 +110,9 @@ pub(super) struct Filled {
 }
 
 impl Filled {
-    fn digest(&self) -> u64 {
+    /// The digest of the state in two parts: all that is not in the second, and the
+    /// establishments with what people do and what keeps them.
+    fn digest(&self) -> [u64; 2] {
         let mut digest = Digest::default();
         let population = &self.populated.population;
         population.add_to_digest(&self.layers.dwellings, &mut digest);
@@ -118,11 +120,20 @@ impl Filled {
         actors.add_to_digest(&self.layers.actors.actors, &mut digest);
         let holdings = &self.populated.holdings;
         holdings.add_to_digest(&self.layers, population, actors, &mut digest);
+        let establishments = &self.populated.establishments;
+        establishments.add_to_digest(&self.layers, population, actors, &mut digest);
         let units = &self.layers.region.rural_units;
         let rural = &self.populated.rural;
         rural.add_to_digest(units, population, actors, holdings, &mut digest);
         self.populated.accounts.add_to_digest(&mut digest);
-        digest.total()
+        let mut parts = [0_u64; 2];
+        for (name, sum) in digest.columns() {
+            let work = name.starts_with("establishments.")
+                || ["people.occupation", "people.kept-by"].contains(&name);
+            let part = &mut parts[usize::from(work)];
+            *part = part.wrapping_add(sum);
+        }
+        parts
     }
 
     /// The standing of the household in each home, by the home's identifier in the document.
@@ -258,10 +269,22 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
     });
     // These change only when the way that homes or rural units are filled does, or the towns do.
     let on_record = [
-        ("high-medieval-france", 11_608_380_000_688_075_104),
-        ("high-medieval-france-large", 374_277_968_827_640_646),
-        ("imperial-rome", 5_882_468_224_390_577_155),
-        ("imperial-rome-large", 2_791_762_363_870_379_574),
+        (
+            "high-medieval-france",
+            [11_608_380_000_688_075_104, 9_644_636_585_702_654_337],
+        ),
+        (
+            "high-medieval-france-large",
+            [374_277_968_827_640_646, 1_216_423_385_637_752_602],
+        ),
+        (
+            "imperial-rome",
+            [5_882_468_224_390_577_155, 8_189_392_981_321_351_966],
+        ),
+        (
+            "imperial-rome-large",
+            [2_791_762_363_870_379_574, 3_590_255_797_370_803_570],
+        ),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);
 }
@@ -274,10 +297,22 @@ fn a_reference_town_starts_with_the_state_on_record() {
         (checked_in.name, filled.digest())
     });
     let on_record = [
-        ("high-medieval-france", 3_453_677_619_365_840_025),
-        ("high-medieval-france-large", 14_248_722_854_039_864_508),
-        ("imperial-rome", 8_262_042_724_563_367_813),
-        ("imperial-rome-large", 10_665_318_461_567_650_425),
+        (
+            "high-medieval-france",
+            [3_453_677_619_365_840_025, 4_085_190_971_918_100_070],
+        ),
+        (
+            "high-medieval-france-large",
+            [14_248_722_854_039_864_508, 16_968_760_745_839_017_301],
+        ),
+        (
+            "imperial-rome",
+            [8_262_042_724_563_367_813, 11_004_353_280_792_259_764],
+        ),
+        (
+            "imperial-rome-large",
+            [10_665_318_461_567_650_425, 15_681_421_584_555_857_206],
+        ),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);
 }
@@ -311,7 +346,7 @@ fn a_class_is_chosen_by_how_far_it_is_below_its_share() {
 fn a_new_home_leaves_the_turns_of_the_others_in_order() {
     let keys: Vec<Id> = (0..50).map(|n| id(&format!("home-{n}"))).collect();
     let order = |keys: &[Id]| -> Vec<Id> {
-        let turns = turns(Seed(3), keys.iter());
+        let turns = turns(Seed(3), CLASS_TURN, keys.iter());
         turns.into_iter().map(|at| keys[at].clone()).collect()
     };
     let all = order(&keys);
@@ -493,7 +528,8 @@ fn a_start_that_does_not_fit_is_refused() {
     assert_eq!(error, PopulateError::NoClassShares);
     assert_eq!(check_count("classes", 256), Ok(()));
     let error = check_count("classes", 257).unwrap_err();
-    assert_eq!(error, PopulateError::TooMany { what: "classes" });
+    let (what, most) = ("classes", 256);
+    assert_eq!(error, PopulateError::TooMany { what, most });
     assert!(error.to_string().contains("more than 256 classes"));
 }
 

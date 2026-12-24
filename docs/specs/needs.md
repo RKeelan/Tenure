@@ -45,7 +45,7 @@ Each good says how much of it fills a unit of the need. The quantity that fills 
 An institutional household has no class and no ladder. It needs the daily rations that its [kind](ruleset.md#kinds-of-institutional-household) gives. Each good of the rations is a need that only that good fills, and its amount is the sum over the people who have it.
 
 - A ration is for a labour group, whose sex and ages say who is in it. A person in several groups has the first of their rations.
-- The run state does not record occupations. A ration by rank, which names one, is therefore had only by the people of a group that has no ration for all of it. They have the first that the kind gives for the group.
+- The [occupation](run-state.md#people) of a person is not used. A ration by rank, which names one, is therefore had only by the people of a group that has no ration for all of it. They have the first that the kind gives for the group.
 - A person in no group with a ration has none. Examples are a child in a hospital that feeds men and women, and a woman in a priory that feeds men.
 - The scale does not apply, since a ration is already stated by sex and age.
 - The members of a kind whose residence is `part` eat at home, so they count in the household where they eat and not here.

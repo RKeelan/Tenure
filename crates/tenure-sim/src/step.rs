@@ -19,6 +19,7 @@ use crate::accounts::Accounts;
 use crate::actors::Actors;
 use crate::command::{CommandQueue, CommandSink};
 use crate::digest::Digest;
+use crate::establishments::Establishments;
 use crate::events::EventQueue;
 use crate::holdings::Holdings;
 use crate::place::add_streets_to_digest;
@@ -105,6 +106,8 @@ pub struct Run {
     pub actors: Actors,
     /// The holdings of the lots, the dwellings and whole rural units.
     pub holdings: Holdings,
+    /// The establishments, and who runs each.
+    pub establishments: Establishments,
     /// The rural units, their land, its holdings, and their households and people.
     pub rural: RuralUnits,
     /// The accounts of money and goods. Each household and each fund has one, which is opened by
@@ -121,14 +124,15 @@ pub struct Run {
 }
 
 impl Run {
-    /// A run in the city `place` before day 0, with no households, actors, holdings or rural
-    /// units.
+    /// A run in the city `place` before day 0, with no households, actors, holdings,
+    /// establishments or rural units.
     #[must_use]
     pub fn new(place: Layers, ruleset: Arc<Ruleset>) -> Self {
         Self {
             population: Population::default(),
             actors: Actors::default(),
             holdings: Holdings::default(),
+            establishments: Establishments::default(),
             rural: RuralUnits::default(),
             accounts: Accounts::new(ruleset.mechanisms.goods.goods.len()),
             events: EventQueue::default(),
@@ -151,6 +155,7 @@ impl Run {
             population,
             actors,
             holdings,
+            establishments,
             rural,
             accounts,
             classes: _,
@@ -159,11 +164,14 @@ impl Run {
             dependants: _,
             statuses: _,
             fit: _,
+            openings: _,
+            occupations: _,
         } = populated;
         Self {
             population,
             actors,
             holdings,
+            establishments,
             rural,
             accounts,
             ..Self::new(place, ruleset)
@@ -271,6 +279,8 @@ impl Run {
         self.actors
             .add_to_digest(&self.place.actors.actors, &mut digest);
         self.holdings
+            .add_to_digest(&self.place, &self.population, &self.actors, &mut digest);
+        self.establishments
             .add_to_digest(&self.place, &self.population, &self.actors, &mut digest);
         self.rural.add_to_digest(
             &self.place.region.rural_units,

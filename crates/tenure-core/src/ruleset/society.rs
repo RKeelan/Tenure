@@ -187,6 +187,18 @@ impl Declared for Status {
     }
 }
 
+impl Status {
+    /// Whether its holder may follow the occupation.
+    #[must_use]
+    pub fn opens(&self, occupation: &Id) -> bool {
+        match &self.occupations {
+            None => true,
+            Some(Access::Open(ids)) => ids.contains(occupation),
+            Some(Access::Closed(ids)) => !ids.contains(occupation),
+        }
+    }
+}
+
 /// Which of a kind of thing are open to a status: only those named, or all but those named.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]

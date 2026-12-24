@@ -4,10 +4,12 @@ use std::collections::BTreeMap;
 
 use tenure_core::fixed::{Money, Quantity};
 use tenure_core::layers::actors::Sex;
+use tenure_core::layers::establishments::Premises;
 use tenure_core::random::{Purpose, Seed, random};
 
 use super::*;
 use crate::accounts::{Account, Amount, Category, Good, Owner, Sale, owners};
+use crate::establishments::EstablishmentRow;
 use crate::events::{EventKind, EventNumber};
 use crate::fixtures::{empty_run, town_run};
 use crate::holdings::{HoldingRow, Object};
@@ -43,6 +45,8 @@ fn add_person(run: &mut Run, born: i32) -> PersonId {
         sex: Sex::Female,
         relation: Relation::Head,
         statuses: [0; 6],
+        occupation: None,
+        kept_by: None,
     };
     run.population.add_person(household, person).unwrap()
 }
@@ -209,7 +213,7 @@ fn add_fund(run: &mut Run) -> Account {
 }
 
 #[test]
-fn the_digest_covers_the_actors_the_holdings_the_land_and_what_every_account_holds() {
+fn the_digest_covers_every_table_of_the_run_and_what_every_account_holds() {
     let start = || {
         let mut run = town_run();
         let fund = add_fund(&mut run);
@@ -262,6 +266,23 @@ fn the_digest_covers_the_actors_the_holdings_the_land_and_what_every_account_hol
             "holdings.identifiers-given",
             "holdings.parcel",
             "holdings.tenure",
+        ]
+    );
+
+    let (mut run, _) = start();
+    run.establishments.add(EstablishmentRow {
+        feature: None,
+        kind: 0,
+        premises: Premises::Parcel(parcel),
+        operator: None,
+    });
+    assert_eq!(
+        differing(&run, &start().0),
+        [
+            "establishments.id",
+            "establishments.identifiers-given",
+            "establishments.kind",
+            "establishments.parcel",
         ]
     );
 

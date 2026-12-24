@@ -16,6 +16,8 @@ fn person(relation: Relation, sex: Sex, age: u32) -> Member {
         birthday: (0, 0),
         statuses: [0; MAX_DIMENSIONS],
         given: [false; MAX_DIMENSIONS],
+        occupation: None,
+        kept_by: None,
     }
 }
 
