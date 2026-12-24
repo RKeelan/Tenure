@@ -58,7 +58,7 @@ A person has:
 - their relation to the head of the household: the head, the head's spouse, child or other kin, or a dependant who is not kin, such as a servant, a slave or a member of a garrison;
 - their status in each of the ruleset's [dimensions](ruleset.md#dimensions), as the status's position among those of the dimension.
 
-These take 20 bytes a person. A position in the ruleset is held in one byte, so a run takes a ruleset with at most 256 each of classes, grades in a class, kinds of institutional household, statuses in a dimension, kinds of actor, funds of one kind of actor, tenures and kinds of land.
+These take 20 bytes a person. A position in the ruleset is held in one byte, so a run takes a ruleset with at most 256 each of classes, grades in a class, kinds of institutional household, statuses in a dimension, bonds, kinds of actor, funds of one kind of actor, tenures and kinds of land.
 
 A person's age is in full years of 365¼ days, counted from the day after the birth: they are `y` years old once `y × 1461 / 4` days, rounded down, have passed since that day. So whoever starts a run at a given age is of that age on its first day, whichever birthday they have.
 
@@ -126,7 +126,9 @@ A rural unit has:
 - its identifier;
 - the [rural unit of the city document](upper-layers.md#rural-units) that it is;
 - its land, as a group, with one row for each [kind of land](ruleset.md#kinds-of-land) in it: the kind, as its position in the ruleset's list, and the area in square metres;
-- its holdings of land, as a group.
+- its holdings of land, as a group;
+- its households, as a group, with one row for each class that has any there: the class, as its position in the ruleset's list, and the number of households;
+- its people, as a group.
 
 A holding of land stands for several holdings alike, as one of the document does, and has:
 
@@ -142,15 +144,38 @@ A holding of land does not say which holding of the document it started as, sinc
 
 A row of land takes 9 bytes and a holding of land 46. A city at the ceiling has 10,000 rural units. With up to 16 kinds of land and 16 holdings in each, which is more than any unit of the reference towns has, they take 9.4 MB, with the index of the units. The households of the Roman town hold land of the fields around it in about 1.35 rows for each household, more than those of the French one. At that rate the 60,000 households of the ceiling take another 6 MB, since the rows of one unit have room for a power of two. The design allots 16 MB to the two together. At the supported maximum both are four times as large, and so is the allotment.
 
+### People of a rural unit
+
+The people of a rural unit are numbers, and not rows of their own as the city's are. They have no identifiers. The people who are alike in status and bond are one row, which has:
+
+- their status in each of the ruleset's [dimensions](ruleset.md#dimensions), as a [person's](#people) is held;
+- their [bond](ruleset.md#bonds), as its position in the ruleset's list, if they are [under one](upper-layers.md#rural-units) and so live in no household of the unit, or none if they live in its households;
+- the number of women and girls and the number of men and boys in each band of age, as a group, with the youngest band first.
+
+The bands of age are the ruleset's. One begins at birth, and one at each age at which one of these changes:
+
+- the chances of dying, of having a child, and of falling sick or dying in an epidemic;
+- the age at marriage, for any class or weather region, and the age at which the young leave home for service;
+- the [labour group](ruleset.md#labour-groups) of a person of either sex;
+- what a person eats, by the [scale](ruleset.md#household-consumption) of consumption.
+
+So everyone of one sex in a band is in the same labour group and eats as much, and how many a unit has of each labour group follows from the bands. High Medieval France has 11 bands and Imperial Rome 10. An age that matters only to something else, such as a [levy](ruleset.md#levies-and-transfers), an exemption from one, an office or the price of a slave, begins no band. If it falls inside one, the number of people on either side of it is an estimate.
+
+The people of the households are not divided by class. Those of a class are estimated from its share of the unit's households.
+
+A row of households takes 5 bytes, one of people 16, and one of a band 8. A unit with households of 8 classes, and people of 4 sets of statuses and bonds in 16 bands, takes about 630 bytes, which is 6.3 MB for 10,000 units. The design allots 8 MB to them, and four times as much at the supported maximum.
+
 ## Filling a run
 
 A run starts from the city document, its ruleset, the kind of settlement that the city is, a year, on whose first day the run starts, and a seed. The document gives neither the kind of settlement nor the year, so whoever starts the run does. Every ordinary household is made here, since the document holds only the exceptional ones.
 
 A run does not start, and the error says why, if:
 
-- the ruleset does not declare the kind of settlement, a class or a kind of institutional household that the document gives a household of the city, the kind of one of the city's actors, the tenure, the kind of owner or the class of a holding, one of an area of land included, or a kind of land;
-- the ruleset has more classes, kinds of institutional household, kinds of actor, funds of one kind of actor, tenures or kinds of land than a run has [room for](#people);
+- the ruleset does not declare the kind of settlement, a class or a kind of institutional household that the document gives a household of the city, the kind of one of the city's actors, the tenure, the kind of owner or the class of a holding, one of an area of land included, a kind of land, or the bond or the status of people of a rural unit;
+- the ruleset has more classes, kinds of institutional household, bonds, kinds of actor, funds of one kind of actor, tenures or kinds of land than a run has [room for](#people);
 - the ruleset gives no shares of households by class for any kind of settlement;
+- the ruleset gives no size of household for any kind of settlement, and the document has a rural unit in which households live;
+- a rural unit has more than 4,294,967,295 households, or more people than that, counting the [households](#rural-households) that its people of a status form and the [people](#rural-people) of its households, since a run holds either number in four bytes;
 - the document gives a person a status that the ruleset does not declare in its dimension, or a dimension has more than 256 statuses;
 - a building of a type that is divided into dwellings has none in the document. The document format has a run [divide such a building](upper-layers.md#dwellings) to suit its households, which is not built;
 - the ruleset has couples join the husband's parents on marrying, or the statuses of a dimension [drawn at birth](ruleset.md#dimensions), neither of which is built;
@@ -336,7 +361,7 @@ Each holding of the document becomes a holding of the run, with the same object,
 - An open holding that is not a landlord's is held by the household that [lives there](#homes), if one does.
 - An open holding that a landlord lets is held by a [landlord](#landlords).
 - Any other open holding of a lot or a dwelling, such as a garden or a barn on a lot of its own, is held by a [household near by](#gardens-and-barns).
-- An open holding of the whole of a rural unit has no holder, since the households of the country are not made yet.
+- An open holding of the whole of a rural unit has no holder. The households of the unit do not hold it, since each class of them is only a number. Nothing says which household of the city does.
 
 A landlord, and the holder of a garden or a barn, is an ordinary household of the class that the document gives the holding, if it gives one, and the tenure must be [open](ruleset.md#tenures) to it: any household may hold on the tenure, and each status of the head holds property and is open. A tenure that only the members of a body may hold on is open to nobody here, since a run does not know the members. The holders that the document names, and the households that live by a holding, are not checked in this way.
 
@@ -389,13 +414,14 @@ The document does not say who holds an open lot on which nobody lives. It goes t
 Each rural unit of the document becomes a rural unit of the run, with the same land. Each holding of an area of land in it becomes a holding of land, with the same kind of land, tenure, superior, number and area. The holder is found in this way:
 
 - An actor or an authored household that the document names is the holder.
-- An open holding in a unit where households live is held by the unit's households of the class that the document gives it. People of the unit who are [of a status](upper-layers.md#rural-units) form households, and count as such here. Those under a bond do not.
+- An open holding in a unit where [households live](#rural-households) is held by the unit's households of the class that the document gives it.
 - An open holding in any other unit is shared out among the households of the city, as below. The fields around a town, which its own people work, are such a unit.
 
 These open holdings have no holder:
 
 - one that a landlord lets, and in a unit where nobody lives, one of which another holding of land is held, since nothing says who lets land;
-- one whose class the document does not give, since nothing says who then works it.
+- one whose class the document does not give, since nothing says who then works it;
+- one in a unit where households live, but too few for any to be of the class that the document gives it.
 
 The holdings that the city's households share are given out in the order of their identifiers. A household may have a holding if it is of the class that the document gives, the tenure is open to it, as for a [landlord](#holdings), and neither it nor the actor whose family it is, or that keeps it, holds above in the chain. If nobody may have it, it has no holder. Otherwise it goes to as many households as the number of holdings that it stands for, one each, by these tests in turn:
 
@@ -407,13 +433,45 @@ If the number of holdings is greater than that of the households, every househol
 
 This is an assumption: the document gives how many hold land, and not which of the city's households they are. Counting land by its kind first shares out the arable that a household lives from apart from its pasture and woods, which are larger and are worth less.
 
+### Rural households
+
+A rural unit has the `households` that the document gives it, and those that its people [of a status](upper-layers.md#rural-units) form. These are as many as the people make at the usual size, to the nearest one with halves up, and one at least for each status. The usual size of a household is the midpoint of the size that the [priors](ruleset.md#people-priors) give for the city's kind of settlement, or if they give none for it, for the first kind that has one. People under a bond form no household.
+
+The document does not give the classes of the households, but they follow in part from the open [holdings of land](#land) there. A holding here is one row of the document, which may stand for several.
+
+- Each class has as many households as the largest of its holdings stands for. A household that holds arable also holds meadow and vines, so holdings of different kinds of land are not added together.
+- The households that are left go to the classes in order of precedence, each up to the most that its holdings of any one kind of land come to together. In a village where 20 households own wheat land and 20 more rent some, 40 hold land if there are as many.
+- The rest hold no land, and are of the last class in precedence that a household may be in by its head's occupation alone, with the default statuses, and that has no [test](ruleset.md#classes) for the idle. That is the labourers in High Medieval France and in Imperial Rome. If a ruleset has no such class, they are of its last.
+
+If a unit has too few households for the largest holdings, each class has one, the highest in precedence first, as long as there are any. The others are divided in proportion to how many each class then lacks. The odd ones go to those with the greatest part of one left over, and of several with as much, to the highest in precedence.
+
+These are assumptions, since the document may have the same household own some of the land of a kind and rent some more.
+
+### Rural people
+
+The people of the households that the document gives a rural unit are as many as they have at the usual size, to the nearest one with halves up. They have the default status in each dimension. The people whom the document gives besides are as many as it says. They have the status that it gives, or that of the bond that it gives, and the default in the other dimensions.
+
+The people of one status or bond are divided among the bands of age and the sexes as a population is in which as many girls as boys are born, as many in each year, and all die by the ruleset's life table. There is no factor for the kind of settlement, since the country is of none. Whole numbers come from it in this way:
+
+- The people of the life table stand in a line, band by band, the women of each before the men.
+- The people of the unit are taken from the line at equal distances. A draw says where the first of them stands.
+- So no part differs from its exact share by as much as one, and the parts add up to the whole number of people.
+- Without a draw, every village of the same size would be rounded alike, and the country as a whole would have too many people of some ages and too few of others.
+
+That the size of a household in the country is that in the town, dependants included, is an assumption, as is that people under a bond are of all ages. These rules also leave some things out:
+
+- The households start without dependants under a bond, even where the ruleset has their class keep some.
+- Dependants who are hired and live in, such as the ploughmen of substantial peasants, are among the people of the households and are not told apart.
+- The classes and statuses of the people do not depend on each other. A household of a class that asks for a status has people of the default ones.
+- Nobody is taken off for the young who have left home for service, and nobody is counted as married.
+
 ### Accounts
 
 Each household and each fund has an [account](accounts.md#the-accounts) opened, with neither money nor goods in it.
 
 ### Draws
 
-Each random draw is keyed by the run's seed, its purpose, and the text identifier of the home it is for, or of the authored household if it has no home. For a person whom the document gives, the birthday is keyed by their own identifier, and so is an age that is drawn for a child, other kin, a dependant or a member of an institutional household. The age of the head or spouse of an ordinary household follows from the draws for the household. A draw for a child is also keyed by the year of the marriage, one for a dependant by their kind and their place among those of the kind, and one for a member of an institutional household by their place among those who are drawn for it. Changing or adding one home therefore leaves the draws of every other home as they were. These results depend on the whole town, and may still change:
+Each random draw is keyed by the run's seed, its purpose, and the text identifier of the home it is for, or of the authored household if it has no home. For a person whom the document gives, the birthday is keyed by their own identifier, and so is an age that is drawn for a child, other kin, a dependant or a member of an institutional household. The age of the head or spouse of an ordinary household follows from the draws for the household. The draw for people of a rural unit is keyed by the unit's identifier and their status or bond, so adding a unit, or people of another status, leaves the others as they were. A draw for a child is also keyed by the year of the marriage, one for a dependant by their kind and their place among those of the kind, and one for a member of an institutional household by their place among those who are drawn for it. Changing or adding one home therefore leaves the draws of every other home as they were. These results depend on the whole town, and may still change:
 
 - the class of a household that chooses among several, since the shares are of the whole town;
 - the factor on births, and so which children are there;
@@ -438,6 +496,7 @@ The purposes have numbers, which never change and are never given to another pur
 - 17, the turn in which a household has an odd dependant;
 - 18, the turn in which a household takes a status that a share of residents hold;
 - 19, the turn in which a landlord has a holding, among those with as few;
+- 20, where the people of a rural unit are taken from the life table;
 - 1000 and 1001, the ruleset and the city that the generator of [synthetic cities](synthetic-city.md) makes.
 
 ## Money and goods at the start

@@ -3,7 +3,7 @@
 //! "Holdings" in `docs/specs/run-state.md` specifies the rules, in the order of this file: the
 //! holdings of the document, the landlords of those that are let, the holders of the others by
 //! which nobody lives, and the leases of the dwellings of which the document gives no holding. The
-//! land of the rural units is in `land`.
+//! land of the rural units is in `land`, and their households and people are in `villages`.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -29,6 +29,7 @@ use nearby::Nearby;
 
 mod land;
 mod nearby;
+mod villages;
 
 /// What of the run is there already.
 pub(super) struct Made<'a> {
@@ -42,7 +43,7 @@ pub(super) struct Made<'a> {
 
 /// Makes the holdings of the document that are of a lot, a dwelling or the whole of a rural unit,
 /// in the order of their identifiers, and then the leases that it leaves out. Makes the rural units
-/// as well, with the holdings of their land.
+/// as well, with the holdings of their land and those who live there.
 pub(super) fn holdings(
     start: Start<'_>,
     homes: &[Home<'_>],

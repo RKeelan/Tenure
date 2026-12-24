@@ -256,12 +256,12 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
         assert_ne!(town.fill(2).unwrap().digest(), filled.digest());
         (checked_in.name, filled.digest())
     });
-    // These change only when the way that homes are filled does, or the towns do.
+    // These change only when the way that homes or rural units are filled does, or the towns do.
     let on_record = [
-        ("high-medieval-france", 2_946_445_855_924_052_631),
-        ("high-medieval-france-large", 256_914_738_568_002_498),
-        ("imperial-rome", 5_571_135_057_294_932_350),
-        ("imperial-rome-large", 14_822_799_032_736_530_570),
+        ("high-medieval-france", 11_608_380_000_688_075_104),
+        ("high-medieval-france-large", 374_277_968_827_640_646),
+        ("imperial-rome", 5_882_468_224_390_577_155),
+        ("imperial-rome-large", 2_791_762_363_870_379_574),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);
 }
@@ -274,10 +274,10 @@ fn a_reference_town_starts_with_the_state_on_record() {
         (checked_in.name, filled.digest())
     });
     let on_record = [
-        ("high-medieval-france", 7_458_355_820_833_125_949),
-        ("high-medieval-france-large", 4_151_898_173_795_719_096),
-        ("imperial-rome", 13_677_785_729_998_147_697),
-        ("imperial-rome-large", 13_817_242_211_117_835_339),
+        ("high-medieval-france", 3_453_677_619_365_840_025),
+        ("high-medieval-france-large", 14_248_722_854_039_864_508),
+        ("imperial-rome", 8_262_042_724_563_367_813),
+        ("imperial-rome-large", 10_665_318_461_567_650_425),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);
 }

@@ -5,8 +5,9 @@
 //! `docs/specs/run-state.md` specifies. Its steps are in the order of this file: the homes and who
 //! the document says lives in each, the authored households and the homes of those to which it
 //! gives none, the classes a household may take, and the choice among them. The people come next,
-//! in `people`, and then the holdings, in `holdings`, with the land of the rural units. The actors,
-//! in `actors`, depend on none of this. Last, an account is opened for each household and each fund.
+//! in `people`, and then the holdings, in `holdings`, with the rural units, their land and those
+//! who live there. The actors, in `actors`, depend on none of this. Last, an account is opened for
+//! each household and each fund.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
@@ -41,8 +42,8 @@ mod sizes;
 mod statuses;
 mod strangers;
 
-/// The most classes, kinds of institutional household, statuses in a dimension, kinds of actor,
-/// funds of one kind of actor, tenures, or kinds of land, that a run has room for.
+/// The most classes, kinds of institutional household, statuses in a dimension, bonds, kinds of
+/// actor, funds of one kind of actor, tenures, or kinds of land, that a run has room for.
 const MOST_POSITIONS: usize = 1 << u8::BITS;
 
 /// What a run starts from.
@@ -70,7 +71,7 @@ pub struct Populated {
     pub actors: Actors,
     /// The holdings of the lots, the dwellings and whole rural units.
     pub holdings: Holdings,
-    /// The rural units, their land and its holdings.
+    /// The rural units, their land, its holdings, and their households and people.
     pub rural: RuralUnits,
     /// An account for each household and each fund, with nothing in it.
     pub accounts: Accounts,
@@ -173,6 +174,15 @@ pub enum PopulateError {
     },
     /// The ruleset gives no kind of settlement shares of households by class.
     NoClassShares,
+    /// The ruleset gives no size of household, and people live in a rural unit in households.
+    NoHouseholdSize,
+    /// A rural unit has more households or more people than a run has room for.
+    TooManyInUnit {
+        /// What there are too many of.
+        what: &'static str,
+        /// The unit.
+        unit: Id,
+    },
     /// The document gives no dwellings for a building of a type that is divided into them.
     Undivided {
         /// The building.
@@ -210,6 +220,14 @@ impl fmt::Display for PopulateError {
             Self::NoClassShares => {
                 f.write_str("the ruleset gives no shares of households by class")
             }
+            Self::NoHouseholdSize => {
+                f.write_str("the ruleset gives no size of household, which the rural units need")
+            }
+            Self::TooManyInUnit { what, unit } => write!(
+                f,
+                "the rural unit `{unit}` has more than {} {what}, the most a run can have",
+                u32::MAX
+            ),
             Self::Undivided { structure } => write!(
                 f,
                 "the building `{structure}` is of a type that is divided into dwellings, and the \
@@ -243,13 +261,15 @@ impl std::error::Error for PopulateError {}
 ///
 /// If the ruleset does not declare the kind of settlement, the class or the kind of institutional
 /// household that the document gives a household of the city, the kind of one of its actors, the
-/// tenure, the kind of owner or the class of a holding, or a kind of land; if it declares too many
-/// classes, kinds of institutional household or of actor, funds of a kind of actor, tenures or
-/// kinds of land, or gives no shares of households by class; if a status that the document gives a
-/// person is not one of its dimension, or a dimension has too many; if a building that is divided
-/// into dwellings has none in the document; if no class is open to an authored household without
-/// one; if a person of the document cannot be living; or if the ruleset has couples join the
-/// husband's parents, or a status drawn at birth.
+/// tenure, the kind of owner or the class of a holding, a kind of land, or the bond or the status
+/// of people of a rural unit; if it declares too many classes, kinds of institutional household or
+/// of actor, bonds, funds of a kind of actor, tenures or kinds of land; if it gives no shares of
+/// households by class, or no size of household and a rural unit has households; if a rural unit
+/// has too many households or people; if a status that the document gives a person is not one of
+/// its dimension, or a dimension has too many; if a building that is divided into dwellings has
+/// none in the document; if no class is open to an authored household without one; if a person of
+/// the document cannot be living; or if the ruleset has couples join the husband's parents, or a
+/// status drawn at birth.
 pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     let Plan {
         homes,

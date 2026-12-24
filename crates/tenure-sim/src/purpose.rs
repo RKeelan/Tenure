@@ -7,7 +7,7 @@
 //!
 //! The draws are made when a run starts. Each is keyed by the home, or by the household if it has
 //! none. Only the birthday of a person whom the document gives, and [`NAMED_AGE`], are keyed by
-//! the person.
+//! the person, and [`RURAL_AGES`] by the rural unit and the status or bond.
 
 use tenure_core::random::Purpose;
 
@@ -49,3 +49,5 @@ pub(crate) const DEPENDANT_TURN: Purpose = Purpose(17);
 pub(crate) const STATUS_TURN: Purpose = Purpose(18);
 /// The turn in which a landlord has a lot, among those with as many.
 pub(crate) const LANDLORD_TURN: Purpose = Purpose(19);
+/// Where the people of a rural unit of one status or bond are cut into bands of age.
+pub(crate) const RURAL_AGES: Purpose = Purpose(20);

@@ -350,7 +350,7 @@ fn share_out(most: u64, claims: &[Claim]) -> Vec<u64> {
 
 /// Divides `most` in proportion to `numbers`, none having more than its number. The odd ones go to
 /// those with the greatest part of one left over, and of several with as much, by `turn`.
-fn apportion(most: u64, numbers: &[u64], turn: impl Fn(usize) -> u64) -> Vec<u64> {
+pub(super) fn apportion(most: u64, numbers: &[u64], turn: impl Fn(usize) -> u64) -> Vec<u64> {
     let total: u64 = numbers.iter().sum();
     if total <= most {
         return numbers.to_vec();

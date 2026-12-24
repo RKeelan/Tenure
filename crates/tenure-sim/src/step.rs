@@ -105,7 +105,7 @@ pub struct Run {
     pub actors: Actors,
     /// The holdings of the lots, the dwellings and whole rural units.
     pub holdings: Holdings,
-    /// The rural units, their land and its holdings.
+    /// The rural units, their land, its holdings, and their households and people.
     pub rural: RuralUnits,
     /// The accounts of money and goods. Each household and each fund has one, which is opened by
     /// whatever adds the owner to the run and closed by whatever removes it.
