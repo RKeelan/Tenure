@@ -621,6 +621,31 @@ fn a_building_is_divided_among_a_usual_number_of_households() {
 }
 
 #[test]
+fn a_dwelling_holds_the_people_of_a_usual_household() {
+    let mut layers = town(1);
+    let set = |layers: &mut Layers, share: &str, floor_area: u32| {
+        edit(&mut layers.dwellings, "home-000", |_, row| {
+            row.share = id(share);
+            row.floor_area = floor_area;
+        });
+    };
+    // A room has 3 m² for each person, and the smallest usual household is of three.
+    set(&mut layers, "room", 9);
+    assert_eq!(found(&layers), Vec::new());
+    set(&mut layers, "room", 8);
+    let finding = only(&layers);
+    assert_eq!(finding.code, DWELLING_SMALL_FOR_HOUSEHOLD);
+    assert_eq!(finding.features, [id("home-000")]);
+    assert_eq!(
+        finding.numbers,
+        numbers([("people", 2), ("least", 3), ("most", 6)])
+    );
+    // A bed, which is let by the night, has no floor area for each person, so it holds any number.
+    set(&mut layers, "bed", 1);
+    assert_eq!(found(&layers), Vec::new());
+}
+
+#[test]
 fn people_apart_from_a_rural_units_households_are_counted_in_households_of_the_usual_sizes() {
     let mut layers = town(1);
     let mut set = |households, slaves| {
@@ -1216,6 +1241,10 @@ fn incremental_validation_matches_a_full_validation_after_edits_that_change_plau
                 lodgers += 1;
                 let name = format!("lodger-{lodgers}");
                 add_dwelling(&mut layers, &name);
+                // Every second lodger's room is too small for a usual household.
+                edit(&mut layers.dwellings, &name, |_, row| {
+                    row.floor_area = if lodgers % 2 == 0 { 8 } else { 10 };
+                });
                 name
             }
             6 | 7 if lodgers > 0 => {
@@ -1258,6 +1287,7 @@ fn incremental_validation_matches_a_full_validation_after_edits_that_change_plau
         PLOT_FRONTAGE_UNUSUAL,
         PLOT_DEPTH_UNUSUAL,
         BUILDING_DWELLINGS_UNUSUAL,
+        DWELLING_SMALL_FOR_HOUSEHOLD,
         VILLAGE_HOUSEHOLDS_UNUSUAL,
         LAND_PER_HOUSEHOLD_UNUSUAL,
     ] {

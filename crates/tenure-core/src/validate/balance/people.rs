@@ -82,20 +82,25 @@ pub(super) fn of_dwellings(context: &mut Context<'_>, ruleset: &Ruleset) -> Opti
 
     // Shares are listed from the largest down, so the first is the whole of a building.
     let shares = &ruleset.mechanisms.society.dwelling_shares;
-    let whole = shares.iter().next().map(|share| share.id.as_str());
+    let whole = shares.iter().next();
     let mut need = 0_u128;
+    // What the people of the dwelling that houses the most consume.
+    let mut largest = 0_u128;
     let mut of_actors: BTreeMap<_, u128> = BTreeMap::new();
     let mut of_households: BTreeMap<_, u128> = BTreeMap::new();
     for (_, handle) in layers.dwellings.index().iter() {
         let Some((_, row)) = context.get(&layers.dwellings, handle) else {
             continue;
         };
-        let persons = if whole == Some(row.share.as_str()) {
-            appetite.persons
-        } else {
-            1
+        let persons = match whole.filter(|whole| whole.id == row.share) {
+            Some(whole) => {
+                let most = whole.holds(row.floor_area).unwrap_or(u32::MAX);
+                most.min(appetite.persons)
+            }
+            None => 1,
         };
         let home = appetite.household(persons);
+        largest = largest.max(home);
         need = need.saturating_add(home);
         let occupier = dwellings.get(&handle).or_else(|| {
             let (_, structure) = context.get(&layers.physical.structures, row.structure)?;
@@ -138,11 +143,7 @@ pub(super) fn of_dwellings(context: &mut Context<'_>, ruleset: &Ruleset) -> Opti
             let usual = appetite.persons;
             let own = appetite.household(row.size.map_or(usual, |size| size.min(usual)));
             // One that occupies none in the document lives in one of them all the same.
-            let homes = if homes == 0 {
-                appetite.household(usual)
-            } else {
-                homes
-            };
+            let homes = if homes == 0 { largest } else { homes };
             homes.saturating_sub(own)
         };
         fewer = fewer.saturating_add(less);

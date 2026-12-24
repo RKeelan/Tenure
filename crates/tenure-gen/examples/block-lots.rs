@@ -138,7 +138,8 @@ fn quarter() -> Town {
         ],
         plots: vec![
             Plots::new("back-block", p(500, 600), mix()),
-            Plots::new("elbow-block", p(1300, 600), mix()),
+            // With this seed, every house in the block is large enough for a usual household.
+            Plots::new("elbow-block", p(1300, 600), mix()).seed(6),
             Plots::new("long-block", p(2400, 400), mix()),
             Plots::new("south-block", p(500, -400), mix()),
             Plots::new("sliver", p(1145, -400), mix()),

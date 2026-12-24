@@ -284,7 +284,7 @@ pub(super) fn full() -> Value {
             },
         ],
         "wealth_bands": [{"id": "poor"}, {"id": "middling"}, {"id": "rich"}],
-        "dwelling_shares": [{"id": "house"}, {"id": "floor"}, {"id": "room"}, {"id": "bed", "by_night": true}],
+        "dwelling_shares": [{"id": "house"}, {"id": "floor"}, {"id": "room", "floor_per_person": 4}, {"id": "bed", "by_night": true}],
         "scale": [
             {"sex": "female", "age": {"at_least": 15}, "share": 800},
             {"age": {"below": 15}, "share": 500},
@@ -833,6 +833,29 @@ fn a_dependant_is_kept_by_hire_or_a_bond_up_to_its_cap() {
     assert_eq!(
         error_of(&json),
         error(&format!("{field}[1].bond"), "there is no bond `serfdom`")
+    );
+}
+
+#[test]
+fn a_dwelling_holds_people_by_its_floor_area() {
+    let mut json = full();
+    let society = section(&json);
+    let holds = |share: &str, floor_area| {
+        let share = society.dwelling_shares.get(share).unwrap();
+        share.holds(floor_area)
+    };
+    // A room has 4 m² for each person, rounded down, and one person at the least.
+    assert_eq!([19, 20].map(|area| holds("room", area)), [Some(4), Some(5)]);
+    assert_eq!(holds("room", 1), Some(1));
+    assert_eq!(holds("house", 1), None);
+
+    json["dwelling_shares"][2]["floor_per_person"] = json!(0);
+    assert_eq!(
+        error_of(&json),
+        error(
+            "dwelling_shares[room].floor_per_person",
+            "the floor area for a person is at least 1"
+        )
     );
 }
 

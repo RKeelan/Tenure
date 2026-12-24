@@ -295,11 +295,11 @@
     { "id": "lose-decurion", "from": "decurion", "to": "no-order", "prompt": { "kind": "wealth-lost", "below": { "value": 40000000, "source": "Pliny, Ep. 1.19" } } }
   ],
   "dwelling_shares": [
-    { "id": "whole" },
-    { "id": "lower-floor" },
-    { "id": "upper-floor" },
-    { "id": "shop" },
-    { "id": "room" },
+    { "id": "whole", "floor_per_person": { "value": 4, "note": "Placeholder: the same as for a room." } },
+    { "id": "lower-floor", "floor_per_person": { "value": 4, "note": "Placeholder: the same as for a room." } },
+    { "id": "upper-floor", "floor_per_person": { "value": 4, "note": "Placeholder: the same as for a room." } },
+    { "id": "shop", "floor_per_person": { "value": 4, "note": "Placeholder: the same as for a room." } },
+    { "id": "room", "floor_per_person": { "value": 4, "note": "Placeholder: square metres of floor for each person, so that a room of 25 m² holds a family of five or six." } },
     { "id": "bed", "by_night": true }
   ],
   "scale": [

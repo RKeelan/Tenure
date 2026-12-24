@@ -451,6 +451,20 @@ pub struct DwellingShare {
     /// if absent.
     #[serde(default, skip_serializing_if = "is_false")]
     pub by_night: bool,
+    /// The least floor area for each person who lives in a dwelling of the share, in square
+    /// metres, at least 1. Absent, a dwelling holds any number of people.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub floor_per_person: Option<Number<u32>>,
+}
+
+impl DwellingShare {
+    /// The most people that a dwelling of the share with `floor_area` square metres of floor
+    /// holds, which is never fewer than one. `None` if there is no limit.
+    #[must_use]
+    pub fn holds(&self, floor_area: u32) -> Option<u32> {
+        let each = self.floor_per_person.as_ref()?.get();
+        Some(floor_area.checked_div(each)?.max(1))
+    }
 }
 
 impl Declared for DwellingShare {
@@ -603,9 +617,9 @@ impl SocietySection {
     ///
     /// # Errors
     ///
-    /// The first field found, in the order statuses, dimensions, bonds, classes, transitions,
-    /// ladders of wants and staples, the transitions that rungs must name, and the scale, that
-    /// breaks a rule, with its path from the top of the file.
+    /// The first field found, in the order statuses, dimensions, bonds, dwelling shares, classes,
+    /// transitions, ladders of wants and staples, the transitions that rungs must name, and the
+    /// scale, that breaks a rule, with its path from the top of the file.
     pub fn validate(
         &self,
         context: &TermsContext<'_>,
@@ -632,6 +646,13 @@ impl SocietySection {
         for bond in &self.bonds {
             self.check_bond(bond, context)
                 .map_err(|error| error.within(&format!("bonds[{}]", bond.id)))?;
+        }
+        for share in &self.dwelling_shares {
+            if let Some(floor) = &share.floor_per_person {
+                let field = format!("dwelling_shares[{}].floor_per_person", share.id);
+                at_least_one(floor, "the floor area for a person")
+                    .map_err(|error| error.within(&field))?;
+            }
         }
         for class in &self.classes {
             self.check_class(class)

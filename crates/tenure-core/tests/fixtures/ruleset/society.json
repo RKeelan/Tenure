@@ -149,7 +149,7 @@
       "prompt": { "kind": "campaign", "share": 50, "captives": 2 }
     }
   ],
-  "dwelling_shares": [{ "id": "house" }, { "id": "floor" }, { "id": "room" }, { "id": "bed", "by_night": true }],
+  "dwelling_shares": [{ "id": "house" }, { "id": "floor" }, { "id": "room", "floor_per_person": 3 }, { "id": "bed", "by_night": true }],
   "wealth_bands": [{ "id": "poor" }, { "id": "middling" }, { "id": "rich" }],
   "classes": [
     {

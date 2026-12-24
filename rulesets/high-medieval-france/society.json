@@ -18,7 +18,12 @@
     { "id": "inhabitant", "dimension": "town" },
     { "id": "burgess", "dimension": "town", "passes_to_children": false }
   ],
-  "dwelling_shares": [{ "id": "whole" }, { "id": "floor" }, { "id": "room" }, { "id": "bed", "by_night": true }],
+  "dwelling_shares": [
+    { "id": "whole", "floor_per_person": { "value": 4, "note": "Placeholder: the same as for a room." } },
+    { "id": "floor", "floor_per_person": { "value": 4, "note": "Placeholder: the same as for a room." } },
+    { "id": "room", "floor_per_person": { "value": 4, "note": "Placeholder: square metres of floor for each person, so that a room of 25 m² holds a family of five or six." } },
+    { "id": "bed", "by_night": true }
+  ],
   "transitions": [
     {
       "id": "franchise-residence",
