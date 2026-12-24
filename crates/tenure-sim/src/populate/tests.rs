@@ -7,6 +7,7 @@ use tenure_gen::reference_town::towns::{CHECKED_IN, CheckedIn};
 
 use super::*;
 use crate::digest::Digest;
+use crate::needs::NeedRules;
 
 pub(super) fn id(text: &str) -> Id {
     Id::new(text).unwrap()
@@ -434,4 +435,25 @@ fn a_start_that_does_not_fit_is_refused() {
     let error = check_count("classes", 257).unwrap_err();
     assert_eq!(error, PopulateError::TooMany { what: "classes" });
     assert!(error.to_string().contains("more than 256 classes"));
+}
+
+#[test]
+fn every_household_of_a_reference_town_needs_something_that_a_good_fills() {
+    for checked_in in CHECKED_IN {
+        let town = Town::new(checked_in);
+        let filled = town.fill(1).unwrap();
+        let population = &filled.populated.population;
+        let rules = NeedRules::read(&town.ruleset);
+        let mut needs = Vec::new();
+        for household in population.households().table().iter() {
+            let row = population.households().table().get(household).unwrap();
+            let mut people = population.members(household).map(|(_, person)| person);
+            let head = people.next().unwrap();
+            let statuses = head.statuses;
+            let people = std::iter::once(head).chain(people);
+            rules.of_household(row.standing, &statuses, people, 0, &mut needs);
+            assert!(!needs.is_empty(), "{:?}", row.standing);
+            assert!(needs.iter().all(|need| !need.goods.is_empty()));
+        }
+    }
 }

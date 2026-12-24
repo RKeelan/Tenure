@@ -114,6 +114,17 @@ columns! {
     }
 }
 
+impl PersonRow {
+    /// The person's age on the day `day` of the run, in full years of 365 and a quarter days
+    /// counted from the day after the birth. It is 0 for one who is not yet born.
+    #[must_use]
+    pub fn age_on(&self, day: u32) -> u32 {
+        let lived = i64::from(day) - i64::from(self.born) - 1;
+        // The years `age` take the days `age * 1461 / 4`, rounded down.
+        u32::try_from((lived.max(0) * 4 + 3) / 1461).unwrap_or(u32::MAX)
+    }
+}
+
 /// Where a person is, until the household next changes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PersonAddress {
