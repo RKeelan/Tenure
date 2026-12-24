@@ -99,7 +99,7 @@ Money is `Money`, an integer count of the base unit of the money of account. Goo
 
 The mechanisms are written against the simulation the design describes, and require these things of it.
 
-* Besides the production, consumption, spoilage and outside-world accounts there is an issue account, where money is created and destroyed. Only the money good ([M5](#m5-money-good)) and the mint ([M6](#m6-mint)) move money through it. The sum of money over all accounts, the issue account included, is constant. The test suite asserts this daily.
+* Besides the production, consumption, spoilage and outside-world accounts there is an issue account, where money is created and destroyed. During a run, only the money good ([M5](#m5-money-good)) and the mint ([M6](#m6-mint)) move money through it. The money in existence when a run starts is also [entered against it](run-state.md#money-and-goods-at-the-start). The sum of money over all accounts, the issue account included, is constant. The test suite asserts this daily.
 * Labour hours are conserved like goods. For each labour group of each household and rural unit, the hours available equal the hours assigned to each use plus the hours idle, and the tests assert this daily. A rural unit allots a month's hours at its monthly step. It lays out by day the hours for carriage and for dated tasks, so that a day's dispatches and tasks draw on that day's hours and cannot exceed them.
 * One ledger records every obligation ([M7](#m7-obligation)). Obligations are not stocks and lie outside the conservation identities, but every settlement of one is a conserved transfer, and a test asserts that the two sides of every row agree.
 * Every stock has an owner and a store, the same by default.
