@@ -14,4 +14,4 @@ tenure-core = { path = "../tenure-core" }
 
 [dev-dependencies]
 serde_json = "1.0.157"
-tenure-gen = { path = "../tenure-gen", features = ["test-support"] }
+tenure-gen = { path = "../tenure-gen", features = ["synthetic", "test-support"] }

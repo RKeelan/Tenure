@@ -6,16 +6,27 @@
 //! use, with the level distance of each segment, which depends on the ground and on the segment's
 //! [`SegmentState`]. A [`Place`] is where on a network a building or a parcel is.
 //!
+//! No system searches for a way. [`TravelTables`] group the nodes of a network into zones and hold
+//! the distances between the centres of the zones, from which the distance between any two places is
+//! estimated.
+//!
 //! Distances are in decimetres unless their description says otherwise, and factors in
 //! thousandths. Everything is worked out in integers, and every choice between equals is made by
 //! identifier.
 
+mod compass;
 mod level;
 mod network;
 mod place;
+mod search;
+mod tables;
 #[cfg(test)]
 mod tests;
+mod trip;
+mod zones;
 
 pub use level::{Band, SegmentState, Way, Work};
 pub use network::{Arm, Network, Node, Segment};
 pub use place::{End, Place, Site};
+pub use trip::{Route, TravelTables, Trip};
+pub use zones::Grouping;
