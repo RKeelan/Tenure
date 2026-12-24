@@ -211,8 +211,8 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
     });
     // These change only when the way that homes are filled does, or the towns do.
     let on_record = [
-        ("high-medieval-france", 3_217_784_842_697_839_655),
-        ("imperial-rome", 13_730_403_012_771_321_779),
+        ("high-medieval-france", 10_503_674_731_031_118_461),
+        ("imperial-rome", 11_881_830_412_002_686_798),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);
 }

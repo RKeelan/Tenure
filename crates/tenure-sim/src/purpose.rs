@@ -35,7 +35,11 @@ pub(crate) const BIRTHDAY: Purpose = Purpose(13);
 /// The age of a child, other kin, dependant or member of an institutional household whom the
 /// document gives without a year of birth.
 pub(crate) const NAMED_AGE: Purpose = Purpose(14);
-/// The sex of a member of an institutional household, by their place among those drawn for it.
+/// The sex of a dependant, by their kind and their place among those of the kind, or of a member of
+/// an institutional household, by their place among those who are drawn for it.
 pub(crate) const STRANGER_SEX: Purpose = Purpose(15);
-/// The age of such a member.
+/// The age of such a person.
 pub(crate) const STRANGER_AGE: Purpose = Purpose(16);
+/// The turn in which a household has an odd dependant of those that a share of residents allows,
+/// by the kind's place among those that its class keeps.
+pub(crate) const DEPENDANT_TURN: Purpose = Purpose(17);

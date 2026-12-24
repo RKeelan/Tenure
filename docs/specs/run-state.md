@@ -131,7 +131,7 @@ Households have no [grade](ruleset.md#classes) within their class here. A grade 
 
 ### Families
 
-Each ordinary household starts with a head, and with the head's spouse and children, if any. It has no dependants yet beyond those whom the document gives.
+Each ordinary household starts with a head, and with the head's spouse and children, if any. Its [dependants](#dependants) are drawn separately.
 
 The people whom the document gives an ordinary household all have their places in it. What each is to the head is their [relation](queries.md#relation-to-the-head).
 
@@ -150,10 +150,7 @@ The chance of living is that of the ruleset's life table times its factor for th
 
 A person whom the document gives without a year of birth, and whose age the couple's marriage does not settle, has an age drawn by the life table. For a child, it is below the age at marriage, and one at which the child was born while both of the couple lived. For anyone else, it is from the age at marriage on. No age that is drawn or worked out is more than 109. A birthday is as likely on any day of the year, and a year counts as 365¼ days. A person has the statuses that the document gives them, and the [default](ruleset.md#dimensions) in every other dimension.
 
-A run does not yet do these things:
-
-- It does not bring a household to the size that the document gives it.
-- It does not give a drawn child a status from the parents', only the default.
+A run does not yet give a drawn child a status from the parents', only the default.
 
 These rules also leave out some things that a ruleset cannot say, or that they treat too simply:
 
@@ -164,11 +161,11 @@ These rules also leave out some things that a ruleset cannot say, or that they t
 
 ### Institutional households
 
-Only the [institutional households](upper-layers.md#households) that the document gives are made. Each has as many people as its `size`. If the document gives none, it has as many as its [kind](ruleset.md#kinds-of-institutional-household) has places, and one at least. A number of places for each thousand residents is for each thousand people of the town's ordinary households, to the nearest one with halves up. A number for each establishment is for each of the kind in the document. A number that depends on a switch is the one for the switch's default value.
+Only the [institutional households](upper-layers.md#households) that the document gives are made. Each has as many people as its `size`. If the document gives none, it has as many as its [kind](ruleset.md#kinds-of-institutional-household) has places, and one at least. A number of places for each thousand residents is for each thousand people that the town's ordinary households would have with the ruleset's births and as many dependants as they would keep, to the nearest one with halves up. A number for each establishment is for each of the kind in the document. A number that depends on a switch is the one for the switch's default value.
 
 - The people whom the document gives the household are all in it, even if they are more than its size, and the result gives the number of households where they are. The others are drawn.
 - The head is the one whom the document gives. If it gives none, the head is the first person drawn, or if nobody is, the first in the order of their identifiers whom it gives. Everyone else is a dependant.
-- A person drawn is of a sex and an age that some labour group of the kind's members admits, or some labour group of the ruleset if the kind names none. Each sex that is admitted is as likely as the other, and the age is drawn by the life table. An age that the document does not give is drawn in the same way, for the person's own sex.
+- A person drawn is of a sex and an age that some labour group of the kind's members admits, or some labour group of the ruleset if the kind names none. A member of a kind that names none and admits people by a bond is instead an adult of either sex, as a [dependant](#dependants) held under a bond is. Each sex that is admitted is as likely as the other, and the age is drawn by the life table. An age that the document does not give is drawn in the same way, for the person's own sex.
 - A person has the statuses that the document gives them. In another dimension, a member of a kind that admits people by a bond has the status of the first bond that it names, if that is of the dimension. Otherwise they have the default, or if the kind names statuses of the dimension without the default among them, the first that it names.
 
 So the monks and canons of a kind that names no status for its members have the default, and only those whom the document gives as clerics are clerics.
@@ -179,22 +176,68 @@ These rules leave some things out:
 - Members' families do not live with them, even if the kind says that they do.
 - The ages at which a kind admits people, and the length of their stay, are not used.
 
-### Size of household
+### Dependants
 
-One factor on births, for the whole town, brings its ordinary households to the mean size that the ruleset's priors give, on average. It multiplies the chance of a birth in every year. It is 1 if the mean is within the range of the priors without it. Otherwise it is the nearest thousandth to 1, from a half to 2, that brings the mean to the range. If none does, as where most homes are those of a class that keeps many dependants, it is a half or 2, whichever is nearer to what the range needs, and the mean stays outside the range. The result gives the factor, and the mean reached beside the range.
+An ordinary household keeps the [dependants](ruleset.md#classes) that the ruleset gives its class: a number of each kind, kept by a bond or a term of hire. The dependants whom the document gives it count towards them. One who holds a status held under a bond counts towards the kinds kept by a bond of that status, and any other towards the kinds that are hired.
 
-The mean counts the dependants that the ruleset has the households of each class keep, though a run does not make them yet. Of those kept under a bond, it counts no more than the share of the people that the priors give the bond's status, at its midpoint, and those whom the document gives count towards that. A household whose size the document gives is not counted.
+Who a dependant is depends on how they are kept:
+
+- One held under a bond has the bond's status, and is an adult. Women and men are equally likely.
+- One who is hired under a term for which the ruleset has [the young leave home](ruleset.md#labour-budget) is of the sexes and ages of those who leave: from the age at which they do to that at which those of their class and sex marry.
+- Any other who is hired is an adult whom a labour group of the term's occupation admits, of any group if it names none. The sexes that are admitted are equally likely. If the groups admit no adult, the person is of any age that they admit. The person has the status that the term gives, if it gives one.
+
+An adult is a person old enough for one of the labour groups that do the greatest share of an adult's work, which in most rulesets is the whole of it. Within these ages, the age is drawn by the life table. In every other dimension, a dependant has the default status.
+
+A ruleset says neither the sexes nor the ages of the people held under a bond when a run starts. That they are adults, and equally women and men, is a starting assumption, which takes the number that a class keeps as the number of those kept to work. A town therefore starts with no children under a bond but those whom the document gives, and has them only as they are born.
+
+These rules leave some things out:
+
+- The young who leave home are not matched to the dependants who are hired, some of whom come from villages.
+- A dependant held under a bond has no spouse or children in the household, and none lives apart from the master.
+- The household that a bonded person lives in is their master. A run does not yet keep a record of the bond.
+
+### Sizes of households
+
+A household has a limit to its people where the document gives its `size`, or if it does not, where the [share](ruleset.md#dwelling-shares) of its home says how many it holds. If the people above are more than that, some are left out until the rest fit:
+
+- first dependants, the kinds that the class lists last before the others;
+- then children who are drawn, the eldest first;
+- then the spouse, if one is drawn, but only to fit a `size`.
+
+Everyone whom the document gives stays, and so does the head. A household whose `size` is more than the people above has more, until it has as many: first the children whom the least greater factors on births would give it, up to a factor of 2, and then dependants of the kinds that its class keeps, up to the most that the ruleset lets it keep. Its `size` holds even if its home holds fewer.
+
+The people of a status held under a bond are no more than their share of all the town's people, as the priors of the city's own kind of settlement give it, at its midpoint. If the priors give no share, there is no limit. The people who hold the status already count towards it: those whom the document gives, the members of institutional households, and the dependants of a household whose `size` the document gives. Where the other households would together keep more than what is left, every class and every household goes short in proportion:
+
+- Each kind of dependant of each class has its part, rounded down. The odd ones go one each to those with the greatest part of one left over, and of several with as much, to the class highest in precedence.
+- The number of each is divided among the households that keep it in the same way, and of several with as much left over, by a draw for each household.
+
+The room left by the dependants whom a household goes without is not filled again, by a child who was left out or by a dependant of another kind.
+
+A ruleset does not say who goes short, so this too is a starting assumption.
+
+One factor on births, for the whole town, brings its ordinary households to the mean size that the ruleset's priors give, on average. It multiplies the chance of a birth in every year. It is 1 if the mean is within the range of the priors without it. Otherwise it is the nearest thousandth to 1, from a half to 2, that brings the mean to the range. If none does, as where most homes are those of a class that keeps many dependants, it is a half or 2, whichever is nearer to what the range needs, and the mean stays outside the range.
+
+The mean at each factor is that of the households as they would be after everyone is left out whom the rules above leave out. So the mean that the result gives is the one that the town has. It counts dependants. A household whose size the document gives is not counted.
 
 The factor makes up for the spouses missing for want of remarriage as well as for children. It is therefore not a measure of how many children people have, and it will be nearer to 1 for a ruleset that gives a rate of remarriage.
 
+The result gives:
+
+- the factor, and the mean reached beside the range;
+- for each class and kind of dependant, the number that the households would keep beyond those whom the document gives, and the number they have;
+- the number of ordinary households from which somebody is left out for want of room or to fit a `size`;
+- the number of households whose people who are never left out are more than their limit;
+- the number of ordinary households with fewer people than their `size`, and of those whose `size` is more than their home holds.
+
 ### Draws
 
-Each random draw is keyed by the run's seed, its purpose, and the text identifier of the home it is for, or of the authored household if it has no home. For a person whom the document gives, the birthday is keyed by their own identifier, and so is an age that is drawn for a child, other kin, a dependant or a member of an institutional household. The age of the head or spouse of an ordinary household follows from the draws for the household. A draw for a child is also keyed by the year of the marriage, and one for a member of an institutional household by their place among those who are drawn for it. Changing or adding one home therefore leaves the draws of every other home as they were. These results depend on the whole town, and may still change:
+Each random draw is keyed by the run's seed, its purpose, and the text identifier of the home it is for, or of the authored household if it has no home. For a person whom the document gives, the birthday is keyed by their own identifier, and so is an age that is drawn for a child, other kin, a dependant or a member of an institutional household. The age of the head or spouse of an ordinary household follows from the draws for the household. A draw for a child is also keyed by the year of the marriage, one for a dependant by their kind and their place among those of the kind, and one for a member of an institutional household by their place among those who are drawn for it. Changing or adding one home therefore leaves the draws of every other home as they were. These results depend on the whole town, and may still change:
 
 - the class of a household that chooses among several, since the shares are of the whole town;
 - the factor on births, and so which children are there;
+- which households have fewer dependants than they would keep;
 - the number of people in an institutional household whose places are for each thousand residents;
-- the 64-bit identifiers. Dwellings are numbered in the order of their text identifiers. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse, the others whom the document gives and then the drawn children, eldest first, or the drawn members of an institutional household.
+- the 64-bit identifiers. Dwellings are numbered in the order of their text identifiers. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse, the others whom the document gives then the drawn children, eldest first, and then the drawn dependants, or the drawn members of an institutional household.
 
 The purposes have numbers, which never change and are never given to another purpose:
 
@@ -205,7 +248,8 @@ The purposes have numbers, which never change and are never given to another pur
 - 9 to 12, a child's birth, sex and survival, and whether they have left for service;
 - 13, a birthday;
 - 14, the age of a child, other kin, a dependant or a member of an institutional household whom the document gives;
-- 15 and 16, the sex and the age of a drawn member of an institutional household.
+- 15 and 16, the sex and the age of a drawn dependant or member of an institutional household;
+- 17, the turn in which a household has an odd dependant.
 
 ## Money and goods at the start
 
