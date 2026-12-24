@@ -27,7 +27,8 @@ Everything created during a run has a 64-bit identifier, which is stored and nev
 The kinds are:
 
 - 1, a household;
-- 2, a person.
+- 2, a person;
+- 3, a dwelling.
 
 A kind's number is from 1 to 31, and is never changed or given to another kind. Each kind counts on its own, and how many identifiers it has given is part of the run state. Every identifier is below 2⁵³, so a JavaScript number holds it exactly. Consecutive identifiers fall on consecutive days when work is spread over 7 or 28 days by the remainder of the identifier.
 
@@ -37,9 +38,10 @@ A household has:
 
 - its identifier;
 - its standing, which is either its class with its grade, if it has one ([classes](ruleset.md#classes)), or, for an institutional household, its kind ([kinds of institutional household](ruleset.md#kinds-of-institutional-household));
-- its people, as a group.
+- its people, as a group;
+- its home, if it has one.
 
-A household may have no people, as when it is new or its last member has died. It ends only when it is removed, and one that still has people cannot be removed.
+A household may have no people, as when it is new or its last member has died. It ends only when it is removed, which leaves its home empty, and one that still has people cannot be removed.
 
 ## People
 
@@ -63,6 +65,16 @@ The first person of a household is its head, and nobody else in it is. Every cha
 - A household splits when some of its people move to a new household. The household they leave keeps its identifier.
 
 A change that would break one of these rules is refused, and leaves everything as it was.
+
+## Dwellings
+
+A dwelling has:
+
+- its identifier;
+- the [dwelling of the city document](upper-layers.md#dwellings-1) that it is, which gives its building, its share of the building and its floor area;
+- the household whose home it is, or none if it is empty.
+
+A dwelling is home to one household at most, and a household has one home at most, however many dwellings it holds. The two always agree: a household that moves leaves its old home empty, and cannot take a home that another household has.
 
 ## Money and goods at the start
 
