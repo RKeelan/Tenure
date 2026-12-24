@@ -93,7 +93,7 @@ impl Town {
         );
         let dwelling = |n| {
             json!({"id": format!("home-{n:05}"), "status": "canon", "structure": "building",
-                "share": self.share, "floor_area": 10})
+                "share": self.share, "floor_area": 20})
         };
         files.insert("dwellings", (0..self.dwellings).map(dwelling).collect());
         let gateway = |(n, kind): (usize, &&str)| json!({"id": format!("gateway-{n}"), "status": "canon", "node": "entry", "kind": kind});
@@ -283,6 +283,32 @@ fn a_part_of_a_house_is_one_persons() {
         assert_eq!(summary(&found), [(FOOD_SHORT_OF_LAND, vec![])]);
         assert_eq!(number(&found[0], "rations_dwellings"), 320, "{share}");
     }
+}
+
+#[test]
+fn a_house_has_no_more_people_than_it_holds() {
+    let mut ruleset = limited();
+    let mut hold = |floor: u32| {
+        change(&mut ruleset.mechanisms.society.dwelling_shares, |shares| {
+            named(shares, "house")["floor_per_person"] = json!(floor);
+        });
+        ruleset.clone()
+    };
+    let need = |town: &Town, ruleset: &Ruleset| {
+        let found = town.found(ruleset);
+        number(&found[0], "rations_dwellings")
+    };
+    // In 20 m², a household of three needs 1.2 rations, one of two needs 1, and one person 0.8.
+    let mut town = town(400, 120);
+    assert_eq!(need(&town, &hold(1)), 480);
+    assert_eq!(need(&town, &hold(10)), 400);
+    let alone = hold(20);
+    assert_eq!(need(&town, &alone), 320);
+    // Households of one that hold no dwelling take the place of those people, and of no others.
+    town.households = (0..400)
+        .map(|n| json!({"id": format!("widow-{n}"), "status": "canon", "class": "poor", "size": 1}))
+        .collect();
+    assert_eq!(need(&town, &alone), 320);
 }
 
 #[test]

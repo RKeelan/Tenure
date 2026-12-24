@@ -122,7 +122,7 @@ Population respects [design capacity](presentation.md#elevation-and-capacity). A
 
 - `structure`: a structure, the one the dwelling is in.
 - `share`: a ruleset key, the share of the structure it is, such as a whole house, a floor, a room or a bed, declared among the dwelling shares of the ruleset's `society.json` ([ruleset](ruleset.md#dwelling-shares)) and listed among the shares of its structure's [building type](ruleset.md#kinds-of-work). A class seeks dwellings by building type and share ([M27](mechanisms.md#m27-class)), and rent is set by them ([M42](mechanisms.md#m42-levy)).
-- `floor_area`: its floor area, in square metres, which holdings of part of a building and crowding read ([M38](mechanisms.md#m38-tenure), [M57](mechanisms.md#m57-ground-field)).
+- `floor_area`: its floor area, in square metres, which holdings of part of a building, crowding and the number of people it holds read ([M38](mechanisms.md#m38-tenure), [M57](mechanisms.md#m57-ground-field), [ruleset](ruleset.md#dwelling-shares)).
 
 ## Actors and authored households
 
