@@ -767,7 +767,7 @@ fn the_goods_the_terms_name_are_declared() {
 #[test]
 fn a_denomination_says_what_it_is() {
     let labour = Denomination::Labour {
-        group: Id::try_from("adult-woman").unwrap(),
+        group: Id::new("adult-woman").unwrap(),
     };
     assert_eq!(labour.to_string(), "days of the labour group `adult-woman`");
     assert!(labour.is_labour());
@@ -780,10 +780,7 @@ fn the_labour_groups_of_terms_are_listed_with_their_fields() {
     let mut json = json!({"denomination": days("man")});
     assert_eq!(
         terms(&json).labour_groups(),
-        vec![(
-            "denomination.group".to_owned(),
-            &Id::try_from("man").unwrap()
-        )]
+        vec![("denomination.group".to_owned(), &Id::new("man").unwrap())]
     );
     assert!(!terms(&json).pays_besides_labour());
     json["components"] = json!({

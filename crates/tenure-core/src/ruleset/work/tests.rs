@@ -351,7 +351,7 @@ pub(super) fn error(field: &str, message: &str) -> FieldError {
 }
 
 pub(super) fn id(text: &str) -> Id {
-    Id::try_from(text).unwrap()
+    Id::new(text).unwrap()
 }
 
 #[test]

@@ -19,7 +19,7 @@ fn legs_error(change: &dyn Fn(&mut Value)) -> FieldError {
 }
 
 fn id(id: &str) -> Id {
-    Id::try_from(id).unwrap()
+    Id::new(id).unwrap()
 }
 
 #[test]

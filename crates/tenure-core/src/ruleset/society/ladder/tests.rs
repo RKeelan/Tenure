@@ -60,7 +60,7 @@ fn ladders_are_read_with_their_rungs_in_order() {
     assert_eq!(
         ladder.rungs.get("servants").unwrap().obligatory[1],
         Obliged::Grade {
-            grade: Id::try_from("prelate").unwrap()
+            grade: Id::new("prelate").unwrap()
         }
     );
     assert_eq!(ladder.surplus, Surplus::Lend);

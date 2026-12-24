@@ -26,7 +26,7 @@ fn land_use_and_common_rights_are_read() {
     production
         .validate(&goods(), &calendar(), &switches())
         .unwrap();
-    let id = |id: &str| Id::try_from(id).unwrap();
+    let id = |id: &str| Id::new(id).unwrap();
     let arable = production.land_kind(&id("arable"), "land_kind").unwrap();
     assert!(arable.rotate && arable.grows(&id("wheat")) && arable.grows(&id("beans")));
     assert!(arable.is_grazed() && !arable.grows(&id("rice")));

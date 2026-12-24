@@ -39,7 +39,7 @@ fn debt_service() -> Value {
 fn bonds_are_read_and_found_by_identifier() {
     let society = section(&full());
     check(&society).unwrap();
-    let id = |id: &str| Id::try_from(id).unwrap();
+    let id = |id: &str| Id::new(id).unwrap();
     let slavery = society.bond(&id("slavery"), "bond").unwrap();
     assert_eq!(slavery.status.as_str(), "slave");
     assert_eq!(slavery.entry.len(), 6);

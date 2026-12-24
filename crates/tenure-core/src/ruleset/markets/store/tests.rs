@@ -15,7 +15,7 @@ fn kinds_of_store_are_read_and_found_by_identifier() {
     let json = full();
     check(&json).unwrap();
     let markets = section(&json);
-    let id = |id: &str| Id::try_from(id).unwrap();
+    let id = |id: &str| Id::new(id).unwrap();
     let granary = markets.store_kind(&id("granary"), "store_kind").unwrap();
     assert_eq!(
         granary.attached,

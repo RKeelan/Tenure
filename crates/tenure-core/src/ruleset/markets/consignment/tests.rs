@@ -15,7 +15,7 @@ fn consignments_are_read_and_found_by_identifier() {
     let json = full();
     check(&json).unwrap();
     let markets = section(&json);
-    let id = |id: &str| Id::try_from(id).unwrap();
+    let id = |id: &str| Id::new(id).unwrap();
     let tribute = markets
         .consignment(&id("tribute-bran"), "consignment")
         .unwrap();

@@ -4,7 +4,7 @@ use super::super::tests::{check, error, error_of, full, section};
 use super::*;
 
 fn id(id: &str) -> Id {
-    Id::try_from(id).unwrap()
+    Id::new(id).unwrap()
 }
 
 /// The error from checking `full()` with its first kind of gateway changed by `change`.

@@ -173,7 +173,7 @@ fn a_section_with_every_field_is_read_and_written_back() {
     assert!(bath.is_flow() && !bath.is_carried());
     assert!(goods.goods.get("well-water").unwrap().is_carried());
     let bread = goods.needs.get("bread-grain").unwrap();
-    assert!(bread.has_member(&Id::try_from("rye").unwrap()));
+    assert!(bread.has_member(&Id::new("rye").unwrap()));
     assert_eq!(goods.restrictions.len(), 5);
 }
 
@@ -196,7 +196,7 @@ fn a_unit_is_an_si_unit_or_a_count() {
         (json!("square-metre"), Unit::SquareMetre),
         (
             json!({"count": "tonne-of-burden"}),
-            Unit::Count(Id::try_from("tonne-of-burden").unwrap()),
+            Unit::Count(Id::new("tonne-of-burden").unwrap()),
         ),
     ] {
         assert_eq!(serde_json::from_value::<Unit>(json.clone()).unwrap(), unit);
@@ -894,10 +894,10 @@ fn the_dates_of_a_restriction_may_be_in_the_declared_year() {
 #[test]
 fn a_good_is_found_by_its_identifier() {
     let goods = section(&full());
-    let wheat = Id::try_from("wheat").unwrap();
+    let wheat = Id::new("wheat").unwrap();
     assert_eq!(goods.good(&wheat, "good").unwrap().id, wheat);
     assert_eq!(
-        goods.good(&Id::try_from("salt").unwrap(), "good"),
+        goods.good(&Id::new("salt").unwrap(), "good"),
         Err(error("good", "there is no good `salt`"))
     );
 }
