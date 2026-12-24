@@ -1,10 +1,11 @@
 //! The run state that a run starts with, made from the city document, the ruleset and a seed.
 //!
 //! [`populate`] gives every home of the document a household with a class, and every household its
-//! people, as "Filling a run" in `docs/specs/run-state.md` specifies. Its steps are
-//! in the order of this file: the homes and who the document says lives in each, the authored
-//! households and the homes of those to which it gives none, the classes a household may take, and
-//! the choice among them. The people come last, in `people`.
+//! people, and makes the corporate actors, as "Filling a run" in `docs/specs/run-state.md`
+//! specifies. Its steps are in the order of this file: the homes and who the document says lives
+//! in each, the authored households and the homes of those to which it gives none, the classes a
+//! household may take, and the choice among them. The people come last, in `people`. The actors,
+//! in `actors`, depend on none of this.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
@@ -23,17 +24,19 @@ use tenure_core::ruleset::society::{Class, ClassTest, Dwelling, SocietySection};
 use tenure_core::table::Handle;
 use tenure_core::validate::{Residents, occupier};
 
+use crate::actors::Actors;
 use crate::population::{Population, Standing};
 use crate::purpose::CLASS_TURN;
 
+mod actors;
 mod families;
 mod people;
 mod sizes;
 mod statuses;
 mod strangers;
 
-/// The most classes, kinds of institutional household, or statuses in a dimension, that a run has
-/// room for.
+/// The most classes, kinds of institutional household, statuses in a dimension, kinds of actor, or
+/// funds of one kind of actor, that a run has room for.
 const MOST_POSITIONS: usize = 1 << u8::BITS;
 
 /// What a run starts from.
@@ -57,6 +60,8 @@ pub struct Populated {
     /// The households, their people and their homes. The households have no grade within their
     /// class yet, which depends on the head's statuses, offices and occupation.
     pub population: Population,
+    /// The corporate actors and their funds.
+    pub actors: Actors,
     /// The number of households of each class, in the ruleset's order.
     pub classes: Vec<ClassCount>,
     /// The mean size of the ordinary households, and the factor on births that gives it.
@@ -224,19 +229,21 @@ impl std::error::Error for PopulateError {}
 ///
 /// # Errors
 ///
-/// If the ruleset does not declare the kind of settlement, or a class or a kind of institutional
-/// household that the document gives a household of the city, declares too many of either, or
-/// gives no shares of households by class; if a status that the document gives a person is not one
-/// of its dimension, or a dimension has too many; if a building that is divided into dwellings has
-/// none in the document; if no class is open to an authored household without one; if a person of
-/// the document cannot be living; or if the ruleset has couples join the husband's parents, or a
-/// status drawn at birth.
+/// If the ruleset does not declare the kind of settlement, the class or the kind of institutional
+/// household that the document gives a household of the city, or the kind of one of its actors; if
+/// it declares too many classes or kinds of either, or too many funds of a kind of actor, or gives
+/// no shares of households by class; if a status that the document gives a person is not one of its
+/// dimension, or a dimension has too many; if a building that is divided into dwellings has none in
+/// the document; if no class is open to an authored household without one; if a person of the
+/// document cannot be living; or if the ruleset has couples join the husband's parents, or a status
+/// drawn at birth.
 pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     let Plan {
         homes,
         planned,
         counts,
     } = plan(start)?;
+    let actors = actors::actors(start.layers, start.ruleset)?;
     let people = people::people(start, &homes, &planned)?;
 
     let mut population = Population::default();
@@ -263,6 +270,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     }
     Ok(Populated {
         population,
+        actors,
         classes: counts,
         widowed: people.widowed(),
         size: people.size,

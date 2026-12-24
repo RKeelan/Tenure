@@ -99,7 +99,7 @@ impl Town {
 
 /// A town and the run state made from it.
 pub(super) struct Filled {
-    layers: Layers,
+    pub(super) layers: Layers,
     pub(super) populated: Populated,
 }
 
@@ -108,6 +108,8 @@ impl Filled {
         let mut digest = Digest::default();
         let population = &self.populated.population;
         population.add_to_digest(&self.layers.dwellings, &mut digest);
+        let actors = &self.populated.actors;
+        actors.add_to_digest(&self.layers.actors.actors, &mut digest);
         digest.total()
     }
 
@@ -211,8 +213,8 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
     });
     // These change only when the way that homes are filled does, or the towns do.
     let on_record = [
-        ("high-medieval-france", 8_306_952_893_892_884_924),
-        ("imperial-rome", 13_588_455_709_798_465_048),
+        ("high-medieval-france", 10_795_805_168_833_238_418),
+        ("imperial-rome", 12_650_073_844_744_273_001),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);
 }

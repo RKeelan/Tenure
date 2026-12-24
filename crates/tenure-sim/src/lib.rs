@@ -6,6 +6,7 @@
 //! - [`id`]: the 64-bit identifiers of what a run creates;
 //! - [`groups`]: rows stored together by the row that owns them;
 //! - [`population`]: the households, their people and their homes;
+//! - [`actors`]: the corporate actors and their funds;
 //! - [`populate`]: the run state that a run starts with, made from the city, the ruleset and a seed;
 //! - [`accounts`]: all the money and goods, and what moves them;
 //! - [`events`]: what is to happen on a day that is already known;
@@ -19,6 +20,7 @@
 //! `docs/specs/claims.md`.
 
 pub mod accounts;
+pub mod actors;
 pub mod claims;
 pub mod command;
 pub mod digest;

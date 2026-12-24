@@ -30,6 +30,10 @@ pub enum Kind {
     Person = 2,
     /// A dwelling.
     Dwelling = 3,
+    /// A corporate actor.
+    Actor = 4,
+    /// A fund of an actor.
+    Fund = 5,
 }
 
 /// A marker type for rows of one [`Kind`].
