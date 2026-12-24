@@ -137,15 +137,15 @@
       { "id": "rural-rye", "owner": { "kind": "rural-unit" }, "good": "rye-sheaves", "keep": { "consumption": true } },
       { "id": "rural-barley", "owner": { "kind": "rural-unit" }, "good": "barley-sheaves", "keep": { "consumption": true } },
       { "id": "rural-oat", "owner": { "kind": "rural-unit" }, "good": "oat-sheaves", "keep": { "consumption": true } },
-      { "id": "rural-seed-wheat", "owner": { "kind": "rural-unit" }, "good": "wheat", "keep": { "seed": true, "consumption": false } },
-      { "id": "rural-seed-rye", "owner": { "kind": "rural-unit" }, "good": "rye", "keep": { "seed": true, "consumption": false } },
+      { "id": "rural-seed-wheat", "owner": { "kind": "rural-unit" }, "good": "wheat", "keep": { "seed": true, "consumption": true } },
+      { "id": "rural-seed-rye", "owner": { "kind": "rural-unit" }, "good": "rye", "keep": { "seed": true, "consumption": true } },
       {
         "id": "rural-seed-barley",
         "owner": { "kind": "rural-unit" },
         "good": "barley",
-        "keep": { "seed": true, "consumption": false }
+        "keep": { "seed": true, "consumption": true }
       },
-      { "id": "rural-seed-oats", "owner": { "kind": "rural-unit" }, "good": "oats", "keep": { "seed": true, "consumption": false } },
+      { "id": "rural-seed-oats", "owner": { "kind": "rural-unit" }, "good": "oats", "keep": { "seed": true, "consumption": true } },
       {
         "id": "rural-seed-pulses",
         "owner": { "kind": "rural-unit" },
@@ -156,12 +156,14 @@
         "id": "miller-wheat",
         "owner": { "kind": "establishment", "establishment_kind": "mill" },
         "good": "wheat",
+        "keep": { "consumption": true },
         "buy": [{ "kind": "gateway" }]
       },
       {
         "id": "miller-rye",
         "owner": { "kind": "establishment", "establishment_kind": "mill" },
         "good": "rye",
+        "keep": { "consumption": true },
         "buy": [{ "kind": "gateway" }]
       },
       {

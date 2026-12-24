@@ -601,6 +601,79 @@ fn historical_rulesets_supply_the_goods_that_upkeep_needs() {
     }
 }
 
+#[test]
+fn historical_stock_rules_keep_the_inputs_of_the_owners_recipes() {
+    for (ruleset, _) in historical_rulesets() {
+        let mechanisms = &ruleset.mechanisms;
+        let rules = mechanisms.markets.stockholding.iter();
+        for rule in rules.flat_map(|stockholding| stockholding.rules.iter()) {
+            let need = rule.need.as_ref();
+            let need = need.map(|need| mechanisms.goods.needs.get(need.as_str()).unwrap());
+            let members = need.iter().flat_map(|need| &need.members);
+            let mut held = members.map(|member| &member.good).chain(&rule.good);
+            // A rural unit's recipes include those that its households work.
+            let worked = mechanisms.production.recipes.iter().filter(|recipe| {
+                match (&rule.owner, &recipe.venue) {
+                    (
+                        Owner::Establishment { establishment_kind },
+                        Venue::Establishment {
+                            establishment_kind: kind,
+                        },
+                    ) => establishment_kind == kind,
+                    (Owner::RuralUnit {}, Venue::Household {} | Venue::RuralUnit {}) => true,
+                    _ => false,
+                }
+            });
+            let inputs: BTreeSet<&Id> = worked
+                .flat_map(|recipe| recipe.inputs.iter().map(|input| &input.good))
+                .collect();
+            let keeps = rule.keep.as_ref().is_some_and(|keep| keep.consumption);
+            let uses = held.any(|good| inputs.contains(good));
+            assert!(keeps || !uses, "{} sells the inputs of recipes", rule.id);
+        }
+    }
+}
+
+#[test]
+fn a_roman_councillor_who_becomes_an_equestrian_keeps_his_seat() {
+    let [_, (ruleset, _)] = historical_rulesets();
+    let statuses = &ruleset.mechanisms.society.statuses;
+    let Some(Access::Closed(closed)) = &statuses.get("equestrian").unwrap().offices else {
+        panic!("some offices are closed to equestrians");
+    };
+    assert!(closed.iter().all(|office| office.as_str() != "councillor"));
+}
+
+/// An equestrian who loses his census is still a decurion while he meets the council's, so a
+/// councillor among them keeps his seat. Neither order passes to children, who are in no order.
+#[test]
+fn a_roman_equestrian_steps_down_by_the_census_he_still_meets() {
+    let [_, (ruleset, _)] = historical_rulesets();
+    let society = &ruleset.mechanisms.society;
+    let orders_after = |wealth: i64| -> Vec<&str> {
+        let transitions = society.transitions.iter();
+        let losses = transitions.filter(|transition| {
+            let bounds = transition.wealth.as_ref();
+            let least = bounds.and_then(|bounds| bounds.at_least.as_ref());
+            transition.from.as_str() == "equestrian"
+                && matches!(&transition.prompt, Prompt::WealthLost { below } if wealth < below.get().0)
+                && least.is_none_or(|least| wealth >= least.get().0)
+        });
+        losses.map(|transition| transition.to.as_str()).collect()
+    };
+    // The censuses are of 400,000 and 100,000 HS, of 400 base units each.
+    assert!(orders_after(160_000_000).is_empty());
+    assert_eq!(orders_after(159_999_999), ["decurion"]);
+    assert_eq!(orders_after(40_000_000), ["decurion"]);
+    assert_eq!(orders_after(39_999_999), ["no-order"]);
+
+    for order in ["equestrian", "decurion"] {
+        assert!(!society.statuses.get(order).unwrap().passes_to_children);
+    }
+    let orders = society.dimensions.get("order").unwrap();
+    assert_eq!(orders.default.as_str(), "no-order");
+}
+
 /// Every good of Rome that is stocked has a source and a use, except those listed here.
 #[test]
 fn rome_has_a_source_and_a_use_for_every_good() {

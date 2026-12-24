@@ -110,7 +110,8 @@ pub enum Owner {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Keep {
-    /// Whether it keeps what it will consume until its next receipt; false if absent.
+    /// Whether it keeps what it will consume until its next receipt, the inputs of its recipes
+    /// included; false if absent.
     #[serde(default, skip_serializing_if = "is_false")]
     pub consumption: bool,
     /// Whether it keeps the seed for its next sowing; false if absent. Only a good that is the

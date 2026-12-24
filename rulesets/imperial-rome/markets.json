@@ -76,12 +76,12 @@
   "stockholding": {
     "response": { "value": 750, "note": "Placeholder: let holders increase releases when prices rise." },
     "rules": [
-      { "id": "seed-wheat", "owner": { "kind": "rural-unit" }, "good": "wheat", "keep": { "seed": true, "consumption": false } },
-      { "id": "seed-coarse-grain", "owner": { "kind": "rural-unit" }, "good": "coarse-grain", "keep": { "seed": true, "consumption": false } },
+      { "id": "seed-wheat", "owner": { "kind": "rural-unit" }, "good": "wheat", "keep": { "seed": true, "consumption": true } },
+      { "id": "seed-coarse-grain", "owner": { "kind": "rural-unit" }, "good": "coarse-grain", "keep": { "seed": true, "consumption": true } },
       { "id": "seed-pulses", "owner": { "kind": "rural-unit" }, "good": "pulses", "keep": { "seed": true, "consumption": true } },
       { "id": "farm-wheat-sheaves", "owner": { "kind": "rural-unit" }, "good": "wheat-sheaves", "keep": { "consumption": true } },
       { "id": "farm-coarse-grain-sheaves", "owner": { "kind": "rural-unit" }, "good": "coarse-grain-sheaves", "keep": { "consumption": true } },
-      { "id": "bakers-wheat", "owner": { "kind": "establishment", "establishment_kind": "bakery" }, "good": "wheat", "buy": [{ "kind": "gateway" }] },
+      { "id": "bakers-wheat", "owner": { "kind": "establishment", "establishment_kind": "bakery" }, "good": "wheat", "keep": { "consumption": true }, "buy": [{ "kind": "gateway" }] },
       { "id": "garrison-store", "owner": { "kind": "fund", "actor_kind": "emperor", "fund": "garrison-chest" }, "good": "wheat", "keep": { "consumption": true } },
       {
         "id": "dole-wheat",
