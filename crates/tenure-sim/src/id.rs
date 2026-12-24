@@ -1,0 +1,194 @@
+//! The identifiers of what a run creates.
+//!
+//! Everything created during a run has a 64-bit identifier that is stored and never used again.
+//! Identifiers are what snapshots, commands and scheduled events hold, and what random draws are
+//! keyed by. Within the program a row is addressed by its [`Handle`](tenure_core::table::Handle),
+//! which does not outlive its table.
+//!
+//! An identifier has two parts: the number of its [`Kind`] in bits 48 to 52, and a count within
+//! the kind, from 1, in the 48 bits below. Each kind counts on its own, so a kind added later
+//! leaves the identifiers of the others as they were. Every identifier is below 2⁵³, so a
+//! JavaScript number holds it exactly.
+
+use std::cmp::Ordering;
+use std::fmt;
+use std::marker::PhantomData;
+
+/// The bits of an identifier that hold its count.
+const COUNT_BITS: u32 = 48;
+
+/// The kinds of row that have identifiers.
+///
+/// A kind's number is part of every identifier of the kind and is stored in saved runs, so it is
+/// from 1 to 31, never changes and is never given to another kind.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Kind {
+    /// A household.
+    Household = 1,
+    /// A person.
+    Person = 2,
+}
+
+/// A marker type for rows of one [`Kind`].
+pub trait Identified {
+    /// The kind of the rows.
+    const KIND: Kind;
+}
+
+/// The identifier of a row of kind `T`. The type keeps a person's identifier from being used as a
+/// household's.
+pub struct RunId<T> {
+    value: u64,
+    kind: PhantomData<fn() -> T>,
+}
+
+impl<T> RunId<T> {
+    /// The identifier as a number, for storing it and as the key of random draws.
+    #[must_use]
+    pub const fn get(self) -> u64 {
+        self.value
+    }
+}
+
+impl<T> Clone for RunId<T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<T> Copy for RunId<T> {}
+
+impl<T> PartialEq for RunId<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.value == other.value
+    }
+}
+
+impl<T> Eq for RunId<T> {}
+
+impl<T> PartialOrd for RunId<T> {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl<T> Ord for RunId<T> {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.value.cmp(&other.value)
+    }
+}
+
+impl<T: Identified> fmt::Debug for RunId<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let count = self.value & ((1 << COUNT_BITS) - 1);
+        write!(f, "{:?}({count})", T::KIND)
+    }
+}
+
+/// Gives the identifiers of one kind, in order. It is part of the run state, so that a run that is
+/// saved and loaded goes on from the same count.
+pub struct IdAllocator<T> {
+    given: u64,
+    kind: PhantomData<fn() -> T>,
+}
+
+impl<T> Default for IdAllocator<T> {
+    fn default() -> Self {
+        Self {
+            given: 0,
+            kind: PhantomData,
+        }
+    }
+}
+
+impl<T: Identified> IdAllocator<T> {
+    /// The next identifier.
+    ///
+    /// # Panics
+    ///
+    /// If all 2⁴⁸ − 1 identifiers of the kind have been given, which at a million a day takes
+    /// 770,000 years.
+    pub fn next_id(&mut self) -> RunId<T> {
+        self.given += 1;
+        assert!(
+            self.given < 1 << COUNT_BITS,
+            "a kind has at most 2^48 - 1 identifiers"
+        );
+        RunId {
+            value: (u64::from(T::KIND as u8) << COUNT_BITS) | self.given,
+            kind: PhantomData,
+        }
+    }
+
+    /// How many identifiers have been given.
+    #[must_use]
+    pub const fn given(&self) -> u64 {
+        self.given
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Household;
+
+    impl Identified for Household {
+        const KIND: Kind = Kind::Household;
+    }
+
+    struct Person;
+
+    impl Identified for Person {
+        const KIND: Kind = Kind::Person;
+    }
+
+    #[test]
+    fn each_kind_counts_on_its_own() {
+        let mut households = IdAllocator::<Household>::default();
+        let mut people = IdAllocator::<Person>::default();
+        let first = households.next_id();
+        assert_eq!(people.next_id().get(), (2 << 48) + 1);
+        let second = households.next_id();
+        assert_eq!(first.get(), (1 << 48) + 1);
+        assert_eq!(second.get(), (1 << 48) + 2);
+        assert!(first < second);
+        assert_eq!(households.given(), 2);
+        assert_eq!(format!("{second:?}"), "Household(2)");
+    }
+
+    #[test]
+    fn a_javascript_number_holds_the_largest_identifier() {
+        let mut people = IdAllocator::<Person> {
+            given: (1 << 48) - 2,
+            kind: PhantomData,
+        };
+        assert_eq!(people.next_id().get(), (3 << 48) - 1);
+        // The largest kind there can be, 31, with the largest count.
+        assert_eq!((31_u64 << 48) + (1 << 48) - 1, (1 << 53) - 1);
+    }
+
+    #[test]
+    #[should_panic(expected = "at most 2^48 - 1")]
+    fn the_count_does_not_run_into_the_kind() {
+        let mut people = IdAllocator::<Person> {
+            given: (1 << 48) - 1,
+            kind: PhantomData,
+        };
+        people.next_id();
+    }
+
+    /// Weekly and monthly work is spread over the days by the identifier's remainder.
+    #[test]
+    fn identifiers_fall_evenly_on_the_days_of_the_week_and_month() {
+        let mut people = IdAllocator::<Person>::default();
+        let ids: Vec<u64> = (0..2800).map(|_| people.next_id().get()).collect();
+        for days in [7, 28] {
+            for day in 0..days {
+                let due = ids.iter().filter(|&&id| id % days == day).count();
+                assert_eq!(due as u64, 2800 / days);
+            }
+        }
+    }
+}
