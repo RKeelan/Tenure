@@ -45,6 +45,28 @@ fn a_dwelling_share_let_by_the_night_needs_a_tenure_by_the_night() {
 }
 
 #[test]
+fn a_tenure_admits_a_household_by_every_status_of_its_head() {
+    let mut files = fixture();
+    let mut take = |file| files.remove(file).unwrap();
+    let section: HoldingsSection = serde_json::from_value(take("holdings.json")).unwrap();
+    let society: SocietySection = serde_json::from_value(take("society.json")).unwrap();
+    let admits = |tenure: &str, held: [&str; 2]| {
+        let held = held.map(|status| society.statuses.get(status).unwrap());
+        let tenure = section.tenures.get(tenure).unwrap();
+        tenure.admits_household(&held, &society)
+    };
+    assert!(admits("fief", ["free", "noble"]));
+    assert!(!admits("fief", ["free", "commoner"]));
+    assert!(admits("villeinage", ["serf", "commoner"]));
+    // A slave holds no property, whatever else they are.
+    assert!(admits("burgage", ["free", "commoner"]));
+    assert!(!admits("burgage", ["slave", "commoner"]));
+    // Only an actor holds in frankalmoign, and only a member of the village holds the reeve's land.
+    assert!(!admits("frankalmoign", ["free", "cleric"]));
+    assert!(!admits("reeve-land", ["free", "commoner"]));
+}
+
+#[test]
 fn the_section_reads_and_writes_every_field() {
     let json = json!({
         "succession": [{"children": {"kind": "all"}, "no_heir": {"kind": "body"}}],

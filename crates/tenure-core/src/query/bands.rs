@@ -77,7 +77,7 @@ pub fn starting_bands(layers: &Layers, ruleset: &Ruleset) -> BTreeMap<Id, Id> {
             let holder = if building.is_some_and(|building| !building.shares.is_empty()) {
                 held.and_then(|held| residents.resident(ruleset, held))
             } else {
-                held.and_then(|held| last_holder(held))
+                held.and_then(|held| Some(last_holder(held)?.1))
             };
             holder.and_then(|holder| band_of(layers, ruleset, holder))
         };

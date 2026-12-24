@@ -47,3 +47,5 @@ pub(crate) const DEPENDANT_TURN: Purpose = Purpose(17);
 /// The turn in which a household takes a status that a share of residents hold, by the status's
 /// position among the ruleset's.
 pub(crate) const STATUS_TURN: Purpose = Purpose(18);
+/// The turn in which a landlord has a lot, among those with as many.
+pub(crate) const LANDLORD_TURN: Purpose = Purpose(19);

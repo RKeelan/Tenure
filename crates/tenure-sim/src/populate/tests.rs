@@ -110,11 +110,13 @@ impl Filled {
         population.add_to_digest(&self.layers.dwellings, &mut digest);
         let actors = &self.populated.actors;
         actors.add_to_digest(&self.layers.actors.actors, &mut digest);
+        let holdings = &self.populated.holdings;
+        holdings.add_to_digest(&self.layers, population, actors, &mut digest);
         digest.total()
     }
 
     /// The standing of the household in each home, by the home's identifier in the document.
-    fn standings(&self) -> BTreeMap<&str, Option<Standing>> {
+    pub(super) fn standings(&self) -> BTreeMap<&str, Option<Standing>> {
         let population = &self.populated.population;
         let dwellings = population.dwellings().table();
         dwellings
@@ -134,7 +136,7 @@ impl Filled {
 }
 
 /// The class of a household of the town's ruleset.
-fn class_of(town: &Town, standing: Option<Standing>) -> &Class {
+pub(super) fn class_of(town: &Town, standing: Option<Standing>) -> &Class {
     let Some(Standing::Ordinary { class, .. }) = standing else {
         panic!("{standing:?} is not an ordinary household");
     };
@@ -213,8 +215,8 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
     });
     // These change only when the way that homes are filled does, or the towns do.
     let on_record = [
-        ("high-medieval-france", 10_795_805_168_833_238_418),
-        ("imperial-rome", 12_650_073_844_744_273_001),
+        ("high-medieval-france", 17_363_103_164_743_719_536),
+        ("imperial-rome", 14_524_187_559_600_764_749),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);
 }

@@ -22,7 +22,7 @@ use super::mechanisms::{Declarations, Declared};
 use super::number::Number;
 use super::obligation::TermsContext;
 use super::production::ProductionSection;
-use super::society::{Access, SocietySection, Want};
+use super::society::{Access, SocietySection, Status, Want};
 use super::switch::{SwitchCondition, Switched, at_most};
 use super::work::{
     Allotment, Attached, Creditor, Defaulting, ExitTo, LabourBase, LabourSource, LabourUse,
@@ -579,6 +579,20 @@ impl Tenure {
                 .holders
                 .iter()
                 .all(|holder| !matches!(holder, HolderKind::Actor { .. }))
+    }
+
+    /// Whether a household may hold under it whose head holds the statuses `held`, one in each
+    /// dimension: households may, every one of the statuses holds property, and it is open to all
+    /// of them. Whether the household is a member of a body is not known here, so a tenure under
+    /// which only members may hold admits none.
+    #[must_use]
+    pub fn admits_household(&self, held: &[&Status], society: &SocietySection) -> bool {
+        let households =
+            self.holders.is_empty() || self.holders.contains(&HolderKind::Household {});
+        households
+            && held
+                .iter()
+                .all(|status| status.holds_property && self.admits_status(&status.id, society))
     }
 
     /// Whether the members of the body of the kind `body` may hold under it: any household or

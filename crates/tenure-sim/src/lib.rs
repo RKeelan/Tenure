@@ -7,6 +7,7 @@
 //! - [`groups`]: rows stored together by the row that owns them;
 //! - [`population`]: the households, their people and their homes;
 //! - [`actors`]: the corporate actors and their funds;
+//! - [`holdings`]: who holds each lot and dwelling, on what tenure and of whom;
 //! - [`populate`]: the run state that a run starts with, made from the city, the ruleset and a seed;
 //! - [`accounts`]: all the money and goods, and what moves them;
 //! - [`events`]: what is to happen on a day that is already known;
@@ -28,6 +29,7 @@ pub mod events;
 #[cfg(test)]
 mod fixtures;
 pub mod groups;
+pub mod holdings;
 pub mod id;
 mod place;
 pub mod populate;
