@@ -5,10 +5,10 @@
 //! and in the document an overlord, a seat on the map or outside it, whether it holds its
 //! overlord's authorisation, and a jurisdiction of places.
 //! An authored household is an ordinary household, with a class, or an institutional household,
-//! with a kind and a keeper. A person is a member of an authored household, with a sex, a year of
-//! birth, a status in each dimension the builder gives and an occupation. Ordinary households and
-//! people are made when a run is populated and are never in the document. None of these layers
-//! lies inside city blocks.
+//! with a kind and a keeper. A person is a member of an authored household, with a relation to its
+//! head, a sex, a year of birth, a status in each dimension the builder gives and an occupation.
+//! Ordinary households and people are made when a run is populated and are never in the document.
+//! None of these layers lies inside city blocks.
 
 use std::collections::BTreeMap;
 
@@ -88,6 +88,20 @@ pub enum Sex {
     Male,
 }
 
+/// What a person is to the head of their household.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Relation {
+    /// The head's wife or husband.
+    Spouse,
+    /// The head's son or daughter.
+    Child,
+    /// Any other relative of the head.
+    Kin,
+    /// Someone who is not kin of the head, such as a servant, a slave or a member of a garrison.
+    Dependant,
+}
+
 /// A person's status in one dimension of status.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -107,6 +121,9 @@ pub struct PersonRecord {
     /// Whether the person heads the household.
     #[serde(default, skip_serializing_if = "is_default")]
     pub head: bool,
+    /// What the person is to the head of the household, for anyone but the head.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relation: Option<Relation>,
     /// The person's sex.
     pub sex: Sex,
     /// The year of the person's birth, as the ruleset's calendar numbers years.
@@ -239,6 +256,8 @@ columns! {
         pub household: Handle<Household>,
         /// Whether the person heads the household.
         pub head: bool,
+        /// What the person is to the head of the household, if the document says.
+        pub relation: Option<Relation>,
         /// The person's sex.
         pub sex: Sex,
         /// The year of the person's birth.
@@ -320,8 +339,17 @@ fn check_household(record: &HouseholdRecord) -> Result<(), String> {
     Ok(())
 }
 
-/// Checks that a person gives no dimension of status twice.
-fn check_person(record: &PersonRecord) -> Result<(), String> {
+/// Checks that the head of a household gives no relation, that a member of an institutional
+/// household is only a dependant, and that a person gives no dimension of status twice.
+fn check_person(record: &PersonRecord, household: Option<&HouseholdRow>) -> Result<(), String> {
+    if let Some(relation) = record.relation {
+        if record.head {
+            return Err("the head of a household has no `relation`".to_owned());
+        }
+        if relation != Relation::Dependant && household.is_some_and(|row| row.kind.is_some()) {
+            return Err("a member of an institutional household is only a dependant".to_owned());
+        }
+    }
     match repeated(record.statuses.iter().map(|status| &status.dimension)) {
         Some(dimension) => Err(format!("it gives the dimension `{dimension}` twice")),
         None => Ok(()),
@@ -372,7 +400,8 @@ impl Actors {
     /// A record that does not match its layer's schema, a reference that does not resolve or that
     /// an actor makes to itself, an actor that gives a place twice or is authorised without an
     /// overlord, a household with the fields of both kinds of household or a size of 0, a person
-    /// who gives a dimension of status twice, a second head of a household, or a generated feature
+    /// who gives a dimension of status twice, a head with a relation, a member of an institutional
+    /// household who is not a dependant, a second head of a household, or a generated feature
     /// from a generation its city block has not reached.
     pub(crate) fn load(
         document: &mut ParsedDocument,
@@ -415,12 +444,14 @@ impl Actors {
             })?;
         let mut heads = Heads::default();
         let persons = build_table(generations.take::<Person>(document)?, |id, record, _| {
-            check_person(&record)?;
             let household = resolve(&households, &record.household, "household")?;
+            let household_row = households.get(household).map(|(_, row)| row);
+            check_person(&record, household_row.as_ref())?;
             heads.add(id, &record.household, record.head)?;
             Ok(PersonRow {
                 household,
                 head: record.head,
+                relation: record.relation,
                 sex: record.sex,
                 born: record.born,
                 statuses: record.statuses,
@@ -475,15 +506,17 @@ impl Actors {
         })?;
         let mut heads = Heads::default();
         generations.save(&self.persons, writer, |id, _, row| {
+            let household = self.households.get(row.household).map(|(_, row)| row);
             let record = PersonRecord {
                 household: id_of(&self.households, row.household, "household")?,
                 head: row.head,
+                relation: row.relation,
                 sex: row.sex,
                 born: row.born,
                 statuses: row.statuses,
                 occupation: row.occupation,
             };
-            check_person(&record)?;
+            check_person(&record, household.as_ref())?;
             heads.add(id, &record.household, record.head)?;
             Ok(record)
         })

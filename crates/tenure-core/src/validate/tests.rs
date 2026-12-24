@@ -1138,6 +1138,7 @@ fn incremental_validation_matches_a_full_validation_over_random_edits_to_chains_
                         let row = crate::layers::actors::PersonRow {
                             household,
                             head: false,
+                            relation: None,
                             sex: crate::layers::actors::Sex::Male,
                             born: None,
                             statuses: Vec::new(),

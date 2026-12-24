@@ -158,6 +158,7 @@ A person is a member of an authored household, stated by a builder, such as the 
 
 - `household`: a household, the one the person is a member of.
 - `head`: default false, whether the person heads the household. A household has at most one head, and its status in each dimension is its head's ([M25](mechanisms.md#m25-status)).
+- `relation`: optional, what the person is to the head of the household, `spouse`, `child`, `kin` or `dependant`. A dependant is not kin of the head, such as a servant, a slave or a member of a garrison. Absent, it is `dependant` for a member of an institutional household, and for a person with a [bondable status](ruleset.md#statuses) unless the head has one too, as where a slave heads a household of slaves. Otherwise it is `kin`. The head has no `relation`, and may have more than one `spouse`. A member of an institutional household is only a `dependant`.
 - `sex`: `female` or `male`.
 - `born`: optional, the year of the person's birth, numbered as the ruleset's calendar numbers years: astronomically in the modern calendar, so that the year before 1 is 0.
 - `statuses`: default empty, the person's status in each dimension of status given ([M25](mechanisms.md#m25-status)), each an object of:
@@ -256,7 +257,7 @@ The upper layers are loaded after the physical layers, from the bottom, as the p
 - a tract with no rural units, districts or parcels, or a feature given twice in one of its lists;
 - an actor that names itself as its `overlord`, gives a place of its jurisdiction twice, or is `authorised` without an `overlord`;
 - a household with a `keeper` and no `kind`, or with a `kind` and a `class` or a `family_of`, or with a `size` of 0;
-- a person who gives a dimension of status twice, or a second head of a household;
+- a person who gives a dimension of status twice, a head of a household with a `relation`, a member of an institutional household with a `relation` other than `dependant`, or a second head of a household;
 - a holding that does not give exactly one object or exactly one of a `holder` and an `owner_kind`, that gives `land`, `area` or `number` without a `rural_unit`, `land` without `area` or `area` without `land`, a `number` without `land`, a `number` of 0, or a `class` with a `holder`, or that names itself in `held_of`;
 - an establishment that does not give exactly one of a `structure` and a `parcel`, or that does not give either an `operator` or both a `tenure` and an `owner_kind`;
 - an entry of the gazetteer with an empty name or naming no feature, or a feature named twice, by one entry or by two;
@@ -269,7 +270,8 @@ Loading checks nothing else. These are static validation, which reports findings
 
 - cycles of channels longer than one feature, channels feeding one another, of actors, actors answering to one another, and of holdings, holdings held of one another;
 - whether the floor areas of a structure's dwellings fit within it;
-- whether a household has more persons than its size.
+- whether a household has more persons than its size;
+- whether a child of the head of a household was born before the head.
 
 ## Saving
 

@@ -641,7 +641,8 @@ impl Layers {
     /// no members or a repeated reference in a field, an actor that gives a place twice or is
     /// authorised without an overlord, a household with the fields of both an institutional and
     /// an ordinary household or a size of 0, a person who gives a dimension of status twice, a
-    /// household with two heads, a holding or an establishment that
+    /// head of a household with a relation, a member of an institutional household who is not a
+    /// dependant, a household with two heads, a holding or an establishment that
     /// gives its object, place, holder or operator wrongly, an entry of the gazetteer with an
     /// empty name or naming no feature, a feature named twice, a finish given twice or
     /// with too great a factor, a generated feature from a generation its city block has not

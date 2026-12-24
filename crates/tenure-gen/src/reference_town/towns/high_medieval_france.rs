@@ -2,7 +2,7 @@
 //! 1200, with a commune, from the ruleset's sketch in `docs/rulesets/high-medieval-france.md`.
 
 use tenure_core::geom::Point;
-use tenure_core::layers::actors::{ActorRecord, HouseholdRecord, PersonRecord, Sex};
+use tenure_core::layers::actors::{ActorRecord, HouseholdRecord, PersonRecord, Relation, Sex};
 use tenure_core::layers::holdings::HoldingRecord;
 use tenure_core::layers::position::Side;
 
@@ -880,9 +880,11 @@ fn households() -> Vec<Authored<HouseholdRecord>> {
 fn persons() -> Vec<Authored<PersonRecord>> {
     let person = |id: &str, household: &str, sex, estate: &str, town: &str, occupation| {
         let statuses = [("freedom", "free"), ("estate", estate), ("town", town)];
+        // The women are the wives of the men, who head their households.
+        let head = sex == Sex::Male;
         person(
             id,
-            (household, sex == Sex::Male),
+            (household, head, (!head).then_some(Relation::Spouse)),
             sex,
             &statuses,
             occupation,

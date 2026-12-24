@@ -5,18 +5,19 @@
 use std::collections::BTreeMap;
 
 use super::{
-    AUTHORISED_WITHOUT_OVERLORD, BOUND_PEOPLE_WITHOUT_MASTER, Context, EXTERNAL_EMPTY,
-    FEATURE_NAMED_TWICE, FINISH_FACTOR_TOO_HIGH, FINISH_GIVEN_TWICE, GENERATED_OUTSIDE_SCOPE,
-    GENERATION_NOT_REACHED, HOUSEHOLD_KEEPER_WITHOUT_KIND, HOUSEHOLD_MORE_PERSONS_THAN_SIZE,
-    HOUSEHOLD_SIZE_ZERO, HOUSEHOLD_TWO_HEADS, IDENTIFIER_NOT_GENERATED_FORM,
-    INSTITUTIONAL_HOUSEHOLD_WITH_CLASS, INSTITUTIONAL_HOUSEHOLD_WITH_FAMILY_OF,
+    AUTHORISED_WITHOUT_OVERLORD, BOUND_PEOPLE_WITHOUT_MASTER, CHILD_BORN_BEFORE_HEAD, Context,
+    EXTERNAL_EMPTY, FEATURE_NAMED_TWICE, FINISH_FACTOR_TOO_HIGH, FINISH_GIVEN_TWICE,
+    GENERATED_OUTSIDE_SCOPE, GENERATION_NOT_REACHED, HEAD_WITH_RELATION,
+    HOUSEHOLD_KEEPER_WITHOUT_KIND, HOUSEHOLD_MORE_PERSONS_THAN_SIZE, HOUSEHOLD_SIZE_ZERO,
+    HOUSEHOLD_TWO_HEADS, IDENTIFIER_NOT_GENERATED_FORM, INSTITUTIONAL_HOUSEHOLD_WITH_CLASS,
+    INSTITUTIONAL_HOUSEHOLD_WITH_FAMILY_OF, INSTITUTIONAL_HOUSEHOLD_WITH_KIN,
     JURISDICTION_PLACE_TWICE, LAND_KIND_TWICE, NAME_EMPTY, NAME_NAMES_NOTHING, PEOPLE_GIVEN_TWICE,
     ROUTE_WITHOUT_LEGS, SCOPE_NOT_A_CITY_BLOCK, STATUS_DIMENSION_TWICE, TRACT_REFERENCE_TWICE,
     TRACT_WITHOUT_MEMBERS, WORK_KIND_TWICE, count, error, subject_capitalised,
 };
 use crate::document::{FeatureTable, Frame, Id, Placement, Status};
 use crate::finding::{Finding, Severity};
-use crate::layers::actors::{Household, Person};
+use crate::layers::actors::{Household, Person, PersonRow, Relation};
 use crate::layers::cadastre::{CityBlock, Parcel};
 use crate::layers::establishments::Premises;
 use crate::layers::finishes::MOST_FACTOR;
@@ -215,7 +216,8 @@ fn is_held(context: &mut Context<'_>) -> bool {
 /// Reports what loading refuses of the subject's record: a kind of work or land, the people under
 /// a bond or of a status, a place of a jurisdiction or a dimension of status given twice; a rural unit
 /// whose bound people have no master, which loading admits; a route with no legs; a household with
-/// fields of both kinds of household, a size of 0, two heads or more persons than its size; an
+/// fields of both kinds of household, a size of 0, two heads, more persons than its size or members
+/// whose relations do not fit it; a head of a household with a relation; an
 /// entry of the gazetteer with an empty name or naming nothing; a feature named twice;
 /// and a finish with too great a factor.
 pub(super) fn rules(context: &mut Context<'_>, handle: FeatureHandle, findings: &mut Vec<Finding>) {
@@ -378,6 +380,13 @@ pub(super) fn rules(context: &mut Context<'_>, handle: FeatureHandle, findings: 
             let Some((_, row)) = layers.actors.persons.get(h) else {
                 return;
             };
+            if row.head && row.relation.is_some() {
+                let message = format!(
+                    "{subject} is the `head` of a household and has a `relation`, which only its \
+                     other members have. Remove one of them."
+                );
+                findings.push(error(context, HEAD_WITH_RELATION, [], message));
+            }
             let dimensions: Vec<&Id> = row.statuses.iter().map(|s| &s.dimension).collect();
             if let Some((first, second)) = repeated(&dimensions) {
                 findings.push(
@@ -461,7 +470,8 @@ fn work_kind_twice(context: &Context<'_>, works: &[RulesetKey], findings: &mut V
 }
 
 /// Reports a household with the fields of both kinds of household or a size of 0, and, from the
-/// persons that name it, one with two heads or more persons than its size.
+/// persons that name it, one with two heads, more persons than its size or members whose relations
+/// do not fit it.
 fn household(context: &mut Context<'_>, h: Handle<Household>, findings: &mut Vec<Finding>) {
     let layers = context.layers();
     let Some((_, row)) = layers.actors.households.get(h) else {
@@ -513,8 +523,7 @@ fn household(context: &mut Context<'_>, h: Handle<Household>, findings: &mut Vec
 
     let persons_layer = layer_of::<Person>();
     let persons = &layers.actors.persons;
-    let mut members: Vec<Id> = Vec::new();
-    let mut heads: Vec<Id> = Vec::new();
+    let mut members: Vec<(Id, PersonRow)> = Vec::new();
     for referrer in context.referrers() {
         let Subject::Feature { layer, id } = referrer else {
             continue;
@@ -528,14 +537,12 @@ fn household(context: &mut Context<'_>, h: Handle<Household>, findings: &mut Vec
         let Some((_, person_row)) = context.get(persons, person) else {
             continue;
         };
-        if person_row.household != h {
-            continue;
+        if person_row.household == h {
+            members.push((id, person_row));
         }
-        if person_row.head {
-            heads.push(id.clone());
-        }
-        members.push(id);
     }
+    let heads = members.iter().filter(|(_, person)| person.head);
+    let heads: Vec<Id> = heads.map(|(id, _)| id.clone()).collect();
     if heads.len() > 1 {
         let list: Vec<String> = heads.iter().map(|id| format!("`{id}`")).collect();
         findings.push(
@@ -552,6 +559,7 @@ fn household(context: &mut Context<'_>, h: Handle<Household>, findings: &mut Vec
             .with("heads", count(heads.len())),
         );
     }
+    relations(context, row.kind.is_some(), &members, findings);
     if let Some(size) = row.size
         && size > 0
         && members.len() > size as usize
@@ -571,6 +579,61 @@ fn household(context: &mut Context<'_>, h: Handle<Household>, findings: &mut Vec
             .with("size", size)
             .with("persons", count(members.len())),
         );
+    }
+}
+
+/// Reports an institutional household with a member who is not a dependant, or each child of the
+/// head of an ordinary one who was born before the head.
+fn relations(
+    context: &Context<'_>,
+    institutional: bool,
+    members: &[(Id, PersonRow)],
+    findings: &mut Vec<Finding>,
+) {
+    let subject = subject_capitalised(context);
+    if institutional {
+        // A head with a relation has a finding of its own.
+        let is_kin =
+            |row: &PersonRow| !row.head && row.relation.is_some_and(|of| of != Relation::Dependant);
+        let kin = members.iter().filter(|(_, row)| is_kin(row));
+        let kin: Vec<Id> = kin.map(|(id, _)| id.clone()).collect();
+        if !kin.is_empty() {
+            let list: Vec<String> = kin.iter().map(|id| format!("`{id}`")).collect();
+            let message = format!(
+                "{subject} is institutional, and gives {} a `relation` other than `dependant`. The \
+                 members of an institutional household are not kin. Remove the relation.",
+                list.join(" and ")
+            );
+            findings.push(error(
+                context,
+                INSTITUTIONAL_HOUSEHOLD_WITH_KIN,
+                kin,
+                message,
+            ));
+        }
+        return;
+    }
+    // Of two heads, the document does not say whose child it is.
+    let mut heads = members.iter().filter(|(_, row)| row.head);
+    let (Some((head, head_row)), None) = (heads.next(), heads.next()) else {
+        return;
+    };
+    for (child, row) in members {
+        if row.relation == Some(Relation::Child)
+            && let (Some(born), Some(head_born)) = (row.born, head_row.born)
+            && born < head_born
+        {
+            let message = format!(
+                "{subject} has the child `{child}`, born in {born}, before its head `{head}`, born \
+                 in {head_born}. Correct one of the years, or give the person another `relation`."
+            );
+            let others = [child.clone(), head.clone()];
+            findings.push(
+                error(context, CHILD_BORN_BEFORE_HEAD, others, message)
+                    .with("child", born)
+                    .with("head", head_born),
+            );
+        }
     }
 }
 

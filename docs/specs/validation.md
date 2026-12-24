@@ -40,7 +40,7 @@ An edit changes the rows of the place, not the records of the document, so it ca
 - A feature that names itself, in the `within` of a district, the `fed_by` of water or of a channel, the `on` of a fortification, the `overlord` of an actor or the `held_of` of a holding: topology, as a cycle of one feature, by the check of cycles.
 - A point more than 2<sup>24</sup> dm from the origin on either axis, including a parcel's point work: geometry, as `coordinate-beyond-limit`.
 - A household with a `size` of 0, with a `keeper` and no `kind`, or with a `kind` and a `class` or a `family_of`: topology.
-- A rural unit that gives a kind of land, a bond or a status twice, an actor that gives a place of its jurisdiction twice or is `authorised` without an `overlord`, a person who gives a dimension of status twice, and a household with two heads: topology.
+- A rural unit that gives a kind of land, a bond or a status twice, an actor that gives a place of its jurisdiction twice or is `authorised` without an `overlord`, a person who gives a dimension of status twice, a head with a `relation`, a household with two heads, and an institutional household with a member who is not a `dependant`: topology.
 - A route with no legs: topology.
 - A route leg, street segment or water feature that gives a kind twice in `works`: topology.
 - A tract with no rural units, districts or parcels, or a feature given twice in one of its lists: topology.
@@ -170,6 +170,9 @@ Two rules of dwelling shares are not checked. A household that runs an establish
 - `household-keeper-without-kind`: a household without a `kind` has a `keeper`. No numbers.
 - `household-size-zero`: a household has a `size` of 0. No numbers.
 - `household-two-heads`: more than one person heads a household. It is found from the persons that name the household. Its features are the household and its heads. Numbers: `heads`, how many it has.
+- `institutional-household-with-kin`: a member of a household with a `kind` has a `relation` other than `dependant`. Its features are the household and those members. No numbers.
+- `child-born-before-head`: a `child` of the head of an ordinary household was `born` in an earlier year than the head. Loading does not refuse this. It is found where the document gives both years and the household has one head. Its features are the household, the child and the head. Numbers: `child` and `head`, the years.
+- `head-with-relation`: the head of a household has a `relation`. No numbers.
 - `household-more-persons-than-size`: more persons name a household than its `size`. A household without a size, or with a size of 0, is not checked. Numbers: `size`; `persons`, how many name it.
 - `status-dimension-twice`: a person gives a dimension of status twice. Numbers: `first` and `second`, as for `land-kind-twice`, in `statuses`.
 - `name-empty`: an entry of the gazetteer has an empty name. No numbers.

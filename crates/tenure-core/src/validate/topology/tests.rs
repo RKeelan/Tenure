@@ -7,7 +7,7 @@ use super::*;
 use crate::document::{FeatureTable, Frame, Status};
 use crate::geom::Point;
 use crate::layers::Layers;
-use crate::layers::actors::{PersonRow, PersonStatus, Sex};
+use crate::layers::actors::{PersonRow, PersonStatus, Relation, Sex};
 use crate::layers::cadastre::{CityBlockRow, ParcelRow, PointWork};
 use crate::layers::dwellings::DwellingRow;
 use crate::layers::establishments::{OpenOperator, Operator, Premises};
@@ -1274,6 +1274,7 @@ fn a_household_has_one_head_and_no_more_persons_than_its_size() {
     let cy = PersonRow {
         household: smiths,
         head: false,
+        relation: None,
         sex: Sex::Male,
         born: None,
         statuses: Vec::new(),
@@ -1296,6 +1297,64 @@ fn a_household_has_one_head_and_no_more_persons_than_its_size() {
     assert_eq!(
         found[1].numbers,
         BTreeMap::from([("persons", 3), ("size", 2)])
+    );
+}
+
+#[test]
+fn the_members_of_a_household_have_relations_that_fit_its_head() {
+    let mut layers = upper();
+    edit(&mut layers.actors.households, "smiths", |_, row| {
+        row.size = None
+    });
+    let bob = layers.actors.persons.handle("bob").unwrap();
+    let (_, bob) = layers.actors.persons.get(bob).unwrap();
+    for person in ["cy", "dee"] {
+        let row = (canon(), bob.clone());
+        layers.actors.persons.insert(id(person), row).unwrap();
+    }
+    let mut set = |person: &str, relation, born| {
+        edit(&mut layers.actors.persons, person, |_, row| {
+            row.relation = relation;
+            row.born = born;
+        });
+        findings(&layers)
+    };
+    // Ann heads the smiths. A child may be born in any later year, or have no year.
+    set("ann", None, Some(1300));
+    set("bob", Some(Relation::Spouse), Some(1290));
+    set("cy", Some(Relation::Child), Some(1300));
+    assert_eq!(set("dee", Some(Relation::Child), None), Vec::new());
+
+    let found = set("cy", Some(Relation::Child), Some(1299));
+    let early = (CHILD_BORN_BEFORE_HEAD, vec!["smiths", "cy", "ann"]);
+    assert_eq!(summary(&found), [early]);
+    assert_eq!(
+        found[0].numbers,
+        BTreeMap::from([("child", 1299), ("head", 1300)])
+    );
+
+    // A head may have several spouses.
+    assert_eq!(set("cy", Some(Relation::Spouse), None), Vec::new());
+
+    set("cy", None, None);
+    let found = set("ann", Some(Relation::Kin), None);
+    assert_eq!(summary(&found), [(HEAD_WITH_RELATION, vec!["ann"])]);
+    set("ann", None, None);
+
+    // Bob is a spouse, Cy gives nothing and Dee is a dependant, which a monastery's members are.
+    set("dee", Some(Relation::Dependant), None);
+    let monks = layers.actors.households.handle("monks").unwrap();
+    for person in ["bob", "cy", "dee"] {
+        edit(&mut layers.actors.persons, person, |_, row| {
+            row.household = monks;
+        });
+    }
+    edit(&mut layers.actors.households, "monks", |_, row| {
+        row.size = None
+    });
+    assert_eq!(
+        summary(&findings(&layers)),
+        [(INSTITUTIONAL_HOUSEHOLD_WITH_KIN, vec!["monks", "bob"])]
     );
 }
 
@@ -1682,6 +1741,11 @@ fn incremental_validation_matches_a_full_validation_over_random_topological_edit
                 let household = pick(&mut sequence, &households);
                 let household = layers.actors.households.handle(household).unwrap();
                 let head = sequence.below(2) == 0;
+                // Cy is a child older than anyone else who may head the household.
+                let (relation, born) = match person {
+                    "cy" => (Relation::Child, 1290),
+                    _ => (Relation::Spouse, 1300),
+                };
                 let table = &mut layers.actors.persons;
                 match table.handle(person) {
                     Some(handle) if sequence.below(4) == 0 => {
@@ -1690,13 +1754,16 @@ fn incremental_validation_matches_a_full_validation_over_random_topological_edit
                     Some(_) => edit(table, person, |_, row| {
                         row.household = household;
                         row.head = head;
+                        row.relation = Some(relation);
+                        row.born = Some(born);
                     }),
                     None => {
                         let row = PersonRow {
                             household,
                             head,
+                            relation: Some(relation),
                             sex: Sex::Female,
-                            born: None,
+                            born: Some(born),
                             statuses: Vec::new(),
                             occupation: None,
                         };
@@ -1892,6 +1959,9 @@ fn incremental_validation_matches_a_full_validation_over_random_topological_edit
         GENERATION_NOT_REACHED,
         HOUSEHOLD_SIZE_ZERO,
         HOUSEHOLD_TWO_HEADS,
+        INSTITUTIONAL_HOUSEHOLD_WITH_KIN,
+        CHILD_BORN_BEFORE_HEAD,
+        HEAD_WITH_RELATION,
         HOUSEHOLD_MORE_PERSONS_THAN_SIZE,
         NAME_NAMES_NOTHING,
         FEATURE_NAMED_TWICE,

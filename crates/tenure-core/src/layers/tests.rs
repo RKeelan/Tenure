@@ -705,7 +705,7 @@ const UPPER: [(&str, &str); 18] = [
     (
         "authored/persons.jsonl",
         concat!(
-            "{\"id\":\"heir\",\"status\":\"canon\",\"household\":\"family\",\"sex\":\"male\",\"born\":-12}\n",
+            "{\"id\":\"heir\",\"status\":\"canon\",\"household\":\"family\",\"relation\":\"child\",\"sex\":\"male\",\"born\":-12}\n",
             "{\"id\":\"lady\",\"status\":\"canon\",\"household\":\"family\",\"head\":true,\"sex\":\"female\",\"born\":-40,\"statuses\":[{\"dimension\":\"freedom\",\"status\":\"free\"},{\"dimension\":\"rank\",\"status\":\"noble\"}],\"occupation\":\"landholder\"}\n",
         ),
     ),
@@ -1497,6 +1497,16 @@ fn actors_households_and_persons_check_their_records() {
             "{\"id\":\"heir\",\"status\":\"canon\",\"household\":\"family\",\"head\":true,\"sex\":\"male\"}\n{\"id\":\"lady\",\"status\":\"canon\",\"household\":\"family\",\"head\":true,\"sex\":\"female\"}\n",
             "`lady`: the household `family` is already headed by `heir`",
         ),
+        (
+            "authored/persons.jsonl",
+            "{\"id\":\"lady\",\"status\":\"canon\",\"household\":\"family\",\"head\":true,\"relation\":\"kin\",\"sex\":\"female\"}\n",
+            "`lady`: the head of a household has no `relation`",
+        ),
+        (
+            "authored/persons.jsonl",
+            "{\"id\":\"lady\",\"status\":\"canon\",\"household\":\"garrison\",\"relation\":\"kin\",\"sex\":\"female\"}\n",
+            "`lady`: a member of an institutional household is only a dependant",
+        ),
     ];
     for (file, text, expected) in cases {
         let error = error_all(with_all(file, text));
@@ -1588,6 +1598,7 @@ fn saving_households_and_persons_checks_what_loading_checks() {
     let heir = persons.handle("heir").unwrap();
     let (frame, mut row) = persons.get(heir).unwrap();
     row.head = true;
+    row.relation = None;
     persons.set(heir, (frame, row));
     assert_eq!(
         save_all(&layers).unwrap_err().to_string(),
