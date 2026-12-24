@@ -12,7 +12,7 @@
 //! * [`Slots<T>`] is the allocator: which slots are live, their generations, and which are free.
 //!   It holds no values, so a store that keeps its columns some other way can use it alone.
 //! * [`Columns`] is implemented by the set of columns a table holds: a single `Vec<V>`, a tuple
-//!   of them, or a struct of them (see its documentation for an example).
+//!   of them, or a struct of them, which [`columns!`](crate::columns) defines.
 //! * [`Table<T, C>`] pairs a `Slots<T>` with columns `C` and is what most code uses.
 //! * [`IdIndex<I, T>`] maps identifiers to handles, in identifier order.
 //! * [`KeyedTable<T, I, C>`] is a table with an identifier for every row and the index to match,
@@ -69,6 +69,7 @@
 //! assert_eq!(dwellings.table().get(house), Some(60));
 //! ```
 
+mod columns;
 mod handle;
 mod keyed;
 mod remap;

@@ -35,6 +35,7 @@ pub mod region;
 
 use std::collections::BTreeMap;
 
+pub(crate) use crate::columns;
 use crate::document::{
     DocumentWriter, Feature, FeatureTable, Frame, Id, Layer, LayerFeatures, LayerHandles,
     LayerSpec, LoadError, ParsedDocument, Placement, SaveError, Status,
@@ -63,60 +64,6 @@ fn check_works(works: &[RulesetKey]) -> Result<(), String> {
         return Err(format!("it gives `{}` twice in `works`", works[first]));
     }
     Ok(())
-}
-
-/// Defines a row struct and the columns of a layer's table, one `Vec` for each field of the row.
-macro_rules! columns {
-    (
-        $(#[$row_meta:meta])*
-        pub struct $row:ident in $columns:ident {
-            $($(#[$field_meta:meta])* pub $field:ident: $ty:ty,)+
-        }
-    ) => {
-        $(#[$row_meta])*
-        #[derive(Clone, Debug, PartialEq, Eq)]
-        pub struct $row {
-            $($(#[$field_meta])* pub $field: $ty,)+
-        }
-
-        #[doc = concat!("The columns of a table of [`", stringify!($row), "`]s, one for each field.")]
-        #[derive(Clone, Debug, Default)]
-        pub struct $columns {
-            $(#[doc = concat!("Each row's `", stringify!($field), "`.")] pub $field: Vec<$ty>,)+
-        }
-
-        impl $crate::table::Columns for $columns {
-            type Row = $row;
-
-            fn put(&mut self, slot: usize, row: $row) {
-                $($crate::layers::put(&mut self.$field, slot, row.$field);)+
-            }
-
-            fn row(&self, slot: usize) -> $row {
-                $row { $($field: self.$field[slot].clone(),)+ }
-            }
-
-            fn gather(&mut self, order: &[usize]) {
-                $(self.$field = $crate::layers::gather(&self.$field, order);)+
-            }
-        }
-    };
-}
-
-pub(crate) use columns;
-
-/// Writes `value` at `slot` of a column, overwriting or appending.
-pub(crate) fn put<V>(column: &mut Vec<V>, slot: usize, value: V) {
-    if slot == column.len() {
-        column.push(value);
-    } else {
-        column[slot] = value;
-    }
-}
-
-/// The values of a column at the slots in `order`.
-pub(crate) fn gather<V: Clone>(column: &[V], order: &[usize]) -> Vec<V> {
-    order.iter().map(|&slot| column[slot].clone()).collect()
 }
 
 /// Whether a value is its type's default, for omitting default fields from a record.

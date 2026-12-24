@@ -568,6 +568,9 @@ version = "0.1.0"
 [[package]]
 name = "tenure-sim"
 version = "0.1.0"
+dependencies = [
+ "tenure-core",
+]
 
 [[package]]
 name = "unarray"
