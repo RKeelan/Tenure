@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 use tenure_core::directory::CityDirectory;
 use tenure_core::document::{DocumentWriter, ParsedDocument};
 use tenure_core::finding::Finding;
+use tenure_core::geom::{Location, Point, locate};
 use tenure_core::layers::{LAYERS, Layers};
 use tenure_core::query::starting_bands;
 use tenure_core::ruleset::Ruleset;
@@ -75,6 +76,19 @@ fn checked_in(town: &CheckedIn) -> Files {
         }
     });
     files_under(&town.directory())
+}
+
+/// The checked-in town with the name `name`.
+fn checked_in_town(name: &str) -> &'static CheckedIn {
+    CHECKED_IN.iter().find(|town| town.name == name).unwrap()
+}
+
+/// The points of a ring or a line.
+fn points(list: &Value) -> Vec<Point> {
+    let part = |at: &Value| i32::try_from(at.as_i64().unwrap()).unwrap();
+    items(list)
+        .map(|at| Point::new(part(&at[0]), part(&at[1])))
+        .collect()
 }
 
 /// The features of a layer, one to a line of its file.
@@ -173,6 +187,7 @@ fn every_building_of_each_town_shows_a_band_of_wealth() {
         let bands = starting_bands(&layers, &ruleset);
         let expected = match town.name {
             "high-medieval-france" => [("middling", 45), ("poor", 24), ("rich", 24)],
+            "high-medieval-france-large" => [("middling", 296), ("poor", 197), ("rich", 118)],
             "imperial-rome" => [("middling", 51), ("poor", 6), ("rich", 19)],
             name => panic!("nothing says which bands {name} has"),
         };
@@ -304,6 +319,15 @@ fn a_town_with_a_ring_reversed_has_a_finding_of_geometry() {
     }
 }
 
+/// The points of the centreline of a street segment, whose ends are among `nodes`.
+fn street_line(street: &Value, nodes: &[Value]) -> Vec<Value> {
+    let node = |id: &Value| nodes.iter().find(|node| node["id"] == *id).unwrap();
+    let mut line = vec![node(&street["from"])["at"].clone()];
+    line.extend(items(&street["via"]).cloned());
+    line.push(node(&street["to"])["at"].clone());
+    line
+}
+
 /// The street from a gateway ends halfway along its last stretch. A gateway whose street is taken
 /// away altogether has no finding, since a node that no street joins is taken as not drawn yet.
 #[test]
@@ -318,10 +342,7 @@ fn a_town_with_a_street_from_a_gateway_cut_has_a_finding_of_topology() {
             ends.into_iter().any(|end| *end == gateway.as_str())
         });
         let street = street.unwrap();
-        let mut line: Vec<Value> = items(&street["via"]).cloned().collect();
-        let node = |id: &Value| nodes.iter().find(|node| node["id"] == *id).unwrap();
-        line.insert(0, node(&street["from"])["at"].clone());
-        line.push(node(&street["to"])["at"].clone());
+        let line = street_line(street, &nodes);
         let (end, stretch) = if street["from"] == gateway.as_str() {
             ("to", &line[line.len() - 2..])
         } else {
@@ -413,6 +434,32 @@ fn no_well_is_within_ten_metres_of_a_cesspit() {
                     assert!(x * x + y * y > 100 * 100, "{id}'s cesspit and {well:?}");
                 }
             }
+        }
+    }
+}
+
+/// The dwellings of a building have no more floor between them than its storeys, of at least 280 cm each.
+#[test]
+fn no_building_has_more_floor_in_its_dwellings_than_in_its_storeys() {
+    for town in CHECKED_IN {
+        let files = checked_in(town);
+        let mut floors: BTreeMap<String, f64> = BTreeMap::new();
+        for dwelling in features(&files, "dwellings") {
+            let floor = floors.entry(text(&dwelling, "structure").to_owned());
+            *floor.or_default() += dwelling["floor_area"].as_f64().unwrap();
+        }
+        assert!(!floors.is_empty());
+        for building in features(&files, "structures") {
+            let id = text(&building, "id");
+            let Some(floor) = floors.get(id) else {
+                continue;
+            };
+            let storeys = (building["height"].as_f64().unwrap() / 280.0)
+                .floor()
+                .max(1.0);
+            let held = size(&building, "square-metre") * storeys;
+            // The sum for the footprint is rounded.
+            assert!(*floor <= held + 0.01, "{id}: {floor} m² of {held}");
         }
     }
 }
@@ -533,6 +580,12 @@ fn names(list: &Value, field: &str) -> Vec<String> {
     items(list)
         .map(|item| text(item, field).to_owned())
         .collect()
+}
+
+/// The items of a list of strings.
+fn names_of(list: &Value) -> Vec<String> {
+    let items = items(list).filter_map(Value::as_str);
+    items.map(ToOwned::to_owned).collect()
 }
 
 /// Whether every input of a recipe is among `goods`.
@@ -670,6 +723,7 @@ fn each_work_kept_by_an_actor_has_one() {
             .iter()
             .flat_map(|layer| town.layer(layer))
             .map(|feature| text(&feature, "kind").to_owned())
+            .chain(town.street_works().into_iter().map(|(work, _)| work))
             .collect();
         for work in town.rules("settlements", "works") {
             let keeper = &work["keeper"];
@@ -770,6 +824,143 @@ fn the_french_town_is_the_size_and_make_up_documented() {
     assert_eq!(supply["public-well"], 2);
     // The sketch has private wells in 10 to 30% of houses.
     assert!((10..=30).contains(&(100 * supply["well"] / parcels.len())));
+}
+
+/// The figures the specification and the description give for the large French town.
+#[test]
+fn the_large_french_town_is_the_size_and_make_up_documented() {
+    let town = Workings::of(checked_in_town("high-medieval-france-large"));
+    let [structures, establishments, water] =
+        ["structures", "establishments", "water"].map(|layer| town.layer(layer));
+    let kinds = tally(structures.iter().map(|structure| text(structure, "kind")));
+    let expected = [
+        ("bakehouse", 3),
+        ("barn", 13),
+        ("castle", 1),
+        ("cemetery", 1),
+        ("cottage", 78),
+        ("farmhouse", 35),
+        ("granary", 1),
+        ("great-house", 21),
+        ("hospital", 2),
+        ("house", 284),
+        ("lodging-house", 5),
+        ("market-hall", 1),
+        ("market-place", 1),
+        ("mill", 1),
+        ("parish-church", 1),
+        ("press-house", 1),
+        ("religious-house", 1),
+        ("small-house", 159),
+        ("town-hall", 2),
+    ];
+    assert_eq!(kinds, BTreeMap::from(expected));
+
+    let expected = counts(&[
+        ("artisans", 245),
+        ("destitute", 35),
+        ("great", 21),
+        ("labourers", 175),
+        ("notables", 84),
+        ("smallholders", 105),
+        ("substantial-peasants", 35),
+    ]);
+    assert_eq!(homes_by_class(&town.files), expected);
+    let sizes = town.layer("households");
+    let sizes = sizes.iter().filter_map(|h| h["size"].as_u64());
+    assert_eq!(sizes.sum::<u64>(), 69);
+    // The smallest usual household, of four, needs 16 m² at 4 m² each.
+    let mut homes = town.layer("dwellings").into_iter();
+    assert!(homes.all(|home| home["share"] == "bed" || number(&home["floor_area"]) > 16.0));
+
+    let trades = tally(establishments.iter().map(|e| text(e, "kind")));
+    assert_eq!(establishments.len(), 125);
+    // Those that the sketch has a number of for each 1,000 people, of whom there are about 2,870.
+    let expected = [
+        ("bakery", 8),
+        ("butchery", 6),
+        ("smithy", 4),
+        ("shoemaker-shop", 12),
+        ("tavern", 9),
+    ];
+    for (kind, count) in expected {
+        assert_eq!(trades[kind], count, "{kind}");
+    }
+
+    // The sketch has plots of 6 to 10 m. A plot can front several segments of a street.
+    let mut plots = town.layer("parcels");
+    plots.retain(|plot| {
+        let mut on_plot = structures.iter().filter(|s| s["parcel"] == plot["id"]);
+        on_plot.any(|s| ["house", "small-house"].contains(&text(s, "kind")))
+    });
+    let narrow = plots.iter().filter(|plot| {
+        let mut widths: BTreeMap<&str, f64> = BTreeMap::new();
+        for front in items(&plot["frontage"]) {
+            let (street, _) = text(front, "along").rsplit_once('-').unwrap();
+            *widths.entry(street).or_default() += number(&front["to"]) - number(&front["from"]);
+        }
+        widths.values().any(|&width| width < 60.0)
+    });
+    assert_eq!((plots.len(), narrow.count()), (443, 1));
+
+    let supply = tally(water.iter().map(|water| text(water, "kind")));
+    // The sketch has a public well for every 200 to 400 people.
+    assert_eq!(supply["public-well"], 10);
+    // The sketch has private wells in 10 to 30% of houses.
+    let parcels = town.layer("parcels").len();
+    assert_eq!(parcels, 732);
+    assert!((10..=30).contains(&(100 * supply["well"] / parcels)));
+    let villagers = town.layer("rural-units");
+    let villagers = villagers
+        .iter()
+        .filter_map(|unit| unit["households"].as_u64());
+    assert_eq!(villagers.sum::<u64>(), 1_680);
+}
+
+/// The district of the large French town is the ground inside its wall. The blocks outside, with the 42 homes
+/// there, are in the jurisdiction of the Crown, the lord and the parish, and not of the commune.
+#[test]
+fn the_suburbs_of_the_large_french_town_are_not_left_out() {
+    let town = Workings::of(checked_in_town("high-medieval-france-large"));
+    let crown = town.layer("actors");
+    let crown = find(&crown.into(), "id", "crown");
+    let blocks = town.ids("city-blocks");
+    let named = names_of(&crown["jurisdiction"]);
+    let suburbs: Vec<String> = blocks.into_iter().filter(|id| named.contains(id)).collect();
+    for kind in ["lordship", "parish"] {
+        assert!(town.governs(kind, &suburbs), "{kind}");
+    }
+    for suburb in &suburbs {
+        assert!(
+            !town.governs("commune", std::slice::from_ref(suburb)),
+            "{suburb}"
+        );
+    }
+
+    let is_outside = |block: &str| suburbs.iter().any(|suburb| suburb == block);
+    let parcels = town.layer("parcels");
+    let ids = parcels.iter().filter(|p| is_outside(text(p, "city_block")));
+    let ids: BTreeSet<&str> = ids.map(|parcel| text(parcel, "id")).collect();
+    let structures = town.layer("structures");
+    let outside = structures
+        .iter()
+        .filter(|s| ids.contains(text(s, "parcel")));
+    let outside: BTreeSet<&str> = outside.map(|s| text(s, "id")).collect();
+    let homes = town.layer("dwellings");
+    let homes = homes
+        .iter()
+        .filter(|home| outside.contains(text(home, "structure")));
+    assert_eq!(homes.count(), 42);
+
+    // Every other block is inside the district.
+    let district = &town.layer("districts")[0];
+    let ring = points(&district["ring"]);
+    for block in town.layer("city-blocks") {
+        let is_inside = points(&block["ring"])
+            .iter()
+            .all(|&at| locate(at, &ring) == Location::Inside);
+        assert_ne!(is_inside, is_outside(text(&block, "id")), "{}", block["id"]);
+    }
 }
 
 /// The figures the specification and the description give for the Roman town.
@@ -1014,12 +1205,161 @@ impl Workings {
         kept
     }
 
+    /// Each work on a street segment, with the segment, whose `line` is its centreline.
+    fn street_works(&self) -> Vec<(String, Value)> {
+        let nodes = self.layer("street-nodes");
+        let mut works = Vec::new();
+        for mut street in self.layer("street-segments") {
+            street["line"] = street_line(&street, &nodes).into();
+            for work in names_of(&street["works"]) {
+                works.push((work, street.clone()));
+            }
+        }
+        works
+    }
+
+    /// Checks that the toll of each work that is kept from one pays for its upkeep, when `carts` carts pay it
+    /// in a year, and that there are `count` of them.
+    fn assert_tolls_pay(&self, count: usize, carts: f64) {
+        let (settlements, levies) = (self.section("settlements"), self.section("levies"));
+        let mut found = 0;
+        for (kind, street) in self.street_works() {
+            let work = find(&settlements["works"], "id", &kind);
+            if work["keeper"]["kind"] != "toll" {
+                continue;
+            }
+            let toll = find(&levies["levies"], "id", text(&work["keeper"], "levy"));
+            let rate = find(&toll["base"]["rate"]["rates"], "mode", "horse-cart");
+            let paid = carts * number(&rate["amount"]);
+            let needed = size(&street, text(&work["cost"], "unit")) * self.upkeep(&work);
+            assert!(paid >= needed, "{kind}: {paid} of the {needed} it needs");
+            found += 1;
+        }
+        assert_eq!(found, count);
+    }
+
     /// What the households of a class spend in a year on a rung of its ladder paid in money.
     fn spent_on(&self, class: &str, rung: &str) -> f64 {
         let ladder = &find(&self.section("society")["classes"], "id", class)["ladder"];
         let rung = find(&ladder["rungs"], "id", rung);
         let homes = homes_by_class(&self.files)[class];
         number(&rung["want"]["amount"]) * f64::from(u32::try_from(homes).unwrap())
+    }
+
+    /// Each crop of the ruleset, with the hectares that the rural units `units` sow of it in a year.
+    fn sown(&self, units: &[Value]) -> Vec<(Value, f64)> {
+        let production = self.section("production");
+        let crops = items(&production["crops"]).map(|crop| {
+            let kind = text(crop, "land_kind");
+            let land = units.iter().flat_map(|unit| items(&unit["land"]));
+            let land = land.filter(|land| land["kind"] == kind);
+            let area: f64 = land.filter_map(|land| land["area"].as_f64()).sum();
+            let courses = &find(&production["land_use"]["kinds"], "id", kind)["courses"];
+            let share = number(&find(courses, "crop", text(crop, "id"))["share"]);
+            (crop.clone(), area / 10_000.0 * share / 1000.0)
+        });
+        crops.collect()
+    }
+
+    /// The share that the levy `levy` takes of what is harvested of `crop`.
+    fn share_of_harvest(&self, levy: &str, crop: &Value) -> f64 {
+        let levy = find(&self.section("levies")["levies"], "id", levy);
+        let shares = items(&levy["base"]["amount"]["shares"]);
+        let shares = shares.filter(|share| share["crop"] == crop["id"]);
+        shares.map(|share| number(&share["share"]) / 1000.0).sum()
+    }
+
+    /// What `levies`, which each take a share of a harvest, bring in a year from the rural units in the
+    /// jurisdiction of the actor `actor`, at the ruleset's prices.
+    fn harvest_dues(&self, actor: &str, levies: &[&str]) -> f64 {
+        let (rules, markets) = (self.section("levies"), self.section("markets"));
+        let actor = find(&self.layer("actors").into(), "id", actor);
+        let places = names_of(&actor["jurisdiction"]);
+        let mut units = self.layer("rural-units");
+        units.retain(|unit| places.contains(&text(unit, "id").to_owned()));
+        let mut dues = 0.0;
+        for (crop, hectares) in self.sown(&units) {
+            let price = |output: &Value| {
+                let price = find(&markets["prices"], "good", text(output, "good"));
+                number(&output["quantity"]) / 1000.0 * number(&price["reference"])
+            };
+            for levy in levies {
+                let share = self.share_of_harvest(levy, &crop);
+                if share == 0.0 {
+                    continue;
+                }
+                let first = &find(&rules["levies"], "id", levy)["base"]["amount"]["after"];
+                let first = names_of(first);
+                let taken: f64 = first
+                    .iter()
+                    .map(|levy| self.share_of_harvest(levy, &crop))
+                    .sum();
+                let worth: f64 = items(&crop["outputs"]).map(price).sum();
+                dues += hectares * worth * (1.0 - taken) * share;
+            }
+        }
+        dues
+    }
+
+    /// The kilograms of winter corn that the villages with a route to the gateway `gateway` can send to the
+    /// town in a year, after seed, the tithe and what they eat and lose. A household needs 900 kg of grain.
+    /// It eats its peas and beans and half its oats, and the rest of what it needs is winter corn, of which a
+    /// tenth is lost in store.
+    fn spare_corn(&self, gateway: &str) -> f64 {
+        let mut routes = self.layer("routes");
+        routes.retain(|route| route["gateway"] == gateway);
+        let mut units = self.layer("rural-units");
+        units.retain(|unit| routes.iter().any(|route| route["rural_unit"] == unit["id"]));
+        let households = units.iter().filter_map(|unit| unit["households"].as_f64());
+        let needed = 900.0 * households.sum::<f64>();
+        let sown = self.sown(&units);
+        let left = |id: &str, tithe: Option<&str>| {
+            let (crop, hectares) = sown.iter().find(|(crop, _)| crop["id"] == id).unwrap();
+            let grown: f64 = items(&crop["outputs"])
+                .map(|o| number(&o["quantity"]))
+                .sum();
+            let tithe = tithe.map_or(0.0, |tithe| self.share_of_harvest(tithe, crop));
+            let seed = number(&crop["seed"]["quantity"]);
+            hectares * (grown * (1.0 - tithe) - seed) / 1000.0
+        };
+        let winter = left("wheat", Some("wheat-tithe")) + left("rye", Some("rye-tithe"));
+        let spring = left("oats", Some("oat-tithe")) / 2.0 + left("peas-and-beans", None);
+        winter * 0.9 - (needed - spring)
+    }
+
+    /// What the commune's taille brings, at 4 sous of 1,200 units from each household in its jurisdiction that
+    /// is not one of the great. A home outside it is on a block that is in the parish's by name.
+    fn taille(&self) -> f64 {
+        let parish = find(&self.layer("actors").into(), "id", "parish");
+        let outside = names_of(&parish["jurisdiction"]);
+        let mut lots = self.layer("parcels");
+        lots.retain(|lot| outside.contains(&text(lot, "city_block").to_owned()));
+        let mut buildings = self.layer("structures");
+        buildings.retain(|building| lots.iter().any(|lot| lot["id"] == building["parcel"]));
+        let mut homes = self.layer("dwellings");
+        homes.retain(|home| buildings.iter().all(|b| b["id"] != home["structure"]));
+        let homes = homes.len() - homes_by_class(&self.files)["great"];
+        4.0 * 1200.0 * f64::from(u32::try_from(homes).unwrap())
+    }
+
+    /// What the commune's excise brings from the drink that the households of the town want in a year, with
+    /// 3.5 adults to a household, if half of it is wine and half ale.
+    fn excise(&self) -> f64 {
+        let classes = &self.section("society")["classes"];
+        let homes = homes_by_class(&self.files).into_iter();
+        let millilitres: f64 = homes
+            .map(|(class, homes)| {
+                let ladder = &find(classes, "id", &class)["ladder"];
+                let drink = &find(&ladder["rungs"], "id", "drink")["want"]["quantity"];
+                number(drink) * f64::from(u32::try_from(homes).unwrap())
+            })
+            .sum();
+        let litres = millilitres / 1000.0 * 3.5 * 365.0;
+        let prices = &self.section("markets")["prices"];
+        let price = |good| number(&find(prices, "good", good)["reference"]);
+        let excise = find(&self.section("levies")["levies"], "id", "drink-excise");
+        let rate = number(&excise["base"]["rate"]["rate"]) / 1000.0;
+        litres * (price("wine") + price("ale")) / 2.0 * rate
     }
 
     /// Checks that each charge for upkeep of `chests` covers the works it is for, that the charges
@@ -1122,24 +1462,41 @@ fn the_roman_towns_chests_pay_for_the_upkeep_of_its_works() {
             excess: 0.0,
         },
     ]);
+    town.assert_tolls_pay(0, 0.0);
 }
 
 /// The funds that keep the French town's works can each pay for their upkeep, and each charge for
 /// upkeep covers the works it is for. The priory and the chapter cannot also feed their households
 /// out of rent and alms, and fall short by no more than is stated here.
 ///
-/// The commune's revenue is assumed, not levied: 5 livres of excise and a taille of 20, which need
-/// a charter that nothing in the document grants. The Crown's income from the rest of its domain is
-/// the ruleset's, and must also pay for its court. The sums for the Crown's tolls, the lordship's
-/// wheat champart and the parish's tithe are the estimates in the town's description.
+/// The commune's excise and taille need a charter that nothing in the document grants, and the rate of the
+/// taille is assumed. The Crown's income is that from the rest of its domain, which must also pay for its
+/// court, without the tolls at the gates. The lordship's is its champart on wheat, and the parish's the
+/// tithes on the crops of the town's fields.
 #[test]
 fn the_french_towns_chests_pay_for_the_upkeep_of_its_works() {
-    const LIVRE: f64 = 24_000.0;
-    let town = CHECKED_IN
-        .iter()
-        .find(|town| town.name == "high-medieval-france");
-    let town = Workings::of(town.unwrap());
+    let town = Workings::of(checked_in_town("high-medieval-france"));
+    // The priory and the chapter are 5.0 and 3.8 livres short.
+    assert_french_chests_pay(&town, [121_000.0, 92_000.0]);
+    town.assert_tolls_pay(0, 0.0);
+}
 
+/// The same for the large French town, whose priory and chapter have land enough to feed their households
+/// too. Its bridge is kept from a toll. The carts that pay it are those that bring the winter corn that the
+/// villages beyond the river can spare.
+#[test]
+fn the_large_french_towns_chests_pay_for_the_upkeep_of_its_works() {
+    let town = Workings::of(checked_in_town("high-medieval-france-large"));
+    assert_french_chests_pay(&town, [0.0, 0.0]);
+    let modes = &town.section("markets")["carriage"]["modes"];
+    let load = number(&find(modes, "id", "horse-cart")["load"]["kilograms"]);
+    let carts = town.spare_corn("south-street-end-gateway") / load;
+    town.assert_tolls_pay(1, carts.floor());
+}
+
+/// Checks the chests of the French town `town`, whose priory and chapter fall short by no more than `short`,
+/// in the base units of money.
+fn assert_french_chests_pay(town: &Workings, short: [f64; 2]) {
     // The rent of the farms on a demesne of the actor `holder`.
     let rents = find(&town.section("levies")["levies"], "id", "farm-rent");
     let holdings = town.layer("holdings");
@@ -1181,14 +1538,24 @@ fn the_french_towns_chests_pay_for_the_upkeep_of_its_works() {
     let court = number(&court["places"]["count"]) * number(&keep["amount"]["money"]);
     let priory = rent("priory") + town.spent_on("great", "priory-alms");
     let chapter = rent("chapter") + town.spent_on("notables", "hospital-alms");
+    let commune = town.taille() + town.excise();
+    let lordship = town.harvest_dues("lordship", &["wheat-champart"]);
+    let tithes = [
+        "wheat-tithe",
+        "rye-tithe",
+        "barley-tithe",
+        "oat-tithe",
+        "wine-tithe",
+        "garden-tithe",
+    ];
+    let parish = town.harvest_dues("parish", &tithes);
     town.assert_chests_pay(&[
-        chest("commune", "town-chest", 25.0 * LIVRE, 0.0),
-        chest("crown", "domain", domain + 5.0 * LIVRE, -court),
-        chest("lordship", "lordship-chest", 60.0 * LIVRE, 0.0),
-        chest("parish", "tithe-store", 19.0 * LIVRE, 0.0),
-        // 5.0 and 3.8 livres.
-        chest("priory", "priory-chest", priory, 121_000.0),
-        chest("chapter", "chapter-chest", chapter, 92_000.0),
+        chest("commune", "town-chest", commune, 0.0),
+        chest("crown", "domain", domain, -court),
+        chest("lordship", "lordship-chest", lordship, 0.0),
+        chest("parish", "tithe-store", parish, 0.0),
+        chest("priory", "priory-chest", priory, short[0]),
+        chest("chapter", "chapter-chest", chapter, short[1]),
     ]);
 }
 

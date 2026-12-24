@@ -28,7 +28,7 @@ pub(super) struct Town {
 impl Town {
     pub(super) fn new(town: &CheckedIn) -> Self {
         let settlement_kind = match town.name {
-            "high-medieval-france" => "commune",
+            "high-medieval-france" | "high-medieval-france-large" => "commune",
             "imperial-rome" => "other-settlement",
             name => panic!("say here which kind of settlement `{name}` is"),
         };
@@ -259,6 +259,7 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
     // These change only when the way that homes are filled does, or the towns do.
     let on_record = [
         ("high-medieval-france", 2_946_445_855_924_052_631),
+        ("high-medieval-france-large", 256_914_738_568_002_498),
         ("imperial-rome", 5_571_135_057_294_932_350),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);
@@ -273,6 +274,7 @@ fn a_reference_town_starts_with_the_state_on_record() {
     });
     let on_record = [
         ("high-medieval-france", 7_458_355_820_833_125_949),
+        ("high-medieval-france-large", 4_151_898_173_795_719_096),
         ("imperial-rome", 13_677_785_729_998_147_697),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);

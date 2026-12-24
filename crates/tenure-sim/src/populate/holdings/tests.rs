@@ -85,7 +85,13 @@ fn let_lots(filled: &Filled) -> Vec<(String, String)> {
 
 #[test]
 fn each_holding_of_a_reference_town_is_that_of_the_document_with_a_holder() {
-    for (checked_in, counts) in CHECKED_IN.iter().zip([[98, 35, 6], [86, 60, 1]]) {
+    for checked_in in CHECKED_IN {
+        let counts = match checked_in.name {
+            "high-medieval-france" => [98, 35, 6],
+            "high-medieval-france-large" => [732, 267, 36],
+            "imperial-rome" => [86, 60, 1],
+            name => panic!("nothing says how many holdings `{name}` has"),
+        };
         let town = Town::new(checked_in);
         let filled = town.fill(1).unwrap();
         let features = &filled.layers.holdings;
@@ -158,7 +164,13 @@ fn an_authored_household_holds_what_the_document_says() {
 
 #[test]
 fn landlords_are_households_of_the_richest_band_who_live_elsewhere() {
-    for (checked_in, (least, most)) in CHECKED_IN.iter().zip([(1, 1), (2, 3)]) {
+    for checked_in in CHECKED_IN {
+        let expected = match checked_in.name {
+            "high-medieval-france" => (1, 1),
+            "high-medieval-france-large" => (1, 2),
+            "imperial-rome" => (2, 3),
+            name => panic!("nothing says how many lots a landlord of `{name}` has"),
+        };
         let town = Town::new(checked_in);
         let filled = town.fill(1).unwrap();
         let standings = filled.standings();
@@ -172,7 +184,7 @@ fn landlords_are_households_of_the_richest_band_who_live_elsewhere() {
         }
         // Nobody has another lot before everyone has as many.
         let numbers = (*lots.values().min().unwrap(), *lots.values().max().unwrap());
-        assert_eq!(numbers, (least, most), "{}", checked_in.name);
+        assert_eq!(numbers, expected, "{}", checked_in.name);
         let landlords = |seed| let_lots(&town.fill(seed).unwrap());
         assert_eq!(landlords(1), landlords(1));
         assert_ne!(landlords(1), landlords(2));

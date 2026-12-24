@@ -77,9 +77,9 @@ const GREAT_HOUSE: u32 = 120;
 ///   100, which leaves enough for the prévôté's charge of 2.1. The Crown is seated outside the map,
 ///   so the outside world's account receives these sums and pays for the prévôté.
 /// - The lordship needs 0.35 livres for the mill, the oven, the press and the granary. Its wheat
-///   champart alone is worth about 60 livres.
+///   champart alone is worth about 57 livres.
 /// - The parish needs 0.37 livres for the church, the cemetery, the tithe barn, and the priest's
-///   house and cesspit. The tithe of the town's fields is worth about 19 livres.
+///   house and cesspit. The tithe of the town's fields is worth about 18 livres.
 /// - The priory needs 0.57 livres for its house, and the chapter 0.16 for the hospital, each with
 ///   a well and a cesspit. The rent of a farm of 40 ha brings each 11.4 livres, and alms bring 1.5
 ///   and 3. That covers the upkeep, but not the 16 and 18 livres that the ruleset gives their
@@ -142,7 +142,7 @@ pub fn high_medieval_france() -> Town {
 }
 
 /// The point at `x` and `y`, in decimetres.
-const fn at(x: i32, y: i32) -> Point {
+pub(super) const fn at(x: i32, y: i32) -> Point {
     Point::new(x, y)
 }
 
@@ -178,12 +178,6 @@ fn junctions() -> Vec<Junction> {
 /// and comes back to it round the market place. Water Street and Priory Street run along the backs
 /// of the blocks on either side of Market Street, and lanes join them to it.
 fn streets() -> Vec<Way> {
-    let street = |id: &str, name: &str, width, rank: &str, stops: &[Stop]| {
-        Way::new(id, stops[0].clone())
-            .curve(stops[1..].iter().cloned(), width, "road")
-            .rank(rank)
-            .name(name)
-    };
     vec![
         street(
             "market-street",
@@ -347,6 +341,14 @@ fn streets() -> Vec<Way> {
     ]
 }
 
+/// The street `id`, called `name`, that curves through `stops`.
+pub(super) fn street(id: &str, name: &str, width: u32, rank: &str, stops: &[Stop]) -> Way {
+    Way::new(id, stops[0].clone())
+        .curve(stops[1..].iter().cloned(), width, "road")
+        .rank(rank)
+        .name(name)
+}
+
 /// The commune's wall, with a gate at each end of Market Street. It is about 5 m behind the outer
 /// streets, and further in the south, where the mill stream and the tannery are inside it.
 fn wall() -> Wall {
@@ -418,11 +420,6 @@ fn stream_side() -> Vec<Strip> {
 /// street, which is Market Street for those beside it, and go on along the others.
 fn blocks() -> Vec<Plots> {
     let small = || small_house("artisans");
-    let small_let = || {
-        let dwelling = whole().held(tenant("house-lease", "artisans"));
-        let building = Building::new("small-house", 400).depth(80);
-        let_out(building.dwelling(dwelling))
-    };
     let holding = || small_house("smallholders");
     let artisans = |kind: &str| trade(artisan(), kind);
     let lodgers = |kind: &str| trade(lodger(artisan()), kind);
@@ -440,10 +437,10 @@ fn blocks() -> Vec<Plots> {
             artisans("saddler-shop"),
             lodgers("tailor-shop"),
             notable(),
-            small_let(),
+            small_house_let(),
             small(),
             small(),
-            small_let(),
+            small_house_let(),
             small(),
             small(),
             holding(),
@@ -470,7 +467,7 @@ fn blocks() -> Vec<Plots> {
                 artisans("bakery"),
                 small(),
                 small(),
-                small_let(),
+                small_house_let(),
                 small(),
                 holding(),
                 holding(),
@@ -493,7 +490,7 @@ fn blocks() -> Vec<Plots> {
             artisans("roofing-yard"),
             small(),
             small(),
-            small_let(),
+            small_house_let(),
             small(),
             holding(),
             holding(),
@@ -518,23 +515,12 @@ fn blocks() -> Vec<Plots> {
 /// The lodging house by the West Gate, and the prévôté and the town hall, which is beside the market
 /// place, with houses let in rooms and the lord's wine press behind them.
 fn halls_block() -> Plots {
-    let hall = |holder: &str, name: &str| {
-        let building = Building::new("town-hall", 750).depth(130).name(name);
-        actors_lot(holder).building(building)
-    };
-    let beds = (0..5).fold(
-        Building::new("lodging-house", 550).depth(110),
-        |building, _| {
-            let bed = Dwelling::new("bed", FloorArea::SquareMetres(6));
-            building.dwelling(bed.held(tenant("night-lodging", "destitute")))
-        },
-    );
     let press = Building::new("press-house", 450).depth(100);
     Plots::listed("market-west", at(740, 1300))
         .lots(widths(
             [105, 88, 80, 88, 120, 76, 78, 80, 76, 80, 76, 160],
             [
-                let_out(beds),
+                lodging_house(),
                 notable(),
                 trade(artisan(), "brewery"),
                 notable().held(owned_by("provost-household")),
@@ -572,17 +558,13 @@ fn market_block() -> Plots {
 fn church_block() -> Plots {
     let church = Building::new("parish-church", 1200).name("Parish Church");
     let cemetery = actors_lot("parish").id("cemetery").name("Cemetery");
-    let priest = whole().held(Tenancy::new(
-        "house-lease",
-        Holder::party("priest-household"),
-    ));
     let granary = Building::new("granary", 600).depth(110);
     Plots::listed("church-close", at(1380, 1430)).lots(widths(
         [150, 150, 78, 130],
         [
             actors_lot("parish").building(church),
             cemetery.ground("cemetery"),
-            cesspit(actors_lot("parish")).building(house().dwelling(priest)),
+            priests_house(),
             actors_lot("lordship").building(granary),
         ],
     ))
@@ -590,23 +572,16 @@ fn church_block() -> Plots {
 
 /// The great houses, among notables' and artisans'.
 fn great_houses_block() -> Plots {
-    let great = || {
-        let dwelling = Dwelling::new("whole", FloorArea::SquareMetres(500));
-        let building = Building::new("great-house", 900).depth(GREAT_HOUSE);
-        cesspit(wide_yard_well(Lot::new(), 95, GREAT_HOUSE))
-            .held(owned("great", "burgage"))
-            .building(building.dwelling(dwelling))
-    };
     Plots::listed("market-east", at(1950, 1120)).lots(widths(
         [212, 80, 80, 80, 78, 200, 195, 74, 74],
         [
-            great().held(owned_by("lord-household")),
+            great_house().held(owned_by("lord-household")),
             notable(),
             trade(artisan(), "plastering-yard"),
             notable(),
             trade(lodger(artisan()), "locksmith-shop"),
-            great(),
-            great(),
+            great_house(),
+            great_house(),
             rooming_house(),
             rooming_house(),
         ],
@@ -680,7 +655,7 @@ fn owned(class: &str, tenure: &str) -> Tenancy {
 }
 
 /// The tenancy of an authored household that lives on its own lot.
-fn owned_by(household: &str) -> Tenancy {
+pub(super) fn owned_by(household: &str) -> Tenancy {
     of_the_lord("burgage", Holder::party(household))
 }
 
@@ -695,7 +670,7 @@ fn house() -> Building {
 }
 
 /// `lot` with a cesspit in the corner at the back, wherever that is.
-fn cesspit(lot: Lot) -> Lot {
+pub(super) fn cesspit(lot: Lot) -> Lot {
     let at = Spot {
         along: 10,
         back: FAR_BACK,
@@ -705,7 +680,7 @@ fn cesspit(lot: Lot) -> Lot {
 
 /// `lot`, a wide one, with a private well 1 m behind a building `building` decimetres deep, and
 /// `along` decimetres along the lot, which is far from its cesspit.
-fn wide_yard_well(lot: Lot, along: u32, building: u32) -> Lot {
+pub(super) fn wide_yard_well(lot: Lot, along: u32, building: u32) -> Lot {
     let spot = Spot {
         along,
         back: building + 10,
@@ -714,13 +689,13 @@ fn wide_yard_well(lot: Lot, along: u32, building: u32) -> Lot {
 }
 
 /// A lot held outright by an actor.
-fn actors_lot(actor: &str) -> Lot {
+pub(super) fn actors_lot(actor: &str) -> Lot {
     Lot::new().held(Tenancy::new("allod", Holder::party(actor)))
 }
 
 /// A lot of the lord's with the building of a monopoly, in which the lord runs establishments of
 /// the kinds `kinds`.
-fn lords_monopoly(name: &str, kinds: &[&str], building: Building) -> Lot {
+pub(super) fn lords_monopoly(name: &str, kinds: &[&str], building: Building) -> Lot {
     let building = kinds.iter().fold(building.name(name), |building, kind| {
         building.establishment(Establishment::new(*kind, Operator::party("lordship")))
     });
@@ -728,38 +703,38 @@ fn lords_monopoly(name: &str, kinds: &[&str], building: Building) -> Lot {
 }
 
 /// A garden plot of the townspeople.
-fn garden() -> Lot {
+pub(super) fn garden() -> Lot {
     Lot::new().held(of_the_lord("censive", Holder::open(OCCUPIER)))
 }
 
 /// A lot let whole by a landlord, with `building` on it.
-fn let_out(building: Building) -> Lot {
+pub(super) fn let_out(building: Building) -> Lot {
     cesspit(Lot::new())
         .held(of_the_lord("censive", Holder::open(LANDLORD)))
         .building(building)
 }
 
 /// A house let to two labourers, a room each.
-fn rooming_house() -> Lot {
+pub(super) fn rooming_house() -> Lot {
     let_out(house().dwelling(room()).dwelling(room()))
 }
 
 /// A notable's house, with its own well.
-fn notable() -> Lot {
+pub(super) fn notable() -> Lot {
     cesspit(yard_well(Lot::new(), HOUSE))
         .held(owned("notables", "burgage"))
         .building(house().dwelling(whole()))
 }
 
 /// An artisan's house: the workshop below and the household on the floor above.
-fn artisan() -> Lot {
+pub(super) fn artisan() -> Lot {
     cesspit(Lot::new())
         .held(owned("artisans", "burgage"))
         .building(house().dwelling(Dwelling::new("floor", FloorArea::Storey)))
 }
 
 /// `lot` with a room of its house let to a labourer.
-fn lodger(mut lot: Lot) -> Lot {
+pub(super) fn lodger(mut lot: Lot) -> Lot {
     if let Some(house) = lot.buildings.first_mut() {
         house.dwellings.push(room());
     }
@@ -767,12 +742,12 @@ fn lodger(mut lot: Lot) -> Lot {
 }
 
 /// `lot` with an establishment of the kind `kind`, run by the household that owns the house.
-fn trade(lot: Lot, kind: &str) -> Lot {
+pub(super) fn trade(lot: Lot, kind: &str) -> Lot {
     shop(lot, kind, Operator::open("burgage", OCCUPIER))
 }
 
 /// A small house, held by a household of the class `class`.
-fn small_house(class: &str) -> Lot {
+pub(super) fn small_house(class: &str) -> Lot {
     cesspit(Lot::new()).held(owned(class, "censive")).building(
         Building::new("small-house", 400)
             .depth(80)
@@ -780,19 +755,62 @@ fn small_house(class: &str) -> Lot {
     )
 }
 
+/// A small house let whole to an artisan.
+pub(super) fn small_house_let() -> Lot {
+    let dwelling = whole().held(tenant("house-lease", "artisans"));
+    let building = Building::new("small-house", 400).depth(80);
+    let_out(building.dwelling(dwelling))
+}
+
 /// A smallholder's cottage.
-fn cottage() -> Lot {
+pub(super) fn cottage() -> Lot {
     cesspit(Lot::new())
         .held(owned("smallholders", "censive"))
         .building(Building::new("cottage", 280).depth(60).dwelling(whole()))
 }
 
 /// A substantial peasant's farmhouse and yard, with its own well.
-fn farmhouse() -> Lot {
+pub(super) fn farmhouse() -> Lot {
     let building = Building::new("farmhouse", 450).depth(FARMHOUSE);
     cesspit(wide_yard_well(Lot::new(), 95, FARMHOUSE))
         .held(owned("substantial-peasants", "censive"))
         .building(building.dwelling(whole()))
+}
+
+/// A great house and its court, with its own well.
+pub(super) fn great_house() -> Lot {
+    let dwelling = Dwelling::new("whole", FloorArea::SquareMetres(500));
+    let building = Building::new("great-house", 900).depth(GREAT_HOUSE);
+    cesspit(wide_yard_well(Lot::new(), 95, GREAT_HOUSE))
+        .held(owned("great", "burgage"))
+        .building(building.dwelling(dwelling))
+}
+
+/// A lodging house with five beds.
+pub(super) fn lodging_house() -> Lot {
+    let beds = (0..5).fold(
+        Building::new("lodging-house", 550).depth(110),
+        |building, _| {
+            let bed = Dwelling::new("bed", FloorArea::SquareMetres(6));
+            building.dwelling(bed.held(tenant("night-lodging", "destitute")))
+        },
+    );
+    let_out(beds)
+}
+
+/// A hall of the actor `holder`, called `name`.
+pub(super) fn hall(holder: &str, name: &str) -> Lot {
+    let building = Building::new("town-hall", 750).depth(130).name(name);
+    actors_lot(holder).building(building)
+}
+
+/// The priest's house, on the parish's land.
+pub(super) fn priests_house() -> Lot {
+    let priest = whole().held(Tenancy::new(
+        "house-lease",
+        Holder::party("priest-household"),
+    ));
+    cesspit(actors_lot("parish")).building(house().dwelling(priest))
 }
 
 /// The corporate actors. The Crown and the chapter of the diocese, which keeps the hospital, are
@@ -864,6 +882,16 @@ fn actors() -> Vec<Authored<ActorRecord>> {
 
 /// The authored households: the exceptional ones, and the two institutions.
 fn households() -> Vec<Authored<HouseholdRecord>> {
+    let mut households = families();
+    households.extend([
+        institution("priory-household", "priory-household", "priory", 8),
+        institution("hospital-household", "hospital-household", "chapter", 12),
+    ]);
+    households
+}
+
+/// The exceptional households that are families.
+pub(super) fn families() -> Vec<Authored<HouseholdRecord>> {
     let mut lords = family("lord-household", "great");
     lords.record.family_of = Some(key("lordship"));
     vec![
@@ -871,13 +899,11 @@ fn households() -> Vec<Authored<HouseholdRecord>> {
         family("provost-household", "notables"),
         family("mayor-household", "notables"),
         family("priest-household", "notables"),
-        institution("priory-household", "priory-household", "priory", 8),
-        institution("hospital-household", "hospital-household", "chapter", 12),
     ]
 }
 
 /// The persons of the authored households.
-fn persons() -> Vec<Authored<PersonRecord>> {
+pub(super) fn persons() -> Vec<Authored<PersonRecord>> {
     let person = |id: &str, household: &str, sex, estate: &str, town: &str, occupation| {
         let statuses = [("freedom", "free"), ("estate", estate), ("town", town)];
         // The women are the wives of the men, who head their households.
@@ -958,27 +984,14 @@ fn persons() -> Vec<Authored<PersonRecord>> {
 /// year and the villages 160,000, a little more than the ale and the wine together.
 fn region() -> Region {
     let (west, east) = ("market-street-start-gateway", "market-street-end-gateway");
-    let village = |id, name, households, gateway, legs| {
-        let of = u64::from(households);
-        Village {
-            id,
-            name,
-            households,
-            slaves: 0,
-            land: vec![
-                ("wheat-arable", of * 35_000),
-                ("maslin-arable", of * 9_000),
-                ("barley-arable", of * 2_000),
-                ("garden", of * 1_000),
-                ("meadow", of * 4_000),
-                ("vineyard", of * 3_000),
-                ("pasture", of * 11_000),
-                ("wood-pasture", of * 4_000),
-                ("woodland", of * 21_000),
-            ],
-            gateway,
-            legs,
-        }
+    let village = |id, name, households, gateway, legs| Village {
+        id,
+        name,
+        households,
+        slaves: 0,
+        land: village_land(households),
+        gateway,
+        legs,
     };
     let villages = [
         village("west-village", "West Village", 40, west, &["west-road"]),
@@ -1005,27 +1018,16 @@ fn region() -> Region {
             &["vale-road", "east-road"],
         ),
     ];
-    let fields = Village {
-        id: "town-fields",
-        name: "Town Fields",
-        // Those who work them live in the town.
-        households: 0,
-        slaves: 0,
-        land: vec![
-            ("wheat-arable", 840_000),
-            ("maslin-arable", 300_000),
-            ("barley-arable", 100_000),
-            ("garden", 30_000),
-            ("meadow", 100_000),
-            ("vineyard", 50_000),
-            ("pasture", 150_000),
-        ],
-        gateway: east,
-        legs: &["field-road"],
-    };
-    let mut holdings = field_holdings();
+    let fields = town_fields(1, east);
+    let mut holdings = field_holdings(1);
     for village in &villages {
-        holdings.extend(village_holdings(village));
+        let (tenure, lord, alms) = match village.id {
+            "hill-village" => ("censive", "vale-lordship", Some("priory")),
+            "vale-village" => ("censive", "vale-lordship", None),
+            "east-village" => ("customary-tenure", "vale-lordship", Some("chapter")),
+            _ => ("customary-tenure", "lordship", None),
+        };
+        holdings.extend(village_holdings(village, tenure, lord, alms));
     }
     let places = || villages.iter().chain([&fields]);
     Region {
@@ -1048,19 +1050,57 @@ fn region() -> Region {
     }
 }
 
+/// The land of a village of `households` households, in square metres.
+pub(super) fn village_land(households: u32) -> Vec<(&'static str, u64)> {
+    let of = u64::from(households);
+    vec![
+        ("wheat-arable", of * 35_000),
+        ("maslin-arable", of * 9_000),
+        ("barley-arable", of * 2_000),
+        ("garden", of * 1_000),
+        ("meadow", of * 4_000),
+        ("vineyard", of * 3_000),
+        ("pasture", of * 11_000),
+        ("wood-pasture", of * 4_000),
+        ("woodland", of * 21_000),
+    ]
+}
+
+/// The fields that a town of `hundreds` hundred households works, reached from its gateway `gateway`.
+pub(super) fn town_fields(hundreds: u32, gateway: &str) -> Village<'_> {
+    let of = u64::from(hundreds);
+    Village {
+        id: "town-fields",
+        name: "Town Fields",
+        // Those who work them live in the town.
+        households: 0,
+        slaves: 0,
+        land: vec![
+            ("wheat-arable", of * 840_000),
+            ("maslin-arable", of * 300_000),
+            ("barley-arable", of * 100_000),
+            ("garden", of * 30_000),
+            ("meadow", of * 100_000),
+            ("vineyard", of * 50_000),
+            ("pasture", of * 150_000),
+        ],
+        gateway,
+        legs: &["field-road"],
+    }
+}
+
 /// The holdings of a village: the manor, and held of it, in every 20 households, the arable of 3 of
 /// substantial peasants, 12 of smallholders, of whom 4 grow barley too, and 5 of labourers, with
-/// the smallholders' vines. A demesne of 1 ha for each household is left. The lord has it in hand
-/// with the manor, but in two villages it was given in alms, to the priory and the chapter, which
-/// let it to farmers.
-fn village_holdings(village: &Village<'_>) -> Vec<Authored<HoldingRecord>> {
+/// the smallholders' vines. The manor is the actor `lord`'s, and the peasants' land is on `tenure`. A demesne
+/// of 1 ha for each household is left. The lord has it in hand with the manor, unless it was given in alms
+/// to the house `alms`, which lets it to farmers.
+pub(super) fn village_holdings(
+    village: &Village<'_>,
+    tenure: &str,
+    lord: &str,
+    alms: Option<&str>,
+) -> Vec<Authored<HoldingRecord>> {
     let twenties = village.households / 20;
-    let (tenure, lord, alms) = match village.id {
-        "hill-village" => ("censive", "vale-lordship", Some("priory")),
-        "vale-village" => ("censive", "vale-lordship", None),
-        "east-village" => ("customary-tenure", "vale-lordship", Some("chapter")),
-        _ => ("customary-tenure", "lordship", None),
-    };
     let id = |what: &str| format!("{}-{what}", village.id);
     let whole = id("manor");
     let held = |what, land, hectares, class, of_twenty| {
@@ -1097,13 +1137,13 @@ fn village_holdings(village: &Village<'_>) -> Vec<Authored<HoldingRecord>> {
     holdings
 }
 
-/// The holdings of the town's fields: the lord's manor, which has 15 ha of the arable in hand, and
-/// held of it, those of the town's 5 substantial peasants and 15 smallholders, with the parish's
-/// glebe.
-fn field_holdings() -> Vec<Authored<HoldingRecord>> {
+/// The holdings of the fields of a town of `hundreds` hundred households: the lord's manor, and held of it,
+/// those of the town's 5 substantial peasants and 15 smallholders in each hundred, with the parish's glebe.
+/// The lord has 15 ha of the arable in hand for each hundred.
+pub(super) fn field_holdings(hundreds: u32) -> Vec<Authored<HoldingRecord>> {
     let held = |id: &str, land, hectares: u32, class, number| {
-        let land = (land, hectares * 10_000);
-        let holder = LandHolder::Class(class, number);
+        let land = (land, hundreds * hectares * 10_000);
+        let holder = LandHolder::Class(class, hundreds * number);
         let of = Some(TOWN_MANOR);
         land_holding(id.into(), "town-fields", land, "censive", of, holder)
     };
@@ -1111,7 +1151,7 @@ fn field_holdings() -> Vec<Authored<HoldingRecord>> {
     let glebe = land_holding(
         "glebe".into(),
         "town-fields",
-        ("wheat-arable", 40_000),
+        ("wheat-arable", hundreds * 40_000),
         "allod",
         None,
         LandHolder::Party("parish"),

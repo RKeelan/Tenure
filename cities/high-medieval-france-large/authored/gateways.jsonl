@@ -1,0 +1,4 @@
+{"id":"east-street-end-gateway","status":"canon","node":"east-road-end","kind":"road-gate"}
+{"id":"great-street-start-gateway","status":"canon","node":"great-street-node-1","kind":"road-gate"}
+{"id":"north-street-end-gateway","status":"canon","node":"north-street-node-5","kind":"road-gate"}
+{"id":"south-street-end-gateway","status":"canon","node":"south-street-node-12","kind":"road-gate"}
