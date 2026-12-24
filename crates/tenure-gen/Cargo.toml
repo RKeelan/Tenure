@@ -39,6 +39,10 @@ required-features = ["test-support"]
 name = "walled-town"
 required-features = ["test-support"]
 
+[[example]]
+name = "yard-buildings"
+required-features = ["test-support"]
+
 [[test]]
 name = "cities"
 required-features = ["test-support"]

@@ -1,6 +1,7 @@
 //! Lays a [`Town`] out as the features of a city document, following the rules of
 //! `docs/specs/reference-towns.md`.
 
+mod buildings;
 mod crossings;
 mod junctions;
 mod land;
@@ -33,6 +34,7 @@ use super::{
     StreetWork, Tenancy, Town,
 };
 use crate::line::{LONGEST_CURVE, LineError, Step, trace};
+use buildings::Standing;
 use walls::{PlacedGate, PlacedWall};
 
 /// The error of a description that cannot be laid out.
@@ -158,14 +160,17 @@ pub(super) struct Builder<'a> {
     pub(super) shortened: Vec<Shortened>,
     /// What was done where a block could not be cut into lots as the rules would have it.
     pub(super) cut_reports: Vec<CutReport>,
-    /// The features of the lots left out, by identifier, each with the parcel of its lot.
-    pub(super) left_out: Vec<(Id, Id)>,
-    /// The parcel of the lot being left out, if one is. Its features are not written.
-    leaving_out: Option<Id>,
+    /// The buildings that their lots have no room for.
+    pub(super) buildings_left_out: Vec<String>,
+    /// The features of the lots and buildings left out, by identifier, each with what names its lot or
+    /// building in a message.
+    pub(super) left_out: Vec<(Id, String)>,
+    /// What names the lot or building being left out, if one is. Its features are not written.
+    leaving_out: Option<String>,
 }
 
 impl Builder<'_> {
-    /// Adds a feature of layer `L`, or notes its identifier if its lot is being left out.
+    /// Adds a feature of layer `L`, or notes its identifier if its lot or building is being left out.
     fn add<L: Layer>(
         &mut self,
         id: Id,
@@ -176,8 +181,8 @@ impl Builder<'_> {
         if !self.ids.insert(id.clone()) {
             return Err(Error::Save(SaveError::Duplicate(id)));
         }
-        if let Some(lot) = &self.leaving_out {
-            self.left_out.push((id, lot.clone()));
+        if let Some(place) = &self.leaving_out {
+            self.left_out.push((id, place.clone()));
             return Ok(());
         }
         let feature = Feature {
@@ -378,6 +383,7 @@ pub(super) fn lay_out(town: &Town) -> Result<Builder<'_>, Error> {
         ids: BTreeSet::new(),
         shortened: Vec::new(),
         cut_reports: Vec::new(),
+        buildings_left_out: Vec::new(),
         left_out: Vec::new(),
         leaving_out: None,
     };
@@ -579,12 +585,12 @@ struct Row {
 }
 
 impl Row {
-    /// The rectangle from `a` to `b` along the street and `depth` back from it.
-    fn ring(&self, a: i32, b: i32, depth: i32) -> Vec<Point> {
+    /// The rectangle from `a` to `b` along the street and from `front` to `rear` back from it.
+    fn ring(&self, (a, b): (i32, i32), (front, rear): (i32, i32)) -> Vec<Point> {
         let (c0, c1) = if self.inward_negative {
-            (self.edge - depth, self.edge)
+            (self.edge - rear, self.edge - front)
         } else {
-            (self.edge, self.edge + depth)
+            (self.edge + front, self.edge + rear)
         };
         if self.runs_east {
             rectangle(a, c0, b, c1)
@@ -823,13 +829,19 @@ trait Ground {
     /// Its frontage on the street.
     fn frontage(&self) -> Vec<Span<Id>>;
 
-    /// The entrance of a structure as wide as the lot, with the footprint `footprint`, at the
-    /// middle of its frontage.
-    fn entrance(&self, structure: &Id, footprint: &[Point]) -> Result<Position<Id>, Error>;
+    /// The entrance of a structure with the footprint `footprint`, opposite the point `door`, or at
+    /// the middle of the lot's frontage if that is not given.
+    fn entrance(
+        &self,
+        structure: &Id,
+        footprint: &[Point],
+        door: Option<Point>,
+    ) -> Result<Position<Id>, Error>;
 
-    /// The footprint of the building `structure`, the width of the lot and `depth` decimetres
-    /// deep, or as deep as the lot.
-    fn footprint(&self, structure: &Id, depth: Option<u32>) -> Result<Vec<Point>, Error>;
+    /// The buildings `buildings` of the lot, whose parcel is `parcel`, placed, in order. They stand on
+    /// the lot and do not overlap, and there is a way from the street to each. Those that the lot has
+    /// no room for are refused, or left out if the lot is of a block cut from a mix or a list.
+    fn buildings(&self, parcel: &Id, buildings: &[Building]) -> Result<Vec<Standing>, Error>;
 
     /// The point of the lot `parcel` at `spot`, which must lie on the lot.
     fn point(&self, parcel: &Id, spot: Spot) -> Result<Point, Error>;
@@ -864,33 +876,57 @@ struct Place<'a> {
     depth: i32,
 }
 
+impl Place<'_> {
+    /// The footprint of `building`, the building `structure` of the lot `parcel`.
+    fn footprint(
+        &self,
+        parcel: &Id,
+        structure: &Id,
+        building: &Building,
+    ) -> Result<Vec<Point>, Error> {
+        if let Some(corners) = &building.footprint {
+            let point = |corner| self.point(parcel, corner);
+            return buildings::cornered(structure, building, corners, point);
+        }
+        let (a, b) = self.along;
+        let (width, depth) = ((b - a).unsigned_abs(), self.depth.unsigned_abs());
+        let extent = buildings::extent(structure, building, width, depth)?;
+        // Both are within the lot, whose size is that of a pair of coordinates.
+        let signed = |(from, to): (u32, u32)| (from as i32, to as i32);
+        let (from, to) = signed(extent.along);
+        Ok(self.row.ring((a + from, a + to), signed(extent.back)))
+    }
+}
+
 impl Ground for Place<'_> {
     fn block(&self) -> &Id {
         self.block
     }
 
     fn ring(&self) -> Vec<Point> {
-        self.row.ring(self.along.0, self.along.1, self.depth)
+        self.row.ring(self.along, (0, self.depth))
     }
 
     fn frontage(&self) -> Vec<Span<Id>> {
         self.row.spans(self.along.0, self.along.1)
     }
 
-    fn entrance(&self, _: &Id, _: &[Point]) -> Result<Position<Id>, Error> {
+    fn entrance(&self, _: &Id, _: &[Point], door: Option<Point>) -> Result<Position<Id>, Error> {
         let (a, b) = self.along;
-        Ok(self.row.position(a + (b - a) / 2))
+        let along = door.map(|door| if self.row.runs_east { door.x } else { door.y });
+        Ok(self.row.position(along.unwrap_or(a + (b - a) / 2)))
     }
 
-    fn footprint(&self, structure: &Id, depth: Option<u32>) -> Result<Vec<Point>, Error> {
-        let depth = match depth {
-            None => self.depth,
-            Some(depth) => i32::try_from(depth)
-                .ok()
-                .filter(|depth| (1..=self.depth).contains(depth))
-                .ok_or_else(|| wrong_depth(structure, self.depth))?,
-        };
-        Ok(self.row.ring(self.along.0, self.along.1, depth))
+    fn buildings(&self, parcel: &Id, buildings: &[Building]) -> Result<Vec<Standing>, Error> {
+        let (a, b) = self.along;
+        let front = [self.row.point(a, 0), self.row.point(b, 0)];
+        buildings::stand(
+            parcel,
+            buildings,
+            &self.ring(),
+            &front,
+            |structure, building| self.footprint(parcel, structure, building),
+        )
     }
 
     fn point(&self, parcel: &Id, spot: Spot) -> Result<Point, Error> {
@@ -904,7 +940,7 @@ impl Ground for Place<'_> {
     }
 }
 
-/// Adds a lot's parcel and its holding, water, building, dwellings and establishments.
+/// Adds a lot's parcel and its holding, water, buildings, dwellings and establishments.
 fn lot_features(
     builder: &mut Builder<'_>,
     place: &dyn Ground,
@@ -970,27 +1006,28 @@ fn lot_features(
             roof: None,
             wall: None,
             height: 0,
-            entrances: vec![place.entrance(&structure, &footprint)?],
+            entrances: vec![place.entrance(&structure, &footprint, None)?],
             footprint,
         };
         builder.add::<Structure>(structure, mark, None, record)?;
     }
-    if let Some(building) = &lot.building {
-        let structure = id(&format!("{parcel}-building"))?;
-        building_features(
-            builder,
-            place,
-            parcel,
-            &structure,
-            building,
-            mark,
-            held.as_ref(),
-        )?;
+    let standing = place.buildings(parcel, &lot.buildings)?;
+    for (building, standing) in lot.buildings.iter().zip(&standing) {
+        let structure = &standing.structure;
+        if standing.left_out {
+            builder.buildings_left_out.push(structure.to_string());
+            builder.leaving_out = Some(format!("the building `{structure}`"));
+        }
+        let held = held.as_ref();
+        building_features(builder, place, parcel, standing, building, mark, held)?;
         for establishment in &building.establishments {
             establishments += 1;
             let site = Site::Structure(structure.clone());
             let mark = building.mark.unwrap_or(mark);
             establishment_feature(builder, parcel, establishments, establishment, site, mark)?;
+        }
+        if standing.left_out {
+            builder.leaving_out = None;
         }
     }
     Ok(())
@@ -1080,32 +1117,38 @@ fn establishment_feature(
     builder.add::<establishments::Establishment>(feature, mark, None, record)
 }
 
-/// Adds a lot's building, its name, its dwellings and their holdings, each held of the lot's
+/// Adds a building of a lot, its name, its dwellings and their holdings, each held of the lot's
 /// holding `held_of` if it has one.
 fn building_features(
     builder: &mut Builder<'_>,
     place: &dyn Ground,
     parcel: &Id,
-    structure: &Id,
+    standing: &Standing,
     building: &Building,
     lot_mark: Mark,
     held_of: Option<&Id>,
 ) -> Result<(), Error> {
-    let footprint = place.footprint(structure, building.depth)?;
+    let (structure, footprint) = (&standing.structure, &standing.footprint);
     if building.height == 0 {
         return Err(fault(format!("the building `{structure}` has no height")));
     }
     let mark = building.mark.unwrap_or(lot_mark);
     // The footprint in square metres, rounded down.
-    let storey = u32::try_from(twice_area(&footprint) / 200).unwrap_or(u32::MAX);
+    let storey = u32::try_from(twice_area(footprint) / 200).unwrap_or(u32::MAX);
+    // A building that is left out is nowhere to have an entrance.
+    let entrances = if standing.left_out {
+        Vec::new()
+    } else {
+        vec![place.entrance(structure, footprint, standing.door)?]
+    };
     let record = StructureRecord {
         parcel: parcel.clone(),
         kind: key(&building.kind)?,
         roof: None,
         wall: None,
         height: building.height,
-        entrances: vec![place.entrance(structure, &footprint)?],
-        footprint,
+        entrances,
+        footprint: footprint.clone(),
     };
     builder.add::<Structure>(
         structure.clone(),

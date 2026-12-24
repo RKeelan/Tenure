@@ -86,8 +86,8 @@ pub struct PlotKind {
     /// Its widths and depths, and how often it is drawn.
     pub size: Kind,
     /// What is on each lot of the kind. It gives no identifier, width or depth. A building on it is as
-    /// deep as it says, or less if the lot has no room for that, and a point on it is at the edge of
-    /// the lot if it would be past it.
+    /// deep as it says, or less if the lot has no room for that, and any but the first is left out if
+    /// there is no room for it. A point on the lot is moved inside if it would be past the edge.
     pub lot: Lot,
 }
 
@@ -96,7 +96,7 @@ pub struct PlotKind {
 pub struct PlotLot {
     /// The lot, which has a width. It is made up to a fifth narrower or up to half wider to fit its row.
     /// It is at least as deep as its depth if there is room for that, and as deep as its row if it has
-    /// none. A building and the points on it are as for a [`PlotKind`].
+    /// none. The buildings and points on it are as for a [`PlotKind`].
     pub lot: Lot,
     /// A point that it holds, if it has a given place. It fronts the street nearest to there. The other
     /// lots fill the rows in the order of the list, along the widest street first and then the

@@ -6,7 +6,8 @@ use tenure_core::layers::cadastre::{CityBlock, CityBlockRecord};
 use tenure_core::layers::position::{Position, Span};
 use tenure_core::random::{Seed, Stream, text_key};
 
-use super::super::{CutReport, Error, Lot, PlotLot, Plots, Spot};
+use super::super::{Building, CutReport, Error, Lot, PlotLot, Plots, Spot};
+use super::buildings::{self, Standing, structure_id};
 use super::land::Taken;
 use super::walls::PlacedWall;
 use super::{Builder, Face, Grid, Ground, external, fault, id, lot_features, parcel_id};
@@ -94,12 +95,16 @@ fn cut(
 ) -> Result<(), Error> {
     let of = |what: &str| fault(format!("the block `{}` {what}", plots.id));
     let lots = plots.mix.iter().map(|kind| &kind.lot).chain([&plots.open]);
-    for lot in lots {
+    for lot in lots.clone() {
         if lot.id.is_some() || lot.width.is_some() || lot.depth.is_some() {
             return Err(of(
                 "has a kind of lot with an identifier, a width or a depth",
             ));
         }
+    }
+    let listed = plots.lots.iter().map(|listed| &listed.lot);
+    for building in lots.chain(listed).flat_map(|lot| &lot.buildings) {
+        buildings::check_shape(&format!("a building of the block `{}`", plots.id), building)?;
     }
     let cut = if plots.lots.is_empty() {
         let mix: Vec<Kind> = plots.mix.iter().map(|kind| kind.size).collect();
@@ -143,18 +148,16 @@ fn cut(
                 (&plots.open, open)
             }
         };
-        let building = described
-            .building
-            .as_ref()
-            .and_then(|building| lot.footprint(building.depth.unwrap_or_else(|| lot.depth())));
+        let parcel = parcel_id(described, &plots.id, number)?;
+        let standing = stand(lot, &parcel, &described.buildings)?;
         let place = CutLot {
             block: &block,
             lot,
-            building,
+            footprints: standing.iter().map(|s| s.footprint.clone()).collect(),
+            standing,
             ids,
             streets,
         };
-        let parcel = parcel_id(described, &plots.id, number)?;
         let mark = described.mark.unwrap_or(mark);
         lot_features(builder, &place, &parcel, described, mark)?;
     }
@@ -197,12 +200,85 @@ fn cut_listed(plots: &Plots, ring: &[Point], streets: &[Street]) -> Result<Cut, 
     })
 }
 
+/// Places the buildings `buildings` on the lot `lot`, whose parcel is `parcel`, each in turn. One that
+/// there is no room for beside those before it, with the ways to them and to the open ground behind a
+/// passage, is left out, but the first then stands as though it had no place of its own, and is refused
+/// if there is no room for that.
+fn stand(lot: &block::Lot, parcel: &Id, buildings: &[Building]) -> Result<Vec<Standing>, Error> {
+    let mut standing: Vec<Standing> = Vec::with_capacity(buildings.len());
+    let kept = |standing: &[Standing]| -> Vec<Vec<Point>> {
+        let kept = standing.iter().filter(|standing| !standing.left_out);
+        kept.map(|kept| kept.footprint.clone()).collect()
+    };
+    let ways = |kept: &[Vec<Point>]| {
+        let footprints: Vec<&[Point]> = kept.iter().map(Vec::as_slice).collect();
+        let doors = buildings::ways(&lot.ring, lot.front(), &footprints).ok()?;
+        lot.is_open_beside(&footprints).then_some(doors)
+    };
+    for (n, building) in buildings.iter().enumerate() {
+        let structure = structure_id(parcel, n)?;
+        let depth = building.depth;
+        let whole = || lot.footprint(depth.unwrap_or_else(|| lot.depth()));
+        let footprint = if let Some(corners) = &building.footprint {
+            let point = |corner: Spot| {
+                let point = lot.corner(corner.along, corner.back);
+                point.ok_or_else(|| fault(format!("a corner of `{structure}` is off its lot")))
+            };
+            buildings::cornered(&structure, building, corners, point).ok()
+        } else if building.is_whole_width() {
+            whole()
+        } else {
+            lot.footprint_at((building.along, building.width), building.back, depth)
+        };
+        standing.push(Standing {
+            structure,
+            left_out: footprint.is_none(),
+            footprint: footprint.unwrap_or_default(),
+            door: None,
+        });
+        let is_first_whole = n == 0 && building.is_whole_width();
+        let fits = !standing[n].left_out && (is_first_whole || ways(&kept(&standing)).is_some());
+        if fits {
+            continue;
+        }
+        let instead = if n == 0 && building.footprint.is_none() {
+            whole()
+        } else {
+            None
+        };
+        if n == 0 && instead.is_none() {
+            let place = if lot.has_passage() {
+                " on the open ground behind its passage"
+            } else {
+                ""
+            };
+            return Err(fault(format!(
+                "there is no room for the building `{}`{place}",
+                standing[n].structure
+            )));
+        }
+        standing[n].left_out = instead.is_none();
+        standing[n].footprint = instead.unwrap_or_default();
+    }
+    if buildings::need_ways(buildings)
+        && let Some(doors) = ways(&kept(&standing))
+    {
+        let kept = standing.iter_mut().zip(buildings);
+        let kept = kept.filter(|(standing, _)| !standing.left_out);
+        for ((standing, building), door) in kept.zip(doors) {
+            standing.door = (!building.is_whole_width()).then_some(door);
+        }
+    }
+    Ok(standing)
+}
+
 /// A lot of a block that was cut from a mix or a list.
 struct CutLot<'a> {
     block: &'a Id,
     lot: &'a block::Lot,
-    /// The footprint of its building, if it has one.
-    building: Option<Vec<Point>>,
+    /// Its buildings, and the footprint of each, which is empty for one that is left out.
+    standing: Vec<Standing>,
+    footprints: Vec<Vec<Point>>,
     ids: &'a [Id],
     streets: &'a [Street],
 }
@@ -228,9 +304,18 @@ impl Ground for CutLot<'_> {
             .collect()
     }
 
-    fn entrance(&self, structure: &Id, footprint: &[Point]) -> Result<Position<Id>, Error> {
-        self.lot
-            .entrance(self.streets, footprint)
+    fn entrance(
+        &self,
+        structure: &Id,
+        footprint: &[Point],
+        door: Option<Point>,
+    ) -> Result<Position<Id>, Error> {
+        let entrance = if let Some(door) = door {
+            self.lot.entrance_near(self.streets, footprint, door)
+        } else {
+            self.lot.entrance(self.streets, footprint)
+        };
+        entrance
             .map(|entrance| Position {
                 along: self.ids[entrance.street].clone(),
                 side: entrance.side,
@@ -239,24 +324,12 @@ impl Ground for CutLot<'_> {
             .ok_or_else(|| fault(format!("`{structure}` is on a lot that is on no street")))
     }
 
-    fn footprint(&self, structure: &Id, depth: Option<u32>) -> Result<Vec<Point>, Error> {
-        let depth = depth.unwrap_or_else(|| self.lot.depth());
-        self.lot.footprint(depth).ok_or_else(|| {
-            let place = if self.lot.has_passage() {
-                " on the open ground behind its passage"
-            } else {
-                ""
-            };
-            fault(format!(
-                "there is no room for the building `{structure}`{place}"
-            ))
-        })
+    fn buildings(&self, _: &Id, _: &[Building]) -> Result<Vec<Standing>, Error> {
+        Ok(self.standing.clone())
     }
 
     fn point(&self, parcel: &Id, spot: Spot) -> Result<Point, Error> {
-        let point = self
-            .lot
-            .point(spot.along, spot.back, self.building.as_deref());
+        let point = self.lot.point(spot.along, spot.back, &self.footprints);
         point.ok_or_else(|| {
             fault(format!(
                 "a point is on the lot `{parcel}`, which is on no street to measure it from"

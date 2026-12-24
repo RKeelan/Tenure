@@ -1,16 +1,18 @@
 //! The streets off the grid, and the strips of lots along them.
 
 use tenure_core::document::Id;
-use tenure_core::geom::{Point, centroid, twice_area};
+use tenure_core::geom::{Point, centroid, squared_distance_to_segment, twice_area};
 use tenure_core::layers::cadastre::{CityBlock, CityBlockRecord};
 use tenure_core::layers::position::{Position, Side, Span};
 use tenure_core::layers::streets::{
     StreetNode, StreetNodeRecord, StreetSegment, StreetSegmentRecord,
 };
+use tenure_core::query::nearest_offset;
 use tenure_core::validate::plausibility::{frontage_gap, side_of_street};
 use tenure_core::validate::topology::span_fault;
 
-use super::super::{Error, FloorArea, Lot, Shortened, Spot, Strip, Way};
+use super::super::{Building, Error, FloorArea, Lot, Shortened, Spot, Strip, Way};
+use super::buildings::{self, Standing, structure_id};
 use super::junctions::{Network, Node, Route};
 use super::land::{Stretch, Taken};
 use super::plots;
@@ -18,7 +20,7 @@ use super::walls::PlacedWall;
 use super::water::WaterLine;
 use super::{
     Builder, Grid, Ground, check_works, external, fault, id, key, lot_features, off_lot, parcel_id,
-    segment_works, widths, wrong_depth,
+    segment_works, widths,
 };
 use crate::block;
 use crate::line::Line;
@@ -268,9 +270,10 @@ fn lay_out(
     };
     let lots = strip::Strip::lots(&street, from, &sizes).map_err(refused)?;
     // Whatever is in the way of a lot, a mistake in what is on it is an error.
+    let mut described: Vec<Vec<Standing>> = Vec::with_capacity(lots.len());
     for ((lot, parcel), plot) in strip.lots.iter().zip(&parcels).zip(&lots) {
         let place = StripLot::new(&block, way, strip.side, plot, plot);
-        check_lot(&place, parcel, lot)?;
+        described.push(check_lot(&place, parcel, lot)?);
     }
     let cut = strip::Strip::fit(&street, &lots, |n, plot| {
         if !taken.is_clear(&strip.way, &plot.ring) {
@@ -278,11 +281,13 @@ fn lay_out(
         }
         let (lot, whole) = (&strip.lots[n], &lots[n]);
         let place = StripLot::new(&block, way, strip.side, whole, plot);
+        let holds_all = || {
+            let standing = check_lot(&place, &parcels[n], lot);
+            standing.is_ok_and(|standing| holds_dwellings(lot, &described[n], &standing))
+        };
         if place.frontage.is_empty() {
             Judged::Blocked
-        } else if plot == whole
-            || (holds_dwellings(lot, whole, plot) && check_lot(&place, &parcels[n], lot).is_ok())
-        {
+        } else if plot == whole || holds_all() {
             Judged::Clear
         } else {
             Judged::TooSmall
@@ -317,61 +322,56 @@ fn lay_out(
         if (cut.first..cut.first + cut.plots.len()).contains(&n) {
             continue;
         }
-        builder.leaving_out = Some(parcel.clone());
+        builder.leaving_out = Some(format!("the lot `{parcel}`"));
         lot_features(builder, &LeftOut { block: &block }, parcel, lot, mark)?;
         builder.leaving_out = None;
     }
     Ok(cut.ring)
 }
 
-/// Checks that the building of `lot` and the points on it can be laid out on `place`, the land of
-/// the lot, whose parcel is `parcel`. A lot with no frontage has nowhere for an entrance.
-fn check_lot(place: &StripLot<'_>, parcel: &Id, lot: &Lot) -> Result<(), Error> {
+/// Checks that the buildings of `lot` and the points on it can be laid out on `place`, the land of
+/// the lot, whose parcel is `parcel`, and places the buildings. A lot with no frontage has nowhere for
+/// an entrance.
+fn check_lot(place: &StripLot<'_>, parcel: &Id, lot: &Lot) -> Result<Vec<Standing>, Error> {
     let works = lot.points.iter().map(|work| work.at);
     for spot in works.chain(lot.water.iter().map(|water| water.site)) {
         place.point(parcel, spot)?;
     }
-    let mut structures = Vec::new();
-    if lot.ground.is_some() {
-        structures.push((id(&format!("{parcel}-ground"))?, place.ring()));
-    }
-    if let Some(building) = &lot.building {
-        let structure = id(&format!("{parcel}-building"))?;
-        let footprint = place.footprint(&structure, building.depth)?;
-        structures.push((structure, footprint));
-    }
+    let standing = place.buildings(parcel, &lot.buildings)?;
     if !place.frontage.is_empty() {
-        for (structure, footprint) in &structures {
-            place.entrance(structure, footprint)?;
+        if lot.ground.is_some() {
+            let ground = id(&format!("{parcel}-ground"))?;
+            place.entrance(&ground, &place.ring(), None)?;
+        }
+        for building in &standing {
+            place.entrance(&building.structure, &building.footprint, building.door)?;
         }
     }
-    Ok(())
+    Ok(standing)
 }
 
-/// Whether the building of `lot` still holds its dwellings, whose floor areas can be given in square
-/// metres, on the plot `narrowed`, in as many storeys as it needs for them on the plot `whole`.
-fn holds_dwellings(lot: &Lot, whole: &Plot, narrowed: &Plot) -> bool {
-    let Some(building) = &lot.building else {
-        return true;
-    };
-    // The footprint in square metres, rounded down, and the floor area of the dwellings on it.
-    let areas = |plot: &Plot| {
-        let footprint = plot.footprint(building.depth.unwrap_or(plot.depth)).ok()?;
-        let storey = twice_area(&footprint) / 200;
-        let dwellings = building.dwellings.iter();
-        let floor = dwellings.map(|dwelling| match dwelling.floor_area {
-            FloorArea::Storey => storey,
-            FloorArea::SquareMetres(area) => i128::from(area),
-        });
-        Some((storey, floor.sum::<i128>()))
-    };
-    match (areas(whole), areas(narrowed)) {
-        (Some((whole, floor)), Some((storey, narrowed))) if whole > 0 => {
-            let storeys = (floor + whole - 1) / whole;
-            narrowed <= storeys * storey
+/// Whether each building of `lot` still holds its dwellings, whose floor areas can be given in square
+/// metres, as it stands in `narrowed`, in as many storeys as it needs for them as it stands in `whole`.
+fn holds_dwellings(lot: &Lot, whole: &[Standing], narrowed: &[Standing]) -> bool {
+    let mut buildings = lot.buildings.iter().zip(whole.iter().zip(narrowed));
+    buildings.all(|(building, (whole, narrowed))| {
+        // A building without dwellings can be of any size.
+        if building.dwellings.is_empty() {
+            return true;
         }
-        _ => false,
-    }
+        // The footprint in square metres, rounded down, and the floor area of the dwellings on it.
+        let areas = |standing: &Standing| {
+            let storey = twice_area(&standing.footprint) / 200;
+            let dwellings = building.dwellings.iter();
+            let floor = dwellings.map(|dwelling| match dwelling.floor_area {
+                FloorArea::Storey => storey,
+                FloorArea::SquareMetres(area) => i128::from(area),
+            });
+            (storey, floor.sum::<i128>())
+        };
+        let ((whole, floor), (storey, narrowed)) = (areas(whole), areas(narrowed));
+        whole > 0 && narrowed <= (floor + whole - 1) / whole * storey
+    })
 }
 
 /// A lot that is left out. It has no land, so what its features say of it means nothing, and only
@@ -393,7 +393,7 @@ impl Ground for LeftOut<'_> {
         Vec::new()
     }
 
-    fn entrance(&self, _: &Id, _: &[Point]) -> Result<Position<Id>, Error> {
+    fn entrance(&self, _: &Id, _: &[Point], _: Option<Point>) -> Result<Position<Id>, Error> {
         Ok(Position {
             along: self.block.clone(),
             side: Side::Centre,
@@ -401,8 +401,16 @@ impl Ground for LeftOut<'_> {
         })
     }
 
-    fn footprint(&self, _: &Id, _: Option<u32>) -> Result<Vec<Point>, Error> {
-        Ok(Vec::new())
+    fn buildings(&self, parcel: &Id, buildings: &[Building]) -> Result<Vec<Standing>, Error> {
+        let standing = |n| {
+            Ok(Standing {
+                structure: structure_id(parcel, n)?,
+                footprint: Vec::new(),
+                door: None,
+                left_out: false,
+            })
+        };
+        (0..buildings.len()).map(standing).collect()
     }
 
     fn point(&self, _: &Id, _: Spot) -> Result<Point, Error> {
@@ -437,6 +445,37 @@ impl<'a> StripLot<'a> {
             whole: whole.along,
         }
     }
+
+    /// The footprint of `building`, the building `structure` of the lot `parcel`. It keeps its place on
+    /// the ground where the lot is narrower than it is described, and any other than one given as
+    /// points is cut off at the edge of what is left.
+    fn footprint(
+        &self,
+        parcel: &Id,
+        structure: &Id,
+        building: &Building,
+    ) -> Result<Vec<Point>, Error> {
+        let (first, last) = self.whole;
+        let (start, end) = self.plot.along;
+        if let Some(corners) = &building.footprint {
+            return buildings::cornered(structure, building, corners, |corner| {
+                let at = first.saturating_add(corner.along).checked_sub(start);
+                at.and_then(|along| self.plot.point(along, corner.back))
+                    .ok_or_else(|| self.off(parcel, corner))
+            });
+        }
+        let extent = buildings::extent(structure, building, last - first, self.plot.depth)?;
+        let left = |along: u32| (first + along).clamp(start, end) - start;
+        let along = (left(extent.along.0), left(extent.along.1));
+        self.plot
+            .footprint_within(along, extent.back)
+            .map_err(|what| fault(format!("the building `{structure}` {what}")))
+    }
+
+    /// The error of the point `spot`, which is not on the lot `parcel`.
+    fn off(&self, parcel: &Id, spot: Spot) -> Error {
+        off_lot(parcel, spot, self.plot.width(), self.plot.rounded_depth())
+    }
 }
 
 impl Ground for StripLot<'_> {
@@ -453,48 +492,65 @@ impl Ground for StripLot<'_> {
         spans.map(|fronted| fronted.span.clone()).collect()
     }
 
-    fn entrance(&self, structure: &Id, footprint: &[Point]) -> Result<Position<Id>, Error> {
+    fn entrance(
+        &self,
+        structure: &Id,
+        footprint: &[Point],
+        door: Option<Point>,
+    ) -> Result<Position<Id>, Error> {
         let (a, b) = self.plot.along;
         let middle = a + (b - a) / 2;
-        // Where two segments meet in the middle, the entrance is on the second.
-        self.frontage
+        let beside = self
+            .frontage
             .iter()
-            .rev()
             .filter(|Fronted { segment, span, .. }| {
                 let side = side_of_street(footprint, &segment.line);
                 side == Side::Centre || side == span.side
-            })
-            .map(|fronted| {
-                let at = middle.clamp(fronted.along.0, fronted.along.1);
-                let position = Position {
-                    along: fronted.span.along.clone(),
-                    side: fronted.span.side,
-                    offset: fronted.segment.offset(at),
-                };
-                (middle.abs_diff(at), position)
-            })
-            .min_by_key(|&(away, _)| away)
-            .map(|(_, position)| position)
-            .ok_or_else(|| {
-                fault(format!(
-                    "the building `{structure}` is not beside the stretches of street that its \
-                     lot fronts"
+            });
+        let position = |fronted: &Fronted<'_>, offset| Position {
+            along: fronted.span.along.clone(),
+            side: fronted.span.side,
+            offset,
+        };
+        // Where two segments meet there, the entrance is on the second.
+        let nearest = if let Some(door) = door {
+            let nearest = beside.rev().min_by_key(|fronted| {
+                let pieces = fronted.segment.line.windows(2);
+                let away = pieces.map(|w| squared_distance_to_segment(door, w[0], w[1]));
+                away.min()
+            });
+            nearest.and_then(|fronted| {
+                let (offset, _) = nearest_offset(&fronted.segment.line, door)?;
+                let offset = u32::try_from(offset).ok()?;
+                Some(position(
+                    fronted,
+                    offset.clamp(fronted.span.from, fronted.span.to),
                 ))
             })
+        } else {
+            let at = |fronted: &Fronted<'_>| middle.clamp(fronted.along.0, fronted.along.1);
+            let nearest = beside
+                .rev()
+                .min_by_key(|fronted| middle.abs_diff(at(fronted)));
+            nearest.map(|fronted| position(fronted, fronted.segment.offset(at(fronted))))
+        };
+        nearest.ok_or_else(|| {
+            fault(format!(
+                "the building `{structure}` is not beside the stretches of street that its lot \
+                 fronts"
+            ))
+        })
     }
 
-    fn footprint(&self, structure: &Id, depth: Option<u32>) -> Result<Vec<Point>, Error> {
-        let depth = depth.unwrap_or(self.plot.depth);
-        if !(1..=self.plot.depth).contains(&depth) {
-            return Err(wrong_depth(structure, self.plot.depth));
-        }
-        self.plot
-            .footprint(depth)
-            .map_err(|what| fault(format!("the building `{structure}` {what}")))
+    fn buildings(&self, parcel: &Id, buildings: &[Building]) -> Result<Vec<Standing>, Error> {
+        let (ring, front) = (&self.plot.ring, self.plot.front());
+        buildings::stand(parcel, buildings, ring, front, |structure, building| {
+            self.footprint(parcel, structure, building)
+        })
     }
 
     fn point(&self, parcel: &Id, spot: Spot) -> Result<Point, Error> {
-        let (width, depth) = (self.plot.width(), self.plot.rounded_depth());
+        let depth = self.plot.rounded_depth();
         let (start, end) = self.plot.along;
         // A point of the whole lot stays where it is, or at the edge of what is left of the lot if
         // it is past that.
@@ -506,6 +562,6 @@ impl Ground for StripLot<'_> {
         };
         self.plot
             .point(along, back)
-            .ok_or_else(|| off_lot(parcel, spot, width, depth))
+            .ok_or_else(|| self.off(parcel, spot))
     }
 }

@@ -17,7 +17,7 @@ use super::partition::{Partition, foot, joined, on_edge, straightened, stretch};
 use super::rows::{CORNER, PASSAGE};
 use super::shape::{cross, dot, edges, left, length, moved, shoot, unit};
 use crate::line::{Line, Vector, between, checked};
-use crate::strip::{LEAST_SIZE, LONGEST_STEP, check_quad, nearest_step};
+use crate::strip::{LEAST_SIZE, LONGEST_STEP, check_quad, least_width, nearest_step};
 
 /// The least length of a span of frontage along a street that a lot lies beside, in decimetres. A
 /// shorter one would be only the corner of another street.
@@ -224,20 +224,30 @@ impl Back {
         dot(self.step, self.step) <= longest * longest
     }
 
-    /// The corners on this line of a building `depth` deep that stands `back` steps, or metres where
-    /// there are none, back from the street, on the land of `ring`. It is `None` if the line is too short
-    /// for the least building.
-    fn corners(&self, ring: &[Point], back: u32, depth: u32) -> Option<(Point, Point)> {
+    /// The corners on this line of a building `depth` deep that stands `set_back` decimetres back from
+    /// the street, and `back` steps more, or metres where there are none, on the land of `ring`. It is
+    /// `None` if the line is too short for the least building.
+    fn corners(
+        &self,
+        ring: &[Point],
+        set_back: u32,
+        back: u32,
+        depth: u32,
+    ) -> Option<(Point, Point)> {
         if self.has_steps() {
             let squared = u128::try_from(dot(self.step, self.step)).ok()?;
-            let doubled = (4 * u128::from(depth) * u128::from(depth) / squared).isqrt();
-            let steps = i128::try_from(doubled.div_ceil(2)).ok()?.max(1);
+            // The number of whole steps nearest to a distance.
+            let steps_in = |distance: u32| {
+                let doubled = (4 * u128::from(distance) * u128::from(distance) / squared).isqrt();
+                i128::try_from(doubled.div_ceil(2)).ok()
+            };
+            let steps = steps_in(depth)?.max(1);
             // The fewest steps that are as long as the least building is deep.
             let least = u128::from(LEAST_SIZE * LEAST_SIZE).div_ceil(squared);
             let root = least.isqrt();
             let least = i128::try_from(root + u128::from(root * root < least)).ok()?;
             let steps = steps.max(least);
-            let back = i128::from(back);
+            let back = steps_in(set_back)? + i128::from(back);
             let last = (back + steps).min(self.count);
             let at = |steps: i128| {
                 checked(
@@ -253,11 +263,34 @@ impl Back {
         }
         let (along, whole) = (unit(self.step), length(self.step));
         let at = |by: u32| settled(ring, moved(self.front, along, i128::from(by.min(whole)))?);
-        let back = 10 * back;
-        if back + LEAST_SIZE > whole {
+        let back = set_back.saturating_add(10 * back);
+        if back.saturating_add(LEAST_SIZE) > whole {
             return None;
         }
-        Some((at(back)?, at(back + depth)?))
+        Some((at(back)?, at(back.saturating_add(depth))?))
+    }
+}
+
+/// The part of a lot that a building stands on.
+#[derive(Clone, Copy)]
+struct Part {
+    /// Where it starts and ends along the lot's front, in decimetres.
+    along: (u32, u32),
+    /// How far back from the front it starts, in decimetres.
+    back: u32,
+    /// Whether a side at an end of the front runs back about square to it where no side of the lot starts
+    /// there, as at the ends of a line across open ground.
+    has_square_ends: bool,
+}
+
+impl Part {
+    /// The part of a lot that is as wide as its front `front`, at the street.
+    fn whole(front: &[Point]) -> Option<Self> {
+        Some(Self {
+            along: (0, Line::new(front)?.length()),
+            back: 0,
+            has_square_ends: false,
+        })
     }
 }
 
@@ -267,57 +300,79 @@ impl Back {
 /// line whatever their depths, unless a side is at too sharp an angle to the front. It stands at the
 /// front, or a little back from one that bends inwards.
 pub(super) fn footprint(ring: &[Point], front: &[Point], depth: u32) -> Option<Vec<Point>> {
-    footprint_where(ring, front, depth, |_| true)
+    footprint_where(ring, front, Part::whole(front)?, depth, |_| true)
 }
 
-/// The first footprint that [`footprint`] tries of those that `is_right` accepts.
+/// The first footprint that [`footprint`] tries of those that `is_right` accepts, but of a building on
+/// the part `part` of the lot. A side of it that is not at an end of the front runs back about square to
+/// the front.
 fn footprint_where(
     ring: &[Point],
     front: &[Point],
+    part: Part,
     depth: u32,
     is_right: impl Fn(&[Point]) -> bool,
 ) -> Option<Vec<Point>> {
     [INSETS, FAR_INSETS]
         .into_iter()
-        .find_map(|insets| footprint_within(ring, front, depth, insets, &is_right))
+        .find_map(|insets| footprint_within(ring, front, part, depth, insets, &is_right))
 }
 
-/// The footprint that [`footprint_where`] gives, of a building whose sides are the lot's own or start
-/// at one of the distances `insets` from an end of the front.
+/// The footprint that [`footprint_where`] gives, of a building whose sides are at the ends of the part
+/// `part` or start at one of the distances `insets` from them.
 fn footprint_within(
     ring: &[Point],
     front: &[Point],
+    part: Part,
     depth: u32,
     insets: [u32; 3],
     is_right: impl Fn(&[Point]) -> bool,
 ) -> Option<Vec<Point>> {
     let line = Line::new(front)?;
     let (first, last) = (*front.first()?, *front.last()?);
-    let inset = |from_start: bool| {
-        let line = &line;
-        insets.into_iter().filter_map(move |inset| {
-            let at = if from_start {
-                inset
-            } else {
-                line.length().checked_sub(inset)?
-            };
-            let (x, y) = line.heading(at);
-            let (x, y) = nearest_step((-y, x), LONGEST_STEP);
-            Some(Back {
-                front: settled(ring, line.beside(at, Side::Centre, 0)?)?,
-                step: (i128::from(x), i128::from(y)),
-                count: i128::from(depth) + 10,
-            })
+    let (from, to) = part.along;
+    let narrowest = if part.along == (0, line.length()) {
+        LEAST_SIZE
+    } else {
+        least_width(to.saturating_sub(from))
+    };
+    // The line that runs back from the place `at` decimetres along the front.
+    let square = |at: u32| {
+        let (x, y) = line.heading(at);
+        let (x, y) = nearest_step((-y, x), LONGEST_STEP);
+        Some(Back {
+            front: settled(ring, line.beside(at, Side::Centre, 0)?)?,
+            step: (i128::from(x), i128::from(y)),
+            count: i128::from(depth) + i128::from(part.back) + 10,
         })
     };
-    let starts: Vec<Back> = Back::side(ring, first, false)
-        .into_iter()
-        .chain(inset(true))
-        .collect();
-    let ends: Vec<Back> = Back::side(ring, last, true)
-        .into_iter()
-        .chain(inset(false))
-        .collect();
+    let inset = |from_start: bool| {
+        let square = &square;
+        insets.into_iter().filter_map(move |inset| {
+            let at = if from_start {
+                from + inset
+            } else {
+                to.checked_sub(inset)?
+            };
+            square(at)
+        })
+    };
+    let at_end = |corner: Point, onwards: bool, at: u32| {
+        let side = Back::side(ring, corner, onwards);
+        side.or_else(|| square(at).filter(|_| part.has_square_ends))
+    };
+    let start = if from == 0 {
+        at_end(first, false, from)
+    } else {
+        square(from)
+    };
+    let end = if to == line.length() {
+        at_end(last, true, to)
+    } else {
+        square(to)
+    };
+    let starts: Vec<Back> = start.into_iter().chain(inset(true)).collect();
+    let ends: Vec<Back> = end.into_iter().chain(inset(false)).collect();
     let least = [LEAST_BUILDING, LEAST_BUILDING * 3 / 4, LEAST_SIZE];
     let quarters = [4, 3, 2, 1].map(|quarters| depth / 4 * quarters + depth % 4);
     let mut depths = [&quarters[..], &least].concat();
@@ -331,14 +386,16 @@ fn footprint_within(
     for depth in depths {
         for &(i, j) in &pairs {
             for back in 0..=2 {
-                let sides = starts[i]
-                    .corners(ring, back, depth)
-                    .zip(ends[j].corners(ring, back, depth));
+                let corners = |side: &Back| side.corners(ring, part.back, back, depth);
+                let sides = corners(&starts[i]).zip(corners(&ends[j]));
                 let Some(((a, d), (b, c))) = sides else {
                     continue;
                 };
                 let quad = vec![a, b, c, d];
-                if check_quad(&quad).is_ok() && ring_contains(ring, &quad) && is_right(&quad) {
+                if check_quad(&quad, narrowest).is_ok()
+                    && ring_contains(ring, &quad)
+                    && is_right(&quad)
+                {
                     return Some(quad);
                 }
             }
@@ -353,7 +410,7 @@ fn footprint_within(
 pub(super) fn line_across(ring: &[Point], front: &[Point], depth: u32) -> Option<Vec<Point>> {
     let across = |corner: Point, onwards: bool| {
         let side = Back::side(ring, corner, onwards).filter(Back::has_steps)?;
-        let (_, at) = side.corners(ring, 0, depth)?;
+        let (_, at) = side.corners(ring, 0, 0, depth)?;
         let past = (side.count - 2) * side.step.0.abs().max(side.step.1.abs());
         let reached = between(corner, at);
         (reached.0.abs().max(reached.1.abs()) <= past).then_some(at)
@@ -407,80 +464,229 @@ fn has_passage(ring: &[Point], front: &[Point]) -> bool {
     is_narrow && (turns_out(front.last(), true) || turns_out(front.first(), false))
 }
 
-/// Whether the building `quad` on the ground within `ring` shuts off more than a tenth of it from its
-/// front `front`: the ground that is no part of the building, and that no way as wide as a passage leads
-/// to between the building and the edge of the ground.
-fn shuts_off(ring: &[Point], front: &[Point], quad: &[Point]) -> bool {
-    // The edge of the ground, in stretches that are near the building and stretches that are not.
+/// Whether the buildings `buildings` on the ground within `ring` shut off more than a tenth of it from its
+/// front `front`: the ground that is no part of them, and that no way as wide as a passage leads to
+/// between them and the edge of the ground. Those with less than that between them shut ground off
+/// together.
+///
+/// It is about the ground between the buildings and the edge. A yard inside a ring of buildings, or an
+/// alley between two of them, with no way into it as wide as a passage counts as theirs, not as shut off.
+fn shuts_off(ring: &[Point], front: &[Point], buildings: &[&[Point]]) -> bool {
+    let mut groups: Vec<Vec<Point>> = Vec::new();
+    for building in buildings {
+        let mut group = building.to_vec();
+        let mut apart = Vec::new();
+        for other in groups {
+            if let Some(joined) = joined_walls(&group, &other) {
+                group = joined;
+            } else {
+                apart.push(other);
+            }
+        }
+        apart.push(group);
+        groups = apart;
+    }
+    let mut groups: Vec<Vec<Point>> = groups.into_iter().map(with_yards).collect();
+    // Buildings in the yard of others are part of what is theirs.
+    let is_in_yard = |group: &[Point], others: &[Vec<Point>]| {
+        let mut others = others.iter();
+        others.any(|other| locate(group[0], other) == Location::Inside)
+    };
+    let all = groups.clone();
+    groups.retain(|group| !is_in_yard(group, &all));
+    let whole = twice_area(ring);
+    let area = |rings: &[Vec<Point>]| rings.iter().map(|ring| twice_area(ring)).sum::<i128>();
+    let open: Vec<Vec<Vec<Point>>> = groups
+        .iter()
+        .map(|group| open_beside(ring, front, group))
+        .collect();
+    if open.iter().any(Vec::is_empty) {
+        return true;
+    }
+    // The ground that a group behind another shuts off is part of what the other does.
+    let is_behind = |n: usize| {
+        let is_in = |open: &Vec<Vec<Point>>| {
+            let mut open = open.iter();
+            open.any(|open| locate(groups[n][0], open) != Location::Outside)
+        };
+        open.iter()
+            .enumerate()
+            .any(|(m, open)| m != n && !is_in(open))
+    };
+    let (behind, first): (Vec<usize>, Vec<usize>) = (0..groups.len()).partition(|&n| is_behind(n));
+    let shut: i128 = first
+        .iter()
+        .map(|&n| (whole - twice_area(&groups[n]) - area(&open[n])).max(0))
+        .sum();
+    // The ground under the buildings behind is not shut off.
+    let built: i128 = behind.iter().map(|&n| twice_area(&groups[n])).sum();
+    10 * (shut - built) > whole
+}
+
+/// The walls `a` and `b` of buildings that do not overlap as one ring, joined by a line there and back
+/// where they are nearest. It is `None` if a passage fits between them.
+fn joined_walls(a: &[Point], b: &[Point]) -> Option<Vec<Point>> {
+    // Two rings that do not cross are nearest at a corner of one of them.
+    let to_b = a.iter().enumerate().filter_map(|(k, &p)| {
+        let (away, (wall, _), at) = on_walls(b, p)?;
+        Some((away, (k, p), (wall, at)))
+    });
+    let to_a = b.iter().enumerate().filter_map(|(k, &p)| {
+        let (away, (wall, _), at) = on_walls(a, p)?;
+        Some((away, (wall, at), (k, p)))
+    });
+    let (away, from, to) = to_b.chain(to_a).min()?;
+    if away >= u64::from(PASSAGE * PASSAGE) {
+        return None;
+    }
+    let mut around = Vec::with_capacity(a.len() + b.len() + 4);
+    for (ring, (wall, at)) in [(a, from), (b, to)] {
+        around.push(at);
+        around.extend((1..=ring.len()).map(|k| ring[(wall + k) % ring.len()]));
+        around.push(at);
+    }
+    Some(without_repeats(around))
+}
+
+/// The walls `walls` of buildings that stand together, round their yards and alleys as well: the ground
+/// between them that no way as wide as a passage leads into.
+fn with_yards(mut walls: Vec<Point>) -> Vec<Point> {
+    loop {
+        let n = walls.len();
+        let pairs = (0..n).flat_map(|k| (0..n).map(move |wall| (k, wall)));
+        // A corner is on the walls that meet there.
+        let pairs = pairs.filter(|&(k, wall)| wall != k && (wall + 1) % n != k);
+        let parts = pairs.filter_map(|(k, wall)| {
+            let (p, c, d) = (walls[k], walls[wall], walls[(wall + 1) % n]);
+            let at = on_edge(c, d, foot(c, d, p), length(between(c, d)));
+            if squared_distance(p, at) >= u64::from(PASSAGE * PASSAGE) {
+                return None;
+            }
+            // A line from the corner to the wall parts the ring in two. If it is across the mouth of a
+            // yard, one part goes round the yard, clockwise, and the other round all the rest.
+            let on = (wall + n - k) % n + 1;
+            let part = |from: usize, count: usize| {
+                let corners = (from..from + count).map(|i| walls[i % n]);
+                without_repeats(std::iter::once(at).chain(corners).collect())
+            };
+            Some([part(k, on), part(wall + 1, n + 1 - on)])
+        });
+        let largest = parts.flatten().max_by_key(|part| twice_area(part));
+        match largest {
+            Some(part) if twice_area(&part) > twice_area(&walls) => walls = part,
+            _ => return walls,
+        }
+    }
+}
+
+/// The ring `ring` without the points that are the same as the one before.
+fn without_repeats(mut ring: Vec<Point>) -> Vec<Point> {
+    ring.dedup();
+    if ring.len() > 1 && ring.first() == ring.last() {
+        ring.pop();
+    }
+    ring
+}
+
+/// The parts of the ground within `ring` that a way as wide as a passage leads to from its front `front`,
+/// between its edge and the walls `walls` of buildings that stand together. There are none if they shut
+/// the front off.
+fn open_beside(ring: &[Point], front: &[Point], walls: &[Point]) -> Vec<Vec<Point>> {
+    // The edge of the ground, in stretches that are near the walls and stretches that are not.
     let mut stretches: Vec<(Point, Point, bool)> = Vec::new();
     for (a, b) in edges(ring) {
         let long = length(between(a, b));
         let at = |k: u32| on_edge(a, b, k, long);
         // Two lines that do not cross are nearest at an end of one of them.
-        let feet = quad.iter().map(|&p| foot(a, b, p));
-        let likely: Vec<u32> = [0, long].into_iter().chain(feet).collect();
-        let near = stretch(long, &likely, |k| {
-            edges(quad)
-                .any(|(c, d)| squared_distance_to_segment(at(k), c, d).is_within(PASSAGE - 1))
+        let near = edges(walls).filter_map(|(c, d)| {
+            stretch(long, &[0, long, foot(a, b, c), foot(a, b, d)], |k| {
+                squared_distance_to_segment(at(k), c, d).is_within(PASSAGE - 1)
+            })
         });
-        let parts = match near {
-            Some((from, to)) => vec![(0, from, false), (from, to, true), (to, long, false)],
-            None => vec![(0, long, false)],
-        };
+        let mut parts = Vec::new();
+        let mut done = 0;
+        for (from, to) in joined(near.collect(), 1) {
+            parts.extend([(done, from, false), (from, to, true)]);
+            done = to;
+        }
+        parts.push((done, long, false));
         let parts = parts.into_iter().filter(|&(from, to, _)| from < to);
         stretches.extend(parts.map(|(from, to, is_near)| (at(from), at(to), is_near)));
     }
     let Some(start) = stretches.iter().position(|&(_, _, is_near)| is_near) else {
-        return false;
+        return vec![ring.to_vec()];
     };
     stretches.rotate_left(start);
-    // Each run of the edge that is not near the building has ground of its own, between the edge and
-    // the building's walls. That of the front is open.
+    // Each run of the edge that is not near the walls has ground of its own, between the edge and the
+    // walls. That of the front is open.
     let runs = stretches.split(|&(_, _, is_near)| is_near);
-    let mut open: i128 = 0;
-    for run in runs.filter(|run| !run.is_empty()) {
-        let mut around = vec![run[0].0];
-        around.extend(run.iter().map(|&(_, to, _)| to));
-        if front.iter().any(|p| around.contains(p)) {
-            close(&mut around, quad);
-            open += twice_area(&around).max(0);
-        }
-    }
-    let whole = twice_area(ring);
-    10 * (whole - twice_area(quad) - open) > whole
+    runs.filter(|run| !run.is_empty())
+        .filter_map(|run| {
+            let mut around = vec![run[0].0];
+            around.extend(run.iter().map(|&(_, to, _)| to));
+            if !front.iter().any(|p| around.contains(p)) {
+                return None;
+            }
+            close(&mut around, walls);
+            (twice_area(&around) > 0).then_some(around)
+        })
+        .collect()
 }
 
-/// Closes `around`, a part of the edge of the ground that the building `quad` stands on, along the
-/// building's walls: from the place on them nearest to the end of the part, clockwise round the
-/// building, to the one nearest to its start. That makes a ring of the ground between the two.
-fn close(around: &mut Vec<Point>, quad: &[Point]) {
-    let on_wall = |p: Point| {
-        let places = edges(quad).enumerate().map(|(wall, (c, d))| {
-            let (long, along) = (length(between(c, d)), foot(c, d, p));
-            let at = on_edge(c, d, along, long);
-            let place = if along == long {
-                ((wall + 1) % quad.len(), 0)
-            } else {
-                (wall, along)
-            };
-            (squared_distance(p, at), place, at)
-        });
-        places.min().map(|(_, place, at)| (place, at))
-    };
+/// Whether `p` is outside the ring `walls` as seen from its corner `at`, between the walls that meet there.
+/// Where buildings are joined, the walls come to one point more than once, each time with ground of its own
+/// outside them, or none.
+fn is_outside_corner(walls: &[Point], at: usize, p: Point) -> bool {
+    let n = walls.len();
+    let to = |p| between(walls[at], p);
+    let (before, after, way) = (to(walls[(at + n - 1) % n]), to(walls[(at + 1) % n]), to(p));
+    // The ground outside is to the left of the wall before and to the right of the one after, as seen
+    // from the corner.
+    let (left, right) = (cross(before, way) >= 0, cross(way, after) >= 0);
+    match cross(before, after).signum() {
+        1 => left && right,
+        -1 => left || right,
+        // The walls are in line, or run back along each other with no ground between.
+        _ => dot(before, after) < 0 && left,
+    }
+}
+
+/// The place on the walls `walls` that is nearest to `p`, after its squared distance: the wall, the
+/// distance along it, and the point there.
+fn on_walls(walls: &[Point], p: Point) -> Option<(u64, (usize, u32), Point)> {
+    let places = edges(walls).enumerate().map(|(wall, (c, d))| {
+        let (long, along) = (length(between(c, d)), foot(c, d, p));
+        let at = on_edge(c, d, along, long);
+        let (wall, along) = if along == long {
+            ((wall + 1) % walls.len(), 0)
+        } else {
+            (wall, along)
+        };
+        let is_behind = along == 0 && !is_outside_corner(walls, wall, p);
+        (squared_distance(p, at), is_behind, (wall, along), at)
+    });
+    let nearest = places.min();
+    nearest.map(|(away, _, place, at)| (away, place, at))
+}
+
+/// Closes `around`, a part of the edge of the ground that the buildings with the walls `walls` stand on,
+/// along those walls: from the place on them nearest to the end of the part, clockwise round them, to the
+/// one nearest to its start. That makes a ring of the ground between the two.
+fn close(around: &mut Vec<Point>, walls: &[Point]) {
     let ends = around.last().zip(around.first());
-    let ends = ends.and_then(|(&last, &first)| on_wall(last).zip(on_wall(first)));
-    let Some((((wall, along), from), ((last, end), to))) = ends else {
+    let ends = ends.and_then(|(&last, &first)| on_walls(walls, last).zip(on_walls(walls, first)));
+    let Some(((_, (wall, along), from), (_, (last, end), to))) = ends else {
         return;
     };
     around.push(from);
-    let n = quad.len();
+    let n = walls.len();
     // From one place on a wall to another it is no way at all, or all the way round.
     let is_all_round = wall == last
         && (end > along
             || (end == along
-                && centroid(quad).is_some_and(|c| locate(c.round(), around) == Location::Inside)));
+                && centroid(walls).is_some_and(|c| locate(c.round(), around) == Location::Inside)));
     let corners = (wall + n - last) % n + if is_all_round { n } else { 0 };
-    around.extend((0..corners).map(|k| quad[(wall + n - k % n) % n]));
+    around.extend((0..corners).map(|k| walls[(wall + n - k % n) % n]));
     around.push(to);
 }
 
@@ -506,7 +712,9 @@ fn footprints_behind(
         ];
         places.into_iter().filter_map(move |(at, reach)| {
             let line = across_from(ring, (a, b), at, reach)?;
-            footprint_where(ring, &line, depth, |quad| !shuts_off(ring, front, quad))
+            footprint_where(ring, &line, Part::whole(&line)?, depth, |quad| {
+                !shuts_off(ring, front, &[quad])
+            })
         })
     })
 }
@@ -527,6 +735,16 @@ fn footprint_on(ring: &[Point], front: &[Point], depth: u32) -> Option<Vec<Point
             largest
         }
     })
+}
+
+/// The longest line across the ground behind the passage from the front `front` of the land of `ring`,
+/// beside an edge that a building can stand at.
+fn longest_behind_passage(ring: &[Point], front: &[Point]) -> Option<Vec<Point>> {
+    let edges = behind_passage(ring, front)?.into_iter().take(NEAREST);
+    edges
+        .filter_map(|(a, b)| across_from(ring, (a, b), length(between(a, b)) / 2, u32::MAX))
+        .max_by_key(|&[a, b]| (squared_distance(a, b), Reverse(a)))
+        .map(Vec::from)
 }
 
 /// The ends of a line beside the edge from `a` to `b` of the ground within `ring`, 2 dm inside it, that
@@ -605,6 +823,74 @@ impl Lot {
         }
     }
 
+    /// The footprint of a building on part of the lot. It starts `along` decimetres along the lot's
+    /// front and is `width` wide, or runs to the end of the front, and stands `back` decimetres back
+    /// from it. It is `depth` deep, or reaches as far back as the lot is deep. It is narrower or
+    /// shallower if there is not room for that, and `None` if there is no room for a building 3 m wide
+    /// and deep. A side at an end of the front is on the lot's own, as those of
+    /// [`footprint`](Self::footprint) are.
+    ///
+    /// On open ground reached by a passage, these are measured from the longest line across the ground
+    /// behind the passage, and the building leaves the same way open.
+    #[must_use]
+    pub fn footprint_at(
+        &self,
+        (along, width): (u32, Option<u32>),
+        back: u32,
+        depth: Option<u32>,
+    ) -> Option<Vec<Point>> {
+        let base = self.base()?;
+        let long = Line::new(&base)?.length();
+        let end = width.map_or(long, |width| along.saturating_add(width).min(long));
+        if along >= end {
+            return None;
+        }
+        let part = Part {
+            along: (along, end),
+            back,
+            has_square_ends: self.has_passage(),
+        };
+        let depth = depth.unwrap_or_else(|| self.depth().saturating_sub(back));
+        let has_passage = part.has_square_ends;
+        footprint_where(&self.ring, &base, part, depth, |quad| {
+            !has_passage || !shuts_off(&self.ring, &self.front, &[quad])
+        })
+    }
+
+    /// Whether the buildings with the footprints `buildings` together shut off no more than a tenth of open
+    /// ground that is reached by a passage, as one that [`footprint`](Self::footprint) gives does. On any
+    /// other lot they do.
+    #[must_use]
+    pub fn is_open_beside(&self, buildings: &[&[Point]]) -> bool {
+        !self.has_passage() || !shuts_off(&self.ring, &self.front, buildings)
+    }
+
+    /// The point `along` decimetres along the line that [`footprint_at`](Self::footprint_at) measures
+    /// from, and `back` from it. It is `None` if that is off the lot, but where only rounding puts it off,
+    /// it is the nearest point on the lot.
+    #[must_use]
+    pub fn corner(&self, along: u32, back: u32) -> Option<Point> {
+        let base = Line::new(&self.base()?).filter(|base| along <= base.length())?;
+        let p = base.beside(along, Side::Left, back)?;
+        let is_at_edge =
+            || edges(&self.ring).any(|(a, b)| squared_distance_to_segment(p, a, b).is_within(1));
+        if locate(p, &self.ring) != Location::Outside || is_at_edge() {
+            settled(&self.ring, p)
+        } else {
+            None
+        }
+    }
+
+    /// The line that places for buildings are measured from: the front, or the longest line across the
+    /// ground behind a passage.
+    fn base(&self) -> Option<Vec<Point>> {
+        if self.has_passage() {
+            longest_behind_passage(&self.ring, &self.front)
+        } else {
+            Some(self.front.clone())
+        }
+    }
+
     /// The depth of the lot, on average, in decimetres. For open ground reached by a passage it is that
     /// of a square as large.
     #[must_use]
@@ -616,6 +902,13 @@ impl Lot {
             area / i128::from(self.width().max(1))
         };
         u32::try_from(depth).unwrap_or(u32::MAX)
+    }
+
+    /// The stretch of its edge along a street that its building stands at, with the lot on the left. It is
+    /// empty if the lot is on no street.
+    #[must_use]
+    pub fn front(&self) -> &[Point] {
+        &self.front
     }
 
     /// The middle of its front.
@@ -634,10 +927,10 @@ impl Lot {
     /// The point `along` the front from its start and `back` from it, in decimetres. The start of the
     /// front is on the right, seen from the lot. If that is off the lot or less than 1 m inside it, it
     /// is the nearest place to there that is 1 m inside, or as far in as there is room for. A point
-    /// that is moved stands clear of `building`, the footprint of the lot's building, if the lot has
-    /// any ground that is. It is `None` if the lot has no front.
+    /// that is moved stands clear of `buildings`, the footprints of the lot's buildings, if the lot has
+    /// any ground that is clear of them all. It is `None` if the lot has no front.
     #[must_use]
-    pub fn point(&self, along: u32, back: u32, building: Option<&[Point]>) -> Option<Point> {
+    pub fn point(&self, along: u32, back: u32, buildings: &[Vec<Point>]) -> Option<Point> {
         let front = Line::new(&self.front)?;
         let first = *self.front.first()?;
         let reach = self.ring.iter().map(|&p| length(between(first, p))).max()?;
@@ -653,11 +946,14 @@ impl Lot {
         if is_on(wanted) && inside(wanted) == u64::from(INSIDE) {
             return Some(wanted);
         }
+        // The walls of buildings can be on the edge of the lot.
+        let is_clear = |p: Point| {
+            let mut buildings = buildings.iter();
+            buildings.all(|building| locate(p, building) != Location::Inside)
+        };
         let worth = |p: Point| {
             let inside = inside(p);
-            // The building's walls can be on the edge of the lot.
-            let is_clear = inside > 0
-                && building.is_none_or(|building| locate(p, building) != Location::Inside);
+            let is_clear = inside > 0 && is_clear(p);
             (is_clear, inside, Reverse((squared_distance(wanted, p), p)))
         };
         let bounds = Rect::of_points(&self.ring)?;
@@ -701,16 +997,28 @@ impl Lot {
             .middle()
             .filter(is_near)
             .or_else(|| centroid(footprint).map(|c| c.round()))?;
+        self.entrance_near(streets, footprint, middle)
+    }
+
+    /// The entrance that [`entrance`](Self::entrance) gives, but opposite the point `at`, such as the
+    /// mouth of the way to a building that stands behind another.
+    #[must_use]
+    pub fn entrance_near(
+        &self,
+        streets: &[Street],
+        footprint: &[Point],
+        at: Point,
+    ) -> Option<Entrance> {
         self.frontage
             .iter()
             .filter_map(|frontage| {
                 let line = &streets.get(frontage.street)?.line;
                 let side = side_of_street(footprint, line);
                 let is_across = side != Side::Centre && side != frontage.side;
-                let (offset, _) = nearest_offset(line, middle)?;
+                let (offset, _) = nearest_offset(line, at)?;
                 let offset = u32::try_from(offset).ok()?;
                 let pieces = line.windows(2);
-                let away = pieces.map(|w| squared_distance_to_segment(middle, w[0], w[1]));
+                let away = pieces.map(|w| squared_distance_to_segment(at, w[0], w[1]));
                 let entrance = Entrance {
                     street: frontage.street,
                     side: if is_across {

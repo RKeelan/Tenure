@@ -5,10 +5,10 @@
 //! A [`Town`] describes a grid of streets, the city blocks between them, how each block is
 //! divided into lots, streets that follow any line with [`Strip`]s of lots beside them, blocks
 //! between streets of any shape cut into lots from a mix ([`Plots`]), and what stands on each lot: a
-//! building of a building type with its dwellings and establishments, and the holdings of the lot
-//! and its dwellings. It can also have a [`Wall`] with towers and gates, [`Water`], works on its
-//! streets and lots, and a [`Region`]. It carries the authored actors, households and persons the
-//! holdings and establishments name.
+//! list of buildings, each of a building type with its dwellings and establishments, and the holdings
+//! of the lot and its dwellings. It can also have a [`Wall`] with towers and gates, [`Water`],
+//! works on its streets and lots, and a [`Region`]. It carries the authored actors, households and
+//! persons the holdings and establishments name.
 //! Building it gives every layer file of the city document, each feature marked canon or
 //! placeholder, and the same description always gives the same bytes.
 //! `docs/specs/reference-towns.md` specifies the description and the layout rules. [`towns`] holds
@@ -358,8 +358,9 @@ pub struct Lot {
     pub holding: Option<Tenancy>,
     /// The kind of open ground that covers it, such as a market place, if any does.
     pub ground: Option<String>,
-    /// The building on it, if it has one.
-    pub building: Option<Building>,
+    /// The buildings on it, which do not overlap. There is a way from the street to each of them, past
+    /// the others.
+    pub buildings: Vec<Building>,
     /// The water on it, such as a well in its yard.
     pub water: Vec<Water<Spot>>,
     /// The works at points on it, such as cesspits.
@@ -431,10 +432,16 @@ impl Lot {
         self
     }
 
-    /// The lot with `building` on it.
+    /// The lot with `building` as the only building on it.
     #[must_use]
-    pub fn building(mut self, building: Building) -> Self {
-        self.building = Some(building);
+    pub fn building(self, building: Building) -> Self {
+        self.buildings([building])
+    }
+
+    /// The lot with `buildings` on it, and no others.
+    #[must_use]
+    pub fn buildings(mut self, buildings: impl Into<Vec<Building>>) -> Self {
+        self.buildings = buildings.into();
         self
     }
 
@@ -463,15 +470,27 @@ impl Lot {
     }
 }
 
-/// A building on a lot: a structure the width of the lot, standing at the street.
+/// A building on a lot: a structure the width of the lot, standing at the street, unless it says
+/// otherwise.
 #[derive(Clone, Debug)]
 pub struct Building {
     /// Its building type.
     pub kind: String,
     /// Its height, in centimetres.
     pub height: u32,
-    /// Its depth back from the street, in decimetres, or `None` for the depth of the lot.
+    /// Its depth, in decimetres, or `None` for the rest of the depth of the lot.
     pub depth: Option<u32>,
+    /// Its width along the street, in decimetres, or `None` for the rest of the width of the lot.
+    pub width: Option<u32>,
+    /// Where it starts along the street, in decimetres from the side of the lot that a [`Spot`] is
+    /// measured from. The ground beside it can be the way to a building behind it.
+    pub along: u32,
+    /// Its distance back from the street, in decimetres.
+    pub back: u32,
+    /// The corners of its footprint, in order round it either way, if it is not to have four corners.
+    /// Each is measured as a point on the lot is, but is not moved if it is off the lot. A building with
+    /// these gives no depth, width or distances.
+    pub footprint: Option<Vec<Spot>>,
     /// Its mark, if not its lot's.
     pub mark: Option<Mark>,
     /// Its name, if it has one.
@@ -485,12 +504,17 @@ pub struct Building {
 }
 
 impl Building {
-    /// A building of the type `kind`, `height` centimetres high, the depth of its lot.
+    /// A building of the type `kind`, `height` centimetres high, the width and the depth of its
+    /// lot.
     pub fn new(kind: impl Into<String>, height: u32) -> Self {
         Self {
             kind: kind.into(),
             height,
             depth: None,
+            width: None,
+            along: 0,
+            back: 0,
+            footprint: None,
             mark: None,
             name: None,
             external: None,
@@ -504,6 +528,40 @@ impl Building {
     pub fn depth(mut self, depth: u32) -> Self {
         self.depth = Some(depth);
         self
+    }
+
+    /// The building `width` decimetres wide.
+    #[must_use]
+    pub fn width(mut self, width: u32) -> Self {
+        self.width = Some(width);
+        self
+    }
+
+    /// The building starting `along` decimetres along the street.
+    #[must_use]
+    pub fn along(mut self, along: u32) -> Self {
+        self.along = along;
+        self
+    }
+
+    /// The building standing `back` decimetres back from the street.
+    #[must_use]
+    pub fn back(mut self, back: u32) -> Self {
+        self.back = back;
+        self
+    }
+
+    /// The building with a footprint whose corners are at `corners`.
+    #[must_use]
+    pub fn footprint(mut self, corners: impl Into<Vec<Spot>>) -> Self {
+        self.footprint = Some(corners.into());
+        self
+    }
+
+    /// Whether the building is the width of its lot and stands at the street.
+    fn is_whole_width(&self) -> bool {
+        let is_at_street = self.along == 0 && self.back == 0;
+        is_at_street && self.width.is_none() && self.footprint.is_none()
     }
 
     /// The building with the mark `mark`.
@@ -812,9 +870,9 @@ impl Town {
     ///
     /// # Errors
     ///
-    /// [`Error::Description`] if the description cannot be laid out, or if another feature names one
-    /// of a lot that is left out because it has no room, and [`Error::Save`] if two features have
-    /// one identifier.
+    /// [`Error::Description`] if the description cannot be laid out, or if another feature names a
+    /// building, or a feature of a lot or a building, that is left out because it has no room, and
+    /// [`Error::Save`] if two features have one identifier.
     pub fn build(&self) -> Result<BTreeMap<String, Vec<u8>>, Error> {
         let laid_out = layout::lay_out(self)?;
         let files = laid_out.writer.finish().map_err(Error::Save)?;
@@ -826,13 +884,13 @@ impl Town {
             .and_then(|mut document| Layers::load(&mut document));
         if let Err(LoadError::Record { id, message, .. }) = &loaded
             && message.starts_with("there is no ")
-            && let Some((feature, lot)) = laid_out
+            && let Some((feature, place)) = laid_out
                 .left_out
                 .iter()
                 .find(|(feature, _)| message.ends_with(&format!("`{feature}`")))
         {
             return Err(Error::Description(format!(
-                "there is no room for the lot `{lot}`, but `{id}` names its feature `{feature}`"
+                "there is no room for {place}, but `{id}` names its feature `{feature}`"
             )));
         }
         Ok(files)
@@ -858,6 +916,17 @@ impl Town {
     /// [`Error::Description`] if the description cannot be laid out.
     pub fn cut_reports(&self) -> Result<Vec<CutReport>, Error> {
         Ok(layout::lay_out(self)?.cut_reports)
+    }
+
+    /// The identifiers of the buildings that are left out because their lots, in blocks between
+    /// streets of any shape, have no room for them beside the lot's other buildings and the ways to
+    /// those. The first building of a lot is never left out.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Description`] if the description cannot be laid out.
+    pub fn buildings_left_out(&self) -> Result<Vec<String>, Error> {
+        Ok(layout::lay_out(self)?.buildings_left_out)
     }
 
     /// Lays the town out and loads it into the layers of a place.

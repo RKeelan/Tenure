@@ -120,11 +120,12 @@ fn whole() -> Dwelling {
     Dwelling::new("whole", FloorArea::Storey)
 }
 
-/// `lot` with an establishment of the kind `kind` run by `operator` in its building.
+/// `lot` with an establishment of the kind `kind` run by `operator` in its first building.
 fn shop(mut lot: Lot, kind: &str, operator: Operator) -> Lot {
-    lot.building = lot
-        .building
-        .map(|building| building.establishment(Establishment::new(kind, operator)));
+    if let Some(building) = lot.buildings.first_mut() {
+        let establishment = Establishment::new(kind, operator);
+        building.establishments.push(establishment);
+    }
     lot
 }
 

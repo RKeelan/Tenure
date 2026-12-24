@@ -1361,7 +1361,7 @@ fn a_lot_set_back_from_a_narrower_segment_does_not_front_it() {
 
 /// Asserts that `town` validates with no findings, and gives the lots of it that are not as
 /// described, with their widths.
-fn shortened_validly(town: &Town) -> Vec<(String, Option<u32>)> {
+pub(super) fn shortened_validly(town: &Town) -> Vec<(String, Option<u32>)> {
     let found = findings(town, true);
     assert!(found.is_empty(), "{found:#?}");
     let lots = town.shortened().unwrap().into_iter();
@@ -1448,7 +1448,7 @@ fn a_street_whose_edge_is_beyond_the_coordinate_limit_is_refused() {
 
 /// A street along the x axis with the lot `lot`, 90 dm deep to its south, from `from` to `to` along
 /// it, and a lane 40 dm wide from the south that ends at each of the distances `lanes`.
-fn between_lanes(lot: Lot, along: (u32, u32), lanes: &[u32]) -> Town {
+pub(super) fn between_lanes(lot: Lot, along: (u32, u32), lanes: &[u32]) -> Town {
     let p = Point::new;
     let mut town = Town {
         ways: vec![Way::new("way", p(0, 0)).straight(p(1000, 0), 60, "road")],
