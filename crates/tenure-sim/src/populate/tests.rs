@@ -272,8 +272,8 @@ fn a_reference_town_starts_with_the_state_on_record() {
         (checked_in.name, filled.digest())
     });
     let on_record = [
-        ("high-medieval-france", 2_063_545_832_220_857_393),
-        ("imperial-rome", 724_119_129_184_569_618),
+        ("high-medieval-france", 7_458_355_820_833_125_949),
+        ("imperial-rome", 13_677_785_729_998_147_697),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);
 }

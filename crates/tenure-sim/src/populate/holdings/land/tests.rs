@@ -6,7 +6,7 @@ use super::*;
 use crate::digest::Digest;
 use crate::holdings::Holdings;
 use crate::populate::holdings::tests::name;
-use crate::populate::tests::{Filled, Town, id};
+use crate::populate::tests::{Filled, Town, class_of, id};
 
 /// A holding of land with names in place of positions and handles.
 #[derive(Debug)]
@@ -99,16 +99,59 @@ fn every_area_of_the_document_is_held_as_it_says() {
         }
         let mut found: BTreeMap<_, (u32, u32)> = BTreeMap::new();
         for holding in land(&town, &filled) {
-            // Nobody lives in the fields around the town, so nobody has the open land there.
-            let holder = holding.holder.as_deref();
-            let by_class = holder.is_some_and(|holder| holder.starts_with('*'));
-            let in_fields = holding.unit == "town-fields";
-            assert!(!(in_fields && by_class) && (in_fields || holder.is_some()));
+            let holder = holding.holder.expect("somebody holds it");
+            // Only the fields around the town have holders who live in it, or are actors.
+            let by_class = holder.starts_with('*');
+            assert!(!by_class || holding.unit != "town-fields", "{holder}");
             let sums = (holding.unit, holding.land, holding.tenure);
             let sums = found.entry(sums).or_default();
             *sums = (sums.0 + holding.row.number, sums.1 + holding.row.area);
         }
         assert_eq!(found, wanted, "{}", checked_in.name);
+    }
+}
+
+#[test]
+fn every_peasant_household_of_a_reference_town_has_fields() {
+    let expected = [
+        vec![("smallholders", 15), ("substantial-peasants", 5)],
+        vec![("smallholders", 29)],
+    ];
+    for (checked_in, expected) in CHECKED_IN.iter().zip(expected) {
+        let town = Town::new(checked_in);
+        let filled = town.fill(1).unwrap();
+        let kinds = &town.ruleset.mechanisms.production.land_use;
+        let kinds = &kinds.as_ref().unwrap().kinds;
+        let mut arable: BTreeMap<_, u32> = BTreeMap::new();
+        for row in filled.populated.rural.worked() {
+            if let Some(LandHolder::One(holder @ Holder::Household(_))) = row.holder
+                && at(kinds, row.kind).ends_with("arable")
+                && row.area > 0
+            {
+                *arable.entry(name(&filled, holder)).or_default() += row.area;
+            }
+        }
+        let standings = filled.standings();
+        let mut classes: BTreeMap<_, Vec<_>> = BTreeMap::new();
+        for (home, area) in arable {
+            let class = class_of(&town, standings[home.as_str()]).id.to_string();
+            classes.entry(class).or_default().push(area);
+        }
+        let numbers = classes
+            .iter()
+            .map(|(class, areas)| (class.as_str(), areas.len()));
+        assert_eq!(numbers.collect::<Vec<_>>(), expected);
+        for (class, areas) in &classes {
+            let (least, most) = (areas.iter().min().unwrap(), areas.iter().max().unwrap());
+            // A farmer has enough for a team of oxen, and nobody has much less than another.
+            let least_wanted = if class == "smallholders" {
+                20_000
+            } else {
+                100_000
+            };
+            assert!(*least >= least_wanted, "{class}: {least}");
+            assert!(*most <= least * 3 / 2, "{class}: {least} to {most}");
+        }
     }
 }
 
@@ -156,6 +199,92 @@ fn with(town: &str, old: &str, new: &str) -> Town {
     town
 }
 
+/// Holdings of the town's own fields in Rome, but for their object.
+const TENANCIES: &str = r#""area":300000,"number":10,"tenure":"cash-lease","held_of":"town-fields-estate","owner_kind":"owner-occupied","class":"smallholders""#;
+
+#[test]
+fn households_have_several_holdings_where_there_are_too_few_of_them() {
+    let more = TENANCIES.replace(r#""number":10"#, r#""number":40"#);
+    let town = with("imperial-rome", TENANCIES, &more);
+    let tenants = in_fields(&town, "wheat-arable", "cash-lease");
+    // The 11 holdings beyond one for each of the 29 households go to those with the least land.
+    assert_eq!(tenants.len(), 29);
+    for (at, (_, number, area)) in tenants.iter().enumerate() {
+        let number_wanted = if at < 11 { 2 } else { 1 };
+        assert_eq!((*number, *area), (number_wanted, 7_500 * number_wanted));
+    }
+}
+
+#[test]
+fn households_with_the_least_land_in_all_come_first_where_none_has_land_of_the_kind() {
+    let town = Town::named("high-medieval-france");
+    let holders = |land_kind: &str| {
+        let holdings = in_fields(&town, land_kind, "censive").into_iter();
+        holdings.map(|(holder, ..)| holder).collect::<BTreeSet<_>>()
+    };
+    // Of the 15 smallholders, the 5 without barley are among the 10 with vines.
+    let (barley, vines) = (holders("barley-arable"), holders("vineyard"));
+    assert_eq!((barley.len(), vines.len()), (10, 10));
+    assert_eq!(barley.union(&vines).count(), 15);
+}
+
+#[test]
+fn the_family_of_the_lord_does_not_hold_of_the_lord() {
+    let vines = |number, class: &str| {
+        format!(
+            r#""area":50000,"number":{number},"tenure":"censive","held_of":"town-fields-manor","owner_kind":"owner-occupied","class":"{class}""#
+        )
+    };
+    // The area doesn't divide by three, and none of it is lost.
+    let new = vines(3, "great").replace("50000", "50002");
+    let town = with("high-medieval-france", &vines(10, "smallholders"), &new);
+    let great = |home: &str| Some(format!("{home}-building-dwelling-1"));
+    let vines = in_fields(&town, "vineyard", "censive");
+    let expected = [
+        (great("market-east-6"), 2, 33_334),
+        (great("market-east-7"), 1, 16_668),
+    ];
+    assert_eq!(vines, expected);
+}
+
+#[test]
+fn nobody_holds_land_that_is_let_or_whose_class_has_no_households_or_is_not_given() {
+    let nobody = |old: &str, new: &str| {
+        let town = with("imperial-rome", TENANCIES, &TENANCIES.replace(old, new));
+        let tenants = in_fields(&town, "wheat-arable", "cash-lease");
+        assert_eq!(tenants, [(None, 10, 300_000)]);
+    };
+    nobody(r#","class":"smallholders""#, "");
+    nobody("owner-occupied", "private-landlord");
+
+    // The estate is open, and all of it is let to these tenants.
+    let estate = r#""land":"wheat-arable","area":300000,"tenure":"private-land","holder":"second-magistrate-household""#;
+    let open = estate.replace(
+        r#""holder":"second-magistrate-household""#,
+        r#""owner_kind":"owner-occupied","class":"smallholders""#,
+    );
+    let town = with("imperial-rome", estate, &open);
+    let owners = in_fields(&town, "wheat-arable", "private-land");
+    assert_eq!(owners[0], (None, 1, 300_000));
+    let tenants = in_fields(&town, "wheat-arable", "cash-lease");
+    assert!(tenants.iter().all(|(holder, ..)| holder.is_some()));
+
+    // Nobody in the town is of this class.
+    let mut town = Town::named("imperial-rome");
+    town.replace(
+        "holdings",
+        r#""owner_kind":"owner-occupied","class":"destitute""#,
+        r#""owner_kind":"owner-occupied","class":"labourers""#,
+    );
+    town.replace(
+        "holdings",
+        TENANCIES,
+        &TENANCIES.replace("smallholders", "destitute"),
+    );
+    let tenants = in_fields(&town, "wheat-arable", "cash-lease");
+    assert_eq!(tenants, [(None, 10, 300_000)]);
+}
+
 #[test]
 fn people_of_a_status_hold_the_open_land_where_they_live() {
     let fields = r#"{"id":"town-fields","status":"canon","households":0,"#;
@@ -167,7 +296,7 @@ fn people_of_a_status_hold_the_open_land_where_they_live() {
     };
     let class = Some("*smallholders".to_owned());
     assert_eq!(tenants(r#""status":"peregrine""#), [(class, 10, 300_000)]);
-    assert_eq!(tenants(r#""bond":"slavery""#), [(None, 10, 300_000)]);
+    assert_eq!(tenants(r#""bond":"slavery""#).len(), 10);
 }
 
 #[test]

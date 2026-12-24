@@ -60,7 +60,7 @@ pub(super) fn holdings(
     landlords(start, &claimants, &let_lots, &mut document);
     nearest(start, &claimants, &others, &mut document);
     let leases = leases(start, homes, made, &claimants, &document);
-    let rural = land::rural_units(start, &document)?;
+    let rural = land::rural_units(start, &claimants, &document)?;
     let mut holdings = document.holdings;
     for lease in leases {
         holdings.add(lease);
@@ -215,6 +215,21 @@ struct Chain {
     actors: BTreeSet<Handle<Actor>>,
 }
 
+impl Chain {
+    /// Adds one who holds above.
+    fn add_above(&mut self, holder: Option<Holder>) {
+        match holder {
+            Some(Holder::Household(household)) => {
+                self.households.insert(household);
+            }
+            Some(Holder::Actor(actor)) => {
+                self.actors.insert(actor);
+            }
+            None => {}
+        }
+    }
+}
+
 impl Document {
     /// Who holds above and below a holding, as far as holders have been found.
     fn chain(&self, holding: Handle<Holding>) -> Chain {
@@ -225,15 +240,7 @@ impl Document {
         let mut above = table.get(holding).and_then(|row| row.superior);
         while let Some(row) = above.filter(|&above| seen.insert(above)) {
             let row = table.get(row);
-            match row.as_ref().and_then(|row| row.holder) {
-                Some(Holder::Household(household)) => {
-                    chain.households.insert(household);
-                }
-                Some(Holder::Actor(actor)) => {
-                    chain.actors.insert(actor);
-                }
-                None => {}
-            }
+            chain.add_above(row.as_ref().and_then(|row| row.holder));
             above = row.and_then(|row| row.superior);
         }
         let mut below = vec![holding];
@@ -274,23 +281,32 @@ struct Claimant<'a> {
 }
 
 impl Claimant<'_> {
-    /// Whether it is an ordinary household, of the lot's class if the document gives it, that may
-    /// hold on its tenure. All the lots of one class and one tenure have the same answer.
-    fn qualifies(&self, lot: &Lot<'_>, society: &SocietySection) -> bool {
+    /// Whether it is an ordinary household, of the class `wanted` if there is one, that may hold on
+    /// the tenure.
+    fn may_hold(&self, wanted: Option<u8>, tenure: &Tenure, society: &SocietySection) -> bool {
         self.class.is_some_and(|(class, _)| {
-            lot.class.is_none_or(|wanted| wanted == class)
-                && lot.tenure.1.admits_household(&self.statuses, society)
+            wanted.is_none_or(|wanted| wanted == class)
+                && tenure.admits_household(&self.statuses, society)
         })
     }
 
-    /// Whether it neither lives on the lot nor has a part in the chain of the lot's holding, by
-    /// itself or through the actor whose family it is or that keeps it.
+    /// Whether it may hold on the lot's tenure, and is of the lot's class if the document gives it.
+    /// All the lots of one class and one tenure have the same answer.
+    fn qualifies(&self, lot: &Lot<'_>, society: &SocietySection) -> bool {
+        self.may_hold(lot.class, lot.tenure.1, society)
+    }
+
+    /// Whether it has no part in a chain, by itself or through the actor whose family it is or that
+    /// keeps it.
+    fn is_outside(&self, chain: &Chain) -> bool {
+        let of_actor = self.of_actor;
+        !chain.households.contains(&self.household)
+            && of_actor.is_none_or(|actor| !chain.actors.contains(&actor))
+    }
+
+    /// Whether it neither lives on the lot nor has a part in the chain of the lot's holding.
     fn is_apart_from(&self, lot: &Lot<'_>, chain: &Chain) -> bool {
-        self.lot != Some(lot.parcel)
-            && !chain.households.contains(&self.household)
-            && self
-                .of_actor
-                .is_none_or(|actor| !chain.actors.contains(&actor))
+        self.lot != Some(lot.parcel) && self.is_outside(chain)
     }
 }
 
