@@ -39,7 +39,7 @@
     },
     { "id": "no-order", "dimension": "order", "offices": { "closed": ["councillor", "praefectus-annonae", "procurator", "treasury-prefect", "grain-distribution-prefect", "praetorian-prefect", "city-prefect", "vigiles-prefect", "water-commissioner"] } },
     { "id": "senatorial", "dimension": "order", "offices": { "closed": ["councillor", "praefectus-annonae", "procurator", "praetorian-prefect", "vigiles-prefect"] } },
-    { "id": "equestrian", "dimension": "order", "passes_to_children": false, "offices": { "closed": ["councillor", "treasury-prefect", "grain-distribution-prefect", "city-prefect", "water-commissioner"] } },
+    { "id": "equestrian", "dimension": "order", "passes_to_children": false, "offices": { "closed": ["treasury-prefect", "grain-distribution-prefect", "city-prefect", "water-commissioner"] } },
     {
       "id": "decurion",
       "dimension": "order",
@@ -284,7 +284,14 @@
       "wealth": { "at_least": { "value": 160000000, "source": "Pliny, Ep. 1.19" } },
       "statuses": ["citizen"]
     },
-    { "id": "lose-equestrian", "from": "equestrian", "to": "no-order", "prompt": { "kind": "wealth-lost", "below": { "value": 160000000, "source": "Pliny, Ep. 1.19" } } },
+    {
+      "id": "lose-equestrian",
+      "from": "equestrian",
+      "to": "decurion",
+      "prompt": { "kind": "wealth-lost", "below": { "value": 160000000, "source": "Pliny, Ep. 1.19" } },
+      "wealth": { "at_least": { "value": 40000000, "source": "Pliny, Ep. 1.19", "note": "The census of 100,000 HS at Comum. A transition has no condition on office, so an equestrian who never sat on a council becomes a decurion too. That gives him the order but no seat." } }
+    },
+    { "id": "lose-equestrian-and-decurion-census", "from": "equestrian", "to": "no-order", "prompt": { "kind": "wealth-lost", "below": { "value": 40000000, "source": "Pliny, Ep. 1.19" } } },
     { "id": "lose-decurion", "from": "decurion", "to": "no-order", "prompt": { "kind": "wealth-lost", "below": { "value": 40000000, "source": "Pliny, Ep. 1.19" } } }
   ],
   "dwelling_shares": [

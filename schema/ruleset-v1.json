@@ -14076,7 +14076,7 @@
       "description": "What an owner keeps back for its own use.",
       "properties": {
         "consumption": {
-          "description": "Whether it keeps what it will consume until its next receipt; false if absent.",
+          "description": "Whether it keeps what it will consume until its next receipt, the inputs of its recipes included; false if absent.",
           "type": "boolean"
         },
         "reserve": {

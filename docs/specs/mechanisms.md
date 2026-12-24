@@ -380,7 +380,7 @@ The rule by which an owner acquires a stock of a good, keeps part for its own us
 
 - Type: a rule on a kind of owner (a class of household, a kind of establishment or fund, a rural unit) for a good or a need.
 - Parameters:
-    - own use, kept back first: consumption until the next receipt, seed, and a reserve of so many days or so large a share of receipts;
+    - own use, kept back first: consumption and the inputs of recipes until the next receipt, seed, and a reserve of so many days or so large a share of receipts;
     - acquisition: receipts only; purchase after harvest, up to the owner's storage and balance, when the expected rise exceeds the cost of storing; purchase at a gateway when the city's price exceeds the landed cost; or, for a public stock, purchase at a stated price or a premium on the market, up to a yearly limit and a fund;
     - release: the design's pacing and response to price; for a public stock, a threshold and a selling price; a multiplier under a switch, which is a forced release; yearly turnover of a reserve;
     - the channel: sale on a market, a distribution ([M46](#m46-distribution)), a loan in the good ([M48](#m48-loan)), or a consignment ([M24](#m24-consignment));

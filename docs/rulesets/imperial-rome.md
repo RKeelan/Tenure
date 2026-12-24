@@ -309,9 +309,9 @@ The orders are legal standing too, and sit on top of status: each is entered by 
 
 * Senatorial order: a census of 1–1.2 million HS (Dio 54.17.3 and Suetonius, Aug. 41.1 give the two figures), membership of the senate or descent from a senator, and the emperor's grant for a new man. About 600 senators, most of them living at Rome for part of the year.
 * Equestrian order: a census of 400,000 HS and free birth (Pliny, Ep. 1.19, where Pliny gives a friend 300,000 HS to bring him up to it). Several thousand across the empire (estimate).
-* Order of decurions: membership of a town's council, by election or co-optation, with a census set by the town; at Comum it was 100,000 HS (Pliny, Ep. 1.19). Freedmen are barred (see Statuses of person); their freeborn sons are not.
+* Order of decurions: membership of a town's council, by election or co-optation, with a census set by the town; at Comum it was 100,000 HS (Pliny, Ep. 1.19). Freedmen are barred (see Statuses of person); their freeborn sons are not. A decurion who becomes an equestrian keeps his seat: Pliny wants his town to have his friend as an equestrian as well as a decurion (Ep. 1.19).
 
-An order is lost when the census is lost or by disgrace. A household's order is that of its head.
+An order is lost when the census is lost or by disgrace. An equestrian councillor who falls below the equestrian census but still meets his town's remains a decurion (inferred from the two censuses). A household's order is that of its head.
 
 ### Classes
 
