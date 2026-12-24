@@ -28,13 +28,12 @@ const DOMUS: u32 = 200;
 ///
 /// It has 107 dwellings, each of one household: 4 of notables, 3 of rich traders, 32 of
 /// shopkeepers, 29 of smallholders, 35 of labourers and 4 of the destitute, shares within the
-/// sketch's for a country town. The households of the notables and rich traders are taken at 15
-/// people, slaves included, the others at the sketch's mean of 4, and each of the destitute, who
-/// have a bed in the lodging house, is alone. With 4 slaves of the town, that is 105 + 384 + 4 + 4,
-/// or 497 people, about 150 a hectare on the 3.4 ha inside the wall. At 11 slaves to each of the
-/// 7 rich households, one to every fourth shopkeeper and smallholder, and the town's 4, there are
-/// about 96 slaves, a fifth of the people. Only the two magistrates', a merchant's and the town
-/// slaves' households, and one or two persons of each, are in the document.
+/// sketch's for a country town. At the start of a run its households average the sketch's mean of 4
+/// people, slaves included. With 4 slaves of the town, that is 428 + 4, or 432 people, about 130 a
+/// hectare on the 3.4 ha inside the wall. A fifth of them, 86, are slaves: 46 in the 7 households of
+/// the notables and rich traders, 36 in the 61 of the shopkeepers and smallholders, and the town's
+/// 4. Only the two magistrates', a merchant's and the town slaves' households, and from one to three
+/// persons of each, are in the document.
 ///
 /// A household holds the lot it lives on, or, if it is a tenant, the dwelling. A lot let whole or
 /// in parts is held by a landlord, who lives elsewhere in the town.
@@ -43,7 +42,7 @@ const DOMUS: u32 = 200;
 ///
 /// The sums of the grain, wine and wool its region can send it are in the documentation of the
 /// function `region`. A grown man drinks, cooks and washes with 10.5 L of water a day, so at the
-/// equivalent of three-quarters of a man to each of its people, the town needs about 3,900 L a
+/// equivalent of three-quarters of a man to each of its people, the town needs about 3,400 L a
 /// day. The ruleset gives an aqueduct, a fountain and a well no yield to set against that. The
 /// three fountains and two public wells leave no house more than 80 m from one of them, the
 /// sketch's limit.
@@ -556,13 +555,13 @@ fn persons() -> Vec<Authored<PersonRecord>> {
 /// - 578 for 240 sheep and goats on the pasture and their cheese, and 190 for 80 pigs;
 /// - 1,000 for the 300 cubic metres of stone the town needs from the quarry;
 /// - 907 to grind and bake the slaves' own bread;
-/// - 306 for a tenth of the firewood the town and country burn, since it has a tenth of the woods.
+/// - 293 for a tenth of the firewood the town and country burn, since it has a tenth of the woods.
 ///
-/// The firewood is about 367 t: 239 t for cooking and heating, 12.5 t for the bakeries, 102 t for
+/// The firewood is about 351 t: 226 t for cooking and heating, 11 t for the bakeries, 101 t for
 /// bread baked at home by the country and the town's smallholders, and 13 t for the kiln, the
 /// smithy and the carpenter.
 ///
-/// The 10,225 days are the work of 41 people at 250 days a year. At the grain harvest, when the
+/// The 10,212 days are the work of 41 people at 250 days a year. At the grain harvest, when the
 /// vines and olives are tended too, they work about 12 hours a day with the baking and the
 /// animals, within the 14 of a summer day. The sketch agrees: its vinedresser to 1.8 ha and Cato's
 /// 13 people to 60 ha of olives make 21 for the vines and olives, where the ruleset's labour makes
@@ -582,16 +581,16 @@ fn persons() -> Vec<Authored<PersonRecord>> {
 ///   almost 16 t.
 /// - The town's own 90 ha give 29 t, or 26 t after losses.
 ///
-/// The 119 t covers the 99 t the town's 497 people eat, with 20 t to spare against a poor harvest.
+/// The 119 t covers the 86 t the town's 432 people eat, with 33 t to spare against a poor harvest.
 /// The pulses, 425 kg a hectare after seed, are not counted.
 ///
 /// # Its drink and cloth
 ///
 /// The 85 ha of vines give 178,000 litres of wine. At the equivalent of three-quarters of a man to
-/// each of 1,165 people, and the 410 mL a day the ruleset has a man want, the town and country drink
-/// about 131,000 litres a year, and the rest is sold through the gateways. The town wants about
-/// 1,090 kg of cloth a year, and the estate's slaves 150 kg, from 1,490 kg of wool. The 390 ha of
-/// pasture carry the sheep for that on 177 ha, at 6 to a hectare and 1.4 kg of wool from each.
+/// each of 1,100 people, and the 410 mL a day the ruleset has a man want, the town and country drink
+/// about 123,000 litres a year, and the rest is sold through the gateways. The town wants about
+/// 950 kg of cloth a year, and the estate's slaves 150 kg, from 1,310 kg of wool. The 390 ha of
+/// pasture carry the sheep for that on 156 ha, at 6 to a hectare and 1.4 kg of wool from each.
 ///
 /// # Its stone
 ///
@@ -602,7 +601,7 @@ fn persons() -> Vec<Authored<PersonRecord>> {
 /// # Its trades
 ///
 /// The sketch gives a few dozen shops and workshops for every 1,000 people, beside bakeries and
-/// bars. The town has 15, or 30 for every 1,000, and 10 of its 32 shops have no trade. If every
+/// bars. The town has 15, or 35 for every 1,000, and 10 of its 32 shops have no trade. If every
 /// household of the town, and each of the 150 in the villages as a smallholder's, buys what its
 /// ladder of wants gives in a year, the work at 250 days a year to a worker is:
 ///

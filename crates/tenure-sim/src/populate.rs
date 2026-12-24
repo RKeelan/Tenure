@@ -29,6 +29,7 @@ use crate::purpose::CLASS_TURN;
 mod families;
 mod people;
 mod sizes;
+mod statuses;
 mod strangers;
 
 /// The most classes, kinds of institutional household, or statuses in a dimension, that a run has
@@ -54,8 +55,7 @@ pub struct Start<'a> {
 /// The run state a run starts with, and how well the city's homes fit its ruleset.
 pub struct Populated {
     /// The households, their people and their homes. The households have no grade within their
-    /// class yet, which depends on the head's statuses, offices and occupation. A drawn
-    /// child has the default status in each dimension, whatever the parents' are.
+    /// class yet, which depends on the head's statuses, offices and occupation.
     pub population: Population,
     /// The number of households of each class, in the ruleset's order.
     pub classes: Vec<ClassCount>,
@@ -65,6 +65,9 @@ pub struct Populated {
     pub widowed: usize,
     /// The dependants that the ordinary households keep, by class and then in the class's order.
     pub dependants: Vec<DependantCount>,
+    /// The number who hold each status of which the priors for the kind of settlement give a
+    /// share, in the ruleset's order.
+    pub statuses: Vec<StatusCount>,
     /// How well the households fit their homes, and the sizes that the document gives them.
     pub fit: Fit,
 }
@@ -108,6 +111,17 @@ pub struct DependantCount {
     /// people of the bond's status than the ruleset's priors say, and more where a household needs
     /// them to reach the size that the document gives it.
     pub kept: u64,
+}
+
+/// How many of a town's people hold a status.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StatusCount {
+    /// The status.
+    pub status: Id,
+    /// The number that the midpoint of its share of residents comes to, rounded down.
+    pub wanted: u64,
+    /// The number who hold it.
+    pub holders: u64,
 }
 
 /// How many households do not fit their homes, or the sizes that the document gives them.
@@ -159,6 +173,11 @@ pub enum PopulateError {
         /// The person.
         person: Id,
     },
+    /// The ruleset has the statuses of a dimension drawn at birth, which is not built.
+    DrawnAtBirth {
+        /// The dimension.
+        dimension: Id,
+    },
     /// The ruleset has couples join the husband's parents, of whom a run makes no households.
     JoinsParents,
 }
@@ -188,6 +207,10 @@ impl fmt::Display for PopulateError {
                 f,
                 "the person `{person}` was not born when the run starts, or would be too old"
             ),
+            Self::DrawnAtBirth { dimension } => write!(
+                f,
+                "the ruleset has the statuses of `{dimension}` drawn at birth, which is not built"
+            ),
             Self::JoinsParents => f.write_str(
                 "the ruleset has couples join the husband's parents, which is not built",
             ),
@@ -206,7 +229,8 @@ impl std::error::Error for PopulateError {}
 /// gives no shares of households by class; if a status that the document gives a person is not one
 /// of its dimension, or a dimension has too many; if a building that is divided into dwellings has
 /// none in the document; if no class is open to an authored household without one; if a person of
-/// the document cannot be living; or if the ruleset has couples join the husband's parents.
+/// the document cannot be living; or if the ruleset has couples join the husband's parents, or a
+/// status drawn at birth.
 pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     let Plan {
         homes,
@@ -243,6 +267,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         widowed: people.widowed(),
         size: people.size,
         dependants: people.dependants,
+        statuses: people.statuses,
         fit: people.fit,
     })
 }
@@ -624,9 +649,20 @@ impl<'a> Classes<'a> {
     }
 
     /// Whether a head with the statuses `given` can be of the class: in each dimension of the
-    /// statuses it sits within, the head holds one of them. A dimension that `given` leaves out
-    /// rules nothing out.
+    /// statuses it sits within, the head holds one of them, and if every test asks for a status,
+    /// one of those as well. A dimension that `given` leaves out rules nothing out.
     fn allows(&self, class: &Class, given: &[PersonStatus]) -> bool {
+        let asked = asked_by(class);
+        let may_hold = |status: &&Id| {
+            let dimension = self.society.statuses.get(status.as_str());
+            let dimension = dimension.map(|status| &status.dimension);
+            let mut given = given.iter();
+            let given = given.find(|given| Some(&given.dimension) == dimension);
+            given.is_none_or(|given| given.status == **status)
+        };
+        if !asked.is_empty() && !asked.iter().any(may_hold) {
+            return false;
+        }
         given.iter().all(|given| {
             let of_dimension = |status: &&Id| {
                 let status = self.society.statuses.get(status.as_str());
@@ -651,6 +687,15 @@ fn prior<'a, T>(
         priors.filter_map(|prior| Some((&prior.settlement_kind, pick(prior.people.as_ref()?)?)));
     let own = found.clone().find(|(kind, _)| *kind == settlement_kind);
     own.or_else(|| found.next()).map(|(_, found)| found)
+}
+
+/// The statuses of which every head of a class's households holds one: those that its tests ask
+/// for, if each of them asks for some.
+fn asked_by(class: &Class) -> Vec<&Id> {
+    if class.tests.iter().any(|test| test.statuses.is_empty()) {
+        return Vec::new();
+    }
+    class.tests.iter().flat_map(|test| &test.statuses).collect()
 }
 
 /// Whether the statuses `given` meet a test of the class that asks for nothing else.

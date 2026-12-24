@@ -87,7 +87,7 @@ A run does not start, and the error says why, if:
 - the ruleset gives no shares of households by class for any kind of settlement;
 - the document gives a person a status that the ruleset does not declare in its dimension, or a dimension has more than 256 statuses;
 - a building of a type that is divided into dwellings has none in the document. The document format has a run [divide such a building](upper-layers.md#dwellings) to suit its households, which is not built;
-- the ruleset has couples join the husband's parents on marrying, which is not built;
+- the ruleset has couples join the husband's parents on marrying, or the statuses of a dimension [drawn at birth](ruleset.md#dimensions), neither of which is built;
 - the document gives a person a year of birth from which they would not be born yet, or would be 110 years old or more.
 
 ### Homes
@@ -115,7 +115,7 @@ The document gives the class of most households. Any other ordinary household ta
 
 - for a dwelling, the classes that seek a dwelling of its building type and share;
 - for an authored household whose head has statuses in the document that alone meet one of a class's [tests](ruleset.md#classes), such as a Roman town councillor, the first such class that is open to those statuses;
-- for any other authored household, every class that is open to the statuses the document gives its head, and of them only those that seek its dwelling, if any do. It is an error if no class is open.
+- for any other authored household, every class that is open to the statuses the document gives its head, and of them only those that seek its dwelling, if any do. A class whose every test asks for a status is not open if the document gives the head other statuses in all the dimensions of those that the tests ask for. It is an error if no class is open.
 
 The document format has the ruleset's rule of class set the class of an authored household that the document leaves out. That rule needs an occupation, holdings and wealth, which households do not have here, so apart from the tests of status alone, the shares of the settlement's households by class stand in for it.
 
@@ -127,7 +127,7 @@ They then go round again in the same order. Each goes to the furthest below its 
 
 So no household alone could bring the classes nearer to their shares. A class whose homes are too few falls short, and another takes more than its share. The result gives the number of households of each class beside the number that its share comes to.
 
-Households have no [grade](ruleset.md#classes) within their class here. A grade depends on the status, office or occupation of the head, and people have only the statuses that the document gives them.
+Households have no [grade](ruleset.md#classes) within their class here. A grade depends on the status, office or occupation of the head, and nobody has an office or an occupation yet.
 
 ### Families
 
@@ -148,9 +148,7 @@ The family is drawn in this order, from the ruleset's [vital rates](ruleset.md#p
 
 The chance of living is that of the ruleset's life table times its factor for the kind of settlement. The factors for the month, hunger, cold, ground fields and statuses are left out, and so are deaths in childbirth and by disease, factors on births for a status, and limits on the number of children.
 
-A person whom the document gives without a year of birth, and whose age the couple's marriage does not settle, has an age drawn by the life table. For a child, it is below the age at marriage, and one at which the child was born while both of the couple lived. For anyone else, it is from the age at marriage on. No age that is drawn or worked out is more than 109. A birthday is as likely on any day of the year, and a year counts as 365¼ days. A person has the statuses that the document gives them, and the [default](ruleset.md#dimensions) in every other dimension.
-
-A run does not yet give a drawn child a status from the parents', only the default.
+A person whom the document gives without a year of birth, and whose age the couple's marriage does not settle, has an age drawn by the life table. For a child, it is below the age at marriage, and one at which the child was born while both of the couple lived. For anyone else, it is from the age at marriage on. No age that is drawn or worked out is more than 109. A birthday is as likely on any day of the year, and a year counts as 365¼ days. Their [statuses](#statuses) are settled last.
 
 These rules also leave out some things that a ruleset cannot say, or that they treat too simply:
 
@@ -188,10 +186,11 @@ Who a dependant is depends on how they are kept:
 
 An adult is a person old enough for one of the labour groups that do the greatest share of an adult's work, which in most rulesets is the whole of it. Within these ages, the age is drawn by the life table. In every other dimension, a dependant has the default status.
 
-A ruleset says neither the sexes nor the ages of the people held under a bond when a run starts. That they are adults, and equally women and men, is a starting assumption, which takes the number that a class keeps as the number of those kept to work. A town therefore starts with no children under a bond but those whom the document gives, and has them only as they are born.
+A ruleset says neither the sexes nor the ages of the people held under a bond when a run starts. That they are adults, and equally women and men, is a starting assumption, which takes the number that a class keeps as the number of those kept to work. A town therefore starts with no children under a bond but those whom the document gives, and those who have the status [from a parent](#statuses) whom it gives. It has others only as they are born.
 
 These rules leave some things out:
 
+- An occupation that only men or only women followed has both, unless the ruleset gives it a labour group of that sex.
 - The young who leave home are not matched to the dependants who are hired, some of whom come from villages.
 - A dependant held under a bond has no spouse or children in the household, and none lives apart from the master.
 - The household that a bonded person lives in is their master. A run does not yet keep a record of the bond.
@@ -213,6 +212,8 @@ The people of a status held under a bond are no more than their share of all the
 
 The room left by the dependants whom a household goes without is not filled again, by a child who was left out or by a dependant of another kind.
 
+A town can still have more of the status than its share. The children of a bonded person whom the document gives take the status only after the dependants are counted, so they are not among those who count towards it. The number of holders that the result gives includes them.
+
 A ruleset does not say who goes short, so this too is a starting assumption.
 
 One factor on births, for the whole town, brings its ordinary households to the mean size that the ruleset's priors give, on average. It multiplies the chance of a birth in every year. It is 1 if the mean is within the range of the priors without it. Otherwise it is the nearest thousandth to 1, from a half to 2, that brings the mean to the range. If none does, as where most homes are those of a class that keeps many dependants, it is a half or 2, whichever is nearer to what the range needs, and the mean stays outside the range.
@@ -229,6 +230,34 @@ The result gives:
 - the number of households whose people who are never left out are more than their limit;
 - the number of ordinary households with fewer people than their `size`, and of those whose `size` is more than their home holds.
 
+### Statuses
+
+A person has the statuses that the document gives them, which these rules never change. In every other dimension, a dependant and a member of an institutional household have those that the sections above give. The family of an ordinary household start with the [default](ruleset.md#dimensions) in each dimension, and then have others by the rules below, in this order.
+
+The head has the statuses that the household's [class](ruleset.md#classes) needs. In each dimension of the statuses that the class sits within, the head holds one of them. If every test of the class asks for a status, the head also holds one that a test asks for, as the head of a great household of High Medieval France is noble. A head who holds none of them has the first that the ruleset lists, of those in dimensions that the document leaves out.
+
+A child has the status that the ruleset has them [take at birth](ruleset.md#dimensions): the mother's, the father's or the head's, if it passes to children, or else the default. If the mother or father is dead or absent, it is that of the other, who is the head. This holds for a child whom the document gives too, in the dimensions that it leaves out.
+
+Then some people take a status that the [priors](ruleset.md#people-priors) of the city's own kind of settlement give a share of residents. The share is of all the town's people, at its midpoint, rounded down, and those who hold the status already count towards it. The shares of another kind of settlement are not used, so a kind whose priors give none has none of these. A default status is not given in this way, nor is one held under a bond, whose holders are the [dependants](#dependants).
+
+The statuses are taken in the ruleset's order. For each, the ordinary households have turns, in an order drawn at random over all the classes together:
+
+- A household is passed over if its head neither holds the status nor may take it. The class must be one that is open to the status. If every test of the class asks for a status, the head must still hold one of them after taking this one. A status that alone makes a household one of a class is open only to such classes.
+- A person may take it who is an [adult](#dependants), who has the default in its dimension, not from the document, and whom at least one of the ruleset's [transitions](ruleset.md#transitions) into it admits by the statuses that it asks for. If there is no transition into it, any such adult may. A transition that is only there under some value of a switch counts as well, since the priors of a kind of settlement give a share only of a status that its people can come to hold.
+- The head, the spouse and other kin take it if they may. The children then have the status that they take at birth from the parents as they are now. A child who is an adult may take the status itself as well, if there is a transition into it from the one that the child was born to. So a grown son of a burgess may be a burgess by living in the town, but a freedman's son, who was born free, is not a freedman.
+- A household in which more people would take it than are still wanted is passed over, and a later one may have few enough.
+
+The town has fewer holders than the share if every household has had its turn first, or if each one that is left would take more people than are still wanted. The result gives, for each status with a share, the number that the share comes to and the number who hold it.
+
+A ruleset does not say which classes hold a status more often than others, so that all are as likely is a starting assumption.
+
+These rules leave some things out:
+
+- A wife's status is not worked out from her husband's. The wife of a noble is a commoner unless the document says otherwise.
+- The wealth and the time in the town that a transition asks for are not used, since a household has no wealth here and nobody has a past. So the destitute may be burgesses.
+- The age that a transition asks for is not used either, only whether the person is an adult. So a freed wife may be younger than any transition would free her. The children of a freed mother count as born after she was freed, and so as free from birth, however old they are.
+- A dependant is never given a status by its share, though some freedmen and burgesses lived in the households of others.
+
 ### Draws
 
 Each random draw is keyed by the run's seed, its purpose, and the text identifier of the home it is for, or of the authored household if it has no home. For a person whom the document gives, the birthday is keyed by their own identifier, and so is an age that is drawn for a child, other kin, a dependant or a member of an institutional household. The age of the head or spouse of an ordinary household follows from the draws for the household. A draw for a child is also keyed by the year of the marriage, one for a dependant by their kind and their place among those of the kind, and one for a member of an institutional household by their place among those who are drawn for it. Changing or adding one home therefore leaves the draws of every other home as they were. These results depend on the whole town, and may still change:
@@ -236,6 +265,7 @@ Each random draw is keyed by the run's seed, its purpose, and the text identifie
 - the class of a household that chooses among several, since the shares are of the whole town;
 - the factor on births, and so which children are there;
 - which households have fewer dependants than they would keep;
+- which households take a status that a share of residents hold;
 - the number of people in an institutional household whose places are for each thousand residents;
 - the 64-bit identifiers. Dwellings are numbered in the order of their text identifiers. Households are numbered in the order of their homes, and then those without a home in the order of their own text identifiers. People are numbered in the order of their households, and within one the head, the spouse, the others whom the document gives then the drawn children, eldest first, and then the drawn dependants, or the drawn members of an institutional household.
 
@@ -249,7 +279,8 @@ The purposes have numbers, which never change and are never given to another pur
 - 13, a birthday;
 - 14, the age of a child, other kin, a dependant or a member of an institutional household whom the document gives;
 - 15 and 16, the sex and the age of a drawn dependant or member of an institutional household;
-- 17, the turn in which a household has an odd dependant.
+- 17, the turn in which a household has an odd dependant;
+- 18, the turn in which a household takes a status that a share of residents hold.
 
 ## Money and goods at the start
 

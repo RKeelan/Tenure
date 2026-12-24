@@ -22,7 +22,7 @@ pub(super) struct Town {
 impl Town {
     pub(super) fn new(town: &CheckedIn) -> Self {
         let settlement_kind = match town.name {
-            "high-medieval-france" => "bourg",
+            "high-medieval-france" => "commune",
             "imperial-rome" => "other-settlement",
             name => panic!("say here which kind of settlement `{name}` is"),
         };
@@ -149,11 +149,11 @@ fn every_home_of_a_reference_town_has_a_household_and_its_classes_are_within_the
         assert_eq!(standings.len(), checked_in.dwellings);
         assert!(standings.values().all(Option::is_some));
 
-        let priors = &town.ruleset.mechanisms.generation.priors;
-        let mut rows = priors.iter().filter(|prior| {
-            prior.settlement_kind == town.settlement_kind && prior.location.is_none()
+        // The shares of a commune are those of a bourg, since it has none of its own.
+        let shares = prior(&town.ruleset, &town.settlement_kind, |people| {
+            (!people.classes.is_empty()).then_some(&people.classes)
         });
-        let shares = &rows.next().unwrap().people.as_ref().unwrap().classes;
+        let shares = shares.unwrap();
         let counts = &filled.populated.classes;
         let households: u64 = counts.iter().map(|count| count.households).sum();
         assert_eq!(households, checked_in.dwellings as u64);
@@ -211,8 +211,8 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
     });
     // These change only when the way that homes are filled does, or the towns do.
     let on_record = [
-        ("high-medieval-france", 10_503_674_731_031_118_461),
-        ("imperial-rome", 11_881_830_412_002_686_798),
+        ("high-medieval-france", 3_997_784_778_171_189_605),
+        ("imperial-rome", 13_588_455_709_798_465_048),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);
 }
@@ -371,26 +371,30 @@ fn an_authored_household_has_a_home_and_a_class_where_the_document_leaves_them_o
     let class = class_of(&town, filled.standings()[home]);
     assert!(["notables", "artisans"].contains(&class.id.as_str()));
 
-    // The notables are citizens or foreigners, and no other class is closed to a freedman.
-    let town = Town::named("imperial-rome");
-    let classes = Classes::read(&town.ruleset, &town.settlement_kind).unwrap();
-    let open = |given: &[(&str, &str)]| {
+    let open = |town: &Town, given: &[(&str, &str)]| {
+        let classes = Classes::read(&town.ruleset, &town.settlement_kind).unwrap();
         let given = given.iter().map(|(dimension, status)| PersonStatus {
             dimension: id(dimension),
             status: id(status),
         });
         classes.open_to(&given.collect::<Vec<_>>())
     };
-    assert_eq!(open(&[("legal-status", "citizen")]), [0, 1, 2, 3, 4, 5]);
-    assert_eq!(open(&[("legal-status", "freedman")]), [1, 2, 3, 4, 5]);
+    // Only a noble is one of the great, and every noble is.
+    assert_eq!(open(&town, &[("freedom", "free")]), [0, 1, 2, 3, 4, 5, 6]);
+    assert_eq!(open(&town, &[("estate", "commoner")]), [1, 2, 3, 4, 5, 6]);
+    assert_eq!(open(&town, &[("estate", "noble")]), [0]);
+
+    // The notables are citizens or foreigners, and no other class is closed to a freedman.
+    let town = Town::named("imperial-rome");
+    let citizen = ("legal-status", "citizen");
+    let freedman = ("legal-status", "freedman");
+    assert_eq!(open(&town, &[citizen]), [0, 1, 2, 3, 4, 5]);
+    assert_eq!(open(&town, &[freedman]), [1, 2, 3, 4, 5]);
 
     // The order of decurions alone makes a citizen one of the notables.
     let decurion = ("order", "decurion");
-    assert_eq!(open(&[("legal-status", "citizen"), decurion]), [0]);
-    assert_eq!(
-        open(&[("legal-status", "freedman"), decurion]),
-        [2, 3, 4, 5]
-    );
+    assert_eq!(open(&town, &[citizen, decurion]), [0]);
+    assert_eq!(open(&town, &[freedman, decurion]), [2, 3, 4, 5]);
 }
 
 #[test]
