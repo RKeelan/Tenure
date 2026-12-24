@@ -87,7 +87,7 @@ Terrain is authored as terraces, spot heights and breaklines, as text. The game 
 
 The people, stocks, prices and balances are the run state, which changes every simulated day and is too large and too volatile for text in git. Everything created during a run, including people and households, has a 64-bit identifier that is stored and never reused.
 
-A simulation never writes to the city document. What a run does to the place is run state laid over the document's unchanged features: who holds each holding, under what charges and divided into what parts; areas of land by kind in the rural units; assessments; the progress and condition of every structure, from which derelict and ruined follow; and the buildings that holders build, divide and join of their own accord. A feature of the document may be planned, with a builder whose fund builds it during a run.
+A simulation never writes to the city document. A run has its own version of the place, which only commands change. Whatever else a run does to the place is run state laid over that version's features: who holds each holding, under what charges and divided into what parts; areas of land by kind in the rural units; assessments; the progress and condition of every structure, from which derelict and ruined follow; and the buildings that holders build, divide and join of their own accord. A feature of the document may be planned, with a builder whose fund builds it during a run.
 
 A snapshot is one binary file, compressed with zstd, and it is self-contained: it holds a copy of the place and of every part of the ruleset the simulation uses, as well as the run state, so loading it needs nothing else but a tileset to draw with. It also records the hashes of the document and ruleset the run started from, the seed, and the versions of the game and the snapshot format. Each table in a snapshot has a schema version and missing columns take defaults, so a newer build loads an older snapshot. Continuing a saved run under a changed ruleset is an explicit command, never something that happens on load. A switch the ruleset declares is not a change of ruleset: its value in force is run state, changed by the scenario, by a command or by an actor's rule, and journalled as a command is.
 
@@ -173,7 +173,7 @@ Class shows in how a building is occupied as well as in what is built. The same 
 
 The simulation advances one day at a time, and its state changes only between days. Within a step, systems run in a fixed order:
 
-* commands queued during the previous day are applied;
+* queued commands are applied;
 * the calendar raises what is due: a season, a harvest, a levy, a feast;
 * the day's share of the monthly work is done, and then its share of the weekly work;
 * hazards are resolved, and households that turn out to fight a fire lose the hours they spend on it;

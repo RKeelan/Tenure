@@ -7,6 +7,7 @@ use tenure_core::random::{Purpose, Seed, random};
 
 use super::*;
 use crate::events::{EventKind, EventNumber};
+use crate::fixtures::empty_run;
 use crate::population::{Person, PersonId, PersonRow, Relation, Standing};
 
 const DEATH: EventKind<Person> = EventKind::new(EventNumber::TestDeath);
@@ -67,7 +68,7 @@ fn deaths(run: &mut Run, day: u32, rows: &mut Rows) {
 
 #[test]
 fn systems_run_in_order_and_are_observed_with_their_rows() {
-    let mut run = Run::default();
+    let mut run = empty_run();
     let people: Vec<PersonId> = (0..14).map(|born| add_person(&mut run, -born)).collect();
     run.events.file(0, DEATH, people[4]);
     run.events.file(0, DEATH, people[9]);
@@ -79,10 +80,12 @@ fn systems_run_in_order_and_are_observed_with_their_rows() {
         (System::Weekly, weekly),
         (System::Health, deaths),
     ];
-    run.step_through(&passes, &mut log);
+    run.step_through(&passes, &mut log, &mut ());
     assert_eq!(
         log.0,
         [
+            (System::Commands, None),
+            (System::Commands, Some(0)),
             (System::Calendar, None),
             (System::Calendar, Some(1)),
             (System::Weekly, None),
@@ -97,10 +100,10 @@ fn systems_run_in_order_and_are_observed_with_their_rows() {
 
 #[test]
 fn the_first_step_runs_day_0() {
-    let mut run = Run::default();
+    let mut run = empty_run();
     assert_eq!(run.events.next_day(), 0);
     for _ in 0..3 {
-        run.step_through(&[(System::Monthly, births)], &mut ());
+        run.step_through(&[(System::Monthly, births)], &mut (), &mut ());
     }
     assert_eq!(run.events.next_day(), 3);
     let born: Vec<i32> = run
@@ -117,7 +120,7 @@ fn the_first_step_runs_day_0() {
 #[test]
 fn the_order_in_which_events_are_filed_changes_nothing() {
     let start = |shuffled: bool| {
-        let mut run = Run::default();
+        let mut run = empty_run();
         let people: Vec<PersonId> = (0..60).map(|born| add_person(&mut run, -born)).collect();
         // Everyone has two deaths filed, and the later one finds them gone.
         let mut events: Vec<(u32, PersonId)> = (0..)
@@ -134,34 +137,23 @@ fn the_order_in_which_events_are_filed_changes_nothing() {
     };
     let (mut run, mut shuffled) = (start(false), start(true));
     for day in 0..40 {
-        assert_eq!(
-            run.digest(&Dwellings::default()),
-            shuffled.digest(&Dwellings::default()),
-            "before day {day}"
-        );
-        run.step_through(&[(System::Health, deaths)], &mut ());
-        shuffled.step_through(&[(System::Health, deaths)], &mut ());
+        assert_eq!(run.digest(), shuffled.digest(), "before day {day}");
+        run.step_through(&[(System::Health, deaths)], &mut (), &mut ());
+        shuffled.step_through(&[(System::Health, deaths)], &mut (), &mut ());
     }
-    assert_eq!(
-        run.digest(&Dwellings::default()),
-        shuffled.digest(&Dwellings::default())
-    );
+    assert_eq!(run.digest(), shuffled.digest());
 }
 
 #[test]
 fn the_digest_covers_the_day_and_the_events_to_come() {
     let start = |death: u32| {
-        let mut run = Run::default();
+        let mut run = empty_run();
         let person = add_person(&mut run, 0);
         run.events.file(death, DEATH, person);
         run
     };
     let differing = |a: &Run, b: &Run| -> Vec<&'static str> {
-        let columns = |run: &Run| {
-            run.digest(&Dwellings::default())
-                .columns()
-                .collect::<BTreeMap<_, _>>()
-        };
+        let columns = |run: &Run| run.digest().columns().collect::<BTreeMap<_, _>>();
         let (a, b) = (columns(a), columns(b));
         let mut names: Vec<_> = a.keys().chain(b.keys()).copied().collect();
         names.sort_unstable();
@@ -173,14 +165,14 @@ fn the_digest_covers_the_day_and_the_events_to_come() {
     assert_eq!(differing(&run, &start(5)), Vec::<&str>::new());
     assert_eq!(differing(&run, &start(6)), ["events.day"]);
     let mut stepped = start(5);
-    stepped.step(&mut ());
+    stepped.step(&mut (), &mut ());
     assert_eq!(differing(&run, &stepped), ["run.day"]);
-    assert_eq!(Run::default().digest(&Dwellings::default()).total(), 0);
+    assert_eq!(empty_run().digest().total(), 0);
 }
 
 #[test]
 fn a_household_does_the_work_of_a_span_once_in_any_span_and_evenly() {
-    let mut run = Run::default();
+    let mut run = empty_run();
     let first: Vec<_> = (0..100)
         .map(|born| {
             let person = add_person(&mut run, -born);
@@ -225,15 +217,15 @@ fn a_household_does_the_work_of_a_span_once_in_any_span_and_evenly() {
 #[test]
 #[should_panic(expected = "events of kind 1")]
 fn an_event_that_no_system_takes_is_a_fault() {
-    let mut run = Run::default();
+    let mut run = empty_run();
     let person = add_person(&mut run, 0);
     run.events.file(0, DEATH, person);
-    run.step(&mut ());
+    run.step(&mut (), &mut ());
 }
 
 #[test]
 #[should_panic(expected = "in the order of `System`")]
 fn systems_out_of_order_are_a_fault() {
     let passes: [(System, Pass); 2] = [(System::Health, deaths), (System::Weekly, weekly)];
-    Run::default().step_through(&passes, &mut ());
+    empty_run().step_through(&passes, &mut (), &mut ());
 }

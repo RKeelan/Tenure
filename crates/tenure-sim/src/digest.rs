@@ -35,11 +35,7 @@ impl Digest {
         if word == 0 {
             return;
         }
-        let hash = [row, word]
-            .into_iter()
-            .fold(text_key(column), |hash, word| {
-                mix13((hash ^ word).wrapping_add(STEP))
-            });
+        let hash = fold(text_key(column), [row, word]);
         let sum = self.columns.entry(column).or_default();
         *sum = sum.wrapping_add(hash);
     }
@@ -54,6 +50,23 @@ impl Digest {
     pub fn columns(&self) -> impl Iterator<Item = (&'static str, u64)> {
         self.columns.iter().map(|(&name, &sum)| (name, sum))
     }
+}
+
+/// One word for a list of words whose order counts, for a column that holds a list in each row. An
+/// empty list is zero.
+pub(crate) fn list_word(words: impl IntoIterator<Item = u64>) -> u64 {
+    let mut words = words.into_iter().peekable();
+    match words.peek() {
+        Some(_) => fold(0, words),
+        None => 0,
+    }
+}
+
+/// Mixes each word into `hash` in turn.
+fn fold(hash: u64, words: impl IntoIterator<Item = u64>) -> u64 {
+    words
+        .into_iter()
+        .fold(hash, |hash, word| mix13((hash ^ word).wrapping_add(STEP)))
 }
 
 #[cfg(test)]
@@ -81,6 +94,17 @@ mod tests {
             [("size", 1, 5), ("money", 2, 6), ("money", 1, 5)],
         ] {
             assert_ne!(digest(&other).total(), state.total());
+        }
+    }
+
+    #[test]
+    fn a_list_is_known_by_its_words_and_their_order() {
+        assert_eq!(list_word([]), 0);
+        let lists: [&[u64]; 5] = [&[0], &[0, 0], &[1, 2], &[2, 1], &[1, 2, 0]];
+        let words = lists.map(|list| list_word(list.iter().copied()));
+        for (i, word) in words.iter().enumerate() {
+            assert_ne!(*word, 0);
+            assert!(!words[..i].contains(word), "{:?}", lists[i]);
         }
     }
 
