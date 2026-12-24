@@ -18,9 +18,13 @@
 //! given a [`Change`] and rechecks, until nothing more can change, every subject whose findings
 //! could have changed. The findings afterwards are those a validation of the whole edited city
 //! gives.
+//!
+//! `street_edit_errors` finds the errors an edit to the streets adds, for refusing the edit. It
+//! keeps nothing from one edit to the next, and makes only the checks of the first two tiers.
 
 mod context;
 mod features;
+mod streets;
 
 pub mod balance;
 pub mod geometry;
@@ -42,6 +46,9 @@ use crate::table::Handle;
 pub use self::context::Context;
 pub use self::features::FeatureHandle;
 use self::features::{layer_ids, references};
+pub(crate) use self::streets::street_edit_errors;
+#[cfg(test)]
+pub(crate) use self::streets::{STREET_CHECKS, added_errors, is_of_graph};
 
 /// One check: it examines the subject of a context and returns what it finds, in order. A check
 /// that has nothing to say of a kind of subject returns nothing for it.

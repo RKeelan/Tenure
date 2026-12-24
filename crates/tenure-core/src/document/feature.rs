@@ -4,8 +4,8 @@ use std::fmt;
 use std::marker::PhantomData;
 use std::num::NonZeroU32;
 
-use serde::Serialize;
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Deserializer, Serialize};
 
 use super::error::{LoadError, Location};
 use super::id::Id;
@@ -13,7 +13,8 @@ use crate::place::KeyedBlockTable;
 use crate::table::{Columns, Handle};
 
 /// Where a feature came from.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Status {
     /// Authored, and true of the setting.
     Canon,
@@ -85,7 +86,12 @@ pub trait Layer {
 
 /// A feature: its envelope, which every feature has, and its record, whose fields depend on its
 /// layer.
-#[derive(Clone, Debug, PartialEq, Eq)]
+///
+/// As JSON it is an object that holds the record under `record`. A line of a layer file has the
+/// record's fields beside the envelope's instead, and a [`DocumentWriter`](super::DocumentWriter)
+/// writes it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Feature<R> {
     /// The feature's identifier, unique across the document.
     pub id: Id,
@@ -94,9 +100,20 @@ pub struct Feature<R> {
     /// A reference to something outside the game, such as a floor plan file or a row in the
     /// setting's own tables, which the game stores and reports but does not interpret. Never
     /// empty.
+    #[serde(
+        default,
+        deserialize_with = "not_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub external: Option<String>,
     /// The fields of the feature's layer.
     pub record: R,
+}
+
+/// Reads the value of an optional field that is given. The field is left out for `None`, and not
+/// given as null, as in a layer file.
+fn not_null<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {
+    String::deserialize(deserializer).map(Some)
 }
 
 /// The envelope of a feature without its identifier: the values of [`FrameColumns`].

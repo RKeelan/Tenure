@@ -23,6 +23,8 @@ use super::{Neighbourhood, Reads, References, Subject};
 /// - the ruleset, through [`Context::ruleset`].
 /// - the features whose bounding boxes meet the subject's, through [`Context::neighbours`].
 /// - the features that name the subject, through [`Context::referrers`].
+///
+/// The city is checked again after every edit, so a check of the city need not record what it reads.
 pub struct Context<'a> {
     /// The subject.
     subject: &'a Subject,

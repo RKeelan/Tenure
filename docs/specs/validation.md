@@ -66,7 +66,7 @@ A check reads its subject, and may read:
 - Its neighbours: the features whose bounding boxes meet the subject's, as the spatial index finds them.
 - Its referrers: the features that name the subject, as a city block's parcels name it and a household's persons name it.
 
-Validation records what each check reads as the check reads it: each feature whose data it read, whether it read the ruleset, its neighbours, and whether it read its referrers. A check reads nothing else. Without a ruleset, a check that needs one makes nothing of it.
+Validation records what each check reads as the check reads it: each feature whose data it read, whether it read the ruleset, its neighbours, and whether it read its referrers. A check reads nothing else. The checks of the city are the exception: they are made after every edit, so what they read need not be recorded. Without a ruleset, a check that needs one makes nothing of it.
 
 ### Order
 
@@ -88,6 +88,8 @@ Checking a subject again can change its box even though the subject itself did n
 A check's findings depend only on what it reads, and a subject is checked again whenever something it read could have changed, through any chain of references, through the spatial index or through the features that name it. So the findings after an edit are those a validation of the whole edited city gives, for the features and for the city alike. An edit to the features is checked in time that depends on its neighbourhood rather than on the size of the city, apart from the checks of the city, which are made after every edit. A check of the city that costs much may declare its inputs, so as to be made only when they change.
 
 Validation gives the findings an edit removed and those it added, each in the order above, so that the server can send only the change. A finding that a subject checked again had before and still has is in neither.
+
+A list of [edits](edits.md#the-check) to the streets is refused if it adds an error of tier 1 or 2, by rules of its own for telling which errors are new. That check runs the same checks on the subjects the edits can affect, before and after them, and keeps nothing between lists.
 
 ## Tier 1: geometry
 

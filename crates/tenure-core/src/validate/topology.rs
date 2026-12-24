@@ -7,7 +7,7 @@
 //! Each check reads other features only through [`Context::get`] or [`Context::read`], and the
 //! features that name its subject through [`Context::referrers`], so that an edit rechecks every
 //! subject whose findings it can change. The street graph and the finishes given twice are checks
-//! of the city as a whole.
+//! of the city as a whole, which are made after every edit whatever they read.
 
 mod cadastre;
 mod graph;
@@ -19,6 +19,7 @@ mod works;
 
 pub(super) use cadastre::{FRONTAGE_REACH, near_ring, point_at, side_name};
 pub use cadastre::{SpanFault, span_fault};
+pub(super) use graph::connection;
 
 use super::Context;
 use crate::document::Id;
