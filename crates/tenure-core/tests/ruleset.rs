@@ -1499,7 +1499,7 @@ fn the_fixture_has_land_use_and_common_rights() {
 fn the_fixture_has_groups_forms_of_market_and_price_rules() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let markets = &ruleset.mechanisms.markets;
-    let ale = Id::try_from("ale").unwrap();
+    let ale = Id::new("ale").unwrap();
     assert_eq!(markets.group_of(&ale).unwrap().id.as_str(), "victuals");
     let place = markets.forms.get("market-place").unwrap();
     assert_eq!(place.days.as_ref().unwrap().as_str(), "market-day");
@@ -1550,7 +1550,7 @@ fn the_fixture_has_stockholding_rules_and_kinds_of_store() {
     assert_eq!(
         smallholders.owner,
         Owner::Class {
-            class: Id::try_from("smallholder").unwrap()
+            class: Id::new("smallholder").unwrap()
         }
     );
     assert!(smallholders.keep.as_ref().unwrap().seed && smallholders.recourse);
@@ -1564,11 +1564,11 @@ fn the_fixture_has_stockholding_rules_and_kinds_of_store() {
     assert_eq!(
         granary.channel.as_ref().unwrap().get("declared"),
         Some(&Channel::Distribution {
-            distribution: Id::try_from("dole").unwrap()
+            distribution: Id::new("dole").unwrap()
         })
     );
     let store = markets
-        .store_kind(&Id::try_from("granary").unwrap(), "store_kind")
+        .store_kind(&Id::new("granary").unwrap(), "store_kind")
         .unwrap();
     assert!(store.fireproof && store.custody.as_ref().unwrap().liable);
     assert_eq!(store.losses[0].share.get(), 30);
@@ -1593,7 +1593,7 @@ fn the_fixture_has_modes_of_carriage_and_kinds_of_leg() {
     let legs = markets.legs.as_ref().unwrap();
     assert_eq!(legs.fielded.get(), 250);
     let river = markets
-        .leg_kind(&Id::try_from("river").unwrap(), "leg_kind")
+        .leg_kind(&Id::new("river").unwrap(), "leg_kind")
         .unwrap();
     assert!(river.water);
     assert_eq!(river.serve, Some(Serve::OfficialFirst));
@@ -1611,14 +1611,14 @@ fn the_fixture_has_kinds_of_gateway_outside_markets_and_consignments() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let markets = &ruleset.mechanisms.markets;
     let port = markets
-        .gateway_kind(&Id::try_from("river-port").unwrap(), "gateway_kind")
+        .gateway_kind(&Id::new("river-port").unwrap(), "gateway_kind")
         .unwrap();
     assert_eq!(port.capacity[1].tonnes.get(), 60);
     assert_eq!(port.closures[0].direction, Some(Passage::Outward));
     let road = markets.gateways.get("road-gate").unwrap();
     assert!(port.inward.is_none() && road.inward.as_ref().unwrap().len() == 6);
     let rouen = markets
-        .outside_market(&Id::try_from("rouen").unwrap(), "outside_market")
+        .outside_market(&Id::new("rouen").unwrap(), "outside_market")
         .unwrap();
     // Rouen buys silver at 20,500 base units a kilogram, 20.5 a gram.
     let silver = &rouen.goods[2];
@@ -1635,7 +1635,7 @@ fn the_fixture_has_kinds_of_gateway_outside_markets_and_consignments() {
     ));
     assert_eq!(rouen.terms.as_ref().unwrap().share.get(), 500);
     let tithe = markets
-        .consignment(&Id::try_from("tithe-barn").unwrap(), "consignment")
+        .consignment(&Id::new("tithe-barn").unwrap(), "consignment")
         .unwrap();
     assert!(matches!(tithe.carrier, Carrier::Payer { .. }));
     assert!(matches!(tithe.destination, Destination::Store { .. }));
@@ -1648,7 +1648,7 @@ fn the_fixture_has_kinds_of_gateway_outside_markets_and_consignments() {
     assert_eq!(
         granary.unwrap().channel.as_ref().unwrap().get("normal"),
         Some(&Channel::Consignment {
-            consignment: Id::try_from("granary-to-rouen").unwrap()
+            consignment: Id::new("granary-to-rouen").unwrap()
         })
     );
 }

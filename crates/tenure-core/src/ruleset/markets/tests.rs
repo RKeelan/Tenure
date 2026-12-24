@@ -445,23 +445,21 @@ fn a_section_with_every_field_is_read_and_written_back() {
     let markets = section(&json);
     assert_eq!(serde_json::to_value(&markets).unwrap(), json);
     let place = markets
-        .form(&Id::try_from("market-place").unwrap(), "form")
+        .form(&Id::new("market-place").unwrap(), "form")
         .unwrap();
     assert!(place.compulsory && !place.after_dark);
-    assert!(markets.sells(place, &Id::try_from("bread").unwrap()));
-    assert!(!markets.sells(place, &Id::try_from("salt").unwrap()));
+    assert!(markets.sells(place, &Id::new("bread").unwrap()));
+    assert!(!markets.sells(place, &Id::new("salt").unwrap()));
     assert_eq!(
         markets
-            .group_of(&Id::try_from("bran").unwrap())
+            .group_of(&Id::new("bran").unwrap())
             .unwrap()
             .id
             .as_str(),
         "grain"
     );
     assert_eq!(
-        markets
-            .form(&Id::try_from("fair").unwrap(), "form")
-            .unwrap_err(),
+        markets.form(&Id::new("fair").unwrap(), "form").unwrap_err(),
         error("form", "there is no form of market `fair`")
     );
     assert_eq!(markets.prices[0].bounds[0].bound, BoundKind::Ceiling);
@@ -975,7 +973,7 @@ fn the_forms_that_restrictions_name_are_resolved() {
     let restriction = goods.restrictions.iter().next().unwrap().clone();
     let mut changed = restriction.clone();
     changed.others = Others::Market {
-        form: Id::try_from("fair").unwrap(),
+        form: Id::new("fair").unwrap(),
     };
     goods.restrictions = Declarations::new(vec![changed]).unwrap();
     assert_eq!(
@@ -986,7 +984,7 @@ fn the_forms_that_restrictions_name_are_resolved() {
         )
     );
     let mut changed = restriction;
-    changed.goods = vec![Id::try_from("salt").unwrap()];
+    changed.goods = vec![Id::new("salt").unwrap()];
     goods.restrictions = Declarations::new(vec![changed]).unwrap();
     assert_eq!(
         markets.resolve_goods(&goods).unwrap_err(),

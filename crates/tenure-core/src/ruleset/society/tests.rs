@@ -990,7 +990,7 @@ fn the_richer_bands_of_a_class_rise_with_wealth() {
 #[test]
 fn statuses_and_classes_are_found_by_identifier() {
     let society = section(&full());
-    let id = |text: &str| Id::try_from(text).unwrap();
+    let id = |text: &str| Id::new(text).unwrap();
     assert_eq!(
         society.status(&id("free"), "status").unwrap().dimension,
         id("freedom")

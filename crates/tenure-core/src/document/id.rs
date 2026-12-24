@@ -168,14 +168,6 @@ pub struct GeneratedParts<'a> {
     pub index: u32,
 }
 
-impl TryFrom<&str> for Id {
-    type Error = IdError;
-
-    fn try_from(text: &str) -> Result<Self, IdError> {
-        Self::new(text)
-    }
-}
-
 impl Borrow<str> for Id {
     fn borrow(&self) -> &str {
         &self.0
@@ -388,7 +380,6 @@ mod tests {
                 .contains("\"Forum\" is not a valid identifier")
         );
         assert_eq!(format!("{id:?}"), "\"forum\"");
-        assert_eq!(Id::try_from("forum").unwrap(), id);
         assert_eq!(<Id as AsRef<str>>::as_ref(&id), "forum");
     }
 

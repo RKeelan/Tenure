@@ -369,7 +369,7 @@ fn a_section_with_every_field_is_read_and_written_back() {
     );
     assert_eq!(
         production
-            .recipe(&Id::try_from("bake").unwrap(), "recipe")
+            .recipe(&Id::new("bake").unwrap(), "recipe")
             .unwrap_err(),
         error("recipe", "there is no recipe `bake`")
     );
@@ -785,9 +785,7 @@ fn several_cuts_may_limit_the_same_good_in_the_same_recipes() {
 #[test]
 fn crops_herds_and_harvest_variation_are_read() {
     let production = section(&full());
-    let wheat = production
-        .crop(&Id::try_from("wheat").unwrap(), "crop")
-        .unwrap();
+    let wheat = production.crop(&Id::new("wheat").unwrap(), "crop").unwrap();
     assert!(wheat.second_crop && wheat.years_to_bearing.is_none());
     assert_eq!(
         wheat.grades[1].factor.note.as_ref().unwrap().as_str(),
@@ -801,7 +799,7 @@ fn crops_herds_and_harvest_variation_are_read() {
     assert_eq!(rice.water.as_ref().unwrap().loss.get(), 800);
     assert_eq!(
         production
-            .crop(&Id::try_from("barley").unwrap(), "crop")
+            .crop(&Id::new("barley").unwrap(), "crop")
             .unwrap_err(),
         error("crop", "there is no crop `barley`")
     );

@@ -466,7 +466,7 @@ fn a_rule_for_a_need_holds_only_its_stocked_members() {
     }))
     .unwrap();
     let production: ProductionSection = serde_json::from_value(json!({"recipes": []})).unwrap();
-    let silver = Id::try_from("silver").unwrap();
+    let silver = Id::new("silver").unwrap();
     let context = StockContext {
         switches: &Switches::default(),
         goods: &goods,
