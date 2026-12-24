@@ -40,7 +40,7 @@
     { "id": "woodcutter" },
     { "id": "servant" },
     { "id": "merchant" },
-    { "id": "banker" },
+    { "id": "banker", "groups": ["man"] },
     { "id": "tax-contractor" },
     { "id": "clerk" },
     { "id": "vinedresser" },

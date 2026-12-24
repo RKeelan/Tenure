@@ -475,11 +475,20 @@ fn historical_rulesets() -> [(Ruleset, &'static [&'static str]); 2] {
     [
         (
             read("high-medieval-france"),
-            &["priest", "sergeant", "watchman", "castellan"],
+            &[
+                "priest",
+                "ploughman",
+                "demesne-carter",
+                "shepherd",
+                "sergeant",
+                "watchman",
+                "castellan",
+                "student",
+            ],
         ),
         (
             read("imperial-rome"),
-            &["soldier", "watchman", "water-worker"],
+            &["banker", "soldier", "watchman", "water-worker"],
         ),
     ]
 }

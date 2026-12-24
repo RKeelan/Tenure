@@ -352,8 +352,8 @@
             "want": { "kind": "need", "need": "cooking-fat", "quantity": { "value": 55, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "About twenty litres yearly at a daily ration of 55 millilitres." } }
           },
           { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 410, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "Within the 100 to 250 litre annual range for an adult man." } } },
-          { "id": "shoes", "want": { "kind": "good", "good": "shoes", "quantity": { "value": 12, "note": "Placeholder: four pairs a year for every five people of a house of 15, slaves included." } } },
-          { "id": "pottery", "want": { "kind": "good", "good": "coarse-pottery", "quantity": { "value": 60, "note": "Placeholder: four pieces a year for each of 15 people, to replace broken pots and lamps." } } },
+          { "id": "shoes", "want": { "kind": "good", "good": "shoes", "quantity": { "value": 8, "note": "Placeholder: four pairs a year for every five people of a house of 10, slaves included." } } },
+          { "id": "pottery", "want": { "kind": "good", "good": "coarse-pottery", "quantity": { "value": 40, "note": "Placeholder: four pieces a year for each of 10 people, slaves included, to replace broken pots and lamps." } } },
           { "id": "tools", "want": { "kind": "good", "good": "iron-tools", "quantity": { "value": 4000, "note": "Placeholder: knives, locks and hinges for a large house." } } },
           { "id": "woodenware", "want": { "kind": "good", "good": "bucket", "quantity": { "value": 2, "note": "Placeholder: two a year, which stand for the wooden ware of a large house." } } },
           { "id": "slaves", "want": { "kind": "dependant", "bond": "slavery" } },
@@ -396,8 +396,8 @@
             "want": { "kind": "need", "need": "cooking-fat", "quantity": { "value": 55, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "About twenty litres yearly at a daily ration of 55 millilitres." } }
           },
           { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 410, "source": "Foxhall and Forbes 1982; Garnsey 1999", "note": "Within the 100 to 250 litre annual range for an adult man." } } },
-          { "id": "shoes", "want": { "kind": "good", "good": "shoes", "quantity": { "value": 12, "note": "Placeholder: four pairs a year for every five people of a house of 15, slaves included." } } },
-          { "id": "pottery", "want": { "kind": "good", "good": "coarse-pottery", "quantity": { "value": 60, "note": "Placeholder: four pieces a year for each of 15 people, to replace broken pots and lamps." } } },
+          { "id": "shoes", "want": { "kind": "good", "good": "shoes", "quantity": { "value": 8, "note": "Placeholder: four pairs a year for every five people of a house of 10, slaves included." } } },
+          { "id": "pottery", "want": { "kind": "good", "good": "coarse-pottery", "quantity": { "value": 40, "note": "Placeholder: four pieces a year for each of 10 people, slaves included, to replace broken pots and lamps." } } },
           { "id": "tools", "want": { "kind": "good", "good": "iron-tools", "quantity": { "value": 4000, "note": "Placeholder: knives, locks and hinges for a large house." } } },
           { "id": "woodenware", "want": { "kind": "good", "good": "bucket", "quantity": { "value": 2, "note": "Placeholder: two a year, which stand for the wooden ware of a large house." } } },
           { "id": "slaves", "want": { "kind": "dependant", "bond": "slavery" } },

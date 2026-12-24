@@ -140,7 +140,7 @@ fn institutional_households_have_their_members() {
     };
     let grown = |person: &PersonRow| person.born <= -days(15);
 
-    // The prior, a cleric, heads the priory, and the others, all men, have the default statuses.
+    // The prior heads the priory, and the others are men and clerics as well.
     let town = Town::named("high-medieval-france");
     let (priory, overfull) = members(&town, "priory-household");
     assert_eq!((priory.len(), overfull), (8, 0));
@@ -148,7 +148,10 @@ fn institutional_households_have_their_members() {
     assert_eq!(priory[0].statuses[..3], [0, 2, 0]);
     for person in &priory[1..] {
         assert_eq!(person.relation, Relation::Dependant);
-        assert_eq!((person.sex, person.statuses[1]), (Sex::Male, 0));
+        assert_eq!(
+            (person.sex, &person.statuses[..3]),
+            (Sex::Male, &[0, 2, 0][..])
+        );
         assert!(grown(person));
     }
 
