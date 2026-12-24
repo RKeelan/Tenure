@@ -33,8 +33,8 @@
 <g id="structures" stroke="#5a4a3a" stroke-width="2.5">
 <polygon points="1050,-650 1250,-650 1250,-850 1050,-850" fill="#a0603c"/>
 <polygon points="1050,-910 1150,-910 1150,-1050 1050,-1050" fill="#c9a27e"/>
-<polygon points="1260,-610 1290,-610 1290,-640 1260,-640" fill="#b5a48c"/>
 <polygon points="400,-900 500,-900 500,-1000 400,-1000" fill="#c9a27e"/>
+<polygon points="1260,-610 1290,-610 1290,-640 1260,-640" fill="#b5a48c"/>
 </g>
 <g id="fortifications" stroke-linejoin="round">
 <polyline points="0,-1800 2000,-1800" fill="none" stroke="#6b5a4a" stroke-width="25"/>

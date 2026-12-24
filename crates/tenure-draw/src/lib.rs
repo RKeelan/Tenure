@@ -5,6 +5,7 @@
 //! layers at the same scale always give the same bytes.
 
 mod geometry;
+mod labels;
 pub mod map;
 mod page;
 pub mod review_sheet;

@@ -151,6 +151,72 @@ fn streets_are_drawn_over_waterways_and_from_the_narrowest_to_the_widest() {
 }
 
 #[test]
+fn open_ground_is_drawn_in_its_own_colour_beneath_the_buildings_on_it() {
+    let structure = |id: &str, kind: &str, height: u32, left: i32, right: i32| {
+        format!(
+            r#"{{"id":"{id}","status":"canon","parcel":"lot","kind":"{kind}","height":{height},"footprint":[[{left},0],[{right},0],[{right},400],[{left},400]]}}"#
+        )
+    };
+    let ring = "[[0,0],[1000,0],[1000,400],[0,400]]";
+    let files = BTreeMap::from([
+        (
+            "authored/city-blocks.jsonl".to_owned(),
+            lines(&[format!(
+                r#"{{"id":"block","status":"canon","ring":{ring}}}"#
+            )]),
+        ),
+        (
+            "authored/parcels.jsonl".to_owned(),
+            lines(&[format!(
+                r#"{{"id":"lot","status":"canon","city_block":"block","ring":{ring}}}"#
+            )]),
+        ),
+        (
+            "authored/structures.jsonl".to_owned(),
+            lines(&[
+                structure("a-hall", "market-hall", 500, 100, 200),
+                structure("b-stall", "stall", 300, 300, 350),
+                structure("c-graves", "cemetery", 0, 700, 1000),
+                structure("d-green", "green", 0, 600, 700),
+                structure("e-market", "market-place", 0, 0, 600),
+                structure("f-stall", "stall", 300, 400, 450),
+            ]),
+        ),
+    ]);
+    let mut document = ParsedDocument::from_files(files, &LAYERS).unwrap();
+    let layers = Layers::load(&mut document).unwrap().physical;
+    // From the largest to the smallest: the market place, the graves, the hall, the green, which is
+    // as large as the hall, and the two stalls.
+    let drawn = [
+        ("0,0", "#d8c4a4"),
+        ("700,0", "#c9d6ab"),
+        ("100,0", "#a0603c"),
+        ("600,0", "#ded8b8"),
+        ("300,0", "#bfa58a"),
+        ("400,0", "#bfa58a"),
+    ];
+    for sheet in [
+        map::draw(&layers, Scale::DEFAULT).unwrap(),
+        review_sheet::draw(&layers, Scale::DEFAULT).unwrap(),
+    ] {
+        let start = sheet.svg.find("<g id=\"structures\"").unwrap();
+        let group = sheet.svg[start..].split("</g>").next().unwrap();
+        let polygons: Vec<(&str, &str)> = group
+            .split("points=\"")
+            .skip(1)
+            .map(|rest| {
+                let fill = rest.split("fill=\"").nth(1).unwrap();
+                (
+                    rest.split(' ').next().unwrap(),
+                    fill.split('"').next().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(polygons, drawn);
+    }
+}
+
+#[test]
 fn the_map_has_no_labels() {
     let sheet = map::draw(&layers(), Scale::DEFAULT).unwrap();
     assert!(!sheet.svg.contains("guildhall"));

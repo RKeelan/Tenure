@@ -51,8 +51,8 @@
 <g id="structures" stroke="#3d3226" stroke-width="2">
 <polygon points="1050,-650 1250,-650 1250,-850 1050,-850" fill="#a0603c"/>
 <polygon points="1050,-910 1150,-910 1150,-1050 1050,-1050" fill="#c9a27e" stroke-dasharray="4 6"/>
-<polygon points="1260,-610 1290,-610 1290,-640 1260,-640" fill="#b5a48c" stroke-dasharray="4 6"/>
 <polygon points="400,-900 500,-900 500,-1000 400,-1000" fill="#c9a27e" stroke-dasharray="4 6"/>
+<polygon points="1260,-610 1290,-610 1290,-640 1260,-640" fill="#b5a48c" stroke-dasharray="4 6"/>
 </g>
 <g id="entrances" fill="#2e8b57">
 <circle cx="1040" cy="-750" r="4"/>
@@ -71,6 +71,10 @@
 <circle cx="1900" cy="-1900" r="4"/>
 <circle cx="100" cy="-100" r="4"/>
 </g>
+<g id="label-lines" stroke-width="1">
+<polyline points="1000,-1800 1000,-1815" stroke="#000000"/>
+<polyline points="1000,-1800 1000,-1764" stroke="#000000"/>
+</g>
 <g id="labels" font-family="sans-serif" font-size="18" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">
 <text x="1010" y="-1972" fill="#000000" text-anchor="start">east-ward</text>
 <text x="10" y="-1972" fill="#000000" text-anchor="start">town</text>
@@ -88,21 +92,25 @@
 <text x="700" y="-1144" fill="#000000">back-lane</text>
 <text x="1000" y="-794" fill="#000000">high-street-1</text>
 <text x="1000" y="-1444" fill="#000000">high-street-2</text>
-<text x="400" y="-1112" fill="#000000">back-lane-w</text>
-<text x="1000" y="-1812" fill="#000000">high-street-n</text>
-<text x="1000" y="-512" fill="#000000">high-street-s</text>
-<text x="1000" y="-1112" fill="#000000">market-cross</text>
+<text x="400" y="-1110.5" fill="#000000">back-lane-w</text>
+<text x="1000" y="-1822" fill="#000000">high-street-n</text>
+<text x="1000" y="-510.5" fill="#000000">high-street-s</text>
+<text x="1000" y="-1110.5" fill="#000000">market-cross</text>
 <text x="1150" y="-744" fill="#000000">guildhall-hall</text>
 <text x="1100" y="-974" fill="#666666">market-1-g2-1</text>
-<text x="1275" y="-619" fill="#666666">market-1-g2-2</text>
 <text x="450" y="-944" fill="#666666">west-1-g1-1</text>
-<text x="1000" y="-1794" fill="#000000">town-wall</text>
+<text x="1275" y="-619" fill="#666666">market-1-g2-2</text>
+<text x="1000" y="-1748" fill="#000000">town-wall</text>
 <text x="1500" y="-1794" fill="#000000">round-tower</text>
-<text x="1000" y="-1770" fill="#000000">north-gate</text>
-<text x="1100" y="-912" fill="#b35900">town-well</text>
-<text x="500" y="-712" fill="#666666">west-1-g1-2</text>
-<text x="1900" y="-1912" fill="#b35900">hill-top 15 m</text>
-<text x="100" y="-112" fill="#000000">quay-foot 8 m</text>
+<text x="1000" y="-1774" fill="#000000">north-gate</text>
+<text x="1100" y="-913" fill="#b35900">town-well</text>
+<text x="500" y="-713" fill="#666666">west-1-g1-2</text>
+<text x="1900" y="-1911" fill="#b35900">hill-top 15 m</text>
+<text x="100" y="-111" fill="#000000">quay-foot 8 m</text>
+</g>
+<g id="label-dots">
+<circle cx="1000" cy="-1800" r="2.5" fill="#000000"/>
+<circle cx="1000" cy="-1800" r="2.5" fill="#000000"/>
 </g>
 <rect x="0" y="-2000" width="2000" height="2000" fill="none" stroke="#000000" stroke-width="2.5"/>
 <g id="scale-bar" stroke="#000000" stroke-width="1.5" font-family="sans-serif" font-size="25" text-anchor="middle">
