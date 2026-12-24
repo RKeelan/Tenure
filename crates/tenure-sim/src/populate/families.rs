@@ -22,7 +22,7 @@ pub(super) const OLDEST: u32 = 110;
 pub(super) const MOST_BIRTHS: u32 = 2000;
 
 /// The place of a sex in the arrays that have a value for each.
-fn place(sex: Sex) -> usize {
+pub(super) fn place(sex: Sex) -> usize {
     usize::from(sex == Sex::Male)
 }
 
@@ -70,10 +70,10 @@ impl LifeTable {
         (at(from + years) * ONE).checked_div(at(from)).unwrap_or(0)
     }
 
-    /// The chance that a child born in the year that ended `age` years ago is alive. Its birthday
-    /// is as likely on any day of that year, so this is the mean of the chances of living to the
-    /// age and to the next.
-    fn child_lives(&self, sex: Sex, age: u32) -> u64 {
+    /// The chance that a person born in the year that ended `age` years ago is alive. Their
+    /// birthday is as likely on any day of that year, so this is the mean of the chances of living
+    /// to the age and to the next.
+    pub(super) fn living(&self, sex: Sex, age: u32) -> u64 {
         u64::midpoint(self.lives(sex, 0, age), self.lives(sex, 0, age + 1))
     }
 }
@@ -109,7 +109,7 @@ impl Rules<'_> {
     pub(super) fn child_age(&self, stream: &mut Stream, sex: Sex, family: &Family) -> u32 {
         let most = self.married_age(sex, 0).min(family.years).max(1);
         let least = (family.years - family.together).min(most - 1);
-        let lives = |age| self.life.child_lives(sex, age);
+        let lives = |age| self.life.living(sex, age);
         least + weighted(stream, (least..most).map(lives))
     }
 }
@@ -330,7 +330,7 @@ impl Family {
                 || rules.leaving[place(sex)].is_some_and(|(share, from)| {
                     age >= from && draws(purpose::LEAVING, year).below(1000) < u64::from(share)
                 });
-            let at_home = survival < rules.life.child_lives(sex, age) && !has_left;
+            let at_home = survival < rules.life.living(sex, age) && !has_left;
             at_home.then_some(Child {
                 sex,
                 age,
@@ -352,7 +352,7 @@ fn any_sex(stream: &mut Stream) -> Sex {
 }
 
 /// An index drawn with the chances `weights`, or 0 if they are all 0.
-fn weighted(stream: &mut Stream, weights: impl Iterator<Item = u64> + Clone) -> u32 {
+pub(super) fn weighted(stream: &mut Stream, weights: impl Iterator<Item = u64> + Clone) -> u32 {
     let total: u64 = weights.clone().sum();
     if total == 0 {
         return 0;

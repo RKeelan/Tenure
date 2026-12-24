@@ -1,5 +1,6 @@
-//! The people that a run's households start with: those whom the document gives, and the family of
-//! each ordinary household, with births that bring the households to the ruleset's mean size.
+//! The people that a run's households start with: those whom the document gives, the family of each
+//! ordinary household, with births that bring the households to the ruleset's mean size, and the
+//! members of each institutional one.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -11,10 +12,13 @@ use tenure_core::query::relation_to_head;
 use tenure_core::random::{Seed, text_key};
 use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::population::HouseholdFormation;
-use tenure_core::ruleset::society::{Class, MAX_DIMENSIONS, Sex as RulesetSex, SocietySection};
+use tenure_core::ruleset::society::{
+    Class, Dimension, MAX_DIMENSIONS, Sex as RulesetSex, SocietySection,
+};
 use tenure_core::table::Handle;
 
 use super::families::{self, Child, LifeTable, MOST_BIRTHS, OLDEST, Partner, Rules, draws};
+use super::strangers::Institution;
 use super::{Classes, MeanSize, Options, Planned, PopulateError, Start, prior};
 use crate::population::{PersonRow, Relation};
 use crate::purpose;
@@ -22,18 +26,25 @@ use crate::purpose;
 /// The least that the factor on births may be, in thousandths.
 const LEAST_BIRTHS: u32 = 500;
 
+/// The place in a household from which strangers have their birthdays drawn. The head's is 0, the
+/// spouse's 1, and a child's 2 and the year of the marriage in which they were born.
+const STRANGERS: u32 = 2 + OLDEST;
+
 /// The people of the planned households.
 pub(super) struct People {
-    /// The people of each planned household. An institutional one has none.
-    households: Vec<Option<Household>>,
+    /// The people of each planned household.
+    households: Vec<Household>,
     /// The mean size of the households, and the factor on births that gives it.
     pub(super) size: MeanSize,
-    /// The statuses of a person of whom the document says nothing.
+    /// The number of institutional households whose people the document gives are more than their
+    /// size.
+    pub(super) overfull: usize,
+    /// The default status in each dimension.
     statuses: [u8; MAX_DIMENSIONS],
     seed: Seed,
 }
 
-/// The people of an ordinary household.
+/// The people of a household.
 #[derive(Debug, PartialEq, Eq)]
 struct Household {
     /// The key of its draws.
@@ -50,8 +61,9 @@ struct Member {
     relation: Relation,
     sex: Sex,
     age: u32,
-    /// For a person whom the document gives, the key of their draws and their statuses.
-    named: Option<(u64, [u8; MAX_DIMENSIONS])>,
+    /// The key and the place that their birthday is drawn for.
+    birthday: (u64, u32),
+    statuses: [u8; MAX_DIMENSIONS],
 }
 
 /// A person whom the document gives.
@@ -61,7 +73,8 @@ struct Named<'a> {
     /// Their age, if the document gives a year of birth.
     age: Option<u32>,
     key: u64,
-    statuses: [u8; MAX_DIMENSIONS],
+    /// The statuses that the document gives them, by dimension.
+    statuses: [Option<u8>; MAX_DIMENSIONS],
     /// The status they hold that is held under a bond, if any.
     bond: Option<&'a Id>,
 }
@@ -87,6 +100,7 @@ pub(super) fn people(
         .map(|class| rules_of(start.ruleset, class, &life))
         .collect();
 
+    let defaults = defaults(society)?;
     let mut named = named(start, society)?;
     let authored = &start.layers.actors.households;
     let mut households = Vec::new();
@@ -102,7 +116,8 @@ pub(super) fn people(
             .and_then(|household| named.remove(&household));
         let given = given.unwrap_or_default();
         let key = text_key(planned.key.as_str());
-        let household = Household::draw(start.seed, key, &rules[usize::from(class)], &given);
+        let rules = &rules[usize::from(class)];
+        let household = Household::draw(start.seed, key, rules, &given, defaults);
         let authored = planned
             .authored
             .and_then(|household| authored.get(household));
@@ -112,10 +127,39 @@ pub(super) fn people(
         }
         households.push(Some(household));
     }
+    let size = size.mean(start);
+
+    let people = households.iter().flatten();
+    let people = people.map(|household| household.count(size.births)).sum();
+    let mut overfull = 0;
+    for (planned, household) in planned.iter().zip(&mut households) {
+        let Options::Institution(kind) = planned.options else {
+            continue;
+        };
+        let kinds = &mechanisms.work.institutional_households;
+        let kind = kinds.iter().nth(usize::from(kind));
+        let kind = kind.expect("a position is that of a kind");
+        let institution = Institution::read(start.ruleset, kind, defaults)?;
+        let given = planned.authored.and_then(|own| named.remove(&own));
+        let given = given.unwrap_or_default();
+        let row = planned.authored.and_then(|own| authored.get(own));
+        let size = row.and_then(|(_, row)| row.size);
+        let size = size.map_or_else(|| institution.places(start, people), u64::from);
+        overfull += usize::from(given.len() as u64 > size);
+        let key = text_key(planned.key.as_str());
+        let members = members(start.seed, key, &institution, &life, &given, size);
+        *household = Some(Household {
+            key,
+            members,
+            children: Vec::new(),
+            widowed: false,
+        });
+    }
     Ok(People {
-        households,
-        size: size.mean(start),
-        statuses: statuses(society, &[])?,
+        households: households.into_iter().flatten().collect(),
+        size,
+        overfull,
+        statuses: defaults,
         seed: start.seed,
     })
 }
@@ -123,15 +167,13 @@ pub(super) fn people(
 impl People {
     /// The number of households that a widow or widower heads.
     pub(super) fn widowed(&self) -> usize {
-        let households = self.households.iter().flatten();
+        let households = self.households.iter();
         households.filter(|household| household.widowed).count()
     }
 
     /// The people of the planned household at the index `at`, the head first.
     pub(super) fn rows(&self, at: usize) -> Vec<PersonRow> {
-        let Some(household) = &self.households[at] else {
-            return Vec::new();
-        };
+        let household = &self.households[at];
         let row = |(key, place), relation, sex, age: u32, statuses| {
             let mut birthday = draws(self.seed, key)(purpose::BIRTHDAY, place);
             PersonRow {
@@ -143,14 +185,13 @@ impl People {
         };
         let mut rows = Vec::new();
         for member in &household.members {
-            let (key, statuses) = match member.named {
-                Some((key, statuses)) => ((key, 0), statuses),
-                None => {
-                    let place = u32::from(member.relation == Relation::Spouse);
-                    ((household.key, place), self.statuses)
-                }
-            };
-            rows.push(row(key, member.relation, member.sex, member.age, statuses));
+            rows.push(row(
+                member.birthday,
+                member.relation,
+                member.sex,
+                member.age,
+                member.statuses,
+            ));
         }
         for child in &household.children {
             if child.births <= self.size.births {
@@ -174,8 +215,21 @@ fn days(years: u32) -> i32 {
 }
 
 impl Household {
-    /// Draws a household, of which the document gives the people `named`.
-    fn draw(seed: Seed, key: u64, rules: &Rules<'_>, named: &[Named<'_>]) -> Self {
+    /// The number of its people at a factor on births.
+    fn count(&self, births: u32) -> u64 {
+        let children = self.children.iter();
+        let children = children.filter(|child| child.births <= births).count();
+        (self.members.len() + children) as u64
+    }
+
+    /// Draws an ordinary household, of which the document gives the people `named`.
+    fn draw(
+        seed: Seed,
+        key: u64,
+        rules: &Rules<'_>,
+        named: &[Named<'_>],
+        defaults: [u8; MAX_DIMENSIONS],
+    ) -> Self {
         let head = named
             .iter()
             .find(|person| person.relation == Relation::Head);
@@ -205,7 +259,11 @@ impl Household {
             relation,
             sex,
             age,
-            named: person.map(|person| (person.key, person.statuses)),
+            birthday: person.map_or_else(
+                || (key, u32::from(relation == Relation::Spouse)),
+                |person| (person.key, 0),
+            ),
+            statuses: person.map_or(defaults, |person| person.statuses_or(defaults)),
         };
         let mut members = vec![member(Relation::Head, family.head, head)];
         let spouse_now = family.spouse;
@@ -243,6 +301,63 @@ impl Household {
             widowed: family.widowed,
         }
     }
+}
+
+impl Named<'_> {
+    /// Their statuses: those that the document gives, and `others` in the other dimensions.
+    fn statuses_or(&self, mut others: [u8; MAX_DIMENSIONS]) -> [u8; MAX_DIMENSIONS] {
+        for (other, given) in others.iter_mut().zip(self.statuses) {
+            *other = given.unwrap_or(*other);
+        }
+        others
+    }
+}
+
+/// The members of an institutional household of `size` people, of whom the document gives `named`.
+/// All of those are there, even if they are more. The head comes first: the one whom the document
+/// gives, or else the first who is drawn, or if nobody is, the first whom it gives.
+fn members(
+    seed: Seed,
+    key: u64,
+    institution: &Institution<'_>,
+    life: &LifeTable,
+    named: &[Named<'_>],
+    size: u64,
+) -> Vec<Member> {
+    let draws = |key| draws(seed, key);
+    let stranger = |sex, age, birthday, statuses| Member {
+        relation: Relation::Dependant,
+        sex,
+        age,
+        birthday,
+        statuses,
+    };
+    let given = named.iter().map(|person| {
+        let mut stream = draws(person.key)(purpose::NAMED_AGE, 0);
+        let drawn = || institution.ages.draw_age(life, &mut stream, person.sex);
+        let age = person.age.unwrap_or_else(drawn);
+        let statuses = person.statuses_or(institution.statuses);
+        stranger(person.sex, age, (person.key, 0), statuses)
+    });
+    let drawn = (0..size.saturating_sub(named.len() as u64)).map(|at| {
+        let at = u32::try_from(at).expect("a household has fewer than 2^32 people");
+        let (sex, age) = institution.ages.draw(life, draws(key), at);
+        stranger(sex, age, (key, STRANGERS + at), institution.statuses)
+    });
+    let head = named
+        .iter()
+        .position(|person| person.relation == Relation::Head);
+    let mut members: Vec<_> = given.chain(drawn).collect();
+    let first = if members.len() > named.len() {
+        named.len()
+    } else {
+        0
+    };
+    if !members.is_empty() {
+        members[..=head.unwrap_or(first)].rotate_right(1);
+        members[0].relation = Relation::Head;
+    }
+    members
 }
 
 /// What the mean size of household is found from: the ordinary households whose size the document
@@ -421,35 +536,52 @@ fn named<'a>(
             sex: row.sex,
             age: age.flatten(),
             key: text_key(id.as_str()),
-            statuses: statuses(society, &row.statuses)?,
+            statuses: given(society, &row.statuses)?,
             bond: held.next(),
         });
     }
     Ok(named)
 }
 
-/// The status in each dimension of a person to whom the document gives the statuses `given`: the
-/// one given, or else the dimension's default.
-fn statuses(
+/// The statuses that the document gives a person, by dimension.
+fn given(
     society: &SocietySection,
     given: &[PersonStatus],
-) -> Result<[u8; MAX_DIMENSIONS], PopulateError> {
-    let mut held = [0; MAX_DIMENSIONS];
+) -> Result<[Option<u8>; MAX_DIMENSIONS], PopulateError> {
+    let mut held = [None; MAX_DIMENSIONS];
     for (held, dimension) in held.iter_mut().zip(&society.dimensions) {
         let given = given.iter().find(|given| given.dimension == dimension.id);
-        let status = given.map_or(&dimension.default, |given| &given.status);
-        let statuses = society.statuses.iter();
-        let mut statuses = statuses.filter(|status| status.dimension == dimension.id);
-        let at = statuses.position(|declared| declared.id == *status);
-        let at = at.ok_or_else(|| PopulateError::Undeclared {
-            what: "status of its dimension",
-            id: status.clone(),
-        })?;
-        *held = u8::try_from(at).map_err(|_| PopulateError::TooMany {
-            what: "statuses in a dimension",
-        })?;
+        let status = given.map(|given| status_at(society, dimension, &given.status));
+        *held = status.transpose()?;
     }
     Ok(held)
+}
+
+/// The default status in each dimension.
+fn defaults(society: &SocietySection) -> Result<[u8; MAX_DIMENSIONS], PopulateError> {
+    let mut held = [0; MAX_DIMENSIONS];
+    for (held, dimension) in held.iter_mut().zip(&society.dimensions) {
+        *held = status_at(society, dimension, &dimension.default)?;
+    }
+    Ok(held)
+}
+
+/// The position of a status among those of its dimension.
+pub(super) fn status_at(
+    society: &SocietySection,
+    dimension: &Dimension,
+    status: &Id,
+) -> Result<u8, PopulateError> {
+    let statuses = society.statuses.iter();
+    let mut statuses = statuses.filter(|status| status.dimension == dimension.id);
+    let at = statuses.position(|declared| declared.id == *status);
+    let at = at.ok_or_else(|| PopulateError::Undeclared {
+        what: "status of its dimension",
+        id: status.clone(),
+    })?;
+    u8::try_from(at).map_err(|_| PopulateError::TooMany {
+        what: "statuses in a dimension",
+    })
 }
 
 #[cfg(test)]

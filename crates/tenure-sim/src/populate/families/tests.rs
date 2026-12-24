@@ -201,7 +201,7 @@ fn a_life_table_that_leaves_nobody_alive_still_gives_a_family() {
 fn children_of_an_age_are_between_two_birthdays() {
     let life = life(1000);
     // Three in ten die in the first year, and half of those before the middle of it.
-    assert_eq!(life.child_lives(Sex::Female, 0) * 1000 / ONE, 849);
+    assert_eq!(life.living(Sex::Female, 0) * 1000 / ONE, 849);
 }
 
 #[test]
