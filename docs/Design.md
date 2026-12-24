@@ -253,7 +253,7 @@ A fire is resolved as an event local to where it starts. It advances in hourly s
 The same snapshot and the same commands give the same result on the same build of the game.
 
 * Random numbers are a function of the seed, an entity's 64-bit identifier, the day, the purpose and a counter, never a shared generator. A feature of the document is keyed by a hash of its text identifier.
-* Where entities compete, for a short good, a vacancy, a dwelling or a place at a well, the system gathers all claims, resolves them in an order set by identifier or by a random priority keyed on it, and then applies the result. No outcome depends on the order rows happen to be stored in.
+* Where entities compete, for a short good, a vacancy, a dwelling or a place at a well, the system gathers all claims, resolves them in an order set by identifier or by a random priority keyed on it, and then applies the result. No outcome depends on the order rows happen to be stored in. [docs/specs/claims.md](specs/claims.md) specifies how claims are resolved.
 * Commands take effect at a day boundary, and the journal records which.
 * Work done on other threads takes effect at a point fixed in simulated time.
 * Nothing depends on the iteration order of a hash table.

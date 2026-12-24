@@ -13,8 +13,12 @@
 //!
 //! [`step`] advances a run by one day, as `docs/specs/simulation-step.md` specifies, and [`span`]
 //! spreads weekly and monthly work over the days.
+//!
+//! [`claims`] settles who gets what when there is not enough for all, as specified in
+//! `docs/specs/claims.md`.
 
 pub mod accounts;
+pub mod claims;
 pub mod digest;
 pub mod events;
 pub mod groups;

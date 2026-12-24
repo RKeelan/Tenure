@@ -40,9 +40,11 @@
 //! half a base unit costs 2, while buying them one at a time costs 0 each. A system therefore
 //! rounds once for each movement it records, never for parts of it.
 //!
-//! To divide an amount among several parties, such as stock rationed in proportion to what each
-//! buyer sought or a levy apportioned by assessed wealth, use [`Money::apportion`] or
-//! [`Quantity::apportion`], whose shares always sum exactly to the whole.
+//! To make a single division of an amount among several parties, such as a levy by assessed wealth,
+//! use [`Money::apportion`] or [`Quantity::apportion`], whose shares always sum exactly to the
+//! whole. When the same division is repeated, the units left over from rounding always go to the
+//! same parties. So a short stock is not rationed among its buyers this way, but by the
+//! simulation's rule for competing claims, which leaves to chance who gets those units each time.
 //!
 //! # Overflow
 //!
@@ -173,9 +175,11 @@ macro_rules! integer_amount {
                 "first rounded down, and the units left over go one each to the shares with the ",
                 "largest fractional parts, ties going to the earliest weight. So each share is ",
                 "within one unit of its quota, a share with weight zero is zero, and no share ",
-                "exceeds its weight when the amount is no more than the sum of the weights, as ",
-                "when a short stock is rationed in proportion to what each buyer sought. A ",
+                "exceeds its weight when the amount is no more than the sum of the weights. A ",
                 "negative amount is divided as its magnitude is and the shares negated.\n\n",
+                "This is for a single division, such as a levy by assessed wealth. Repeating the ",
+                "same division always favours the same parties, so a stock that runs short day ",
+                "after day is rationed by the simulation's rule for competing claims instead.\n\n",
                 "Returns `None` if there are no weights, a weight is negative, or the weights ",
                 "sum to zero. It allocates the result, and a second vector when units are left ",
                 "over.",
