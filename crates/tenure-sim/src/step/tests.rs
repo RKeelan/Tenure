@@ -2,12 +2,15 @@
 
 use std::collections::BTreeMap;
 
+use tenure_core::fixed::{Money, Quantity};
 use tenure_core::layers::actors::Sex;
 use tenure_core::random::{Purpose, Seed, random};
 
 use super::*;
+use crate::accounts::{Account, Amount, Category, Good, Owner, Sale, owners};
 use crate::events::{EventKind, EventNumber};
-use crate::fixtures::empty_run;
+use crate::fixtures::{empty_run, town_run};
+use crate::holdings::{HoldingRow, Object};
 use crate::population::{Person, PersonId, PersonRow, Relation, Standing};
 
 const DEATH: EventKind<Person> = EventKind::new(EventNumber::TestDeath);
@@ -26,12 +29,14 @@ impl Observer for Log {
     }
 }
 
-/// Adds a household of one person.
+/// Adds a household of one person, and opens its account.
 fn add_person(run: &mut Run, born: i32) -> PersonId {
     let household = run.population.add_household(Standing::Ordinary {
         class: 0,
         grade: None,
     });
+    let id = *run.population.households().id(household).unwrap();
+    run.accounts.open(Owner::Household(id)).unwrap();
     let person = PersonRow {
         born,
         sex: Sex::Female,
@@ -39,6 +44,38 @@ fn add_person(run: &mut Run, born: i32) -> PersonId {
         statuses: [0; 6],
     };
     run.population.add_person(household, person).unwrap()
+}
+
+/// Ends the household of its only person, and closes its account.
+fn end_household(run: &mut Run, person: PersonId) {
+    let household = run.population.address(person).unwrap().household;
+    run.population.remove_person(person).unwrap();
+    let id = run.population.remove_household(household).unwrap();
+    let account = run.accounts.holders().handle(&Owner::Household(id));
+    run.accounts.close(account.unwrap()).unwrap();
+}
+
+/// Checks the accounts against the households and funds that are in the run.
+fn check_accounts(run: &Run) {
+    let owners = owners(&run.population, &run.actors);
+    assert_eq!(run.accounts.check(owners), Ok(()));
+}
+
+/// Runs a day with the given systems, and checks the accounts after it.
+fn run_day(run: &mut Run, passes: &[(System, Pass)], observer: &mut impl Observer) {
+    run.step_through(passes, observer, &mut ());
+    check_accounts(run);
+}
+
+/// The columns in which the digests of two runs differ.
+fn differing(a: &Run, b: &Run) -> Vec<&'static str> {
+    let columns = |run: &Run| run.digest().columns().collect::<BTreeMap<_, _>>();
+    let (a, b) = (columns(a), columns(b));
+    let mut names: Vec<_> = a.keys().chain(b.keys()).copied().collect();
+    names.sort_unstable();
+    names.dedup();
+    names.retain(|name| a.get(name) != b.get(name));
+    names
 }
 
 /// A birth a day, to a household of its own.
@@ -80,7 +117,7 @@ fn systems_run_in_order_and_are_observed_with_their_rows() {
         (System::Weekly, weekly),
         (System::Health, deaths),
     ];
-    run.step_through(&passes, &mut log, &mut ());
+    run_day(&mut run, &passes, &mut log);
     assert_eq!(
         log.0,
         [
@@ -103,7 +140,7 @@ fn the_first_step_runs_day_0() {
     let mut run = empty_run();
     assert_eq!(run.events.next_day(), 0);
     for _ in 0..3 {
-        run.step_through(&[(System::Monthly, births)], &mut (), &mut ());
+        run_day(&mut run, &[(System::Monthly, births)], &mut ());
     }
     assert_eq!(run.events.next_day(), 3);
     let born: Vec<i32> = run
@@ -138,8 +175,8 @@ fn the_order_in_which_events_are_filed_changes_nothing() {
     let (mut run, mut shuffled) = (start(false), start(true));
     for day in 0..40 {
         assert_eq!(run.digest(), shuffled.digest(), "before day {day}");
-        run.step_through(&[(System::Health, deaths)], &mut (), &mut ());
-        shuffled.step_through(&[(System::Health, deaths)], &mut (), &mut ());
+        run_day(&mut run, &[(System::Health, deaths)], &mut ());
+        run_day(&mut shuffled, &[(System::Health, deaths)], &mut ());
     }
     assert_eq!(run.digest(), shuffled.digest());
 }
@@ -152,15 +189,6 @@ fn the_digest_covers_the_day_and_the_events_to_come() {
         run.events.file(death, DEATH, person);
         run
     };
-    let differing = |a: &Run, b: &Run| -> Vec<&'static str> {
-        let columns = |run: &Run| run.digest().columns().collect::<BTreeMap<_, _>>();
-        let (a, b) = (columns(a), columns(b));
-        let mut names: Vec<_> = a.keys().chain(b.keys()).copied().collect();
-        names.sort_unstable();
-        names.dedup();
-        names.retain(|name| a.get(name) != b.get(name));
-        names
-    };
     let run = start(5);
     assert_eq!(differing(&run, &start(5)), Vec::<&str>::new());
     assert_eq!(differing(&run, &start(6)), ["events.day"]);
@@ -170,28 +198,141 @@ fn the_digest_covers_the_day_and_the_events_to_come() {
     assert_eq!(empty_run().digest().total(), 0);
 }
 
+/// Adds the first actor of the city document to a run, with one fund, whose account it opens.
+fn add_fund(run: &mut Run) -> Account {
+    let (_, feature) = run.place.actors.actors.index().iter().next().unwrap();
+    let actor = run.actors.add(feature, 0, [0]);
+    let fund = run.actors.funds_of(actor).next().unwrap();
+    let id = *run.actors.funds().id(fund).unwrap();
+    Account::Holder(run.accounts.open(Owner::Fund(id)).unwrap())
+}
+
+#[test]
+fn the_digest_covers_the_actors_the_holdings_and_what_every_account_holds() {
+    let start = || {
+        let mut run = town_run();
+        let fund = add_fund(&mut run);
+        (run, fund)
+    };
+    let (mut run, fund) = start();
+    assert_eq!(differing(&run, &start().0), Vec::<&str>::new());
+    assert_eq!(
+        differing(&run, &town_run()),
+        [
+            "accounts.owner",
+            "actors.feature",
+            "actors.id",
+            "actors.identifiers-given",
+            "actors.kind",
+            "funds.actor",
+            "funds.id",
+            "funds.identifiers-given",
+            "funds.position",
+        ]
+    );
+    let money = Amount::Money(Money(5));
+    run.accounts
+        .transfer(Account::Issue, fund, money, Category::Opening)
+        .unwrap();
+    assert_eq!(
+        differing(&run, &start().0),
+        [
+            "accounts.fixed",
+            "accounts.money",
+            "accounts.paid",
+            "accounts.received",
+        ]
+    );
+
+    let (mut run, _) = start();
+    let parcels = &run.place.physical.cadastre.parcels;
+    let (_, parcel) = parcels.index().iter().next().unwrap();
+    run.holdings.add(HoldingRow {
+        feature: None,
+        object: Object::Parcel(parcel),
+        tenure: 0,
+        superior: None,
+        holder: None,
+    });
+    assert_eq!(
+        differing(&run, &start().0),
+        [
+            "holdings.id",
+            "holdings.identifiers-given",
+            "holdings.parcel",
+            "holdings.tenure",
+        ]
+    );
+}
+
+/// Each holder of an account buys a little of a good from another drawn at random, every third day
+/// for nothing. One that has too little money, or whose seller has too little of the good, is
+/// refused.
+fn trade(run: &mut Run, day: u32, rows: &mut Rows) {
+    let index = run.accounts.holders().index();
+    let holders: Vec<_> = index.iter().map(|(_, holder)| holder).collect();
+    rows.add(holders.len());
+    for (key, &buyer) in (0..).zip(&holders) {
+        let drawn = random(Seed(1), key, day, Purpose(0), 0) % holders.len() as u64;
+        let seller = Account::Holder(holders[drawn as usize]);
+        let sale = Sale {
+            from: seller,
+            payee: seller,
+            buyer: Account::Holder(buyer),
+            good: Good(0),
+            quantity: Quantity(3),
+            money: Money(i64::from(day % 3)),
+        };
+        let _ = run.accounts.sell(&sale, Category::Sale);
+    }
+}
+
+#[test]
+fn the_accounts_balance_after_every_day_as_owners_come_and_trade() {
+    let mut run = town_run();
+    let fund = add_fund(&mut run);
+    let grain = Amount::Goods(Good(0), Quantity(100));
+    let coins = Amount::Money(Money(100));
+    for (from, amount) in [(Account::Production, grain), (Account::Issue, coins)] {
+        let given = run.accounts.transfer(from, fund, amount, Category::Opening);
+        given.unwrap();
+    }
+    check_accounts(&run);
+    let passes: [(System, Pass); 2] = [(System::Calendar, births), (System::Buying, trade)];
+    for _ in 0..30 {
+        run_day(&mut run, &passes, &mut ());
+    }
+    // The fund, and a household born on each day.
+    let holders = run.accounts.holders();
+    assert_eq!(holders.len(), 31);
+    let mut with_grain = holders.table().iter().filter(|&holder| {
+        let account = Account::Holder(holder);
+        account != fund && run.accounts.stock(account, Good(0)) > Some(Quantity::ZERO)
+    });
+    assert!(with_grain.next().is_some());
+    // Nothing has entered the run since it started.
+    assert_eq!(run.accounts.money(Account::Issue), Some(Money(-100)));
+    let made = run.accounts.stock(Account::Production, Good(0));
+    assert_eq!(made, Some(Quantity(-100)));
+}
+
 #[test]
 fn a_household_does_the_work_of_a_span_once_in_any_span_and_evenly() {
     let mut run = empty_run();
-    let first: Vec<_> = (0..100)
-        .map(|born| {
-            let person = add_person(&mut run, -born);
-            (person, run.population.address(person).unwrap().household)
-        })
-        .collect();
+    let first: Vec<_> = (0..100).map(|born| add_person(&mut run, -born)).collect();
     for born in 0..900 {
         add_person(&mut run, -born);
     }
     // Free the first slots and use some of them again, so that slots are out of order.
-    for (person, household) in first {
-        run.population.remove_person(person).unwrap();
-        run.population.remove_household(household).unwrap();
+    for person in first {
+        end_household(&mut run, person);
     }
     for born in 0..10 {
         add_person(&mut run, -born);
     }
     let count = run.population.households().len();
     assert_eq!(count, 910);
+    check_accounts(&run);
     for span in [Span::Week, Span::Month] {
         let days = span.days() as usize;
         let mut last_done = BTreeMap::new();

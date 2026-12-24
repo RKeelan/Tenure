@@ -17,9 +17,10 @@ use tenure_core::fixed::{Money, Quantity};
 use tenure_core::ruleset::goods::MAX_GOODS;
 use tenure_core::table::{DuplicateId, Handle, KeyedTable};
 
+use crate::actors::{Actors, FundId};
 use crate::digest::Digest;
 use crate::groups::{Group, GroupedRows};
-use crate::population::HouseholdId;
+use crate::population::{HouseholdId, Population};
 
 mod totals;
 
@@ -152,17 +153,20 @@ pub enum AccountKind {
     Outside = 4,
     /// The accounts of households.
     Household = 5,
+    /// The accounts of the actors' funds.
+    Fund = 6,
 }
 
 impl AccountKind {
     /// Every kind, by number.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Issue,
         Self::Production,
         Self::Consumption,
         Self::Spoilage,
         Self::Outside,
         Self::Household,
+        Self::Fund,
     ];
 
     /// Whether this is one of the fixed accounts and not a kind of holder.
@@ -193,6 +197,8 @@ const FIXED: usize = 5;
 pub enum Owner {
     /// A household.
     Household(HouseholdId),
+    /// A fund of a corporate actor.
+    Fund(FundId),
 }
 
 impl Owner {
@@ -201,6 +207,7 @@ impl Owner {
     pub const fn kind(self) -> AccountKind {
         match self {
             Self::Household(_) => AccountKind::Household,
+            Self::Fund(_) => AccountKind::Fund,
         }
     }
 
@@ -209,8 +216,18 @@ impl Owner {
     pub const fn id(self) -> u64 {
         match self {
             Self::Household(id) => id.get(),
+            Self::Fund(id) => id.get(),
         }
     }
+}
+
+/// Every owner in a run with these households and actors: each household and then each fund, in
+/// the order of their identifiers.
+pub fn owners(population: &Population, actors: &Actors) -> impl Iterator<Item = Owner> {
+    let households = population.households().index().iter();
+    let funds = actors.funds().index().iter();
+    let households = households.map(|(&id, _)| Owner::Household(id));
+    households.chain(funds.map(|(&id, _)| Owner::Fund(id)))
 }
 
 /// The kind of the rows of holders' accounts.

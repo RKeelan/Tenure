@@ -4,7 +4,9 @@ use tenure_core::fixed::Price;
 use tenure_core::random::{Purpose, Seed, Stream};
 
 use super::*;
-use crate::population::{Population, Standing};
+use crate::actors::Fund;
+use crate::id::IdAllocator;
+use crate::population::Standing;
 
 const WHEAT: Good = Good(0);
 const SILVER: Good = Good(1);
@@ -118,7 +120,13 @@ fn pick(draws: &mut Stream, category: usize, accounts: usize) -> usize {
 #[test]
 fn random_transfers_conserve_and_agree_with_the_totals() {
     let mut draws = Stream::new(Seed(11), 0, 0, Purpose(0));
-    let (mut accounts, holders) = accounts(8);
+    let (mut accounts, mut holders) = accounts(5);
+    let first_fund = FIXED + holders.len();
+    let mut funds = IdAllocator::<Fund>::default();
+    for _ in 0..3 {
+        let fund = accounts.open(Owner::Fund(funds.next_id())).unwrap();
+        holders.push(Account::Holder(fund));
+    }
     let everyone: Vec<Account> = Account::FIXED.into_iter().chain(holders).collect();
     let mut model = vec![[0_i64; GOODS + 1]; everyone.len()];
     let mut opening = model.clone();
@@ -200,10 +208,10 @@ fn random_transfers_conserve_and_agree_with_the_totals() {
     }
     for kind in AccountKind::ALL {
         let number = kind as usize;
-        let members = if number < FIXED {
-            number..number + 1
-        } else {
-            FIXED..everyone.len()
+        let members = match kind {
+            AccountKind::Household => FIXED..first_fund,
+            AccountKind::Fund => first_fund..everyone.len(),
+            _ => number..number + 1,
         };
         for asset in 0..=GOODS {
             let moved: i64 = Category::ALL
@@ -254,7 +262,7 @@ fn a_refusal_says_why() {
 /// Every category between every two kinds of account, against the list of what is allowed.
 #[test]
 fn a_category_needs_its_own_fixed_account() {
-    use AccountKind::{Consumption, Household, Issue, Outside, Production, Spoilage};
+    use AccountKind::{Consumption, Fund, Household, Issue, Outside, Production, Spoilage};
     let either_way = [
         (Category::Opening, Issue),
         (Category::Opening, Production),
@@ -264,12 +272,13 @@ fn a_category_needs_its_own_fixed_account() {
         (Category::Conversion, Issue),
         (Category::Sale, Outside),
     ];
+    let holds = |kind| matches!(kind, Household | Fund);
     for category in Category::ALL {
         for from in AccountKind::ALL {
             for to in AccountKind::ALL {
-                let expected = either_way.contains(&(category, from)) && to == Household
-                    || either_way.contains(&(category, to)) && from == Household
-                    || (category, from, to) == (Category::Sale, Household, Household)
+                let expected = either_way.contains(&(category, from)) && holds(to)
+                    || either_way.contains(&(category, to)) && holds(from)
+                    || category == Category::Sale && holds(from) && holds(to)
                     || (category, from, to) == (Category::Opening, Production, Issue);
                 assert_eq!(
                     category.allows(from, to),
@@ -566,6 +575,15 @@ fn the_digest_does_not_depend_on_the_order_of_holders_or_of_their_goods() {
         .transfer(from, to, coins(1), Category::Sale)
         .unwrap();
     assert_ne!(digest(&accounts), digest(&shuffled));
+}
+
+#[test]
+fn an_account_takes_the_memory_that_the_specification_gives() {
+    // The table keeps the generation of each slot in four bytes.
+    let columns = size_of::<Owner>() + size_of::<Money>() + size_of::<Group>() + 4;
+    assert_eq!(columns, 36);
+    // An entry of the index.
+    assert_eq!(size_of::<Owner>() + size_of::<Handle<Holder>>(), 24);
 }
 
 #[test]
