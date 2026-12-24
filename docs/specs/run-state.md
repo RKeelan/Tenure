@@ -8,7 +8,7 @@ The run state refers to the ruleset by position: a household's class is the clas
 
 Most kinds of row are held in the tables of `tenure_core::table`, whose rules are the design's ([Design](../Design.md), "How rows are stored"). A row has a slot of its own and a handle, and an index finds it by its identifier. Households are such a table.
 
-Rows that belong to another row, and are read with it, are held in groups instead, in `groups.rs`. The people of a household are such a group.
+Rows that belong to another row, and are read with it, are held in groups instead, in `groups.rs`. The people of a household are such a group, and so are the [stocks of a holder](accounts.md#holders).
 
 - The rows of a group lie side by side, so a pass over the owners reads their rows in order. A table with a slot for each row would spread them wherever a slot was free.
 - The owner's row says where its group is.
@@ -284,7 +284,7 @@ The purposes have numbers, which never change and are never given to another pur
 
 ## Money and goods at the start
 
-Money and goods are conserved over all accounts ([Design](../Design.md), "The economy"), and a run's opening balances are no exception. The money that households, establishments and funds hold when a run starts is entered against the issue account, and the goods they hold against the production account. Each of these two accounts therefore starts below nothing by what the others hold, and the sum over all accounts, of money and of each good, starts at nothing and stays there.
+Money and goods are conserved over all [accounts](accounts.md) ([Design](../Design.md), "The economy"), and a run's opening balances are no exception. The money that households, establishments and funds hold when a run starts is entered against the issue account, and the goods they hold against the production account. Each of these two accounts therefore starts below nothing by what the others hold, and the sum over all accounts, of money and of each good, starts at nothing and stays there.
 
 Where the ruleset has a [money good](mechanisms.md#m5-money-good), the issue account also starts with a stock of that good, worth at par all the money in existence. That stock is entered against the production account, as the goods that others hold are.
 

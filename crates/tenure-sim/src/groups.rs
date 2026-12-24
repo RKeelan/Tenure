@@ -132,6 +132,12 @@ where
         (position < group.len()).then(|| self.columns.row(group.slots().start + position))
     }
 
+    /// The columns, for reading. The rows of a group are at its [`slots`](Group::slots).
+    #[must_use]
+    pub fn columns(&self) -> &C {
+        &self.columns
+    }
+
     /// The columns, for writing values. Every column must keep
     /// [`slot_count`](GroupedRows::slot_count) values.
     #[must_use]
