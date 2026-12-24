@@ -7,7 +7,8 @@
         "length": 7,
         "names": ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"],
         "epoch": { "year": 1970, "month": 1, "day": 4 }
-      }
+      },
+      { "id": "night", "length": 1, "epoch": { "year": 1970, "month": 1, "day": 1 } }
     ],
     "marks": [
       {

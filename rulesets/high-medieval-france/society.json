@@ -18,7 +18,7 @@
     { "id": "inhabitant", "dimension": "town" },
     { "id": "burgess", "dimension": "town", "passes_to_children": false }
   ],
-  "dwelling_shares": [{ "id": "whole" }, { "id": "floor" }, { "id": "room" }, { "id": "bed" }],
+  "dwelling_shares": [{ "id": "whole" }, { "id": "floor" }, { "id": "room" }, { "id": "bed", "by_night": true }],
   "transitions": [
     {
       "id": "franchise-residence",
@@ -56,7 +56,7 @@
       "id": "great",
       "wealth_band": "rich",
       "tests": [{ "statuses": ["noble"] }],
-      "dwellings": [{ "building_type": "great-house", "share": "whole" }, { "building_type": "palace", "share": "whole" }],
+      "dwellings": [{ "building_type": "great-house", "share": "whole" }, { "building_type": "palace", "share": "whole", "by_grant": true }],
       "ladder": {
         "rungs": [
           { "id": "bread-grain", "want": { "kind": "need", "need": "bread-grain", "quantity": { "value": 720, "source": "Dyer 1989", "note": "Paris-basin estimate from English grain calorie shares, within the sketch's 0.65 to 0.8 kg per adult equivalent per day." } } },
@@ -67,7 +67,6 @@
           { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 1000, "source": "High Medieval France sketch, Consumption per head", "note": "Upper end of the town wine ration." } } },
           { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 140, "note": "Placeholder: larger daily relish portion for the wealthy." } } },
           { "id": "resident-service", "want": { "kind": "dependant", "hire": "resident-service" } },
-          { "id": "palace-whole", "want": { "kind": "dwelling", "building_type": "palace", "share": "whole" } },
           { "id": "priory-alms", "want": { "kind": "gift", "gift": "priory-alms-gift", "amount": { "value": 12000, "note": "Placeholder: a gift of ten sous a year when prosperous." } } }
         ],
         "surplus": "lend"
@@ -127,12 +126,13 @@
     {
       "id": "artisans",
       "wealth_band": "middling",
+      "richer_bands": [{ "band": "rich", "at_least": { "value": 4800000, "source": "High Medieval France sketch, Classes", "note": "200 livres, the few hundred livres at which the wealth of the notables starts." } }],
       "tests": [
         { "occupations": ["baker", "miller", "butcher", "brewer", "fisher", "mason", "carpenter", "press-keeper", "student"] },
         { "occupations": ["fishmonger", "cook", "tavern-keeper", "wine-crier", "weaver", "fuller", "dyer", "tailor", "old-clothes-dealer", "tanner", "currier", "shoemaker"] },
         { "occupations": ["saddler", "glover", "smith", "farrier", "locksmith", "cutler", "roofer", "plasterer", "barber-surgeon", "bath-keeper", "scribe", "furrier", "pastry-cook", "chandler", "cooper"] }
       ],
-      "dwellings": [{ "building_type": "small-house", "share": "whole" }, { "building_type": "house", "share": "floor" }, { "building_type": "house", "share": "room" }],
+      "dwellings": [{ "building_type": "house", "share": "whole" }, { "building_type": "small-house", "share": "whole" }, { "building_type": "house", "share": "floor" }, { "building_type": "house", "share": "room" }],
       "ladder": {
         "rungs": [
           { "id": "bread-grain", "want": { "kind": "need", "need": "bread-grain", "quantity": { "value": 720, "source": "Dyer 1989", "note": "Paris-basin estimate from English grain calorie shares, within the sketch's 0.65 to 0.8 kg per adult equivalent per day." } } },
@@ -142,6 +142,7 @@
           { "id": "house-room", "want": { "kind": "dwelling", "building_type": "house", "share": "room" } },
           { "id": "house-floor", "want": { "kind": "dwelling", "building_type": "house", "share": "floor" } },
           { "id": "small-house-whole", "want": { "kind": "dwelling", "building_type": "small-house", "share": "whole" } },
+          { "id": "house-whole", "want": { "kind": "dwelling", "building_type": "house", "share": "whole" } },
           { "id": "drink", "want": { "kind": "need", "need": "drink", "quantity": { "value": 700, "source": "High Medieval France sketch, Consumption per head" } } },
           { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 90, "note": "Placeholder: close to a modest urban diet." } } },
           { "id": "weaving-premium", "want": { "kind": "premium", "hire": "weaver-apprenticeship" } }

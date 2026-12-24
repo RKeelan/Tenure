@@ -14,7 +14,11 @@
             { "building_type": "house", "share": "shop", "amount": { "value": 120000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "One quarter of the corresponding Rome annual rent." } },
             { "building_type": "insula", "share": "lower-floor", "amount": { "value": 400000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "One quarter of the corresponding Rome annual rent." } },
             { "building_type": "domus", "share": "whole", "amount": { "value": 2000000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "One quarter of the corresponding Rome annual rent." } },
-            { "amount": { "value": 100000, "note": "Placeholder: use the small-apartment rent as a fallback for ordinary whole houses." } }
+            { "building_type": "house", "share": "whole", "amount": { "value": 220000, "note": "Placeholder: one quarter of the corresponding Rome annual rent." } },
+            { "building_type": "farmhouse", "share": "whole", "amount": { "value": 220000, "note": "Placeholder: the same as a house, so that a smallholder in either is suited." } },
+            { "building_type": "villa", "share": "whole", "amount": { "value": 2000000, "note": "Placeholder: the same as a domus, so that a notable in either is suited." } },
+            { "building_type": "palace", "share": "whole", "amount": { "value": 4000000, "note": "Placeholder: twice a domus. A palace is held by grant and is not let." } },
+            { "amount": { "value": 100000, "note": "Placeholder: the rent of a small apartment, for dwellings without a listed rate." } }
           ]
         }
       },
@@ -36,7 +40,11 @@
             { "building_type": "house", "share": "shop", "amount": { "value": 480000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "Starting rent selected within the sketch’s annual Rome range." } },
             { "building_type": "insula", "share": "lower-floor", "amount": { "value": 1600000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "Starting rent selected within the sketch’s annual Rome range." } },
             { "building_type": "domus", "share": "whole", "amount": { "value": 8000000, "source": "Frier 1980; Imperial Rome sketch, Rents", "note": "Starting rent selected within the sketch’s annual Rome range." } },
-            { "amount": { "value": 400000, "note": "Placeholder: use the small-apartment rent as a fallback for ordinary whole houses." } }
+            { "building_type": "house", "share": "whole", "amount": { "value": 880000, "note": "Placeholder: 2,200 HS, the rent of its shop with that of a small apartment." } },
+            { "building_type": "farmhouse", "share": "whole", "amount": { "value": 880000, "note": "Placeholder: the same as a house, so that a smallholder in either is suited." } },
+            { "building_type": "villa", "share": "whole", "amount": { "value": 8000000, "note": "Placeholder: the same as a domus, so that a notable in either is suited." } },
+            { "building_type": "palace", "share": "whole", "amount": { "value": 16000000, "note": "Placeholder: twice a domus. A palace is held by grant and is not let." } },
+            { "amount": { "value": 400000, "note": "Placeholder: the rent of a small apartment, for dwellings without a listed rate." } }
           ]
         }
       },
@@ -52,7 +60,7 @@
     },
     {
       "id": "nightly-bed-rent",
-      "base": { "kind": "due", "tenure": "lodging", "amount": { "kind": "dwelling", "rates": [{ "amount": { "value": 150, "note": "Placeholder: one and a half asses for a bed for one night." } }] } },
+      "base": { "kind": "due", "tenure": "lodging", "amount": { "kind": "dwelling", "rates": [{ "amount": { "value": 100, "note": "Placeholder: one as for a bed for one night, so that a year of beds costs less than the cheapest room." } }] } },
       "terms": { "denomination": { "kind": "money" } },
       "dates": [{ "kind": "mark", "mark": "lodging-night" }]
     },

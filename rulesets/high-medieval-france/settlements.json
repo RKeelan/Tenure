@@ -22,6 +22,7 @@
           "goldsmith-shop", "roofing-yard", "plastering-yard", "mercery", "spice-shop", "barber-shop", "bathhouse", "physician-practice",
           "scribe-office", "furrier-shop", "pastry-shop", "chandlery", "cooperage"
         ],
+        "share_establishments": [{ "share": "room", "establishments": ["scribe-office"] }],
         "stores": [{ "store": "shop-store" }],
         "ruin": { "years": [{ "material": "timber", "years": { "value": 12, "note": "Placeholder: varies by wall durability." } }, { "material": "wattle-and-daub", "years": { "value": 6, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
       },
@@ -49,7 +50,7 @@
         "roof": { "allowed": ["tile", "thatch"], "default": "tile" },
         "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
         "shares": ["whole"],
-        "establishments": ["bakery", "brewery", "butchery"],
+        "establishments": ["bakery", "brewery", "butchery", "smithy", "weaving-shop", "shoemaker-shop", "tannery", "tavern"],
         "stores": [{ "store": "shop-store" }],
         "ruin": { "years": [{ "material": "timber", "years": { "value": 12, "note": "Placeholder: varies by wall durability." } }, { "material": "wattle-and-daub", "years": { "value": 6, "note": "Placeholder: varies by wall durability." } }], "rebuild": { "value": 620, "note": "Placeholder: reuse part of the fabric." } }
       },

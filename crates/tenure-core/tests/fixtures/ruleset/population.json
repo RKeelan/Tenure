@@ -62,6 +62,7 @@
       "gateways": [{ "gateway": "river-port", "rate": 2500 }]
     },
     "arrival": { "days": 30, "idle_class": "poor", "join": 750, "turn_away": 150, "send_home": 100 },
+    "moving_house": { "reached_months": 6, "settled_months": 24, "share": 100 },
     "leaving_in_deficit": {
       "destination": "rural-unit", "money": 1000, "goods": 600, "return_share": 200, "return_years": 3
     },

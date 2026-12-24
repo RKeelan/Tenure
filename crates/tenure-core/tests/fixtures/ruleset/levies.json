@@ -81,7 +81,7 @@
       "id": "house-rent",
       "base": {
         "kind": "due",
-        "tenure": "lodging",
+        "tenure": "lease",
         "amount": {
           "kind": "dwelling",
           "rates": [
@@ -459,6 +459,12 @@
         "binding": { "users": [{ "kind": "household" }], "compliance": { "value": 800, "note": "illustrative" } }
       },
       "terms": { "denomination": { "kind": "money" } }
+    },
+    {
+      "id": "bed-rent",
+      "base": { "kind": "due", "tenure": "lodging", "amount": { "kind": "dwelling", "rates": [{ "amount": { "value": 1, "note": "illustrative: for a night" } }] } },
+      "terms": { "denomination": { "kind": "money" } },
+      "dates": [{ "kind": "cycle-day", "cycle": "night", "day": 1 }]
     }
   ],
   "compulsions": [

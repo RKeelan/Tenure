@@ -8,12 +8,14 @@ use crate::document::Id;
 use crate::ruleset::FieldError;
 use crate::ruleset::actors::Filling;
 use crate::ruleset::credit::DefaultStep;
-use crate::ruleset::holdings::{ObjectKind, Regrant, Survey};
+use crate::ruleset::holdings::{ObjectKind, Regrant, Survey, TenureTerm};
+use crate::ruleset::levies::DueAmount;
 use crate::ruleset::mechanisms::{
     ACTORS_FILE, CREDIT_FILE, Mechanisms, SETTLEMENTS_FILE, SOCIETY_FILE, WORK_FILE,
 };
 use crate::ruleset::number::Number;
 use crate::ruleset::settlements::{Change, HazardEvent, Loss, Settlers};
+use crate::ruleset::society::{Ladder, Want};
 use crate::ruleset::work::Schedule;
 
 #[cfg(test)]
@@ -29,6 +31,10 @@ pub struct Movement {
     /// What happens if an arriving household finds no dwelling or post.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub arrival: Option<Arrival>,
+    /// How households move to a home that suits their wealth. Absent, only a household without a
+    /// home looks for one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub moving_house: Option<MovingHouse>,
     /// The last step of household recourse.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub leaving_in_deficit: Option<LeavingInDeficit>,
@@ -128,6 +134,20 @@ pub struct Arrival {
     pub send_home: Number<u32>,
 }
 
+/// When a household whose home does not suit it looks for another.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MovingHouse {
+    /// The months for which a household's money must have reached a step of dwelling other than
+    /// its home's before it counts, at least 1.
+    pub reached_months: Number<u32>,
+    /// The months since it last moved before a household looks again, at least 1.
+    pub settled_months: Number<u32>,
+    /// The share of the households whose homes do not suit them that begin to look each month, in
+    /// thousandths, from 1 to 1000.
+    pub share: Number<u32>,
+}
+
 /// What a household does when its last step of recourse is to leave.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -220,6 +240,11 @@ impl Movement {
             arrival
                 .validate(sections)
                 .map_err(|error| error.within("arrival"))?;
+        }
+        if let Some(moving) = &self.moving_house {
+            moving
+                .validate()
+                .map_err(|error| error.within("moving_house"))?;
         }
         if let Some(leaving) = &self.leaving_in_deficit {
             if leaving.destination == DeficitDestination::RuralUnit {
@@ -400,6 +425,9 @@ impl Movement {
                 .map_err(|error| error.in_file(SETTLEMENTS_FILE))?;
             }
         }
+        if self.moving_house.is_some() {
+            check_rents(sections).map_err(|error| error.in_file(SOCIETY_FILE))?;
+        }
         Ok(())
     }
 }
@@ -459,6 +487,18 @@ impl Arrival {
             ("turn_away", &self.turn_away),
             ("send_home", &self.send_home),
         ])
+    }
+}
+
+impl MovingHouse {
+    fn validate(&self) -> Result<(), FieldError> {
+        at_least_one(&self.reached_months, "a number of months")
+            .map_err(|error| error.within("reached_months"))?;
+        at_least_one(&self.settled_months, "a number of months")
+            .map_err(|error| error.within("settled_months"))?;
+        at_least_one(&self.share, "a share")
+            .and_then(|()| at_most(&self.share, 1000, "a share"))
+            .map_err(|error| error.within("share"))
     }
 }
 
@@ -575,6 +615,68 @@ fn check_outcomes(shares: &[(&str, &Number<u32>)]) -> Result<(), FieldError> {
 fn nonempty<T>(items: &[T], field: &str) -> Result<(), FieldError> {
     if items.is_empty() {
         return Err(FieldError::new(field, "give at least one entry"));
+    }
+    Ok(())
+}
+
+/// Checks that each step of dwelling on a ladder of wants has a rent, by which households that
+/// move house compare homes: a due by dwelling under a tenure open to households, which is by the
+/// night exactly when the dwelling's share is let by the night. Such a due charges any dwelling,
+/// since its last rate has no condition.
+fn check_rents(sections: &Mechanisms) -> Result<(), FieldError> {
+    let rented = |by_night: bool| {
+        sections.levies.levies.iter().any(|levy| {
+            levy.due().is_some_and(|due| {
+                let tenure = |id: &Id| sections.holdings.tenures.get(id.as_str());
+                matches!(due.amount, DueAmount::Dwelling { .. })
+                    && due.tenure.as_ref().and_then(tenure).is_some_and(|tenure| {
+                        tenure.admits_households()
+                            && (tenure.term == TenureTerm::Night {}) == by_night
+                    })
+            })
+        })
+    };
+    let (rented_by_night, rented_by_term) = (rented(true), rented(false));
+    let check = |ladder: &Ladder, field: &str| {
+        for rung in &ladder.rungs {
+            let Want::Dwelling { share, .. } = &rung.want else {
+                continue;
+            };
+            let by_night = sections
+                .society
+                .dwelling_shares
+                .get(share.as_str())
+                .is_some_and(|share| share.by_night);
+            let (found, tenure) = if by_night {
+                (rented_by_night, "by the night")
+            } else {
+                (rented_by_term, "other than by the night")
+            };
+            if !found {
+                return Err(FieldError::new(
+                    format!("{field}.rungs[{}].want.share", rung.id),
+                    format!(
+                        "households move house by comparing rents, and no due by dwelling is \
+                         under a tenure {tenure} that is open to households, so `{share}` has no \
+                         rent"
+                    ),
+                ));
+            }
+        }
+        Ok(())
+    };
+    for class in &sections.society.classes {
+        if let Some(ladder) = &class.ladder {
+            check(ladder, &format!("classes[{}].ladder", class.id))?;
+        }
+        for grade in &class.grades {
+            if let Some(ladder) = &grade.ladder {
+                check(
+                    ladder,
+                    &format!("classes[{}].grades[{}].ladder", class.id, grade.id),
+                )?;
+            }
+        }
     }
     Ok(())
 }

@@ -95,6 +95,7 @@ fn a_kind_of_work_reads_and_writes_every_field() {
             "wall": {"allowed": ["timber"], "default": "timber"},
             "shares": ["room", "bed"],
             "establishments": ["tavern"],
+            "share_establishments": [{"share": "bed", "establishments": []}],
             "stores": [{"store": "cellar", "count": 2}, {"store": "loft"}],
             "flows": [{"good": "bath", "capacity": 4000}],
             "ruin": {"years": [{"material": "timber", "years": 15}], "rebuild": 600},
@@ -135,6 +136,10 @@ fn a_kind_of_work_reads_and_writes_every_field() {
     let found = work.building().unwrap();
     let id = |text: &str| Id::new(text).unwrap();
     assert!(found.has_share(&id("bed")) && !found.has_share(&id("house")));
+    assert!(found.share_houses(&id("room"), &id("tavern")));
+    assert!(!found.share_houses(&id("bed"), &id("tavern")));
+    assert!(!found.share_houses(&id("house"), &id("tavern")));
+    assert!(!found.share_houses(&id("room"), &id("bakery")));
     assert!(found.has_store(&id("loft")) && !found.has_store(&id("granary")));
     assert!(work.stands_on_parcel());
     assert_eq!(work.establishments(), [id("tavern")]);
@@ -189,6 +194,52 @@ fn the_fixture_works_load() {
         25
     );
     assert_eq!(load(&files), Ok(()));
+}
+
+#[test]
+fn a_dwelling_share_houses_kinds_of_establishment_of_its_type() {
+    let shares = |rows: Value| {
+        building(json!({
+            "shares": ["floor", "room"],
+            "establishments": ["bakery", "mercery"],
+            "share_establishments": rows,
+        }))
+    };
+    assert_eq!(
+        shares(json!([
+            {"share": "floor", "establishments": ["mercery"]},
+            {"share": "room", "establishments": []},
+        ])),
+        Ok(())
+    );
+    assert_eq!(
+        shares(json!([{"share": "bed", "establishments": []}])),
+        failure(
+            "share_establishments[0].share",
+            "the type is not divided into dwellings of the share `bed`"
+        )
+    );
+    assert_eq!(
+        shares(json!([
+            {"share": "room", "establishments": []},
+            {"share": "room", "establishments": ["bakery"]},
+        ])),
+        failure("share_establishments[1].share", "`room` is given twice")
+    );
+    assert_eq!(
+        shares(json!([{"share": "room", "establishments": ["bakery", "bakery"]}])),
+        failure(
+            "share_establishments[0].establishments[1]",
+            "`bakery` is given twice"
+        )
+    );
+    assert_eq!(
+        shares(json!([{"share": "room", "establishments": ["smithy"]}])),
+        failure(
+            "share_establishments[0].establishments[0]",
+            "the type does not house `smithy`"
+        )
+    );
 }
 
 #[test]

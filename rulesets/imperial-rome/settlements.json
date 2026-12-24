@@ -15,7 +15,7 @@
         "roof": { "allowed": ["tile"], "default": "tile" },
         "wall": { "allowed": ["stone", "brick"], "default": "stone" },
         "shares": ["whole"],
-        "establishments": ["grain-shop", "tavern", "bank"],
+        "establishments": ["bakery", "butchery", "tavern", "fish-works", "weaving-shop", "fullery", "tannery", "shoemaker-shop", "pottery", "smithy", "carpenter-shop", "builders-yard", "grain-shop", "bank", "tax-office"],
         "ruin": {
           "years": [
             { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
@@ -86,6 +86,11 @@
         "wall": { "allowed": ["stone", "brick"], "default": "stone" },
         "shares": ["lower-floor", "upper-floor", "shop", "room"],
         "establishments": ["bakery", "butchery", "tavern", "fish-works", "weaving-shop", "fullery", "tannery", "shoemaker-shop", "pottery", "smithy", "carpenter-shop", "builders-yard", "grain-shop", "bank", "tax-office"],
+        "share_establishments": [
+          { "share": "lower-floor", "establishments": ["grain-shop", "bank", "tax-office", "builders-yard"] },
+          { "share": "upper-floor", "establishments": [] },
+          { "share": "room", "establishments": [] }
+        ],
         "ruin": {
           "years": [
             { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
@@ -120,6 +125,7 @@
         "wall": { "allowed": ["stone", "brick", "timber", "mud-brick"], "default": "stone" },
         "shares": ["bed"],
         "establishments": ["tavern"],
+        "share_establishments": [{ "share": "bed", "establishments": [] }],
         "ruin": {
           "years": [
             { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },

@@ -106,6 +106,11 @@
       "turn_away": { "value": 150, "note": "Placeholder: some move on without assistance." },
       "send_home": { "value": 200, "note": "Placeholder: send the remainder back to their origin." }
     },
+    "moving_house": {
+      "reached_months": { "value": 6, "note": "Placeholder: half a year, so that a household does not move for one good or bad season." },
+      "settled_months": { "value": 24, "note": "Placeholder: two years, so that a household does not move at every lease." },
+      "share": { "value": 100, "note": "Placeholder: most of those whose homes do not suit them look within two years." }
+    },
     "leaving_in_deficit": {
       "destination": "rural-unit",
       "money": { "value": 1000, "note": "Placeholder: departing households take their remaining cash." },

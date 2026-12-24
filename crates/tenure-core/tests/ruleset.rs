@@ -46,7 +46,7 @@ use tenure_core::ruleset::settlements::{
     Settlers, Site, StandingScope, Starter, WaterAllotment, WaterRole, WorkForm, WorkUnit,
 };
 use tenure_core::ruleset::society::{
-    Access, Birth, Entry, GradeBy, Payee, Power, Prompt, Service, Sex, Surplus, Want,
+    Access, Birth, Class, Entry, GradeBy, Payee, Power, Prompt, Service, Sex, Surplus, Want,
 };
 use tenure_core::ruleset::switch::TriggerCondition;
 use tenure_core::ruleset::work::{
@@ -1615,6 +1615,22 @@ fn the_historical_rulesets_give_classes_and_actors_bands_of_wealth() {
             })
             .collect();
         assert_eq!(given, expected, "{name}");
+        // The classes whose households can prosper and still seek a whole building.
+        let richer: Vec<(&str, &str, i64)> = society
+            .classes
+            .iter()
+            .flat_map(|class| class.richer_bands.iter().map(move |band| (class, band)))
+            .map(|(class, band)| (class.id.as_str(), band.band.as_str(), band.at_least.get().0))
+            .collect();
+        let expected: &[_] = if name == "imperial-rome" {
+            &[
+                ("shopkeepers", "rich", 20_000_000),
+                ("smallholders", "rich", 20_000_000),
+            ]
+        } else {
+            &[("artisans", "rich", 4_800_000)]
+        };
+        assert_eq!(richer, expected, "{name}");
         // Every kind of actor whose funds keep up works has a band for them to show.
         for kind in &mechanisms.actors.actors {
             let keeps = kind
@@ -1624,6 +1640,151 @@ fn the_historical_rulesets_give_classes_and_actors_bands_of_wealth() {
                 .any(|charge| matches!(charge.purpose, Purpose::Upkeep { .. }));
             assert_eq!(kind.wealth_band.is_some(), keeps, "{name}: {}", kind.id);
         }
+    }
+}
+
+/// The dwellings of the rungs of a class's own ladder, lowest first.
+fn dwelling_rungs(class: &Class) -> Vec<(&Id, &Id)> {
+    let rungs = class.ladder.iter().flat_map(|ladder| ladder.rungs.iter());
+    rungs
+        .filter_map(|rung| match &rung.want {
+            Want::Dwelling {
+                building_type,
+                share,
+            } => Some((building_type, share)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The rent of a dwelling for a year, where the switch that rents depend on has the value `scale`.
+fn yearly_rent(ruleset: &Ruleset, scale: &str, (building_type, share): (&Id, &Id)) -> i64 {
+    let mechanisms = &ruleset.mechanisms;
+    let shares = &mechanisms.society.dwelling_shares;
+    let by_night = shares.get(share.as_str()).unwrap().by_night;
+    let rents: Vec<i64> = mechanisms
+        .levies
+        .levies
+        .iter()
+        .filter(|levy| {
+            let when = levy.when.as_ref();
+            when.is_none_or(|when| when.values.iter().any(|value| value.as_str() == scale))
+        })
+        .filter_map(|levy| {
+            let due = levy.due()?;
+            let DueAmount::Dwelling { rates } = &due.amount else {
+                return None;
+            };
+            let tenure = due.tenure.as_ref()?;
+            let tenure = mechanisms.holdings.tenures.get(tenure.as_str()).unwrap();
+            if (tenure.term == TenureTerm::Night {}) != by_night {
+                return None;
+            }
+            let rate = rates.iter().find(|rate| {
+                rate.building_type
+                    .as_ref()
+                    .is_none_or(|id| id == building_type)
+                    && rate.share.as_ref().is_none_or(|id| id == share)
+            })?;
+            let terms = if by_night { 365 } else { levy.dates.len() };
+            Some(rate.amount.get() * i64::try_from(terms).unwrap())
+        })
+        .collect();
+    assert_eq!(rents.len(), 1, "the rents of a {building_type}, {share}");
+    rents[0]
+}
+
+/// A household moves up its ladder's steps of dwelling as its money reaches a higher rent, so no
+/// step is cheaper than the one below it, and a year of beds costs less than any other home.
+#[test]
+fn historical_rents_rise_with_the_steps_of_dwelling() {
+    for (ruleset, _) in historical_rulesets() {
+        let society = &ruleset.mechanisms.society;
+        for scale in ["reference-town", "rome"] {
+            let mut beds = Vec::new();
+            let mut homes = Vec::new();
+            for class in &society.classes {
+                let mut below = 0;
+                for dwelling in dwelling_rungs(class) {
+                    let rent = yearly_rent(&ruleset, scale, dwelling);
+                    assert!(
+                        rent >= below,
+                        "{scale}: {} pay {rent} for the share {} of a {}, below {below} for the \
+                         step before",
+                        class.id,
+                        dwelling.1,
+                        dwelling.0
+                    );
+                    below = rent;
+                    let share = society.dwelling_shares.get(dwelling.1.as_str()).unwrap();
+                    if share.by_night {
+                        beds.push(rent);
+                    } else {
+                        homes.push(rent);
+                    }
+                }
+            }
+            assert!(beds.iter().max().unwrap() < homes.iter().min().unwrap());
+        }
+    }
+}
+
+/// A class that practises a trade housed in ordinary houses seeks a whole building that may
+/// house the trade, so that a household which prospers need not give it up to move. So does a
+/// class that a household of any trade enters once its property makes it rich enough.
+#[test]
+fn historical_classes_seek_whole_buildings_that_house_their_trades() {
+    for (ruleset, _) in historical_rulesets() {
+        let mechanisms = &ruleset.mechanisms;
+        let society = &mechanisms.society;
+        let whole = &society.dwelling_shares.iter().next().unwrap().id;
+        let building = |id: &Id| mechanisms.settlements.building_type(id, "").unwrap();
+        let house = building(&Id::new("house").unwrap());
+        let mut trades = 0;
+        for kind in &mechanisms.work.establishments {
+            if !house.establishments.contains(&kind.id) {
+                continue;
+            }
+            let keeper = &kind.posts[0].occupation;
+            for class in &society.classes {
+                let practises = class.tests.iter().any(|test| {
+                    let by_property = test.tenure.is_some() && test.wealth.is_some();
+                    test.occupations.contains(keeper)
+                        || (test.occupations.is_empty() && by_property)
+                });
+                if !practises {
+                    continue;
+                }
+                trades += 1;
+                assert!(
+                    dwelling_rungs(class).into_iter().any(|(id, share)| {
+                        share == whole && building(id).share_houses(share, &kind.id)
+                    }),
+                    "{} seek no whole building that houses a {}",
+                    class.id,
+                    kind.id
+                );
+            }
+        }
+        assert!(trades > 0);
+    }
+}
+
+#[test]
+fn historical_palaces_are_had_only_by_grant() {
+    for (ruleset, _) in historical_rulesets() {
+        let mut palaces = 0;
+        for class in &ruleset.mechanisms.society.classes {
+            for dwelling in &class.dwellings {
+                let palace = dwelling.building_type.as_str() == "palace";
+                assert_eq!(dwelling.by_grant, palace);
+                palaces += usize::from(palace);
+                let sought =
+                    dwelling_rungs(class).contains(&(&dwelling.building_type, &dwelling.share));
+                assert_ne!(sought, palace);
+            }
+        }
+        assert_eq!(palaces, 1);
     }
 }
 
@@ -1741,6 +1902,16 @@ fn the_fixture_has_statuses_bonds_transitions_classes_ladders_and_dwelling_share
         .map(|share| share.id.as_str())
         .collect();
     assert_eq!(shares, ["house", "floor", "room", "bed"]);
+    let nightly = society.dwelling_shares.iter().filter(|row| row.by_night);
+    assert_eq!(nightly.count(), 1);
+    assert!(!great.dwellings[0].by_grant && great.dwellings[1].by_grant);
+    let id = |text: &str| Id::new(text).unwrap();
+    assert!(great.dwellings[1].is(&id("great-house"), &id("house")));
+    let richer = &artisan.richer_bands[0];
+    assert_eq!(
+        (richer.band.as_str(), richer.at_least.get()),
+        ("rich", Money(120_000))
+    );
     // The classes the goods' fees and preferences name are declared here.
     assert!(society.classes.get("labourer").is_some());
 }
@@ -2178,7 +2349,7 @@ fn the_fixture_has_tenures_kinds_of_owner_an_assessment_a_price_rule_grants_and_
 fn the_fixture_has_levies() {
     let ruleset = Ruleset::read_dir(&manifest_dir().join("tests/fixtures/ruleset")).unwrap();
     let levies = &ruleset.mechanisms.levies.levies;
-    assert_eq!(levies.len(), 42);
+    assert_eq!(levies.len(), 43);
     let holdings = &ruleset.mechanisms.holdings;
     let tithe = levies.get("tithe").unwrap();
     assert!(tithe.due().is_some_and(|due| due.tenure.is_none()));

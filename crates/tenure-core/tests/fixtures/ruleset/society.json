@@ -149,7 +149,7 @@
       "prompt": { "kind": "campaign", "share": 50, "captives": 2 }
     }
   ],
-  "dwelling_shares": [{ "id": "house" }, { "id": "floor" }, { "id": "room" }, { "id": "bed" }],
+  "dwelling_shares": [{ "id": "house" }, { "id": "floor" }, { "id": "room" }, { "id": "bed", "by_night": true }],
   "wealth_bands": [{ "id": "poor" }, { "id": "middling" }, { "id": "rich" }],
   "classes": [
     {
@@ -171,7 +171,10 @@
         { "hire": "servant-by-year", "number": 12 },
         { "bond": "slavery", "number": 1, "cap": 4 }
       ],
-      "dwellings": [{ "building_type": "hotel", "share": "house" }],
+      "dwellings": [
+        { "building_type": "hotel", "share": "house" },
+        { "building_type": "great-house", "share": "house", "by_grant": true }
+      ],
       "ladder": {
         "rungs": [
           { "id": "bread", "want": { "kind": "need", "need": "bread-grain", "quantity": { "value": 800, "note": "illustrative" } } },
@@ -217,6 +220,7 @@
     {
       "id": "artisan",
       "wealth_band": "middling",
+      "richer_bands": [{ "band": "rich", "at_least": { "value": 120000, "note": "illustrative: five livres" } }],
       "statuses": ["free", "inhabitant", "burgess"],
       "grades": [
         { "id": "master", "by": { "kind": "occupation", "occupation": "baker", "grade": "master" } },

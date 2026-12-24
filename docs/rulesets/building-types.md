@@ -11,7 +11,7 @@ Each ruleset's types and works are divided into those its reference town needs, 
 ### Building types the reference town needs
 
 - `house`: the town house of an artisan, trader or notable, one to four storeys, with a shop or workshop on the street; it may be divided into floors and rooms, and it houses the establishments of the crafts, trades and taverns.
-- `small-house`: a whole small house, the dwelling of a master of a common craft; the sketch gives it a rent and a class of its own, and it is let whole.
+- `small-house`: a whole small house, the dwelling of a master of a common craft; it houses the workshops of the crafts common in a market town; the sketch gives it a rent and a class of its own, and it is let whole.
 - `great-house`: a great house round a courtyard (hôtel) of a noble, prelate or patrician; it is held whole, by the great class, with its servants, stables and stores.
 - `lodging-house`: a house letting beds by the night, by the gates, bridges and hospitals; it is the type divided into beds, the dwelling of the destitute and of travellers.
 - `cottage`: a one-storey dwelling with a yard or garden, of a labourer or smallholder on the town's edge or in a village; it is let whole, houses no shop, and is thatched by default.
@@ -56,7 +56,7 @@ Each ruleset's types and works are divided into those its reference town needs, 
 
 ### Building types the reference town needs
 
-- `domus`: the house of one household and its slaves, round an atrium, courtyard or peristyle; it is held whole by a notable or rich trader, often with shops let along its front.
+- `domus`: the house of one household and its slaves, round an atrium, courtyard or peristyle; it is held whole by a notable or rich trader, often with shops let along its front, and may house the shop, workshop or office of its owner's business.
 - `house`: the ordinary house of a shopkeeper's or craftsman's household, with the shop or workshop on the street and the living rooms behind or above, such as the strip house of Gaul and Britain; it houses the establishments of the shops and trades.
 - `insula`: a block of shops with apartments above, from a flat over shops of two storeys to a block of six; it is divided into floors and rooms, dearer below and cheaper above.
 - `lodging-house`: a house or inn letting beds by the night or the week, near the gates and on the roads into the town.

@@ -28,6 +28,10 @@ fn movement_parameters_and_references_are_checked() {
         ("arrival/days", json!(0)),
         ("arrival/idle_class", json!("smallholder")),
         ("arrival/join", json!(0)),
+        ("moving_house/reached_months", json!(0)),
+        ("moving_house/settled_months", json!(0)),
+        ("moving_house/share", json!(0)),
+        ("moving_house/share", json!(1001)),
         ("leaving_in_deficit/return_years", json!(0)),
         ("leaving_in_deficit/goods", json!(1001)),
         ("refugees/distributions", json!([])),
@@ -126,6 +130,45 @@ fn demolition_requires_displacement_without_displacing_hazards() {
         "{error}"
     );
     assert!(error.ends_with("movement.displacement"), "{error}");
+}
+
+#[test]
+fn households_that_move_house_need_a_rent_for_each_step_of_dwelling() {
+    let without = |rent: &str, moving: bool| {
+        let mut files = fixture();
+        files.get_mut("levies.json").unwrap()["levies"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|levy| levy["id"] != rent);
+        if !moving {
+            files.get_mut(POPULATION).unwrap()["movement"]
+                .as_object_mut()
+                .unwrap()
+                .remove("moving_house");
+        }
+        load(&files)
+    };
+    let failure = |field: &str, tenure: &str, share: &str| {
+        Err(format!(
+            "society.json: {field}.want.share: households move house by comparing rents, and no \
+             due by dwelling is under a tenure {tenure} that is open to households, so `{share}` \
+             has no rent"
+        ))
+    };
+    assert_eq!(
+        without("house-rent", true),
+        failure(
+            "classes[great].ladder.rungs[hotel]",
+            "other than by the night",
+            "house"
+        )
+    );
+    assert_eq!(
+        without("bed-rent", true),
+        failure("classes[labourer].ladder.rungs[bed]", "by the night", "bed")
+    );
+    assert_eq!(without("house-rent", false), Ok(()));
+    assert_eq!(without("bed-rent", false), Ok(()));
 }
 
 #[test]

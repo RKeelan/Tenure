@@ -316,6 +316,7 @@
         "wall": { "allowed": ["timber", "wattle-and-daub"], "default": "timber" },
         "shares": ["house", "floor", "room"],
         "establishments": ["bakery", "mercery", "smithy", "workshop"],
+        "share_establishments": [{ "share": "room", "establishments": ["workshop"] }],
         "ruin": { "years": [{ "material": "timber", "years": 15 }, { "material": "wattle-and-daub", "years": 8 }], "rebuild": 600 }
       },
       "cost": {

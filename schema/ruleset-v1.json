@@ -3990,6 +3990,13 @@
           ],
           "description": "Its ladder of wants (M28). Absent, every household of the class is in a grade that has one."
         },
+        "richer_bands": {
+          "description": "The richer bands of wealth that a household of the class has from a stated wealth, poorest first. Absent, every household of the class has the class's band.",
+          "items": {
+            "$ref": "#/$defs/RicherBand"
+          },
+          "type": "array"
+        },
         "staple": {
           "anyOf": [
             {
@@ -4037,7 +4044,7 @@
       "description": "A test of a class: a household meets it if it meets every condition given.",
       "properties": {
         "idle": {
-          "description": "Whether the head has no occupation and the household holds nothing; false if absent.",
+          "description": "Whether the head has no occupation and the household holds nothing, apart from a home that it rents; false if absent.",
           "type": "boolean"
         },
         "occupations": {
@@ -8398,11 +8405,15 @@
     },
     "Dwelling": {
       "additionalProperties": false,
-      "description": "A dwelling a class seeks.",
+      "description": "A dwelling a class seeks, or has only by grant.",
       "properties": {
         "building_type": {
           "$ref": "#/$defs/Id",
           "description": "The building type."
+        },
+        "by_grant": {
+          "description": "Whether a household has it only by grant or with an office, as a palace is, so that none moves to it by its wealth; false if absent.",
+          "type": "boolean"
         },
         "share": {
           "$ref": "#/$defs/Id",
@@ -8483,6 +8494,10 @@
       "additionalProperties": false,
       "description": "A share of a structure that a dwelling may be, such as a whole house, a floor, a room or a bed.",
       "properties": {
+        "by_night": {
+          "description": "Whether dwellings of the share are let by the night, as a bed in a lodging house is; false if absent.",
+          "type": "boolean"
+        },
         "id": {
           "$ref": "#/$defs/Id",
           "description": "The share's identifier."
@@ -20668,6 +20683,17 @@
           ],
           "description": "The last step of household recourse."
         },
+        "moving_house": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MovingHouse"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How households move to a home that suits their wealth. Absent, only a household without a home looks for one."
+        },
         "pull": {
           "anyOf": [
             {
@@ -20696,6 +20722,30 @@
     "MovementRule": {
       "additionalProperties": false,
       "description": "A movement rule whose parameters come from the declarations that invoke it.",
+      "type": "object"
+    },
+    "MovingHouse": {
+      "additionalProperties": false,
+      "description": "When a household whose home does not suit it looks for another.",
+      "properties": {
+        "reached_months": {
+          "$ref": "#/$defs/Count",
+          "description": "The months for which a household's money must have reached a step of dwelling other than its home's before it counts, at least 1."
+        },
+        "settled_months": {
+          "$ref": "#/$defs/Count",
+          "description": "The months since it last moved before a household looks again, at least 1."
+        },
+        "share": {
+          "$ref": "#/$defs/Count",
+          "description": "The share of the households whose homes do not suit them that begin to look each month, in thousandths, from 1 to 1000."
+        }
+      },
+      "required": [
+        "reached_months",
+        "settled_months",
+        "share"
+      ],
       "type": "object"
     },
     "Navigation": {
@@ -27986,6 +28036,25 @@
         }
       ]
     },
+    "RicherBand": {
+      "additionalProperties": false,
+      "description": "A band of wealth that a household of a class has from a stated wealth, in place of the class's own.",
+      "properties": {
+        "at_least": {
+          "$ref": "#/$defs/Money",
+          "description": "The least wealth of a household in the band, in base units of the money of account, at least 1 and more than that of the one before it in the list."
+        },
+        "band": {
+          "$ref": "#/$defs/Id",
+          "description": "The band of wealth, richer than the class's and than the one before it in the list."
+        }
+      },
+      "required": [
+        "band",
+        "at_least"
+      ],
+      "type": "object"
+    },
     "RightHolders": {
       "description": "Those who hold a common right.",
       "oneOf": [
@@ -29340,6 +29409,28 @@
           "type": "string"
         }
       ]
+    },
+    "ShareEstablishments": {
+      "additionalProperties": false,
+      "description": "The kinds of establishment that dwellings of one share of a building type may house.",
+      "properties": {
+        "establishments": {
+          "description": "The kinds of establishment it may house, each given once and one of the type's. Empty, none.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "share": {
+          "$ref": "#/$defs/Id",
+          "description": "The dwelling share, one of the type's."
+        }
+      },
+      "required": [
+        "share",
+        "establishments"
+      ],
+      "type": "object"
     },
     "ShipmentLoss": {
       "description": "What becomes of a loan due on a shipment's arrival if the cargo is lost.",
@@ -34504,6 +34595,13 @@
             "ruin": {
               "$ref": "#/$defs/Ruin",
               "description": "How a failed building falls to ruin, and the cost of rebuilding a ruin."
+            },
+            "share_establishments": {
+              "description": "The dwelling shares that may house only some of those kinds, each given once. Any other share may house them all. A household that runs an establishment in its home lives only in a share that may house it.",
+              "items": {
+                "$ref": "#/$defs/ShareEstablishments"
+              },
+              "type": "array"
             },
             "shares": {
               "description": "The dwelling shares (M27) it may be divided into, each given once. Absent, it holds no dwellings.",

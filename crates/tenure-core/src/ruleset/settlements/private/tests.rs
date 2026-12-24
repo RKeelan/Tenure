@@ -255,13 +255,14 @@ fn the_rule_and_the_kinds_it_starts_name_each_other() {
 fn a_kind_started_privately_needs_a_rent_by_dwelling() {
     assert_eq!(
         changed(|files| {
-            let amount = &mut files.get_mut("levies.json").unwrap()["levies"]
+            for levy in files.get_mut("levies.json").unwrap()["levies"]
                 .as_array_mut()
                 .unwrap()
-                .iter_mut()
-                .find(|levy| levy["base"]["amount"]["kind"] == "dwelling")
-                .unwrap()["base"]["amount"];
-            *amount = json!({"kind": "fixed", "amount": 240});
+            {
+                if levy["base"]["amount"]["kind"] == "dwelling" {
+                    levy["base"]["amount"] = json!({"kind": "fixed", "amount": 240});
+                }
+            }
         }),
         Err(
             "settlements.json: works[town-house].started_by: `town-house` is started by the \

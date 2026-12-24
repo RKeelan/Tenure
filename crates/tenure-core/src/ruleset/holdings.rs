@@ -875,15 +875,28 @@ impl HoldingsSection {
     /// Resolves the rules of succession, tenures and grants that `society.json` names: the rules
     /// that give the payment that the `marriage` rungs of classes' ladders of wants make, each
     /// applying to the class; the tenures of the holdings that classes' tests require, each open
-    /// to households; and the grants that transitions give, each without an occasion of its own
-    /// and under a tenure open to the statuses the transition gives.
+    /// to households; the tenure by the night that dwelling shares let by the night need; and the
+    /// grants that transitions give, each without an occasion of its own and under a tenure open
+    /// to the statuses the transition gives.
     ///
     /// # Errors
     ///
-    /// The first `marriage` rung whose payment no rule gives, or the first tenure or grant that is
-    /// not declared or cannot be what names it, with its path
-    /// from the top of `society.json`.
+    /// The first `marriage` rung whose payment no rule gives, the first dwelling share let by the
+    /// night under no tenure, or the first tenure or grant that is not declared or cannot be what
+    /// names it, with its path from the top of `society.json`.
     pub fn resolve_society(&self, society: &SocietySection) -> Result<(), FieldError> {
+        let nightly = self
+            .tenures
+            .iter()
+            .any(|tenure| tenure.term == (TenureTerm::Night {}) && tenure.admits_households());
+        if let Some(share) = society.dwelling_shares.iter().find(|share| share.by_night)
+            && !nightly
+        {
+            return Err(FieldError::new(
+                format!("dwelling_shares[{}].by_night", share.id),
+                "no tenure by the night is open to households",
+            ));
+        }
         for class in &society.classes {
             let ladders = class
                 .ladder

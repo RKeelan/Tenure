@@ -9,7 +9,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{Asset, Class, Dwelling, Prompt, SocietySection, Transition, at_least_one};
+use super::{Asset, Class, Prompt, SocietySection, Transition, at_least_one};
 use crate::document::Id;
 use crate::fixed::{Money, Quantity};
 use crate::ruleset::FieldError;
@@ -371,15 +371,24 @@ impl SocietySection {
                 building_type,
                 share,
             } => {
-                let dwelling = Dwelling {
-                    building_type: building_type.clone(),
-                    share: share.clone(),
-                };
-                if !class.dwellings.contains(&dwelling) {
+                let Some(dwelling) = class
+                    .dwellings
+                    .iter()
+                    .find(|dwelling| dwelling.is(building_type, share))
+                else {
                     return Err(FieldError::new(
                         "",
                         format!(
                             "the class does not seek the share `{share}` of a `{building_type}`"
+                        ),
+                    ));
+                };
+                if dwelling.by_grant {
+                    return Err(FieldError::new(
+                        "",
+                        format!(
+                            "the share `{share}` of a `{building_type}` is had only by grant, so \
+                             no money reaches it"
                         ),
                     ));
                 }
