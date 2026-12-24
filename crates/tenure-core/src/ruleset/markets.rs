@@ -1,8 +1,8 @@
 //! Markets, stocks and carriage (mechanisms M17 to M24): the groups of goods, the forms of
 //! market (M17), the price rule of each good (M18), the stockholding rules (M19), in
-//! [`stock`], the kinds of store (M20), in [`store`], carriage and the kinds of route leg (M21,
-//! M22), in [`carriage`], the kinds of gateway and outside markets (M23), in [`gateway`], and the
-//! consignments (M24), in [`consignment`]. `docs/specs/ruleset.md` specifies the encoding.
+//! `stock`, the kinds of store (M20), in `store`, carriage and the kinds of route leg (M21,
+//! M22), in `carriage`, the kinds of gateway and outside markets (M23), in `gateway`, and the
+//! consignments (M24), in `consignment`. `docs/specs/ruleset.md` specifies the encoding.
 //!
 //! A good's price is held as a [`crate::fixed::Price`], and every price the simulation computes
 //! from another is held at most at [`crate::fixed::Price::MAX`]. Loading refuses the products it

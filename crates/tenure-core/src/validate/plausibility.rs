@@ -1,9 +1,9 @@
 //! Tier 3, plausibility: whether the city's features stand where such features can, and whether
 //! the city falls within the ruleset's priors for a place of its kind.
 //!
-//! [`physical`] holds the checks that need no prior, of gates, streets, city blocks, parcels and
-//! structures against one another. [`priors`] measures one feature against the priors, and
-//! [`shares`] the city as a whole. The document does not say what kind of settlement the city is,
+//! `physical` holds the checks that need no prior, of gates, streets, city blocks, parcels and
+//! structures against one another. `priors` measures one feature against the priors, and
+//! `shares` the city as a whole. The document does not say what kind of settlement the city is,
 //! so a measure is unusual only when no kind of settlement that gives a range for it admits it.
 //!
 //! Each check reads other features and the ruleset as those of topology do, through the

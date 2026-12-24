@@ -53,7 +53,7 @@ impl Scale {
     }
 
     /// The length of the scale bar, in metres on the ground: the longest of 1, 2 and 5 times a
-    /// power of ten metres that is no longer than [`MAX_SCALE_BAR_MM`] on paper.
+    /// power of ten metres that is no longer than `MAX_SCALE_BAR_MM` on paper.
     #[must_use]
     pub fn scale_bar_metres(self) -> u64 {
         // A bar of L m is L × 1000 / N mm on paper, so it fits if L × 1000 ≤ MAX × N.
@@ -168,7 +168,7 @@ pub struct Page {
 
 impl Page {
     /// The page that draws `bounds` at `scale`: the map is the bounds rounded up to whole
-    /// millimetres on paper, and no smaller than [`MIN_MAP_WIDTH_MM`] by [`MIN_MAP_HEIGHT_MM`],
+    /// millimetres on paper, and no smaller than `MIN_MAP_WIDTH_MM` by `MIN_MAP_HEIGHT_MM`,
     /// with the bounds centred in it to the nearest millimetre on the ground. Empty bounds are
     /// taken as the origin.
     ///

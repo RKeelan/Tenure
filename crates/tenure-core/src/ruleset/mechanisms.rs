@@ -6,7 +6,7 @@
 //! object with one key for each of its mechanisms. [`Mechanisms`] has a field for each file and
 //! [`FILES`] names them.
 //! A section is added by giving it a type with `validate`, a field of [`Mechanisms`], an entry in
-//! [`FILES`], and a line in each of [`Mechanisms::read`] and [`Mechanisms::validate`].
+//! [`FILES`], and a line in each of `Mechanisms::read` and `Mechanisms::validate`.
 //!
 //! A section's `validate` resolves the references within it, and its references to the sections
 //! checked before it, which it is given: every later section is given the switches (M3) of the
