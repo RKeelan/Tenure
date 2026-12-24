@@ -269,6 +269,14 @@ fn the_district_of_a_town_without_a_grid_is_within_its_wall() {
     assert!(findings.is_empty(), "{findings:#?}");
     let ring = &feature(&town, "districts", "town")["ring"];
     assert_eq!(ring.as_array().unwrap().len(), 4);
+    // A district given with its ring is written as it is.
+    let ring = vec![p(1950, 0), p(2400, 0), p(2400, 500)];
+    let suburb = DistrictRecord { within: None, ring };
+    town.districts = vec![Authored::new("suburb", suburb)];
+    let findings = validate(&town_layers(&town), None);
+    assert!(findings.is_empty(), "{findings:#?}");
+    let ring = &feature(&town, "districts", "suburb")["ring"];
+    assert_eq!(*ring, json!([[1950, 0], [2400, 0], [2400, 500]]));
     // A wall that is not closed goes round nothing.
     let line = Centreline::new(p(-300, -300)).straight(p(-300, 1500));
     town.wall = Some(Wall::along("wall", "town-wall", line, 20));

@@ -56,6 +56,7 @@ pub fn imperial_rome() -> Town {
     Town {
         mark: Mark::Canon,
         district: Some("town".into()),
+        districts: Vec::new(),
         north_south: vec![
             street("west-street", 0, 50, "street", "West Street"),
             street("bakers-street", 640, 40, "street", "Bakers' Street"),

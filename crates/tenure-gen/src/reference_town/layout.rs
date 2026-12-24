@@ -669,9 +669,10 @@ fn dwelling_features(
     }
 }
 
-/// Adds the authored actors, households and persons, and their names.
+/// Adds the authored districts, actors, households and persons, and their names.
 fn authored(builder: &mut Builder<'_>) -> Result<(), Error> {
     let town = builder.town;
+    authored_layer::<District>(builder, &town.districts)?;
     authored_layer::<Actor>(builder, &town.actors)?;
     authored_layer::<Household>(builder, &town.households)?;
     authored_layer::<Person>(builder, &town.persons)

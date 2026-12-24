@@ -10,6 +10,7 @@ A town gives:
 
 - `mark`: canon or placeholder, the mark of every feature the description does not mark otherwise. It is placeholder unless given.
 - `district`: optional, the identifier of a district covering the grid, from the centrelines of its outer streets, or, in a town without one, the land within the centreline of its wall, which must be closed.
+- `districts`: default empty, the town's other districts, such as its suburbs, each given whole as its [record](layers.md#districts) in the document, with its ring, in the same way as the authored actors.
 - `north_south`: the streets of the grid running from south to north, in order from west to east, at least two.
 - `east_west`: the streets of the grid running from west to east, in order from south to north, at least two.
 - `blocks`: the city blocks, each in a cell of the grid.
@@ -294,7 +295,7 @@ A holding is held of the superior its tenancy names. The tenancy of a lot is a h
 
 ## Identifiers
 
-The description gives the identifiers of the streets, junctions, blocks, wall, district and authored features, and may give those of lots, gates, gateways and water. The builder makes the rest from them:
+The description gives the identifiers of the streets, junctions, blocks, wall, districts and authored features, and may give those of lots, gates, gateways and water. The builder makes the rest from them:
 
 - the crossing of the street running north `n` and the street running east `e`, of the grid or a sloped grid: `<n>-x-<e>`;
 - the segments of a street `s`: `<s>-1`, `<s>-2` and so on, from its start, except one that reaches a gate at a side of the grid, which is `<s>-north`, `<s>-south`, `<s>-east` or `<s>-west` and is not counted;
@@ -425,7 +426,7 @@ The market town of [the High Medieval France sketch](../rulesets/high-medieval-f
 - 42 cottages stand in yards behind houses, let to smallholders, labourers and the destitute, and 12 farms have a barn at the back. That there are 12 barns is a guess.
 - Ten public wells stand in its streets, or one to about 290 people, and 142 lots have a well of their own, or 19%, where the sketch has 10 to 30% of houses.
 - 42 of its homes are outside the wall: farms, small houses and cottages along the west and north roads, and three yards of tanners and fullers and a few cottages on the lane to the mill. That there are 42 is a guess.
-- The town's district is the ground inside the wall, which is where the commune has its charter. The blocks outside the wall are in the jurisdiction of the Crown, the lord and the parish by name, and are in no district, since a description gives a town only one. A [mechanism](mechanisms.md) that a ruleset applies to each district, such as private building, does not reach the homes there.
+- Every building is in one of the town's five districts, so a [mechanism](mechanisms.md) that a ruleset applies to each district, such as private building, reaches all of its homes. One is the ground inside the wall, which is where the commune has its charter. The others are suburbs: 26 homes on the west road, 10 on the north road, 6 on the lane to the mill, and the leper house beyond the bridge. They are in the jurisdiction of the Crown, the lord and the parish, but not the commune. Where each suburb ends is a guess.
 - The bridge is kept from its own toll. In the sketch the lord or the town holds the bridge of a market town, but the ruleset gives the toll of every bridge to the Crown, and the town follows the ruleset. The toll pays for the bridge if some 50 carts cross in a year. The villages beyond the river have winter corn to spare for about 190, which is a guess at the traffic. The town's description sums what upkeep costs each actor against its revenue, with the bridge's against its toll.
 - 35 villages of 1,680 households and the town's own fields feed it, through a gateway on each of its four roads. The land for each household is that of the small town's region. The lord of the town holds 14 of the villages, and two other lords 12 and 9. How many villages there are, and how far off, are guesses.
 
