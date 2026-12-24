@@ -16,6 +16,7 @@ A town gives:
 - `ways`: default empty, the streets off the grid, which follow any line. A town has a grid, streets off it, or both. One without a grid has no `blocks`, and leaves out `north_south` and `east_west`.
 - `junctions`: default empty, the places where streets off the grid meet other streets.
 - `plots`: default empty, the city blocks between streets of any shape, on the grid or off it, that are cut into lots from a mix or into those of a list.
+- `quarters`: default empty, the groups of such blocks that share out one list of lots.
 - `strips`: default empty, the strips of lots along the streets off the grid.
 - `wall`: optional, a wall around the grid or along any line, with its towers and gates.
 - `water`: default empty, the water that is not on a lot, such as street wells and fountains, rivers and channels.
@@ -237,6 +238,40 @@ The block is cut as one from a mix is, except for how lots are chosen for a row.
 
 Nothing is drawn at random. The buildings and points on the lots are as in a block cut from a mix, and a lot can be deeper than it is described if there is no open ground behind it.
 
+A lot of a quarter can also be tied to a street, and is then only in a row that lies beside that street. The rows along the street keep room for the lots tied to it. They have the others only as far down the list as there is then room, so that those keep their order. Where a side runs past several streets, the lots tied to one of them are on the part of the side beside it.
+
+### Quarters
+
+A quarter is a group of blocks with one list of lots between them, where a district of a town must have exactly those and it does not matter which block most of them are in. It gives its identifier, its blocks, its list, what is on its open ground, and optionally a filler, a seed and a mark. A block gives a name and a point inside it, and is found as one [cut from a mix](#blocks-cut-from-a-mix) is. An entry of the list gives a kind, which cannot be `open`, a number of lots, the lot, with a width, and where the lots are:
+
+- in any block of the quarter;
+- in one block, by its name;
+- along a street, by its identifier, in any of the blocks beside it;
+- at a point, which one lot holds.
+
+The builder shares the lots out, and then cuts each block [into its own](#blocks-cut-into-listed-lots):
+
+- The lots of a block or a point go to that block.
+- The others go one at a time, those along a street first and then the widest first. Each goes to the block with the fewest lots of its kind for the room in it, among those with room left, so that a kind is spread over the quarter in proportion to the room in each block. The room is the width of the lots in a trial cut, all of the average size in the list. For a lot along a street, it is the width of those in the rows along that street. If no block has room, a lot goes to a block whose lots have to be up to a fifth narrower for it.
+- In a block's own list, the lots of a kind are spaced evenly between the others.
+- A block that has no place for some of its lots gives them up to other blocks. For a lot that has to be in the block, or along a street that no other block is beside, it gives up others at least as wide, and twice as much each time after the first. The lots are shared out up to six times in all. A lot at a point on a side street can empty most of its block in this way, since the rows along the wider streets are cut first and take the ground at the corners.
+- The filler is one kind of lot. Each block then has about as many as it has places for, found in up to six cuts, at the end of its list, so they are along the streets that the other lots leave. Frontage that is left is open ground.
+
+The draws of the quarter's seed decide which blocks have the odd lots of a kind and where in a block's list each kind starts. The draws for a block depend on its identifier and the kind, so that adding a block or a kind changes no other's.
+
+A quarter that has no room for all its lots is refused, with the number of each kind that has none, where they had to be, the frontage they need and the frontage that is left over. The remedy is to take lots off the list, make them narrower, or give the quarter more streets. A quarter is also refused if a lot of its list has no room for one of its buildings, with the building and the kind of the lot. It is not refused where a lot's first or only building does not fit as it is described but does at the full width of the lot, at the street: the building stands there instead, as in any other block. A lot of the filler, or open ground, goes without the building, as in any other block. The builder reports, for each block of a quarter that is not refused, the number of its lots of each kind and of the filler, the pieces of open ground, the length of street it fronts, and how much of that is open ground other than passages.
+
+### Sloped grids
+
+A quarter often has regular streets that do not run due north and east. A sloped grid makes these. It is not a part of a town, but a helper that gives junctions, streets off the grid and the blocks of a quarter, which the description adds to its own. It gives:
+
+- an origin and a slope in whole numbers, such as 8 to 1, which is how far a street running east goes to the east for each step north;
+- its streets running north, square to the slope, and its streets running east, along it, each as a street of a town's own grid is given. The place of a street is its distance from the origin, and is rounded to a whole number of steps of the slope, so that every crossing is a whole point exactly on the lines of both its streets. At 8 to 1, a street moves by up to 4 dm;
+- optionally an outline, a ring that runs counter-clockwise. Only the blocks wholly inside it, measured to the centrelines of their streets, are made;
+- optionally, the ends of streets that go on to junctions elsewhere in the town, by street, end and junction.
+
+A street goes from the first of its crossings beside a block to the last, and a street beside no block is left out. One that the outline would divide in two is refused. An end that goes on does so straight to its junction, with the street's width and kind, so the street can bend at its last crossing. That piece is part of the street, and is refused as any other street would be if it crosses something or turns too sharply. A work on one part of a street is on that stretch of the street that is made, counting such pieces.
+
 ### Water and works on lots
 
 Water at a point on a street lies on its centreline if its side is the centre, and otherwise half the street's width, rounded down, to that side of it, so that it is in the street. Where the width of a street off the grid changes, the lesser width is used. The water is no further along than the street's last crossing, or the end of a street off the grid. Water given as a line has some width, and its vertices are not all at one point.
@@ -269,6 +304,8 @@ The description gives the identifiers of the streets, junctions, blocks, wall, d
 - the parcel of a lot of block `b` without an identifier of its own: `<b>-1`, `<b>-2` and so on, through the front row and then the back row, counting every lot of the block whether it has its own identifier or not;
 - the parcel of a lot of a block cut from a mix `b`: `<b>-1`, `<b>-2` and so on, counting its open ground;
 - the parcel of the `n`th lot of the list of a block `b`: `<b>-<n>`, and its open ground is numbered on from there;
+- the city block of the block named `b` in a quarter `q`: `<q>-<b>`, and the parcels of its lots of the kind `k` without an identifier of their own: `<q>-<b>-<k>-1`, `<q>-<b>-<k>-2` and so on, in the order of the block's list, with those of the filler after the others of their kind, and those of its open ground: `<q>-<b>-open-1` and so on;
+- the crossing of the streets `n`, running north, and `e`, running east, of a sloped grid: `<n>-x-<e>`; and the name of its block in the third column from the west and the second row from the south: `3-2`;
 - the parcel of a lot of a strip `s` without an identifier of its own: `<s>-1`, `<s>-2` and so on, in the same way;
 - the holding of a parcel `p`: `<p>-holding`;
 - the structure of the first building on a parcel `p`: `<p>-building`, those of the others: `<p>-building-2`, `<p>-building-3` and so on, in the order given, and that of its open ground: `<p>-ground`;
@@ -280,7 +317,7 @@ Every identifier must follow the rules of the document's identifiers and must no
 
 ## Building and writing
 
-Building a town lays it out and gives the contents of every layer file of its document, by path, in the canonical form. It uses nothing but the description: no clock and no order of a hash table, and the only random draws are those that choose the lots of a [block cut from a mix](#blocks-cut-from-a-mix), whose seed is in the description, so the same description always gives the same bytes. A description that cannot be laid out is refused with what is wrong with it.
+Building a town lays it out and gives the contents of every layer file of its document, by path, in the canonical form. It uses nothing but the description: no clock and no order of a hash table, and the only random draws are those that choose the lots of a [block cut from a mix](#blocks-cut-from-a-mix) and those that share out the lots of a [quarter](#quarters), whose seeds are in the description, so the same description always gives the same bytes. A description that cannot be laid out is refused with what is wrong with it.
 
 A town can also be loaded into the layers of a place, as tests that need the place rather than the files do, and written as a city directory. Writing saves through [the city directory](directory.md), creating the directory if it is missing: files whose contents are unchanged are left alone, and layer files of the directory the town does not have are removed, so writing a changed description over a town leaves exactly the new town.
 
@@ -322,6 +359,14 @@ cargo run -p tenure-gen --features test-support --example block-lots -- block-lo
 
 ```
 cargo run -p tenure-gen --features test-support --example yard-buildings -- yard-buildings.svg
+```
+
+## The two quarters
+
+`crates/tenure-gen/examples/two-quarters.rs` describes an invented town of twelve blocks: an old quarter of four among bent streets, and beside it a new one of eight on a sloped grid. The high street of the old quarter goes on as the broad street of the new, and one street of the grid goes on to a corner of the old quarter. The old quarter leaves open ground where its lots leave a street, and the new one fills it with gardens. It validates the town against the High Medieval France ruleset, prints what each block was given, and draws its map as the others do:
+
+```
+cargo run -p tenure-gen --features test-support --example two-quarters -- two-quarters.svg
 ```
 
 ## The towns checked in

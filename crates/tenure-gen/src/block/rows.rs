@@ -921,8 +921,15 @@ fn rear(
         let corner = if towards_end { end } else { start };
         let furthest = 2 * deep;
         if !is_whole || (!is_part && meets_corner(piece, front, !towards_end)) {
-            let hit = shoot(piece, last, out)?;
-            let at = at_corner(piece, hit.at);
+            // Rounding can put the point behind a square corner on the edge already.
+            let is_there =
+                edges(piece).any(|(a, b)| squared_distance_to_segment(last, a, b).is_within(1));
+            let at = if is_there {
+                last
+            } else {
+                shoot(piece, last, out)?.at
+            };
+            let at = at_corner(piece, at);
             if !is_whole || length(between(last, at)) <= furthest {
                 kept.push(at);
                 return Some(kept);

@@ -6,6 +6,7 @@ mod crossings;
 mod junctions;
 mod land;
 mod plots;
+mod quarters;
 mod region;
 mod walls;
 mod water;
@@ -30,8 +31,8 @@ use tenure_core::layers::structures::{Structure, StructureRecord};
 
 use super::{
     Authored, Block, Building, Centreline, CentrelinePart, CutReport, Dwelling, Error,
-    Establishment, Face, FloorArea, Holder, Layout, Lot, Mark, Operator, Shortened, Spot, Street,
-    StreetWork, Tenancy, Town,
+    Establishment, Face, FloorArea, Holder, Layout, Lot, Mark, Operator, QuarterReport, Shortened,
+    Spot, Street, StreetWork, Tenancy, Town,
 };
 use crate::line::{LONGEST_CURVE, LineError, Step, trace};
 use buildings::Standing;
@@ -167,6 +168,8 @@ pub(super) struct Builder<'a> {
     pub(super) left_out: Vec<(Id, String)>,
     /// What names the lot or building being left out, if one is. Its features are not written.
     leaving_out: Option<String>,
+    /// What each block of a quarter was given.
+    pub(super) quarter_reports: Vec<QuarterReport>,
 }
 
 impl Builder<'_> {
@@ -384,6 +387,7 @@ pub(super) fn lay_out(town: &Town) -> Result<Builder<'_>, Error> {
         shortened: Vec::new(),
         cut_reports: Vec::new(),
         buildings_left_out: Vec::new(),
+        quarter_reports: Vec::new(),
         left_out: Vec::new(),
         leaving_out: None,
     };

@@ -3,7 +3,7 @@
 //! The rows are those that a mix would have, but the lots of a row are planned before it is cut, so
 //! that it is as long and as deep as they need.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 
 use tenure_core::geom::{
     Location, Point, RingError, SquaredDistance, check_ring, locate, squared_distance_to_segment,
@@ -11,10 +11,12 @@ use tenure_core::geom::{
 use tenure_core::query::nearest_offset;
 use tenure_core::random::{Seed, Stream};
 
-use super::partition::Partition;
+use super::lot::frontage;
+use super::partition::{Partition, straightened};
 use super::rows::{Cutter, PASSAGE, Use, part_of};
+use super::shape::length;
 use super::{Cut, LOTS, Street};
-use crate::line::Line;
+use crate::line::{Line, between};
 use crate::strip::LEAST_SIZE;
 
 /// The scales, in hundredths, at which the widths of the lots are tried. The first at which every lot
@@ -25,14 +27,17 @@ const SCALES: [u64; 10] = [100, 105, 95, 110, 90, 115, 85, 120, 80, 125];
 pub(super) const AS_DEEP: u32 = 100_000;
 
 /// A lot that a block must have.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Wanted {
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Wanted<'s> {
     /// Its width, in decimetres. It is made up to a fifth narrower or up to half wider to fit its row.
     pub width: u32,
     /// Its depth, in decimetres, or `None` if it is as deep as its row.
     pub depth: Option<u32>,
     /// A point that it must hold, if it has a given place. It fronts the street nearest to there.
     pub at: Option<Point>,
+    /// Streets, by their places among those of the block, one of which it must front, if it is tied to
+    /// some.
+    pub along: Option<&'s [usize]>,
 }
 
 /// Why a block cannot be cut into the lots of a list.
@@ -49,12 +54,18 @@ pub enum ListFault {
 /// needs is open.
 ///
 /// The sides of the block have rows in the same order as in [`cut`](super::cut). A row has the lots with
-/// a place on it, and between them those without one, in the order of the list, until it is full.
+/// a place on it, and between them those without one, in the order of the list, until it is full. A lot
+/// that is tied to some streets is passed over by the rows along others, and those along its own keep
+/// room for it.
 ///
 /// # Errors
 ///
 /// A [`ListFault`] with the lots that have no place, or what is wrong with the ring.
-pub fn cut_listed(ring: &[Point], streets: &[Street], wanted: &[Wanted]) -> Result<Cut, ListFault> {
+pub fn cut_listed(
+    ring: &[Point],
+    streets: &[Street],
+    wanted: &[Wanted<'_>],
+) -> Result<Cut, ListFault> {
     check_ring(ring).map_err(ListFault::Ring)?;
     let whole = Partition::whole(ring, streets);
     let whole = whole.ok_or(ListFault::Ring(RingError::TooFewVertices))?;
@@ -121,7 +132,7 @@ fn away(front: &[Point], at: Point) -> Option<SquaredDistance> {
 
 /// A list of lots that is being divided between the rows of a block.
 pub(super) struct List<'s> {
-    wanted: &'s [Wanted],
+    wanted: &'s [Wanted<'s>],
     /// The scale of the widths, in hundredths.
     scale: u64,
     /// The lots that are planned wider by a passage to the open ground, which they give up.
@@ -174,12 +185,42 @@ impl List<'_> {
         lots
     }
 
-    /// The lots of a row along a front `long`: where the first starts, and where each ends. `placed`
-    /// are those with a place on it, in order, each after how far along the front that is. The row ends
-    /// before a gap that the lots cannot fill, and the lots after it are for another row.
-    fn row(&self, placed: &[(u64, usize)], long: u64) -> (u64, Vec<(u64, usize)>) {
+    /// The lots that a row `long` can have between those with a place on it, `placed`, in order. `here`
+    /// are those that are tied to the street that the whole row is along. If there are any, there are no
+    /// more of the others than leave room for them.
+    fn free(&self, placed: &[(u64, usize)], long: u64, here: &[usize]) -> VecDeque<usize> {
+        let is_tied = |lot: usize| self.wanted[lot].along.is_some();
+        let can_be_here = |lot: usize| !is_tied(lot) || here.contains(&lot);
         let free = self.queue.iter().copied();
-        let mut free: VecDeque<usize> = free.filter(|&lot| self.wanted[lot].at.is_none()).collect();
+        let free = free.filter(|&lot| self.wanted[lot].at.is_none() && can_be_here(lot));
+        let mut free: VecDeque<usize> = free.collect();
+        if !here.is_empty() {
+            let tied = free.iter().copied().filter(|&lot| is_tied(lot));
+            let kept = placed.iter().map(|&(_, lot)| lot).chain(tied);
+            let kept: u64 = kept.map(|lot| self.widths(lot).1).sum();
+            let mut room = long.saturating_sub(kept);
+            free.retain(|&lot| {
+                let width = self.widths(lot).1;
+                let fits = is_tied(lot) || width <= room;
+                if !is_tied(lot) {
+                    room = if fits { room - width } else { 0 };
+                }
+                fits
+            });
+        }
+        free
+    }
+
+    /// The lots of a row along a front `long`: where the first starts, and where each ends. `placed`
+    /// are those with a place on it, in order, each after how far along the front that is, and `free`
+    /// are the others that it can have. The row ends before a gap that the lots cannot fill, and the lots
+    /// after it are for another row.
+    fn row(
+        &self,
+        placed: &[(u64, usize)],
+        mut free: VecDeque<usize>,
+        long: u64,
+    ) -> (u64, Vec<(u64, usize)>) {
         let mut lots: Vec<(u64, usize)> = Vec::new();
         let (mut start, mut from) = (0, 0);
         for &(offset, lot) in placed {
@@ -249,9 +290,11 @@ impl Cutter<'_, '_> {
             Some((offset, lot))
         });
         let mut placed: Vec<(u64, usize)> = placed.collect();
-        placed.sort_unstable();
         let long = line.length();
-        let (start, lots) = list.row(&placed, u64::from(long));
+        let here = self.tied(list, front, u64::from(long), &mut placed);
+        placed.sort_unstable();
+        let free = list.free(&placed, u64::from(long), &here);
+        let (start, lots) = list.row(&placed, free, u64::from(long));
         let Some(&(end, _)) = lots.last() else { return };
         let (start, end) = (start as u32, end as u32);
         let part = if (start, end) == (0, long) {
@@ -283,6 +326,59 @@ impl Cutter<'_, '_> {
         }
     }
 
+    /// The lots of `list` that are tied to a street that the whole of `front`, which is `long`, is along. Those
+    /// tied to a street that is beside only a part of it are added to `placed`, in order from the start of that
+    /// part, while there is room for them there.
+    fn tied(
+        &self,
+        list: &List<'_>,
+        front: &[Point],
+        long: u64,
+        placed: &mut Vec<(u64, usize)>,
+    ) -> Vec<usize> {
+        let mut here = Vec::new();
+        // How far each part has been filled.
+        let mut filled: BTreeMap<(u64, u64), u64> = BTreeMap::new();
+        for &lot in &list.queue {
+            let Wanted { along, at, .. } = list.wanted[lot];
+            let Some(along) = along.filter(|_| at.is_none()) else {
+                continue;
+            };
+            let Some((from, to)) = self.stretch_beside(front, along) else {
+                continue;
+            };
+            let least = u64::from(LEAST_SIZE);
+            if from < least && to + least > long {
+                here.push(lot);
+                continue;
+            }
+            let start = filled.entry((from, to)).or_insert(from);
+            let width = list.widths(lot).1;
+            if *start + width <= to {
+                placed.push((*start + width / 2, lot));
+                *start += width;
+            }
+        }
+        here
+    }
+
+    /// Where the part of `front` that lies beside the streets `along` starts and ends, if it is long enough
+    /// for a lot.
+    fn stretch_beside(&self, front: &[Point], along: &[usize]) -> Option<(u64, u64)> {
+        let (mut start, mut part) = (0, None);
+        for w in front.windows(2) {
+            for &street in along {
+                for (from, to) in self.partition.streets[street].beside(w[0], w[1], 0) {
+                    let (from, to) = (start + u64::from(from), start + u64::from(to));
+                    let (first, last) = part.unwrap_or((from, to));
+                    part = Some((from.min(first), to.max(last)));
+                }
+            }
+            start += u64::from(length(between(w[0], w[1])));
+        }
+        part.filter(|&(from, to)| to - from >= u64::from(LEAST_SIZE))
+    }
+
     /// The side of the block along a street that is nearest to `at`.
     fn side_at(&self, at: Point) -> Option<usize> {
         let sides = self.partition.front_sides().into_iter();
@@ -295,8 +391,8 @@ impl Cutter<'_, '_> {
     }
 
     /// The lots of `wanted` that the block, once cut, does not have as they must be: each there, as wide
-    /// as it can be, and holding its place.
-    fn misfits(&self, wanted: &[Wanted]) -> Vec<usize> {
+    /// as it can be, holding its place, and on a street that it is tied to.
+    fn misfits(&self, wanted: &[Wanted<'_>]) -> Vec<usize> {
         let fits = |lot: usize| {
             let wanted = &wanted[lot];
             let found = self.uses.iter().enumerate().find_map(|(n, of)| match *of {
@@ -306,10 +402,16 @@ impl Cutter<'_, '_> {
             let Some((n, side)) = found else { return false };
             let front = Line::new(&self.partition.front(n, Some(side)));
             let width = front.map_or(0, |front| u64::from(front.length()));
+            let piece = &self.partition.pieces[n];
+            let is_on = |along: &[usize]| {
+                let fronts = frontage(&straightened(piece, &[]), self.partition.streets);
+                fronts.iter().any(|front| along.contains(&front.street))
+            };
             (narrowest(wanted.width)..=widest(wanted.width)).contains(&width)
                 && wanted
                     .at
-                    .is_none_or(|at| locate(at, &self.partition.pieces[n]) != Location::Outside)
+                    .is_none_or(|at| locate(at, piece) != Location::Outside)
+                && wanted.along.is_none_or(is_on)
         };
         (0..wanted.len()).filter(|&lot| !fits(lot)).collect()
     }
@@ -324,8 +426,7 @@ mod tests {
         for width in 30..200 {
             let wanted = [Wanted {
                 width,
-                depth: None,
-                at: None,
+                ..Wanted::default()
             }];
             for scale in SCALES {
                 let list = List {

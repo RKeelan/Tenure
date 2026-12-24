@@ -36,6 +36,10 @@ name = "street-junctions"
 required-features = ["test-support"]
 
 [[example]]
+name = "two-quarters"
+required-features = ["test-support"]
+
+[[example]]
 name = "walled-town"
 required-features = ["test-support"]
 

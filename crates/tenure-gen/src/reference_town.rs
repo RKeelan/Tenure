@@ -4,11 +4,12 @@
 //!
 //! A [`Town`] describes a grid of streets, the city blocks between them, how each block is
 //! divided into lots, streets that follow any line with [`Strip`]s of lots beside them, blocks
-//! between streets of any shape cut into lots from a mix ([`Plots`]), and what stands on each lot: a
-//! list of buildings, each of a building type with its dwellings and establishments, and the holdings
-//! of the lot and its dwellings. It can also have a [`Wall`] with towers and gates, [`Water`],
-//! works on its streets and lots, and a [`Region`]. It carries the authored actors, households and
-//! persons the holdings and establishments name.
+//! between streets of any shape cut into lots from a mix ([`Plots`]), groups of such blocks that share
+//! out one list of lots ([`Quarter`]), and what stands on each lot: a list of buildings, each of a
+//! building type with its dwellings and establishments, and the holdings of the lot and its dwellings.
+//! It can also have a [`Wall`] with towers and gates, [`Water`], works on its streets and lots, and a
+//! [`Region`]. It carries the authored actors, households and persons the holdings and establishments
+//! name. [`SlopedGrid`] makes regular streets at an angle for it.
 //! Building it gives every layer file of the city document, each feature marked canon or
 //! placeholder, and the same description always gives the same bytes.
 //! `docs/specs/reference-towns.md` specifies the description and the layout rules. [`towns`] holds
@@ -48,6 +49,8 @@
 
 mod layout;
 mod plots;
+mod quarters;
+mod sloped;
 pub mod towns;
 mod ways;
 mod works;
@@ -65,6 +68,8 @@ use tenure_core::layers::actors::{ActorRecord, HouseholdRecord, PersonRecord};
 use tenure_core::layers::{LAYERS, Layers};
 
 pub use plots::{CutReport, PlotKind, PlotLot, Plots};
+pub use quarters::{Filler, In, Quarter, QuarterBlock, QuarterLots, QuarterReport};
+pub use sloped::{Meeting, SlopedGrid, SlopedParts, StreetEnd};
 pub use ways::{Bridge, Course, Junction, Place, Shortened, Stop, Stretch, Strip, Way};
 pub use works::{
     Centreline, CentrelinePart, Gate, GatePlace, Gateway, GatewayPlace, OnStreet, PointWork,
@@ -122,6 +127,8 @@ pub struct Town {
     /// The blocks between streets of any shape, on the grid or off it, that are cut into lots from a
     /// mix or a list.
     pub plots: Vec<Plots>,
+    /// The groups of such blocks that share out one list of lots.
+    pub quarters: Vec<Quarter>,
     /// The strips of lots along those streets.
     pub strips: Vec<Strip>,
     /// The town's wall, if it has one.
@@ -927,6 +934,15 @@ impl Town {
     /// [`Error::Description`] if the description cannot be laid out.
     pub fn buildings_left_out(&self) -> Result<Vec<String>, Error> {
         Ok(layout::lay_out(self)?.buildings_left_out)
+    }
+
+    /// What each block of the town's quarters was given, in the order of the description.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Description`] if the description cannot be laid out.
+    pub fn quarter_reports(&self) -> Result<Vec<QuarterReport>, Error> {
+        Ok(layout::lay_out(self)?.quarter_reports)
     }
 
     /// Lays the town out and loads it into the layers of a place.
