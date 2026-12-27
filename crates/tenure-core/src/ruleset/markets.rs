@@ -52,6 +52,9 @@ pub use store::{Attachment, Custody, Rent, StoreKind, StoreLoss};
 /// assigned.
 pub const MAX_GROUPS: usize = 8;
 
+/// The most kinds of leg that a ruleset declares, so that the position of one fits in 16 bits.
+pub const MAX_LEG_KINDS: usize = 1 << 16;
+
 /// The section's groups of goods, forms of market (M17), price rules (M18), stockholding rules
 /// (M19), kinds of store (M20), carriage (M21), kinds of route leg (M22), kinds of gateway and
 /// outside markets (M23), and consignments (M24).

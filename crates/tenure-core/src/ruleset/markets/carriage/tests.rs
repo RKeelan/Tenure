@@ -340,6 +340,25 @@ fn a_loss_on_the_way_is_a_share_from_1_to_1000() {
 }
 
 #[test]
+fn there_are_at_most_as_many_kinds_of_leg_as_16_bits_number() {
+    let with = |count: usize| {
+        let mut json = full();
+        let kinds = json["legs"]["kinds"].as_array_mut().unwrap();
+        let more = count - kinds.len();
+        kinds.extend((0..more).map(|at| json!({"id": format!("path-{at}")})));
+        json
+    };
+    check(&with(65_536)).unwrap();
+    assert_eq!(
+        error_of(&with(65_537)),
+        error(
+            "legs.kinds",
+            "there are 65537 kinds of leg, and a ruleset declares at most 65536"
+        )
+    );
+}
+
+#[test]
 fn a_kind_of_leg_has_a_season_a_tariff_and_a_depot_that_check() {
     assert_eq!(
         legs_error(&|legs| legs["kinds"][3]["season"] = json!("sailing")),
