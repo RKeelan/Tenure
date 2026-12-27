@@ -1,4 +1,8 @@
 //! The travel tables of a network, made by one search outward from the centre of each zone.
+//!
+//! The searches can be divided among several [`Worker`]s in any way. What a search finds goes to a
+//! [`Row`] of the tables that no other search writes, or into sums of integers, so the tables are
+//! the same whichever worker makes which row, and in whatever order.
 
 use tenure_core::query::piece_length;
 
@@ -42,6 +46,49 @@ impl Detour {
     }
 }
 
+/// Where the distances of the near table are. It is empty if each node is a zone.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct NearPlaces {
+    /// For each zone travelled to and each of the zones near it, where the distances start of the
+    /// nodes of the second.
+    starts: Vec<Vec<u32>>,
+    /// The position of each node among those of its zone.
+    positions: Vec<u32>,
+}
+
+impl NearPlaces {
+    /// The places for the nodes of `zones`, and how many there are.
+    fn new(zones: &Zones, nodes: usize) -> (Self, usize) {
+        let mut sizes = vec![0; zones.count()];
+        let positions = (0..nodes as u32).map(|node| {
+            let Some(zone) = zones.of(node) else {
+                return 0;
+            };
+            let size = &mut sizes[usize::from(zone)];
+            *size += 1;
+            *size - 1
+        });
+        let positions = positions.collect();
+        let mut end = 0;
+        let mut start = |zone: &u16| {
+            let start = end;
+            end += sizes[usize::from(*zone)];
+            start
+        };
+        let starts = zones.near.iter();
+        let starts = starts.map(|near| near.iter().map(&mut start).collect());
+        let starts = starts.collect();
+        (Self { starts, positions }, end as usize)
+    }
+
+    /// Where the row of a zone travelled to starts, of the `whole` near table.
+    fn row(&self, to: usize, whole: usize) -> usize {
+        self.starts
+            .get(to)
+            .map_or(whole, |starts| starts[0] as usize)
+    }
+}
+
 /// The travel tables of a network.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Tables {
@@ -60,11 +107,11 @@ pub(super) struct Tables {
     /// For each node and point of the compass, how much farther it is to go from the node than from
     /// its zone's centre, in metres, or `NO_CORRECTION`. It is empty if each node is a zone.
     corrections: Vec<[i16; POINTS]>,
-    /// For each node, the level distance to the centres of the zones near its own, in metres. It is
-    /// empty if each node is a zone.
+    /// By the zone travelled to, then the zones near it and then the nodes of each of those, the
+    /// level distance from the node to the zone's centre, in metres. It is empty if each node is a
+    /// zone.
     near: Vec<u16>,
-    /// Where each node's distances start among `near`.
-    near_starts: Vec<u32>,
+    near_places: NearPlaces,
     /// For each zone, the ways from its nodes to the centres of the zones near it, by the line of
     /// the compass nearest to the straight line. It is empty if each node is a zone.
     detours: Vec<[Detour; LINES]>,
@@ -79,56 +126,13 @@ impl Tables {
     }
 
     /// The same, made by a search of the network.
-    pub fn by(mut search: Search, network: &Network, zones: Zones) -> Self {
-        let (nodes, count) = (network.nodes().len(), zones.count());
-        let mut tables = Self {
-            distance: vec![NO_WAY; count * count],
-            length: vec![0; count * count],
-            levies: Vec::new(),
-            lists: Lists::default(),
-            next: vec![NO_STEP; count * nodes],
-            corrections: Vec::new(),
-            near: Vec::new(),
-            near_starts: Vec::new(),
-            detours: Vec::new(),
-            whole: [Detour::default(); LINES],
-            zones,
-        };
-        let mut ends = (tables.zones.grouping != Grouping::Nodes).then(|| Ends::new(&mut tables));
-        let mut lists = (!network.tolls().is_empty()).then(|| ListMaker::new(network));
-        if lists.is_some() {
-            tables.levies = vec![NO_POINTS; count * count];
-        }
-        for to in 0..count {
-            let next = &mut tables.next[to * nodes..(to + 1) * nodes];
-            search.run(network, tables.zones.centres[to], next);
-            for (from, &centre) in tables.zones.centres.iter().enumerate() {
-                let centre = centre as usize;
-                if search.level[centre] != FAR {
-                    let at = to * count + from;
-                    tables.distance[at] = metres(search.level[centre]);
-                    tables.length[at] = metres(search.length[centre]);
-                }
-            }
-            if let Some(lists) = &mut lists {
-                lists.start();
-                for (from, &centre) in tables.zones.centres.iter().enumerate() {
-                    if search.level[centre as usize] != FAR {
-                        tables.levies[to * count + from] = lists.follow(next, centre);
-                    }
-                }
-            }
-            if let Some(ends) = &mut ends {
-                ends.add(network, &mut tables, &search, to as u16);
-            }
-        }
-        if let Some(ends) = ends {
-            ends.finish(&mut tables);
-        }
-        if let Some(lists) = lists {
-            tables.lists = lists.finish();
-        }
-        tables
+    pub fn by(search: Search, network: &Network, zones: Zones) -> Self {
+        let mut making = Making::new(network, zones);
+        let (plan, rows) = making.split();
+        let mut worker = Worker::new(plan, search);
+        rows.into_iter().for_each(|row| worker.make(row));
+        let sums = worker.finish();
+        making.finish([sums])
     }
 
     /// The level distance and the measured length between the centres of two zones, in metres, if
@@ -163,8 +167,9 @@ impl Tables {
     /// The level distance from a node to the centre of `zone` in metres, if that is the node's own
     /// zone or touches it.
     pub fn near(&self, node: u32, zone: u16) -> Option<u16> {
-        let position = self.zones.near_position(self.zones.of(node)?, zone)?;
-        Some(self.near[self.near_starts[node as usize] as usize + position])
+        let position = self.zones.near_position(zone, self.zones.of(node)?)?;
+        let start = self.near_places.starts[usize::from(zone)][position];
+        Some(self.near[(start + self.near_places.positions[node as usize]) as usize])
     }
 
     /// The ways from the nodes of two zones, or of one, to the centres near them along a line of the
@@ -190,54 +195,221 @@ impl Tables {
     }
 }
 
-/// The corrections while the searches are made.
-struct Ends {
+/// The tables of a network while they are made.
+pub(super) struct Making<'n> {
+    network: &'n Network,
+    tables: Tables,
+}
+
+/// What every search for the tables of a network reads.
+#[derive(Clone, Copy)]
+pub(super) struct Plan<'t> {
+    network: &'t Network,
+    zones: &'t Zones,
+    near_places: &'t NearPlaces,
+}
+
+/// The parts of the tables that the search outward from the centre of one zone fills.
+pub(super) struct Row<'t> {
+    /// The zone.
+    to: u16,
+    distance: &'t mut [u16],
+    length: &'t mut [u16],
+    next: &'t mut [u8],
+    near: &'t mut [u16],
+}
+
+impl<'n> Making<'n> {
+    /// Makes room for the tables.
+    pub fn new(network: &'n Network, zones: Zones) -> Self {
+        let (nodes, count) = (network.nodes().len(), zones.count());
+        let (near_places, near) = if zones.grouping == Grouping::Nodes {
+            Default::default()
+        } else {
+            NearPlaces::new(&zones, nodes)
+        };
+        let tables = Tables {
+            distance: vec![NO_WAY; count * count],
+            length: vec![0; count * count],
+            levies: Vec::new(),
+            lists: Lists::default(),
+            next: vec![NO_STEP; count * nodes],
+            corrections: Vec::new(),
+            near: vec![0; near],
+            near_places,
+            detours: Vec::new(),
+            whole: [Detour::default(); LINES],
+            zones,
+        };
+        Self { network, tables }
+    }
+
+    /// What the searches read, and the rows that they are to fill, one for each zone.
+    pub fn split(&mut self) -> (Plan<'_>, Vec<Row<'_>>) {
+        let tables = &mut self.tables;
+        let plan = Plan {
+            network: self.network,
+            zones: &tables.zones,
+            near_places: &tables.near_places,
+        };
+        let (count, nodes) = (plan.zones.count(), self.network.nodes().len());
+        // A network without nodes has no zones, and no rows either.
+        let distances = tables.distance.chunks_mut(count.max(1));
+        let lengths = tables.length.chunks_mut(count.max(1));
+        let steps = tables.next.chunks_mut(nodes.max(1));
+        let whole = tables.near.len();
+        let mut rest = &mut tables.near[..];
+        let rows = distances.zip(lengths).zip(steps).enumerate();
+        let rows = rows.map(|(to, ((distance, length), next))| {
+            let places = plan.near_places;
+            let size = places.row(to + 1, whole) - places.row(to, whole);
+            let (near, others) = std::mem::take(&mut rest).split_at_mut(size);
+            rest = others;
+            Row {
+                to: to as u16,
+                distance,
+                length,
+                next,
+                near,
+            }
+        });
+        (plan, rows.collect())
+    }
+
+    /// The tables, once every row is made, given the sums of every worker.
+    pub fn finish(self, sums: impl IntoIterator<Item = Option<Sums>>) -> Tables {
+        let Self {
+            network,
+            mut tables,
+        } = self;
+        if let Some(sums) = sums.into_iter().flatten().reduce(Sums::plus) {
+            sums.finish(&mut tables);
+        }
+        if !network.tolls().is_empty() {
+            tables.list_levies(network);
+        }
+        tables
+    }
+}
+
+impl Tables {
+    /// Lists the levy points on the way between each two centres. The lists are numbered as they
+    /// are made, so they are made in the order of the zones.
+    fn list_levies(&mut self, network: &Network) {
+        let (nodes, count) = (network.nodes().len(), self.zones.count());
+        self.levies = vec![NO_POINTS; count * count];
+        let mut lists = ListMaker::new(network);
+        for to in 0..count {
+            let next = &self.next[to * nodes..(to + 1) * nodes];
+            lists.start();
+            for (from, &centre) in self.zones.centres.iter().enumerate() {
+                let at = to * count + from;
+                if self.distance[at] != NO_WAY {
+                    self.levies[at] = lists.follow(next, centre);
+                }
+            }
+        }
+        self.lists = lists.finish();
+    }
+}
+
+/// Makes some of the rows of the tables of a network, one after another.
+pub(super) struct Worker<'t> {
+    plan: Plan<'t>,
+    search: Search,
+    /// There are none if each node is a zone.
+    sums: Option<Sums>,
+}
+
+impl<'t> Worker<'t> {
+    pub fn new(plan: Plan<'t>, search: Search) -> Self {
+        let sums = plan.zones.grouping != Grouping::Nodes;
+        Self {
+            plan,
+            search,
+            sums: sums.then(|| Sums::new(plan)),
+        }
+    }
+
+    pub fn make(&mut self, row: Row<'_>) {
+        let zones = self.plan.zones;
+        let centre = zones.centres[usize::from(row.to)];
+        let search = &mut self.search;
+        search.run(self.plan.network, centre, row.next);
+        for (from, &centre) in zones.centres.iter().enumerate() {
+            let centre = centre as usize;
+            if search.level[centre] != FAR {
+                row.distance[from] = metres(search.level[centre]);
+                row.length[from] = metres(search.length[centre]);
+            }
+        }
+        if let Some(sums) = &mut self.sums {
+            sums.add(self.plan, search, row.to, row.near);
+        }
+    }
+
+    /// The sums over the rows that it made.
+    pub fn finish(self) -> Option<Sums> {
+        self.sums
+    }
+}
+
+/// The sums over some searches from which the corrections and the detours are worked out.
+pub(super) struct Sums {
     /// For each point of the compass and then each node, the sum of what is averaged, in decimetres.
-    sums: Vec<i64>,
+    corrections: Vec<i64>,
     /// For each zone and point, how many zones the averages are over.
     counts: Vec<[i64; POINTS]>,
+    /// The detours of each zone.
+    detours: Vec<[Detour; LINES]>,
 }
 
 /// What the search from one centre gives the nodes of a zone.
 #[derive(Clone, Copy)]
 enum Gives {
     Nothing,
-    /// The distance at a position among the zones near theirs.
+    /// Their distances, which start at a position in the near row.
     Near(usize),
     /// A part of the correction toward a point, whose sums start at the first number, given the
     /// distance of their own centre.
     Correction(usize, u32),
 }
 
-impl Ends {
-    /// Makes room in the tables.
-    fn new(tables: &mut Tables) -> Self {
-        let zones = &tables.zones;
-        let nodes = tables.next.len() / zones.count().max(1);
-        let mut size = 0;
-        for node in 0..nodes {
-            tables.near_starts.push(size);
-            let zone = zones.of(node as u32);
-            size += zone.map_or(0, |zone| zones.near[usize::from(zone)].len() as u32);
-        }
-        tables.near = vec![0; size as usize];
-        tables.detours = vec![[Detour::default(); LINES]; zones.count()];
+impl Sums {
+    fn new(plan: Plan<'_>) -> Self {
+        let (nodes, zones) = (plan.network.nodes().len(), plan.zones.count());
         Self {
-            sums: vec![0; POINTS * nodes],
-            counts: vec![[0; POINTS]; zones.count()],
+            corrections: vec![0; POINTS * nodes],
+            counts: vec![[0; POINTS]; zones],
+            detours: vec![[Detour::default(); LINES]; zones],
         }
     }
 
-    /// Adds what the search outward from the centre of `to` found.
-    fn add(&mut self, network: &Network, tables: &mut Tables, search: &Search, to: u16) {
-        let zones = &tables.zones;
-        let nodes = network.nodes();
+    /// The sums over the searches of both.
+    fn plus(mut self, other: Self) -> Self {
+        let sums = self.corrections.iter_mut().zip(other.corrections);
+        sums.for_each(|(sum, other)| *sum += other);
+        let counts = self.counts.iter_mut().flatten();
+        let counts = counts.zip(other.counts.into_iter().flatten());
+        counts.for_each(|(count, other)| *count += other);
+        let detours = self.detours.iter_mut().flatten();
+        let detours = detours.zip(other.detours.into_iter().flatten());
+        detours.for_each(|(detour, other)| *detour = detour.plus(other));
+        self
+    }
+
+    /// Adds what the search outward from the centre of `to` found, and fills its row of the near
+    /// table.
+    fn add(&mut self, plan: Plan<'_>, search: &Search, to: u16, near: &mut [u16]) {
+        let (zones, places) = (plan.zones, plan.near_places);
+        let nodes = plan.network.nodes();
         let place = |zone: u16| nodes[zones.centres[usize::from(zone)] as usize].at;
+        let starts = &places.starts[usize::from(to)];
         let gives: Vec<Gives> = (0..zones.count() as u16)
             .map(|zone| {
                 let centre = search.level[zones.centres[usize::from(zone)] as usize];
-                if let Some(position) = zones.near_position(zone, to) {
-                    Gives::Near(position)
+                if let Some(position) = zones.near_position(to, zone) {
+                    Gives::Near((starts[position] - starts[0]) as usize)
                 } else if centre == FAR {
                     Gives::Nothing
                 } else {
@@ -253,12 +425,11 @@ impl Ends {
             };
             match gives[usize::from(zone)] {
                 Gives::Nothing => {}
-                Gives::Near(position) => {
-                    let at = tables.near_starts[index] as usize + position;
-                    tables.near[at] = metres(level);
+                Gives::Near(start) => {
+                    near[start + places.positions[index] as usize] = metres(level);
                     if level != FAR {
                         let line = Direction::new(node.at, place(to)).nearest() % LINES;
-                        let detour = &mut tables.detours[usize::from(zone)][line];
+                        let detour = &mut self.detours[usize::from(zone)][line];
                         *detour = detour.plus(Detour {
                             straight: piece_length(node.at, place(to)),
                             level: level.into(),
@@ -267,15 +438,15 @@ impl Ends {
                     }
                 }
                 Gives::Correction(start, centre) => {
-                    self.sums[start + index] += i64::from(level) - i64::from(centre);
+                    self.corrections[start + index] += i64::from(level) - i64::from(centre);
                 }
             }
         }
     }
 
-    /// Averages the corrections.
+    /// Averages the corrections, and puts them and the detours in the tables.
     fn finish(self, tables: &mut Tables) {
-        let nodes = tables.near_starts.len();
+        let nodes = tables.near_places.positions.len();
         let mut corrections = Vec::with_capacity(nodes);
         for node in 0..nodes {
             let Some(zone) = tables.zones.of(node as u32) else {
@@ -287,16 +458,17 @@ impl Ends {
                 if count == 0 {
                     return NO_CORRECTION;
                 }
-                let sum = self.sums[point * nodes + node];
+                let sum = self.corrections[point * nodes + node];
                 let metres = (2 * sum + 10 * count).div_euclid(20 * count);
                 metres.clamp((NO_CORRECTION + 1).into(), i16::MAX.into()) as i16
             }));
         }
         tables.corrections = corrections;
-        for detours in &tables.detours {
+        for detours in &self.detours {
             for (whole, &detour) in tables.whole.iter_mut().zip(detours) {
                 *whole = whole.plus(detour);
             }
         }
+        tables.detours = self.detours;
     }
 }
