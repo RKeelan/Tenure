@@ -20,6 +20,8 @@ use crate::digest::Digest;
 use crate::id::{IdAllocator, Identified, Kind, RunId};
 use crate::population::{Dwelling, Household, Population};
 
+mod saved;
+
 /// The kind of the holdings' rows.
 pub struct Holding;
 
@@ -96,12 +98,13 @@ impl Holdings {
     ///
     /// # Panics
     ///
-    /// If there is no such holding.
+    /// If there is no such holding, or the two are the same.
     pub fn set_superior(&mut self, holding: Handle<Holding>, superior: Handle<Holding>) {
         assert!(
             self.holdings.table().contains(holding),
             "there is no such holding"
         );
+        assert!(superior != holding, "a holding is not held of itself");
         self.holdings.columns_mut().superior[holding.slot()] = Some(superior);
     }
 

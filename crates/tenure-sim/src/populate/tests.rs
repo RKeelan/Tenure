@@ -277,37 +277,52 @@ fn the_accounts_of_a_reference_town_balance_from_the_start_and_open_only_once() 
 }
 
 #[test]
-fn the_people_of_a_reference_town_come_back_from_a_snapshot() {
+fn the_rows_of_a_reference_town_come_back_from_a_snapshot() {
     for checked_in in CHECKED_IN {
         let town = Town::new(checked_in);
         let Filled { layers, populated } = town.fill(1).unwrap();
-        let run = Run::filled(layers, Arc::new(town.ruleset), populated).unwrap();
-        let features = &run.place.dwellings;
-        let identifiers = Identifiers::of(&run);
-        let save = |population: &Population| {
+        let mut run = Run::filled(layers, Arc::new(town.ruleset), populated).unwrap();
+        let save = |run: &Run| {
+            let (place, population, actors) = (&run.place, &run.population, &run.actors);
             file_of(|writer| {
-                writer.identifiers(&identifiers).unwrap();
-                population.save(features, writer).unwrap();
+                writer.identifiers(&Identifiers::of(run)).unwrap();
+                population.save(&place.dwellings, writer).unwrap();
+                actors.save(&place.actors.actors, writer).unwrap();
+                let holdings = &run.holdings;
+                holdings.save(place, population, actors, writer).unwrap();
             })
         };
-        let file = save(&run.population);
-        let mut reader = Reader::open(&file[..], u64::MAX).unwrap();
-        let read = reader.identifiers().unwrap();
-        assert_eq!(read, identifiers);
-        let loaded = Population::load(&mut reader, &read, &run.ruleset, features).unwrap();
-        reader.end().unwrap();
-        let digest = |population: &Population| {
+        let digest = |run: &Run| {
+            let (place, population, actors) = (&run.place, &run.population, &run.actors);
             let mut digest = Digest::default();
-            population.add_to_digest(features, &mut digest);
+            population.add_to_digest(&place.dwellings, &mut digest);
+            actors.add_to_digest(&place.actors.actors, &mut digest);
+            let holdings = &run.holdings;
+            holdings.add_to_digest(place, population, actors, &mut digest);
             digest
         };
-        assert_eq!(
-            digest(&loaded),
-            digest(&run.population),
-            "{}",
-            checked_in.name
+        let (file, before) = (save(&run), digest(&run));
+        let mut reader = Reader::open(&file[..], u64::MAX).unwrap();
+        let identifiers = reader.identifiers().unwrap();
+        assert_eq!(identifiers, Identifiers::of(&run));
+        let (ruleset, place) = (&run.ruleset, &run.place);
+        let features = &place.dwellings;
+        let population = Population::load(&mut reader, &identifiers, ruleset, features).unwrap();
+        let features = &place.actors.actors;
+        let actors = Actors::load(&mut reader, &identifiers, ruleset, features).unwrap();
+        let holdings = Holdings::load(
+            &mut reader,
+            &identifiers,
+            ruleset,
+            place,
+            &population,
+            &actors,
         );
-        assert!(save(&loaded) == file, "{}", checked_in.name);
+        let holdings = holdings.unwrap();
+        reader.end().unwrap();
+        (run.population, run.actors, run.holdings) = (population, actors, holdings);
+        assert_eq!(digest(&run), before, "{}", checked_in.name);
+        assert!(save(&run) == file, "{}", checked_in.name);
     }
 }
 
