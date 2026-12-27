@@ -16,6 +16,15 @@ pub struct Totals {
     received: Vec<i64>,
 }
 
+/// What the accounts of a kind paid out and received of an asset in a category.
+pub(super) struct Moved {
+    pub(super) category: Category,
+    pub(super) kind: AccountKind,
+    pub(super) asset: Asset,
+    pub(super) paid: i64,
+    pub(super) received: i64,
+}
+
 /// Two totals and the values that a transfer gives them.
 pub(super) struct Entry {
     paid: (usize, i64),
@@ -73,6 +82,32 @@ impl Totals {
     pub(super) fn apply(&mut self, entry: &Entry) {
         self.paid[entry.paid.0] = entry.paid.1;
         self.received[entry.received.0] = entry.received.1;
+    }
+
+    /// The totals of which either is not zero, by category, then kind of account, then asset.
+    pub(super) fn moved(&self) -> impl Iterator<Item = Moved> {
+        let kinds = Category::ALL.into_iter().flat_map(|category| {
+            let kinds = AccountKind::ALL.into_iter();
+            kinds.map(move |kind| (category, kind))
+        });
+        let moved = kinds.flat_map(move |(category, kind)| {
+            let assets = (0..self.assets).map(Asset::at);
+            assets.map(move |asset| Moved {
+                category,
+                kind,
+                asset,
+                paid: self.paid(category, kind, asset),
+                received: self.received(category, kind, asset),
+            })
+        });
+        moved.filter(|moved| moved.paid != 0 || moved.received != 0)
+    }
+
+    /// Makes the two totals of a category, a kind of account and an asset what `moved` has.
+    pub(super) fn set(&mut self, moved: &Moved) {
+        let cell = self.cell(moved.category, moved.kind, moved.asset);
+        self.paid[cell] = moved.paid;
+        self.received[cell] = moved.received;
     }
 
     /// Adds the totals to `digest`. A row is a category, a kind and an asset, by number.

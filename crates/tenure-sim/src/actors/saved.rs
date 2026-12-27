@@ -7,7 +7,7 @@ use tenure_core::layers::actors::CorporateActors;
 use tenure_core::ruleset::Ruleset;
 use tenure_core::table::{Handle, KeyedTable};
 
-use super::{Actor, ActorColumns, ActorRow, Actors, FundColumns, FundRow, Group};
+use super::{Actor, ActorColumns, ActorRow, Actors, Fund, FundColumns, FundRow, Group};
 use crate::groups::GroupedRows;
 use crate::snapshot::{
     BadValue, Column, FeatureValues, Identifiers, Reader, SnapshotError, Writer, byte,
@@ -87,6 +87,15 @@ impl Actors {
         row: usize,
     ) -> Result<Option<Handle<Actor>>, BadValue> {
         column.reference(row, &self.actor_ids, &self.actors)
+    }
+
+    /// The fund that the value in a row of `column` refers to, or `None` if it is 0.
+    pub(crate) fn saved_fund(
+        &self,
+        column: &Column<u64>,
+        row: usize,
+    ) -> Result<Option<Handle<Fund>>, BadValue> {
+        column.reference(row, &self.fund_ids, &self.funds)
     }
 
     fn save_actors<W: Write>(

@@ -306,9 +306,9 @@ impl RuralUnits {
 
     fn add_saved_land(&mut self, saved: &SavedLand, lists: &Lists) -> Result<(), BadValue> {
         for row in 0..saved.unit.len() {
-            check_order(&saved.unit, row, |row| {
-                (saved.unit.get(row), saved.kind.get(row))
-            })?;
+            saved
+                .unit
+                .check_order(row, |row| (saved.unit.get(row), saved.kind.get(row)))?;
             let unit = self.saved_unit(&saved.unit, row)?;
             let land = LandRow {
                 kind: lists.kind_of_land(&saved.kind, row)?,
@@ -326,9 +326,9 @@ impl RuralUnits {
         lists: &Lists,
     ) -> Result<(), BadValue> {
         for row in 0..saved.unit.len() {
-            check_order(&saved.unit, row, |row| {
-                (saved.unit.get(row), saved.class.get(row))
-            })?;
+            saved
+                .unit
+                .check_order(row, |row| (saved.unit.get(row), saved.class.get(row)))?;
             let unit = self.saved_unit(&saved.unit, row)?;
             let class = saved.class.position(row, "class", lists.classes, byte)?;
             let households = ClassRow {
@@ -354,7 +354,9 @@ impl RuralUnits {
         // Every set takes room for all the bands, so the sets are counted before any is added.
         let mut room = 0;
         for row in 0..rows {
-            check_order(&saved.unit, row, |row| (set(row), saved.band.get(row)))?;
+            saved
+                .unit
+                .check_order(row, |row| (set(row), saved.band.get(row)))?;
             if row == 0 || set(row) != set(row - 1) {
                 room += lists.bands;
             }
@@ -448,19 +450,6 @@ impl RuralUnits {
             }
         }
     }
-}
-
-/// Checks that a row is after the one before it, by `key`. An error is that of the row's value in
-/// `column`, the first of the key.
-fn check_order<K: Ord>(
-    column: &Column<u64>,
-    row: usize,
-    key: impl Fn(usize) -> K,
-) -> Result<(), BadValue> {
-    if row > 0 && key(row) <= key(row - 1) {
-        return Err(column.bad(row, "the row is not after the row before"));
-    }
-    Ok(())
 }
 
 /// The lengths of the lists of the ruleset in which the rows have positions.

@@ -23,6 +23,7 @@ use crate::establishments::{EstablishmentId, Establishments};
 use crate::groups::{Group, GroupedRows};
 use crate::population::{HouseholdId, Population};
 
+mod saved;
 mod totals;
 
 pub use totals::Totals;
@@ -54,6 +55,15 @@ impl Asset {
         match index {
             0 => Self::Money,
             _ => Self::Good(Good((index - 1) as u8)),
+        }
+    }
+}
+
+impl fmt::Display for Asset {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Money => f.write_str("the money"),
+            Self::Good(good) => write!(f, "the good {}", good.0),
         }
     }
 }
@@ -365,6 +375,30 @@ pub enum Fault {
     NoAccount(Owner),
 }
 
+impl fmt::Display for Fault {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Unbalanced { asset, sum } => {
+                write!(f, "{asset} in all the accounts together is {sum}, not 0")
+            }
+            Self::BelowZero(_, asset) => write!(f, "{asset} in an account is below zero"),
+            Self::HasMoney(_) => f.write_str("an account that holds only goods has money"),
+            Self::BadStock(owner, good) => write!(
+                f,
+                "the owner {:#x} has two rows for the good {}, or an empty one",
+                owner.id(),
+                good.0
+            ),
+            Self::OwnerGone(owner) => {
+                write!(f, "the owner {:#x} of an account is gone", owner.id())
+            }
+            Self::NoAccount(owner) => write!(f, "the owner {:#x} has no account", owner.id()),
+        }
+    }
+}
+
+impl std::error::Error for Fault {}
+
 /// Where a balance is stored.
 #[derive(Clone, Copy)]
 enum Place {
@@ -545,7 +579,7 @@ impl Accounts {
     /// what it cannot, and that each of `owners`, which are all there are in the run, has an
     /// account and nobody else has.
     ///
-    /// It reads every account, and is meant for tests.
+    /// It reads every account, and is meant for tests and for snapshots.
     ///
     /// # Errors
     ///

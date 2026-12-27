@@ -98,7 +98,7 @@ The check adds up money and each good over all accounts, in 128 bits, and report
 - a holder with two rows for a good, or a row for one it has none of;
 - an account whose owner is not in the run, and an owner in the run without an account.
 
-It reads every account, so tests run it after each day and a run does not.
+It reads every account, so tests run it after each day and a run does not. Saving a [snapshot](snapshots.md) runs it once, and so does loading one.
 
 ## The digest
 
