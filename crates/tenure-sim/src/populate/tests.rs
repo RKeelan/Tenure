@@ -4,12 +4,11 @@
 use std::sync::Arc;
 
 use tenure_core::document::ParsedDocument;
-use tenure_core::fixed::{Money, Quantity};
 use tenure_core::layers::LAYERS;
 use tenure_gen::reference_town::towns::{CHECKED_IN, CheckedIn};
 
 use super::*;
-use crate::accounts::{Account, Good};
+use crate::accounts::{Account, AccountKind, Asset, Category, Good, Totals, owners};
 use crate::digest::Digest;
 use crate::needs::NeedRules;
 use crate::step::Run;
@@ -110,9 +109,9 @@ pub(super) struct Filled {
 }
 
 impl Filled {
-    /// The digest of the state in two parts: all that is not in the second, and the
-    /// establishments with the jobs there, what people do and what keeps them.
-    fn digest(&self) -> [u64; 2] {
+    /// The digest of the state in three parts: all that is not in the others, the establishments
+    /// with the jobs there, what people do and what keeps them, and what is in the accounts.
+    fn digest(&self) -> [u64; 3] {
         let mut digest = Digest::default();
         let population = &self.populated.population;
         population.add_to_digest(&self.layers.dwellings, &mut digest);
@@ -128,12 +127,14 @@ impl Filled {
         let rural = &self.populated.rural;
         rural.add_to_digest(units, population, actors, holdings, &mut digest);
         self.populated.accounts.add_to_digest(&mut digest);
-        let mut parts = [0_u64; 2];
+        let mut parts = [0_u64; 3];
         for (name, sum) in digest.columns() {
             let work = name.starts_with("establishments.")
                 || name.starts_with("jobs.")
                 || ["people.occupation", "people.kept-by"].contains(&name);
-            let part = &mut parts[usize::from(work)];
+            // Whose the accounts are follows from the households and the funds.
+            let held = name.starts_with("accounts.") && name != "accounts.owner";
+            let part = &mut parts[if held { 2 } else { usize::from(work) }];
             *part = part.wrapping_add(sum);
         }
         parts
@@ -206,7 +207,7 @@ fn every_home_of_a_reference_town_has_a_household_and_its_classes_are_within_the
 }
 
 #[test]
-fn each_household_and_fund_of_a_reference_town_starts_with_an_empty_account() {
+fn the_accounts_of_a_reference_town_balance_from_the_start_and_open_only_once() {
     for checked_in in CHECKED_IN {
         let town = Town::new(checked_in);
         let Filled { layers, populated } = town.fill(1).unwrap();
@@ -219,21 +220,43 @@ fn each_household_and_fund_of_a_reference_town_starts_with_an_empty_account() {
         assert!(households >= checked_in.dwellings);
         let holders = run.accounts.holders();
         assert_eq!(holders.len(), households + funds);
-        for holder in holders.table().iter() {
-            let account = Account::Holder(holder);
-            assert_eq!(run.accounts.money(account), Some(Money::ZERO));
-            assert_eq!(run.accounts.stocks(holder).count(), 0);
+        // Each household has room for eight goods at most.
+        let kinds = holders.table().iter();
+        let kinds = kinds.map(|holder| run.accounts.stocks(holder).count());
+        assert!((1..=8).contains(&kinds.max().unwrap()));
+
+        // Issue and production are below zero by what the holders have.
+        let held = |of: &dyn Fn(Account) -> i64| -> i64 {
+            let holders = holders.table().iter();
+            holders.map(|holder| of(Account::Holder(holder))).sum()
+        };
+        let money = |account| run.accounts.money(account).unwrap().0;
+        assert!(held(&money) > 0);
+        assert_eq!(money(Account::Issue), -held(&money));
+        for good in 0..goods {
+            let good = Good(u8::try_from(good).unwrap());
+            let stock = |account| run.accounts.stock(account, good).unwrap().0;
+            assert_eq!(stock(Account::Production), -held(&stock));
         }
-        // The accounts have room for the last of the ruleset's goods.
-        let last = Good(u8::try_from(goods - 1).unwrap());
-        let stock = run.accounts.stock(Account::Production, last);
-        assert_eq!(stock, Some(Quantity::ZERO));
 
         let check = |run: &Run| run.accounts.check(owners(&run.population, &run.actors));
         assert_eq!(check(&run), Ok(()));
+        let opening = |totals: &Totals| {
+            let paid = |kind| totals.paid(Category::Opening, kind, Asset::Money);
+            AccountKind::ALL.map(paid)
+        };
+        let first = run.accounts.close_period();
+        assert_ne!(opening(&first), [0; AccountKind::ALL.len()]);
         for day in 0..60 {
             run.step(&mut (), &mut ());
             assert_eq!(check(&run), Ok(()), "{}, day {day}", checked_in.name);
+        }
+        let later = run.accounts.close_period();
+        assert_eq!(opening(&later), [0; AccountKind::ALL.len()]);
+        for good in 0..goods {
+            let good = Asset::Good(Good(u8::try_from(good).unwrap()));
+            let made = later.paid(Category::Opening, AccountKind::Production, good);
+            assert_eq!(made, 0);
         }
     }
 }
@@ -274,19 +297,35 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
     let on_record = [
         (
             "high-medieval-france",
-            [11_608_380_000_688_075_104, 17_365_308_671_919_636_158],
+            [
+                11_608_380_000_688_075_104,
+                17_365_308_671_919_636_158,
+                17_920_788_742_680_950_500,
+            ],
         ),
         (
             "high-medieval-france-large",
-            [374_277_968_827_640_646, 14_181_439_389_606_785_036],
+            [
+                374_277_968_827_640_646,
+                14_181_439_389_606_785_036,
+                8_745_817_418_647_223_635,
+            ],
         ),
         (
             "imperial-rome",
-            [5_882_468_224_390_577_155, 4_801_772_332_376_846_183],
+            [
+                5_882_468_224_390_577_155,
+                4_801_772_332_376_846_183,
+                9_132_490_408_427_689_173,
+            ],
         ),
         (
             "imperial-rome-large",
-            [2_791_762_363_870_379_574, 12_446_940_247_810_135_576],
+            [
+                2_791_762_363_870_379_574,
+                12_446_940_247_810_135_576,
+                12_636_413_361_053_030_416,
+            ],
         ),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);
@@ -302,19 +341,35 @@ fn a_reference_town_starts_with_the_state_on_record() {
     let on_record = [
         (
             "high-medieval-france",
-            [3_453_677_619_365_840_025, 9_599_630_347_082_924_731],
+            [
+                3_453_677_619_365_840_025,
+                9_599_630_347_082_924_731,
+                5_900_043_708_456_825_113,
+            ],
         ),
         (
             "high-medieval-france-large",
-            [14_248_722_854_039_864_508, 18_276_762_915_694_429_157],
+            [
+                14_248_722_854_039_864_508,
+                18_276_762_915_694_429_157,
+                3_732_001_283_059_479_624,
+            ],
         ),
         (
             "imperial-rome",
-            [8_262_042_724_563_367_813, 11_121_332_832_848_666_334],
+            [
+                8_262_042_724_563_367_813,
+                11_121_332_832_848_666_334,
+                12_763_494_881_531_977_970,
+            ],
         ),
         (
             "imperial-rome-large",
-            [10_665_318_461_567_650_425, 6_549_373_749_567_046_376],
+            [
+                10_665_318_461_567_650_425,
+                6_549_373_749_567_046_376,
+                18_311_380_579_183_949_571,
+            ],
         ),
     ];
     assert_eq!(digests.collect::<Vec<_>>(), on_record);

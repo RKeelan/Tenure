@@ -7,8 +7,8 @@
 //! gives none, the classes a household may take, and the choice among them. The people come next,
 //! in `people`, and then the holdings, in `holdings`, with the rural units, their land and those
 //! who live there. The actors, in `actors`, depend on none of this. The establishments, who runs
-//! them, who works there and what people do are in `work`. Last, an account is opened for each
-//! household and each fund.
+//! them, who works there and what people do are in `work`. Last, in `opening`, an account is opened
+//! for each household and each fund, with the money and goods that it starts with.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
@@ -29,7 +29,7 @@ use tenure_core::ruleset::society::{Class, ClassTest, Dwelling, SocietySection};
 use tenure_core::table::Handle;
 use tenure_core::validate::{Residents, last_holder, occupier};
 
-use crate::accounts::{Accounts, owners};
+use crate::accounts::Accounts;
 use crate::actors::Actors;
 use crate::establishments::{Establishment, Establishments};
 use crate::holdings::Holdings;
@@ -41,6 +41,7 @@ use crate::rural::RuralUnits;
 mod actors;
 mod families;
 mod holdings;
+mod opening;
 mod people;
 mod sizes;
 mod statuses;
@@ -83,7 +84,7 @@ pub struct Populated {
     pub jobs: Jobs,
     /// The rural units, their land, its holdings, and their households and people.
     pub rural: RuralUnits,
-    /// An account for each household and each fund, with nothing in it.
+    /// An account for each household and each fund, with what it starts with.
     pub accounts: Accounts,
     /// The number of households of each class, in the ruleset's order.
     pub classes: Vec<ClassCount>,
@@ -250,6 +251,14 @@ pub enum PopulateError {
     },
     /// The ruleset has couples join the husband's parents, of whom a run makes no households.
     JoinsParents,
+    /// The money or goods that the households and the funds start with, which follow from the
+    /// ruleset's amounts and prices, are more than an account or a total can hold.
+    TooMuch {
+        /// What the run was giving money or goods when they became too much, such as "class".
+        what: &'static str,
+        /// Its name in the ruleset.
+        id: Id,
+    },
 }
 
 impl fmt::Display for PopulateError {
@@ -292,6 +301,11 @@ impl fmt::Display for PopulateError {
             Self::JoinsParents => f.write_str(
                 "the ruleset has couples join the husband's parents, which is not built",
             ),
+            Self::TooMuch { what, id } => write!(
+                f,
+                "the ruleset's amounts and prices are too large: the money or goods at the start \
+                 become more than a run can count at the {what} `{id}`"
+            ),
         }
     }
 }
@@ -313,8 +327,9 @@ impl std::error::Error for PopulateError {}
 /// has households; if a rural unit has too many households or people; if a status that the document
 /// gives a person is not one of its dimension, or a dimension has too many; if a building that is
 /// divided into dwellings has none in the document; if no class is open to an authored household
-/// without one; if a person of the document cannot be living; or if the ruleset has couples join
-/// the husband's parents, or a status drawn at birth.
+/// without one; if a person of the document cannot be living; if the ruleset has couples join the
+/// husband's parents, or a status drawn at birth; or if the households and the funds would start
+/// with more money or goods than a run can count.
 pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     let Plan {
         homes,
@@ -367,11 +382,15 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         &establishments,
         &mut population,
     )?;
-    let mut accounts = Accounts::new(start.ruleset.mechanisms.goods.goods.len());
-    for owner in owners(&population, &actors) {
-        let opened = accounts.open(owner);
-        opened.expect("no two households or funds have the same identifier");
-    }
+    let authored = planned.iter().zip(&households);
+    let authored = authored.filter_map(|(plan, &household)| Some((plan.authored?, household)));
+    let owners = opening::Owners {
+        population: &population,
+        actors: &actors,
+        establishments: &establishments,
+        authored: authored.collect(),
+    };
+    let accounts = opening::accounts(start.layers, start.ruleset, &owners)?;
     Ok(Populated {
         population,
         actors,
