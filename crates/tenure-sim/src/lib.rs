@@ -18,7 +18,8 @@
 //!
 //! [`command`] is how everything outside a run changes it, as `docs/specs/commands.md` specifies.
 //! [`step`] advances a run by one day, as `docs/specs/simulation-step.md` specifies, and [`span`]
-//! spreads weekly and monthly work over the days.
+//! spreads weekly and monthly work over the days. [`snapshot`] is the file format of a saved run,
+//! which `docs/specs/snapshots.md` specifies.
 //!
 //! [`claims`] settles who gets what when there is not enough for all, as specified in
 //! `docs/specs/claims.md`.
@@ -46,6 +47,7 @@ pub mod populate;
 pub mod population;
 mod purpose;
 pub mod rural;
+pub mod snapshot;
 pub mod span;
 pub mod step;
 pub mod travel;
