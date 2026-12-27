@@ -1,6 +1,8 @@
 use serde_json::{Value, json};
 
-use super::super::tests::{calendar, changed, error, full, goods, section, switches};
+use super::super::tests::{
+    calendar, changed, check, error, error_of, full, goods, section, switches,
+};
 use super::*;
 
 /// The error from checking `full()` with the kind of land `kind` changed by `change`.
@@ -365,6 +367,36 @@ fn land_reverts_to_a_declared_kind_that_does_not_lead_back() {
         }),
         cycle("paddy", "`paddy`, `pasture`, `marsh`")
     );
+}
+
+#[test]
+fn a_long_chain_of_reversion_is_checked_in_one_pass() {
+    const LINKS: usize = 20_000;
+    let chain = |last: Option<usize>| {
+        let mut json = full();
+        let kinds = json["land_use"]["kinds"].as_array_mut().unwrap();
+        kinds.extend((0..LINKS).map(|at| {
+            let mut kind = json!({"id": format!("link-{at}")});
+            let to = if at + 1 < LINKS { Some(at + 1) } else { last };
+            if let Some(to) = to {
+                kind["depends_on"] = json!({"kind": "work", "work_kind": "dyke",
+                                            "reverts_to": format!("link-{to}")});
+            }
+            kind
+        }));
+        json
+    };
+    check(&chain(None)).unwrap();
+    // The chain leads into a cycle of its last three kinds, which the first of them reports.
+    let links = [LINKS - 3, LINKS - 2, LINKS - 1];
+    let error = error_of(&chain(Some(links[0])));
+    let [first, second, third] = links.map(|at| format!("link-{at}"));
+    assert_eq!(
+        error.field,
+        format!("land_use.kinds[{first}].depends_on.reverts_to")
+    );
+    let names = format!("`{first}`, `{second}`, `{third}` revert to one another");
+    assert!(error.message.starts_with(&names), "{}", error.message);
 }
 
 #[test]
