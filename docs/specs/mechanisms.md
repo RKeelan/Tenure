@@ -296,7 +296,7 @@ A rule that turns inputs into outputs in one step of work. The inputs are goods 
         - inputs with a response (bought fertiliser, night soil, green manure): the quantity for a hectare and the yield factor at each level;
         - the dates of sowing and harvest; for a tree crop, the years to bearing; whether it can be a second crop; its variation group ([M15](#m15-harvest-variation));
         - for a herd: head to a hectare, the yearly output of a head (wool, young, milk), and fodder for a head each day when there is no grazing.
-- An establishment keeps its own balance and stock, as the design gives: it buys its inputs and pays its wages from them, and passes what remains to whoever runs it. At each weekly pass it keeps back working capital and passes the rest. Working capital is the cost, at the last completed week's prices and wages, of the inputs and wages for a stated number of weeks of its last completed week's output. The number of weeks is a parameter of the kind of establishment. One short of an input works the batches it can. One that cannot cover its wages sheds hired labour, and closes when no post can be filled.
+- An establishment keeps its own balance and stock, as the design gives: it buys its inputs and pays its wages from them, and passes what remains to whoever runs it. At each weekly pass it keeps back working capital and passes the rest. Working capital is the cost, at the day's prices and wages, of the inputs and wages for a stated number of weeks of output. A week's output is what would meet its share of a week's usual demand, so a bad week does not leave it too little to start again. The number of weeks is a parameter of the kind of establishment. One short of an input works the batches it can. One that cannot cover its wages sheds hired labour, and closes when no post can be filled.
 - Transfers:
     - inputs from the venue's stock (an establishment's own, or a household's), or the customer's, to the production account; hours from the workers' households to the establishment, or for a household venue from the household's own day; wear of capital to the consumption account, and the hire of capital from the venue's balance to its owner; outputs from the production account to the venue's stock, or the customer's;
     - for a crop, at sowing, seed and inputs from the occupier's stock to the production account. An occupier short of seed sows less;
@@ -365,7 +365,7 @@ How the price of a good is set. Each good has one of four rules, and an actor ma
 - Type: a rule on a good.
 - Parameters:
     - the reference price, which is the starting price and the base for thresholds;
-    - market, the default: the design's damped daily step, set by the city's supply against a target. The ruleset gives the damping, the largest step in a day, and the target, which for a harvested good is the days to that good's next harvest plus a carry-over and otherwise a number of days of usual demand. Supply counts goods in transit to the city. Nothing bounds the price at the landed cost of imports, which affect it only by arriving;
+    - market, the default: the design's damped daily step, set by the city's supply against a target. The ruleset gives the damping, the largest step in a day, and the target, which for a harvested good, or one made in a household or a rural unit from such a good alone, is the days to the next harvest plus a carry-over, and otherwise a number of days of usual demand. Supply is what owners would sell. It counts goods in transit to the city, and not what a buyer keeps for its own use. Nothing bounds the price at the landed cost of imports, which affect it only by arriving;
     - derived: the cost of the inputs of a named recipe at the day's prices, plus any fee taken in kind ([M42](#m42-levy)), plus a fixed allowance for each unit of input. This expresses an assize of bread and ale. Derived prices are worked out in order of dependence. A ruleset in which one depends on itself, directly or through others, is refused when it is validated;
     - par, for the money good ([M5](#m5-money-good));
     - posted, for a monopolised good ([M44](#m44-monopoly-of-a-good));
@@ -381,11 +381,11 @@ The rule by which an owner acquires a stock of a good, keeps part for its own us
 - Type: a rule on a kind of owner (a class of household, a kind of establishment or fund, a rural unit) for a good or a need.
 - Parameters:
     - own use, kept back first: consumption and the inputs of recipes until the next receipt, seed, and a reserve of so many days or so large a share of receipts;
-    - acquisition: receipts only; purchase after harvest, up to the owner's storage and balance, when the expected rise exceeds the cost of storing; purchase at a gateway when the city's price exceeds the landed cost; or, for a public stock, purchase at a stated price or a premium on the market, up to a yearly limit and a fund;
+    - acquisition: receipts only; purchase after harvest, up to the owner's storage and balance, when the expected rise exceeds the cost of storing; purchase at a gateway of what the city has too little of, to sell again only when the city's price exceeds the landed cost; or, for a public stock, purchase at a stated price or a premium on the market, up to a yearly limit and a fund;
     - release: the design's pacing and response to price; for a public stock, a threshold and a selling price; a multiplier under a switch, which is a forced release; yearly turnover of a reserve;
     - the channel: sale on a market, a distribution ([M46](#m46-distribution)), a loan in the good ([M48](#m48-loan)), or a consignment ([M24](#m24-consignment));
     - the order of goods in which an owner short of money sells stock, as a step of its recourse ([M50](#m50-recourse));
-    - export, when an outside market returns more than the city's price.
+    - export of what the owner lets go beyond what the city's markets are short of, or of all of it where prices move and an outside market returns more than the city's price.
 - Transfers: purchase, as money from the owner to the seller and goods to the owner's store; release by sale, as stocking a market and then [M17](#m17-market)'s purchase. The other channels make their own.
 - Kept because: stocks carry a city from one harvest to the next, a run reports them in days of supply, and a public granary's fund and prices are decisions.
 - Sketches: all eight.
@@ -441,7 +441,7 @@ A gateway is where a route from outside, by road, path, river or sea, enters the
     - import: goods from the outside world to the buyer's shipment at the gateway; money from the buyer to the outside world, covering the outside carriage and the share of the outside price paid on the day. The rest of the price becomes a ledger row with the outside world as creditor;
     - export: goods from the seller to the outside world; money from the outside world to the seller, the share of the outside price paid on the day less the outside carriage. The rest becomes a ledger row with the outside world as debtor;
     - through traffic: the levies, wages and purchases it pays on the way, from the outside world's account. Its goods are never the city's.
-- Owners import when the city's price exceeds the landed cost, tolls and duties included, and export when an outside market returns more ([M19](#m19-stockholding-rule)). The city's price therefore follows a large outside market's while the gateway is open and wide, and leaves it in a dearth when the gateway is narrow, closed or slow.
+- Owners import what the city has too little of, those who sell it again only when the city's price exceeds the landed cost, tolls and duties included, and export what the city has enough of, or whatever returns more outside where prices move ([M19](#m19-stockholding-rule)). The city's price therefore follows a large outside market's while the gateway is open and wide, and leaves it in a dearth when the gateway is narrow, closed or slow.
 - Kept because: the design reports a city's dependence on outside trade, and closing a gateway is one of its experiments.
 - Sketches: all eight.
 
