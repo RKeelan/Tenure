@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
+use super::{OutletServes, WaterKind, WaterRole};
 use crate::ruleset::actors::tests::{fixture, load};
 
 /// The fixture changed by `change`, loaded.
@@ -108,6 +109,40 @@ fn a_facility_outlet_serves_a_flow_good() {
             "there is no good `nectar`"
         )
     );
+}
+
+#[test]
+fn households_fetch_a_good_at_a_facility_outlet_unless_it_says_otherwise() {
+    let outlet = |serves: Value| {
+        json!({
+            "id": "tank",
+            "role": { "kind": "outlet", "serves": serves, "class": "public" }
+        })
+    };
+    let given = [
+        (json!({"kind": "facility", "good": "well-water"}), true),
+        (
+            json!({"kind": "facility", "good": "well-water", "drawn": false}),
+            false,
+        ),
+    ];
+    for (serves, expected) in given {
+        assert_eq!(water("/kinds/5/role/serves", serves.clone()), Ok(()));
+        let json = outlet(serves);
+        let kind: WaterKind = serde_json::from_value(json.clone()).unwrap();
+        let WaterRole::Outlet {
+            serves: OutletServes::Facility { drawn, .. },
+            ..
+        } = &kind.role
+        else {
+            panic!("{kind:?} is not a facility");
+        };
+        assert_eq!(*drawn, expected);
+        assert_eq!(serde_json::to_value(&kind).unwrap(), json);
+    }
+    // Nobody fetches anything from the land that an outlet waters.
+    let land = outlet(json!({"kind": "land", "drawn": false}));
+    assert!(serde_json::from_value::<WaterKind>(land).is_err());
 }
 
 #[test]

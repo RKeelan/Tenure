@@ -58,6 +58,7 @@ A place is a position along a street segment, as an entrance is, with the point 
 - A building's place is the first of its entrances, and a dwelling, an establishment or a store in the building has the same.
 - A parcel's place, and that of a building without entrances, is the middle of the first span of the parcel's frontage.
 - With neither, the place is the nearest point of the nearest segment, as [`along`](queries.md#where-a-point-lies-along-a-street) finds it from the centroid of the footprint or parcel. The straight line to it is added to every trip, and to its length.
+- A water feature's place, such as a well's, is the nearest point of the nearest segment, with the straight line to it.
 - A gateway's place is its street node.
 
 An entrance or a span on a segment outside the foot network is passed over. A place on a segment divides the segment's level distance in proportion to its offset, rounded to the nearest decimetre.
@@ -227,6 +228,20 @@ A route is read by following next steps from the origin's segment to the centre 
 ## The exact search
 
 Households use the tables for work and markets, and the exact search for the other facilities that they visit. The kinds of these are numbered from 0: first the outlets of each flow good, such as a well or a bath, in the order of the goods in the ruleset ([M10](mechanisms.md#m10-flow-good)), and then the places where each distribution is given out, in the order of the distributions ([M46](mechanisms.md#m46-distribution)).
+
+### What is a facility
+
+These give households a flow good:
+
+- a building whose type lists the good among its `flows`, such as a bathhouse;
+- an outlet that serves the good, if its class is `public` and it is `drawn` ([Water networks](ruleset.md#water-networks)). Those of the classes `institution` and `grant` serve those they were made for, and households do not fetch the good from one that is not `drawn`, such as a pipe into a bath;
+- a well whose water is `drinkable`, for any flow good that some kind of outlet serves and that is measured rather than counted. The flow goods that wells give are water for drinking, so a brackish well gives none. A well gives the water that a fountain gives, and not a visit to a bath. A spring or a river reaches households only through an outlet.
+
+A water feature that is a line stands at its last point, where water leaves it, and one that is an area at its middle.
+
+A well whose work is kept by its `holder` serves only the households that live on the parcel where it stands. If it stands on no parcel, nobody holds it, and anyone may use it. That a holder's neighbours have no use of the well is an assumption. Such a well is not part of the search on the network. The nearest one on a home's own parcel may be one of the home's four, at the length of the straight line from the middle of its building. A facility on the network that is as near comes before it.
+
+A building's capacity is the one that its type gives. Wells and outlets have no limit, as neither the city document nor the ruleset gives them one.
 
 ### The nearest few
 

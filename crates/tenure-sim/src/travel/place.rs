@@ -1,6 +1,10 @@
 //! Where on a network the buildings and parcels of the city are.
 
-use tenure_core::geom::{Point, SquaredDistance, centroid, squared_distance_to_segment};
+use std::iter::successors;
+
+use tenure_core::geom::{
+    Point, Rect, SpatialIndex, SquaredDistance, centroid, squared_distance_to_segment,
+};
 use tenure_core::layers::PhysicalLayers;
 use tenure_core::layers::cadastre::Parcel;
 use tenure_core::layers::streets::{StreetNode, StreetSegment, Streets};
@@ -9,7 +13,11 @@ use tenure_core::query::{nearest_offset, round_distance};
 use tenure_core::table::Handle;
 
 use super::level::{nearest, point_along};
-use super::network::{Network, line};
+use super::network::{Network, Segment, line};
+
+/// How far around a point its nearest segment is looked for first, in decimetres. It is about the
+/// distance between streets.
+const FIRST_MARGIN: u32 = 500;
 
 /// What a place is on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -114,23 +122,31 @@ impl Network {
     /// The place on the network nearest to `p`, on the first segment in identifier order among
     /// equals. It looks at every segment.
     fn nearest_place(&self, streets: &Streets, p: Point) -> Option<Place> {
-        let mut best: Option<(SquaredDistance, Handle<StreetSegment>, Vec<Point>)> = None;
-        for segment in self.segments() {
-            let line = centreline(streets, segment.handle)?;
-            let pieces = line.windows(2);
-            let distance = pieces.map(|piece| squared_distance_to_segment(p, piece[0], piece[1]));
-            let distance = distance.min()?;
-            if best.as_ref().is_none_or(|(least, ..)| distance < *least) {
-                best = Some((distance, segment.handle, line));
+        nearest_on(streets, p, self.segments())
+    }
+
+    /// The places on the network nearest to each of `points`, as of a well, on the first segment in
+    /// identifier order among equals. Each is `None` if the network has no segments.
+    #[must_use]
+    pub fn point_places(&self, streets: &Streets, points: &[Point]) -> Vec<Option<Place>> {
+        let mut boxes = SpatialIndex::new();
+        for (at, segment) in self.segments().iter().enumerate() {
+            let line = centreline(streets, segment.handle);
+            if let Some(rect) = line.and_then(|line| Rect::of_points(&line)) {
+                boxes.insert(at, rect);
             }
         }
-        let (distance, segment, line) = best?;
-        let (offset, _) = nearest_offset(&line, p)?;
-        Some(Place {
-            site: Site::Segment(segment, u32::try_from(offset).unwrap_or(u32::MAX)),
-            at: point_along(&line, offset),
-            aside: u32::try_from(round_distance(distance)).unwrap_or(u32::MAX),
-        })
+        let place = |&p: &Point| {
+            let mut margins = successors(Some(FIRST_MARGIN), |margin| margin.checked_mul(2));
+            let near = margins.find_map(|margin| {
+                let near = boxes.query_rect(Rect::of_point(p).expanded(margin));
+                let segments = near.iter().map(|&at| &self.segments()[at]);
+                // One that is farther than the margin may not be the nearest.
+                nearest_on(streets, p, segments).filter(|place| place.aside < margin)
+            });
+            near.or_else(|| self.nearest_place(streets, p))
+        };
+        points.iter().map(place).collect()
     }
 
     /// The ways from a place to the two nodes of its segment, from the segment's start first, or
@@ -169,6 +185,32 @@ impl Network {
             }
         }
     }
+}
+
+/// The place nearest to `p` on some segments of a network, given in identifier order, on the first
+/// among equals.
+fn nearest_on<'a>(
+    streets: &Streets,
+    p: Point,
+    segments: impl IntoIterator<Item = &'a Segment>,
+) -> Option<Place> {
+    let mut best: Option<(SquaredDistance, Handle<StreetSegment>, Vec<Point>)> = None;
+    for segment in segments {
+        let line = centreline(streets, segment.handle)?;
+        let pieces = line.windows(2);
+        let distance = pieces.map(|piece| squared_distance_to_segment(p, piece[0], piece[1]));
+        let distance = distance.min()?;
+        if best.as_ref().is_none_or(|(least, ..)| distance < *least) {
+            best = Some((distance, segment.handle, line));
+        }
+    }
+    let (distance, segment, line) = best?;
+    let (offset, _) = nearest_offset(&line, p)?;
+    Some(Place {
+        site: Site::Segment(segment, u32::try_from(offset).unwrap_or(u32::MAX)),
+        at: point_along(&line, offset),
+        aside: u32::try_from(round_distance(distance)).unwrap_or(u32::MAX),
+    })
 }
 
 /// The centreline of a street segment of the city.

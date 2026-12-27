@@ -12,7 +12,8 @@
 //! the trips of goods that go by cart or by boat, with the [`LevyPoints`] that they pass.
 //!
 //! Wells and the other facilities that households visit are near their homes, where an estimate from
-//! zones is too coarse. [`NearestFew`] has the exact distances to those of a kind.
+//! zones is too coarse. [`NearestFew`] has the exact distances to those of a kind, and a
+//! [`FacilityKind`] has all those that provide one good.
 //!
 //! Distances are in decimetres unless their description says otherwise, and factors in
 //! thousandths. Everything is worked out in integers, and every choice between equals is made by
@@ -21,6 +22,7 @@
 mod carriage;
 mod compass;
 mod facilities;
+mod kinds;
 mod level;
 mod levy;
 mod network;
@@ -34,6 +36,7 @@ mod zones;
 
 pub use carriage::{BoatLevies, BoatTrip, ByLand, CityTravel, Groupings};
 pub use facilities::{Nearby, NearestFew};
+pub use kinds::{Facility, FacilityFeature, FacilityKind, OwnWell, TooManyFacilities};
 pub use level::{Band, SegmentState, Way, Work};
 pub use levy::{LevyPoint, LevyPoints};
 pub use network::{Arm, Network, Node, Segment};

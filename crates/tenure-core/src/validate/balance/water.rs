@@ -98,7 +98,7 @@ fn is_water(ruleset: &Ruleset, need: &Need) -> bool {
                 matches!(
                     &kind.role,
                     WaterRole::Outlet {
-                        serves: OutletServes::Facility { good },
+                        serves: OutletServes::Facility { good, .. },
                         ..
                     } if *good == member.good
                 )
