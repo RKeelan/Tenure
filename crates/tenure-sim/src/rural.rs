@@ -27,6 +27,7 @@ use crate::id::{IdAllocator, Identified, Kind, RunId};
 use crate::population::Population;
 
 mod ages;
+mod saved;
 
 pub use ages::AgeBands;
 

@@ -8,6 +8,7 @@ use std::io::Read;
 
 use tenure_core::document::Id;
 use tenure_core::place::KeyedBlockTable;
+use tenure_core::ruleset::society::{MAX_DIMENSIONS, SocietySection};
 use tenure_core::table::{Columns, Handle, KeyedTable};
 
 use super::{Problem, Reader, SectionReader, SnapshotError, Value};
@@ -161,6 +162,37 @@ impl Column<u16> {
         let position = position.ok_or_else(|| self.bad(row, format!("there is no {what} {at}")));
         position.map(Some)
     }
+}
+
+impl Column<[u8; MAX_DIMENSIONS]> {
+    /// The statuses in a row. `counts` has the number of those of each dimension, as
+    /// [`status_counts`] gives it.
+    pub(crate) fn statuses(
+        &self,
+        row: usize,
+        counts: &[usize; MAX_DIMENSIONS],
+    ) -> Result<[u8; MAX_DIMENSIONS], BadValue> {
+        let statuses = self.get(row);
+        for (at, (&status, &count)) in statuses.iter().zip(counts).enumerate() {
+            if usize::from(status) >= count {
+                let message = format!("there is no status {status} in dimension {at}");
+                return Err(self.bad(row, message));
+            }
+        }
+        Ok(statuses)
+    }
+}
+
+/// The number of the ruleset's statuses in each dimension. A dimension that the ruleset does not
+/// have counts as one with a single status, since everybody has 0 in it.
+pub(crate) fn status_counts(society: &SocietySection) -> [usize; MAX_DIMENSIONS] {
+    let mut counts = [1; MAX_DIMENSIONS];
+    for (count, dimension) in counts.iter_mut().zip(&society.dimensions) {
+        let declared = society.statuses.iter();
+        let held = declared.filter(|status| status.dimension == dimension.id);
+        *count = held.count();
+    }
+    counts
 }
 
 /// A position as a byte, or `None` if it is above 255.

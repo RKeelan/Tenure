@@ -31,6 +31,7 @@ pub use identifiers::Identifiers;
 pub use read::{Reader, SectionReader};
 pub(crate) use tables::{
     BadValue, Column, FeatureValues, byte, features_in_order, position_value, row_count,
+    status_counts,
 };
 pub use write::{Hashes, SectionWriter, Writer, write_end};
 
