@@ -22,7 +22,7 @@ use crate::rural::{
 };
 use crate::snapshot::features_in_order;
 use crate::step::Run;
-use crate::travel::{Grouping, Groupings};
+use crate::travel::{FacilityUse, Grouping, Groupings};
 
 /// The fixtures of the data model, which hold a small town and a ruleset for it.
 const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../tenure-core/tests/fixtures");
@@ -58,7 +58,21 @@ pub(crate) fn full_run() -> Run {
         cart: Some(Grouping::Nodes),
         water: Some(Grouping::Undivided(200)),
     });
+    add_facility_uses(&mut run);
     run
+}
+
+/// Gives each household the well of the town for its water.
+fn add_facility_uses(run: &mut Run) {
+    let households = run.population.households().index().iter();
+    let households = households.map(|(&id, household)| (id, household));
+    for (household, metres) in households.zip([35, 120]) {
+        let uses = FacilityUse {
+            facility: 0,
+            metres,
+        };
+        run.facility_uses.set(household, 0, Some(uses));
+    }
 }
 
 /// Adds a household of three with a home, a chapter without one, an empty dwelling, and events to

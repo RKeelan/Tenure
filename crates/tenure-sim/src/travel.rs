@@ -44,6 +44,7 @@ mod tables;
 #[cfg(test)]
 mod tests;
 mod trip;
+mod uses;
 mod zones;
 
 pub use access::FacilityAccess;
@@ -60,4 +61,5 @@ pub use runner::{Alone, Runner};
 pub use state::StartError;
 pub(crate) use state::TravelState;
 pub use trip::{Route, TravelTables, Trip};
+pub(crate) use uses::FacilityUses;
 pub use zones::Grouping;

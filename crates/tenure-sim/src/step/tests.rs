@@ -17,6 +17,7 @@ use crate::id::IdAllocator;
 use crate::jobs::JobRow;
 use crate::population::{Person, PersonId, PersonRow, Relation, Standing};
 use crate::rural::LandRow;
+use crate::travel::FacilityUse;
 
 const DEATH: EventKind<Person> = EventKind::new(EventNumber::TestDeath);
 
@@ -315,6 +316,22 @@ fn the_digest_covers_every_table_of_the_run_and_what_every_account_holds() {
             "rural-units.identifiers-given",
             "rural-units.land",
         ]
+    );
+
+    let with_household = || {
+        let (mut run, _) = start();
+        let standing = Standing::Institution { kind: 0 };
+        let household = run.population.add_household(standing);
+        let id = *run.population.households().id(household).unwrap();
+        (run, (id, household))
+    };
+    let (mut run, household) = with_household();
+    let (facility, metres) = (0, 35);
+    let uses = FacilityUse { facility, metres };
+    run.facility_uses.set(household, 0, Some(uses));
+    assert_eq!(
+        differing(&run, &with_household().0),
+        ["facility-uses.metres", "facility-uses.water"]
     );
 }
 

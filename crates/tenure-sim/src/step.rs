@@ -29,7 +29,7 @@ use crate::population::{Household, HouseholdId, Population};
 use crate::rural::RuralUnits;
 use crate::snapshot;
 use crate::span::Span;
-use crate::travel::{StartError, TravelHost, TravelState};
+use crate::travel::{FacilityUses, StartError, TravelHost, TravelState};
 
 /// The systems, in the order in which they run within a day.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -132,6 +132,8 @@ pub struct Run {
     pub events: EventQueue,
     /// How people and goods get about.
     pub(crate) travel: TravelState,
+    /// Which facility of each kind each household uses.
+    pub(crate) facility_uses: FacilityUses,
     /// The seed, by which every random draw is keyed.
     pub(crate) seed: Seed,
     /// The hash of the city that the run started from, before any command.
@@ -162,6 +164,7 @@ impl Run {
     pub fn new(place: Layers, ruleset: Arc<Ruleset>, seed: Seed) -> Result<Self, StartError> {
         let document_hash = snapshot::hash(&snapshot::place_files(&place)?);
         let ruleset_hash = snapshot::hash(&ruleset.files());
+        let travel = TravelState::new(&place, &ruleset)?;
         Ok(Self {
             population: Population::default(),
             actors: Actors::default(),
@@ -173,7 +176,8 @@ impl Run {
             first_day: 0,
             settlement_kind: None,
             events: EventQueue::default(),
-            travel: TravelState::new(&place, &ruleset)?,
+            facility_uses: FacilityUses::new(travel.kinds().len()),
+            travel,
             seed,
             document_hash,
             ruleset_hash,
@@ -342,7 +346,8 @@ impl Run {
     }
 
     /// The digest of the run between days: its state, the next day, the events to come, how its
-    /// streets are travelled, and the street graph, which commands change.
+    /// streets are travelled, the facilities that its households use, and the street graph, which
+    /// commands change.
     ///
     /// # Panics
     ///
@@ -375,6 +380,12 @@ impl Run {
         self.accounts.add_to_digest(&mut digest);
         self.events.add_to_digest(&mut digest);
         self.travel.add_to_digest(&mut digest);
+        self.facility_uses.add_to_digest(
+            &self.population,
+            self.travel.kinds(),
+            &self.place.physical,
+            &mut digest,
+        );
         digest
     }
 }

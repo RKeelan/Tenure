@@ -239,7 +239,7 @@ fn distances_are_kept_in_metres_to_the_nearest() {
     }
     let uses = village.give_out().uses;
     let metres: Vec<_> = uses.iter().map(|uses| uses.unwrap().metres).collect();
-    assert_eq!(metres, [0, 1, u16::MAX]);
+    assert_eq!(metres, [0, 1, 65_534]);
 }
 
 #[test]
