@@ -294,6 +294,11 @@ fn the_rows_of_a_reference_town_come_back_from_a_snapshot() {
                 let saved = establishments.save(place, population, actors, writer);
                 saved.unwrap();
                 run.jobs.save(population, establishments, writer).unwrap();
+                let features = &place.region.rural_units;
+                let saved = run
+                    .rural
+                    .save(features, population, actors, holdings, writer);
+                saved.unwrap();
             })
         };
         let digest = |run: &Run| {
@@ -306,6 +311,9 @@ fn the_rows_of_a_reference_town_come_back_from_a_snapshot() {
             let establishments = &run.establishments;
             establishments.add_to_digest(place, population, actors, &mut digest);
             run.jobs.add_to_digest(establishments, &mut digest);
+            let features = &place.region.rural_units;
+            let rural = &run.rural;
+            rural.add_to_digest(features, population, actors, holdings, &mut digest);
             digest
         };
         let (file, before) = (save(&run), digest(&run));
@@ -336,9 +344,19 @@ fn the_rows_of_a_reference_town_come_back_from_a_snapshot() {
         );
         let establishments = establishments.unwrap();
         let jobs = Jobs::load(&mut reader, ruleset, &population, &establishments).unwrap();
+        let rural = RuralUnits::load(
+            &mut reader,
+            &identifiers,
+            ruleset,
+            &place.region.rural_units,
+            &population,
+            &actors,
+            &holdings,
+        );
+        let rural = rural.unwrap();
         reader.end().unwrap();
         (run.population, run.actors, run.holdings) = (population, actors, holdings);
-        (run.establishments, run.jobs) = (establishments, jobs);
+        (run.establishments, run.jobs, run.rural) = (establishments, jobs, rural);
         assert_eq!(digest(&run), before, "{}", checked_in.name);
         assert!(save(&run) == file, "{}", checked_in.name);
     }

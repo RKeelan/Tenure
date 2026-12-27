@@ -9,7 +9,7 @@ use tenure_core::layers::region::RuralUnit;
 use tenure_core::ruleset::Ruleset;
 use tenure_core::table::{Handle, KeyedTable};
 
-use super::{Holder, HoldingColumns, HoldingRow, Holdings, Object};
+use super::{Holder, Holding, HoldingColumns, HoldingRow, Holdings, Object};
 use crate::actors::Actors;
 use crate::id::Kind;
 use crate::population::Population;
@@ -161,6 +161,15 @@ impl Holdings {
         Ok(holdings)
     }
 
+    /// The holding that the value in a row of `column` refers to, or `None` if it is 0.
+    pub(crate) fn saved_holding(
+        &self,
+        column: &Column<u64>,
+        row: usize,
+    ) -> Result<Option<Handle<Holding>>, BadValue> {
+        column.reference(row, &self.ids, &self.holdings)
+    }
+
     fn add_saved(
         &mut self,
         saved: &SavedHoldings,
@@ -190,7 +199,7 @@ impl Holdings {
         }
         // A holding may be held of one in a later row.
         for (row, holding) in added.into_iter().enumerate() {
-            let superior = saved.superior.reference(row, &self.ids, &self.holdings)?;
+            let superior = self.saved_holding(&saved.superior, row)?;
             if superior == Some(holding) {
                 return Err(saved.superior.bad(row, "the holding is held of itself"));
             }

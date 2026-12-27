@@ -8,18 +8,37 @@ use tenure_core::ruleset::population::FertilityBand;
 use super::*;
 use crate::digest::Digest;
 use crate::fixtures::town_run;
+use crate::holdings::{HoldingRow, Object};
+use crate::population::Standing;
 use crate::rural::PeopleRow;
 use crate::snapshot::tests::file_of;
 use crate::step::Run;
 
-/// The number of the first identifier of a rural unit, less one.
+/// The numbers of the first identifiers of each kind, less one.
+const HOUSEHOLD: u64 = 1 << 48;
+const DWELLING: u64 = 3 << 48;
+const HOLDING: u64 = 6 << 48;
 const UNIT: u64 = 7 << 48;
+const LAND_HOLDING: u64 = 8 << 48;
+
+/// A row of `land`, right or wrong, as the specification has it.
+struct SavedRow {
+    id: u64,
+    unit: u64,
+    kind: u16,
+    tenure: u16,
+    superior: u64,
+    holder: u64,
+    class: u16,
+    number: u32,
+    area: u32,
+}
 
 /// A row of `rural-people`: the unit, the statuses, the bond, the band, and the numbers of women
 /// and of men.
 type PeopleOfBand = (u64, [u8; 6], u16, u8, u32, u32);
 
-/// The rows of the four tables, right or wrong.
+/// The rows of the five tables, right or wrong.
 struct Tables {
     /// The identifier and the feature.
     units: Vec<(u64, u32)>,
@@ -28,6 +47,7 @@ struct Tables {
     /// The unit, the class and the number.
     households: Vec<(u64, u16, u32)>,
     people: Vec<PeopleOfBand>,
+    holdings: Vec<SavedRow>,
 }
 
 /// What [`some_units`] is saved as.
@@ -45,6 +65,41 @@ fn tables() -> Tables {
             (first, serf, 0, 3, 7, 0),
             (first, serf, 1, 0, 1, 1),
             (second, slave, 1, 2, 8, 9),
+        ],
+        holdings: vec![
+            SavedRow {
+                id: LAND_HOLDING + 1,
+                unit: second,
+                kind: 3,
+                tenure: 4,
+                superior: LAND_HOLDING + 2,
+                holder: HOUSEHOLD + 1,
+                class: 0,
+                number: 1,
+                area: 500,
+            },
+            SavedRow {
+                id: LAND_HOLDING + 2,
+                unit: first,
+                kind: 1,
+                tenure: 5,
+                superior: HOLDING + 1,
+                holder: 0,
+                class: 6,
+                number: 8,
+                area: 4000,
+            },
+            SavedRow {
+                id: LAND_HOLDING + 3,
+                unit: second,
+                kind: 4,
+                tenure: 1,
+                superior: 0,
+                holder: 0,
+                class: 0,
+                number: 2,
+                area: 0,
+            },
         ],
     }
 }
@@ -65,6 +120,31 @@ fn write_people(rows: &[PeopleOfBand], writer: &mut Writer<Vec<u8>>) {
     section.column("female", women).unwrap();
     let men = rows.iter().map(|row| row.5);
     section.column("male", men).unwrap();
+    section.finish().unwrap();
+}
+
+/// Writes the holdings of land.
+fn write_holdings(rows: &[SavedRow], writer: &mut Writer<Vec<u8>>) {
+    let mut section = writer.section("land", 1).unwrap();
+    section.table(row_count(rows.len()), 9).unwrap();
+    let ids = rows.iter().map(|row| row.id);
+    section.column("land.id", ids).unwrap();
+    let units = rows.iter().map(|row| row.unit);
+    section.column("land.unit", units).unwrap();
+    let kinds = rows.iter().map(|row| row.kind);
+    section.column("land.kind", kinds).unwrap();
+    let tenures = rows.iter().map(|row| row.tenure);
+    section.column("land.tenure", tenures).unwrap();
+    let superiors = rows.iter().map(|row| row.superior);
+    section.column("land.superior", superiors).unwrap();
+    let holders = rows.iter().map(|row| row.holder);
+    section.column("land.holder", holders).unwrap();
+    let classes = rows.iter().map(|row| row.class);
+    section.column("land.class", classes).unwrap();
+    let numbers = rows.iter().map(|row| row.number);
+    section.column("land.number", numbers).unwrap();
+    let areas = rows.iter().map(|row| row.area);
+    section.column("land.area", areas).unwrap();
     section.finish().unwrap();
 }
 
@@ -101,6 +181,7 @@ fn write(tables: &Tables, writer: &mut Writer<Vec<u8>>) {
     section.finish().unwrap();
 
     write_people(&tables.people, writer);
+    write_holdings(&tables.holdings, writer);
 }
 
 /// The numbers in every band of age of `run`, given the band, the women and the men of those with
@@ -115,10 +196,23 @@ fn bands(run: &Run, numbers: &[(usize, u32, u32)]) -> Vec<BandRow> {
 }
 
 /// The small town of the fixtures with two rural units, whose rows are added in another order than
-/// that of the tables.
+/// that of the tables. One holding of land is held of a holding of land in the other unit, and that
+/// of a holding of the whole of a unit.
 fn some_units() -> Run {
     let mut run = town_run();
     let features = features_in_order(&run.place.region.rural_units);
+    let standing = Standing::Ordinary {
+        class: 0,
+        grade: None,
+    };
+    let household = run.population.add_household(standing);
+    let whole = run.holdings.add(HoldingRow {
+        feature: None,
+        object: Object::RuralUnit(features[1]),
+        tenure: 1,
+        superior: None,
+        holder: None,
+    });
     let land = |kind, area| LandRow { kind, area };
     let first = vec![land(2, 900), land(0, 1 << 40)];
     let first = run.rural.add(features[1], first);
@@ -142,13 +236,48 @@ fn some_units() -> Run {
         run.rural.add_people(unit, statuses, bond, bands);
     }
 
+    let holding = LandHoldingRow {
+        kind: 2,
+        tenure: 3,
+        superior: None,
+        holder: Some(LandHolder::One(Holder::Household(household))),
+        number: 1,
+        area: 500,
+    };
+    run.rural.add_holdings(second, vec![holding]);
+    let holding = LandHoldingRow {
+        kind: 0,
+        tenure: 4,
+        superior: Some(LandSuperior::Holding(whole)),
+        holder: Some(LandHolder::Class(5)),
+        number: 8,
+        area: 4000,
+    };
+    let superior = run.rural.add_holdings(first, vec![holding])[0];
+    let holding = LandHoldingRow {
+        kind: 3,
+        tenure: 0,
+        superior: None,
+        holder: None,
+        number: 2,
+        area: 0,
+    };
+    run.rural.add_holdings(second, vec![holding]);
+    let superior = LandSuperior::Land(superior);
+    run.rural.set_superior(second, 0, superior);
     run
 }
 
 /// Saves `rural` as the rural units of `run`.
 fn save(rural: &RuralUnits, run: &Run, writer: &mut Writer<Vec<u8>>) -> io::Result<()> {
     let features = &run.place.region.rural_units;
-    rural.save(features, writer)
+    rural.save(
+        features,
+        &run.population,
+        &run.actors,
+        &run.holdings,
+        writer,
+    )
 }
 
 /// Loads rural units from a file of their tables, into what `run` has besides them.
@@ -159,6 +288,9 @@ fn load(file: &[u8], run: &Run) -> Result<RuralUnits, SnapshotError> {
         &Identifiers::of(run),
         &run.ruleset,
         &run.place.region.rural_units,
+        &run.population,
+        &run.actors,
+        &run.holdings,
     )?;
     reader.end()?;
     Ok(rural)
@@ -181,7 +313,11 @@ fn rural_units_have_the_rows_that_are_specified_and_come_back() {
     assert_eq!(digest(&loaded), digest(&run.rural));
     let again = file_of(|writer| save(&loaded, &run, writer).unwrap());
     assert_eq!(again, file);
-    // What is added next gets the identifier that it would have had.
+    // What is added next gets the identifiers that it would have had.
+    let (_, unit) = loaded.units().index().iter().last().unwrap();
+    let (_, holding) = loaded.holdings_of(unit).last().unwrap();
+    let added = loaded.add_holdings(unit, vec![holding]);
+    assert_eq!(added[0].get(), LAND_HOLDING + 4);
     let feature = features_in_order(&run.place.region.rural_units)[0];
     let added = loaded.add(feature, Vec::new());
     assert_eq!(loaded.units().id(added).unwrap().get(), UNIT + 3);
@@ -193,7 +329,7 @@ type Change = fn(&mut Tables);
 /// Reads the tables with one change each, and checks where the error is and what it says.
 #[test]
 fn a_rural_unit_that_breaks_a_rule_is_refused() {
-    let cases: [(Change, &str); 20] = [
+    let cases: [(Change, &str); 32] = [
         (
             |tables| tables.units[1].0 = UNIT + 1,
             "`rural-units`, column `rural-units.id`, row 1: the identifier is not after that of \
@@ -276,6 +412,60 @@ fn a_rural_unit_that_breaks_a_rule_is_refused() {
         (
             |tables| tables.people[2].4 = 0,
             "`rural-people`, column `female`, row 2: nobody is in the band",
+        ),
+        (
+            |tables| tables.holdings[2].id = LAND_HOLDING + 2,
+            "`land`, column `land.id`, row 2: the identifier is not after that of the row before",
+        ),
+        (
+            |tables| tables.holdings[1].unit = 0,
+            "`land`, column `land.unit`, row 1: the value is missing",
+        ),
+        (
+            |tables| tables.holdings[1].kind = 5,
+            "`land`, column `land.kind`, row 1: there is no kind of land 4",
+        ),
+        (
+            |tables| tables.holdings[1].tenure = 0,
+            "`land`, column `land.tenure`, row 1: the value is missing",
+        ),
+        (
+            |tables| tables.holdings[1].tenure = 16,
+            "`land`, column `land.tenure`, row 1: there is no tenure 15",
+        ),
+        (
+            |tables| tables.holdings[1].superior = HOLDING + 2,
+            "`land`, column `land.superior`, row 1: 0x6000000000002 is not a given Holding \
+             identifier",
+        ),
+        (
+            |tables| tables.holdings[1].superior = LAND_HOLDING + 2,
+            "`land`, column `land.superior`, row 1: the holding is held of itself",
+        ),
+        (
+            |tables| {
+                tables.holdings.remove(1);
+            },
+            "`land`, column `land.superior`, row 0: there is no row with the identifier",
+        ),
+        (
+            |tables| tables.holdings[2].superior = UNIT + 1,
+            "`land`, column `land.superior`, row 2: 0x7000000000001 is not the identifier of a \
+             holding",
+        ),
+        (
+            |tables| tables.holdings[0].holder = DWELLING + 1,
+            "`land`, column `land.holder`, row 0: 0x3000000000001 is not the identifier of a \
+             household or an actor",
+        ),
+        (
+            |tables| tables.holdings[1].class = 7,
+            "`land`, column `land.class`, row 1: there is no class 6",
+        ),
+        (
+            |tables| tables.holdings[0].class = 1,
+            "`land`, column `land.class`, row 0: a holding of land has one holder or a class, and \
+             not both",
         ),
     ];
     let run = some_units();
@@ -362,6 +552,15 @@ fn people_whom_a_snapshot_would_not_take_are_not_saved() {
     let mut writer = Writer::start(Vec::new(), "1").unwrap();
     let error = save(&run.rural, &run, &mut writer).unwrap_err();
     assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
+}
+
+#[test]
+#[should_panic(expected = "a holding is not held of itself")]
+fn a_holding_of_land_is_not_made_to_be_held_of_itself() {
+    let mut run = some_units();
+    let (_, unit) = run.rural.units().index().iter().next().unwrap();
+    let (id, _) = run.rural.holdings_of(unit).next().unwrap();
+    run.rural.set_superior(unit, 0, LandSuperior::Land(id));
 }
 
 #[test]
