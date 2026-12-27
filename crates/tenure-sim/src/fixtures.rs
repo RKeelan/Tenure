@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use tenure_core::document::ParsedDocument;
 use tenure_core::layers::{LAYERS, Layers};
+use tenure_core::random::Seed;
 use tenure_core::ruleset::Ruleset;
 
 use crate::step::Run;
@@ -14,7 +15,8 @@ const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../tenure-core/test
 
 fn run(mut document: ParsedDocument) -> Run {
     let ruleset = Ruleset::read_dir(&Path::new(FIXTURES).join("ruleset")).unwrap();
-    Run::new(Layers::load(&mut document).unwrap(), Arc::new(ruleset))
+    let place = Layers::load(&mut document).unwrap();
+    Run::new(place, Arc::new(ruleset), Seed(1)).unwrap()
 }
 
 /// A run in a city with nothing in it.

@@ -48,8 +48,15 @@ fn read_sample(file: &[u8], limit: u64) -> Result<Sample, SnapshotError> {
     Ok((notes, ids, born))
 }
 
+/// A file of one stream, whose sections `write` writes.
+pub(super) fn file_of(write: impl FnOnce(&mut Writer<Vec<u8>>)) -> Vec<u8> {
+    let mut first = Writer::start(Vec::new(), "1").unwrap();
+    write(&mut first);
+    joined(first, Writer::tables(Vec::new()))
+}
+
 /// The start of a file.
-fn start(format: u32, game: &[u8]) -> Vec<u8> {
+pub(super) fn start(format: u32, game: &[u8]) -> Vec<u8> {
     let mut bytes = b"TENURE\x1a\x0a".to_vec();
     bytes.extend(format.to_le_bytes());
     bytes.push(u8::try_from(game.len()).unwrap());

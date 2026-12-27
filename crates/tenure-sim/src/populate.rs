@@ -39,6 +39,7 @@ use crate::jobs::Jobs;
 use crate::population::{Population, Position, Standing};
 use crate::purpose::CLASS_TURN;
 use crate::rural::RuralUnits;
+use crate::snapshot::{self, RULESET_LIMIT};
 
 mod actors;
 mod families;
@@ -75,6 +76,8 @@ pub struct Start<'a> {
 
 /// The run state a run starts with, and how well the city's homes fit its ruleset.
 pub struct Populated {
+    /// The run's seed.
+    pub seed: Seed,
     /// The date of day 0 of the run, as a number of days from 1 January 1970 in the modern calendar,
     /// negative before it.
     pub first_day: i64,
@@ -223,6 +226,8 @@ pub enum PopulateError {
         /// The most there may be.
         most: usize,
     },
+    /// The ruleset is larger than a snapshot of the run takes.
+    RulesetTooLarge,
     /// The ruleset gives no kind of settlement shares of households by class.
     NoClassShares,
     /// The ruleset gives no size of household, and people live in a rural unit in households.
@@ -284,6 +289,10 @@ impl fmt::Display for PopulateError {
                 f,
                 "the ruleset declares more than {most} {what}, the most a run can have"
             ),
+            Self::RulesetTooLarge => write!(
+                f,
+                "the ruleset is larger than {RULESET_LIMIT} bytes, the most a run can have"
+            ),
             Self::NoClassShares => {
                 f.write_str("the ruleset gives no shares of households by class")
             }
@@ -339,22 +348,26 @@ impl std::error::Error for PopulateError {}
 ///
 /// # Errors
 ///
-/// If the ruleset does not declare the kind of settlement, the class or the kind of institutional
-/// household that the document gives a household of the city, the kind of one of its actors, the
-/// tenure, the kind of owner or the class of a holding, a kind of land, the bond or the status of
-/// people of a rural unit, the occupation of a person, or the kind of an establishment or the
-/// tenure or the kind of owner of its operator; if it declares too many classes, kinds of
-/// institutional household or of actor, bonds, funds of a kind of actor, tenures, kinds of land or
-/// of establishment, posts of a kind of establishment, occupations, or bonds and terms of hire
-/// together; if it gives no shares of households by class, or no size of household and a rural unit
-/// has households; if a rural unit has too many households or people; if a status that the document
-/// gives a person is not one of its dimension, or a dimension has too many; if a building that is
-/// divided into dwellings has none in the document; if no class is open to an authored household
-/// without one; if a person of the document cannot be living; if the ruleset has couples join the
-/// husband's parents, or a status drawn at birth; if its year is not the modern calendar's, or the
-/// harvest of a crop that households eat has a date that is not worked out; or if the households,
-/// the funds and the establishments would start with more money or goods than a run can count.
+/// If the ruleset is larger than [`RULESET_LIMIT`]; if it does not declare the kind of settlement,
+/// the class or the kind of institutional household that the document gives a household of the
+/// city, the kind of one of its actors, the tenure, the kind of owner or the class of a holding, a
+/// kind of land, the bond or the status of people of a rural unit, the occupation of a person, or
+/// the kind of an establishment or the tenure or the kind of owner of its operator; if it declares
+/// too many classes, kinds of institutional household or of actor, bonds, funds of a kind of actor,
+/// tenures, kinds of land or of establishment, posts of a kind of establishment, occupations, or
+/// bonds and terms of hire together; if it gives no shares of households by class, or no size of
+/// household and a rural unit has households; if a rural unit has too many households or people; if
+/// a status that the document gives a person is not one of its dimension, or a dimension has too
+/// many; if a building that is divided into dwellings has none in the document; if no class is open
+/// to an authored household without one; if a person of the document cannot be living; if the
+/// ruleset has couples join the husband's parents, or a status drawn at birth; if its year is not
+/// the modern calendar's, or the harvest of a crop that households eat has a date that is not
+/// worked out; or if the households, the funds and the establishments would start with more money
+/// or goods than a run can count.
 pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
+    if snapshot::size(&start.ruleset.files()) > RULESET_LIMIT {
+        return Err(PopulateError::RulesetTooLarge);
+    }
     let Plan {
         homes,
         planned,
@@ -421,6 +434,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     };
     let accounts = opening::accounts(start.layers, start.ruleset, &owners)?;
     Ok(Populated {
+        seed: start.seed,
         first_day,
         population,
         actors,

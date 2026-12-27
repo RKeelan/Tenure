@@ -1,22 +1,28 @@
 //! Writing a run down as a snapshot and reading it back, as `docs/specs/snapshots.md` specifies.
 //!
-//! This module is the file format: the start of the file, its sections cut into blocks, their
-//! hashes, and the columns of a table. It knows nothing of what the sections are about.
+//! The file format is the start of the file, its sections cut into blocks, their hashes, and the
+//! columns of a table:
 //!
 //! - [`Writer`] writes sections to a stream, and [`write_end`] the end of the file.
 //! - [`Reader`] reads them, in the order in which its caller asks for them. A file may be damaged
 //!   or made by anybody, so whatever is wrong with one is a [`SnapshotError`]. No number in the
 //!   file decides how much memory is taken before that many bytes have come.
+//!
+//! The sections are the [`Header`], and the ruleset and the place, each as a [`FileSet`].
 
 use tenure_core::ruleset::society::MAX_DIMENSIONS;
 
 mod error;
+mod files;
+mod header;
 mod read;
 #[cfg(test)]
 mod tests;
 mod write;
 
 pub use error::{Problem, SnapshotError};
+pub use files::{FileSet, RULESET_LIMIT, hash, place_files, size};
+pub use header::Header;
 pub use read::{Reader, SectionReader};
 pub use write::{Hashes, SectionWriter, Writer, write_end};
 

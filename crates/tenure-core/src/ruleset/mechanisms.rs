@@ -6,7 +6,8 @@
 //! object with one key for each of its mechanisms. [`Mechanisms`] has a field for each file and
 //! [`FILES`] names them.
 //! A section is added by giving it a type with `validate`, a field of [`Mechanisms`], an entry in
-//! [`FILES`], and a line in each of `Mechanisms::read` and `Mechanisms::validate`.
+//! [`FILES`], and a line in each of `Mechanisms::read`, `Mechanisms::files` and
+//! `Mechanisms::validate`.
 //!
 //! A section's `validate` resolves the references within it, and its references to the sections
 //! checked before it, which it is given: every later section is given the switches (M3) of the
@@ -43,7 +44,7 @@ use super::society::{Entry, SocietySection};
 use super::switch::{self, Switches, TriggerCondition};
 use super::work::WorkSection;
 use super::working_time::WorkingTime;
-use super::{FieldError, Files, LoadError};
+use super::{FieldError, Files, LoadError, to_json};
 use crate::document::Id;
 
 /// The files of the ruleset directory that hold the sections of the mechanisms, in the order
@@ -179,6 +180,43 @@ impl Mechanisms {
             population: files.required(POPULATION_FILE)?,
             generation: files.required(GENERATION_FILE)?,
         })
+    }
+
+    /// The text of every section's file, in the order of [`FILES`].
+    pub(super) fn files(&self) -> [(&'static str, Vec<u8>); 14] {
+        // Every field is named, so that a new section cannot be left out unseen.
+        let Self {
+            time,
+            money,
+            goods,
+            production,
+            markets,
+            society,
+            work,
+            actors,
+            holdings,
+            levies,
+            credit,
+            settlements,
+            population,
+            generation,
+        } = self;
+        [
+            (TIME_FILE, to_json(time)),
+            (MONEY_FILE, to_json(money)),
+            (GOODS_FILE, to_json(goods)),
+            (PRODUCTION_FILE, to_json(production)),
+            (MARKETS_FILE, to_json(markets)),
+            (SOCIETY_FILE, to_json(society)),
+            (WORK_FILE, to_json(work)),
+            (ACTORS_FILE, to_json(actors)),
+            (HOLDINGS_FILE, to_json(holdings)),
+            (LEVIES_FILE, to_json(levies)),
+            (CREDIT_FILE, to_json(credit)),
+            (SETTLEMENTS_FILE, to_json(settlements)),
+            (POPULATION_FILE, to_json(population)),
+            (GENERATION_FILE, to_json(generation)),
+        ]
     }
 
     /// Checks every section, reporting the first error found, section by section in the order

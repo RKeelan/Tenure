@@ -11,7 +11,9 @@
 use std::iter;
 use std::sync::Arc;
 
+use tenure_core::document::SaveError;
 use tenure_core::layers::Layers;
+use tenure_core::random::Seed;
 use tenure_core::ruleset::Ruleset;
 use tenure_core::table::Handle;
 
@@ -27,6 +29,7 @@ use crate::place::add_streets_to_digest;
 use crate::populate::Populated;
 use crate::population::{Household, HouseholdId, Population};
 use crate::rural::RuralUnits;
+use crate::snapshot;
 use crate::span::Span;
 
 /// The systems, in the order in which they run within a day.
@@ -122,6 +125,12 @@ pub struct Run {
     pub first_day: i64,
     /// The events that are to come, and the count of days.
     pub events: EventQueue,
+    /// The seed, by which every random draw is keyed.
+    pub(crate) seed: Seed,
+    /// The hash of the city that the run started from, before any command.
+    pub(crate) document_hash: blake3::Hash,
+    /// The hash of the ruleset that the run started from.
+    pub(crate) ruleset_hash: blake3::Hash,
     /// The run's own version of the city, which only commands change.
     pub(crate) place: Layers,
     /// The ruleset.
@@ -133,9 +142,16 @@ pub struct Run {
 impl Run {
     /// A run in the city `place` before day 0, with no households, actors, holdings,
     /// establishments, jobs or rural units.
-    #[must_use]
-    pub fn new(place: Layers, ruleset: Arc<Ruleset>) -> Self {
-        Self {
+    ///
+    /// It writes out the whole city and the ruleset once, for their hashes.
+    ///
+    /// # Errors
+    ///
+    /// If the city cannot be saved, as [`place_files`](snapshot::place_files) says.
+    pub fn new(place: Layers, ruleset: Arc<Ruleset>, seed: Seed) -> Result<Self, SaveError> {
+        let document_hash = snapshot::hash(&snapshot::place_files(&place)?);
+        let ruleset_hash = snapshot::hash(&ruleset.files());
+        Ok(Self {
             population: Population::default(),
             actors: Actors::default(),
             holdings: Holdings::default(),
@@ -145,22 +161,33 @@ impl Run {
             accounts: Accounts::new(ruleset.mechanisms.goods.goods.len()),
             first_day: 0,
             events: EventQueue::default(),
+            seed,
+            document_hash,
+            ruleset_hash,
             place,
             ruleset,
             commands: CommandQueue::default(),
-        }
+        })
     }
 
     /// A run in the city `place` before day 0, with the households, actors, holdings,
-    /// establishments, jobs, rural units, accounts and first day that
+    /// establishments, jobs, rural units, accounts, first day and seed that
     /// [`populate`](crate::populate::populate) made from the same city and ruleset.
     ///
     /// The run does not keep the rest of `populated`, which says how well the homes of the city
     /// fit its ruleset.
-    #[must_use]
-    pub fn filled(place: Layers, ruleset: Arc<Ruleset>, populated: Populated) -> Self {
+    ///
+    /// # Errors
+    ///
+    /// As [`Run::new`].
+    pub fn filled(
+        place: Layers,
+        ruleset: Arc<Ruleset>,
+        populated: Populated,
+    ) -> Result<Self, SaveError> {
         // Every field is named, so that a new part of the run state cannot be left out unseen.
         let Populated {
+            seed,
             first_day,
             population,
             actors,
@@ -178,7 +205,7 @@ impl Run {
             openings: _,
             occupations: _,
         } = populated;
-        Self {
+        Ok(Self {
             population,
             actors,
             holdings,
@@ -187,8 +214,8 @@ impl Run {
             rural,
             accounts,
             first_day,
-            ..Self::new(place, ruleset)
-        }
+            ..Self::new(place, ruleset, seed)?
+        })
     }
 
     /// The city as the commands applied so far have left it.

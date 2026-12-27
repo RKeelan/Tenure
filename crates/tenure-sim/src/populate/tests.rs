@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use tenure_core::document::ParsedDocument;
 use tenure_core::layers::LAYERS;
+use tenure_core::ruleset::number::Text;
 use tenure_gen::reference_town::towns::{CHECKED_IN, CheckedIn};
 
 use super::*;
@@ -219,7 +220,7 @@ fn the_accounts_of_a_reference_town_balance_from_the_start_and_open_only_once() 
         let town = Town::new(checked_in);
         let Filled { layers, populated } = town.fill(1).unwrap();
         let goods = town.ruleset.mechanisms.goods.goods.len();
-        let mut run = Run::filled(layers, Arc::new(town.ruleset), populated);
+        let mut run = Run::filled(layers, Arc::new(town.ruleset), populated).unwrap();
         let funds = run.actors.funds().len();
         assert!(funds > 0);
         assert!(!run.holdings.holdings().is_empty());
@@ -653,4 +654,12 @@ fn every_household_of_a_reference_town_needs_something_that_a_good_fills() {
             assert!(needs.iter().all(|need| !need.goods.is_empty()));
         }
     }
+}
+
+#[test]
+fn a_run_does_not_start_with_a_ruleset_that_a_snapshot_does_not_take() {
+    let mut town = Town::named("high-medieval-france");
+    let most = usize::try_from(RULESET_LIMIT).unwrap();
+    town.ruleset.manifest.name = Text::new(&"a".repeat(most)).unwrap();
+    assert_eq!(town.fill(1).err(), Some(PopulateError::RulesetTooLarge));
 }

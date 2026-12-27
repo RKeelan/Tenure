@@ -68,6 +68,7 @@ use std::fmt;
 use std::path::Path;
 
 use schemars::JsonSchema;
+use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use self::manifest::{FORMAT, FormatMismatch, MANIFEST_FILE, Manifest};
@@ -156,6 +157,26 @@ impl Ruleset {
             mechanisms,
         })
     }
+
+    /// The contents of the ruleset's files, by name, from which [`Ruleset::from_files`] makes an
+    /// equal ruleset.
+    ///
+    /// They have the ruleset as it was loaded and not as its author laid it out: without
+    /// whitespace, with the keys in the order of the format, and without a key whose value is
+    /// what its absence means.
+    #[must_use]
+    pub fn files(&self) -> BTreeMap<String, Vec<u8>> {
+        let manifest = (MANIFEST_FILE, to_json(&self.manifest));
+        let files = self.mechanisms.files().into_iter().chain([manifest]);
+        files
+            .map(|(name, bytes)| (name.to_owned(), bytes))
+            .collect()
+    }
+}
+
+/// The JSON text of a file of the ruleset.
+fn to_json(content: &impl Serialize) -> Vec<u8> {
+    serde_json::to_vec(content).expect("every key of a ruleset is a string")
 }
 
 /// Checks the manifest's format number before anything else in it, so that a ruleset of another
