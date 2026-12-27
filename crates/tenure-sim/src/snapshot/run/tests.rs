@@ -87,6 +87,23 @@ fn load_tables(file: &[u8], run: &Run) -> Result<Run, SnapshotError> {
     Ok(loaded)
 }
 
+#[test]
+fn a_run_is_not_of_a_kind_of_settlement_that_its_ruleset_lacks() {
+    let mut run = town_run();
+    let kinds = run.ruleset().mechanisms.settlements.settlement_kinds.len();
+    let last = u32::try_from(kinds).unwrap() - 1;
+    run.settlement_kind = Some(last);
+    let load = |run: &Run| {
+        let file = run.save(Vec::new(), "1").unwrap();
+        Run::load(&file[..], file.len() as u64)
+    };
+    assert_eq!(load(&run).unwrap().settlement_kind, Some(last));
+    run.settlement_kind = Some(last + 1);
+    let error = load(&run).err().unwrap().to_string();
+    let expected = format!("section `header`: there is no kind of settlement {kinds}");
+    assert!(error.starts_with(&expected), "{error}");
+}
+
 /// What can be given to another thread.
 fn sent<T: Send + 'static>(value: T) -> T {
     value
@@ -115,6 +132,7 @@ fn the_first_stream_is_of_the_run_as_it_was_and_joins_the_second() {
 fn a_run_comes_back_with_what_the_digest_does_not_cover() {
     let mut run = town_run();
     run.first_day = -200_000;
+    run.settlement_kind = Some(3);
     run.queue(command()).unwrap();
     run.step(&mut (), &mut ());
     let file = run.save(Vec::new(), "1").unwrap();

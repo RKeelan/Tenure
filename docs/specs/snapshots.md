@@ -38,7 +38,7 @@ The file is, in this order:
 A section has:
 
 - its name;
-- its version, in 4 bytes, which is 1 for every section below;
+- its version, in 4 bytes, which is 2 for the header and 1 for every other section below;
 - its body, cut into blocks. A block is its length in 4 bytes, and so many bytes. Every block has 65,536 bytes but the last, which has from 1 to 65,536. A length of 0 then ends the body, and is all there is of an empty one. The writer therefore need not know how long a section will be, and the reader never makes room for more than it has been sent;
 - its hash: 32 bytes, the BLAKE3 hash of every byte of the section before it, from the length of its name to the 0 that ends its body.
 
@@ -54,7 +54,8 @@ The first section is `header`. Its body is:
 - the hash of the document that the run started from, in 32 bytes;
 - the hash of the ruleset that it started from, in 32 bytes;
 - the date of day 0, as [a number of days from 1 January 1970](simulation-step.md#days), in 8 bytes, signed;
-- the next day, in 4 bytes.
+- the next day, in 4 bytes;
+- the [kind of settlement](run-state.md#filling-a-run) that the city is, in 4 bytes: its position in the ruleset's list plus one, or 0 if the run has none.
 
 A run holds its seed and both hashes from its start, and a loaded run has those of its file.
 

@@ -9,7 +9,7 @@ use super::{Reader, SnapshotError, Writer};
 use crate::step::Run;
 
 /// The name and the version of the section.
-const SECTION: (&str, u32) = ("header", 1);
+const SECTION: (&str, u32) = ("header", 2);
 
 /// The dates that day 0 can have. Every year that a run can start in is within them, and the date
 /// of any day of the run is an `i64`.
@@ -29,6 +29,8 @@ pub struct Header {
     pub ruleset_hash: blake3::Hash,
     /// The date of day 0, as [`Run::first_day`] gives it.
     pub first_day: i64,
+    /// The kind of settlement that the city is, as [`Run::settlement_kind`] gives it.
+    pub settlement_kind: Option<u32>,
     /// The first day that has not begun.
     pub next_day: u32,
 }
@@ -42,6 +44,7 @@ impl Header {
             document_hash: run.document_hash,
             ruleset_hash: run.ruleset_hash,
             first_day: run.first_day,
+            settlement_kind: run.settlement_kind,
             next_day: run.events.next_day(),
         }
     }
@@ -61,6 +64,7 @@ impl<W: Write> Writer<W> {
         section.write_all(header.ruleset_hash.as_bytes())?;
         section.value(header.first_day)?;
         section.value(header.next_day)?;
+        section.value(header.settlement_kind.map_or(0, |at| at + 1))?;
         section.finish()
     }
 }
@@ -80,6 +84,7 @@ impl<R: Read> Reader<R> {
             ruleset_hash: section.hash()?,
             first_day: section.value()?,
             next_day: section.value()?,
+            settlement_kind: section.value::<u32>()?.checked_sub(1),
         };
         if !FIRST_DAYS.contains(&header.first_day) {
             return Err(section.invalid(format!("day 0 cannot be day {}", header.first_day)));
@@ -115,13 +120,14 @@ mod tests {
             ruleset_hash: blake3::Hash::from_bytes([2; 32]),
             first_day: -2,
             next_day: 3,
+            settlement_kind: Some(4),
         };
         let file = file_of(|writer| writer.header(&header).unwrap());
         let body = [
             &b"\x05\0\0\0\0\0\0\0"[..],
             &[1; 32],
             &[2; 32],
-            b"\xfe\xff\xff\xff\xff\xff\xff\xff\x03\0\0\0",
+            b"\xfe\xff\xff\xff\xff\xff\xff\xff\x03\0\0\0\x05\0\0\0",
         ]
         .concat();
         // Before the body are the start of the file, the name of the section, its version and the
@@ -135,10 +141,12 @@ mod tests {
     fn a_run_gives_its_header() {
         let mut run = town_run();
         run.first_day = -200_000;
+        run.settlement_kind = Some(1);
         run.step(&mut (), &mut Vec::new());
         let header = Header::of(&run);
         assert_eq!(header.seed, run.seed);
         assert_eq!(header.first_day, -200_000);
+        assert_eq!(header.settlement_kind, Some(1));
         assert_eq!(header.next_day, 1);
         assert_ne!(header.document_hash, header.ruleset_hash);
         assert_eq!(read_back(&header).unwrap(), header);

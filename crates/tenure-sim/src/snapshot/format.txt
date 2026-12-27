@@ -1,5 +1,5 @@
 format 1
-header 1
+header 2
 ruleset 1
 place 1
 identifiers 1: kind 1, given 8

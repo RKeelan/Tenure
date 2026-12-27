@@ -7,8 +7,8 @@ use tenure_core::layers::Layers;
 use tenure_core::ruleset::Ruleset;
 
 use super::{
-    Hashes, Header, Identifiers, RULESET_LIMIT, Reader, SnapshotError, Writer, place_files, size,
-    write_end,
+    Hashes, Header, Identifiers, Problem, RULESET_LIMIT, Reader, SnapshotError, Writer,
+    place_files, size, write_end,
 };
 use crate::accounts::Accounts;
 use crate::actors::Actors;
@@ -121,6 +121,7 @@ impl Run {
             place,
             // These are in the first stream.
             first_day: _,
+            settlement_kind: _,
             seed: _,
             document_hash: _,
             ruleset_hash: _,
@@ -182,7 +183,13 @@ impl Run {
             ruleset_hash,
             first_day,
             next_day,
+            settlement_kind,
         } = header;
+        let declared = ruleset.mechanisms.settlements.settlement_kinds.len();
+        if let Some(at) = settlement_kind.filter(|&at| at as usize >= declared) {
+            let message = format!("there is no kind of settlement {at}");
+            return Err(reader.error(Some("header"), Problem::Invalid(message)));
+        }
         let ids = reader.identifiers()?;
         let population = Population::load(reader, &ids, &ruleset, &place.dwellings)?;
         let actors = Actors::load(reader, &ids, &ruleset, &place.actors.actors)?;
@@ -211,6 +218,7 @@ impl Run {
             rural,
             accounts,
             first_day,
+            settlement_kind,
             events,
             seed,
             document_hash,

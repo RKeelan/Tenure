@@ -304,6 +304,8 @@ fn a_reference_town_saved_on_day_30_has_the_same_day_60() {
         let name = checked_in.name;
         let town = Town::new(checked_in);
         let Filled { layers, populated } = town.fill(1).unwrap();
+        let mut kinds = town.ruleset.mechanisms.settlements.settlement_kinds.iter();
+        let kind = kinds.position(|kind| kind.id == town.settlement_kind);
         let mut run = Run::filled(layers, Arc::new(town.ruleset), populated).unwrap();
         run_until(&mut run, 30);
         let file = run.save(Vec::new(), "1").unwrap();
@@ -311,6 +313,7 @@ fn a_reference_town_saved_on_day_30_has_the_same_day_60() {
         assert_eq!(loaded.digest(), run.digest(), "{name}");
         assert!(loaded.save(Vec::new(), "1").unwrap() == file, "{name}");
 
+        assert_eq!(loaded.settlement_kind.map(|at| at as usize), kind);
         let day_30 = run.digest();
         run_until(&mut run, 60);
         run_until(&mut loaded, 60);
