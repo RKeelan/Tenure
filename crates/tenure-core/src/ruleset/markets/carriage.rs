@@ -5,7 +5,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{Attachment, MarketsSection};
+use super::{Attachment, MAX_LEG_KINDS, MarketsSection};
 use crate::document::Id;
 use crate::fixed::{Money, Quantity};
 use crate::ruleset::FieldError;
@@ -395,8 +395,8 @@ impl MarketsSection {
         Ok(())
     }
 
-    /// Checks the kinds of leg: the share a rural unit fields, and each kind against the calendar
-    /// and the section's kinds of store.
+    /// Checks the kinds of leg: the share a rural unit fields, how many kinds there are, and each
+    /// kind against the calendar and the section's kinds of store.
     ///
     /// # Errors
     ///
@@ -405,6 +405,13 @@ impl MarketsSection {
         at_least_one(&legs.fielded, "the share of labour fielded")
             .and_then(|()| at_most(&legs.fielded, 1000, "a share in thousandths"))
             .map_err(|error| error.within("fielded"))?;
+        let count = legs.kinds.len();
+        if count > MAX_LEG_KINDS {
+            let message = format!(
+                "there are {count} kinds of leg, and a ruleset declares at most {MAX_LEG_KINDS}"
+            );
+            return Err(FieldError::new("kinds", message));
+        }
         for kind in &legs.kinds {
             self.check_leg_kind(kind, calendar)
                 .map_err(|error| error.within(&format!("kinds[{}]", kind.id)))?;

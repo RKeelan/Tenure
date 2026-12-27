@@ -169,7 +169,7 @@ impl SegmentState {
         let leg = kinds.take_while(|other| other.id != kind.id).count();
         Self {
             way,
-            leg: u16::try_from(leg).expect("a ruleset has few kinds of leg"),
+            leg: u16::try_from(leg).expect("a ruleset has at most 65,536 kinds of leg"),
             carts: carts_can_use(mechanisms, &kind.id),
             works: factor,
             carried,
