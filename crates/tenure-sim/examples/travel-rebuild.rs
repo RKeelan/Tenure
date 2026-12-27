@@ -4,13 +4,17 @@
 //! the whole:
 //!
 //! ```text
-//! cargo run --release -p tenure-sim --example travel-rebuild -- [ceiling|maximum] [runs] [tolls]
+//! cargo run --release -p tenure-sim --example travel-rebuild -- \
+//!     [ceiling|maximum] [runs] [threads] [tolls]
 //! ```
+//!
+//! With more than one thread, the searches of the whole rebuild and of the first build are divided
+//! among them. The parts are always timed on one.
 //!
 //! With `tolls`, works with a levy on passage stand on 20 segments, and divide the zones.
 //!
 //! The searches for cart ends and landings are timed only within the whole. For steady figures, pin
-//! the process to one performance core, and run nothing else beside it.
+//! the process to one performance core if it has one thread, and run nothing else beside it.
 //!
 //! A rebuild is what a run makes from its new streets after an edit to them, with the zones grouped
 //! as they were. The first build of a city, which also looks for the size of the zones, is timed
@@ -23,7 +27,8 @@
 
 #![expect(
     clippy::disallowed_types,
-    reason = "a benchmark reads the clock, which the simulation itself does not"
+    clippy::disallowed_methods,
+    reason = "a benchmark reads the clock and makes threads, which the simulation itself does not"
 )]
 
 use std::error::Error;
@@ -40,8 +45,8 @@ use tenure_core::random::Seed;
 use tenure_core::table::Handle;
 use tenure_gen::synthetic::{self, Size};
 use tenure_sim::travel::{
-    Band, CityTravel, Groupings, LevyPoints, NearestFew, Network, Place, SegmentState,
-    TravelTables, Way,
+    Alone, Band, CityNetworks, Groupings, LevyPoints, NearestFew, Network, Place, Runner,
+    SegmentState, TravelTables, Way,
 };
 
 /// The rebuilds that are timed if the command doesn't say how many.
@@ -58,6 +63,20 @@ const STAIRS_EVERY: usize = 10;
 
 /// The segments that have a toll, with `tolls`.
 const TOLLS: usize = 20;
+
+/// Runs work on a number of threads.
+struct Threads(NonZeroUsize);
+
+impl Runner for Threads {
+    fn run(&self, work: &(dyn Fn() + Sync)) {
+        std::thread::scope(|scope| {
+            for _ in 1..self.0.get() {
+                scope.spawn(work);
+            }
+            work();
+        });
+    }
+}
 
 /// The times of each part of the work, one for each run.
 #[derive(Default)]
@@ -147,10 +166,11 @@ fn facilities(city: &Layers, size: &Size, network: &Network) -> Vec<Vec<Place>> 
 }
 
 /// Searches for the nearest facilities of every kind.
-fn nearest(network: &Network, facilities: &[Vec<Place>]) -> Vec<NearestFew> {
-    let search =
-        |places: &Vec<Place>| NearestFew::new(network, (0..).zip(places.iter().copied()), None);
-    facilities.iter().map(search).collect()
+fn nearest(network: &Network, facilities: &[Vec<Place>], runner: &dyn Runner) -> Vec<NearestFew> {
+    let kinds = facilities
+        .iter()
+        .map(|places| ((0..).zip(places.iter().copied()), None));
+    NearestFew::of_kinds(network, kinds, runner)
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -161,6 +181,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         Some(other) => return Err(format!("unknown size: {other}").into()),
     };
     let runs: NonZeroUsize = args.next().map_or(Ok(RUNS), |runs| runs.parse())?;
+    let threads = args.next().map(|threads| threads.parse::<NonZeroUsize>());
+    let threads = Threads(threads.transpose()?.unwrap_or(NonZeroUsize::MIN));
     let tolls = match args.next().as_deref() {
         None => 0,
         Some("tolls") => TOLLS,
@@ -197,7 +219,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     };
     let build = |kept: Groupings| {
         let levies = levies.clone();
-        CityTravel::new(streets, &ground, plane, &gateways, state, levies, kept)
+        let networks = CityNetworks::new(streets, &ground, &gateways, state, levies);
+        networks.tables(plane, kept, &threads)
     };
     let networks = [
         ("Foot", make_foot()),
@@ -226,11 +249,11 @@ fn main() -> Result<(), Box<dyn Error>> {
             TravelTables::carriage(water, plane, kept.water)
         });
         times.time("Nearest facilities", || {
-            nearest(foot.network(), &facilities)
+            nearest(foot.network(), &facilities, &Alone)
         });
         times.time("Whole rebuild", || {
             let travel = build(kept);
-            let nearest = nearest(travel.foot().network(), &facilities);
+            let nearest = nearest(travel.foot().network(), &facilities, &threads);
             (travel, nearest)
         });
         times.time("First build, without facilities", || {

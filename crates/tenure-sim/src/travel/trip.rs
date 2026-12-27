@@ -66,6 +66,11 @@ impl TravelTables {
         Self::with_zones(network, plane, MOST_CARRIAGE_ZONES, kept)
     }
 
+    /// The tables of `network`, which have been made already.
+    pub(super) fn made(network: Network, tables: Tables) -> Self {
+        Self { network, tables }
+    }
+
     /// Makes the tables of a network that has at most `most` zones.
     fn with_zones(network: Network, plane: Rect, most: usize, kept: Option<Grouping>) -> Self {
         let zones = Zones::new(&network, plane, most, kept);

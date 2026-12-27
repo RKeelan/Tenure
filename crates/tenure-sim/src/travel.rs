@@ -15,6 +15,8 @@
 //! zones is too coarse. [`NearestFew`] has the exact distances to those of a kind, and a
 //! [`FacilityKind`] is given out to the households that seek what it provides.
 //!
+//! The searches of a rebuild may be divided among threads, which a host lends as a [`Runner`].
+//!
 //! Distances are in decimetres unless their description says otherwise, and factors in
 //! thousandths. Everything is worked out in integers, and every choice between equals is made by
 //! identifier.
@@ -29,6 +31,8 @@ mod level;
 mod levy;
 mod network;
 mod place;
+mod rebuild;
+mod runner;
 mod search;
 mod tables;
 #[cfg(test)]
@@ -36,7 +40,7 @@ mod tests;
 mod trip;
 mod zones;
 
-pub use carriage::{BoatLevies, BoatTrip, ByLand, CityTravel, Groupings};
+pub use carriage::{BoatLevies, BoatTrip, ByLand, CityNetworks, CityTravel, Groupings};
 pub use facilities::{Nearby, NearestFew};
 pub use giving::{FacilityUse, GivenOut, Home, KindInUse, OWN_WELL, Seeker};
 pub use kinds::{Facility, FacilityFeature, FacilityKind, OwnWell, TooManyFacilities};
@@ -44,5 +48,6 @@ pub use level::{Band, SegmentState, Way, Work};
 pub use levy::{LevyPoint, LevyPoints};
 pub use network::{Arm, Network, Node, Segment};
 pub use place::{End, Place, Site};
+pub use runner::{Alone, Runner};
 pub use trip::{Route, TravelTables, Trip};
 pub use zones::Grouping;
