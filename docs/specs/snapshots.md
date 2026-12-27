@@ -214,7 +214,7 @@ What the digest covers, a snapshot covers. A new column or table follows the rul
 - a new table takes a place after the others, before the end. It raises the number of the file format, and nothing else;
 - the name of a column or a section is never used again for anything else.
 
-The code names every field of a table and of the run where it writes them, so that a field which is left out is an error of the compiler. Tests compare the columns of the digest with those of the snapshot, and the digest of a run before and after it is saved and loaded.
+The code names every field of a table and of the run where it writes them, so that a field which is left out is an error of the compiler. Tests compare the columns of the digest with those of the snapshot, and the digest of a run before and after it is saved and loaded. Another compares the number of the format, and the version and the columns of each section, with [a checked-in list](../../crates/tenure-sim/src/snapshot/format.txt), so that a change to what is saved shows in the list, beside the number that has to go up with it.
 
 ## Size and time
 

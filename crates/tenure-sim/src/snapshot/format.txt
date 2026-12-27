@@ -1,0 +1,24 @@
+format 1
+header 1
+ruleset 1
+place 1
+identifiers 1: kind 1, given 8
+households 1: households.id 8, households.class 2, households.grade 2, households.institution 2
+dwellings 1: dwellings.id 8, dwellings.feature 4, dwellings.household 8
+people 1: people.id 8, people.household 8, people.born 4, people.sex 1, people.relation 1, people.statuses 6, people.occupation 2, people.kept-by 2
+actors 1: actors.id 8, actors.feature 4, actors.kind 2
+funds 1: funds.id 8, funds.actor 8, funds.position 2
+holdings 1: holdings.id 8, holdings.feature 4, holdings.parcel 4, holdings.dwelling 8, holdings.rural-unit 4, holdings.tenure 2, holdings.superior 8, holdings.holder 8
+establishments 1: establishments.id 8, establishments.feature 4, establishments.kind 2, establishments.structure 4, establishments.parcel 4, establishments.operator 8
+jobs 1: jobs.person 8, jobs.establishment 8, jobs.post 2, jobs.term 2
+rural-units 1: rural-units.id 8, rural-units.feature 4
+rural-land 1: unit 8, kind 2, area 8
+rural-households 1: unit 8, class 2, number 4
+rural-people 1: unit 8, statuses 6, bond 2, band 1, female 4, male 4
+land 1: land.id 8, land.unit 8, land.kind 2, land.tenure 2, land.superior 8, land.holder 8, land.class 2, land.number 4, land.area 4
+accounts 1: accounts.owner 8, accounts.money 8
+stocks 1: owner 8, good 2, quantity 8
+fixed-accounts 1: account 2, asset 2, balance 8
+totals 1: category 2, account 2, asset 2, paid 8, received 8
+events 1: day 4, event 8
+end 1
