@@ -98,7 +98,7 @@ impl Uneven {
             spot_heights,
             ..Terrain::default()
         };
-        HeightGrid::bake(plane(), &terrain).unwrap()
+        HeightGrid::bake(plane().bounds(), &terrain).unwrap()
     }
 }
 
@@ -125,7 +125,7 @@ impl Town {
         let works = works.collect();
         Self {
             seed,
-            travel: TravelTables::new(network, plane(), None),
+            travel: TravelTables::new(network, &plane(), None),
             homes,
             works,
         }

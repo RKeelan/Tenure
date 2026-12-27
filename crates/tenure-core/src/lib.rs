@@ -10,6 +10,7 @@ pub mod geom;
 pub mod height_grid;
 pub mod layers;
 pub mod place;
+pub mod plane;
 pub mod query;
 pub mod random;
 pub mod ruleset;

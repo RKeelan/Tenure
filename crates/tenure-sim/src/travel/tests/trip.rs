@@ -44,7 +44,7 @@ fn a_small_town_is_read_exactly() {
         },
         ..OPEN
     });
-    let travel = TravelTables::new(network, plane(), None);
+    let travel = TravelTables::new(network, &plane(), None);
     let trip = |from: &Place, to: &Place| {
         let there = travel.trip(from, to);
         assert_eq!(there, travel.trip(to, from));
@@ -119,7 +119,7 @@ fn a_point_of_the_compass_without_zones_does_not_change_a_correction() {
         }
     }
     let city = draft.finish();
-    let travel = TravelTables::new(network(&city), plane(), Some(Grouping::Cells(400)));
+    let travel = TravelTables::new(network(&city), &plane(), Some(Grouping::Cells(400)));
     let nodes: Vec<Place> = (0..100)
         .map(|n| at_node(&city, &travel, &name(n)))
         .collect();
@@ -156,7 +156,7 @@ fn a_near_trip_along_a_line_without_ways_takes_the_detour_of_its_zones() {
         works: if name.starts_with('e') { 1000 } else { 3000 },
         ..OPEN
     });
-    let travel = TravelTables::new(network, plane(), Some(Grouping::Cells(20)));
+    let travel = TravelTables::new(network, &plane(), Some(Grouping::Cells(20)));
     let [b, d] = ["b", "d"].map(|name| at_node(&city, &travel, name));
     let trip = travel.trip(&b, &d).unwrap();
     assert_eq!(travel.trip(&d, &b), Some(trip));
@@ -191,7 +191,7 @@ fn a_paved_way_may_be_shorter_than_the_straight_line() {
     let city = long_street();
     let paved = SegmentState { works: 800, ..OPEN };
     let network = network_with(&city, |_| paved);
-    let travel = TravelTables::new(network, plane(), None);
+    let travel = TravelTables::new(network, &plane(), None);
     let trip = |from: &str, to: &str| {
         let [from, to] = [from, to].map(|name| at_node(&city, &travel, name));
         travel.trip(&from, &to).unwrap()
@@ -256,7 +256,7 @@ fn a_route_within_a_zone_does_not_leave_it() {
         works: if name == "ab" { 5000 } else { 1000 },
         ..OPEN
     });
-    let travel = TravelTables::new(network, plane(), Some(Grouping::Cells(20)));
+    let travel = TravelTables::new(network, &plane(), Some(Grouping::Cells(20)));
     let near_b = along(&city, "bd", 190, 100, 5);
     let near_a = along(&city, "ab", 100, 100, 30);
     for (from, to) in [(near_b, near_a), (near_a, near_b)] {
@@ -272,7 +272,7 @@ fn an_estimate_is_the_same_both_ways_and_within_reach_of_the_exact_distance() {
     let city = grid(30);
     let travel = travel(&city);
     let network = travel.network();
-    let zones = Zones::new(network, plane(), MOST_FOOT_ZONES, None);
+    let zones = Zones::new(network, &plane(), MOST_FOOT_ZONES, None);
     let mut search = Search::new(network.nodes().len());
     let mut next = vec![0; network.nodes().len()];
     let mut levels = |node: u32| {

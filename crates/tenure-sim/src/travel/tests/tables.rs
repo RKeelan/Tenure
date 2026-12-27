@@ -23,7 +23,7 @@ fn uneven_grid() -> Network {
 }
 
 fn tables(network: &Network, most: usize) -> Tables {
-    Tables::new(network, Zones::new(network, plane(), most, None))
+    Tables::new(network, Zones::new(network, &plane(), most, None))
 }
 
 #[test]
@@ -171,7 +171,7 @@ fn the_tables_are_the_same_however_the_rows_are_divided_among_workers() {
     // The last has a zone for each node, and so no sums.
     let small = network(&grid(5));
     for network in [even, uneven, tolled, small] {
-        let zones = Zones::new(&network, plane(), MOST_FOOT_ZONES, None);
+        let zones = Zones::new(&network, &plane(), MOST_FOOT_ZONES, None);
         let count = zones.count();
         let alone = Tables::new(&network, zones.clone());
         let made = |workers, backwards, deal: &dyn Fn(usize) -> usize| {

@@ -46,7 +46,7 @@ pub(super) fn travel_with(
     CityTravel::new(
         &city.streets,
         &level_ground(),
-        plane(),
+        &plane(),
         &gateways,
         state,
         levies,
@@ -563,7 +563,7 @@ fn slope_and_crowding_do_not_change_a_way_on_water() {
             .to_vec(),
         ..Default::default()
     };
-    let heights = HeightGrid::bake(plane(), &terrain).unwrap();
+    let heights = HeightGrid::bake(plane().bounds(), &terrain).unwrap();
     let crowded = |way| {
         move |_| SegmentState {
             way,
@@ -633,7 +633,7 @@ fn a_large_cart_network_has_at_most_250_zones() {
     let network = Network::cart(&city.streets, &level_ground(), &[], |segment| {
         state(city.streets.segments.id(segment).unwrap().as_str())
     });
-    let tables = TravelTables::carriage(network.unwrap(), plane(), None);
+    let tables = TravelTables::carriage(network.unwrap(), &plane(), None);
     assert_eq!(Some(tables.grouping()), groupings.cart);
     // From `up` to the other end of the street: 30 m to its cart end and 599 streets of 16 m.
     let cart = travel.by_land(ByLand::Cart, &at(&city, "up"), &at(&city, "a-599"));
@@ -677,7 +677,7 @@ fn carts_are_kept_out_of_the_lane_of_a_reference_town() {
     let travel = CityTravel::new(
         streets,
         &heights,
-        plane(),
+        &plane(),
         &nodes,
         state,
         levies,

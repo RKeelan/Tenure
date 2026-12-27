@@ -41,6 +41,7 @@ use tenure_core::geom::{Point, Rect};
 use tenure_core::height_grid::HeightGrid;
 use tenure_core::layers::streets::{StreetNode, StreetSegment, Streets};
 use tenure_core::layers::{LAYERS, Layers};
+use tenure_core::plane::Plane;
 use tenure_core::random::Seed;
 use tenure_core::table::Handle;
 use tenure_gen::synthetic::{self, Size};
@@ -192,8 +193,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut document = ParsedDocument::from_files(synthetic::city(Seed(1), &size), &LAYERS)?;
     let city = Layers::load(&mut document)?;
     let streets = &city.physical.streets;
-    let plane = Rect::new(Point::new(0, 0), Point::new(size.plane, size.plane));
-    let ground = HeightGrid::flat(plane, 0)?;
+    let bounds = Rect::new(Point::new(0, 0), Point::new(size.plane, size.plane));
+    let plane = &Plane::around(bounds)?;
+    let ground = HeightGrid::flat(plane.extent(), 0)?;
     let (states, gateways) = states(streets, &size);
     let state = |segment: Handle<StreetSegment>| states[segment.slot()];
 

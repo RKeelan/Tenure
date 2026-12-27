@@ -1,6 +1,7 @@
 //! Reading trips and routes from the travel tables.
 
-use tenure_core::geom::{Point, Rect};
+use tenure_core::geom::Point;
+use tenure_core::plane::Plane;
 use tenure_core::query::piece_length;
 
 use super::compass::Direction;
@@ -56,13 +57,13 @@ impl TravelTables {
     /// Makes the tables of a foot network on `plane`, with the grouping that the run keeps, if it
     /// has one already.
     #[must_use]
-    pub fn new(network: Network, plane: Rect, kept: Option<Grouping>) -> Self {
+    pub fn new(network: Network, plane: &Plane, kept: Option<Grouping>) -> Self {
         Self::with_zones(network, plane, MOST_FOOT_ZONES, kept)
     }
 
     /// Makes the tables of a cart or water network, in the same way.
     #[must_use]
-    pub fn carriage(network: Network, plane: Rect, kept: Option<Grouping>) -> Self {
+    pub fn carriage(network: Network, plane: &Plane, kept: Option<Grouping>) -> Self {
         Self::with_zones(network, plane, MOST_CARRIAGE_ZONES, kept)
     }
 
@@ -72,7 +73,7 @@ impl TravelTables {
     }
 
     /// Makes the tables of a network that has at most `most` zones.
-    fn with_zones(network: Network, plane: Rect, most: usize, kept: Option<Grouping>) -> Self {
+    fn with_zones(network: Network, plane: &Plane, most: usize, kept: Option<Grouping>) -> Self {
         let zones = Zones::new(&network, plane, most, kept);
         let tables = Tables::new(&network, zones);
         Self { network, tables }
