@@ -101,6 +101,14 @@ impl fmt::Display for FacilitiesError {
 impl std::error::Error for FacilitiesError {}
 
 impl FacilityKind {
+    /// Whether any facility of the kind has a limit to how much it provides.
+    #[must_use]
+    pub fn has_limits(&self) -> bool {
+        self.facilities
+            .iter()
+            .any(|facility| facility.capacity.is_some())
+    }
+
     /// The kinds of facility of a city, one for each flow good, in the order of the ruleset's
     /// goods.
     ///
@@ -321,11 +329,14 @@ pub(super) fn middle(shape: &Shape) -> Option<Point> {
     match shape {
         Shape::Point(at) => Some(*at),
         Shape::Line { line, .. } => line.last().copied(),
-        Shape::Area(ring) => {
-            let middle = centroid(ring).map(|middle| middle.round());
-            middle.or_else(|| ring.first().copied())
-        }
+        Shape::Area(ring) => middle_of(ring),
     }
+}
+
+/// The middle of an area.
+pub(super) fn middle_of(ring: &[Point]) -> Option<Point> {
+    let middle = centroid(ring).map(|middle| middle.round());
+    middle.or_else(|| ring.first().copied())
 }
 
 /// The parcels of a city, for finding the one at a point.

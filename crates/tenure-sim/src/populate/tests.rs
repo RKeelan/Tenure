@@ -5,18 +5,21 @@ use std::sync::Arc;
 
 use serde_json::json;
 use tenure_core::document::ParsedDocument;
+use tenure_core::fixed::Quantity;
 use tenure_core::geom::Point;
 use tenure_core::layers::LAYERS;
-use tenure_core::ruleset::number::Text;
+use tenure_core::ruleset::number::{Number, Text};
+use tenure_core::ruleset::settlements::{FlowCapacity, WorkForm};
 use tenure_gen::reference_town::towns::{CHECKED_IN, CheckedIn};
 
 use super::*;
 use crate::accounts::{Account, AccountKind, Asset, Category, Good, Totals, owners};
 use crate::command::Command;
 use crate::digest::Digest;
-use crate::fixtures::empty_run;
+use crate::fixtures::{change, empty_run};
 use crate::needs::NeedRules;
 use crate::step::Run;
+use crate::travel::{FacilityUse, FacilityUses, OWN_WELL};
 
 pub(super) fn id(text: &str) -> Id {
     Id::new(text).unwrap()
@@ -104,6 +107,12 @@ impl Town {
         let layers = self.layers();
         let populated = populate(self.start(&layers, seed))?;
         Ok(Filled { layers, populated })
+    }
+
+    /// A run of the town, on the day before it starts.
+    fn run(self, seed: u64) -> Run {
+        let Filled { layers, populated } = self.fill(seed).unwrap();
+        Run::filled(layers, Arc::new(self.ruleset), populated).unwrap()
     }
 }
 
@@ -324,36 +333,134 @@ fn run_until(run: &mut Run, until: u32) {
     }
 }
 
+/// Checks that a run which is saved on day 30 and loaded has the same day 60 as one that goes on.
+fn check_saved_on_day_30(town: Town, name: &str) {
+    let mut kinds = town.ruleset.mechanisms.settlements.settlement_kinds.iter();
+    let kind = kinds.position(|kind| kind.id == town.settlement_kind);
+    let mut run = town.run(1);
+    run_until(&mut run, 20);
+    let bend = bend_a_street(&run, 0);
+    carry_out(&mut run, bend);
+    run_until(&mut run, 30);
+    // The travel tables for this are made on day 30, after the run is saved.
+    let bend = bend_a_street(&run, 1);
+    carry_out(&mut run, bend);
+    let file = run.save(Vec::new(), "1").unwrap();
+    let mut loaded = Run::load(&file[..], u64::MAX).unwrap();
+    assert_eq!(loaded.digest(), run.digest(), "{name}");
+    assert!(loaded.save(Vec::new(), "1").unwrap() == file, "{name}");
+
+    assert_eq!(loaded.settlement_kind.map(|at| at as usize), kind);
+    let day_30 = run.digest();
+    run_until(&mut run, 60);
+    run_until(&mut loaded, 60);
+    assert_ne!(run.digest(), day_30, "{name}");
+    assert_eq!(loaded.digest(), run.digest(), "{name}");
+    let file = run.save(Vec::new(), "1").unwrap();
+    assert!(loaded.save(Vec::new(), "1").unwrap() == file, "{name}");
+}
+
 #[test]
 fn a_reference_town_saved_on_day_30_has_the_same_day_60() {
     for checked_in in CHECKED_IN {
-        let name = checked_in.name;
-        let town = Town::new(checked_in);
-        let Filled { layers, populated } = town.fill(1).unwrap();
-        let mut kinds = town.ruleset.mechanisms.settlements.settlement_kinds.iter();
-        let kind = kinds.position(|kind| kind.id == town.settlement_kind);
-        let mut run = Run::filled(layers, Arc::new(town.ruleset), populated).unwrap();
-        run_until(&mut run, 20);
-        let bend = bend_a_street(&run, 0);
-        carry_out(&mut run, bend);
-        run_until(&mut run, 30);
-        // The travel tables for this are made on day 30, after the run is saved.
-        let bend = bend_a_street(&run, 1);
-        carry_out(&mut run, bend);
-        let file = run.save(Vec::new(), "1").unwrap();
-        let mut loaded = Run::load(&file[..], u64::MAX).unwrap();
-        assert_eq!(loaded.digest(), run.digest(), "{name}");
-        assert!(loaded.save(Vec::new(), "1").unwrap() == file, "{name}");
-
-        assert_eq!(loaded.settlement_kind.map(|at| at as usize), kind);
-        let day_30 = run.digest();
-        run_until(&mut run, 60);
-        run_until(&mut loaded, 60);
-        assert_ne!(run.digest(), day_30, "{name}");
-        assert_eq!(loaded.digest(), run.digest(), "{name}");
-        let file = run.save(Vec::new(), "1").unwrap();
-        assert!(loaded.save(Vec::new(), "1").unwrap() == file, "{name}");
+        check_saved_on_day_30(Town::new(checked_in), checked_in.name);
     }
+}
+
+/// The French town with no wells. Its two halls and five farmhouses provide its water instead, and
+/// each has `capacity` thousandths of a litre a day.
+fn town_without_wells(capacity: i64) -> Town {
+    let mut town = Town::named("high-medieval-france");
+    for kind in ["well", "public-well"] {
+        let kind = format!(r#""kind":"{kind}""#);
+        town.replace("water", &kind, r#""kind":"pond""#);
+    }
+    let works = &mut town.ruleset.mechanisms.settlements.works;
+    change(works, |work| {
+        if let WorkForm::Building(building) = &mut work.form
+            && ["town-hall", "farmhouse"].contains(&work.id.as_str())
+        {
+            building.flows.push(FlowCapacity {
+                good: id("water"),
+                capacity: Number::new(Quantity(capacity)),
+            });
+        }
+    });
+    town
+}
+
+/// The capacity at which each facility of [`town_without_wells`] takes a few households, and all of
+/// them about half of the town.
+const TOO_LITTLE: i64 = 400_000;
+
+#[test]
+fn a_town_whose_facilities_are_full_saved_on_day_30_has_the_same_day_60() {
+    check_saved_on_day_30(town_without_wells(TOO_LITTLE), "without wells");
+}
+
+/// The facility that each household uses for its water, in the order of their identifiers.
+fn water_of(run: &Run) -> Vec<Option<FacilityUse>> {
+    let households = run.population.households().index().iter();
+    households
+        .map(|(_, household)| run.facility(household, 0))
+        .collect()
+}
+
+#[test]
+fn every_home_of_a_reference_town_has_water_from_the_first_day() {
+    for checked_in in CHECKED_IN {
+        let mut run = Town::new(checked_in).run(1);
+        assert!(water_of(&run).iter().all(Option::is_none));
+        run.step(&mut (), &mut ());
+        let [water] = run.facility_kinds() else {
+            panic!("water is the only flow good of {}", checked_in.name);
+        };
+
+        // The households use the wells of their own yards, and nobody else does.
+        let place = run.place();
+        let (mut homes, mut private) = (0, 0);
+        for (_, household) in run.population.households().index().iter() {
+            let uses = run.facility(household, 0);
+            let row = run.population.households().table().get(household).unwrap();
+            assert_eq!(uses.is_some(), row.home.is_some());
+            let Some((home, uses)) = row.home.zip(uses) else {
+                continue;
+            };
+            homes += 1;
+            if uses.facility == OWN_WELL {
+                private += 1;
+                let home = run.population.dwellings().table().get(home).unwrap();
+                let (_, home) = place.dwellings.get(home.feature).unwrap();
+                let (_, building) = place.physical.structures.get(home.structure).unwrap();
+                let mut wells = water.own_wells.iter();
+                assert!(wells.any(|well| well.parcel == building.parcel));
+            }
+        }
+        assert_eq!(homes, checked_in.dwellings);
+        assert!(private > 0, "{}", checked_in.name);
+    }
+}
+
+#[test]
+fn lots_settle_who_uses_a_facility_that_is_full() {
+    // The uses on the first day, and those of a week later by households that used none before.
+    let uses = |capacity, seed| {
+        let mut run = town_without_wells(capacity).run(1);
+        run.seed = Seed(seed);
+        run.step(&mut (), &mut ());
+        let first = water_of(&run);
+        run.facility_uses = FacilityUses::new(1);
+        run_until(&mut run, 8);
+        (first, water_of(&run))
+    };
+    let (first, later) = uses(TOO_LITTLE, 1);
+    assert_ne!(first, later);
+    assert_eq!(uses(TOO_LITTLE, 1), (first.clone(), later));
+    assert_ne!(uses(TOO_LITTLE, 2).0, first);
+    // With room for everyone, the lots make no difference.
+    let (first, later) = uses(100 * TOO_LITTLE, 1);
+    assert_eq!(first, later);
+    assert_eq!(uses(100 * TOO_LITTLE, 2).0, first);
 }
 
 /// Looks in the tables of a snapshot for the name of each column that the digest of a reference

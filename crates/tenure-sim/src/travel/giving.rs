@@ -3,26 +3,19 @@
 use tenure_core::fixed::Quantity;
 use tenure_core::geom::Point;
 use tenure_core::layers::cadastre::Parcel;
-use tenure_core::layers::{Layers, Shape};
 use tenure_core::query::piece_length;
-use tenure_core::random::{Seed, random, text_key};
-use tenure_core::ruleset::Ruleset;
 use tenure_core::table::Handle;
 
 use super::access::FacilityAccess;
 use super::facilities::{FEW, Nearby, NearestFew};
-use super::kinds::{FacilitiesError, FacilityKind, middle};
+use super::kinds::FacilityKind;
 use super::level::nearest;
 use super::network::Network;
 use super::place::Place;
-use super::runner::Alone;
 use crate::claims::{Choice, Claimant, assign};
-use crate::needs::NeedRules;
-use crate::population::{Household, Population};
-use crate::purpose::FACILITY_LOT;
 
 /// The speed at which people walk, in metres an hour, under a ruleset that gives none.
-const WALKING_SPEED: u32 = 5000;
+pub(super) const WALKING_SPEED: u32 = 5000;
 
 /// What stands in place of a facility's number for the nearest well on a household's own parcel,
 /// one of a kind's [own wells](FacilityKind::own_wells). No facility has it for a number.
@@ -72,135 +65,6 @@ pub struct GivenOut {
     pub uses: Vec<Option<FacilityUse>>,
     /// The seekers that were sent to a facility that was full, by their positions, in order.
     pub crowded: Vec<usize>,
-}
-
-/// A kind of facility with the households that use it.
-#[derive(Clone, Debug)]
-pub struct KindInUse {
-    /// The kind and its facilities.
-    pub kind: FacilityKind,
-    /// Its facilities on the foot network.
-    pub access: FacilityAccess,
-    /// The households that seek what the kind provides, in the order of the run's rows.
-    pub households: Vec<Handle<Household>>,
-    /// The facility that each of them uses.
-    pub given: GivenOut,
-}
-
-impl KindInUse {
-    /// Gives out every kind of facility to the households of a city when a run starts, by their
-    /// needs on its first day. `network` is the foot network.
-    ///
-    /// # Errors
-    ///
-    /// As [`FacilityKind::read_all`].
-    pub fn at_start(
-        layers: &Layers,
-        ruleset: &Ruleset,
-        network: &Network,
-        population: &Population,
-        seed: Seed,
-    ) -> Result<Vec<Self>, FacilitiesError> {
-        let kinds = FacilityKind::read_all(ruleset, &layers.physical)?;
-        let access = FacilityAccess::of_kinds(&kinds, &layers.physical, network, &Alone);
-        let residents = residents(layers, ruleset, network, population);
-        let carriage = ruleset.mechanisms.markets.carriage.as_ref();
-        let speed = carriage.map_or(WALKING_SPEED, |carriage| carriage.walking_speed.get());
-        let kinds = kinds.into_iter().zip(access);
-        let kinds = (0..).zip(kinds).map(|(number, (kind, access))| {
-            let mut households = Vec::new();
-            let mut seekers = Vec::new();
-            for resident in &residents {
-                let sought = resident.sought[usize::from(kind.good)];
-                if sought > Quantity(0) {
-                    households.push(resident.household);
-                    seekers.push(Seeker {
-                        claimant: Claimant {
-                            id: resident.id,
-                            lot: random(seed, resident.key, 0, FACILITY_LOT, number),
-                        },
-                        home: resident.home,
-                        sought,
-                        uses: None,
-                    });
-                }
-            }
-            let given = kind.give_out(network, &access, speed, &seekers);
-            Self {
-                kind,
-                access,
-                households,
-                given,
-            }
-        });
-        Ok(kinds.collect())
-    }
-}
-
-/// A household with a home.
-struct Resident {
-    household: Handle<Household>,
-    id: u64,
-    /// The key of the home's identifier in the document.
-    key: u64,
-    home: Home,
-    /// How much of each of the ruleset's goods it seeks in a day.
-    sought: Vec<Quantity>,
-}
-
-/// The households that have a home, with what they seek on the first day of a run: for each of
-/// their needs, the good that they prefer.
-fn residents(
-    layers: &Layers,
-    ruleset: &Ruleset,
-    network: &Network,
-    population: &Population,
-) -> Vec<Resident> {
-    let rules = NeedRules::read(ruleset);
-    let goods = ruleset.mechanisms.goods.goods.len();
-    let households = population.households();
-    let mut needs = Vec::new();
-    let mut residents = Vec::new();
-    for household in households.table().iter() {
-        let Some((id, row)) = households
-            .id(household)
-            .zip(households.table().get(household))
-        else {
-            continue;
-        };
-        let home = row.home.and_then(|home| {
-            let feature = population.dwellings().table().get(home)?.feature;
-            let key = text_key(layers.dwellings.id(feature)?.as_str());
-            let (_, dwelling) = layers.dwellings.get(feature)?;
-            let (_, building) = layers.physical.structures.get(dwelling.structure)?;
-            let home = Home {
-                place: network.structure_place(&layers.physical, dwelling.structure),
-                parcel: building.parcel,
-                at: middle(&Shape::Area(building.footprint))?,
-            };
-            Some((key, home))
-        });
-        let head = population.members(household).next();
-        let (Some((key, home)), Some((_, head))) = (home, head) else {
-            continue;
-        };
-        let eaters = population.members(household).map(|(_, person)| person);
-        rules.of_household(row.standing, &head.statuses, eaters, 0, &mut needs);
-        let mut sought = vec![Quantity(0); goods];
-        for need in &needs {
-            let preferred = &need.goods[0];
-            let sum = &mut sought[usize::from(preferred.good)].0;
-            *sum = sum.saturating_add(preferred.to_fill(need.amount).0);
-        }
-        residents.push(Resident {
-            household,
-            id: id.get(),
-            key,
-            home,
-            sought,
-        });
-    }
-    residents
 }
 
 impl FacilityKind {

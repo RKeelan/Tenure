@@ -23,6 +23,7 @@ use crate::establishments::Establishments;
 use crate::events::EventQueue;
 use crate::holdings::Holdings;
 use crate::jobs::Jobs;
+use crate::needs::NeedRules;
 use crate::place::add_streets_to_digest;
 use crate::populate::Populated;
 use crate::population::{Household, HouseholdId, Population};
@@ -36,8 +37,9 @@ use crate::travel::{FacilityUses, StartError, TravelHost, TravelState};
 pub enum System {
     /// Applies the commands that are queued.
     Commands,
-    /// Makes the travel tables again, if the streets have changed or there are none. It runs only on
-    /// days when it does.
+    /// Makes the travel tables again, if the streets have changed or there are none, and gives out
+    /// the facilities if the tables differ from those of the day before. It runs only on days when
+    /// tables are made.
     Travel,
     /// Raises what the calendar makes due: a season, a harvest, a levy, a feast.
     Calendar,
@@ -70,7 +72,7 @@ pub enum System {
 type Pass = fn(&mut Run, u32, &mut Rows);
 
 /// The systems after [`System::Travel`] that have work to do, in order.
-const PASSES: &[(System, Pass)] = &[];
+const PASSES: &[(System, Pass)] = &[(System::Weekly, Run::give_out_weekly_facilities)];
 
 /// The count of the rows that a system touches in a day: those it reads or writes, and the events
 /// it takes. A row that a pass visits is counted once for that pass. The count is the same on every
@@ -144,6 +146,8 @@ pub struct Run {
     pub(crate) place: Layers,
     /// The ruleset.
     pub(crate) ruleset: Arc<Ruleset>,
+    /// What the ruleset says that households need.
+    pub(crate) need_rules: NeedRules,
     /// The commands that have not been applied.
     pub(crate) commands: CommandQueue,
 }
@@ -182,6 +186,7 @@ impl Run {
             document_hash,
             ruleset_hash,
             place,
+            need_rules: NeedRules::read(&ruleset),
             ruleset,
             commands: CommandQueue::default(),
         })
@@ -298,13 +303,18 @@ impl Run {
         observer.end(System::Commands, rows.0);
         let day = self.events.begin_day();
         if self.travel.needs_tables() {
+            let mut rows = Rows::default();
             observer.begin(System::Travel);
+            // A run that lacks only the tables was loaded, and its facilities were given out by
+            // the same tables before it was saved.
+            let is_changed = !self.travel.is_current();
             let made = host.rebuild(self.travel.job(&self.place, &self.ruleset));
             self.travel.put_in_force(made);
-            observer.end(
-                System::Travel,
-                self.place.physical.streets.segments.len() as u64,
-            );
+            rows.add(self.place.physical.streets.segments.len());
+            if is_changed {
+                self.give_out_all_facilities(day, &mut rows);
+            }
+            observer.end(System::Travel, rows.0);
         }
         for &(system, pass) in passes {
             let mut rows = Rows::default();

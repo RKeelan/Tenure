@@ -15,10 +15,10 @@ The run holds the date of day 0, which is [the day after the main grain harvest]
 The systems run in this order:
 
 - commands: those that are queued are applied;
-- travel: the [travel tables](travel.md#rebuilds) are made again, if the streets have changed;
+- travel: the [travel tables](travel.md#rebuilds) are made again and the [facilities](travel.md#giving-out-the-facilities) given out by them, if the streets have changed;
 - calendar: what is due is raised, such as a season, a harvest or a levy;
 - monthly work, of the rows whose day it is;
-- weekly work, of the rows whose day it is;
+- weekly work: the [kinds of facility](travel.md#giving-out-the-facilities) that have limits and whose day it is are given out, and then comes the work of the rows whose day it is;
 - hazards;
 - production;
 - carriage;
@@ -42,7 +42,7 @@ A system has a place in the order whether or not it has any work yet. One withou
 
 The simulation cannot read a clock. The host passes each step an observer, which is called as each system begins, and as it ends with the number of rows it touched. The host reads its own clock in those calls. The observer is given nothing of the run, so it cannot change what happens. An observer that does nothing costs nothing.
 
-The rows a system touches are those it reads or writes, and the events it takes. To find the rows that are due, a pass reads the identifier of every row of the table, and counts them all. A row that one pass visits is counted once for that pass. For the commands, the rows are the edits given, those of refused commands included. For travel, they are the segments of the city. The count is the same on every machine, and is not part of the run state. It differs between a run and the same run loaded on the first day after loading, when the loaded one makes its tables.
+The rows a system touches are those it reads or writes, and the events it takes. To find the rows that are due, a pass reads the identifier of every row of the table, and counts them all. A row that one pass visits is counted once for that pass. For the commands, the rows are the edits given, those of refused commands included. For travel, they are the segments of the city, and the households as well if the facilities are given out. For the weekly work they are the households, on the days when a kind of facility with limits is given out in it. The count is the same on every machine, and is not part of the run state. It differs between a run and the same run loaded on the first day after loading, when the loaded one makes its tables.
 
 ## Events
 

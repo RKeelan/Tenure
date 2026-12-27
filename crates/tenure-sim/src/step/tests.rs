@@ -131,9 +131,10 @@ fn systems_run_in_order_and_are_observed_with_their_rows() {
         [
             (System::Commands, None),
             (System::Commands, Some(0)),
-            // The first day makes the travel tables, of a city with no streets.
+            // The first day makes the travel tables, of a city with no streets, and gives out the
+            // facilities to the households.
             (System::Travel, None),
-            (System::Travel, Some(0)),
+            (System::Travel, Some(14)),
             (System::Calendar, None),
             (System::Calendar, Some(1)),
             (System::Weekly, None),

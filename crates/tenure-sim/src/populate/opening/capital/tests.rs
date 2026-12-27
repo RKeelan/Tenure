@@ -5,9 +5,9 @@ use tenure_core::ruleset::switch::{BySwitch, SwitchCondition, Switched};
 
 use super::*;
 use crate::establishments::Establishments;
+use crate::fixtures::change;
 use crate::id::IdAllocator;
 use crate::jobs::Jobs;
-use crate::populate::opening::tests::change;
 use crate::populate::tests::{Filled, Town, id};
 
 const FRANCE: &str = "high-medieval-france";
