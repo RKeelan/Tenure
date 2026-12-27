@@ -8,7 +8,7 @@ use super::level::nearest;
 use super::network::{Arm, Network};
 use super::place::{End, Place, Site};
 use super::tables::Tables;
-use super::zones::{Grouping, MOST_FOOT_ZONES, Zones};
+use super::zones::{Grouping, MOST_CARRIAGE_ZONES, MOST_FOOT_ZONES, Zones};
 
 /// A network with its travel tables, which estimate the distance between any two places on it.
 #[derive(Clone, Debug)]
@@ -60,13 +60,14 @@ impl TravelTables {
         Self::with_zones(network, plane, MOST_FOOT_ZONES, kept)
     }
 
+    /// Makes the tables of a cart or water network, in the same way.
+    #[must_use]
+    pub fn carriage(network: Network, plane: Rect, kept: Option<Grouping>) -> Self {
+        Self::with_zones(network, plane, MOST_CARRIAGE_ZONES, kept)
+    }
+
     /// Makes the tables of a network that has at most `most` zones.
-    pub(super) fn with_zones(
-        network: Network,
-        plane: Rect,
-        most: usize,
-        kept: Option<Grouping>,
-    ) -> Self {
+    fn with_zones(network: Network, plane: Rect, most: usize, kept: Option<Grouping>) -> Self {
         let zones = Zones::new(&network, plane, most, kept);
         let tables = Tables::new(&network, zones);
         Self { network, tables }
