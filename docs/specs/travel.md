@@ -104,7 +104,7 @@ A network with no more nodes than that has a zone for each node. Its tables are 
 
 The zones are therefore a function of the network and the size of the cells alone. They do not depend on crowding, and an edit to the streets changes only the zones near it, though their numbers may change.
 
-The size of the cells is chosen when a run starts, or when the network appears during one, and kept while the city has the network. The first size tried is 8 m, and each one after it is a thirty-second part larger than the last, rounded up to a whole metre, until there are few enough zones. The last is the longer side of the plane, which makes one cell. If that still leaves too many, the sizes are tried again from the first with levy points no longer dividing zones. A levy can then be missed or charged wrongly at the ends of a trip, and a finding reports it. If a network is in more separate parts than it may have zones, only those with the most nodes have zones, the first by identifier among equals, and the others cannot be reached, whether the size of the cells is newly chosen or kept.
+The size of the cells is chosen when a run starts, or when the network appears during one, and kept while the city has the network. The first size tried is 8 m, and each one after it is a thirty-second part larger than the last, rounded up to a whole metre, until there are few enough zones. The last is the longer side of the plane, which makes one cell. If that still leaves too many, the sizes are tried again from the first with levy points no longer dividing zones. A levy can then be missed or charged wrongly at the ends of a trip, and a finding reports it. When the tables are next made, the same size is tried with levy points dividing zones, and kept in that way if it gives no more zones than the network may have. If a network is in more separate parts than it may have zones, only those with the most nodes have zones, the first by identifier among equals, and the others cannot be reached, whether the size of the cells is newly chosen or kept.
 
 The size is chosen again only when edits have made a tenth more zones than the limit, 550 or 275. A network with a zone for each node keeps them until it has that many nodes. So a small edit does not move every zone.
 
@@ -116,7 +116,7 @@ A zone's centre is its node nearest to the average position of its nodes in a st
 
 ### The zone of a place
 
-A place belongs to the zone of the nearer end of its segment, by level distance, and at an equal distance to that of the segment's `from` node. If exactly one end is a gate's node that is a zone by itself, the place belongs to the zone of the other end instead. A house beside a gate is therefore in the zone of the streets on its own side. A gateway belongs to the zone of its node.
+A place belongs to the zone of the nearer end of its segment, by level distance, and at an equal distance to that of the segment's `from` node. A place on a segment that divides zones, because it has a tolled work or leads to a tolled gate's node, belongs to the zones of both ends, and [each trip](#reading-a-trip) leaves it by one of them. A gateway belongs to the zone of its node.
 
 ## The tables
 
@@ -145,17 +145,23 @@ One search outward from each centre gives all of them. The searches are independ
 
 ### Levy points
 
-Goods owe some levies where they pass, as at a bridge or a gate ([M42](mechanisms.md#m42-levy)). A levy point is one of:
+Goods owe some levies for passing a point, as at a bridge or a gate ([M42](mechanisms.md#m42-levy)). A levy point is one of:
 
-- the node of a gate of the kind of work that such a levy names;
+- a gate of the kind of work that such a levy names, at every node where a street passes through it, such as one at each face of the wall;
 - a segment with a work of that kind;
 - all the segments of a kind of leg on which a levy falls, which together are one point, and do not divide zones.
 
-Goods pass a gate when their way goes through its node, and a segment with a levy point when they go its whole length.
+Every levy on passage that the ruleset declares makes points, whatever its switch and jurisdiction, so a switch changes no table. Whether goods owe the levy is worked out when they pass. A segment with two works of such kinds has two points, whose payees may differ.
 
-The levy table holds the number of a list of the points on the way, in order, including those at its first and last nodes. The list from a gate's node to itself is the gate alone, and that from any other centre to itself is empty. Ways with the same points share a list. The points of a trip are those on the way between the two centres or, in a network with a zone for each node, between the two ends chosen. A trip along one segment has none. The point of a segment that either place is on is left out, since the goods go only part of the way along it, unless it is the point of a kind of leg.
+Goods pass a gate when their way goes through a node of it, and a segment with a levy point when they go its whole length.
+
+The levy table holds the number of a list of the points on the way, in order, including those at its first and last nodes. The list from a gate's node to itself is the gate alone, and that from any other centre to itself is empty. Each point is in a list once, where it is first passed. Ways with the same points share a list. The points of a trip are those on the way between the two centres of the zones that the [estimate](#reading-a-trip) uses or, in a network with a zone for each node, between the two ends chosen. The table is in whole metres, so in such a network the least sum may go to an end less than a metre away and back past the place. The first step from that end then leads along the place's own segment, and the points are those on the way from the other end. A trip along one segment has none. The point of a segment that either place is on is left out, since the goods go only part of the way along it, unless it is the point of a kind of leg.
 
 Goods from a house just inside a gate to a market inside therefore pay nothing. Those from there to a house just outside it pay once, and so do those that arrive at a gateway whose node is a gate's. But goods that go through a gate's node between two streets on the same side of the wall also pay, because the table does not know the sides of a gate. A street that runs along a wall should therefore meet the street through the gate at a node of its own.
+
+The searches that give cart ends and landings also give each node the number of a list, of the points on its way there. A trip by cart has the points of the way to a cart end, of the way between the two cart ends and of the way from the other, and a trip by boat those of its three parts in the same way. They are those of the ways that the distance is measured by, whichever of equal ways that is, but never one that goes back past the place. A trip has each levy point once, of whatever kind, over all its parts, and on a trip by boat a point belongs to the first part that passes it. The points of the last part are in the order of the way from the destination, reversed, so one that is passed twice there is where it is last passed. A cart that goes along one segment to or from a gate's node passes the gate.
+
+In a network grouped into zones the points are those of the way between two centres. So a trip may have a point that its real way does not pass, or miss one that it does, where the best way from a place is not the best way from its zone's centre, as when each is near a different bridge.
 
 A point's payee is kept with the point and read when the goods pass, so a change of payee changes no table. A change that adds, removes or moves a point is a [cause of a rebuild](#rebuilds).
 
@@ -167,6 +173,13 @@ The estimate for a trip between two places is the first of these that applies:
 - In a network with a zone for each node, the least sum, over the ends of the two segments, of the way from the first place to an end, the distance table, and the way from an end to the second place.
 - In the same zone, or in two zones that touch, the [near rule](#near-trips).
 - Otherwise the distance between the two centres, with the correction for each end added, and no less than the least distance.
+
+A place that belongs to two zones may be left by either. Each pair of a zone of the one place and a zone of the other then has an estimate by the last two rules, and the trip goes by the pair with the least, and of equal pairs by the first, by the numbers of the zones. For zones that don't touch, a pair is left out if a place that belongs to two zones would be left by an end from which the first step toward the other centre leads back along the place's own segment, unless that leaves out every pair. An estimate by zones that touch has two more limits here:
+
+- It is no less than the least way by the ends of the segments that are in those zones, or by either end for a place that belongs to one zone. That is the way from the place to the end, the least distance between the two nodes, and the way from there to the other place. If one of the nodes is a gate's that is a zone by itself, the near table has the distance between them.
+- The upper limit of a [near trip](#near-trips) applies to the estimate, but not to the comparison of pairs. Of pairs that are equal then, one without a gate's zone comes first, since an estimate may be limited by the way through a gate where goods don't go through it. After that comes the least estimate as limited.
+
+The distance, the length, the levy points and the route of the trip all use the same pair.
 
 The least distance between two places is the straight line between them multiplied by the least factor for works in force in the network, or by 1000 thousandths if none is less. No way can be shorter, since slope and crowding only lengthen one, and a wholly paved way may be as short.
 
@@ -209,7 +222,7 @@ The length for a tariff is worked out in the same way with each segment's length
 
 ### Following a route
 
-A route is read by following next steps from the origin's segment to the centre of the destination's zone. It starts at the end of that segment that the estimate used, which for a near trip is the nearer one. If that node is not in the destination's zone and the first step from it leads along the segment, the route starts at the other end. It ends at the first node in the destination's zone, or before the segment that the destination is on if it comes to that first. So the segments that the two places are on are never part of it. The zones it passes through are those of its nodes. Nothing stores routes. A walker who is drawn follows the next steps until the route enters the destination's zone, and the exact way from there, which the program that draws them finds.
+A route is read by following next steps from the origin's segment to the centre of the destination's zone. It starts at the end of that segment that the estimate used, which for a near trip is the nearer of those in the zone that the place is left by. If that node is not in the destination's zone and the first step from it leads along the segment, the route starts at the other end. It ends at the first node in the destination's zone, or before the segment that the destination is on if it comes to that first. So the segments that the two places are on are never part of it. The zones it passes through are those of its nodes. Nothing stores routes. A walker who is drawn follows the next steps until the route enters the destination's zone, and the exact way from there, which the program that draws them finds.
 
 ## The exact search
 
@@ -401,7 +414,7 @@ At the ceiling travel uses:
 - the water network, with 250 zones and 2,000 nodes, 1.2 MB;
 - tariff tables, where there are any, 1 MB for the foot network and 0.25 MB for each of the others;
 - the graphs that the tables are read with, about 2.5 MB each for the foot and the cart network and 0.4 MB for the water network. A segment takes 24 bytes, and 20 more at each of its nodes, a node takes 20, and each network has an index of 4 bytes for every node and segment of the city;
-- 0.7 MB for the cart ends and for the landings on the foot and the cart network, at 12 bytes for each node;
+- 1 MB for the cart ends and for the landings on the foot and the cart network, at 16 bytes for each node;
 - 3.6 MB for the facilities of 60,000 households, and 4.8 MB for the nearest four of each node, at 4 bytes each for 15 kinds;
 - about 1 MB for the state, flow and count of each segment and the lists of markets.
 

@@ -11,7 +11,7 @@ use super::*;
 
 /// The state of a segment that is named for its kind: `road`, `path`, which carts can't use, or
 /// `canal`, with a number.
-fn state(name: &str) -> SegmentState {
+pub(super) fn state(name: &str) -> SegmentState {
     match name.split('-').next().unwrap() {
         "path" => SegmentState {
             carts: false,
@@ -27,10 +27,20 @@ fn state(name: &str) -> SegmentState {
 }
 
 /// The networks of a city on level ground whose gateways are at the nodes `gateways`.
-fn travel_in(
+pub(super) fn travel_in(
     city: &PhysicalLayers,
     gateways: &[&str],
     state: impl Fn(&str) -> SegmentState,
+) -> CityTravel {
+    travel_with(city, gateways, state, LevyPoints::default())
+}
+
+/// The same with levy points.
+pub(super) fn travel_with(
+    city: &PhysicalLayers,
+    gateways: &[&str],
+    state: impl Fn(&str) -> SegmentState,
+    levies: LevyPoints,
 ) -> CityTravel {
     let gateways: Vec<_> = gateways.iter().map(|name| node(city, name)).collect();
     let state = |segment| state(city.streets.segments.id(segment).unwrap().as_str());
@@ -40,16 +50,17 @@ fn travel_in(
         plane(),
         &gateways,
         state,
+        levies,
         Groupings::default(),
     )
 }
 
-fn node(city: &PhysicalLayers, name: &str) -> Handle<StreetNode> {
+pub(super) fn node(city: &PhysicalLayers, name: &str) -> Handle<StreetNode> {
     city.streets.nodes.handle(name).unwrap()
 }
 
 /// The place at a node, whatever network it is on.
-fn at(city: &PhysicalLayers, name: &str) -> Place {
+pub(super) fn at(city: &PhysicalLayers, name: &str) -> Place {
     let node = node(city, name);
     Place {
         site: Site::Node(node),
@@ -59,7 +70,7 @@ fn at(city: &PhysicalLayers, name: &str) -> Place {
 }
 
 /// The place `offset` along a segment, at the point `x`, `y`.
-fn on(city: &PhysicalLayers, segment: &str, offset: u32, x: i32, y: i32) -> Place {
+pub(super) fn on(city: &PhysicalLayers, segment: &str, offset: u32, x: i32, y: i32) -> Place {
     Place {
         site: Site::Segment(city.streets.segments.handle(segment).unwrap(), offset),
         at: Point::new(x, y),
@@ -72,7 +83,7 @@ fn trip(level: u64, length: u64) -> Option<Trip> {
 }
 
 /// Draws nodes at points, and segments named for their kinds between them.
-fn draw(nodes: &[(&str, i32, i32)], segments: &[(&str, &str, &str)]) -> PhysicalLayers {
+pub(super) fn draw(nodes: &[(&str, i32, i32)], segments: &[(&str, &str, &str)]) -> PhysicalLayers {
     let mut draft = Draft::default();
     for &(name, x, y) in nodes {
         draft.node(name, x, y);
@@ -341,6 +352,7 @@ fn equally_near_nodes_and_ways_are_chosen_by_identifier() {
             node,
             level,
             length,
+            levies: 0,
         })
     };
     assert_eq!(nearest.get(0), reach(0, 0, 0));
@@ -352,7 +364,7 @@ fn equally_near_nodes_and_ways_are_chosen_by_identifier() {
 /// A canal of 200 m from `p` to `r` by `q`, halfway. A road of 30 m leads from `p` to `a`, a path
 /// of 30 m from `q` to `b`, and a road of 40 m from `r` to `c`. A road of 100 m joins `a` to `b`,
 /// and another joins `b` to `c`.
-fn canal() -> PhysicalLayers {
+pub(super) fn canal() -> PhysicalLayers {
     draw(
         &[
             ("a", 0, 300),
@@ -662,12 +674,14 @@ fn carts_are_kept_out_of_the_lane_of_a_reference_town() {
         SegmentState::new(&ruleset.mechanisms, &row.kind, &works, Band::Free, |_| true)
     };
     let heights = level_ground();
+    let levies = LevyPoints::new(&ruleset.mechanisms, &town.physical, state);
     let travel = CityTravel::new(
         streets,
         &heights,
         plane(),
         &nodes,
         state,
+        levies,
         Groupings::default(),
     );
     assert!(travel.groupings().cart.is_some() && travel.groupings().water.is_none());
@@ -684,4 +698,19 @@ fn carts_are_kept_out_of_the_lane_of_a_reference_town() {
     assert!(from_lane.abs_diff(from_corner + 10) <= 1);
     assert_eq!(level(ByLand::Foot, &corner, &end), 60);
     assert!(level(ByLand::Cart, &corner, &end) > 60);
+
+    // The main street goes through the wall at both ends, by gates that take a toll.
+    let ends =
+        ["market-street-node-1", "market-street-node-11"].map(|name| at(&town.physical, name));
+    let gates = ["market-street-1-gate", "market-street-2-gate"];
+    let gates = gates.map(|name| LevyPoint::Gate {
+        gate: town.physical.fortifications.handle(name).unwrap(),
+        work: id("gate"),
+    });
+    for by in [ByLand::Foot, ByLand::Cart] {
+        let passed = travel.levies_by_land(by, &ends[0], &ends[1]).unwrap();
+        assert_eq!(passed, [&gates[0], &gates[1]]);
+        let inside = travel.levies_by_land(by, &lane, &corner).unwrap();
+        assert!(inside.is_empty());
+    }
 }

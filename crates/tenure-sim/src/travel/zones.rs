@@ -22,8 +22,10 @@ const FIRST_SIDE: u32 = 8;
 pub enum Grouping {
     /// Each node is a zone.
     Nodes,
-    /// The nodes are grouped by square cells of a side in metres.
+    /// The nodes are grouped by square cells of a side in metres, and levy points divide zones.
     Cells(u32),
+    /// The same, but levy points don't divide zones, since there would be too many.
+    Undivided(u32),
 }
 
 /// The zones of a network, numbered from 0 in the order of the first node of each.
@@ -36,6 +38,8 @@ pub(super) struct Zones {
     pub centres: Vec<u32>,
     /// For each zone, itself and the zones that touch it, in order.
     pub near: Vec<Vec<u16>>,
+    /// The gates' nodes that are zones by themselves because they have a levy point, in order.
+    gates: Vec<u32>,
 }
 
 impl Zones {
@@ -50,21 +54,30 @@ impl Zones {
             .unsigned_abs()
             .div_ceil(10);
         let whole = u32::try_from(whole).unwrap_or(u32::MAX).max(1);
-        let grouped = |side: u32| {
-            let (of, count) = group(network, plane, side);
-            if side >= whole && count > most {
+        // Whether zones may still be fewer if levy points don't divide them.
+        let fewer = |divided: bool| divided && network.tolls().divide();
+        let grouped = |side: u32, divided: bool| {
+            let (of, count) = group(network, plane, side, divided);
+            if side >= whole && count > most && !fewer(divided) {
                 // Each separate part is a zone now.
                 largest(&of, count, most)
             } else {
                 (of, count)
             }
         };
+        // Levy points divide zones again once there is room for that.
+        if let Some(Grouping::Undivided(side)) = kept {
+            let (of, count) = grouped(side, true);
+            if count <= most {
+                return Self::describe(network, Grouping::Cells(side), &of, count);
+            }
+        }
         match kept {
             Some(Grouping::Nodes) if nodes < limit => return Self::of_nodes(network),
-            Some(Grouping::Cells(side)) => {
-                let (of, count) = grouped(side);
+            Some(kept @ (Grouping::Cells(side) | Grouping::Undivided(side))) => {
+                let (of, count) = grouped(side, kept == Grouping::Cells(side));
                 if count < limit {
-                    return Self::describe(network, Grouping::Cells(side), &of, count);
+                    return Self::describe(network, kept, &of, count);
                 }
             }
             _ => {}
@@ -72,13 +85,22 @@ impl Zones {
         if nodes <= most {
             return Self::of_nodes(network);
         }
-        let mut side = FIRST_SIDE.min(whole);
+        let (mut side, mut divided) = (FIRST_SIDE.min(whole), true);
         loop {
-            let (of, count) = grouped(side);
+            let (of, count) = grouped(side, divided);
             if count <= most {
-                return Self::describe(network, Grouping::Cells(side), &of, count);
+                let grouping = if divided {
+                    Grouping::Cells(side)
+                } else {
+                    Grouping::Undivided(side)
+                };
+                return Self::describe(network, grouping, &of, count);
             }
-            side = (side + side.div_ceil(32)).min(whole);
+            if side < whole {
+                side = (side + side.div_ceil(32)).min(whole);
+            } else {
+                (side, divided) = (FIRST_SIDE.min(whole), false);
+            }
         }
     }
 
@@ -104,6 +126,11 @@ impl Zones {
         self.near[usize::from(zone)].binary_search(&other).ok()
     }
 
+    /// Whether a node is a gate's that is a zone by itself because it has a levy point.
+    pub fn is_gate(&self, node: u32) -> bool {
+        self.gates.binary_search(&node).is_ok()
+    }
+
     /// The zones, given the zone of each node.
     fn describe(network: &Network, grouping: Grouping, of: &[Option<usize>], count: usize) -> Self {
         let number = |zone: usize| u16::try_from(zone).expect("a network has few zones");
@@ -117,6 +144,21 @@ impl Zones {
                 near[b].push(number(a));
             }
         }
+        let gates: Vec<u32> = match grouping {
+            Grouping::Cells(_) => network.tolls().gates().collect(),
+            Grouping::Nodes | Grouping::Undivided(_) => Vec::new(),
+        };
+        // The zones on either side of a gate touch.
+        for &gate in &gates {
+            let beside = network
+                .arms(gate)
+                .iter()
+                .filter_map(|arm| of[arm.to as usize]);
+            let beside: Vec<usize> = beside.collect();
+            for &a in &beside {
+                near[a].extend(beside.iter().map(|&b| number(b)));
+            }
+        }
         for zones in &mut near {
             zones.sort_unstable();
             zones.dedup();
@@ -126,6 +168,7 @@ impl Zones {
             of: of.iter().map(|zone| zone.map_or(NONE, number)).collect(),
             centres: centres(network, of, count),
             near,
+            gates,
         }
     }
 }
@@ -161,8 +204,9 @@ fn centres(network: &Network, of: &[Option<usize>], count: usize) -> Vec<u32> {
 ///
 /// The nodes of a cell that segments inside it join are a piece. A small piece, whose segments come
 /// to less than a quarter of the side, joins the piece that is not small at the end of its shortest
-/// segment to one, and otherwise is a zone by itself.
-fn group(network: &Network, plane: Rect, side: u32) -> (Vec<Option<usize>>, usize) {
+/// segment to one, and otherwise is a zone by itself. If zones are `divided`, no segment does either
+/// that has the levy point of a work or leads to a gate's node with a levy point.
+fn group(network: &Network, plane: Rect, side: u32, divided: bool) -> (Vec<Option<usize>>, usize) {
     let side = i64::from(side) * 10;
     let origin = plane.min();
     // The last cells take the points on the north and east edges of the plane.
@@ -179,7 +223,9 @@ fn group(network: &Network, plane: Rect, side: u32) -> (Vec<Option<usize>>, usiz
         })
         .collect();
 
-    let (piece, pieces) = network.pieces(|a, b| cells[a] == cells[b]);
+    let divides = |segment: u32| divided && network.tolls().divides(segment);
+    let (piece, pieces) =
+        network.pieces(|node, arm| cells[node] == cells[arm.to as usize] && !divides(arm.segment));
     let ends = |segment: &Segment| [segment.from, segment.to].map(|node| piece[node as usize]);
     let mut inside = vec![0_u64; pieces];
     for segment in network.segments() {
@@ -190,7 +236,10 @@ fn group(network: &Network, plane: Rect, side: u32) -> (Vec<Option<usize>>, usiz
     }
     let small = |piece: usize| 4 * inside[piece] < side.unsigned_abs();
     let mut joined: Vec<Option<(u32, usize)>> = vec![None; pieces];
-    for segment in network.segments() {
+    for (segment, at) in network.segments().iter().zip(0..) {
+        if divides(at) {
+            continue;
+        }
         let [a, b] = ends(segment);
         for (from, to) in [(a, b), (b, a)] {
             let shorter = joined[from].is_none_or(|(length, _)| segment.length < length);

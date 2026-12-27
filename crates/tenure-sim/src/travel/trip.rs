@@ -99,14 +99,8 @@ impl TravelTables {
                 (level.into(), a[0].length.abs_diff(b[0].length).into())
             }
             Rule::Exact(a, b) => self.between_ends(&a, &b)?,
-            Rule::Near(from_zone, to_zone) => self.near(from, to, &a, &b, [from_zone, to_zone]),
-            Rule::Far(from_zone, to_zone) => {
-                let (level, length) = self.tables.between(from_zone, to_zone)?;
-                let start = self.start(&a, from_zone, to_zone);
-                let end = self.start(&b, to_zone, from_zone);
-                let sum = 10 * i64::from(level) + start.1 + end.1;
-                let sum = u64::try_from(sum).unwrap_or(0).max(self.least(from, to));
-                (sum, in_proportion(sum, length.into(), level.into()))
+            Rule::Near(from_zone, to_zone) | Rule::Far(from_zone, to_zone) => {
+                self.by_zones(from, to, &a, &b, [from_zone, to_zone])?.0
             }
         };
         let aside = u64::from(from.aside) + u64::from(to.aside);
@@ -133,24 +127,71 @@ impl TravelTables {
                 });
             }
             Rule::Exact(a, b) => (a.node, zone_of(&b)?),
-            Rule::Near(_, goal) => (nearer(&a).node, goal),
-            Rule::Far(zone, goal) => (self.start(&a, zone, goal).0, goal),
+            Rule::Near(zone, goal) | Rule::Far(zone, goal) => (self.first(&a, zone, goal), goal),
         };
-        // A way that sets off along the segment that the place is on starts from its other end, unless
-        // it is at its goal already.
-        if self.tables.zones.of(node) != Some(goal)
-            && let Site::Segment(segment, _) = from.site
-            && let Some(next) = self.tables.next(node, goal)
-            && self.network.segment(segment) == Some(self.network.arms(node)[next].segment)
-        {
-            node = self.network.arms(node)[next].to;
-        }
+        // A way that sets off along the segment that the place is on starts from its other end.
+        node = self.back(from, node, goal).unwrap_or(node);
         Some(Route {
             tables: self,
             node,
             goal: Some(goal),
             last,
         })
+    }
+
+    /// The levy points that goods pass between two places, in order, or `None` if there is no way.
+    /// It has those of the segments that the places are on, if the way goes along them.
+    pub(super) fn levies(&self, from: &Place, to: &Place) -> Option<Vec<u32>> {
+        let (a, b) = (self.network.ends(from)?, self.network.ends(to)?);
+        let zone_of = |node: u32| self.tables.zones.of(node);
+        let (from, to) = match self.rule(from, to, &a, &b)? {
+            Rule::Along => return Some(Vec::new()),
+            Rule::Exact(a, b) => {
+                // The table is in whole metres, so the least sum may go to an end that is less than
+                // a metre away and back past the place. The way starts from the other end then.
+                let a = self.back(from, a.node, zone_of(b.node)?).unwrap_or(a.node);
+                let b = self.back(to, b.node, zone_of(a)?).unwrap_or(b.node);
+                (zone_of(a)?, zone_of(b)?)
+            }
+            Rule::Near(from, to) | Rule::Far(from, to) => (from, to),
+        };
+        Some(self.tables.levies(from, to))
+    }
+
+    /// The node at the other end of a place's segment, if the way from the one at `node` to the
+    /// zone `goal` leads along that segment.
+    fn back(&self, place: &Place, node: u32, goal: u16) -> Option<u32> {
+        let Site::Segment(segment, _) = place.site else {
+            return None;
+        };
+        if self.tables.zones.of(node) == Some(goal) {
+            return None;
+        }
+        let arm = self.network.arms(node)[self.tables.next(node, goal)?];
+        (self.network.segment(segment) == Some(arm.segment)).then_some(arm.to)
+    }
+
+    /// Whether a place is on a segment that divides zones.
+    fn divided(&self, place: &Place) -> bool {
+        let Site::Segment(segment, _) = place.site else {
+            return false;
+        };
+        let segment = self.network.segment(segment);
+        matches!(self.tables.zones.grouping, Grouping::Cells(_))
+            && segment.is_some_and(|segment| self.network.tolls().divides(segment))
+    }
+
+    /// The zones by which a place may be left, in order: those of both ends of its segment if that
+    /// divides zones, or else that of the nearer end.
+    fn exits(&self, place: &Place, ends: &[End; 2]) -> Option<Vec<u16>> {
+        let zone_of = |end: &End| self.tables.zones.of(end.node);
+        if !self.divided(place) {
+            return Some(vec![zone_of(nearer(ends))?]);
+        }
+        let mut exits = vec![zone_of(&ends[0])?, zone_of(&ends[1])?];
+        exits.sort_unstable();
+        exits.dedup();
+        Some(exits)
     }
 
     /// How a trip between two places is estimated, given the ends of their segments, or `None` if
@@ -175,12 +216,121 @@ impl TravelTables {
             let (_, a, b) = ways.min_by_key(|&(level, ..)| level)?;
             return Some(Rule::Exact(*a, *b));
         }
-        let (from, to) = (zones.of(nearer(a).node)?, zones.of(nearer(b).node)?);
-        if zones.near_position(from, to).is_some() {
-            return Some(Rule::Near(from, to));
+        let (starts, goals) = (self.exits(from, a)?, self.exits(to, b)?);
+        let pair = if starts.len() == 1 && goals.len() == 1 {
+            [starts[0], goals[0]]
+        } else {
+            let pairs = starts
+                .iter()
+                .flat_map(|&start| goals.iter().map(move |&goal| [start, goal]));
+            let ways = pairs.filter_map(|pair| {
+                let ((level, _), least) = self.by_zones(from, to, a, b, pair)?;
+                // An estimate that is limited by the way through a gate is as long as that way, but
+                // the way that it stands for is no longer.
+                let gate = pair.iter().any(|&zone| {
+                    let centre = zones.centres[usize::from(zone)];
+                    zones.is_gate(centre)
+                });
+                // The corrections of zones farther apart are averages, which may hide that the way
+                // by one end of a segment goes back along it to the other.
+                let [start, goal] = pair;
+                let far = zones.near_position(start, goal).is_none();
+                let back =
+                    |place: &Place, ends: &[End; 2], exits: &[u16], zone: u16, other: u16| {
+                        let end = self.first(ends, zone, other);
+                        exits.len() > 1 && self.back(place, end, other).is_some()
+                    };
+                let back = far
+                    && (back(from, a, &starts, start, goal) || back(to, b, &goals, goal, start));
+                Some(((back, level.max(least), gate, level), pair))
+            });
+            // The first among equals.
+            ways.min_by_key(|&(order, _)| order)?.1
+        };
+        let [start, goal] = pair;
+        if zones.near_position(start, goal).is_some() {
+            return Some(Rule::Near(start, goal));
         }
-        let joined = self.tables.between(from, to).is_some();
-        joined.then_some(Rule::Far(from, to))
+        let joined = self.tables.between(start, goal).is_some();
+        joined.then_some(Rule::Far(start, goal))
+    }
+
+    /// The estimate for a trip between two places by a zone of each: the level distance and the
+    /// length in decimetres, without the lines to places that no street serves. With it is the least
+    /// that a way by those zones could be, or 0 if neither place has a choice of zones or they don't
+    /// touch.
+    fn by_zones(
+        &self,
+        from: &Place,
+        to: &Place,
+        a: &[End; 2],
+        b: &[End; 2],
+        zones: [u16; 2],
+    ) -> Option<((u64, u64), u64)> {
+        let [start, goal] = zones;
+        if self.tables.zones.near_position(start, goal).is_some() {
+            let least = self.least_by_zones(from, to, a, b, zones);
+            return Some((self.near(from, to, a, b, zones, least), least));
+        }
+        let (level, length) = self.tables.between(start, goal)?;
+        let corrections = self.start(a, start, goal).1 + self.start(b, goal, start).1;
+        let sum = 10 * i64::from(level) + corrections;
+        let least = self.least(from.at, to.at);
+        let sum = u64::try_from(sum).unwrap_or(0).max(least);
+        Some(((sum, in_proportion(sum, length.into(), level.into())), 0))
+    }
+
+    /// The least level distance of a way between two places that leaves one on a segment that divides
+    /// zones by an end in its zone of `zones`, or 0 if neither is on such a segment.
+    fn least_by_zones(
+        &self,
+        from: &Place,
+        to: &Place,
+        a: &[End; 2],
+        b: &[End; 2],
+        zones: [u16; 2],
+    ) -> u64 {
+        let divided = [self.divided(from), self.divided(to)];
+        if divided == [false, false] {
+            return 0;
+        }
+        let left_by = |side: usize, end: &End| {
+            !divided[side] || self.tables.zones.of(end.node) == Some(zones[side])
+        };
+        let ends = a.iter().filter(|end| left_by(0, end));
+        let ways = ends.flat_map(|a| {
+            let ends = b.iter().filter(|end| left_by(1, end));
+            ends.map(move |b| {
+                u64::from(a.level) + self.least_between(a.node, b.node) + u64::from(b.level)
+            })
+        });
+        ways.min().unwrap_or(0)
+    }
+
+    /// The least level distance that a way between two nodes could have: the way itself if one is a
+    /// gate's node that is a zone by itself, and touches the zone of the other.
+    fn least_between(&self, a: u32, b: u32) -> u64 {
+        let zones = &self.tables.zones;
+        let to_gate = |gate: u32, node: u32| {
+            let zone = zones.of(gate).filter(|_| zones.is_gate(gate))?;
+            Some(10 * u64::from(self.tables.near(node, zone)?))
+        };
+        to_gate(a, b).or_else(|| to_gate(b, a)).unwrap_or_else(|| {
+            let [a, b] = [a, b].map(|node| self.network.nodes()[node as usize].at);
+            self.least(a, b)
+        })
+    }
+
+    /// The node at which a trip to `goal` starts from a place that is left by `zone`.
+    fn first(&self, ends: &[End; 2], zone: u16, goal: u16) -> u32 {
+        if self.tables.zones.near_position(zone, goal).is_none() {
+            return self.start(ends, zone, goal).0;
+        }
+        let inside = ends
+            .iter()
+            .filter(|end| self.tables.zones.of(end.node) == Some(zone));
+        let end = inside.min_by_key(|end| end.level);
+        end.expect("a place's zone is that of one of its ends").node
     }
 
     /// The level distance and measured length of the way between two places by an end of each one's
@@ -222,19 +372,20 @@ impl TravelTables {
     /// The level distance and the length of a trip between zones that are the same or touch: the
     /// straight line, multiplied by the detours of the zones along the two lines of the compass that
     /// it lies between. The level distance is kept within the limits that the distances to the
-    /// centres nearby give, and the length changes in proportion.
+    /// centres nearby give and is no less than `least`, and the length changes in proportion.
     fn near(
         &self,
         from: &Place,
         to: &Place,
         a: &[End; 2],
         b: &[End; 2],
-        zones: [u16; 2],
+        near: [u16; 2],
+        least: u64,
     ) -> (u64, u64) {
         let straight = piece_length(from.at, to.at);
         let direction = Direction::new(from.at, to.at);
         let ways = direction.lines().map(|line| {
-            let detour = self.tables.detour(zones, line);
+            let detour = self.tables.detour(near, line);
             [detour.level, detour.length].map(|sum| in_proportion(straight, sum, detour.straight))
         });
         let [level, length] = [0, 1].map(|kind| {
@@ -242,7 +393,7 @@ impl TravelTables {
             direction.blend(ways.map(i128::from)) as u64
         });
 
-        let mut least = self.least(from, to);
+        let mut least = least.max(self.least(from.at, to.at));
         let mut most = u64::MAX;
         let zones = &self.tables.zones;
         for zone in a.iter().filter_map(|end| zones.of(end.node)) {
@@ -271,9 +422,9 @@ impl TravelTables {
         Some((*least, ways.iter().all(Option::is_some)))
     }
 
-    /// The least level distance that a way between two places could have.
-    fn least(&self, from: &Place, to: &Place) -> u64 {
-        piece_length(from.at, to.at) * u64::from(self.network.least_works()) / 1000
+    /// The least level distance that a way between two points could have.
+    fn least(&self, from: Point, to: Point) -> u64 {
+        piece_length(from, to) * u64::from(self.network.least_works()) / 1000
     }
 
     fn centre(&self, zone: u16) -> Point {

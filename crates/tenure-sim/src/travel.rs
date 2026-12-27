@@ -9,7 +9,7 @@
 //! No system searches for a way. [`TravelTables`] group the nodes of a network into zones and hold
 //! the distances between the centres of the zones, from which the distance between any two places is
 //! estimated. [`CityTravel`] has the tables of each network of a city, and reads the trips of goods
-//! that go by cart or by boat.
+//! that go by cart or by boat, with the [`LevyPoints`] that they pass.
 //!
 //! Distances are in decimetres unless their description says otherwise, and factors in
 //! thousandths. Everything is worked out in integers, and every choice between equals is made by
@@ -18,6 +18,7 @@
 mod carriage;
 mod compass;
 mod level;
+mod levy;
 mod network;
 mod place;
 mod search;
@@ -27,8 +28,9 @@ mod tests;
 mod trip;
 mod zones;
 
-pub use carriage::{BoatTrip, ByLand, CityTravel, Groupings};
+pub use carriage::{BoatLevies, BoatTrip, ByLand, CityTravel, Groupings};
 pub use level::{Band, SegmentState, Way, Work};
+pub use levy::{LevyPoint, LevyPoints};
 pub use network::{Arm, Network, Node, Segment};
 pub use place::{End, Place, Site};
 pub use trip::{Route, TravelTables, Trip};

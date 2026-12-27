@@ -144,6 +144,7 @@ fn the_works_on_a_segment_decide_who_can_use_it() {
     assert_eq!(state("road", &[], false), OPEN);
     // The ox cart, which has capital, can't use a footpath.
     let footpath = SegmentState {
+        leg: 1,
         carts: false,
         ..OPEN
     };
@@ -217,6 +218,7 @@ fn the_order_in_which_works_are_given_does_not_matter() {
     // be rounded to 1, and 1.5 to 2.
     let expected = SegmentState {
         way: Way::Water,
+        leg: 2,
         carts: false,
         works: 1,
         ..OPEN

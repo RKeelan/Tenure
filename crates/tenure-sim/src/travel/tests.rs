@@ -17,6 +17,7 @@ mod accuracy;
 mod carriage;
 mod compass;
 mod level;
+mod levy;
 mod network;
 mod place;
 mod tables;
@@ -79,9 +80,11 @@ impl Draft {
     }
 }
 
-/// An open segment on land that carts can use, in the lowest band, without works.
+/// An open segment on land that carts can use, of the first kind of leg, in the lowest band, without
+/// works.
 const OPEN: SegmentState = SegmentState {
     way: Way::Land,
+    leg: 0,
     carts: true,
     works: 1000,
     carried: false,

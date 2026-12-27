@@ -1,6 +1,8 @@
 //! The networks of a city together, and the trips that goods make on them: on foot, by cart and by
 //! boat.
 
+use std::cmp::Reverse;
+
 use tenure_core::geom::Rect;
 use tenure_core::height_grid::HeightGrid;
 use tenure_core::layers::streets::{StreetNode, StreetSegment, Streets};
@@ -8,6 +10,7 @@ use tenure_core::ruleset::markets::Mode;
 use tenure_core::table::Handle;
 
 use super::level::SegmentState;
+use super::levy::{LevyPoint, LevyPoints, join};
 use super::network::Network;
 use super::place::{Place, Site};
 use super::search::Nearest;
@@ -47,6 +50,18 @@ pub struct BoatTrip {
     pub from_landing: Trip,
 }
 
+/// The levy points that goods pass on a trip by boat, in order. One that they pass on several of the
+/// ways is only among those of the first.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BoatLevies<'a> {
+    /// By land from the origin to a landing.
+    pub to_landing: Vec<&'a LevyPoint>,
+    /// By boat from that landing to another.
+    pub on_water: Vec<&'a LevyPoint>,
+    /// By land from there to the destination.
+    pub from_landing: Vec<&'a LevyPoint>,
+}
+
 /// How the nodes of each network are grouped into zones, for the networks that the city has.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Groupings {
@@ -64,6 +79,7 @@ pub struct CityTravel {
     foot: TravelTables,
     cart: Option<Carts>,
     water: Option<Boats>,
+    levies: LevyPoints,
 }
 
 /// The cart network of a city that has one.
@@ -89,14 +105,38 @@ struct Boats {
 
 /// A point of a network that a place is reached from, and the level distance and the length of the
 /// way between the two, in decimetres.
+#[derive(Clone, Copy)]
 struct Access {
     place: Place,
     way: (u64, u64),
+    trail: Trail,
+}
+
+/// What the way of an [`Access`] goes by, for the levy points on it.
+#[derive(Clone, Copy, Default)]
+struct Trail {
+    /// The node of the foot network from which the way to a cart end is that of the search, and the
+    /// segment by which goods come there from the node that their place is at, if they do.
+    to_end: Option<(u32, Option<u32>)>,
+    /// The node of the network by land from which the way to a landing is that of the search.
+    to_landing: Option<u32>,
+}
+
+/// How a cart goes between two places.
+enum CartWay {
+    /// Along the segment that both are on.
+    Within,
+    /// Along the segment that joins a place at a node to the other, with the segment if both are at
+    /// nodes that are not the same.
+    Along(Option<u32>),
+    /// From one point of the cart network to another.
+    Between(Access, Access),
 }
 
 impl CityTravel {
     /// Makes the networks and tables of a city on `plane` over the ground of `heights`, given the
-    /// nodes of its gateways, the state of each segment, and the groupings that the run keeps.
+    /// nodes of its gateways, the state of each segment, its levy points, and the groupings that the
+    /// run keeps.
     ///
     /// The city may have a cart network or a water network on one day and not on another, as
     /// segments open and close.
@@ -107,18 +147,27 @@ impl CityTravel {
         plane: Rect,
         gateways: &[Handle<StreetNode>],
         state: impl Fn(Handle<StreetSegment>) -> SegmentState,
+        levies: LevyPoints,
         kept: Groupings,
     ) -> Self {
-        let tables =
-            |network, kept| TravelTables::with_zones(network, plane, MOST_CARRIAGE_ZONES, kept);
-        let foot = TravelTables::new(Network::foot(streets, heights, &state), plane, kept.foot);
+        let tables = |network: Network, kept| {
+            let network = network.with_levies(&levies);
+            TravelTables::with_zones(network, plane, MOST_CARRIAGE_ZONES, kept)
+        };
+        let foot = Network::foot(streets, heights, &state).with_levies(&levies);
+        let foot = TravelTables::new(foot, plane, kept.foot);
         let cart = Network::cart(streets, heights, gateways, &state)
             .map(|network| Carts::new(tables(network, kept.cart), foot.network()));
         let water = Network::water(streets, heights, gateways, &state).map(|network| {
             let cart = cart.as_ref().map(|cart| cart.tables.network());
             Boats::new(tables(network, kept.water), foot.network(), cart, gateways)
         });
-        Self { foot, cart, water }
+        Self {
+            foot,
+            cart,
+            water,
+            levies,
+        }
     }
 
     /// The foot network, which also finds the places of buildings and parcels for every network.
@@ -146,19 +195,58 @@ impl CityTravel {
         let Some(cart) = self.cart_network(by) else {
             return self.foot.trip(from, to);
         };
+        let (way, _) = self.cart_way(cart, from, to)?;
+        Some(Trip::rounded(way))
+    }
+
+    /// The levy points that goods pass on the way that [`by_land`](Self::by_land) measures, in
+    /// order, or `None` if there is no way. Whether they owe the levies there is for the reader to
+    /// say. Each point is there once. The point of a work on a segment that either place is on is
+    /// left out.
+    #[must_use]
+    pub fn levies_by_land(&self, by: ByLand, from: &Place, to: &Place) -> Option<Vec<&LevyPoint>> {
+        let Some(cart) = self.cart_network(by) else {
+            return Some(self.named(&self.foot.levies(from, to)?, from, to));
+        };
+        let mut passed = Vec::new();
+        match self.cart_way(cart, from, to)?.1 {
+            CartWay::Within => {}
+            CartWay::Along(segment) => {
+                let foot = self.foot.network();
+                join(&mut passed, at_place(foot, from));
+                let points = segment.map(|segment| foot.tolls().on_segment(segment));
+                join(&mut passed, points.into_iter().flatten());
+                join(&mut passed, at_place(foot, to));
+            }
+            CartWay::Between(start, end) => {
+                let out = self.access_levies(from, &start, None);
+                join(&mut passed, out);
+                let between = cart.tables.levies(&start.place, &end.place)?;
+                join(&mut passed, between);
+                let back = self.access_levies(to, &end, None);
+                join(&mut passed, back.into_iter().rev());
+            }
+        }
+        Some(self.named(&passed, from, to))
+    }
+
+    /// The way of a cart between two places: its level distance and its length in decimetres, and
+    /// what it goes by.
+    fn cart_way(&self, cart: &Carts, from: &Place, to: &Place) -> Option<((u64, u64), CartWay)> {
         if cart.tables.network().segments().is_empty() {
             return None;
         }
         if let (Site::Segment(a, _), Site::Segment(b, _)) = (from.site, to.site)
             && a == b
         {
-            return self.foot.trip(from, to);
+            return Some((self.foot.way(from, to)?, CartWay::Within));
         }
         let foot = self.foot.network();
         let mut best = if cart.reaches(from) && cart.reaches(to) {
             None
         } else {
-            along(foot, from, to).or_else(|| along(foot, to, from))
+            let along = along(foot, from, to).or_else(|| along(foot, to, from));
+            along.map(|(way, segment)| (way, CartWay::Along(segment)))
         };
         let ends = cart.access(foot, to);
         for start in cart.access(foot, from) {
@@ -168,12 +256,12 @@ impl CityTravel {
                 };
                 let way = sum(sum(start.way, between), end.way);
                 // The first among equals, which are in the order of the cart ends.
-                if best.is_none_or(|best| way.0 < best.0) {
-                    best = Some(way);
+                if best.as_ref().is_none_or(|(best, _)| way.0 < best.0) {
+                    best = Some((way, CartWay::Between(start, *end)));
                 }
             }
         }
-        best.map(Trip::rounded)
+        best
     }
 
     /// The estimate for a trip by boat between two places, whose goods go `by` land to a landing
@@ -181,15 +269,80 @@ impl CityTravel {
     #[must_use]
     pub fn by_boat(&self, by: ByLand, from: &Place, to: &Place) -> Option<BoatTrip> {
         let water = self.water.as_ref()?;
-        let (from, to) = (self.landing(water, by, from)?, self.landing(water, by, to)?);
-        if from.place.site == to.place.site {
-            return None;
-        }
+        let (from, to) = self.landings(water, by, from, to)?;
         Some(BoatTrip {
             to_landing: Trip::rounded(from.way),
             on_water: water.tables.trip(&from.place, &to.place)?,
             from_landing: Trip::rounded(to.way),
         })
+    }
+
+    /// The levy points that goods pass on the ways that [`by_boat`](Self::by_boat) measures, or
+    /// `None` if there is no way. As by land, the point of a work on a segment that either place is
+    /// on is left out.
+    #[must_use]
+    pub fn levies_by_boat(&self, by: ByLand, from: &Place, to: &Place) -> Option<BoatLevies<'_>> {
+        let water = self.water.as_ref()?;
+        let (start, end) = self.landings(water, by, from, to)?;
+        let by_cart = self.cart_network(by).and(water.by_cart.as_ref());
+        let landings = Some(by_cart.unwrap_or(&water.on_foot));
+        let on_water = water.tables.levies(&start.place, &end.place)?;
+        let mut passed = self.access_levies(from, &start, landings);
+        let landed = passed.len();
+        join(&mut passed, on_water);
+        let left = passed.len();
+        let back = self.access_levies(to, &end, landings);
+        join(&mut passed, back.into_iter().rev());
+        Some(BoatLevies {
+            to_landing: self.named(&passed[..landed], from, to),
+            on_water: self.named(&passed[landed..left], from, to),
+            from_landing: self.named(&passed[left..], from, to),
+        })
+    }
+
+    /// The landings that two places use, unless it is the same one.
+    fn landings(
+        &self,
+        water: &Boats,
+        by: ByLand,
+        from: &Place,
+        to: &Place,
+    ) -> Option<(Access, Access)> {
+        let (from, to) = (self.landing(water, by, from)?, self.landing(water, by, to)?);
+        (from.place.site != to.place.site).then_some((from, to))
+    }
+
+    /// The points of `passed`, but for those of works on the segments that two places are on.
+    fn named(&self, passed: &[u32], from: &Place, to: &Place) -> Vec<&LevyPoint> {
+        let own = |point: &LevyPoint| match *point {
+            LevyPoint::Work { segment, .. } => [from, to]
+                .iter()
+                .any(|place| matches!(place.site, Site::Segment(own, _) if own == segment)),
+            LevyPoint::Gate { .. } | LevyPoint::Leg { .. } => false,
+        };
+        let points = passed.iter().map(|&number| self.levies.point(number));
+        points.filter(|point| !own(point)).collect()
+    }
+
+    /// The levy points on the way out from a place to a point that it is reached from, given the
+    /// ways to the landings if that is one.
+    fn access_levies(&self, place: &Place, to: &Access, landings: Option<&Nearest>) -> Vec<u32> {
+        let mut passed = Vec::new();
+        if let Some((node, segment)) = to.trail.to_end
+            && let Some(cart) = &self.cart
+        {
+            let foot = self.foot.network();
+            if let Some(segment) = segment {
+                join(&mut passed, at_place(foot, place));
+                let points = foot.tolls().on_segment(segment);
+                join(&mut passed, points);
+            }
+            join(&mut passed, cart.ends.levies(node));
+        }
+        if let (Some(node), Some(landings)) = (to.trail.to_landing, landings) {
+            join(&mut passed, landings.levies(node));
+        }
+        passed
     }
 
     /// The cart network, if goods that go `by` land use it.
@@ -206,18 +359,32 @@ impl CityTravel {
             return Some(Access {
                 place: *from,
                 way: (0, 0),
+                trail: Trail::default(),
             });
         }
         let foot = self.foot.network();
         let (Some(cart), Some(landings)) = (self.cart_network(by), &water.by_cart) else {
-            return at_node(foot, nearest(foot, &water.on_foot, from)?);
+            let (level, node, length, by) = nearest(foot, &water.on_foot, from)?;
+            let trail = Trail {
+                to_landing: Some(by),
+                ..Trail::default()
+            };
+            return at_node(foot, node, (level, length), trail);
         };
         let network = cart.tables.network();
         let ways = cart.access(foot, from).into_iter().filter_map(|start| {
-            let (level, node, length) = nearest(network, landings, &start.place)?;
-            Some((start.way.0 + level, node, start.way.1 + length))
+            let (level, node, length, by) = nearest(network, landings, &start.place)?;
+            let way = sum(start.way, (level, length));
+            let trail = Trail {
+                to_landing: Some(by),
+                ..start.trail
+            };
+            Some((way.0, node, way.1, trail))
         });
-        at_node(network, ways.min()?)
+        // The first among equals, which are in the order of the cart ends.
+        let nearest = ways.min_by_key(|&(level, node, length, _)| (level, node, length));
+        let (level, node, length, trail) = nearest?;
+        at_node(network, node, (level, length), trail)
     }
 }
 
@@ -243,19 +410,28 @@ impl Carts {
             return vec![Access {
                 place: *place,
                 way: (0, 0),
+                trail: Trail::default(),
             }];
         }
-        let ways = beside(foot, place).into_iter().filter_map(|(node, way)| {
+        let ways = beside(foot, place).into_iter();
+        let ways = ways.filter_map(|(node, way, segment)| {
             let end = self.ends.get(node)?;
-            let level = way.0 + u64::from(end.level);
-            Some((end.node, level, way.1 + u64::from(end.length)))
+            let whole = sum(way, (end.level.into(), end.length.into()));
+            Some((end.node, whole, Reverse(way), (node, segment)))
         });
-        let mut ways: Vec<(u32, u64, u64)> = ways.collect();
-        // The nearest way to each cart end.
+        let mut ways: Vec<_> = ways.collect();
+        // The nearest way to each cart end, and among equals the one that sets off by the
+        // farther node. The other goes back past the place.
         ways.sort_unstable();
-        ways.dedup_by_key(|&mut (node, ..)| node);
+        ways.dedup_by_key(|&mut (end, ..)| end);
         ways.into_iter()
-            .filter_map(|(node, level, length)| at_node(foot, (level, node, length)))
+            .filter_map(|(end, way, _, by)| {
+                let trail = Trail {
+                    to_end: Some(by),
+                    ..Trail::default()
+                };
+                at_node(foot, end, way, trail)
+            })
             .collect()
     }
 }
@@ -290,58 +466,70 @@ impl Boats {
 }
 
 /// The one of the nodes of `ends` that is nearest to a place, the first in identifier order among
-/// equals, between the level distance and the length of the way there. The way includes the line to
-/// a place that no street serves.
-fn nearest(network: &Network, ends: &Nearest, place: &Place) -> Option<(u64, u32, u64)> {
+/// equals: the level distance, the node, the length, and the node at the end of the place's segment
+/// that the way goes by, which among equals is the farther, since the way by the other goes back past
+/// the place. The way includes the line to a place that no street serves.
+fn nearest(network: &Network, ends: &Nearest, place: &Place) -> Option<(u64, u32, u64, u32)> {
     let aside = u64::from(place.aside);
     let ways = network.ends(place)?.into_iter().filter_map(|end| {
         let reach = ends.get(end.node)?;
         let level = u64::from(end.level) + u64::from(reach.level);
         let length = u64::from(end.length) + u64::from(reach.length);
-        Some((level + aside, reach.node, length + aside))
+        let way = (level + aside, reach.node, length + aside);
+        Some((way, Reverse(end.level), end.node))
     });
-    ways.min()
+    let ((level, node, length), _, by) = ways.min()?;
+    Some((level, node, length, by))
 }
 
-/// A node of `network`, by its position between the level distance and the length of the way there.
-fn at_node(network: &Network, (level, node, length): (u64, u32, u64)) -> Option<Access> {
-    let handle = network.nodes()[node as usize].handle;
-    Some(Access {
-        place: network.node_place(handle)?,
-        way: (level, length),
-    })
+/// A node of `network` that is reached by `way`.
+fn at_node(network: &Network, node: u32, way: (u64, u64), trail: Trail) -> Option<Access> {
+    let place = network.node_place(network.nodes()[node as usize].handle)?;
+    Some(Access { place, way, trail })
 }
 
-/// The nodes that a place is at or that one segment joins it to, with the way along the segment to
-/// each. The way includes the line to a place that no street serves.
-fn beside(foot: &Network, place: &Place) -> Vec<(u32, (u64, u64))> {
+/// A node beside a place, the way along the segment to it, and the segment if the place is at the
+/// node at its other end.
+type Beside = (u32, (u64, u64), Option<u32>);
+
+/// The nodes that a place is at or that one segment joins it to. The ways include the line to a
+/// place that no street serves.
+fn beside(foot: &Network, place: &Place) -> Vec<Beside> {
     let Some(ends) = foot.ends(place) else {
         return Vec::new();
     };
-    let mut ways = ends.map(|end| (end.node, end.level, end.length)).to_vec();
+    let aside = u64::from(place.aside);
+    let way = |level: u32, length: u32| (u64::from(level) + aside, u64::from(length) + aside);
+    let mut ways = ends
+        .map(|end| (end.node, way(end.level, end.length), None))
+        .to_vec();
     if let Site::Node(_) = place.site {
         let arms = foot.arms(ends[0].node).iter();
-        ways.extend(arms.map(|arm| (arm.to, arm.level, arm.length)));
+        ways.extend(arms.map(|arm| (arm.to, way(arm.level, arm.length), Some(arm.segment))));
     }
-    let aside = u64::from(place.aside);
-    ways.into_iter()
-        .map(|(node, level, length)| {
-            let way = (u64::from(level) + aside, u64::from(length) + aside);
-            (node, way)
-        })
-        .collect()
+    ways
 }
 
-/// The way from a place to one at a node, if that is a node beside it.
-fn along(foot: &Network, from: &Place, to: &Place) -> Option<(u64, u64)> {
+/// The way from a place to one at a node, if that is a node beside it, and the segment if the place
+/// is at the node at its other end.
+fn along(foot: &Network, from: &Place, to: &Place) -> Option<((u64, u64), Option<u32>)> {
     let Site::Node(node) = to.site else {
         return None;
     };
     let node = foot.node(node)?;
     let ways = beside(foot, from).into_iter();
-    let way = ways.filter(|way| way.0 == node).map(|way| way.1).min()?;
+    let ways = ways.filter(|&(at, ..)| at == node);
+    let (way, segment) = ways.map(|(_, way, segment)| (way, segment)).min()?;
     let aside = u64::from(to.aside);
-    Some((way.0 + aside, way.1 + aside))
+    Some((sum(way, (aside, aside)), segment))
+}
+
+/// The levy point of the gate's node that a place is at, if it is at one.
+fn at_place(foot: &Network, place: &Place) -> Option<u32> {
+    let Site::Node(node) = place.site else {
+        return None;
+    };
+    foot.tolls().at_node(foot.node(node)?)
 }
 
 fn sum(a: (u64, u64), b: (u64, u64)) -> (u64, u64) {
