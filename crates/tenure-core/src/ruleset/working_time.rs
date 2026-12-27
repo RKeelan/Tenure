@@ -1,9 +1,11 @@
 //! Working time (mechanism M2): the minutes a person can work on a day, bounded by daylight less
 //! a seasonal allowance, and by stoppages on marked days.
 //!
-//! This module holds the ruleset's daylight rule, allowances and stoppages, and the checks on
-//! them. Working out a day's hours is the simulation's work. `docs/specs/ruleset.md` specifies
-//! the encoding.
+//! This module holds the ruleset's daylight rule, allowances and stoppages, the checks on them, and
+//! how long a day is light. Working out a day's hours is the simulation's work.
+//! `docs/specs/ruleset.md` specifies the encoding.
+
+mod daylight;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -14,6 +16,8 @@ use super::mechanisms::{Declarations, Declared};
 use super::number::Number;
 use super::switch::{SwitchCondition, Switched, Switches, at_most, check_when};
 use crate::document::Id;
+
+pub use self::daylight::Latitude;
 
 /// The minutes in a day, which no daylight, allowance or cut exceeds.
 pub const MINUTES_IN_A_DAY: u32 = 1440;
