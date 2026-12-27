@@ -72,7 +72,7 @@ pub struct RuralPeopleRecord {
 }
 
 /// What sets people of a rural unit apart from those of its households.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum RuralStanding {
     /// A bond, whose master is the holder of the unit's land.
     Bond(RulesetKey),
@@ -534,14 +534,13 @@ impl Region {
                 if let Some(pair) = kinds.windows(2).find(|pair| pair[0] == pair[1]) {
                     return Err(format!("it gives the land `{}` twice", pair[0]));
                 }
-                let mut people: Vec<RuralPeople> = Vec::new();
-                for given in record.people {
-                    let given = RuralPeople::read(given)?;
-                    if people.iter().any(|other| other.standing == given.standing) {
-                        let what = given.standing.described();
-                        return Err(format!("it gives the {what} twice in `people`"));
-                    }
-                    people.push(given);
+                let people = record.people.into_iter().map(RuralPeople::read);
+                let people: Vec<_> = people.collect::<Result<_, _>>()?;
+                let mut standings: Vec<_> = people.iter().map(|people| &people.standing).collect();
+                standings.sort();
+                if let Some(pair) = standings.windows(2).find(|pair| pair[0] == pair[1]) {
+                    let what = pair[0].described();
+                    return Err(format!("it gives the {what} twice in `people`"));
                 }
                 Ok(RuralUnitRow {
                     households: record.households,

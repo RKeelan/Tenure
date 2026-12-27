@@ -88,6 +88,7 @@ impl<R: Read> Reader<R> {
             block: Vec::new(),
             at: 0,
             state: State::Full,
+            left: u64::MAX,
             rows: 0,
         })
     }
@@ -103,10 +104,7 @@ impl<R: Read> Reader<R> {
         let (name, version) = END;
         let mut section = self.section(name, version)?;
         for hash in hashes {
-            let mut found = [0; blake3::OUT_LEN];
-            let read = section.fill(&mut found);
-            read.map_err(|problem| section.error(None, problem))?;
-            if hash != found {
+            if hash != section.hash()? {
                 return Err(section.error(None, Problem::Hash));
             }
         }
@@ -116,7 +114,7 @@ impl<R: Read> Reader<R> {
     }
 
     /// The error of a problem in a section.
-    fn error(&self, section: Option<&'static str>, problem: Problem) -> SnapshotError {
+    pub(super) fn error(&self, section: Option<&'static str>, problem: Problem) -> SnapshotError {
         SnapshotError {
             game: Some(self.game.clone()),
             section,
@@ -140,6 +138,8 @@ pub struct SectionReader<'a, R> {
     /// How much of the block has been given.
     at: usize,
     state: State,
+    /// How many bytes the rest of the body may have.
+    left: u64,
     /// The number of rows that the table says it has.
     rows: u32,
 }
@@ -156,6 +156,24 @@ enum State {
 }
 
 impl<R: Read> SectionReader<'_, R> {
+    /// Refuses a body of more than `most` bytes. It is to be called before any is read.
+    pub(super) fn limit(&mut self, most: u64) {
+        self.left = most;
+    }
+
+    /// The error of a value in this section that breaks a rule, which `message` says.
+    pub(super) fn invalid(&self, message: impl Into<String>) -> SnapshotError {
+        self.error(None, Problem::Invalid(message.into()))
+    }
+
+    /// Reads a hash, as [`SectionReader::value`] does a value.
+    pub(super) fn hash(&mut self) -> Result<blake3::Hash, SnapshotError> {
+        let mut bytes = [0; blake3::OUT_LEN];
+        let filled = self.fill(&mut bytes);
+        filled.map_err(|problem| self.error(None, problem))?;
+        Ok(blake3::Hash::from_bytes(bytes))
+    }
+
     /// Reads a value. It may not be relied on until [`SectionReader::finish`] succeeds.
     ///
     /// # Errors
@@ -305,6 +323,8 @@ impl<R: Read> SectionReader<'_, R> {
         if length < BLOCK {
             self.state = State::Short;
         }
+        let left = self.left.checked_sub(length as u64);
+        self.left = left.ok_or(Problem::TooLong)?;
         self.block.resize(length, 0);
         self.reader.input.fill(&mut self.block)?;
         Ok(true)

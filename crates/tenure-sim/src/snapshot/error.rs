@@ -29,7 +29,7 @@ pub enum Problem {
     NotASnapshot,
     /// The file, or the body of a section, ends too soon.
     CutOff,
-    /// The file is longer than the host allows.
+    /// The file is longer than the host allows, or the body of a section than it may be.
     TooLong,
     /// The file has a format that this build does not read.
     Format(u32),
@@ -86,7 +86,7 @@ impl fmt::Display for Problem {
             Self::Read(error) => write!(f, "the snapshot could not be read: {error}"),
             Self::NotASnapshot => f.write_str("the file is not a snapshot"),
             Self::CutOff => f.write_str("the data ends too soon"),
-            Self::TooLong => f.write_str("the snapshot is longer than is allowed"),
+            Self::TooLong => f.write_str("the data is longer than is allowed"),
             Self::Format(found) => write!(f, "file format {found} is not supported"),
             Self::Version(found) => write!(f, "version {found} is not supported"),
             Self::UnexpectedSection(found) => {

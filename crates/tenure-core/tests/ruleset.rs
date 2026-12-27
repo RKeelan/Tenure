@@ -61,6 +61,21 @@ fn manifest_dir() -> &'static Path {
 }
 
 #[test]
+fn a_ruleset_that_is_written_out_loads_as_it_was() {
+    for directory in [
+        "tests/fixtures/ruleset",
+        "../../rulesets/high-medieval-france",
+        "../../rulesets/imperial-rome",
+    ] {
+        let ruleset = Ruleset::read_dir(&manifest_dir().join(directory)).unwrap();
+        let files = ruleset.files();
+        let loaded = Ruleset::from_files(files.clone()).unwrap();
+        assert!(loaded == ruleset, "{directory}");
+        assert!(loaded.files() == files, "{directory}");
+    }
+}
+
+#[test]
 fn historical_rulesets_declare_their_tileset_works() {
     // Keep these lists in step with docs/rulesets/building-types.md.
     let france: &[(&str, &[&str])] = &[

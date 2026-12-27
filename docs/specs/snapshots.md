@@ -21,7 +21,7 @@ The simulation therefore gives a snapshot as two streams, neither of which waits
 
 The host may write both at once, the first to the new file and the second to a temporary one, each as zstd frames of its own. When both are done it adds the second to the first, then the end of the file, which the simulation makes from the hashes of both, and deletes the temporary file. Frames of zstd that follow one another are read as one stream. A host that has no use for a second thread writes the one after the other into one file.
 
-Each stream takes memory for one block, beside what the compression needs, and the first also takes the text of one file of the place, the largest at most. While the worker writes, it keeps the version of the place that it began with, of which an edit copies only the blocks that it changes. Until the temporary file is deleted, the disk holds the compressed tables twice.
+Each stream takes memory for one block, beside what the compression needs, and the first also takes the text of the place, which is held whole while it is written. That is about 55 MB at the [ceiling](../Design.md#scale-and-budgets), and up to about twice as much while it is made. While the worker writes, it keeps the version of the place that it began with, of which an edit copies only the blocks that it changes. Until the temporary file is deleted, the disk holds the compressed tables twice.
 
 ## The file
 
@@ -73,7 +73,7 @@ The files of the ruleset are those of a [ruleset directory](ruleset.md), all of 
 
 The body of `ruleset` has at most 4,194,304 bytes without the lengths of its blocks, which is about ten times what the reference rulesets take.
 
-The files of the place are the layer files of a [city document](document.md#files), in their canonical form and with every edit applied. [Edits](edits.md#a-refused-list) never leave a place that would not load, so a place can always be saved. The writer first lists the features of each file in the order of their identifiers, and then makes the text of one file at a time, so the whole text is never in memory.
+The files of the place are the layer files of a [city document](document.md#files), in their canonical form and with every edit applied. [Edits](edits.md#a-refused-list) never leave a place that would not load, so a place can always be saved. The text of all its files is made before any is written.
 
 Both are text, and not tables like the run state's, because each already has a format that is specified, checked on loading, and able to take new fields.
 
@@ -218,7 +218,7 @@ These are estimates for a city at the [ceiling](../Design.md#scale-and-budgets),
 
 - The run state comes to about 60 MB. The people of the rural units are 16 MB at most, stocks 13 MB if a household has 12 goods, holdings 8 MB, people 8 MB, and holdings of land 7 MB with 16 to a unit. The events are not counted.
 - The place comes to about 55 MB. That is the text of the larger Roman reference town, 1.9 MB for some 8,600 people, scaled up by people.
-- A ruleset is about 0.4 MB.
+- A ruleset is about 0.3 MB.
 
 The whole is about 115 MB, nearly half of it the text of the place. Text and columns of like values both compress well, but no ratio has been measured. The state of travel will add to it.
 
