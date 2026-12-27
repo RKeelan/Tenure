@@ -8,14 +8,17 @@
 //!   or made by anybody, so whatever is wrong with one is a [`SnapshotError`]. No number in the
 //!   file decides how much memory is taken before that many bytes have come.
 //!
-//! The sections are the [`Header`], and the ruleset and the place, each as a [`FileSet`].
+//! The sections are the [`Header`], the ruleset and the place, each as a [`FileSet`], and the
+//! [`Identifiers`].
 
 use tenure_core::ruleset::society::MAX_DIMENSIONS;
 
 mod error;
 mod files;
 mod header;
+mod identifiers;
 mod read;
+mod tables;
 #[cfg(test)]
 mod tests;
 mod write;
@@ -23,6 +26,7 @@ mod write;
 pub use error::{Problem, SnapshotError};
 pub use files::{FileSet, RULESET_LIMIT, hash, place_files, size};
 pub use header::Header;
+pub use identifiers::Identifiers;
 pub use read::{Reader, SectionReader};
 pub use write::{Hashes, SectionWriter, Writer, write_end};
 
@@ -31,6 +35,10 @@ pub const MAGIC: [u8; 8] = *b"TENURE\x1a\n";
 
 /// The number of the file format.
 pub const FORMAT: u32 = 1;
+
+/// The most rows that a table has. The positions of that many rows, and the room that they take in
+/// groups, are within the 32 bits of a slot.
+pub const MOST_ROWS: u32 = 1 << 28;
 
 /// The bytes in every block of a section but the last, which may have fewer.
 const BLOCK: usize = 65_536;

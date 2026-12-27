@@ -343,6 +343,11 @@ impl RuralUnits {
         unit.map_or_else(Group::default, |unit| unit.holdings)
     }
 
+    /// How many identifiers have been given of each kind of row that is here.
+    pub(crate) fn identifiers_given(&self) -> [(Kind, u64); 2] {
+        [self.unit_ids.tally(), self.holding_ids.tally()]
+    }
+
     /// Adds every rural unit, its land, its holdings, its households and its people to `digest`,
     /// and how many identifiers have been given. `features` are the rural units of the city
     /// document that the run started from, whose identifiers stand for them. The others are the

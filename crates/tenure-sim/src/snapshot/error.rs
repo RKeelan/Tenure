@@ -37,6 +37,8 @@ pub enum Problem {
     Version(u32),
     /// Another section stands where this one should.
     UnexpectedSection(String),
+    /// The table has more rows than a table may have.
+    TooManyRows(u32),
     /// The table has another number of columns.
     ColumnCount(u16),
     /// Another column stands where this one should.
@@ -92,6 +94,7 @@ impl fmt::Display for Problem {
             Self::UnexpectedSection(found) => {
                 write!(f, "found section `{}` instead", found.escape_debug())
             }
+            Self::TooManyRows(found) => write!(f, "{found} rows are too many"),
             Self::ColumnCount(found) => write!(f, "{found} columns is the wrong number"),
             Self::UnexpectedColumn(found) => {
                 write!(f, "found column `{}` instead", found.escape_debug())

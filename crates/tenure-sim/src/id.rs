@@ -44,6 +44,21 @@ pub enum Kind {
     Establishment = 9,
 }
 
+impl Kind {
+    /// Every kind, in the order of their numbers.
+    pub const ALL: [Self; 9] = [
+        Self::Household,
+        Self::Person,
+        Self::Dwelling,
+        Self::Actor,
+        Self::Fund,
+        Self::Holding,
+        Self::RuralUnit,
+        Self::LandHolding,
+        Self::Establishment,
+    ];
+}
+
 /// A marker type for rows of one [`Kind`].
 pub trait Identified {
     /// The kind of the rows.
@@ -136,6 +151,11 @@ impl<T> Default for IdAllocator<T> {
 }
 
 impl<T: Identified> IdAllocator<T> {
+    /// The kind, and how many identifiers of it have been given.
+    pub(crate) const fn tally(&self) -> (Kind, u64) {
+        (T::KIND, self.given)
+    }
+
     /// The next identifier.
     ///
     /// # Panics
@@ -189,6 +209,12 @@ mod tests {
         assert!(first < second);
         assert_eq!(households.given(), 2);
         assert_eq!(format!("{second:?}"), "Household(2)");
+    }
+
+    #[test]
+    fn every_kind_is_listed_by_its_number() {
+        let numbers = Kind::ALL.map(|kind| kind as u8);
+        assert_eq!(numbers, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
     }
 
     #[test]

@@ -115,6 +115,11 @@ impl Actors {
         (0..group.len()).filter_map(move |position| self.of_actors.get(group, position))
     }
 
+    /// How many identifiers have been given of each kind of row that is here.
+    pub(crate) fn identifiers_given(&self) -> [(Kind, u64); 2] {
+        [self.actor_ids.tally(), self.fund_ids.tally()]
+    }
+
     /// Adds every actor and fund to `digest`, and how many identifiers each has been given.
     /// `features` are the actors of the city document that the run started from, whose
     /// identifiers stand for them.

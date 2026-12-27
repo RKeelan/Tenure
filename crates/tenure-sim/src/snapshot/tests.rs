@@ -283,9 +283,19 @@ fn a_length_that_the_file_does_not_have_takes_no_room() {
     let short = file(&[start(1, b"1"), section(b"body", 1, &[b"abc"])]);
     let error = read_body(&short, u64::MAX).unwrap_err();
     assert!(matches!(error.problem, Problem::CutOff));
-    let rows = b"\xff\xff\xff\xff\x01\0\x09people.id\x08\x05\0\0\0\0\0\0\0";
+    let rows = b"\0\0\0\x10\x01\0\x09people.id\x08\x05\0\0\0\0\0\0\0";
     let error = table_error(&[rows]);
     assert!(matches!(error.problem, Problem::CutOff));
+}
+
+#[test]
+fn a_table_of_too_many_rows_is_refused_before_its_columns() {
+    let error = table_error(&[b"\x01\0\0\x10\x01\0"]);
+    assert!(matches!(error.problem, Problem::TooManyRows(268_435_457)));
+    let mut tables = Writer::tables(Vec::new());
+    let mut section = tables.section("people", 1).unwrap();
+    let error = section.table(MOST_ROWS + 1, 1).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
 }
 
 #[test]
