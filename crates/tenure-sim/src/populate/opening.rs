@@ -1,8 +1,8 @@
 //! The money and goods that a run starts with.
 //!
 //! "Accounts" in `docs/specs/run-state.md` specifies the rules, in the order of this file: the
-//! accounts of the households, those of the actors' funds, and the money good that the issue
-//! account holds against all the money.
+//! accounts of the households, those of the actors' funds, those of the establishments, in
+//! `capital`, and the money good that the issue account holds against all the money.
 
 use std::collections::BTreeMap;
 
@@ -25,8 +25,11 @@ use crate::accounts::{Account, AccountError, Accounts, Amount, Category, Good, O
 use crate::actors::Actors;
 use crate::establishments::Establishments;
 use crate::holdings::Holder;
+use crate::jobs::Jobs;
 use crate::needs::{self, DailyNeed, Filler, NeedRules};
 use crate::population::{Household, HouseholdRow, Population, Standing};
+
+mod capital;
 
 /// The most days of a need that a household starts with as goods. A good that keeps for less is
 /// held as money instead.
@@ -50,12 +53,16 @@ pub(super) struct Owners<'a> {
     pub(super) population: &'a Population,
     pub(super) actors: &'a Actors,
     pub(super) establishments: &'a Establishments,
+    pub(super) jobs: &'a Jobs,
+    /// The kind of settlement that the city is.
+    pub(super) settlement_kind: &'a Id,
     /// The authored households, each with the household of the run that it is.
     pub(super) authored: Vec<(Handle<AuthoredHousehold>, Handle<Household>)>,
 }
 
-/// Opens an account for each household and then each fund, in the order of their identifiers, with
-/// what it starts with. The money good comes last, since it covers all the money.
+/// Opens an account for each household, then each fund and then each establishment, in the order of
+/// their identifiers, with what it starts with. The money good comes last, since it covers all the
+/// money.
 pub(super) fn accounts(
     layers: &Layers,
     ruleset: &Ruleset,
@@ -64,6 +71,7 @@ pub(super) fn accounts(
     let mut accounts = Accounts::new(ruleset.mechanisms.goods.goods.len());
     open_households(layers, ruleset, owners, &mut accounts)?;
     open_funds(layers, ruleset, owners, &mut accounts)?;
+    capital::open_establishments(ruleset, owners, &mut accounts)?;
     back_money(ruleset, &mut accounts)?;
     Ok(accounts)
 }
@@ -80,6 +88,14 @@ fn give(accounts: &mut Accounts, to: Account, amount: Amount) -> Option<()> {
         Err(AccountError::Overflow) => None,
         Err(error) => unreachable!("an opening balance is refused only if it overflows: {error}"),
     }
+}
+
+/// Gives an account its goods and then its money, or returns `None` as [`give`] does.
+fn give_share(accounts: &mut Accounts, to: Account, share: Share) -> Option<()> {
+    for (good, quantity) in share.goods {
+        give(accounts, to, Amount::Goods(good, quantity))?;
+    }
+    give(accounts, to, Amount::Money(share.money))
 }
 
 /// Opens the accounts of the households, each with its goods and then its money, so that the
@@ -100,13 +116,9 @@ fn open_households(
         let opened = accounts.open(Owner::Household(id));
         let account = opened.expect("no two households have the same identifier");
         let account = Account::Holder(account);
-        let row = households.table().get(household);
-        let row = row.expect("the index has the households that there are");
-        let Some((_, head)) = population.members(household).next() else {
+        let Some(row) = supply.needs_of(&rules, population, household, &mut needs) else {
             continue;
         };
-        let people = population.members(household).map(|(_, person)| person);
-        rules.of_household(row.standing, &head.statuses, people, 0, &mut needs);
         let terms = match row.standing {
             Standing::Ordinary { class, .. } => {
                 let class = &supply.classes[usize::from(class)];
@@ -116,8 +128,6 @@ fn open_households(
                     room: rooms.of_household(population, household, &row, class.room),
                 }
             }
-            // Members who live in only in part eat at home, so the household needs nothing.
-            Standing::Institution { kind } if supply.eats_out[usize::from(kind)] => continue,
             Standing::Institution { .. } => Terms {
                 days: DAYS_OF_POOREST,
                 staple: None,
@@ -125,12 +135,7 @@ fn open_households(
             },
         };
         let share = supply.share(&needs, terms);
-        let given = share.and_then(|share| {
-            for (good, quantity) in share.goods {
-                give(accounts, account, Amount::Goods(good, quantity))?;
-            }
-            give(accounts, account, Amount::Money(share.money))
-        });
+        let given = share.and_then(|share| give_share(accounts, account, share));
         given.ok_or_else(|| too_much_for(ruleset, row.standing))?;
     }
     Ok(())
@@ -220,6 +225,29 @@ impl Supply {
                 .map(|kind| kind.residence == Residence::Part)
                 .collect(),
         }
+    }
+
+    /// Puts in `needs` what a household needs on the first day, and returns its row. Returns `None`
+    /// if it needs nothing, having no people or only some who eat elsewhere.
+    fn needs_of<'n>(
+        &self,
+        rules: &'n NeedRules,
+        population: &Population,
+        household: Handle<Household>,
+        needs: &mut Vec<DailyNeed<'n>>,
+    ) -> Option<HouseholdRow> {
+        let row = population.households().table().get(household);
+        let row = row.expect("the index has the households that there are");
+        // Members who live in only in part eat at home.
+        if let Standing::Institution { kind } = row.standing
+            && self.eats_out[usize::from(kind)]
+        {
+            return None;
+        }
+        let (_, head) = population.members(household).next()?;
+        let people = population.members(household).map(|(_, person)| person);
+        rules.of_household(row.standing, &head.statuses, people, 0, needs);
+        Some(row)
     }
 
     /// What a household with the needs `needs` starts with, or `None` if it would be too much to

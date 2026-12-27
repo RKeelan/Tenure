@@ -8,7 +8,8 @@
 //! in `people`, and then the holdings, in `holdings`, with the rural units, their land and those
 //! who live there. The actors, in `actors`, depend on none of this. The establishments, who runs
 //! them, who works there and what people do are in `work`. Last, in `opening`, an account is opened
-//! for each household and each fund, with the money and goods that it starts with.
+//! for each household, each fund and each establishment, with the money and goods that it starts
+//! with.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
@@ -84,7 +85,7 @@ pub struct Populated {
     pub jobs: Jobs,
     /// The rural units, their land, its holdings, and their households and people.
     pub rural: RuralUnits,
-    /// An account for each household and each fund, with what it starts with.
+    /// An account for each household, each fund and each establishment, with what it starts with.
     pub accounts: Accounts,
     /// The number of households of each class, in the ruleset's order.
     pub classes: Vec<ClassCount>,
@@ -251,8 +252,8 @@ pub enum PopulateError {
     },
     /// The ruleset has couples join the husband's parents, of whom a run makes no households.
     JoinsParents,
-    /// The money or goods that the households and the funds start with, which follow from the
-    /// ruleset's amounts and prices, are more than an account or a total can hold.
+    /// The money or goods that the households, the funds and the establishments start with, which
+    /// follow from the ruleset's amounts and prices, are more than an account or a total can hold.
     TooMuch {
         /// What the run was giving money or goods when they became too much, such as "class".
         what: &'static str,
@@ -328,8 +329,8 @@ impl std::error::Error for PopulateError {}
 /// gives a person is not one of its dimension, or a dimension has too many; if a building that is
 /// divided into dwellings has none in the document; if no class is open to an authored household
 /// without one; if a person of the document cannot be living; if the ruleset has couples join the
-/// husband's parents, or a status drawn at birth; or if the households and the funds would start
-/// with more money or goods than a run can count.
+/// husband's parents, or a status drawn at birth; or if the households, the funds and the
+/// establishments would start with more money or goods than a run can count.
 pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     let Plan {
         homes,
@@ -388,6 +389,8 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         population: &population,
         actors: &actors,
         establishments: &establishments,
+        jobs: &jobs,
+        settlement_kind: start.settlement_kind,
         authored: authored.collect(),
     };
     let accounts = opening::accounts(start.layers, start.ruleset, &owners)?;

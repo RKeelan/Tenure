@@ -5,6 +5,7 @@ use tenure_core::random::{Purpose, Seed, Stream};
 
 use super::*;
 use crate::actors::Fund;
+use crate::establishments::Establishment;
 use crate::id::IdAllocator;
 use crate::population::Standing;
 
@@ -127,6 +128,12 @@ fn random_transfers_conserve_and_agree_with_the_totals() {
         let fund = accounts.open(Owner::Fund(funds.next_id())).unwrap();
         holders.push(Account::Holder(fund));
     }
+    let first_establishment = FIXED + holders.len();
+    let mut establishments = IdAllocator::<Establishment>::default();
+    for _ in 0..2 {
+        let owner = Owner::Establishment(establishments.next_id());
+        holders.push(Account::Holder(accounts.open(owner).unwrap()));
+    }
     let everyone: Vec<Account> = Account::FIXED.into_iter().chain(holders).collect();
     let mut model = vec![[0_i64; GOODS + 1]; everyone.len()];
     let mut opening = model.clone();
@@ -210,7 +217,8 @@ fn random_transfers_conserve_and_agree_with_the_totals() {
         let number = kind as usize;
         let members = match kind {
             AccountKind::Household => FIXED..first_fund,
-            AccountKind::Fund => first_fund..everyone.len(),
+            AccountKind::Fund => first_fund..first_establishment,
+            AccountKind::Establishment => first_establishment..everyone.len(),
             _ => number..number + 1,
         };
         for asset in 0..=GOODS {
@@ -262,7 +270,9 @@ fn a_refusal_says_why() {
 /// Every category between every two kinds of account, against the list of what is allowed.
 #[test]
 fn a_category_needs_its_own_fixed_account() {
-    use AccountKind::{Consumption, Fund, Household, Issue, Outside, Production, Spoilage};
+    use AccountKind::{
+        Consumption, Establishment, Fund, Household, Issue, Outside, Production, Spoilage,
+    };
     let either_way = [
         (Category::Opening, Issue),
         (Category::Opening, Production),
@@ -272,7 +282,7 @@ fn a_category_needs_its_own_fixed_account() {
         (Category::Conversion, Issue),
         (Category::Sale, Outside),
     ];
-    let holds = |kind| matches!(kind, Household | Fund);
+    let holds = |kind| matches!(kind, Household | Fund | Establishment);
     for category in Category::ALL {
         for from in AccountKind::ALL {
             for to in AccountKind::ALL {

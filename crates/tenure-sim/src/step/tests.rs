@@ -62,9 +62,9 @@ fn end_household(run: &mut Run, person: PersonId) {
     run.accounts.close(account.unwrap()).unwrap();
 }
 
-/// Checks the accounts against the households and funds that are in the run.
+/// Checks the accounts against the households, funds and establishments that are in the run.
 fn check_accounts(run: &Run) {
-    let owners = owners(&run.population, &run.actors);
+    let owners = owners(&run.population, &run.actors, &run.establishments);
     assert_eq!(run.accounts.check(owners), Ok(()));
 }
 
