@@ -15,7 +15,7 @@ use super::network::Network;
 use super::place::{Place, Site};
 use super::search::Nearest;
 use super::trip::{TravelTables, Trip};
-use super::zones::{Grouping, MOST_CARRIAGE_ZONES};
+use super::zones::Grouping;
 
 /// How goods go by land.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -152,7 +152,7 @@ impl CityTravel {
     ) -> Self {
         let tables = |network: Network, kept| {
             let network = network.with_levies(&levies);
-            TravelTables::with_zones(network, plane, MOST_CARRIAGE_ZONES, kept)
+            TravelTables::carriage(network, plane, kept)
         };
         let foot = Network::foot(streets, heights, &state).with_levies(&levies);
         let foot = TravelTables::new(foot, plane, kept.foot);

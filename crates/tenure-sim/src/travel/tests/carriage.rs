@@ -6,7 +6,6 @@ use tenure_core::layers::{LAYERS, Layers};
 use tenure_core::table::Handle;
 
 use super::super::search::{Nearest, Reach};
-use super::super::zones::MOST_CARRIAGE_ZONES;
 use super::*;
 
 /// The state of a segment that is named for its kind: `road`, `path`, which carts can't use, or
@@ -634,7 +633,7 @@ fn a_large_cart_network_has_at_most_250_zones() {
     let network = Network::cart(&city.streets, &level_ground(), &[], |segment| {
         state(city.streets.segments.id(segment).unwrap().as_str())
     });
-    let tables = TravelTables::with_zones(network.unwrap(), plane(), MOST_CARRIAGE_ZONES, None);
+    let tables = TravelTables::carriage(network.unwrap(), plane(), None);
     assert_eq!(Some(tables.grouping()), groupings.cart);
     // From `up` to the other end of the street: 30 m to its cart end and 599 streets of 16 m.
     let cart = travel.by_land(ByLand::Cart, &at(&city, "up"), &at(&city, "a-599"));
