@@ -116,6 +116,10 @@ pub struct Run {
     /// The accounts of money and goods. Each household, each fund and each establishment has one,
     /// which is opened by whatever adds the owner to the run and closed by whatever removes it.
     pub accounts: Accounts,
+    /// The date of day 0, as a number of days from 1 January 1970 in the modern calendar, negative
+    /// before it. The date of any other day of the run is as many days from it. A run that
+    /// [`populate`](crate::populate::populate) has not filled starts on 1 January 1970.
+    pub first_day: i64,
     /// The events that are to come, and the count of days.
     pub events: EventQueue,
     /// The run's own version of the city, which only commands change.
@@ -139,6 +143,7 @@ impl Run {
             jobs: Jobs::default(),
             rural: RuralUnits::default(),
             accounts: Accounts::new(ruleset.mechanisms.goods.goods.len()),
+            first_day: 0,
             events: EventQueue::default(),
             place,
             ruleset,
@@ -147,7 +152,7 @@ impl Run {
     }
 
     /// A run in the city `place` before day 0, with the households, actors, holdings,
-    /// establishments, jobs, rural units and accounts that
+    /// establishments, jobs, rural units, accounts and first day that
     /// [`populate`](crate::populate::populate) made from the same city and ruleset.
     ///
     /// The run does not keep the rest of `populated`, which says how well the homes of the city
@@ -156,6 +161,7 @@ impl Run {
     pub fn filled(place: Layers, ruleset: Arc<Ruleset>, populated: Populated) -> Self {
         // Every field is named, so that a new part of the run state cannot be left out unseen.
         let Populated {
+            first_day,
             population,
             actors,
             holdings,
@@ -180,6 +186,7 @@ impl Run {
             jobs,
             rural,
             accounts,
+            first_day,
             ..Self::new(place, ruleset)
         }
     }

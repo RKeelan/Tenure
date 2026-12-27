@@ -8,7 +8,7 @@ The days of a run are counted from 0. Day 0 is the first day that is simulated: 
 
 The run holds the next day, which is the first that has not begun. The state changes only within a step, so between steps every day before the next day is complete. The one exception is that the host may apply the queued [commands](commands.md#when-a-command-takes-effect) between steps, as it does while the clock is paused and before it saves the run.
 
-Nothing yet relates the days of a run to the dates of the ruleset's [calendar](ruleset.md#the-calendar).
+The run holds the date of day 0, which is [the day after the main grain harvest](run-state.md#the-first-day), as a number of days from 1 January 1970 in the modern calendar, negative before it. The date of any other day is as many days from it, so the leap years of the ruleset's [calendar](ruleset.md#the-calendar) are kept. It is not in the digest, since it follows from the ruleset and the year in which the run starts.
 
 ## The order of the systems
 

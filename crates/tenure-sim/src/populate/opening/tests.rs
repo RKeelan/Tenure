@@ -26,7 +26,7 @@ fn class_at(ruleset: &Ruleset, name: &str) -> u8 {
     u8::try_from(at.unwrap()).unwrap()
 }
 
-fn good_at(ruleset: &Ruleset, name: &str) -> Good {
+pub(super) fn good_at(ruleset: &Ruleset, name: &str) -> Good {
     let mut goods = ruleset.mechanisms.goods.goods.iter();
     let at = goods.position(|good| good.id.as_str() == name);
     Good(u8::try_from(at.unwrap()).unwrap())
@@ -36,6 +36,17 @@ fn good_at(ruleset: &Ruleset, name: &str) -> Good {
 /// France with room for so many kilograms, and its money. The goods are in the order in which
 /// they are stored.
 fn man_alone(class: &str, kilograms: u32, on_marks: bool) -> (Vec<(String, i64)>, i64) {
+    man_growing(None, class, kilograms, on_marks)
+}
+
+/// What a man alone starts with, as [`man_alone`] gives it, if he grows a good and has it for so
+/// many days.
+fn man_growing(
+    grown: Option<(&str, u32)>,
+    class: &str,
+    kilograms: u32,
+    on_marks: bool,
+) -> (Vec<(String, i64)>, i64) {
     let ruleset = Town::named("high-medieval-france").ruleset;
     let man = PersonRow {
         born: -30 * 366,
@@ -63,6 +74,7 @@ fn man_alone(class: &str, kilograms: u32, on_marks: bool) -> (Vec<(String, i64)>
     let terms = Terms {
         days: class.days,
         staple: class.staple,
+        own_grain: grown.map(|(good, days)| (good_at(&ruleset, good), days)),
         room: milligrams(kilograms),
     };
     let share = supply.share(&needs, terms).unwrap();
@@ -113,6 +125,39 @@ fn the_grain_that_is_worked_at_home_is_stored_last() {
         ("rye", 11_812),
     ]);
     assert_eq!(stored, first);
+}
+
+#[test]
+fn grain_of_ones_own_takes_the_place_of_the_money_for_bread_and_of_no_other() {
+    let rye = |(stored, _): &(Vec<(String, i64)>, i64)| stored.last().cloned().unwrap();
+    let with = |class, days| man_growing(Some(("rye", days)), class, 1000, false);
+    // 0.72 kg a day. The 28 days that he would have in any case are not added to it.
+    let own = with("smallholders", 365);
+    let bought = man_alone("smallholders", 1000, false);
+    assert_eq!(rye(&bought), ("rye".to_owned(), 20_160));
+    assert_eq!(rye(&own), ("rye".to_owned(), 262_800));
+    // The other goods are the same, and so is the money, which is all for meat.
+    let others = |(stored, _): &(Vec<(String, i64)>, i64)| stored[..stored.len() - 1].to_vec();
+    assert_eq!(others(&own), others(&bought));
+    assert_eq!(own.1, bought.1);
+    assert!(own.1 > 0);
+    // A farmer has money for 91 days, and so for 63 of rye at 76 unless he grows it.
+    let (own, bought) = (
+        with("substantial-peasants", 365),
+        man_alone("substantial-peasants", 1000, false),
+    );
+    assert_eq!(others(&own), others(&bought));
+    assert_eq!(bought.1 - own.1, 4980 - 1532);
+
+    // A harvest that is nearer than 28 days takes nothing away.
+    let near = with("substantial-peasants", 7);
+    assert_eq!(near, bought);
+    // Where the room is short, the other goods come first and the rest of the 28 days is money.
+    let short = |grown| man_growing(grown, "smallholders", 60, false);
+    assert_eq!(short(Some(("rye", 365))), short(None));
+    // Grain that is not what he eats is not kept.
+    let other = man_growing(Some(("wheat", 365)), "smallholders", 1000, false);
+    assert_eq!(other, man_alone("smallholders", 1000, false));
 }
 
 #[test]
@@ -177,6 +222,8 @@ fn a_household_is_worth_the_same_whatever_room_it_has() {
     for name in ["high-medieval-france", "imperial-rome"] {
         let with_stores = |alter: &dyn Fn(&mut Declarations<StoreKind>)| {
             let mut town = Town::named(name);
+            // Nobody grows grain, of which a household has as much as it has room for.
+            town.ruleset.mechanisms.production.crops = Declarations::default();
             alter(&mut town.ruleset.mechanisms.markets.stores);
             worth(&town, &town.fill(1).unwrap())
         };
@@ -221,6 +268,8 @@ fn a_household_alone_in_a_building_uses_its_stores_unless_another_works_there() 
             actors: &populated.actors,
             establishments,
             jobs: &populated.jobs,
+            rural: &populated.rural,
+            first_day: populated.first_day,
             settlement_kind: town.start(&layers, 1).settlement_kind,
             authored: Vec::new(),
         };
@@ -392,6 +441,16 @@ fn more_than_a_run_can_count_is_refused() {
             change(&mut ladder.rungs, |rung| {
                 if let Want::Need { quantity, .. } = &mut rung.want {
                     *quantity = Number::new(Quantity::MAX);
+                }
+            });
+        });
+    });
+    // The teams of the farmers together.
+    refusal("class", "substantial-peasants", &|ruleset| {
+        change(&mut ruleset.mechanisms.production.crops, |crop| {
+            change(&mut crop.tasks, |task| {
+                for capital in &mut task.capital {
+                    capital.quantity = Number::new(Quantity::MAX);
                 }
             });
         });

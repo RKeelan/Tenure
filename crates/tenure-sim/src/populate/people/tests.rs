@@ -391,7 +391,7 @@ fn a_ruleset_or_person_that_no_run_can_start_with_is_refused() {
     assert_eq!(error, PopulateError::JoinsParents);
     assert!(error.to_string().contains("husband's parents"));
 
-    // A run that starts on the first day of the year 100 has nobody born in it.
+    // Ages are those of the first day of the year 100, when nobody has been born in it.
     let merchant = r#""id":"merchant","status":"canon""#;
     for born in [100, -11] {
         let given = format!(r#"{merchant},"born":{born}"#);
