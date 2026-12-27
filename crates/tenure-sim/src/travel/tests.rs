@@ -16,6 +16,7 @@ use super::*;
 mod accuracy;
 mod carriage;
 mod compass;
+mod facilities;
 mod level;
 mod levy;
 mod network;

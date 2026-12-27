@@ -15,7 +15,7 @@ pub(super) struct Search {
     pub level: Vec<u32>,
     /// The measured length of the way that the next steps give from each node reached.
     pub length: Vec<u32>,
-    waiting: Queue,
+    waiting: Queue<u32>,
 }
 
 impl Search {
@@ -150,19 +150,20 @@ impl Nearest {
     }
 }
 
-/// Nodes that wait to be visited, the nearest first: a radix heap.
+/// Nodes, or other things, that wait to be visited, the nearest first: a radix heap. It doesn't
+/// order those that are equally near.
 ///
 /// What is added is never nearer than what was last taken. So a node waits by the highest binary
 /// digit in which its distance differs from the last one taken, and is sorted only when it is among
 /// the nearest.
-struct Queue {
+pub(super) struct Queue<T> {
     /// The nodes with their distances, by the number of the digit. The first list has the distance
     /// last taken.
-    lists: [Vec<(u32, u32)>; 33],
+    lists: [Vec<(u32, T)>; 33],
     last: u32,
 }
 
-impl Default for Queue {
+impl<T> Default for Queue<T> {
     fn default() -> Self {
         Self {
             lists: std::array::from_fn(|_| Vec::new()),
@@ -171,23 +172,39 @@ impl Default for Queue {
     }
 }
 
-impl Queue {
-    fn push(&mut self, level: u32, node: u32) {
+impl<T> Queue<T> {
+    pub fn push(&mut self, level: u32, node: T) {
         let digit = u32::BITS - (level ^ self.last).leading_zeros();
         self.lists[digit as usize].push((level, node));
     }
 
-    fn pop(&mut self) -> Option<(u32, u32)> {
+    fn pop(&mut self) -> Option<(u32, T)> {
+        self.sort_nearest()?;
+        self.lists[0].pop()
+    }
+
+    /// Moves all that are nearest, and so equally near, to `nearest` in place of what is there, and
+    /// gives their distance.
+    pub fn take_nearest(&mut self, nearest: &mut Vec<(u32, T)>) -> Option<u32> {
+        self.sort_nearest()?;
+        nearest.clear();
+        std::mem::swap(nearest, &mut self.lists[0]);
+        Some(self.last)
+    }
+
+    /// Fills the first list, if it is empty, with those that are nearest. It gives `None` if nothing
+    /// waits.
+    fn sort_nearest(&mut self) -> Option<()> {
         if self.lists[0].is_empty() {
             let digit = self.lists.iter().position(|list| !list.is_empty())?;
             let mut list = std::mem::take(&mut self.lists[digit]);
-            self.last = list.iter().map(|&(level, _)| level).min()?;
+            self.last = list.iter().map(|(level, _)| *level).min()?;
             for (level, node) in list.drain(..) {
                 self.push(level, node);
             }
             // The nodes have all moved to lists before this one, whose memory is kept.
             self.lists[digit] = list;
         }
-        self.lists[0].pop()
+        Some(())
     }
 }

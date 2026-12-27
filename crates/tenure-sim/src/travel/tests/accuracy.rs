@@ -113,11 +113,7 @@ struct Town {
 impl Town {
     fn new(seed: Seed, city: &Layers, network: Network) -> Self {
         let physical = &city.physical;
-        let homes = city.dwellings.iter().map(|dwelling| {
-            let (_, row) = city.dwellings.get(dwelling).unwrap();
-            network.structure_place(physical, row.structure).unwrap()
-        });
-        let homes = homes.collect();
+        let homes = homes(city, &network);
         let works = city.establishments.iter().map(|establishment| {
             let (_, row) = city.establishments.get(establishment).unwrap();
             let place = match row.premises {
@@ -238,20 +234,35 @@ impl Town {
     }
 }
 
-/// Checks the trips in a city of `size` on level, even streets, and on uneven ones.
-fn check(seed: Seed, size: &Size) {
+/// The places of a city's homes.
+pub(super) fn homes(city: &Layers, network: &Network) -> Vec<Place> {
+    let homes = city.dwellings.iter().map(|dwelling| {
+        let (_, row) = city.dwellings.get(dwelling).unwrap();
+        let place = network.structure_place(&city.physical, row.structure);
+        place.unwrap()
+    });
+    homes.collect()
+}
+
+/// A city of `size`, and its foot network on level, even streets, and on uneven ones.
+pub(super) fn city(seed: Seed, size: &Size) -> (Layers, [Network; 2]) {
     let files = synthetic::city(seed, size);
     let mut document = ParsedDocument::from_files(files, &LAYERS).unwrap();
     let city = Layers::load(&mut document).unwrap();
     let streets = &city.physical.streets;
 
     let even = Network::foot(streets, &level_ground(), |_| OPEN);
-    let even = Town::new(seed, &city, even).check_all("even", [95, 95]);
-
     let uneven = Uneven::new(seed, size);
     let state = |segment| uneven.state(&city.physical, size, segment);
-    let network = Network::foot(streets, &uneven.heights(), state);
-    let uneven = Town::new(seed, &city, network).check_all("uneven", [95, 90]);
+    let uneven = Network::foot(streets, &uneven.heights(), state);
+    (city, [even, uneven])
+}
+
+/// Checks the trips in a city of `size` on level, even streets, and on uneven ones.
+fn check(seed: Seed, size: &Size) {
+    let (city, [even, uneven]) = city(seed, size);
+    let even = Town::new(seed, &city, even).check_all("even", [95, 95]);
+    let uneven = Town::new(seed, &city, uneven).check_all("uneven", [95, 90]);
     assert!(even && uneven, "too few estimates are within the limits");
 }
 

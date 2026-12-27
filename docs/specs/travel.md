@@ -230,13 +230,13 @@ Households use the tables for work and markets, and the exact search for the oth
 
 ### The nearest few
 
-The search goes outward on the foot network from all the facilities of a kind at once, and gives each node the four facilities nearest to it, with the exact level distance to each. A node is therefore reached at most four times, however many facilities there are. A home's four are the nearest of those of the two ends of its segment and any on the segment itself. Of two equally near, the first by identifier comes first.
+The search goes outward on the foot network from all the facilities of a kind at once, and gives each node the four facilities nearest to it, with the exact level distance to each. A node is therefore reached at most four times, however many facilities there are. A home's four are the nearest of those of the two ends of its segment and any on the segment itself, which are also reached along it. A straight line from the street to the home or to the facility is part of the distance. Of two equally near, the first by identifier comes first.
 
 Four is the limit that [the rules for claims](claims.md#giving-out-places) ask for, and it does not grow with the city, because a home in a larger city has no more facilities around it. It is an assumption, to be checked against how many homes the second search is left with.
 
-The four of every node are kept. They depend only on the network and on the facilities, so a kind is searched for again only when one of these changes: every kind with a rebuild of the tables, as part of the same job, and one kind at the dawn after a facility of the kind opens or closes.
+The four of every node are kept, with their distances in decimetres. They depend only on the network and on the facilities, so a kind is searched for again only when one of these changes: every kind with a rebuild of the tables, as part of the same job, and one kind at the dawn after a facility of the kind opens or closes.
 
-A distribution may have a `catchment`. A home farther from the facility than that, by level distance, does not have it among its four, and is never sent to it.
+A distribution may have a `catchment`. A home farther from the facility than that, by level distance, does not have it among its four, and is never sent to it. The distances are compared in decimetres.
 
 ### Giving out the facilities
 
@@ -266,7 +266,7 @@ Only a household that can reach no facility of the kind has none, and is counted
 
 ### What is kept
 
-For each household and kind, the simulation keeps the facility and the level distance to it in metres. A facility is held as its place in the kind's list, in 16 bits. The list changes only when a facility of the kind opens or closes, and all the households are given facilities again at that dawn, so a place in it never comes to mean another facility. Nobody draws anything from a facility that has closed in the meantime. In a snapshot a facility is its identifier.
+For each household and kind, the simulation keeps the facility and the level distance to it in metres, rounded to the nearest. The distance is rounded only to be kept: the choice between facilities is made in decimetres. A facility is held as its place in the kind's list, in 16 bits. The list changes only when a facility of the kind opens or closes, and all the households are given facilities again at that dawn, so a place in it never comes to mean another facility. Nobody draws anything from a facility that has closed in the meantime. In a snapshot a facility is its identifier.
 
 A household that is new or has moved uses the nearest to its home, full or not, until the kind is next given out. It takes its markets on the day it arrives.
 
@@ -415,10 +415,10 @@ At the ceiling travel uses:
 - tariff tables, where there are any, 1 MB for the foot network and 0.25 MB for each of the others;
 - the graphs that the tables are read with, about 2.5 MB each for the foot and the cart network and 0.4 MB for the water network. A segment takes 24 bytes, and 20 more at each of its nodes, a node takes 20, and each network has an index of 4 bytes for every node and segment of the city;
 - 1 MB for the cart ends and for the landings on the foot and the cart network, at 16 bytes for each node;
-- 3.6 MB for the facilities of 60,000 households, and 4.8 MB for the nearest four of each node, at 4 bytes each for 15 kinds;
+- 3.6 MB for the facilities of 60,000 households, and 7.2 MB for the nearest four of each node, at 6 bytes each for 15 kinds;
 - about 1 MB for the state, flow and count of each segment and the lists of markets.
 
-This is about 38 MB in a city that has everything, which is more than the 32 MB that [Design](../Design.md) gives to travel tables and assignments. At the supported maximum the next-step tables and all that is kept for each household, node and segment are four times as large, and the tables with a row and a column for each zone do not grow. While a rebuild is running, the old tables and the new exist together.
+This is about 41 MB in a city that has everything, which is more than the 32 MB that [Design](../Design.md) gives to travel tables and assignments. At the supported maximum the next-step tables and all that is kept for each household, node and segment are four times as large, and the tables with a row and a column for each zone do not grow. While a rebuild is running, the old tables and the new exist together.
 
 ### Time
 

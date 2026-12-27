@@ -6,10 +6,13 @@
 //! use, with the level distance of each segment, which depends on the ground and on the segment's
 //! [`SegmentState`]. A [`Place`] is where on a network a building or a parcel is.
 //!
-//! No system searches for a way. [`TravelTables`] group the nodes of a network into zones and hold
-//! the distances between the centres of the zones, from which the distance between any two places is
-//! estimated. [`CityTravel`] has the tables of each network of a city, and reads the trips of goods
-//! that go by cart or by boat, with the [`LevyPoints`] that they pass.
+//! No system searches for the way of a trip. [`TravelTables`] group the nodes of a network into
+//! zones and hold the distances between the centres of the zones, from which the distance between
+//! any two places is estimated. [`CityTravel`] has the tables of each network of a city, and reads
+//! the trips of goods that go by cart or by boat, with the [`LevyPoints`] that they pass.
+//!
+//! Wells and the other facilities that households visit are near their homes, where an estimate from
+//! zones is too coarse. [`NearestFew`] has the exact distances to those of a kind.
 //!
 //! Distances are in decimetres unless their description says otherwise, and factors in
 //! thousandths. Everything is worked out in integers, and every choice between equals is made by
@@ -17,6 +20,7 @@
 
 mod carriage;
 mod compass;
+mod facilities;
 mod level;
 mod levy;
 mod network;
@@ -29,6 +33,7 @@ mod trip;
 mod zones;
 
 pub use carriage::{BoatLevies, BoatTrip, ByLand, CityTravel, Groupings};
+pub use facilities::{Nearby, NearestFew};
 pub use level::{Band, SegmentState, Way, Work};
 pub use levy::{LevyPoint, LevyPoints};
 pub use network::{Arm, Network, Node, Segment};
