@@ -150,17 +150,39 @@ impl Run {
     /// If the file is not a snapshot that this build reads, is damaged, is longer than `limit`, or
     /// holds something that a run cannot have.
     pub fn load<R: Read>(input: R, limit: u64) -> Result<Self, SnapshotError> {
-        let mut input = Reader::open(input, limit)?;
-        let reader = &mut input;
+        let mut reader = Reader::open(input, limit)?;
+        let start = SnapshotStart {
+            header: reader.header()?,
+            ruleset: Arc::new(reader.ruleset()?),
+            place: reader.place()?,
+        };
+        let run = Self::load_tables(&mut reader, start)?;
+        reader.end()?;
+        Ok(run)
+    }
+
+    /// Reads the tables, and gives the run of them and of `start`, which is what the snapshot gave
+    /// before.
+    ///
+    /// # Errors
+    ///
+    /// If the next sections are others or are damaged, or hold something that a run cannot have.
+    fn load_tables<R: Read>(
+        reader: &mut Reader<R>,
+        start: SnapshotStart,
+    ) -> Result<Self, SnapshotError> {
+        let SnapshotStart {
+            header,
+            ruleset,
+            place,
+        } = start;
         let Header {
             seed,
             document_hash,
             ruleset_hash,
             first_day,
             next_day,
-        } = reader.header()?;
-        let ruleset = reader.ruleset()?;
-        let place = reader.place()?;
+        } = header;
         let ids = reader.identifiers()?;
         let population = Population::load(reader, &ids, &ruleset, &place.dwellings)?;
         let actors = Actors::load(reader, &ids, &ruleset, &place.actors.actors)?;
@@ -180,7 +202,6 @@ impl Run {
         )?;
         let accounts = Accounts::load(reader, &ruleset, &population, &actors, &establishments)?;
         let events = EventQueue::load(reader, &ids, next_day)?;
-        input.end()?;
         Ok(Self {
             population,
             actors,
@@ -195,7 +216,7 @@ impl Run {
             document_hash,
             ruleset_hash,
             place,
-            ruleset: Arc::new(ruleset),
+            ruleset,
             commands: CommandQueue::default(),
         })
     }

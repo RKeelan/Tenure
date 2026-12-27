@@ -5,14 +5,49 @@ use tenure_core::ruleset::number::Text;
 
 use super::*;
 use crate::command::Command;
-use crate::fixtures::town_run;
-use crate::snapshot::Problem;
+use crate::fixtures::{full_run, town_run};
+use crate::snapshot::tests::{file, start};
+use crate::snapshot::{FORMAT, Problem};
 
 /// A command that adds a street node to the small town of the fixtures.
 fn command() -> Command {
     let node = json!({ "edit": "add-street-node", "id": "mill-end", "status": "canon",
                        "record": { "at": [1700, 1100] } });
     serde_json::from_value(json!({ "command": "edit-streets", "edits": [node] })).unwrap()
+}
+
+/// Where the parts of each section in `sections` end: its name and version, the length of each
+/// block, the block, and the hash. The last length is the 0 that ends the body.
+fn edges(sections: &[u8]) -> Vec<Vec<usize>> {
+    let mut found = Vec::new();
+    let mut at = 0;
+    while at < sections.len() {
+        at += 1 + usize::from(sections[at]) + 4;
+        let mut edges = vec![at];
+        loop {
+            let length = sections[at..at + 4].try_into().unwrap();
+            at += 4;
+            edges.push(at);
+            let length = usize::try_from(u32::from_le_bytes(length)).unwrap();
+            if length == 0 {
+                break;
+            }
+            at += length;
+            edges.push(at);
+        }
+        at += blake3::OUT_LEN;
+        edges.push(at);
+        found.push(edges);
+    }
+    found
+}
+
+/// Loads a run from a file of its tables alone, with the header, ruleset and place of `run`.
+fn load_tables(file: &[u8], run: &Run) -> Result<Run, SnapshotError> {
+    let mut reader = Reader::open(file, u64::MAX)?;
+    let loaded = Run::load_tables(&mut reader, run.snapshot_start())?;
+    reader.end()?;
+    Ok(loaded)
 }
 
 /// What can be given to another thread.
@@ -69,6 +104,62 @@ fn a_file_is_refused_if_it_is_too_long_or_its_end_does_not_match() {
     let error = refused(&file, length);
     assert_eq!(error.section, Some("end"));
     assert!(matches!(error.problem, Problem::Hash));
+}
+
+#[test]
+fn a_file_that_ends_early_is_refused() {
+    let whole = full_run().save(Vec::new(), "1").unwrap();
+    let length = whole.len() as u64;
+    assert!(Run::load(&whole[..], length).is_ok());
+    let first = start(FORMAT, b"1").len();
+    let edges = edges(&whole[first..]).concat();
+    let (last, edges) = edges.split_last().unwrap();
+    assert_eq!(first + last, whole.len());
+    for edge in edges {
+        let end = first + edge;
+        assert!(Run::load(&whole[..end], length).is_err(), "ends at {end}");
+    }
+}
+
+/// Changes each byte of the tables but those of the hashes, which are made to match the changed
+/// tables, so that the checks of what the tables say are all that is left to refuse them.
+#[test]
+fn changed_tables_give_an_error_or_a_run_that_is_saved_as_them() {
+    let run = full_run();
+    let (tables, _) = run.save_tables(Vec::new()).unwrap();
+    let edges = edges(&tables);
+    let mut parts = vec![start(FORMAT, b"1")];
+    let mut from = 0;
+    for edges in edges {
+        let (body, end) = (edges[1], edges[edges.len() - 1]);
+        let rows = &tables[body..body + 4];
+        assert_ne!(rows, [0; 4], "table {} is empty", parts.len());
+        parts.push(tables[from..end].to_vec());
+        from = end;
+    }
+    assert!(load_tables(&file(&parts), &run).is_ok());
+
+    let mut loaded = 0;
+    for part in 1..parts.len() {
+        let right = parts[part].clone();
+        let hashed = right.len() - blake3::OUT_LEN;
+        for at in 0..hashed {
+            for change in [1, 0x80, 0xff] {
+                let changed = &mut parts[part];
+                changed[at] ^= change;
+                let hash = blake3::hash(&changed[..hashed]);
+                changed[hashed..].copy_from_slice(hash.as_bytes());
+                if let Ok(run) = load_tables(&file(&parts), &run) {
+                    let (saved, _) = run.save_tables(Vec::new()).unwrap();
+                    let place = format!("byte {at} of section {part} changed by {change}");
+                    assert!(saved == parts[1..].concat(), "{place}");
+                    loaded += 1;
+                }
+                parts[part].clone_from(&right);
+            }
+        }
+    }
+    assert!(loaded > 0);
 }
 
 #[test]

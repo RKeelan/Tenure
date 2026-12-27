@@ -4,14 +4,30 @@ use std::path::Path;
 use std::sync::Arc;
 
 use tenure_core::document::ParsedDocument;
+use tenure_core::fixed::{Money, Quantity};
+use tenure_core::layers::actors::Sex;
+use tenure_core::layers::establishments::Premises;
 use tenure_core::layers::{LAYERS, Layers};
 use tenure_core::random::Seed;
 use tenure_core::ruleset::Ruleset;
 
+use crate::accounts::{Account, Amount, Category, Good, owners};
+use crate::establishments::EstablishmentRow;
+use crate::events::{EventKind, EventNumber};
+use crate::holdings::{Holder, HoldingRow, Object};
+use crate::jobs::JobRow;
+use crate::population::{Household, Person, PersonRow, Position, Relation, Standing};
+use crate::rural::{
+    AgeBands, BandRow, ClassRow, LandHolder, LandHoldingRow, LandRow, LandSuperior,
+};
+use crate::snapshot::features_in_order;
 use crate::step::Run;
 
 /// The fixtures of the data model, which hold a small town and a ruleset for it.
 const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../tenure-core/tests/fixtures");
+
+const DEATH: EventKind<Person> = EventKind::new(EventNumber::TestDeath);
+const DIVISION: EventKind<Household> = EventKind::new(EventNumber::TestDivision);
 
 fn run(mut document: ParsedDocument) -> Run {
     let ruleset = Ruleset::read_dir(&Path::new(FIXTURES).join("ruleset")).unwrap();
@@ -27,4 +43,182 @@ pub(crate) fn empty_run() -> Run {
 /// A run in the small town, with nobody in it.
 pub(crate) fn town_run() -> Run {
     run(ParsedDocument::read_dir(&Path::new(FIXTURES).join("city"), &LAYERS).unwrap())
+}
+
+/// A run in the small town with a few rows in every table of a snapshot, which it can be saved to.
+pub(crate) fn full_run() -> Run {
+    let mut run = town_run();
+    add_households(&mut run);
+    add_work(&mut run);
+    add_land(&mut run);
+    add_accounts(&mut run);
+    run
+}
+
+/// Adds a household of three with a home, a chapter without one, an empty dwelling, and events to
+/// come for the first household and its head.
+fn add_households(run: &mut Run) {
+    let population = &mut run.population;
+    let family = population.add_household(Standing::Ordinary {
+        class: 0,
+        grade: Some(1),
+    });
+    let chapter = population.add_household(Standing::Institution { kind: 2 });
+    let person = |born, sex, relation| PersonRow {
+        born,
+        sex,
+        relation,
+        statuses: [0; 6],
+        occupation: None,
+        kept_by: None,
+    };
+    let servant = PersonRow {
+        statuses: [2, 0, 1, 0, 0, 0],
+        occupation: Position::new(22),
+        kept_by: Position::new(10),
+        ..person(-5000, Sex::Female, Relation::Dependant)
+    };
+    let head = person(-20_000, Sex::Male, Relation::Head);
+    let head = population.add_person(family, head).unwrap();
+    let spouse = person(-12_000, Sex::Female, Relation::Spouse);
+    population.add_person(family, spouse).unwrap();
+    population.add_person(family, servant).unwrap();
+    let canon = person(-9000, Sex::Male, Relation::Head);
+    population.add_person(chapter, canon).unwrap();
+    let features = features_in_order(&run.place.dwellings);
+    let home = population.add_dwelling(features[0]);
+    population.set_home(family, Some(home)).unwrap();
+    population.add_dwelling(features[2]);
+    let family = *population.households().id(family).unwrap();
+    run.events.file(9, DIVISION, family);
+    run.events.file(9, DEATH, head);
+    run.events.file(40, DEATH, head);
+}
+
+/// Adds two actors, the first with two funds, and two establishments, one of which the first
+/// household runs, with jobs at both.
+fn add_work(run: &mut Run) {
+    let actors = features_in_order(&run.place.actors.actors);
+    run.actors.add(actors[3], 5, 0..2);
+    run.actors.add(actors[0], 0, []);
+    let households = run.population.households();
+    let family = households.index().iter().next().unwrap().1;
+    let structure = features_in_order(&run.place.physical.structures)[0];
+    let parcel = features_in_order(&run.place.physical.cadastre.parcels)[2];
+    let bakery = run.establishments.add(EstablishmentRow {
+        feature: Some(features_in_order(&run.place.establishments)[0]),
+        kind: 0,
+        premises: Premises::Structure(structure),
+        operator: Some(Holder::Household(family)),
+    });
+    let bathhouse = run.establishments.add(EstablishmentRow {
+        feature: None,
+        kind: 1,
+        premises: Premises::Parcel(parcel),
+        operator: None,
+    });
+    let members = run.population.members(family);
+    let people: Vec<_> = members.map(|(id, _)| id).collect();
+    let jobs = [
+        (bakery, people[0], None),
+        (bathhouse, people[2], Position::new(5)),
+    ];
+    for (establishment, person, term) in jobs {
+        let job = JobRow {
+            person,
+            post: 0,
+            term,
+        };
+        run.jobs.add(establishment, job);
+    }
+}
+
+/// Adds a holding of each kind of object, and two rural units with land, households, people and
+/// holdings of land.
+fn add_land(run: &mut Run) {
+    let population = &run.population;
+    let household = population.households().index().iter().next().unwrap().1;
+    let dwelling = population.dwellings().index().iter().next().unwrap().1;
+    let actor = run.actors.actors().index().iter().next().unwrap().1;
+    let parcel = features_in_order(&run.place.physical.cadastre.parcels)[0];
+    let units = features_in_order(&run.place.region.rural_units);
+    let feature = features_in_order(&run.place.holdings)[0];
+    let whole = run.holdings.add(HoldingRow {
+        feature: Some(feature),
+        object: Object::RuralUnit(units[0]),
+        tenure: 1,
+        superior: None,
+        holder: Some(Holder::Actor(actor)),
+    });
+    let lot = run.holdings.add(HoldingRow {
+        feature: None,
+        object: Object::Parcel(parcel),
+        tenure: 5,
+        superior: None,
+        holder: None,
+    });
+    run.holdings.add(HoldingRow {
+        feature: None,
+        object: Object::Dwelling(dwelling),
+        tenure: 8,
+        superior: Some(lot),
+        holder: Some(Holder::Household(household)),
+    });
+
+    let land = |kind, area| LandRow { kind, area };
+    let village = run.rural.add(units[0], vec![land(0, 7000), land(2, 900)]);
+    let hamlet = run.rural.add(units[1], vec![land(3, 0)]);
+    let class = |class, number| ClassRow { class, number };
+    let households = vec![class(1, 3), class(5, 12)];
+    run.rural.add_households(village, households);
+    let count = AgeBands::read(&run.ruleset).starts().len();
+    let mut bands = vec![BandRow { female: 0, male: 0 }; count];
+    bands[0] = BandRow { female: 4, male: 5 };
+    bands[2] = BandRow { female: 0, male: 6 };
+    let serf = [1, 0, 0, 0, 0, 0];
+    run.rural.add_people(village, serf, Some(0), bands.clone());
+    run.rural.add_people(village, [0; 6], None, bands);
+    let holding = |superior, holder| LandHoldingRow {
+        kind: 0,
+        tenure: 4,
+        superior,
+        holder,
+        number: 2,
+        area: 500,
+    };
+    let superior = Some(LandSuperior::Holding(whole));
+    let holder = Some(LandHolder::One(Holder::Household(household)));
+    let demesne = vec![holding(superior, holder), holding(None, None)];
+    let demesne = run.rural.add_holdings(village, demesne)[0];
+    let superior = Some(LandSuperior::Land(demesne));
+    let tenants = holding(superior, Some(LandHolder::Class(5)));
+    run.rural.add_holdings(hamlet, vec![tenants]);
+}
+
+/// Opens an account for everyone who has one, with money and goods in the first and a payment to
+/// the last, in the current period.
+fn add_accounts(run: &mut Run) {
+    let owners: Vec<_> = owners(&run.population, &run.actors, &run.establishments).collect();
+    let accounts = owners.iter().map(|&owner| {
+        let opened = run.accounts.open(owner);
+        Account::Holder(opened.unwrap())
+    });
+    let accounts: Vec<_> = accounts.collect();
+    let (first, last) = (accounts[0], accounts[accounts.len() - 1]);
+    let grain = |quantity| Amount::Goods(Good(0), Quantity(quantity));
+    let coin = |money| Amount::Money(Money(money));
+    for (from, to, amount, category) in [
+        (Account::Issue, first, coin(100), Category::Opening),
+        (Account::Production, first, grain(50), Category::Opening),
+        (first, last, coin(30), Category::Sale),
+        (
+            first,
+            Account::Consumption,
+            grain(10),
+            Category::Consumption,
+        ),
+    ] {
+        let given = run.accounts.transfer(from, to, amount, category);
+        given.unwrap();
+    }
 }
