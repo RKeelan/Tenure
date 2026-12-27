@@ -41,6 +41,7 @@
 
 pub mod actors;
 pub mod calendar;
+mod chains;
 pub mod credit;
 pub mod exemption;
 pub mod generation;

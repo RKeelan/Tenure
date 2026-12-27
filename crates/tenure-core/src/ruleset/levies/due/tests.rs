@@ -765,6 +765,45 @@ fn no_due_leads_back_to_itself() {
 }
 
 #[test]
+fn of_several_loops_of_dues_the_first_due_that_waits_leads_to_the_one_named() {
+    let due = |(id, after): (&str, &str)| {
+        json!({
+            "id": id,
+            "base": {"kind": "due", "amount": {"kind": "harvest", "shares": [], "after": [after]}},
+            "terms": {"denomination": {"kind": "money"}},
+        })
+    };
+    // The loops are of b and c and of d and e, and a leads to the second.
+    let dues = [("a", "d"), ("b", "c"), ("c", "b"), ("d", "e"), ("e", "d")].map(due);
+    let error = check_loops(&serde_json::from_value(json!(dues)).unwrap()).unwrap_err();
+    assert_eq!(error.field, "levies[d].base.amount");
+}
+
+#[test]
+fn a_chain_of_dues_may_be_as_long_as_a_ruleset() {
+    let count = 35_000;
+    // Each due reads the next, and the last reads `last`.
+    let check = |last: usize| {
+        let due = |at: usize| {
+            let read = if at == count { last } else { at + 1 };
+            format!(
+                r#"{{"id":"d{at}","base":{{"kind":"due","amount":{{"kind":"due","due":"d{read}","rate":500}}}},"terms":{{"denomination":{{"kind":"money"}}}}}}"#
+            )
+        };
+        let dues: Vec<String> = (1..=count).map(due).collect();
+        let dues = format!("[{}]", dues.join(","));
+        // More than the 4 MB that a ruleset has at most in a snapshot.
+        assert!(dues.len() > 4 << 20);
+        check_loops(&serde_json::from_str(&dues).unwrap())
+    };
+    assert_eq!(check(count + 1), Ok(()));
+    assert_eq!(
+        check(30_000).unwrap_err().field,
+        "levies[d30000].base.amount"
+    );
+}
+
+#[test]
 fn a_tenure_that_needs_levies_has_them() {
     let no_dues_on_censive = |levy: &mut Value| {
         let id = levy["id"].as_str().unwrap().to_owned();

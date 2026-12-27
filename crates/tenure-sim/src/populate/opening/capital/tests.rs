@@ -223,6 +223,31 @@ fn a_circle_of_recipes_is_cut_where_the_order_of_the_ruleset_says() {
     assert_eq!(capital(&town, &filled.layers, &owners), as_stored);
 }
 
+#[test]
+fn a_chain_of_recipes_may_be_as_long_as_a_ruleset() {
+    // A recipe takes more than 100 bytes of a ruleset, which has at most 4 MB.
+    let count = 50_000;
+    let kind = id("workshop");
+    // Each good is made from the next, and the last from the first.
+    let recipe = |product| Recipe {
+        kind: &kind,
+        product,
+        output: 1,
+        inputs: vec![Input {
+            good: (product + 1) % count,
+            quantity: 1,
+            followed: true,
+        }],
+        labour: Vec::new(),
+    };
+    let mut recipes: Vec<_> = (0..count).map(recipe).collect();
+    let order = order(count, &mut recipes);
+    assert!(order.into_iter().eq(0..count));
+    let cut = recipes.iter().filter(|recipe| !recipe.inputs[0].followed);
+    let cut: Vec<_> = cut.map(|recipe| recipe.product).collect();
+    assert_eq!(cut, [count - 1]);
+}
+
 /// An establishment of a kind with one post, where so many people work.
 fn maker<'a>(ruleset: &'a Ruleset, recipes: &[Recipe<'_>], kind: &str, hands: u32) -> Maker<'a> {
     let kind = ruleset.mechanisms.work.establishments.get(kind).unwrap();

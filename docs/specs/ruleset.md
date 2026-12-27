@@ -184,6 +184,8 @@ Every error names the file it is in. Loading reports the first error it finds, i
 - a field that breaks a rule of its mechanism, section by section;
 - a reference from one section to another that does not resolve, or a loop of references across sections.
 
+Where marks, harvests, derived prices or dues refer to one another in several loops, the error names one item of one of the loops, which is always the same for the same ruleset but need not be the first in its list.
+
 A field is named by its path from the top of its file: keys joined by `.`, and an item of a list in brackets after the list, by its identifier if it has one and otherwise by its index from 0. So
 
 ```
@@ -367,7 +369,7 @@ Loading checks the calendar in this order, and reports the first failure, naming
 - The base year: a declared or world year has at least one month; every month has at least 1 day; the extra days, if any, have at least 1 day and an `id` that no month has; the leap rule names a month of the year or the extra days, has at least one rule, every `every` is at least 1, the rules repeat within 10,000 years, and they cannot leave the month with fewer than 1 day. A declared year's first day is a modern or Julian date that exists. A world year's equinoxes and solstices are days that every year has, are four different days, and fall in their seasonal order around the year.
 - Each cycle: its length is at least 1; it has a name for each day and no name twice; its epoch is a date that exists, in a reckoning the calendar has.
 - The lunisolar reckoning: the base year is the Earth's; there is a table or a rule; each year of the table begins on a modern or Julian date that exists and on the day after the year before ends, has 12 or 13 months of 29 or 30 days, and has an intercalary month if and only if it has 13, at a position from 2 to 13.
-- Marks do not refer to one another in a loop.
+- Marks do not refer to one another in a loop, nor in a chain of more than 100 marks, each dated by the next. The error names the mark at which the longest chain starts.
 - Each mark: no tag or kind of settlement is given twice, and its expression passes the checks below. Its condition is checked after the switches, as [above](#values-that-depend-on-a-switch).
 
 A date expression is checked against the calendar that holds it:
@@ -3290,7 +3292,7 @@ Loading checks each levy, in the order of its fields, and reports the first fail
 - Each remission is of a kind no earlier one is; a threshold of loss is from 1 to 999 and its years at least 1; a remission for decay is of an apportioned levy with a fixed total, below a share from 1 to 999; and a remission under a switch names a declared switch and values of it, as for any condition.
 - A body answers for arrears only where a body owes or collects the levy, one of which has `joint` liability, by which it answers for its members; and a collector only where a farmer collects it who owes what it does not collect.
 
-After every levy, no due leads back to itself through the dues it reads or is taken after, and the first due that does is named.
+After every levy, no due leads back to itself through the dues it reads or is taken after. If dues do so in several loops, the error names a due of one of them, always the same one for the same ruleset.
 
 The levies that the other sections name or need are resolved against this section by the final pass described under [References between sections](#references-between-sections): the fee of each recipe of the custom form in `production.json`, a levy on the use of a facility that works it; those from whose collection points consignments take goods in `markets.json`, each paid to the consignment's kind of actor and owed or paid in its good, under its terms or a due's terms for a kind of land; those by which labour obligations fine days not served, each a levy on the `default` of a labour obligation, and the dues from which a duty of keep relieves the household, each a levy on a holding, in `work.json`, each paid to the obligation's creditor: received by its kind of actor, or assigned to its office or, for a household, to a household, or a due paid to the superior of each holding of a tenure held of any holder, as a household landlord is; those that offices collect, and those assigned to funds, each paid to the fund's kind of actor, not a due paid to the superior of each holding, and not granted to another fund, and a granted levy taken whole by its fund, in `actors.json`; and those that heirs pay to enter under regrant rules, each a levy on a succession to holdings of the regranting tenure, in `holdings.json`, where the same pass checks the rules of tenures that need levies, as [Tenures](#tenures) describes. Each levy laid on the occasion `deficit` is resolved against the [deficit rules](#deficit-rules) of `credit.json` by the same pass: some rule lays it at its `levy` step.
 

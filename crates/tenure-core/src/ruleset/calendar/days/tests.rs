@@ -144,3 +144,28 @@ fn only_a_modern_year_has_a_first_day() {
     .unwrap();
     assert_eq!(calendar.first_day_of(100), None);
 }
+
+#[test]
+fn a_chain_of_harvests_may_be_as_long_as_a_ruleset() {
+    let count = 25_000;
+    // Each harvest ends the day after the next crop's.
+    let crop = |at: usize, harvest: &str| {
+        format!(
+            r#"{{"id":"c{at}","land_kind":"arable","group":"grain","outputs":[{{"good":"rye","quantity":1}}],"harvest":{harvest},"tasks":[]}}"#
+        )
+    };
+    let after = |at: usize| {
+        format!(
+            r#"{{"kind":"offset","from":{{"kind":"anchor","anchor":{{"harvest-end":"c{at}"}}}},"days":1}}"#
+        )
+    };
+    let mut crops: Vec<String> = (1..count).map(|at| crop(at, &after(at + 1))).collect();
+    crops.push(crop(count, &date(1, 1).to_string()));
+    let crops = format!("[{}]", crops.join(","));
+    // More than the 4 MB that a ruleset has at most in a snapshot.
+    assert!(crops.len() > 4 << 20);
+    let crops: Declarations<Crop> = serde_json::from_str(&crops).unwrap();
+    let span = serde_json::from_value(anchor(json!({"harvest-end": "c1"}))).unwrap();
+    let day = days_from_modern(2000, 1, 1) + 24_999;
+    assert_eq!(calendar().next_last_day(&span, &crops, day), Some(day));
+}

@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 
 use super::FieldError;
 use super::calendar::check_unique;
+use super::chains::longest_chains;
 use super::goods::{Good, GoodsSection, Others, Place, Restriction, at_least_one, is_false};
 use super::mechanisms::{Declarations, Declared};
 use super::money::{UnitPrice, check_factor};
@@ -544,40 +545,39 @@ impl MarketsSection {
     }
 
     /// Refuses a derived price that depends on itself, directly or through the derived prices of
-    /// its inputs.
+    /// its inputs. If prices do so in several loops, the error names one of them, always the same one
+    /// for the same ruleset.
     fn check_derived_loops(&self, production: &ProductionSection) -> Result<(), FieldError> {
-        // The goods whose prices each derived price reads: the inputs of its recipe.
-        let mut inputs: BTreeMap<&Id, Vec<&Id>> = BTreeMap::new();
-        for price in &self.prices {
-            if let Some(Rule::Derived { recipe, .. }) = &price.rule
-                && let Some(recipe) = production.recipes.get(recipe.as_str())
-            {
-                inputs.insert(
-                    &price.good,
-                    recipe.inputs.iter().map(|input| &input.good).collect(),
-                );
-            }
-        }
-        for (at, price) in self.prices.iter().enumerate() {
-            if !inputs.contains_key(&price.good) {
-                continue;
-            }
-            // A depth-first walk from the good, which finds a path back to it if there is one.
-            let mut path = vec![&price.good];
-            let mut seen = BTreeSet::new();
-            if let Some(loop_path) = find_loop(&price.good, &inputs, &mut path, &mut seen) {
-                let chain = loop_path
-                    .iter()
-                    .map(|good| format!("`{good}`"))
-                    .collect::<Vec<_>>()
-                    .join(" from ");
-                return Err(FieldError::new(
-                    format!("prices[{at}].rule.recipe"),
-                    format!("the price is derived from itself: {chain}"),
-                ));
-            }
-        }
-        Ok(())
+        let derived = self.prices.iter().enumerate().filter_map(|(at, price)| {
+            let Some(Rule::Derived { recipe, .. }) = &price.rule else {
+                return None;
+            };
+            Some((at, &price.good, production.recipes.get(recipe.as_str())?))
+        });
+        let derived: Vec<_> = derived.collect();
+        let positions = derived.iter().enumerate();
+        let positions: BTreeMap<&Id, usize> = positions
+            .map(|(position, (_, good, _))| (*good, position))
+            .collect();
+        // The derived prices that each reads: those of the inputs of its recipe.
+        let references = derived.iter().map(|(_, _, recipe)| {
+            let inputs = recipe.inputs.iter();
+            inputs
+                .filter_map(|input| positions.get(&input.good).copied())
+                .collect()
+        });
+        let references: Vec<Vec<usize>> = references.collect();
+        let Err(found) = longest_chains(&references) else {
+            return Ok(());
+        };
+        let chain = found.iter().chain(&found[..1]);
+        let chain: Vec<_> = chain
+            .map(|&position| format!("`{}`", derived[position].1))
+            .collect();
+        Err(FieldError::new(
+            format!("prices[{}].rule.recipe", derived[found[0]].0),
+            format!("the price is derived from itself: {}", chain.join(" from ")),
+        ))
     }
 
     /// Resolves the forms of market, kinds of leg and kinds of gateway that the restrictions of
@@ -633,31 +633,6 @@ impl MarketsSection {
         }
         Ok(())
     }
-}
-
-/// The path from `from` back to the first good of `path` through the derived prices' inputs, if
-/// there is one, as the goods in order from the first.
-fn find_loop<'a>(
-    from: &'a Id,
-    inputs: &BTreeMap<&'a Id, Vec<&'a Id>>,
-    path: &mut Vec<&'a Id>,
-    seen: &mut BTreeSet<&'a Id>,
-) -> Option<Vec<&'a Id>> {
-    for &input in inputs.get(from).into_iter().flatten() {
-        if input == path[0] {
-            let mut found = path.clone();
-            found.push(input);
-            return Some(found);
-        }
-        if inputs.contains_key(input) && seen.insert(input) {
-            path.push(input);
-            if let Some(found) = find_loop(input, inputs, path, seen) {
-                return Some(found);
-            }
-            path.pop();
-        }
-    }
-    None
 }
 
 /// Checks a share in thousandths from 1 to 1000.

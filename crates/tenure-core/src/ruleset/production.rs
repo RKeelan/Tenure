@@ -9,13 +9,14 @@
 //! recipes, so that what names a crop, such as a harvest anchor of the calendar, cannot name a
 //! recipe.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::FieldError;
 use super::calendar::{Calendar, DateExpr, DateRef, check_unique};
+use super::chains::longest_chains;
 use super::goods::{GoodsSection, at_least_one, is_false, positive_quantity};
 use super::mechanisms::{Declarations, Declared};
 use super::money::UnitPrice;
@@ -623,43 +624,36 @@ impl ProductionSection {
     ///
     /// # Errors
     ///
-    /// The harvest of the first crop, in the order the ruleset gives them, that refers back to
-    /// itself.
+    /// If harvests refer to one another in a loop, the first crop in it, in the order the ruleset
+    /// gives them. If there are several loops, it is a crop of one of them, always the same one for
+    /// the same ruleset.
     pub fn check_harvest_loops(&self, calendar: &Calendar) -> Result<(), FieldError> {
-        for crop in &self.crops {
-            let mut stack: Vec<DateRef<'_>> = crop
-                .harvest
-                .references()
-                .into_iter()
-                .map(|(_, reference)| reference)
-                .collect();
-            let mut seen = BTreeSet::new();
-            while let Some(next) = stack.pop() {
-                if next == DateRef::Crop(&crop.id) {
-                    return Err(FieldError::new(
-                        format!("crops[{}].harvest", crop.id),
-                        "the crop's harvest is dated by its own harvest",
-                    ));
-                }
-                if !seen.insert(next) {
-                    continue;
-                }
-                let date = match next {
-                    DateRef::Mark(mark) => calendar.marks.get(mark.as_str()).map(|mark| &mark.date),
-                    DateRef::Crop(other) => {
-                        self.crops.get(other.as_str()).map(|other| &other.harvest)
-                    }
-                };
-                if let Some(date) = date {
-                    stack.extend(
-                        date.references()
-                            .into_iter()
-                            .map(|(_, reference)| reference),
-                    );
-                }
-            }
-        }
-        Ok(())
+        // The crops and then the marks. A loop has a crop in it, since marks alone are in none, so
+        // the first of its items is a crop.
+        let crops = self.crops.iter().map(|crop| &crop.id).zip(0..);
+        let crops: BTreeMap<&Id, usize> = crops.collect();
+        let marks = calendar.marks.iter().map(|mark| &mark.id);
+        let marks: BTreeMap<&Id, usize> = marks.zip(crops.len()..).collect();
+        let harvests = self.crops.iter().map(|crop| &crop.harvest);
+        let dates = harvests.chain(calendar.marks.iter().map(|mark| &mark.date));
+        let references = dates.map(|date| {
+            let references = date.references().into_iter();
+            let positions = references.filter_map(|(_, reference)| match reference {
+                DateRef::Mark(mark) => marks.get(mark).copied(),
+                DateRef::Crop(crop) => crops.get(crop).copied(),
+            });
+            positions.collect()
+        });
+        let references: Vec<Vec<usize>> = references.collect();
+        let Err(found) = longest_chains(&references) else {
+            return Ok(());
+        };
+        let crop = self.crops.iter().nth(found[0]);
+        let crop = crop.expect("marks do not refer to one another in a loop");
+        Err(FieldError::new(
+            format!("crops[{}].harvest", crop.id),
+            "the crop's harvest is dated by its own harvest",
+        ))
     }
 
     /// Checks a crop in the order of its fields.
