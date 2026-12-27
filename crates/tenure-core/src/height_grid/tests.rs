@@ -385,8 +385,9 @@ fn the_edge_points_take_the_height_of_the_nearest_point_of_the_hull() {
         ..Terrain::default()
     };
     let grid = HeightGrid::bake(plane(12000, 12000), &terrain).unwrap();
-    let inputs = Inputs::gather(plane(12000, 12000), &terrain).unwrap();
-    let pieces = hull_pieces(&inputs);
+    let work = Work::new(MOST_STEPS);
+    let inputs = Inputs::gather(plane(12000, 12000), &terrain, &work).unwrap();
+    let pieces = hull_pieces(&inputs, &work).unwrap();
     assert_eq!(hull_height(p(5120, 0), &inputs, &pieces), 2120);
     assert_eq!(hull_height(p(0, 0), &inputs, &pieces), 0);
     assert_eq!(hull_height(p(12000, 3000), &inputs, &pieces), 6000);
@@ -439,6 +440,35 @@ fn a_kilometre_plane_bakes() {
     assert_eq!((grid.columns(), grid.rows()), (250, 250));
     check_bake(&grid, &terrain);
     assert_eq!(HeightGrid::bake(plane, &reordered(&terrain)).unwrap(), grid);
+}
+
+#[test]
+fn a_bake_stops_wherever_its_steps_run_out() {
+    let (plane, terrain) = synthetic(10_000, 400, 1);
+    let bake = |terrain: &Terrain, most: u64| {
+        let work = Work::new(most);
+        HeightGrid::bake_within(plane, terrain, &work).map(|grid| (grid, most - work.left()))
+    };
+    let (grid, steps) = bake(&terrain, MOST_STEPS).unwrap();
+    // The steps do not depend on the order of the features, and are all needed.
+    assert_eq!(bake(&reordered(&terrain), steps).unwrap(), (grid, steps));
+    for part in 0..50 {
+        let most = steps * part / 50;
+        assert_eq!(bake(&terrain, most).err(), Some(BakeError::TooComplex));
+    }
+    assert_eq!(bake(&terrain, steps - 1).err(), Some(BakeError::TooComplex));
+}
+
+#[test]
+fn terrain_that_would_take_too_long_is_refused() {
+    // Each breakline is compared with every other, since they are too long to tell apart by place.
+    let breaklines = (0..20_000).map(|x| meridian(x, 100_000, 0)).collect();
+    let terrain = Terrain {
+        breaklines,
+        ..Terrain::default()
+    };
+    let baked = HeightGrid::bake(plane(100_000, 100_000), &terrain);
+    assert_eq!(baked.unwrap_err(), BakeError::TooComplex);
 }
 
 #[test]
@@ -649,6 +679,7 @@ fn errors_describe_themselves() {
             "the plane is beyond the coordinate limit",
         ),
         (BakeError::NoTerrain, "there is no terrain"),
+        (BakeError::TooComplex, "the terrain is too complex to bake"),
         (
             BakeError::OutsidePlane {
                 feature: F::SpotHeight(2),

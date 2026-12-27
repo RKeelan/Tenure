@@ -72,6 +72,7 @@ pub use predicates::{
     Orientation, SegmentIntersection, SquaredDistance, cross, on_segment, orient,
     segment_intersection, squared_distance, squared_distance_to_segment,
 };
+pub(crate) use ring::check_ring_pairs;
 pub use ring::{
     Centroid, Location, RingError, centroid, check_ring, locate, ring_contains, rings_overlap,
     twice_area,

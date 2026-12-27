@@ -144,7 +144,14 @@ impl<K: Ord + Copy> SpatialIndex<K> {
     /// The keys of the items whose boxes share at least one point with `rect`, edges and corners
     /// included, in ascending order.
     pub fn query_rect(&self, rect: Rect) -> Vec<K> {
+        self.query_counted(rect).0
+    }
+
+    /// What [`query_rect`](SpatialIndex::query_rect) gives, and the steps that finding it took: the
+    /// rows, cells and items looked at.
+    pub(crate) fn query_counted(&self, rect: Rect) -> (Vec<K>, u64) {
         let mut found = Vec::new();
+        let mut steps = 0;
         for (level, &count) in self.level_counts.iter().enumerate() {
             if count == 0 {
                 continue;
@@ -155,7 +162,9 @@ impl<K: Ord + Copy> SpatialIndex<K> {
             let (_, row_hi, col_hi) = cell_of(level, rect.max());
             let (row_lo, col_lo) = (row_lo - 1, col_lo - 1);
             let level = level as u8;
+            let mut looked = 0;
             let mut take = |entries: &Vec<(K, Rect)>| {
+                steps += entries.len() as u64;
                 found.extend(
                     entries
                         .iter()
@@ -167,12 +176,14 @@ impl<K: Ord + Copy> SpatialIndex<K> {
                 // More rows than items: scanning the whole level is cheaper.
                 let whole = (level, i64::MIN, i64::MIN)..=(level, i64::MAX, i64::MAX);
                 for ((_, _, col), entries) in self.cells.range(whole) {
+                    looked += 1;
                     if (col_lo..=col_hi).contains(col) {
                         take(entries);
                     }
                 }
             } else {
                 for row in row_lo..=row_hi {
+                    looked += 1;
                     for (_, entries) in self
                         .cells
                         .range((level, row, col_lo)..=(level, row, col_hi))
@@ -181,9 +192,10 @@ impl<K: Ord + Copy> SpatialIndex<K> {
                     }
                 }
             }
+            steps += looked;
         }
         found.sort_unstable();
-        found
+        (found, steps)
     }
 
     /// The keys of the items whose boxes contain `p`, edges and corners included, in ascending
