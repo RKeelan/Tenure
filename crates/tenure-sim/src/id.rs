@@ -151,6 +151,23 @@ impl<T> Default for IdAllocator<T> {
 }
 
 impl<T: Identified> IdAllocator<T> {
+    /// One that has given `given` identifiers.
+    pub(crate) const fn resumed(given: u64) -> Self {
+        Self {
+            given,
+            kind: PhantomData,
+        }
+    }
+
+    /// The identifier with the number `value`, or `None` if this has not given it.
+    pub(crate) fn given_id(&self, value: u64) -> Option<RunId<T>> {
+        let count = value.checked_sub(u64::from(T::KIND as u8) << COUNT_BITS)?;
+        (1..=self.given).contains(&count).then_some(RunId {
+            value,
+            kind: PhantomData,
+        })
+    }
+
     /// The kind, and how many identifiers of it have been given.
     pub(crate) const fn tally(&self) -> (Kind, u64) {
         (T::KIND, self.given)
@@ -209,6 +226,17 @@ mod tests {
         assert!(first < second);
         assert_eq!(households.given(), 2);
         assert_eq!(format!("{second:?}"), "Household(2)");
+    }
+
+    #[test]
+    fn only_a_number_that_was_given_is_an_identifier() {
+        let mut people = IdAllocator::<Person>::resumed(4);
+        assert!(people.given_id((2 << 48) + 5).is_none());
+        let fifth = people.next_id();
+        assert!(people.given_id(fifth.get()) == Some(fifth));
+        for value in [0, 5, 2 << 48, (2 << 48) + 6, (1 << 48) + 5, (3 << 48) + 5] {
+            assert!(people.given_id(value).is_none(), "{value:#x}");
+        }
     }
 
     #[test]

@@ -30,6 +30,7 @@ use crate::groups::{Group, GroupedRows};
 use crate::id::{IdAllocator, Identified, Kind, RunId};
 
 mod homes;
+mod saved;
 
 pub use homes::{Dwelling, DwellingColumns, DwellingId, DwellingRow};
 

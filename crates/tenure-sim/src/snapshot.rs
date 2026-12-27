@@ -8,8 +8,9 @@
 //!   or made by anybody, so whatever is wrong with one is a [`SnapshotError`]. No number in the
 //!   file decides how much memory is taken before that many bytes have come.
 //!
-//! The sections are the [`Header`], the ruleset and the place, each as a [`FileSet`], and the
-//! [`Identifiers`].
+//! The sections are the [`Header`], the ruleset and the place, each as a [`FileSet`], the
+//! [`Identifiers`], and the tables of the run state, which the module of each table writes and
+//! reads.
 
 use tenure_core::ruleset::society::MAX_DIMENSIONS;
 
@@ -20,7 +21,7 @@ mod identifiers;
 mod read;
 mod tables;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 mod write;
 
 pub use error::{Problem, SnapshotError};
@@ -28,6 +29,9 @@ pub use files::{FileSet, RULESET_LIMIT, hash, place_files, size};
 pub use header::Header;
 pub use identifiers::Identifiers;
 pub use read::{Reader, SectionReader};
+pub(crate) use tables::{
+    BadValue, Column, FeatureValues, byte, features_in_order, position_value, row_count,
+};
 pub use write::{Hashes, SectionWriter, Writer, write_end};
 
 /// The bytes that every snapshot begins with.

@@ -12,6 +12,8 @@ use super::*;
 use crate::accounts::{Account, AccountKind, Asset, Category, Good, Totals, owners};
 use crate::digest::Digest;
 use crate::needs::NeedRules;
+use crate::snapshot::tests::file_of;
+use crate::snapshot::{Identifiers, Reader};
 use crate::step::Run;
 
 pub(super) fn id(text: &str) -> Id {
@@ -271,6 +273,41 @@ fn the_accounts_of_a_reference_town_balance_from_the_start_and_open_only_once() 
             let made = later.paid(Category::Opening, AccountKind::Production, good);
             assert_eq!(made, 0);
         }
+    }
+}
+
+#[test]
+fn the_people_of_a_reference_town_come_back_from_a_snapshot() {
+    for checked_in in CHECKED_IN {
+        let town = Town::new(checked_in);
+        let Filled { layers, populated } = town.fill(1).unwrap();
+        let run = Run::filled(layers, Arc::new(town.ruleset), populated).unwrap();
+        let features = &run.place.dwellings;
+        let identifiers = Identifiers::of(&run);
+        let save = |population: &Population| {
+            file_of(|writer| {
+                writer.identifiers(&identifiers).unwrap();
+                population.save(features, writer).unwrap();
+            })
+        };
+        let file = save(&run.population);
+        let mut reader = Reader::open(&file[..], u64::MAX).unwrap();
+        let read = reader.identifiers().unwrap();
+        assert_eq!(read, identifiers);
+        let loaded = Population::load(&mut reader, &read, &run.ruleset, features).unwrap();
+        reader.end().unwrap();
+        let digest = |population: &Population| {
+            let mut digest = Digest::default();
+            population.add_to_digest(features, &mut digest);
+            digest
+        };
+        assert_eq!(
+            digest(&loaded),
+            digest(&run.population),
+            "{}",
+            checked_in.name
+        );
+        assert!(save(&loaded) == file, "{}", checked_in.name);
     }
 }
 
