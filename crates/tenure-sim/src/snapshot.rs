@@ -1,0 +1,89 @@
+//! Writing a run down as a snapshot and reading it back, as `docs/specs/snapshots.md` specifies.
+//!
+//! This module is the file format: the start of the file, its sections cut into blocks, their
+//! hashes, and the columns of a table. It knows nothing of what the sections are about.
+//!
+//! - [`Writer`] writes sections to a stream, and [`write_end`] the end of the file.
+//! - [`Reader`] reads them, in the order in which its caller asks for them. A file may be damaged
+//!   or made by anybody, so whatever is wrong with one is a [`SnapshotError`]. No number in the
+//!   file decides how much memory is taken before that many bytes have come.
+
+use tenure_core::ruleset::society::MAX_DIMENSIONS;
+
+mod error;
+mod read;
+#[cfg(test)]
+mod tests;
+mod write;
+
+pub use error::{Problem, SnapshotError};
+pub use read::{Reader, SectionReader};
+pub use write::{Hashes, SectionWriter, Writer, write_end};
+
+/// The bytes that every snapshot begins with.
+pub const MAGIC: [u8; 8] = *b"TENURE\x1a\n";
+
+/// The number of the file format.
+pub const FORMAT: u32 = 1;
+
+/// The bytes in every block of a section but the last, which may have fewer.
+const BLOCK: usize = 65_536;
+
+/// The name and the version of the section that ends a file.
+const END: (&str, u32) = ("end", 1);
+
+/// The most bytes that a [`Value`] takes.
+const WIDEST: usize = 8;
+
+/// A value of a fixed number of bytes, the least significant first.
+pub trait Value: Copy + Default {
+    /// The number of bytes, at most 8.
+    const WIDTH: u8;
+
+    /// Adds the value's bytes to `bytes`.
+    fn put(self, bytes: &mut Vec<u8>);
+
+    /// The value of `bytes`, of which there are [`Value::WIDTH`].
+    fn get(bytes: &[u8]) -> Self;
+}
+
+/// Makes integers values.
+macro_rules! integers {
+    ($($integer:ty: $width:literal),* $(,)?) => {$(
+        impl Value for $integer {
+            const WIDTH: u8 = $width;
+
+            fn put(self, bytes: &mut Vec<u8>) {
+                bytes.extend_from_slice(&self.to_le_bytes());
+            }
+
+            fn get(bytes: &[u8]) -> Self {
+                let mut value = [0; $width];
+                value.copy_from_slice(bytes);
+                Self::from_le_bytes(value)
+            }
+        }
+    )*};
+}
+
+integers!(u8: 1, u16: 2, u32: 4, u64: 8, i32: 4, i64: 8);
+
+/// A status in each dimension.
+impl Value for [u8; 6] {
+    const WIDTH: u8 = 6;
+
+    fn put(self, bytes: &mut Vec<u8>) {
+        bytes.extend_from_slice(&self);
+    }
+
+    fn get(bytes: &[u8]) -> Self {
+        let mut value = [0; 6];
+        value.copy_from_slice(bytes);
+        value
+    }
+}
+
+const _: () = assert!(
+    MAX_DIMENSIONS == 6,
+    "the file format has a byte for each of 6 dimensions"
+);
