@@ -201,6 +201,8 @@ A row of households takes 5 bytes, one of people 16, and one of a band 8. A unit
 
 A run starts from the city document, its ruleset, the kind of settlement that the city is, a year, and a seed. [The first day](#the-first-day) is a date in that year or soon after it. The document gives neither the kind of settlement nor the year, so whoever starts the run does. Every ordinary household is made here, since the document holds only the exceptional ones.
 
+The run keeps the kind of settlement, on which marks and rates of pay may depend, as its position in the ruleset's list. It is not in the [digest](#the-digest), as the ruleset and the seed are not.
+
 A run does not start, and the error says why, if:
 
 - the ruleset does not declare the kind of settlement, a class or a kind of institutional household that the document gives a household of the city, the kind of one of the city's actors, the tenure, the kind of owner or the class of a holding, one of an area of land included, a kind of land, the bond or the status of people of a rural unit, the occupation of a person, or the kind of an establishment or the tenure or the kind of owner of its open operator;

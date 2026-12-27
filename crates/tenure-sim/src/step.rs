@@ -123,6 +123,9 @@ pub struct Run {
     /// before it. The date of any other day of the run is as many days from it. A run that
     /// [`populate`](crate::populate::populate) has not filled starts on 1 January 1970.
     pub first_day: i64,
+    /// The kind of settlement that the city is, as its position among those that the ruleset
+    /// declares. A run that [`populate`](crate::populate::populate) has not filled has none.
+    pub settlement_kind: Option<u32>,
     /// The events that are to come, and the count of days.
     pub events: EventQueue,
     /// The seed, by which every random draw is keyed.
@@ -160,6 +163,7 @@ impl Run {
             rural: RuralUnits::default(),
             accounts: Accounts::new(ruleset.mechanisms.goods.goods.len()),
             first_day: 0,
+            settlement_kind: None,
             events: EventQueue::default(),
             seed,
             document_hash,
@@ -171,7 +175,7 @@ impl Run {
     }
 
     /// A run in the city `place` before day 0, with the households, actors, holdings,
-    /// establishments, jobs, rural units, accounts, first day and seed that
+    /// establishments, jobs, rural units, accounts, first day, kind of settlement and seed that
     /// [`populate`](crate::populate::populate) made from the same city and ruleset.
     ///
     /// The run does not keep the rest of `populated`, which says how well the homes of the city
@@ -189,6 +193,7 @@ impl Run {
         let Populated {
             seed,
             first_day,
+            settlement_kind,
             population,
             actors,
             holdings,
@@ -214,6 +219,7 @@ impl Run {
             rural,
             accounts,
             first_day,
+            settlement_kind: Some(settlement_kind),
             ..Self::new(place, ruleset, seed)?
         })
     }

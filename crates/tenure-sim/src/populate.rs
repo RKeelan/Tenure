@@ -81,6 +81,9 @@ pub struct Populated {
     /// The date of day 0 of the run, as a number of days from 1 January 1970 in the modern calendar,
     /// negative before it.
     pub first_day: i64,
+    /// The kind of settlement that the city is at the start, as its position among those that the
+    /// ruleset declares.
+    pub settlement_kind: u32,
     /// The households, their people and their homes. The households have no grade within their
     /// class yet, which depends on the head's statuses, offices and occupation.
     pub population: Population,
@@ -439,6 +442,11 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         &mut population,
     )?;
     let first_day = opening::first_day(start.ruleset, start.year)?;
+    let settlement_kinds = &start.ruleset.mechanisms.settlements.settlement_kinds;
+    let settlement_kind = settlement_kinds
+        .iter()
+        .position(|kind| kind.id == *start.settlement_kind)
+        .expect("the plan refuses a kind of settlement that is not declared");
     let authored = planned.iter().zip(&households);
     let authored = authored.filter_map(|(plan, &household)| Some((plan.authored?, household)));
     let owners = opening::Owners {
@@ -455,6 +463,8 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     Ok(Populated {
         seed: start.seed,
         first_day,
+        settlement_kind: u32::try_from(settlement_kind)
+            .expect("a ruleset that a run can have has fewer kinds than that"),
         population,
         actors,
         holdings,
