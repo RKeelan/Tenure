@@ -1,5 +1,6 @@
 //! The search for the least level distance from one node to every other.
 
+use super::buckets::Buckets;
 use super::levy::{ListMaker, Lists, NO_POINTS};
 use super::network::Network;
 
@@ -9,22 +10,48 @@ pub(super) const NO_STEP: u8 = u8::MAX;
 /// The level distance in a search of a node that it has not reached.
 pub(super) const FAR: u32 = u32::MAX;
 
+/// The nodes that a search has reached and not visited yet.
+pub(super) trait Waiting {
+    /// Adds a node that has been reached at the distance `level`, which was `before`, or [`FAR`].
+    fn add(&mut self, node: u32, level: u32, before: u32);
+
+    /// Takes a node that no way can be shorter to than its distance in `levels`, once each. After
+    /// the last, another search can begin.
+    fn next(&mut self, levels: &[u32]) -> Option<u32>;
+}
+
+/// The nodes that wait in a search, kept in one of two ways that give the same results.
+enum Order {
+    Heap(Box<Queue<u32>>),
+    Buckets(Buckets),
+}
+
 /// A search outward from a node, whose memory is used again by the next.
 pub(super) struct Search {
     /// The level distance of each node from the start, or [`FAR`].
     pub level: Vec<u32>,
     /// The measured length of the way that the next steps give from each node reached.
     pub length: Vec<u32>,
-    waiting: Queue<u32>,
+    waiting: Order,
 }
 
 impl Search {
+    /// A search of any network with a number of nodes.
     pub fn new(nodes: usize) -> Self {
         Self {
             level: vec![FAR; nodes],
             length: vec![0; nodes],
-            waiting: Queue::default(),
+            waiting: Order::Heap(Box::default()),
         }
+    }
+
+    /// The quickest search of `network`.
+    pub fn of(network: &Network) -> Self {
+        let mut search = Self::new(network.nodes().len());
+        if let Some(buckets) = Buckets::new(network) {
+            search.waiting = Order::Buckets(buckets);
+        }
+        search
     }
 
     /// Finds the least level distance from `start` to each node, and writes in `next` each node's
@@ -38,35 +65,48 @@ impl Search {
     /// The same outward from several nodes at once, so that each node's distance is that from the
     /// nearest of them.
     fn run_from(&mut self, network: &Network, starts: &[u32], next: &mut [u8]) {
-        self.level.fill(FAR);
-        self.waiting.last = 0;
-        for &start in starts {
-            self.level[start as usize] = 0;
-            next[start as usize] = NO_STEP;
-            self.waiting.push(0, start);
+        let (level, length) = (&mut self.level, &mut self.length);
+        match &mut self.waiting {
+            Order::Heap(heap) => outward(network, starts, &mut **heap, level, length, next),
+            Order::Buckets(buckets) => outward(network, starts, buckets, level, length, next),
         }
-        while let Some((level, node)) = self.waiting.pop() {
-            if level != self.level[node as usize] {
-                continue;
-            }
-            let arms = network.arms(node);
-            // Every segment has a level distance above 0, so whatever is on a way of the least
-            // distance is nearer, and has been visited.
-            let step = next[node as usize];
-            self.length[node as usize] = arms.get(usize::from(step)).map_or(0, |arm| {
-                self.length[arm.to as usize].saturating_add(arm.length)
-            });
-            for arm in arms {
-                let farther = level.saturating_add(arm.level);
-                let known = &mut self.level[arm.to as usize];
-                let step = &mut next[arm.to as usize];
-                if farther < *known {
-                    *known = farther;
-                    *step = arm.back;
-                    self.waiting.push(farther, arm.to);
-                } else if farther == *known && farther != FAR {
-                    *step = arm.back.min(*step);
-                }
+    }
+}
+
+/// Searches outward from `starts`, with the nodes that wait in `waiting`.
+fn outward(
+    network: &Network,
+    starts: &[u32],
+    waiting: &mut impl Waiting,
+    level: &mut [u32],
+    length: &mut [u32],
+    next: &mut [u8],
+) {
+    level.fill(FAR);
+    for &start in starts {
+        level[start as usize] = 0;
+        next[start as usize] = NO_STEP;
+        waiting.add(start, 0, FAR);
+    }
+    while let Some(node) = waiting.next(level) {
+        let arms = network.arms(node);
+        // Every segment has a level distance above 0, so whatever is on a way of the least
+        // distance is nearer, and has been visited.
+        let step = next[node as usize];
+        length[node as usize] = arms
+            .get(usize::from(step))
+            .map_or(0, |arm| length[arm.to as usize].saturating_add(arm.length));
+        let here = level[node as usize];
+        for arm in arms {
+            let farther = here.saturating_add(arm.level);
+            let known = &mut level[arm.to as usize];
+            let step = &mut next[arm.to as usize];
+            if farther < *known {
+                waiting.add(arm.to, farther, *known);
+                *known = farther;
+                *step = arm.back;
+            } else if farther == *known && farther != FAR {
+                *step = arm.back.min(*step);
             }
         }
     }
@@ -97,7 +137,7 @@ impl Nearest {
     /// first in identifier order, and of equal ways there, the one with the first segment.
     pub fn new(network: &Network, starts: &[u32]) -> Self {
         let nodes = network.nodes().len();
-        let mut search = Search::new(nodes);
+        let mut search = Search::of(network);
         search.run_from(network, starts, &mut vec![NO_STEP; nodes]);
         let level = |node: u32| search.level[node as usize];
         let mut order: Vec<u32> = (0..nodes as u32).filter(|&n| level(n) != FAR).collect();
@@ -198,5 +238,22 @@ impl<T> Queue<T> {
             self.lists[digit] = list;
         }
         Some(())
+    }
+}
+
+impl Waiting for Queue<u32> {
+    fn add(&mut self, node: u32, level: u32, _before: u32) {
+        self.push(level, node);
+    }
+
+    fn next(&mut self, levels: &[u32]) -> Option<u32> {
+        while let Some((level, node)) = self.pop() {
+            // A node whose distance has become less waits more than once.
+            if level == levels[node as usize] {
+                return Some(node);
+            }
+        }
+        self.last = 0;
+        None
     }
 }

@@ -19,6 +19,7 @@
 //! thousandths. Everything is worked out in integers, and every choice between equals is made by
 //! identifier.
 
+mod buckets;
 mod carriage;
 mod compass;
 mod facilities;
