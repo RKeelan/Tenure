@@ -140,9 +140,21 @@ pub enum OutletServes {
     Facility {
         /// The flow good.
         good: Id,
+        /// Whether households fetch the good there, as at a fountain, and not at a pipe into a
+        /// bath or a tank that feeds fountains; true if absent.
+        #[serde(default = "yes", skip_serializing_if = "is_true")]
+        drawn: bool,
     },
     /// An area of irrigated land, whose crop reads the water it received.
     Land {},
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn is_true(value: &bool) -> bool {
+    *value
 }
 
 /// A class of priority among outlets.
@@ -384,7 +396,7 @@ fn check_kind(kind: &WaterKind, sections: &Sections<'_>) -> Result<(), FieldErro
             Ok(())
         }
         WaterRole::Outlet { serves, .. } => {
-            if let OutletServes::Facility { good } = serves {
+            if let OutletServes::Facility { good, .. } = serves {
                 let field = "role.serves.good";
                 if !sections.terms.goods.good(good, field)?.is_flow() {
                     return Err(FieldError::new(

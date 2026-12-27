@@ -1110,6 +1110,7 @@ Sources, channels and outlets through which a daily flow of water is allotted. A
 - Parameters:
     - sources: capacity in m³ a day by month, times the year's factor for the source ([M15](#m15-harvest-variation)), so that in a low year the outlets served last go short first; whether the water is fit to drink; for a well, the depth to water, a fact of the town; a cistern is not a source. Its rain is credited once, to its stock ([M10](#m10-flow-good));
     - channels: works ([M55](#m55-work)) whose capacity follows their condition; the share lost, in a fixed part and a part that falls with the staff posted to the network, in posts for each thousand m³; water passed between channels; whether the channel is also a leg for boats, and the flow navigation needs ([M22](#m22-route-leg));
+    - for an outlet that is a facility, whether households fetch the good there. They do at a fountain, and not at a pipe into a bath or a tank that feeds fountains;
     - the allotment among outlets: by classes of priority (public basins and baths, institutions, private grants); in order from the head; by fixed shares; and in a short year by turns;
     - a private grant: to a holding, for a fee or none, lapsing at its holder's death or its sale, or standing;
     - charges: the fee at an outlet ([M10](#m10-flow-good)); a yearly fee from establishment kinds that draw heavily ([M42](#m42-levy)); upkeep laid on users by a key ([M55](#m55-work));

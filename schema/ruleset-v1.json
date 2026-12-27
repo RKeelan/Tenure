@@ -22401,6 +22401,10 @@
           "additionalProperties": false,
           "description": "A facility, whose capacity in a flow good (M10) the network sets, such as a fountain or a bath.",
           "properties": {
+            "drawn": {
+              "description": "Whether households fetch the good there, as at a fountain, and not at a pipe into a bath or a tank that feeds fountains; true if absent.",
+              "type": "boolean"
+            },
             "good": {
               "$ref": "#/$defs/Id",
               "description": "The flow good."

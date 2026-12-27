@@ -17,6 +17,7 @@ mod accuracy;
 mod carriage;
 mod compass;
 mod facilities;
+mod kinds;
 mod level;
 mod levy;
 mod network;
