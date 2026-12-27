@@ -31,11 +31,19 @@ impl Search {
     /// whose distance does not fit in 32 bits is no way, and the next step of a node without one is
     /// left as it is.
     pub fn run(&mut self, network: &Network, start: u32, next: &mut [u8]) {
+        self.run_from(network, &[start], next);
+    }
+
+    /// The same outward from several nodes at once, so that each node's distance is that from the
+    /// nearest of them.
+    fn run_from(&mut self, network: &Network, starts: &[u32], next: &mut [u8]) {
         self.level.fill(FAR);
-        self.level[start as usize] = 0;
-        next[start as usize] = NO_STEP;
         self.waiting.last = 0;
-        self.waiting.push(0, start);
+        for &start in starts {
+            self.level[start as usize] = 0;
+            next[start as usize] = NO_STEP;
+            self.waiting.push(0, start);
+        }
         while let Some((level, node)) = self.waiting.pop() {
             if level != self.level[node as usize] {
                 continue;
@@ -60,6 +68,66 @@ impl Search {
                 }
             }
         }
+    }
+}
+
+/// The nearest to a node of some others, and the way to it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Reach {
+    /// The other node, by its position in the network.
+    pub node: u32,
+    /// The level distance to it.
+    pub level: u32,
+    /// The measured length of the way.
+    pub length: u32,
+}
+
+/// The nearest to each node of a network of some of its nodes, by level distance.
+#[derive(Clone, Debug)]
+pub(super) struct Nearest(Vec<Reach>);
+
+impl Nearest {
+    /// Searches outward from `starts`. Of several that are equally near to a node, it takes the
+    /// first in identifier order, and of equal ways there, the one with the first segment.
+    pub fn new(network: &Network, starts: &[u32]) -> Self {
+        let nodes = network.nodes().len();
+        let mut search = Search::new(nodes);
+        search.run_from(network, starts, &mut vec![NO_STEP; nodes]);
+        let level = |node: u32| search.level[node as usize];
+        let mut order: Vec<u32> = (0..nodes as u32).filter(|&n| level(n) != FAR).collect();
+        order.sort_by_key(|&node| level(node));
+        // A node without a way has the distance `FAR`, and so has one not visited yet.
+        let none = Reach {
+            node: 0,
+            level: FAR,
+            length: 0,
+        };
+        let mut nearest = vec![none; nodes];
+        for node in order {
+            let here = Reach {
+                node,
+                level: 0,
+                length: 0,
+            };
+            let ways = network.arms(node).iter().filter_map(|arm| {
+                let on = nearest[arm.to as usize];
+                (on.level.checked_add(arm.level) == Some(level(node))).then(|| Reach {
+                    node: on.node,
+                    level: level(node),
+                    length: on.length.saturating_add(arm.length),
+                })
+            });
+            // Only a start has no way, since every segment has a level distance above 0.
+            let first = ways.min_by_key(|way| way.node).unwrap_or(here);
+            nearest[node as usize] = first;
+        }
+        Self(nearest)
+    }
+
+    /// The nearest to `node`, if there is a way to any.
+    pub fn get(&self, node: u32) -> Option<Reach> {
+        let reach = self.0[node as usize];
+        (reach.level != FAR).then_some(reach)
     }
 }
 

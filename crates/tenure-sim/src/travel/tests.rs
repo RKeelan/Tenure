@@ -14,6 +14,7 @@ use tenure_core::ruleset::Ruleset;
 use super::*;
 
 mod accuracy;
+mod carriage;
 mod compass;
 mod level;
 mod network;
@@ -78,9 +79,10 @@ impl Draft {
     }
 }
 
-/// An open segment on land, in the lowest band, without works.
+/// An open segment on land that carts can use, in the lowest band, without works.
 const OPEN: SegmentState = SegmentState {
     way: Way::Land,
+    carts: true,
     works: 1000,
     carried: false,
     band: Band::Free,
