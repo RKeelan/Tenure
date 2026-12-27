@@ -113,8 +113,8 @@ pub struct Run {
     pub jobs: Jobs,
     /// The rural units, their land, its holdings, and their households and people.
     pub rural: RuralUnits,
-    /// The accounts of money and goods. Each household and each fund has one, which is opened by
-    /// whatever adds the owner to the run and closed by whatever removes it.
+    /// The accounts of money and goods. Each household, each fund and each establishment has one,
+    /// which is opened by whatever adds the owner to the run and closed by whatever removes it.
     pub accounts: Accounts,
     /// The events that are to come, and the count of days.
     pub events: EventQueue,

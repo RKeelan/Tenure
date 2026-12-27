@@ -13,7 +13,7 @@ use crate::populate::tests::{Filled, Town, id};
 use crate::population::{PersonRow, Relation};
 
 /// Changes the declarations of a ruleset one by one.
-fn change<T: Declared + Clone>(declared: &mut Declarations<T>, change: impl Fn(&mut T)) {
+pub(super) fn change<T: Declared + Clone>(declared: &mut Declarations<T>, change: impl Fn(&mut T)) {
     let mut changed: Vec<T> = declared.iter().cloned().collect();
     changed.iter_mut().for_each(change);
     *declared = Declarations::new(changed).unwrap();
@@ -220,6 +220,8 @@ fn a_household_alone_in_a_building_uses_its_stores_unless_another_works_there() 
             population,
             actors: &populated.actors,
             establishments,
+            jobs: &populated.jobs,
+            settlement_kind: town.start(&layers, 1).settlement_kind,
             authored: Vec::new(),
         };
         let rooms = Rooms::read(&layers, &town.ruleset, &parts);
@@ -352,10 +354,12 @@ fn issue_has_enough_of_the_money_good_to_be_worth_all_the_money() {
     let Populated {
         population,
         actors,
+        establishments,
         accounts,
         ..
     } = town.fill(1).unwrap().populated;
-    assert_eq!(accounts.check(owners(&population, &actors)), Ok(()));
+    let owners = owners(&population, &actors, &establishments);
+    assert_eq!(accounts.check(owners), Ok(()));
     let money = accounts.money(Account::Issue).unwrap();
     assert_eq!(without.money(Account::Issue), Some(money));
     let stock = accounts.stock(Account::Issue, stone).unwrap().0;
@@ -416,6 +420,14 @@ fn more_than_a_run_can_count_is_refused() {
                     }
                 });
             });
+        });
+    });
+    // The inputs of one establishment.
+    refusal("kind of establishment", "bakery", &|ruleset| {
+        change(&mut ruleset.mechanisms.production.recipes, |recipe| {
+            if recipe.id.as_str() == "bake-rye" {
+                recipe.inputs[0].quantity = Number::new(Quantity::MAX);
+            }
         });
     });
 }

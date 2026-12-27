@@ -212,7 +212,7 @@ A run does not start, and the error says why, if:
 - a building of a type that is divided into dwellings has none in the document. The document format has a run [divide such a building](upper-layers.md#dwellings) to suit its households, which is not built;
 - the ruleset has couples join the husband's parents on marrying, or the statuses of a dimension [drawn at birth](ruleset.md#dimensions), neither of which is built;
 - the document gives a person a year of birth from which they would not be born yet, or would be 110 years old or more;
-- the households and the funds would start with more money or goods than an account or a total can hold. The error names the class, the kind of institutional household, the fund or the money good at which they become too much.
+- the households, the funds and the establishments would start with more money or goods than an account or a total can hold. The error names the class, the kind of institutional household, the fund, the kind of establishment or the money good at which they become too much.
 
 ### Homes
 
@@ -583,7 +583,7 @@ These are assumptions:
 
 ### Accounts
 
-Each household and each fund has an [account](accounts.md#the-accounts) opened, with the money and goods that it starts with. The document gives no household or fund any, and the ruleset says what each needs and not what it has, so how much is an assumption. Nothing is drawn at random.
+Each household, each fund and each establishment has an [account](accounts.md#the-accounts) opened, with the money and goods that it starts with. The document gives none of them any, and the ruleset says what each needs and not what it has, so how much is an assumption. Nothing is drawn at random.
 
 #### Households
 
@@ -634,7 +634,49 @@ These charges are left out:
 
 A fixed sum counts in full, though the ruleset makes it the most that the fund pays.
 
-The accounts of the households are filled in the order of their identifiers and then those of the funds. Last comes the [money good](#money-and-goods-at-the-start), if the ruleset has one.
+#### Establishments
+
+An establishment starts with its [working capital](ruleset.md#kinds-of-establishment) for the number of weeks that the ruleset gives its kind. That is one week's inputs as goods, and money for the inputs of the other weeks, at their reference prices, and for the wages of all of them. The ruleset reckons working capital from the last week's output. A run has no last week when it starts, so an establishment is taken to have made the lesser of its share of what the town needed and what its hands can make.
+
+What the town needs in a week is worked out from the [needs](needs.md) of the households of the city, institutional ones included, for 7 days:
+
+- For each need it is the first good, in the household's order of preference, that an establishment of the town makes. The marks on which a good is forbidden are not considered.
+- If no establishment of the town makes any of the goods, nothing is asked of the town for that need. It is met from elsewhere, or by work at home.
+- Left out are the [staple](ruleset.md#classes) that a household works at home, a need that it has only on the days of a mark, and the wants that are not needs, such as shoes. An institutional household whose members eat at home needs nothing.
+- The households of the rural units are not counted.
+
+A [recipe](ruleset.md#recipes) counts if an establishment works it, for itself and not for a customer, in no season, and without a switch condition or under one that holds while each switch has its default value. It is worked for the first of its outputs, and the others are by-products. An establishment makes a good if somebody runs it and it has somebody of each occupation that the recipe takes.
+
+- What is needed of a good is shared equally among the establishments that make it, and the share of each equally among its recipes for that good.
+- The inputs of those batches are needed too. An establishment that makes one of them for itself makes all that it uses, and asks nobody else for it. The rest is added to what the makers of the inputs share in turn. So flour is needed for bread, and grain for flour. All that is needed of a good is known before it is shared.
+- Recipes may form a circle, in which a good is made in the end from itself. They are followed from each good to its inputs depth first, with the goods, the recipes and the inputs in the ruleset's order. An input that leads back to a good on the way to it is not followed: nobody is asked to make what the recipe uses of it, but the establishment still starts with it, even if it makes that good itself. Which input that is depends only on the ruleset.
+
+The hands of an establishment are the people who have [jobs](#jobs) there, each in the occupation of their post. A position that nobody fills adds neither work nor wages. Each person works 7 days of 12 hours, less the ruleset's [allowance](ruleset.md#working-time) for a day in no season. If those of an occupation have too little time for its share of what is needed, the establishment makes less by all of its recipes, in one proportion: the least, over its occupations, of the time that there is to the time that the whole share would take. Others are asked only for the inputs of what it makes, so a mill has no more grain than its bakers can use.
+
+The needs are therefore shared out in rounds, each from the start:
+
+- In the first, every establishment is taken to make its whole share.
+- After each round, the proportion of each establishment is worked out from its whole share in that round. In the next, it asks others for the inputs of that part of its share.
+- The rounds end when no proportion changes. Customers settle before those who supply them, so there are few. There are never more rounds than the ruleset has goods, a limit for establishments that supply each other, which might otherwise need many. What each of them makes then still fits its hands, though its suppliers may have been asked for a little more or less than it uses.
+
+Work is counted in millionths of a batch, and every amount that is not whole is rounded up. At the end, the batches of each recipe are rounded up to whole ones, even if they take a little more time than there is, so an establishment that is asked for anything can make a batch.
+
+The goods are the inputs of those batches, but for flow goods, such as water, and those that the establishment makes for itself. It has them whether or not its building has a store.
+
+The wages are those of the people who are hired, by the first rate of the [term of hire](ruleset.md#terms-of-hire) for the kind of settlement that is for no season:
+
+- A person hired by the day or for a term is paid for all 7 days of each week.
+- One hired by the piece is paid for an equal share of the batches that take the occupation, rounded up to a base unit.
+- One who is paid in anything but money, or not at all, adds nothing.
+
+An establishment that nobody runs has an account with nothing in it, and makes nothing. One that only buys and sells has no goods, since the ruleset does not say what it sells, and money only for wages.
+
+These are assumptions:
+
+- Rest days, feasts and the length of the day in each season are not considered, so an establishment may be given more than it can use in its first weeks.
+- The makers of a good are taken to have equal shares, whatever their hands. What one of them cannot make is not passed to the others.
+
+The accounts of the households are filled in the order of their identifiers, then those of the funds and then those of the establishments. Last comes the [money good](#money-and-goods-at-the-start), if the ruleset has one.
 
 ### Draws
 

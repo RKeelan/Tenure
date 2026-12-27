@@ -19,6 +19,7 @@ use tenure_core::table::{DuplicateId, Handle, KeyedTable};
 
 use crate::actors::{Actors, FundId};
 use crate::digest::Digest;
+use crate::establishments::{EstablishmentId, Establishments};
 use crate::groups::{Group, GroupedRows};
 use crate::population::{HouseholdId, Population};
 
@@ -155,11 +156,13 @@ pub enum AccountKind {
     Household = 5,
     /// The accounts of the actors' funds.
     Fund = 6,
+    /// The accounts of establishments.
+    Establishment = 7,
 }
 
 impl AccountKind {
     /// Every kind, by number.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Issue,
         Self::Production,
         Self::Consumption,
@@ -167,6 +170,7 @@ impl AccountKind {
         Self::Outside,
         Self::Household,
         Self::Fund,
+        Self::Establishment,
     ];
 
     /// Whether this is one of the fixed accounts and not a kind of holder.
@@ -199,6 +203,8 @@ pub enum Owner {
     Household(HouseholdId),
     /// A fund of a corporate actor.
     Fund(FundId),
+    /// An establishment.
+    Establishment(EstablishmentId),
 }
 
 impl Owner {
@@ -208,6 +214,7 @@ impl Owner {
         match self {
             Self::Household(_) => AccountKind::Household,
             Self::Fund(_) => AccountKind::Fund,
+            Self::Establishment(_) => AccountKind::Establishment,
         }
     }
 
@@ -217,17 +224,25 @@ impl Owner {
         match self {
             Self::Household(id) => id.get(),
             Self::Fund(id) => id.get(),
+            Self::Establishment(id) => id.get(),
         }
     }
 }
 
-/// Every owner in a run with these households and actors: each household and then each fund, in
-/// the order of their identifiers.
-pub fn owners(population: &Population, actors: &Actors) -> impl Iterator<Item = Owner> {
+/// Every owner in a run with these households, actors and establishments: each household, then each
+/// fund and then each establishment, in the order of their identifiers.
+pub fn owners(
+    population: &Population,
+    actors: &Actors,
+    establishments: &Establishments,
+) -> impl Iterator<Item = Owner> {
     let households = population.households().index().iter();
     let funds = actors.funds().index().iter();
+    let establishments = establishments.establishments().index().iter();
     let households = households.map(|(&id, _)| Owner::Household(id));
-    households.chain(funds.map(|(&id, _)| Owner::Fund(id)))
+    let funds = funds.map(|(&id, _)| Owner::Fund(id));
+    let establishments = establishments.map(|(&id, _)| Owner::Establishment(id));
+    households.chain(funds).chain(establishments)
 }
 
 /// The kind of the rows of holders' accounts.
