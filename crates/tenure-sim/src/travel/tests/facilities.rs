@@ -11,7 +11,7 @@ use super::*;
 const FACILITIES: Purpose = Purpose(3);
 
 /// A place `offset` along a segment, `aside` from its feature.
-fn on(city: &PhysicalLayers, segment: &str, offset: u32, aside: u32) -> Place {
+pub(super) fn on(city: &PhysicalLayers, segment: &str, offset: u32, aside: u32) -> Place {
     let segment = city.streets.segments.handle(segment).unwrap();
     Place {
         site: Site::Segment(segment, offset),
@@ -20,7 +20,7 @@ fn on(city: &PhysicalLayers, segment: &str, offset: u32, aside: u32) -> Place {
     }
 }
 
-fn at(city: &PhysicalLayers, network: &Network, node: &str) -> Place {
+pub(super) fn at(city: &PhysicalLayers, network: &Network, node: &str) -> Place {
     let node = city.streets.nodes.handle(node).unwrap();
     network.node_place(node).unwrap()
 }
@@ -39,7 +39,7 @@ fn few(
 }
 
 /// One street of 10 nodes, 16 m apart.
-fn street() -> (PhysicalLayers, Network) {
+pub(super) fn street() -> (PhysicalLayers, Network) {
     let mut draft = Draft::default();
     add_row(&mut draft, "a", 10, 0);
     let city = draft.finish();

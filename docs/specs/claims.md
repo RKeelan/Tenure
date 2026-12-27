@@ -44,6 +44,7 @@ This rule gives out:
 - holdings for sale outside a rural unit, by first refusal ([M40](mechanisms.md#m40-transfer-of-a-holding)). One that is sold in parts is divided before the matching, and each part is a place of its own;
 - holdings regranted to the member with the least land or to the highest bidder ([M38](mechanisms.md#m38-tenure)). The caller puts the claims in that order and gives each its position as its rank. Equal claims share a rank, and so go by lot;
 - vacant places on the list of a distribution, by lot ([M46](mechanisms.md#m46-distribution)). Where the late holder's household comes first, those households are settled before the rest, each for its own vacancy. The places left are one place with several openings;
+- the wells and other facilities that households visit, by the minutes of walking there, and then to those that use the facility already ([Travel](travel.md#giving-out-the-facilities));
 - the lots of a foundation, by lot, by rank or in order of arrival ([M53](mechanisms.md#m53-foundation)). An order of arrival is given as the rank.
 
 Since a claimant gets at most one place each time, a household or an actor buys at most one holding at each monthly matching, and builds on at most one lot at each monthly pass, however much money it has. The claims on lots in all the districts are settled together, so a builder does not get a lot in each district.

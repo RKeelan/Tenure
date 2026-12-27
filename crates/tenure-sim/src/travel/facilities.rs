@@ -5,7 +5,7 @@ use super::place::{Place, Site};
 use super::search::{FAR, Queue};
 
 /// The facilities of a kind that a home chooses from.
-const FEW: usize = 4;
+pub(super) const FEW: usize = 4;
 
 /// A facility near a home, ordered by distance and then by number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
