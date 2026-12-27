@@ -101,6 +101,7 @@ impl<R: Read> Reader<R> {
 mod tests {
     use super::*;
     use crate::fixtures::town_run;
+    use crate::snapshot::FORMAT;
     use crate::snapshot::tests::{file_of, start};
 
     /// Writes a header and reads it back.
@@ -132,7 +133,7 @@ mod tests {
         .concat();
         // Before the body are the start of the file, the name of the section, its version and the
         // length of its one block.
-        let at = start(1, b"1").len() + 1 + "header".len() + 4 + 4;
+        let at = start(FORMAT, b"1").len() + 1 + "header".len() + 4 + 4;
         assert_eq!(file[at..at + body.len()], body);
         assert_eq!(read_back(&header).unwrap(), header);
     }

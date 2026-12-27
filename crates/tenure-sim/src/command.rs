@@ -147,7 +147,11 @@ impl Run {
         match command {
             Command::EditStreets { edits } => {
                 rows.add(edits.len());
-                edit_streets(&mut self.place, Some(&self.ruleset), edits)
+                let before = self.place.physical.streets.clone();
+                edit_streets(&mut self.place, Some(&self.ruleset), edits)?;
+                let after = &self.place.physical.streets;
+                self.travel.streets_changed(&before, after, edits);
+                Ok(())
             }
         }
     }

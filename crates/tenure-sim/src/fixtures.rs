@@ -22,6 +22,7 @@ use crate::rural::{
 };
 use crate::snapshot::features_in_order;
 use crate::step::Run;
+use crate::travel::{Grouping, Groupings};
 
 /// The fixtures of the data model, which hold a small town and a ruleset for it.
 const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../tenure-core/tests/fixtures");
@@ -52,6 +53,11 @@ pub(crate) fn full_run() -> Run {
     add_work(&mut run);
     add_land(&mut run);
     add_accounts(&mut run);
+    run.travel.set_groupings(Groupings {
+        foot: Some(Grouping::Cells(8)),
+        cart: Some(Grouping::Nodes),
+        water: Some(Grouping::Undivided(200)),
+    });
     run
 }
 

@@ -332,7 +332,7 @@ The tables in force are a function of the street graph and of the travel state o
 
 These take effect at the next dawn, and the tables for them are due at that dawn:
 
-- an edit to the street graph;
+- an edit to the street graph that adds or removes a segment, changes the ends, the line, the kind or the works of one, or changes the place or the gate of a node that has segments. The order of the works does not count. Other edits, such as to a width, a rank or a node where no street ends, change no table. Edits that undo one another within a day still cause a rebuild;
 - a segment that opens or closes, or whose kind of leg changes, as when a season begins or ends;
 - a work on a segment that is finished, fails or is repaired;
 - a change that adds, removes or moves a levy point.
@@ -352,11 +352,11 @@ Days are counted from the start of the run ([The simulation step](simulation-ste
 
 A quarter is 91 days and not 84 or 90, so that there are four in a year, and it is a whole number of weeks, so that the 7 days are whole market weeks. The worker has 7 simulated days for the flow and 21 for the rebuild, which at the budget of 27 ms a day is 190 ms and 570 ms, so a run at full speed waits little or not at all.
 
-A run starts with every segment in the lowest band, and with the factors that its works give.
+A run starts with every segment in the lowest band, and with the factors that its works give. Its first tables are made at the dawn of day 0, after the commands.
 
 ### Work on other threads
 
-The simulation makes no threads. It gives the host a job, which holds everything the work needs and the dawn at which its result is due. The host runs the job wherever it likes. The step of the day that begins at that dawn asks the host for the result, and the host returns it, waiting if it must. A host that has none to return stops the program. A host with one thread can run a job when it is given.
+The simulation makes no threads. It gives the host a job, which holds everything the work needs and the dawn at which its result is due. The host runs the job wherever it likes. The step of the day that begins at that dawn asks the host for the result, and the host returns it, waiting if it must. A host that has none to return, or that returns the result of another job, stops the program. A host with one thread can run a job when it is given.
 
 The searches of a rebuild can be divided among several threads, which changes how long it takes and not its result. The threads are the host's, which lends them to the job. The networks and their zones are made first, on one thread. Then each thread takes a search from a list when it has done the one before, until none is left: the searches for cart ends and landings, and one from the centre of each zone of each network. The searches for the facilities are divided in the same way after them, by kind, since the places of the facilities are on the new foot network.
 
@@ -395,13 +395,15 @@ Every household may then have longer or shorter trips, but its hours are not all
 
 A shipment on its way that can still arrive keeps its day of arrival. Every rebuild but the one for the quarter has the same consequences as an edit. The one for the quarter only makes trips longer or shorter, and each household takes its facilities and markets by the new tables on its usual day.
 
-While the clock is paused, edits are applied at once, and the tables for them are due before the next day runs. A command that follows an edit in the same pause is checked against the new streets, but a question about travel time is answered from the tables of the last day that ran.
+While the clock is paused, edits are applied at once, and the tables for them are due before the next day runs. A command that follows an edit in the same pause is checked against the new streets, but a question about travel time is answered from the tables of the last day that ran. Before day 0 there are none, and the answer is that they are not ready.
 
 ## Snapshots
 
 A run that is saved and loaded must go on exactly as if it had not been. A snapshot holds:
 
 - the size of the cells of each network, or that it has a zone for each node, and whether levy points divide its zones;
+- the bounds of the city when the run started, which the cells are counted from;
+- whether the tables in force are those of the streets as they are, or an edit is to take effect at the next dawn;
 - the travel state in force of every segment, and its current band and factor for works;
 - the flow kept for each segment, and on the 7 days before day `91m` the count of carriage so far;
 - if a flow is pending, its result;
@@ -409,7 +411,7 @@ A run that is saved and loaded must go on exactly as if it had not been. A snaps
 - the lists of markets;
 - which kinds of facility and which lists of markets are due at the next dawn because one opened or closed.
 
-The tables and the nearest four facilities are not saved. On load they are built from the state in force. The dawns of a pending flow and rebuild follow from the day. The job of a pending rebuild is made again from the current bands and factors, which are the ones it always uses. The street graph is the one in the snapshot, with every edit applied, because the host applies the queue of commands before it saves. An edit made in a pause, or a segment that closed on the last day, is due on the next day in both runs.
+The tables and the nearest four facilities are not saved. They are built from the state in force by the first step after loading. If no edit is waiting, a host can have them built as soon as the run is loaded, by a job that the run gives it, so that it can answer questions about travel time while the clock is paused. The result is the same. Until then, and if an edit is waiting, the answer is that they are not ready. The dawns of a pending flow and rebuild follow from the day. The job of a pending rebuild is made again from the current bands and factors, which are the ones it always uses. The street graph is the one in the snapshot, with every edit applied, because the host applies the queue of commands before it saves. An edit made in a pause, or a segment that closed on the last day, is due on the next day in both runs.
 
 The result of a flow is saved, and not the trips it came from, which are many and by then out of date. A snapshot, or a digest, taken in the 7 days between the two therefore waits for the job. That wait is at most the length of the job, whose budget is 50 ms at the ceiling and 200 ms at the supported maximum.
 

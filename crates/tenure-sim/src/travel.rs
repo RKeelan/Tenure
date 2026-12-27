@@ -15,7 +15,9 @@
 //! zones is too coarse. [`NearestFew`] has the exact distances to those of a kind, and a
 //! [`FacilityKind`] is given out to the households that seek what it provides.
 //!
-//! The searches of a rebuild may be divided among threads, which a host lends as a [`Runner`].
+//! A [`Run`](crate::step::Run) holds the tables of its city, and its step has them made again when
+//! the streets change. It gives the work to its [`TravelHost`] as a [`TravelJob`]. The searches may
+//! be divided among threads, which the host lends as a [`Runner`].
 //!
 //! Distances are in decimetres unless their description says otherwise, and factors in
 //! thousandths. Everything is worked out in integers, and every choice between equals is made by
@@ -26,6 +28,7 @@ mod carriage;
 mod compass;
 mod facilities;
 mod giving;
+mod job;
 mod kinds;
 mod level;
 mod levy;
@@ -34,6 +37,7 @@ mod place;
 mod rebuild;
 mod runner;
 mod search;
+mod state;
 mod tables;
 #[cfg(test)]
 mod tests;
@@ -43,11 +47,14 @@ mod zones;
 pub use carriage::{BoatLevies, BoatTrip, ByLand, CityNetworks, CityTravel, Groupings};
 pub use facilities::{Nearby, NearestFew};
 pub use giving::{FacilityUse, GivenOut, Home, KindInUse, OWN_WELL, Seeker};
+pub use job::{TravelHost, TravelJob, TravelMade};
 pub use kinds::{Facility, FacilityFeature, FacilityKind, OwnWell, TooManyFacilities};
 pub use level::{Band, SegmentState, Way, Work};
 pub use levy::{LevyPoint, LevyPoints};
 pub use network::{Arm, Network, Node, Segment};
 pub use place::{End, Place, Site};
 pub use runner::{Alone, Runner};
+pub use state::StartError;
+pub(crate) use state::TravelState;
 pub use trip::{Route, TravelTables, Trip};
 pub use zones::Grouping;

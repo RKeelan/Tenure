@@ -1,4 +1,4 @@
-format 1
+format 2
 header 2
 ruleset 1
 place 1
@@ -21,4 +21,6 @@ stocks 1: owner 8, good 2, quantity 8
 fixed-accounts 1: account 2, asset 2, balance 8
 totals 1: category 2, account 2, asset 2, paid 8, received 8
 events 1: day 4, event 8
+travel 1: travel.west 4, travel.south 4, travel.east 4, travel.north 4, travel.current 1
+travel-networks 1: travel-networks.network 1, travel-networks.grouping 1, travel-networks.side 4
 end 1

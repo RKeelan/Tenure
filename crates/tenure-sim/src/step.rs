@@ -8,10 +8,8 @@
 //! is called as each system begins and ends and is told how many rows it touched. A host that
 //! doesn't want them passes `()`, whose calls are empty and are compiled away.
 
-use std::iter;
 use std::sync::Arc;
 
-use tenure_core::document::SaveError;
 use tenure_core::layers::Layers;
 use tenure_core::random::Seed;
 use tenure_core::ruleset::Ruleset;
@@ -31,12 +29,16 @@ use crate::population::{Household, HouseholdId, Population};
 use crate::rural::RuralUnits;
 use crate::snapshot;
 use crate::span::Span;
+use crate::travel::{StartError, TravelHost, TravelState};
 
 /// The systems, in the order in which they run within a day.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum System {
     /// Applies the commands that are queued.
     Commands,
+    /// Makes the travel tables again, if the streets have changed or there are none. It runs only on
+    /// days when it does.
+    Travel,
     /// Raises what the calendar makes due: a season, a harvest, a levy, a feast.
     Calendar,
     /// Does the monthly work of the rows whose day it is.
@@ -67,7 +69,7 @@ pub enum System {
 /// between households and the households that end, and applies them after its last visit.
 type Pass = fn(&mut Run, u32, &mut Rows);
 
-/// The systems after [`System::Commands`] that have work to do, in order.
+/// The systems after [`System::Travel`] that have work to do, in order.
 const PASSES: &[(System, Pass)] = &[];
 
 /// The count of the rows that a system touches in a day: those it reads or writes, and the events
@@ -128,6 +130,8 @@ pub struct Run {
     pub settlement_kind: Option<u32>,
     /// The events that are to come, and the count of days.
     pub events: EventQueue,
+    /// How people and goods get about.
+    pub(crate) travel: TravelState,
     /// The seed, by which every random draw is keyed.
     pub(crate) seed: Seed,
     /// The hash of the city that the run started from, before any command.
@@ -146,12 +150,14 @@ impl Run {
     /// A run in the city `place` before day 0, with no households, actors, holdings,
     /// establishments, jobs or rural units.
     ///
-    /// It writes out the whole city and the ruleset once, for their hashes.
+    /// It writes out the whole city and the ruleset once, for their hashes, and bakes the terrain.
     ///
     /// # Errors
     ///
-    /// If the city cannot be saved, as [`place_files`](snapshot::place_files) says.
-    pub fn new(place: Layers, ruleset: Arc<Ruleset>, seed: Seed) -> Result<Self, SaveError> {
+    /// If the city cannot be saved, as [`place_files`](snapshot::place_files) says, is too large for
+    /// a plane, has terrain that cannot be baked, or has a street segment whose kind or works the
+    /// ruleset does not declare.
+    pub fn new(place: Layers, ruleset: Arc<Ruleset>, seed: Seed) -> Result<Self, StartError> {
         let document_hash = snapshot::hash(&snapshot::place_files(&place)?);
         let ruleset_hash = snapshot::hash(&ruleset.files());
         Ok(Self {
@@ -165,6 +171,7 @@ impl Run {
             first_day: 0,
             settlement_kind: None,
             events: EventQueue::default(),
+            travel: TravelState::new(&place, &ruleset)?,
             seed,
             document_hash,
             ruleset_hash,
@@ -188,7 +195,7 @@ impl Run {
         place: Layers,
         ruleset: Arc<Ruleset>,
         populated: Populated,
-    ) -> Result<Self, SaveError> {
+    ) -> Result<Self, StartError> {
         // Every field is named, so that a new part of the run state cannot be left out unseen.
         let Populated {
             seed,
@@ -237,25 +244,43 @@ impl Run {
     }
 
     /// Runs one day, which is [`next_day`](EventQueue::next_day). It first applies the queued
-    /// commands, and sends the outcome of each to `sink`.
+    /// commands, and sends the outcome of each to `sink`. If the day needs new travel tables, it
+    /// makes them on the thread that calls this.
     ///
     /// # Panics
     ///
     /// If an event is filed under the day and no system takes events of its kind.
     pub fn step(&mut self, observer: &mut impl Observer, sink: &mut impl CommandSink) {
-        self.step_through(PASSES, observer, sink);
+        self.step_with(observer, sink, &mut ());
     }
 
-    /// Runs one day with the given systems after the commands.
+    /// Runs one day as [`step`](Run::step) does, but gives the job of making travel tables to
+    /// `host`.
+    ///
+    /// # Panics
+    ///
+    /// As [`step`](Run::step), or if `host` returns the result of another job.
+    pub fn step_with(
+        &mut self,
+        observer: &mut impl Observer,
+        sink: &mut impl CommandSink,
+        host: &mut impl TravelHost,
+    ) {
+        self.step_through(PASSES, observer, sink, host);
+    }
+
+    /// Runs one day with the given systems after the commands and travel.
     fn step_through(
         &mut self,
         passes: &[(System, Pass)],
         observer: &mut impl Observer,
         sink: &mut impl CommandSink,
+        host: &mut impl TravelHost,
     ) {
         let systems = passes.iter().map(|&(system, _)| system);
         assert!(
-            iter::once(System::Commands)
+            [System::Commands, System::Travel]
+                .into_iter()
                 .chain(systems)
                 .is_sorted_by(|a, b| a < b),
             "the systems run in the order of `System`, each once"
@@ -266,6 +291,15 @@ impl Run {
         self.apply_commands(sink, &mut rows);
         observer.end(System::Commands, rows.0);
         let day = self.events.begin_day();
+        if self.travel.needs_tables() {
+            observer.begin(System::Travel);
+            let made = host.rebuild(self.travel.job(&self.place, &self.ruleset));
+            self.travel.put_in_force(made);
+            observer.end(
+                System::Travel,
+                self.place.physical.streets.segments.len() as u64,
+            );
+        }
         for &(system, pass) in passes {
             let mut rows = Rows::default();
             observer.begin(system);
@@ -305,8 +339,8 @@ impl Run {
         due
     }
 
-    /// The digest of the run between days: its state, the next day, the events to come, and the
-    /// street graph, which commands change.
+    /// The digest of the run between days: its state, the next day, the events to come, how its
+    /// streets are travelled, and the street graph, which commands change.
     ///
     /// # Panics
     ///
@@ -338,6 +372,7 @@ impl Run {
         );
         self.accounts.add_to_digest(&mut digest);
         self.events.add_to_digest(&mut digest);
+        self.travel.add_to_digest(&mut digest);
         digest
     }
 }

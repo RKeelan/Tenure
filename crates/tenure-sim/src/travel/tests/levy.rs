@@ -318,6 +318,75 @@ fn levy_points_do_not_divide_zones_if_there_would_be_too_many() {
     );
 }
 
+/// A loaded run makes its tables again from the grouping that was saved, and an unbroken run keeps
+/// those that it has, so the zones must be the same.
+#[test]
+fn zones_made_again_from_any_grouping_that_was_kept_are_the_same() {
+    let again = |network: &Network, most: usize, first: &Zones| {
+        let again = Zones::new(network, &plane(), most, Some(first.grouping));
+        assert_eq!(again, *first, "at most {most} zones");
+    };
+    // One street of 200 nodes, and 40 streets apart of 2 nodes, with a toll on every other street.
+    let mut row = Draft::default();
+    add_row(&mut row, "a", 200, 0);
+    let mut apart = Draft::default();
+    for n in 0..40 {
+        add_row(&mut apart, &format!("r-{n:02}"), 2, 2000 * n);
+    }
+    let [row, apart] = [row, apart].map(Draft::finish);
+    let tolled = |city: &PhysicalLayers| {
+        let mut levies = LevyPoints::default();
+        for (_, segment) in city.streets.segments.index().iter().step_by(2) {
+            levies.add_work(segment, id("bridge"));
+        }
+        network(city).with_levies(&levies)
+    };
+    let (free, tolls) = (network(&row), tolled(&row));
+
+    // More zones than are allowed, but not a tenth more.
+    let cells = Grouping::Cells(40);
+    let count = |network, kept| Zones::new(network, &plane(), 1000, Some(kept)).count();
+    // Without tolls the cells have the zones that they have when tolls don't divide them.
+    let undivided = count(&free, cells);
+    for (network, kept, count) in [
+        (&free, Grouping::Nodes, 200),
+        (&tolls, Grouping::Nodes, 200),
+        (&free, cells, undivided),
+        (&tolls, cells, count(&tolls, cells)),
+        (&tolls, Grouping::Undivided(40), undivided),
+    ] {
+        let most = count - 1;
+        let first = Zones::new(network, &plane(), most, Some(kept));
+        assert_eq!((first.grouping, first.count()), (kept, count));
+        again(network, most, &first);
+    }
+
+    // Groupings that are chosen, or that take the place of one that is kept.
+    let kept = [
+        None,
+        Some(Grouping::Nodes),
+        Some(cells),
+        Some(Grouping::Undivided(40)),
+        Some(Grouping::Undivided(10_000)),
+    ];
+    let mut kinds = [false; 3];
+    for network in [free, tolls, network(&apart), tolled(&apart)] {
+        for most in [20, 60, 90, 150, 250] {
+            for kept in kept {
+                let first = Zones::new(&network, &plane(), most, kept);
+                again(&network, most, &first);
+                let kind = match first.grouping {
+                    Grouping::Nodes => 0,
+                    Grouping::Cells(_) => 1,
+                    Grouping::Undivided(_) => 2,
+                };
+                kinds[kind] = true;
+            }
+        }
+    }
+    assert_eq!(kinds, [true; 3]);
+}
+
 #[test]
 fn the_lists_have_the_points_on_the_way_that_the_next_steps_give() {
     let city = grid(30);

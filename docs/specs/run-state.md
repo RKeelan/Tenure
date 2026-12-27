@@ -751,6 +751,18 @@ Money and goods are conserved over all [accounts](accounts.md) ([Design](../Desi
 
 Where the ruleset has a [money good](mechanisms.md#m5-money-good), the issue account also starts with a stock of that good, worth at par all the money in existence, and rounded up to a thousandth of the good's unit or a whole item. That stock is worked out once every holder has its money, and is entered against the production account, as the goods that others hold are.
 
+## Travel
+
+A run holds, for [travel](travel.md):
+
+- the bounds of the city when the run started, from which its [plane](terrain.md#the-plane) follows. They never change;
+- whether the travel tables have been made for the streets as they are. It is false when a run starts, and after an edit until the next step;
+- how the nodes of each network that the city has are grouped into [zones](travel.md#zones).
+
+In the digest the first two are the columns `travel.west`, `travel.south`, `travel.east`, `travel.north` and `travel.current`, of one row whose identifier is 0. The bounds are in decimetres. The groupings are `travel-networks.grouping`, which is 1 for a zone for each node, 2 for cells and 3 for cells that levy points don't divide, and `travel-networks.side`, the side of the cells in metres. The row is the number of the network: 1 on foot, 2 by cart and 3 on water.
+
+The tables themselves are not part of the run state, since they follow from it and from the streets.
+
 ## The digest
 
 The digest of a run state is a 64-bit number that stands for all of it. Two states with the same digest are taken to be the same. Tests compare digests to show that a run gives the same result on every platform, and that saving and loading a run changes nothing.

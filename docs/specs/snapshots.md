@@ -30,7 +30,7 @@ The start of the file is the same in every format, so that any build can say whi
 The file is, in this order:
 
 - 8 bytes that say what it is: `TENURE`, `0x1A` and `0x0A`;
-- the number of the file format, in 4 bytes, which is 1;
+- the number of the file format, in 4 bytes, which is 2;
 - the version of the game that wrote the file, as a name. It is for messages, and nothing depends on it;
 - the sections, in the order below;
 - the end.
@@ -116,12 +116,14 @@ The sections, in order, are:
 - `fixed-accounts`, one row for each balance other than 0: `account` 2, `asset` 2, `balance` 8, signed. The numbers of the accounts and the assets are those of [the accounts' digest](accounts.md#the-digest), which has it as `accounts.fixed`.
 - `totals`, one row for each entry of the current period with anything paid or received: `category` 2, `account` 2, `asset` 2, `paid` 8, `received` 8, both signed. In the digest they are `accounts.paid` and `accounts.received`.
 - `events`: `day` 4, and `event` 8, which is the kind and the subject [in one number](simulation-step.md#the-digest). In the digest it is `events.day`.
+- `travel`, always one row: `travel.west` 4, `travel.south` 4, `travel.east` 4, `travel.north` 4, all signed, and `travel.current` 1. They are [the bounds of the city, and whether the travel tables are those of its streets](run-state.md#travel).
+- `travel-networks`, one row for each network that has a grouping: `travel-networks.network` 1, `travel-networks.grouping` 1, `travel-networks.side` 4. The numbers are those of the digest.
 
 A table with no rows is written too.
 
 ## The order of rows
 
-The rows of a table are in the order of their identifiers. Those without identifiers of their own are in the order of the columns that tell them apart, taken from the left: the stocks by owner and then good, the events by day and then event, and the people of a rural unit by unit, statuses, bond and band. Statuses are compared byte by byte, the first dimension first. These columns are the key of the table, as the identifier is of the others. A job is in the order of its person.
+The rows of a table are in the order of their identifiers. Those without identifiers of their own are in the order of the columns that tell them apart, taken from the left: the stocks by owner and then good, the events by day and then event, the networks by number, and the people of a rural unit by unit, statuses, bond and band. Statuses are compared byte by byte, the first dimension first. These columns are the key of the table, as the identifier is of the others. A job is in the order of its person.
 
 People are the exception. They are in the order of their households, and within one the head comes first and the others follow by identifier.
 
@@ -136,11 +138,12 @@ These are made again on loading, from what is saved:
 - the groups, from the column that names the owner;
 - the list of each actor's funds, in the order of their identifiers;
 - the bands with nobody in them, of people of a rural unit who have somebody in another. People of some statuses and bond with nobody in any band are not kept, so no system may give a meaning to there being such a row;
-- the [height grid](terrain.md), if the host wants one, which is baked from the place.
+- the [height grid](terrain.md), which is baked from the place, on the plane that follows from the bounds;
+- the [travel tables](travel.md#snapshots), which are made again from the place and the groupings.
 
 The tickets of commands are not part of the run state, so a loaded run [counts them from 0](commands.md).
 
-[Travel](travel.md#snapshots) lists what the travel state adds to a snapshot when a run holds one, and which of its tables are built on loading.
+[Travel](travel.md#snapshots) lists what the rest of the travel state will add.
 
 ## Loading
 
@@ -148,7 +151,8 @@ Loading gives a run or an error, and never part of a run. A file may be damaged,
 
 - The host gives the most bytes that it will read, after decompression. A longer file is refused when it passes them.
 - Room is made as bytes arrive, and never for a number of rows or a length because the file states it. The first column of every table is part of its key and is never missing, so once it has been read, that many rows have been received, and only then is room made for a column that takes its default.
-- Checking the place and the tables takes time in proportion to their size, or to sorting them. So the loader of rural units finds statuses and a bond given twice by sorting the unit's people, not by comparing each with every other. Some checks of a ruleset compare each entry of a list with all those before it, so it is the limit on the size of the ruleset that bounds their time. Baking the height grid from the terrain, which a host may do on loading, has [a limit of its own](terrain.md#cost).
+- The height grid takes room for the whole plane, however few the features on it. It has at most 4,096 cells on a side, so it takes at most 67 MB. The bounds are checked before it is baked.
+- Checking the place and the tables takes time in proportion to their size, or to sorting them. So the loader of rural units finds statuses and a bond given twice by sorting the unit's people, not by comparing each with every other. Some checks of a ruleset compare each entry of a list with all those before it, so it is the limit on the size of the ruleset that bounds their time. Baking the height grid from the terrain has [a limit of its own](terrain.md#cost).
 - The people of a rural unit take room for every [band of age](run-state.md#people-of-a-rural-unit) of the ruleset, and the file has only the bands with somebody in them. The number of different unit, statuses and bond, times the number of bands, is at most 33,554,432, which is checked before the room is made.
 - The first error is reported, with the section, and with the column and the row if it has them. An error in a value may be reported before the hash of its section is reached.
 
@@ -171,6 +175,9 @@ The sections are read in order, and each is checked against those before it. The
 - No holding, and no holding of land, is its own superior. Several may be held of one another in a circle, since a document may have them so and a run keeps them, so none is looked for.
 - The accounts pass [their check](accounts.md#the-check), so money and goods still come to nothing over all of them. Saving accounts that do not pass it is an error.
 - No event is on a day that has begun or after the last that a run can have, and each is of a kind that there is, with a subject of the kind that it takes. The subject may have ended, since [an event may outlive it](simulation-step.md#events-that-no-longer-apply).
+- There is one row of travel. The bounds of the city are multiples of 40, not reversed, and [have a plane](terrain.md#the-plane), and the terrain can be baked on it. Whether the tables are current is 0 or 1. If they are, the foot network has a grouping.
+- A network is 1, 2 or 3, and a grouping too. The side of the cells is 0 for a zone for each node, and is otherwise from 1 to 3,355,444, in metres. That is the greatest side that [travel](travel.md#zones) tries.
+- The ruleset declares the kind of every street segment, and those of its works.
 
 A feature is found by its position, and a row by its identifier, in the index that its table keeps. The people are in the order of their households and not of their identifiers, so a person given twice is found by the run's own index of where each person is, which loading fills. It is searched once for each person before they are added, and the first repeat ends the loading. The same index finds the person of each job. Every index is a B-tree, in which a search or an addition takes time in proportion to the logarithm of the number of rows, whatever order the identifiers come in, so no file can make its order slow to load.
 

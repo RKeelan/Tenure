@@ -70,7 +70,7 @@ fn check_accounts(run: &Run) {
 
 /// Runs a day with the given systems, and checks the accounts after it.
 fn run_day(run: &mut Run, passes: &[(System, Pass)], observer: &mut impl Observer) {
-    run.step_through(passes, observer, &mut ());
+    run.step_through(passes, observer, &mut (), &mut ());
     check_accounts(run);
 }
 
@@ -130,6 +130,9 @@ fn systems_run_in_order_and_are_observed_with_their_rows() {
         [
             (System::Commands, None),
             (System::Commands, Some(0)),
+            // The first day makes the travel tables, of a city with no streets.
+            (System::Travel, None),
+            (System::Travel, Some(0)),
             (System::Calendar, None),
             (System::Calendar, Some(1)),
             (System::Weekly, None),
@@ -201,7 +204,8 @@ fn the_digest_covers_the_day_and_the_events_to_come() {
     assert_eq!(differing(&run, &start(6)), ["events.day"]);
     let mut stepped = start(5);
     stepped.step(&mut (), &mut ());
-    assert_eq!(differing(&run, &stepped), ["run.day"]);
+    let made = ["run.day", "travel-networks.grouping", "travel.current"];
+    assert_eq!(differing(&run, &stepped), made);
     assert_eq!(empty_run().digest().total(), 0);
 }
 
@@ -463,5 +467,5 @@ fn an_event_that_no_system_takes_is_a_fault() {
 #[should_panic(expected = "in the order of `System`")]
 fn systems_out_of_order_are_a_fault() {
     let passes: [(System, Pass); 2] = [(System::Health, deaths), (System::Weekly, weekly)];
-    empty_run().step_through(&passes, &mut (), &mut ());
+    empty_run().step_through(&passes, &mut (), &mut (), &mut ());
 }
