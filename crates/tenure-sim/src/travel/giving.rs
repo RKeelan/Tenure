@@ -9,11 +9,13 @@ use tenure_core::random::{Seed, random, text_key};
 use tenure_core::ruleset::Ruleset;
 use tenure_core::table::Handle;
 
+use super::access::FacilityAccess;
 use super::facilities::{FEW, Nearby, NearestFew};
-use super::kinds::{Facility, FacilityKind, TooManyFacilities, middle};
+use super::kinds::{FacilitiesError, FacilityKind, middle};
 use super::level::nearest;
 use super::network::Network;
 use super::place::Place;
+use super::runner::Alone;
 use crate::claims::{Choice, Claimant, assign};
 use crate::needs::NeedRules;
 use crate::population::{Household, Population};
@@ -74,8 +76,8 @@ pub struct GivenOut {
 pub struct KindInUse {
     /// The kind and its facilities.
     pub kind: FacilityKind,
-    /// The facilities nearest to each node of the foot network.
-    pub nearest: NearestFew,
+    /// Its facilities on the foot network.
+    pub access: FacilityAccess,
     /// The households that seek what the kind provides, in the order of the run's rows.
     pub households: Vec<Handle<Household>>,
     /// The facility that each of them uses.
@@ -88,19 +90,21 @@ impl KindInUse {
     ///
     /// # Errors
     ///
-    /// If anyone may use more than 65,535 facilities of a kind.
+    /// As [`FacilityKind::read_all`].
     pub fn at_start(
         layers: &Layers,
         ruleset: &Ruleset,
         network: &Network,
         population: &Population,
         seed: Seed,
-    ) -> Result<Vec<Self>, TooManyFacilities> {
-        let kinds = FacilityKind::read_all(ruleset, &layers.physical, network)?;
+    ) -> Result<Vec<Self>, FacilitiesError> {
+        let kinds = FacilityKind::read_all(ruleset, &layers.physical)?;
+        let access = FacilityAccess::of_kinds(&kinds, &layers.physical, network, &Alone);
         let residents = residents(layers, ruleset, network, population);
         let carriage = ruleset.mechanisms.markets.carriage.as_ref();
         let speed = carriage.map_or(WALKING_SPEED, |carriage| carriage.walking_speed.get());
-        let kinds = (0..).zip(kinds).map(|(number, kind)| {
+        let kinds = kinds.into_iter().zip(access);
+        let kinds = (0..).zip(kinds).map(|(number, (kind, access))| {
             let mut households = Vec::new();
             let mut seekers = Vec::new();
             for resident in &residents {
@@ -118,11 +122,10 @@ impl KindInUse {
                     });
                 }
             }
-            let nearest = kind.nearest(network);
-            let given = kind.give_out(network, &nearest, speed, &seekers);
+            let given = kind.give_out(network, &access, speed, &seekers);
             Self {
                 kind,
-                nearest,
+                access,
                 households,
                 given,
             }
@@ -198,24 +201,6 @@ fn residents(
 }
 
 impl FacilityKind {
-    /// The facilities nearest to each node of the foot network, of those that anyone may use.
-    #[must_use]
-    pub fn nearest(&self, network: &Network) -> NearestFew {
-        self.nearest_open(network, |_| true)
-    }
-
-    /// The same of only those facilities whose numbers `is_open` takes.
-    fn nearest_open(&self, network: &Network, is_open: impl Fn(u16) -> bool) -> NearestFew {
-        let open = self.numbered().filter(|&(number, _)| is_open(number));
-        let places = open.filter_map(|(number, facility)| Some((number, facility.place?)));
-        NearestFew::new(network, places, None)
-    }
-
-    /// The facilities that anyone may use, with their numbers.
-    fn numbered(&self) -> impl Iterator<Item = (u16, &Facility)> {
-        (0..OWN_WELL).zip(&self.facilities)
-    }
-
     /// Gives each of `seekers` one of the facilities near its home, by the rule for claims. Those
     /// that live nearest, in whole minutes of walking, come first, then those that use the facility
     /// already, and then those with the best lots.
@@ -223,8 +208,8 @@ impl FacilityKind {
     /// Those that none of their four facilities could take are given a second search among the
     /// facilities that still have openings. Any that are left go to the nearest, though it is full.
     ///
-    /// `near` are the facilities [nearest](Self::nearest) to each node of `network`, the foot
-    /// network, and `speed` is that of a person who walks, in metres an hour.
+    /// `access` has the facilities on `network`, the foot network, and `speed` is that of a person
+    /// who walks, in metres an hour.
     ///
     /// # Panics
     ///
@@ -233,12 +218,12 @@ impl FacilityKind {
     pub fn give_out(
         &self,
         network: &Network,
-        near: &NearestFew,
+        access: &FacilityAccess,
         speed: u32,
         seekers: &[Seeker],
     ) -> GivenOut {
         let all: Vec<usize> = (0..seekers.len()).collect();
-        let first = self.choices(network, near, seekers, &all);
+        let first = self.choices(network, access.nearest(), seekers, &all);
         let mut openings = self.openings(seekers);
         let mut chosen = settle(&mut openings, seekers, &all, &first, speed);
 
@@ -250,7 +235,7 @@ impl FacilityKind {
         let again = left(&chosen);
         if !again.is_empty() && openings.iter().any(|&openings| openings > 0) {
             let is_open = |number: u16| openings[usize::from(number)] > 0;
-            let near = self.nearest_open(network, is_open);
+            let near = access.nearest_open(network, is_open);
             let second = self.choices(network, &near, seekers, &again);
             let found = settle(&mut openings, seekers, &again, &second, speed);
             for (&at, found) in again.iter().zip(found) {

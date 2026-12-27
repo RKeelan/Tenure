@@ -1,6 +1,7 @@
 //! Tests of giving out facilities to households.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use tenure_core::fixed::Quantity;
 use tenure_core::layers::cadastre::Parcel;
@@ -25,6 +26,10 @@ struct Village {
     network: Network,
     parcels: Slots<Parcel>,
     kind: FacilityKind,
+    /// The wells of the kind that serve only their own parcels.
+    own_wells: Vec<OwnWell>,
+    /// The place of each facility of the kind.
+    places: Vec<Option<Place>>,
     seekers: Vec<Seeker>,
 }
 
@@ -38,24 +43,31 @@ impl Village {
             kind: FacilityKind {
                 good: 0,
                 facilities: Vec::new(),
-                own_wells: Vec::new(),
+                own_wells: Arc::default(),
             },
+            own_wells: Vec::new(),
+            places: Vec::new(),
             seekers: Vec::new(),
         }
     }
 
     /// Adds a facility that anyone may use at a node.
     fn well(&mut self, node: &str, capacity: Option<i64>) {
+        let place = at(&self.city, &self.network, node);
+        self.facility(Some(place), capacity);
+    }
+
+    fn facility(&mut self, place: Option<Place>, capacity: Option<i64>) {
+        self.places.push(place);
         self.kind.facilities.push(Facility {
             feature: FacilityFeature::Water(Slots::new().allocate()),
-            place: Some(at(&self.city, &self.network, node)),
             capacity: capacity.map(Quantity),
         });
     }
 
     /// Adds a well for the homes on a parcel, which comes after those that have one.
     fn own_well(&mut self, parcel: Handle<Parcel>, at: Point) {
-        self.kind.own_wells.push(OwnWell {
+        self.own_wells.push(OwnWell {
             parcel,
             water: Slots::new().allocate(),
             at,
@@ -85,9 +97,13 @@ impl Village {
     }
 
     fn give_out(&self) -> GivenOut {
-        let near = self.kind.nearest(&self.network);
-        self.kind
-            .give_out(&self.network, &near, SPEED, &self.seekers)
+        let places = vec![self.places.clone()];
+        let access = FacilityAccess::of_places(&self.network, places, &Alone);
+        let kind = FacilityKind {
+            own_wells: self.own_wells.clone().into(),
+            ..self.kind.clone()
+        };
+        kind.give_out(&self.network, &access[0], SPEED, &self.seekers)
     }
 
     /// The number of the facility that each household is given.
@@ -164,11 +180,7 @@ fn a_household_that_can_reach_no_facility_has_none() {
     village.home("a-000");
     assert_eq!(village.give_out().uses, [None]);
     assert!(village.give_out().crowded.is_empty());
-    village.kind.facilities.push(Facility {
-        feature: FacilityFeature::Water(Slots::new().allocate()),
-        place: None,
-        capacity: None,
-    });
+    village.facility(None, None);
     assert_eq!(village.given(), [None]);
 }
 

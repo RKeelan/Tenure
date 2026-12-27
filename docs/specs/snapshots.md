@@ -139,7 +139,8 @@ These are made again on loading, from what is saved:
 - the list of each actor's funds, in the order of their identifiers;
 - the bands with nobody in them, of people of a rural unit who have somebody in another. People of some statuses and bond with nobody in any band are not kept, so no system may give a meaning to there being such a row;
 - the [height grid](terrain.md), which is baked from the place, on the plane that follows from the bounds;
-- the [travel tables](travel.md#snapshots), which are made again from the place and the groupings.
+- the [travel tables](travel.md#snapshots), which are made again from the place and the groupings, with the facilities nearest to each street node;
+- the lists of the [facilities](travel.md#what-is-a-facility) of each kind, which are read from the place.
 
 The tickets of commands are not part of the run state, so a loaded run [counts them from 0](commands.md).
 
@@ -178,6 +179,7 @@ The sections are read in order, and each is checked against those before it. The
 - There is one row of travel. The bounds of the city are multiples of 40, not reversed, and [have a plane](terrain.md#the-plane), and the terrain can be baked on it. Whether the tables are current is 0 or 1. If they are, the foot network has a grouping.
 - A network is 1, 2 or 3, and a grouping too. The side of the cells is 0 for a zone for each node, and is otherwise from 1 to 3,355,444, in metres. That is the greatest side that [travel](travel.md#zones) tries.
 - The ruleset declares the kind of every street segment, and those of its works.
+- The city has no more than 65,535 facilities of a kind that [anyone may use](travel.md#what-is-kept), and the parcels that its wells stand on [can be found](travel.md#what-is-a-facility).
 
 A feature is found by its position, and a row by its identifier, in the index that its table keeps. The people are in the order of their households and not of their identifiers, so a person given twice is found by the run's own index of where each person is, which loading fills. It is searched once for each person before they are added, and the first repeat ends the loading. The same index finds the person of each job. Every index is a B-tree, in which a search or an addition takes time in proportion to the logarithm of the number of rows, whatever order the identifiers come in, so no file can make its order slow to load.
 

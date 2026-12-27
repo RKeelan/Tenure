@@ -150,13 +150,15 @@ impl Run {
     /// A run in the city `place` before day 0, with no households, actors, holdings,
     /// establishments, jobs or rural units.
     ///
-    /// It writes out the whole city and the ruleset once, for their hashes, and bakes the terrain.
+    /// It writes out the whole city and the ruleset once, for their hashes, bakes the terrain, and
+    /// finds the facilities.
     ///
     /// # Errors
     ///
     /// If the city cannot be saved, as [`place_files`](snapshot::place_files) says, is too large for
-    /// a plane, has terrain that cannot be baked, or has a street segment whose kind or works the
-    /// ruleset does not declare.
+    /// a plane, has terrain that cannot be baked, has a street segment whose kind or works the
+    /// ruleset does not declare, or has facilities that cannot be listed, as
+    /// [`FacilityKind::read_all`](crate::travel::FacilityKind::read_all) says.
     pub fn new(place: Layers, ruleset: Arc<Ruleset>, seed: Seed) -> Result<Self, StartError> {
         let document_hash = snapshot::hash(&snapshot::place_files(&place)?);
         let ruleset_hash = snapshot::hash(&ruleset.files());

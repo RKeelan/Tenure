@@ -1,6 +1,7 @@
 //! The kinds of facility that households visit, and the facilities of each that a city has.
 
 use std::fmt;
+use std::sync::Arc;
 
 use tenure_core::document::Id;
 use tenure_core::fixed::Quantity;
@@ -15,9 +16,6 @@ use tenure_core::ruleset::settlements::{
 };
 use tenure_core::table::Handle;
 
-use super::network::Network;
-use super::place::Place;
-
 /// The feature of the city document that a facility is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FacilityFeature {
@@ -31,13 +29,15 @@ pub enum FacilityFeature {
 /// stands for a well on a home's own parcel.
 const MOST_FACILITIES: usize = u16::MAX as usize;
 
+/// The most steps to find the parcels that wells stand on. A well in an ordinary city takes a few
+/// hundred at most.
+const MOST_STEPS: u64 = 1_000_000_000;
+
 /// A place where anyone may get a flow good.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Facility {
     /// What it is in the city document.
     pub feature: FacilityFeature,
-    /// Its place on the foot network, if that has any segments.
-    pub place: Option<Place>,
     /// How much it provides in a day, or `None` if it has no limit.
     pub capacity: Option<Quantity>,
 }
@@ -64,77 +64,93 @@ pub struct FacilityKind {
     pub facilities: Vec<Facility>,
     /// The wells that serve only their own parcels, in the order of the parcels' handles and then
     /// of their own identifiers. They have no numbers.
-    pub own_wells: Vec<OwnWell>,
+    pub own_wells: Arc<[OwnWell]>,
 }
 
-/// A city has more facilities of a kind that anyone may use than a run can number.
+/// Why the facilities of a city cannot be listed.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TooManyFacilities {
-    /// The good that they provide.
-    pub good: Id,
-    /// How many there are.
-    pub count: usize,
+pub enum FacilitiesError {
+    /// The city has more facilities of a kind that anyone may use than a run can number.
+    TooMany {
+        /// The good that they provide.
+        good: Id,
+        /// How many there are.
+        count: usize,
+    },
+    /// Finding the parcels that wells stand on would take too long.
+    TooManyParcels,
 }
 
-impl fmt::Display for TooManyFacilities {
+impl fmt::Display for FacilitiesError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let Self { good, count } = self;
-        write!(
-            f,
-            "the city has {count} facilities that provide `{good}`, and a run has room for \
-             {MOST_FACILITIES}"
-        )
+        match self {
+            Self::TooMany { good, count } => write!(
+                f,
+                "the city has {count} facilities that provide `{good}`, and a run has room for \
+                 {MOST_FACILITIES}"
+            ),
+            Self::TooManyParcels => write!(
+                f,
+                "finding the parcels that wells stand on takes too long, since too many parcels \
+                 overlap or are close together"
+            ),
+        }
     }
 }
 
-impl std::error::Error for TooManyFacilities {}
+impl std::error::Error for FacilitiesError {}
 
 impl FacilityKind {
     /// The kinds of facility of a city, one for each flow good, in the order of the ruleset's
-    /// goods. `network` is the foot network.
+    /// goods.
     ///
     /// # Errors
     ///
-    /// If anyone may use more than 65,535 facilities of a kind.
+    /// If anyone may use more than 65,535 facilities of a kind, or too many parcels overlap or are
+    /// close together around the wells.
     pub fn read_all(
         ruleset: &Ruleset,
         layers: &PhysicalLayers,
-        network: &Network,
-    ) -> Result<Vec<Self>, TooManyFacilities> {
+    ) -> Result<Vec<Self>, FacilitiesError> {
+        Self::read_within(ruleset, layers, MOST_STEPS)
+    }
+
+    /// The same, with at most `steps` steps to find the parcels that wells stand on.
+    pub(super) fn read_within(
+        ruleset: &Ruleset,
+        layers: &PhysicalLayers,
+        steps: u64,
+    ) -> Result<Vec<Self>, FacilitiesError> {
         let settlements = &ruleset.mechanisms.settlements;
-        let sources = water_sources(settlements, layers, network);
+        let WaterSources {
+            wells,
+            outlets,
+            own_wells,
+        } = WaterSources::read(settlements, layers, steps)?;
+        let no_wells: Arc<[OwnWell]> = Arc::default();
         let goods = (0..=u8::MAX).zip(ruleset.mechanisms.goods.goods.iter());
         let kinds = goods.filter(|(_, good)| good.is_flow()).map(|(at, good)| {
-            let counted = good.unit.is_counted();
-            let mut shared = buildings(settlements, layers, network, &good.id);
-            let mut own_wells = Vec::new();
-            for source in &sources {
-                if !provides(settlements, source.role, &good.id, counted) {
-                    continue;
-                }
-                let water = source.water;
-                match source.reach {
-                    Reach::Anyone(place) => {
-                        let facility = Facility {
-                            feature: FacilityFeature::Water(water),
-                            place,
-                            capacity: None,
-                        };
-                        shared.push((source.id, facility));
-                    }
-                    Reach::Parcel(parcel) => {
-                        let at = source.at;
-                        own_wells.push((source.id, OwnWell { parcel, water, at }));
-                    }
-                }
+            let water = |&(id, water): &(_, _)| {
+                let facility = Facility {
+                    feature: FacilityFeature::Water(water),
+                    capacity: None,
+                };
+                (id, facility)
+            };
+            let mut shared = buildings(settlements, layers, &good.id);
+            let outlets = outlets.iter().filter(|(_, own)| **own == good.id);
+            shared.extend(outlets.map(|(outlet, _)| water(outlet)));
+            let has_wells = !good.unit.is_counted() && is_served(settlements, &good.id);
+            if has_wells {
+                shared.extend(wells.iter().map(water));
             }
             shared.sort_by_key(|(id, _)| *id);
-            own_wells.sort_by_key(|(id, well)| (well.parcel, *id));
+            let own_wells = if has_wells { &own_wells } else { &no_wells };
             Self::new(
                 at,
                 &good.id,
                 shared.into_iter().map(|(_, facility)| facility).collect(),
-                own_wells.into_iter().map(|(_, well)| well).collect(),
+                Arc::clone(own_wells),
             )
         });
         kinds.collect()
@@ -146,10 +162,10 @@ impl FacilityKind {
         good: u8,
         id: &Id,
         facilities: Vec<Facility>,
-        own_wells: Vec<OwnWell>,
-    ) -> Result<Self, TooManyFacilities> {
+        own_wells: Arc<[OwnWell]>,
+    ) -> Result<Self, FacilitiesError> {
         if facilities.len() > MOST_FACILITIES {
-            return Err(TooManyFacilities {
+            return Err(FacilitiesError::TooMany {
                 good: id.clone(),
                 count: facilities.len(),
             });
@@ -162,98 +178,84 @@ impl FacilityKind {
     }
 }
 
-/// Whether water of a kind whose role is `role` provides the flow good `good` to households: a
-/// public outlet where they fetch it, or a well with drinkable water, if some kind of outlet serves
-/// the good. One that is `counted`, as visits to a bath are, does not come out of a well.
-fn provides(settlements: &SettlementsSection, role: &WaterRole, good: &Id, counted: bool) -> bool {
-    match role {
-        WaterRole::Outlet {
-            serves: OutletServes::Facility { good: own, drawn },
-            class: OutletClass::Public,
-        } => *drawn && own == good,
-        WaterRole::Source {
-            drinkable: true,
-            well: true,
-        } => {
-            let mut kinds = settlements
-                .water
-                .iter()
-                .flat_map(|water| water.kinds.iter());
-            !counted
-                && kinds.any(|kind| {
-                    matches!(
-                        &kind.role,
-                        WaterRole::Outlet {
-                            serves: OutletServes::Facility { good: own, .. },
-                            ..
-                        } if own == good
-                    )
-                })
+/// Whether some kind of outlet serves the flow good `good`. If it is measured, and not counted as
+/// visits to a bath are, wells with drinkable water provide it too.
+fn is_served(settlements: &SettlementsSection, good: &Id) -> bool {
+    let water = settlements.water.iter();
+    let mut kinds = water.flat_map(|water| water.kinds.iter());
+    kinds.any(|kind| {
+        matches!(
+            &kind.role,
+            WaterRole::Outlet {
+                serves: OutletServes::Facility { good: own, .. },
+                ..
+            } if own == good
+        )
+    })
+}
+
+/// A water feature with its identifier.
+type Named<'a> = (&'a Id, Handle<Water>);
+
+/// The water features of a city from which households may fetch something.
+#[derive(Default)]
+struct WaterSources<'a> {
+    /// The wells with drinkable water that anyone may use.
+    wells: Vec<Named<'a>>,
+    /// The public outlets, each with the good that is drawn from it.
+    outlets: Vec<(Named<'a>, &'a Id)>,
+    /// The wells with drinkable water that serve only their own parcels, in the order of
+    /// [`FacilityKind::own_wells`]. They provide the same goods, so the kinds share one list.
+    own_wells: Arc<[OwnWell]>,
+}
+
+impl<'a> WaterSources<'a> {
+    /// Reads them, with at most `steps` steps to find the parcels that wells stand on.
+    fn read(
+        settlements: &'a SettlementsSection,
+        layers: &'a PhysicalLayers,
+        steps: u64,
+    ) -> Result<Self, FacilitiesError> {
+        let mut found = Self::default();
+        let Some(rules) = &settlements.water else {
+            return Ok(found);
+        };
+        let mut parcels = Parcels::new(layers, steps);
+        let mut own_wells = Vec::new();
+        for water in layers.water.iter() {
+            let Some((id, (_, row))) = layers.water.id(water).zip(layers.water.get(water)) else {
+                continue;
+            };
+            let kind = rules.kinds.get(row.kind.as_str());
+            let Some((kind, at)) = kind.zip(middle(&row.shape)) else {
+                continue;
+            };
+            match &kind.role {
+                WaterRole::Outlet {
+                    serves: OutletServes::Facility { good, drawn: true },
+                    class: OutletClass::Public,
+                } => found.outlets.push(((id, water), good)),
+                WaterRole::Source {
+                    drinkable: true,
+                    well: true,
+                } => {
+                    let parcel = if has_holder(settlements, &row) {
+                        parcels.at(at)?
+                    } else {
+                        None
+                    };
+                    match parcel {
+                        Some(parcel) => own_wells.push((id, OwnWell { parcel, water, at })),
+                        None => found.wells.push((id, water)),
+                    }
+                }
+                _ => {}
+            }
         }
-        _ => false,
+        own_wells.sort_by_key(|(id, well)| (well.parcel, *id));
+        found.own_wells = own_wells.into_iter().map(|(_, well)| well).collect();
+        Ok(found)
     }
-}
-
-/// A well or an outlet of a city.
-struct WaterSource<'a> {
-    id: &'a Id,
-    water: Handle<Water>,
-    /// What it is in a water network.
-    role: &'a WaterRole,
-    at: Point,
-    reach: Reach,
-}
-
-/// Who may use a well or an outlet.
-enum Reach {
-    /// Anyone, at its place on the foot network, if that has any segments.
-    Anyone(Option<Place>),
-    /// Those who live on a parcel.
-    Parcel(Handle<Parcel>),
-}
-
-/// The wells and outlets of a city, whatever they provide.
-fn water_sources<'a>(
-    settlements: &'a SettlementsSection,
-    layers: &'a PhysicalLayers,
-    network: &Network,
-) -> Vec<WaterSource<'a>> {
-    let Some(rules) = &settlements.water else {
-        return Vec::new();
-    };
-    let parcels = Parcels::new(layers);
-    let found = layers.water.iter().filter_map(|water| {
-        let id = layers.water.id(water)?;
-        let (_, row) = layers.water.get(water)?;
-        let role = &rules.kinds.get(row.kind.as_str())?.role;
-        let is_well = matches!(role, WaterRole::Source { well: true, .. });
-        if !is_well && !matches!(role, WaterRole::Outlet { .. }) {
-            return None;
-        }
-        let at = middle(&row.shape)?;
-        let is_kept = is_well && has_holder(settlements, &row);
-        let parcel = is_kept.then(|| parcels.at(at)).flatten();
-        Some(WaterSource {
-            id,
-            water,
-            role,
-            at,
-            reach: parcel.map_or(Reach::Anyone(None), Reach::Parcel),
-        })
-    });
-    let mut found: Vec<_> = found.collect();
-    let shared = found
-        .iter_mut()
-        .filter_map(|source| match &mut source.reach {
-            Reach::Anyone(place) => Some((source.at, place)),
-            Reach::Parcel(_) => None,
-        });
-    let (points, places): (Vec<_>, Vec<_>) = shared.unzip();
-    let nearest = network.point_places(&layers.streets, &points);
-    for (place, nearest) in places.into_iter().zip(nearest) {
-        *place = nearest;
-    }
-    found
 }
 
 /// Whether the holder of the land keeps a work that a water feature is.
@@ -269,7 +271,6 @@ fn has_holder(settlements: &SettlementsSection, water: &WaterRow) -> bool {
 fn buildings<'a>(
     settlements: &SettlementsSection,
     layers: &'a PhysicalLayers,
-    network: &Network,
     good: &Id,
 ) -> Vec<(&'a Id, Facility)> {
     let capacity = |kind: &Id| {
@@ -288,7 +289,6 @@ fn buildings<'a>(
         let facility = Facility {
             feature: FacilityFeature::Building(structure),
             capacity: Some(capacity(&row.kind)?),
-            place: network.structure_place(layers, structure),
         };
         Some((id, facility))
     });
@@ -312,10 +312,13 @@ pub(super) fn middle(shape: &Shape) -> Option<Point> {
 struct Parcels<'a> {
     layers: &'a PhysicalLayers,
     boxes: SpatialIndex<Handle<Parcel>>,
+    /// How many more steps may be taken. A step looks at a row or a cell of `boxes`, or
+    /// compares a point with a box or with an edge.
+    steps: u64,
 }
 
 impl<'a> Parcels<'a> {
-    fn new(layers: &'a PhysicalLayers) -> Self {
+    fn new(layers: &'a PhysicalLayers, steps: u64) -> Self {
         let mut boxes = SpatialIndex::new();
         for parcel in layers.cadastre.parcels.iter() {
             let row = layers.cadastre.parcels.get(parcel);
@@ -323,17 +326,34 @@ impl<'a> Parcels<'a> {
                 boxes.insert(parcel, rect);
             }
         }
-        Self { layers, boxes }
+        Self {
+            layers,
+            boxes,
+            steps,
+        }
     }
 
     /// The parcel that `p` is in or on the edge of, the first by identifier if there are several.
-    fn at(&self, p: Point) -> Option<Handle<Parcel>> {
+    fn at(&mut self, p: Point) -> Result<Option<Handle<Parcel>>, FacilitiesError> {
         let parcels = &self.layers.cadastre.parcels;
-        let near = self.boxes.query_point(p).into_iter();
-        let around = near.filter(|&parcel| {
-            let row = parcels.get(parcel);
-            row.is_some_and(|(_, row)| locate(p, &row.ring) != Location::Outside)
-        });
-        around.min_by_key(|&parcel| parcels.id(parcel))
+        let (near, steps) = self.boxes.query_counted(Rect::of_point(p));
+        self.take(steps)?;
+        let mut around = Vec::new();
+        for parcel in near {
+            if let Some((_, row)) = parcels.get(parcel) {
+                self.take(row.ring.len() as u64)?;
+                if locate(p, &row.ring) != Location::Outside {
+                    around.push(parcel);
+                }
+            }
+        }
+        Ok(around.into_iter().min_by_key(|&parcel| parcels.id(parcel)))
+    }
+
+    /// Takes `steps` from those that are left.
+    fn take(&mut self, steps: u64) -> Result<(), FacilitiesError> {
+        let left = self.steps.checked_sub(steps);
+        self.steps = left.ok_or(FacilitiesError::TooManyParcels)?;
+        Ok(())
     }
 }

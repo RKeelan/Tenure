@@ -148,8 +148,8 @@ impl<K: Ord + Copy> SpatialIndex<K> {
     }
 
     /// What [`query_rect`](SpatialIndex::query_rect) gives, and the steps that finding it took: the
-    /// rows, cells and items looked at.
-    pub(crate) fn query_counted(&self, rect: Rect) -> (Vec<K>, u64) {
+    /// rows, cells and items looked at. It is for a caller that limits its work.
+    pub fn query_counted(&self, rect: Rect) -> (Vec<K>, u64) {
         let mut found = Vec::new();
         let mut steps = 0;
         for (level, &count) in self.level_counts.iter().enumerate() {
@@ -264,6 +264,19 @@ mod tests {
         assert!(index.is_empty());
         assert!(index.cells.is_empty());
         assert_eq!(index.level_counts, [0; LEVELS]);
+    }
+
+    #[test]
+    fn a_query_counts_the_rows_and_items_that_it_looks_at() {
+        let mut index = SpatialIndex::new();
+        for key in 0..5 {
+            index.insert(key, r(0, 0, 10, 10));
+        }
+        // One in the same cell, and one far from it.
+        index.insert(5, r(20, 20, 30, 30));
+        index.insert(6, r(6400, 0, 6410, 10));
+        let (found, steps) = index.query_counted(Rect::of_point(p(5, 5)));
+        assert_eq!((found, steps), (vec![0, 1, 2, 3, 4], 2 + 6));
     }
 
     #[test]
