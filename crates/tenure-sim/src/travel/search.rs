@@ -178,18 +178,10 @@ impl<T> Queue<T> {
         self.lists[digit as usize].push((level, node));
     }
 
-    fn pop(&mut self) -> Option<(u32, T)> {
+    /// Takes one of the nearest.
+    pub fn pop(&mut self) -> Option<(u32, T)> {
         self.sort_nearest()?;
         self.lists[0].pop()
-    }
-
-    /// Moves all that are nearest, and so equally near, to `nearest` in place of what is there, and
-    /// gives their distance.
-    pub fn take_nearest(&mut self, nearest: &mut Vec<(u32, T)>) -> Option<u32> {
-        self.sort_nearest()?;
-        nearest.clear();
-        std::mem::swap(nearest, &mut self.lists[0]);
-        Some(self.last)
     }
 
     /// Fills the first list, if it is empty, with those that are nearest. It gives `None` if nothing
