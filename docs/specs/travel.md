@@ -24,8 +24,10 @@ Time is worked out when it is read, and rounded once, to the nearest unit with h
 A network is the part of the street graph that a kind of traveller can use. Its nodes are the street nodes that its segments join. There are up to three:
 
 - the foot network, every open segment whose kind of leg is not on water;
-- the cart network, where the city has one ([Carts](#carts));
-- the water network, every open segment whose kind of leg is on water, where the city has any.
+- the cart network, where the city has one ([Carts](#carts)), in the parts that count;
+- the water network, every open segment whose kind of leg is on water, where the city has any, in the parts that count.
+
+The parts of the cart network and of the water network that count are those that contain a gateway's node or, if none does, the one with the most nodes, the first by identifier among equals. The others are left out of the network, so that they take none of its zones.
 
 Each has its own zones and tables. A segment is open unless it is planned and not yet built, its kind of leg is out of season, or a work on it has failed that closes it ([ruleset](ruleset.md#effects)). The document has no field yet that marks a segment as planned, so until it has one no segment is. A segment's kind of leg is its own, or the one given by the first of its works, in the order of the identifiers of their kinds, that gives one and has not failed. Segments are taken in identifier order, and one that would be the 256th at either of its nodes is left out of the network.
 
@@ -35,15 +37,17 @@ A mode of carriage uses the water network for its kinds of leg on water, and for
 
 A mode that has no `capital`, such as a porter, goes where walkers go. Inside the city it uses the foot network, whatever land kinds its `legs` name. They matter to it only on route legs.
 
-A mode that has capital, such as a cart or a pack animal, can be kept out of footpaths and lanes of stairs. A city has a cart network if some mode with capital that goes by land cannot use the kind of one of the city's land segments. The cart network is the land segments whose kinds every such mode can use, and it serves all of them. So where a cart can use roads and a pack horse roads and footpaths, both are kept to roads inside the city. In a city without a cart network they use the foot network.
+A mode that has capital, such as a cart or a pack animal, can be kept out of footpaths and lanes of stairs. A city has a cart network if some mode with capital that goes by land cannot use the kind of one of the city's open land segments. So a rebuild after a segment opens or closes can add a cart network or take it away. The cart network is the open land segments whose kinds every such mode can use, and it serves all of them. So where a cart can use roads and a pack horse roads and footpaths, both are kept to roads inside the city. In a city without a cart network they use the foot network.
 
 If there is no kind that all of them can use, the cart network is empty. They then have no way in the city, and a finding reports it.
 
-A place that a cart cannot reach has a cart end: the node of the cart network with the least level distance from it on foot, and of those equally near, the first in identifier order. The rest of the way is added at the cart's speed, and its length to the length of the trip. The cart end of every node of the foot network comes from one search, made with the tables, outward from the nodes of the parts of the cart network that contain a gateway's node. If none does, it goes outward from the part with the most nodes, the first by identifier among equals. So a short road that joins no other is nobody's cart end.
+The cart end of a node is the node of the cart network with the least level distance from it on foot, and of those equally near, the first in identifier order. A place that a cart cannot reach has the cart ends of the nodes at both ends of its segment or, if it is at a node, of that node and of those that one segment joins it to. A trip uses the cart ends, one for each such place, that give it the least level distance in all, and of equal ones the first in identifier order, those of the origin before those of the destination. The way between a place and its cart end is added at the cart's speed, and its length to the length of the trip. There is no way only if none of the cart ends gives one. The cart end of every node of the foot network comes from one search, made with the tables, outward from the nodes of the cart network. So a short road that joins no other is nobody's cart end, and a place on it has its cart ends elsewhere.
+
+Between two places on the same segment a cart goes along it, whether or not that segment is in the cart network. If a cart cannot reach one of two places, and one segment joins them because either or both are at a node, it goes along that segment where that is shorter than by the cart ends. Two places at the same node are no distance apart. None of this holds if the cart network is empty.
 
 ### Water
 
-The nodes where a segment on water meets one on land are landings, and so is a gateway's node on the water network. Goods that go by boat are carried from their origin to a landing, by boat to another, and from there to where they are going. Each place uses the landing nearest to it on the land network that serves the mode that carries there, found by one search outward from the landings, made with the tables. As with cart ends, only landings on the parts of the water network that contain a gateway's node count, or on the part with the most nodes if none does.
+The nodes where a segment on water meets one on land are landings, and so is a gateway's node on the water network. Goods that go by boat are carried from their origin to a landing, by boat to another, and from there to where they are going. Each place uses the landing nearest to it on the land network that serves the mode that carries there, and of those equally near the first in identifier order, found by one search on each of those networks outward from the landings on it, made with the tables. So a landing that only a stair leads to serves porters and not carts. A place that a cart cannot reach uses the landing with the least level distance by any of its cart ends, and has none if there is no way from any of them. A place at a landing uses that landing, whatever carries there. Water that is left out of the network has no landings. If two places use the same landing, there is no way between them by boat.
 
 Water inside the plane is still water for travel. A street segment has no direction of current, so a mode's `upstream` and `downstream` speeds apply only to route legs. Slope and crowding do not apply on water.
 
@@ -100,7 +104,7 @@ A network with no more nodes than that has a zone for each node. Its tables are 
 
 The zones are therefore a function of the network and the size of the cells alone. They do not depend on crowding, and an edit to the streets changes only the zones near it, though their numbers may change.
 
-The size of the cells is chosen when a run starts, and kept. The first is 8 m, and each one tried is a thirty-second part larger than the last, rounded up to a whole metre, until there are few enough zones. The last is the longer side of the plane, which makes one cell. If that still leaves too many, the sizes are tried again from the first with levy points no longer dividing zones. A levy can then be missed or charged wrongly at the ends of a trip, and a finding reports it. If a network is in more separate parts than it may have zones, only those with the most nodes have zones, the first by identifier among equals, and the others cannot be reached, whether the size of the cells is newly chosen or kept.
+The size of the cells is chosen when a run starts, or when the network appears during one, and kept while the city has the network. The first size tried is 8 m, and each one after it is a thirty-second part larger than the last, rounded up to a whole metre, until there are few enough zones. The last is the longer side of the plane, which makes one cell. If that still leaves too many, the sizes are tried again from the first with levy points no longer dividing zones. A levy can then be missed or charged wrongly at the ends of a trip, and a finding reports it. If a network is in more separate parts than it may have zones, only those with the most nodes have zones, the first by identifier among equals, and the others cannot be reached, whether the size of the cells is newly chosen or kept.
 
 The size is chosen again only when edits have made a tenth more zones than the limit, 550 or 275. A network with a zone for each node keeps them until it has that many nodes. So a small edit does not move every zone.
 
@@ -390,16 +394,18 @@ Everything is measured on a made-up city of the design's largest size: 20,000 no
 
 ### Memory
 
-At the ceiling the 32 MB for travel tables and assignments are used by:
+At the ceiling travel uses:
 
 - the foot network, with 500 zones and 20,000 nodes, 13.1 MB: 10 MB of next steps, 0.5 MB each of distances and lengths, 1 MB of levies, 0.6 MB of corrections, about 0.4 MB of near distances and 0.1 MB of detours;
 - a cart network, with 250 zones and at most as many nodes, 6.6 MB;
 - the water network, with 250 zones and 2,000 nodes, 1.2 MB;
 - tariff tables, where there are any, 1 MB for the foot network and 0.25 MB for each of the others;
+- the graphs that the tables are read with, about 2.5 MB each for the foot and the cart network and 0.4 MB for the water network. A segment takes 24 bytes, and 20 more at each of its nodes, a node takes 20, and each network has an index of 4 bytes for every node and segment of the city;
+- 0.7 MB for the cart ends and for the landings on the foot and the cart network, at 12 bytes for each node;
 - 3.6 MB for the facilities of 60,000 households, and 4.8 MB for the nearest four of each node, at 4 bytes each for 15 kinds;
-- about 1 MB for the state, flow and count of each segment, the cart ends, the landings and the lists of markets.
+- about 1 MB for the state, flow and count of each segment and the lists of markets.
 
-This is 31.8 MB in a city that has everything. At the supported maximum the next-step tables and all that is kept for each household, node and segment are four times as large, and the tables with a row and a column for each zone do not grow. While a rebuild is running, the old tables and the new exist together.
+This is about 38 MB in a city that has everything, which is more than the 32 MB that [Design](../Design.md) gives to travel tables and assignments. At the supported maximum the next-step tables and all that is kept for each household, node and segment are four times as large, and the tables with a row and a column for each zone do not grow. While a rebuild is running, the old tables and the new exist together.
 
 ### Time
 

@@ -9,7 +9,7 @@ use tenure_core::ruleset::mechanisms::Mechanisms;
 use tenure_core::ruleset::settlements::Effect;
 
 /// The factor that changes nothing.
-const WHOLE: u32 = 1000;
+pub(super) const WHOLE: u32 = 1000;
 
 /// The factor for slope at slopes in thousandths, from Tobler's hiking function: the time up and
 /// the time down, averaged, over the time on the level.
@@ -84,6 +84,8 @@ pub enum Way {
 pub struct SegmentState {
     /// Who can use it.
     pub way: Way,
+    /// Whether, on land, every mode of carriage that has capital and goes by land can use it.
+    pub carts: bool,
     /// The factor for the works on it, in thousandths, from 1 to 1,000,000.
     pub works: u32,
     /// Whether a work such as a bridge carries it, so that the ground between its ends does not
@@ -158,11 +160,22 @@ impl SegmentState {
         };
         Self {
             way,
+            carts: carts_can_use(mechanisms, &kind.id),
             works: factor,
             carried,
             band,
         }
     }
+}
+
+/// Whether every mode of carriage that has capital and goes by land can use the kind of leg `kind`.
+fn carts_can_use(mechanisms: &Mechanisms, kind: &Id) -> bool {
+    let markets = &mechanisms.markets;
+    let on_land = |leg: &Id| markets.leg_kind(leg, "legs").is_ok_and(|kind| !kind.water);
+    let modes = markets.carriage.iter().flat_map(|carriage| &carriage.modes);
+    modes
+        .filter(|mode| !mode.capital.is_empty() && mode.legs.iter().any(on_land))
+        .all(|mode| mode.legs.contains(kind))
 }
 
 /// `numerator / denominator`, rounded to the nearest whole number with halves up.

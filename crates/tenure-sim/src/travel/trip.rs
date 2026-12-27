@@ -27,6 +27,17 @@ pub struct Trip {
     pub length: u64,
 }
 
+impl Trip {
+    /// A trip of a level distance and a length in decimetres.
+    pub(super) fn rounded((level, length): (u64, u64)) -> Self {
+        let metres = |decimetres: u64| nearest(decimetres.into(), 10) as u64;
+        Self {
+            level: metres(level),
+            length: metres(length),
+        }
+    }
+}
+
 /// How a trip is estimated.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Rule {
@@ -46,7 +57,17 @@ impl TravelTables {
     /// has one already.
     #[must_use]
     pub fn new(network: Network, plane: Rect, kept: Option<Grouping>) -> Self {
-        let zones = Zones::new(&network, plane, MOST_FOOT_ZONES, kept);
+        Self::with_zones(network, plane, MOST_FOOT_ZONES, kept)
+    }
+
+    /// Makes the tables of a network that has at most `most` zones.
+    pub(super) fn with_zones(
+        network: Network,
+        plane: Rect,
+        most: usize,
+        kept: Option<Grouping>,
+    ) -> Self {
+        let zones = Zones::new(&network, plane, most, kept);
         let tables = Tables::new(&network, zones);
         Self { network, tables }
     }
@@ -66,6 +87,11 @@ impl TravelTables {
     /// The estimate for a trip between two places, or `None` if there is no way.
     #[must_use]
     pub fn trip(&self, from: &Place, to: &Place) -> Option<Trip> {
+        self.way(from, to).map(Trip::rounded)
+    }
+
+    /// The level distance and the length of a trip, in decimetres.
+    pub(super) fn way(&self, from: &Place, to: &Place) -> Option<(u64, u64)> {
         let (a, b) = (self.network.ends(from)?, self.network.ends(to)?);
         let (level, length) = match self.rule(from, to, &a, &b)? {
             Rule::Along => {
@@ -84,11 +110,7 @@ impl TravelTables {
             }
         };
         let aside = u64::from(from.aside) + u64::from(to.aside);
-        let metres = |decimetres: u64| nearest((decimetres + aside).into(), 10) as u64;
-        Some(Trip {
-            level: metres(level),
-            length: metres(length),
-        })
+        Some((level + aside, length + aside))
     }
 
     /// The segments of the way from one place to another, up to the first node in the zone of the

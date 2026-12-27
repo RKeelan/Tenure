@@ -7,6 +7,9 @@ use super::network::{Network, Segment};
 /// The most zones of the foot network.
 pub(super) const MOST_FOOT_ZONES: usize = 500;
 
+/// The most zones of the cart network, and of the water network.
+pub(super) const MOST_CARRIAGE_ZONES: usize = 250;
+
 /// The zone of a node that has none, in a network of more separate parts than it may have zones.
 const NONE: u16 = u16::MAX;
 
@@ -176,27 +179,7 @@ fn group(network: &Network, plane: Rect, side: u32) -> (Vec<Option<usize>>, usiz
         })
         .collect();
 
-    let mut piece = vec![usize::MAX; cells.len()];
-    let mut pieces = 0;
-    let mut waiting = Vec::new();
-    for start in 0..cells.len() {
-        if piece[start] != usize::MAX {
-            continue;
-        }
-        piece[start] = pieces;
-        waiting.push(start);
-        while let Some(node) = waiting.pop() {
-            for arm in network.arms(node as u32) {
-                let to = arm.to as usize;
-                if piece[to] == usize::MAX && cells[to] == cells[start] {
-                    piece[to] = pieces;
-                    waiting.push(to);
-                }
-            }
-        }
-        pieces += 1;
-    }
-
+    let (piece, pieces) = network.pieces(|a, b| cells[a] == cells[b]);
     let ends = |segment: &Segment| [segment.from, segment.to].map(|node| piece[node as usize]);
     let mut inside = vec![0_u64; pieces];
     for segment in network.segments() {

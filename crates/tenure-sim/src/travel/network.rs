@@ -1,12 +1,14 @@
 //! The part of the street graph that a kind of traveller can use.
 
+use std::cmp::Reverse;
+
 use tenure_core::geom::Point;
 use tenure_core::height_grid::HeightGrid;
 use tenure_core::layers::streets::{StreetNode, StreetSegment, Streets};
 use tenure_core::query::line_length;
 use tenure_core::table::Handle;
 
-use super::level::{SegmentState, Way, level_distance, slope_factor};
+use super::level::{Band, SegmentState, WHOLE, Way, level_distance, slope_factor};
 
 /// The most segments of a network that meet at a node, so that a segment's place among them fits in
 /// a byte with a value to spare.
@@ -78,12 +80,95 @@ impl Network {
     /// The foot network: every open segment on land, over the ground of `heights`, with the state
     /// that `state` gives each segment.
     ///
-    /// A segment whose first or second node already has 255 segments, in identifier order, is left
-    /// out.
+    /// As in every network, a segment whose first or second node already has 255 segments, in
+    /// identifier order, is left out.
     pub fn foot(
         streets: &Streets,
         heights: &HeightGrid,
         state: impl Fn(Handle<StreetSegment>) -> SegmentState,
+    ) -> Self {
+        Self::of(streets, heights, state, |state| state.way == Way::Land)
+    }
+
+    /// The cart network, given the nodes of the city's gateways: the open segments on land that
+    /// every cart can use, in the parts that carriage goes to. It is `None` if every cart can use
+    /// all the open segments on land, so that carts use the foot network, and has no segments if
+    /// there are none that every cart can use.
+    pub fn cart(
+        streets: &Streets,
+        heights: &HeightGrid,
+        gateways: &[Handle<StreetNode>],
+        state: impl Fn(Handle<StreetSegment>) -> SegmentState,
+    ) -> Option<Self> {
+        let mut segments = streets.segments.index().iter().map(|(_, segment)| segment);
+        let kept_out = segments.any(|segment| {
+            let state = state(segment);
+            state.way == Way::Land && !state.carts
+        });
+        kept_out.then(|| {
+            Self::served(streets, heights, gateways, &state, |state| {
+                state.way == Way::Land && state.carts
+            })
+        })
+    }
+
+    /// The water network, given the nodes of the city's gateways: the open segments on water, in
+    /// the parts that carriage goes to, or `None` if there are none. Slope and crowding don't
+    /// change its level distances.
+    pub fn water(
+        streets: &Streets,
+        heights: &HeightGrid,
+        gateways: &[Handle<StreetNode>],
+        state: impl Fn(Handle<StreetSegment>) -> SegmentState,
+    ) -> Option<Self> {
+        let network = Self::served(streets, heights, gateways, state, |state| {
+            state.way == Way::Water
+        });
+        (!network.segments.is_empty()).then_some(network)
+    }
+
+    /// The segments whose state `wanted` takes, in the parts that carriage goes to: those that have
+    /// the node of a gateway or, if none has, the one with the most nodes, the first among equals.
+    fn served(
+        streets: &Streets,
+        heights: &HeightGrid,
+        gateways: &[Handle<StreetNode>],
+        state: impl Fn(Handle<StreetSegment>) -> SegmentState,
+        wanted: impl Fn(&SegmentState) -> bool,
+    ) -> Self {
+        let whole = Self::of(streets, heights, &state, wanted);
+        let (part, parts) = whole.pieces(|_, _| true);
+        let mut served = vec![false; parts];
+        for node in gateways.iter().filter_map(|&gateway| whole.node(gateway)) {
+            served[part[node as usize]] = true;
+        }
+        if !served.contains(&true) {
+            let mut sizes = vec![0_usize; parts];
+            part.iter().for_each(|&part| sizes[part] += 1);
+            if let Some(largest) = (0..parts).min_by_key(|&part| Reverse(sizes[part])) {
+                served[largest] = true;
+            }
+        }
+        if !served.contains(&false) {
+            return whole;
+        }
+        // The same again, with every other segment closed.
+        let state = |handle| {
+            let segment = whole.segment(handle).map(|at| whole.segments[at as usize]);
+            let served = segment.is_some_and(|segment| served[part[segment.from as usize]]);
+            let state = state(handle);
+            let way = if served { state.way } else { Way::Closed };
+            SegmentState { way, ..state }
+        };
+        Self::of(streets, heights, state, |state| state.way != Way::Closed)
+    }
+
+    /// The segments whose state `wanted` takes, and their nodes.
+    fn of(
+        streets: &Streets,
+        heights: &HeightGrid,
+        state: impl Fn(Handle<StreetSegment>) -> SegmentState,
+        wanted: impl Fn(&SegmentState) -> bool,
     ) -> Self {
         let point = |node| {
             let (_, (at, _)) = streets.nodes.get(node).expect("a segment's nodes exist");
@@ -94,8 +179,8 @@ impl Network {
         let mut found = Vec::new();
         let mut least_works = 1000;
         for (_, handle) in streets.segments.index().iter() {
-            let state = state(handle);
-            if state.way != Way::Land {
+            let mut state = state(handle);
+            if !wanted(&state) {
                 continue;
             }
             let (_, row) = streets.segments.get(handle).expect("the index is current");
@@ -109,7 +194,12 @@ impl Network {
             least_works = state.works.min(least_works);
             let line = line(point(row.from), &row.via, point(row.to));
             let length = line_length(&line);
-            let slope = slope_factor(&line, length, heights, state.carried);
+            let slope = if state.way == Way::Water {
+                state.band = Band::Free;
+                WHOLE
+            } else {
+                slope_factor(&line, length, heights, state.carried)
+            };
             let length = u32::try_from(length).unwrap_or(u32::MAX);
             let segment = Segment {
                 handle,
@@ -193,6 +283,32 @@ impl Network {
     pub fn node(&self, handle: Handle<StreetNode>) -> Option<u32> {
         let at = *self.node_at.get(handle.slot())?;
         (at != ABSENT && self.nodes[at as usize].handle == handle).then_some(at)
+    }
+
+    /// The pieces that the nodes are in, numbered in the order of the first node of each, and how
+    /// many there are. A segment joins the nodes at its ends if `joins` says so of them.
+    pub(super) fn pieces(&self, joins: impl Fn(usize, usize) -> bool) -> (Vec<usize>, usize) {
+        let mut piece = vec![usize::MAX; self.nodes.len()];
+        let mut pieces = 0;
+        let mut waiting = Vec::new();
+        for start in 0..piece.len() {
+            if piece[start] != usize::MAX {
+                continue;
+            }
+            piece[start] = pieces;
+            waiting.push(start);
+            while let Some(node) = waiting.pop() {
+                for arm in self.arms(position(node)) {
+                    let to = arm.to as usize;
+                    if piece[to] == usize::MAX && joins(node, to) {
+                        piece[to] = pieces;
+                        waiting.push(to);
+                    }
+                }
+            }
+            pieces += 1;
+        }
+        (piece, pieces)
     }
 }
 
