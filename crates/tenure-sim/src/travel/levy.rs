@@ -115,7 +115,7 @@ impl LevyPoints {
     }
 
     /// Adds the point of a work on a segment.
-    pub(super) fn add_work(&mut self, segment: Handle<StreetSegment>, work: Id) {
+    pub fn add_work(&mut self, segment: Handle<StreetSegment>, work: Id) {
         let point = self.add(LevyPoint::Work { segment, work });
         self.segments.push((segment, point));
     }
