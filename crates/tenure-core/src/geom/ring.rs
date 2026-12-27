@@ -223,6 +223,18 @@ pub fn check_ring(ring: &[Point]) -> Result<(), RingError> {
     Ok(())
 }
 
+/// The most pairs of edges that [`check_ring`] compares, found by sorting the edges.
+pub(crate) fn check_ring_pairs(ring: &[Point]) -> u64 {
+    let bounds: Vec<Rect> = edges(ring).map(|(a, b)| Rect::new(a, b)).collect();
+    let mut wests: Vec<i32> = bounds.iter().map(|edge| edge.min().x).collect();
+    wests.sort_unstable();
+    // The edges that begin before each one ends are those that it is compared with, itself, and
+    // those before it in the order. Over all the edges, the last two are 1 + 2 + … + n.
+    let begun = |edge: &Rect| wests.partition_point(|&west| west <= edge.max().x) as u64;
+    let n = bounds.len() as u64;
+    bounds.iter().map(begun).sum::<u64>() - n * (n + 1) / 2
+}
+
 /// Whether the closed region of `inner` lies within the closed region of `outer`. Shared edges
 /// and vertices are allowed, so a ring contains itself and a building may stand on its parcel's
 /// boundary.
@@ -384,6 +396,13 @@ mod tests {
 
     fn translated(r: &[Point], dx: i32, dy: i32) -> Vec<Point> {
         r.iter().map(|v| p(v.x + dx, v.y + dy)).collect()
+    }
+
+    #[test]
+    fn the_pairs_of_a_check_are_the_edges_that_overlap_from_west_to_east() {
+        assert_eq!(check_ring_pairs(&[]), 0);
+        // All but the west and the east side.
+        assert_eq!(check_ring_pairs(&rect_ring(0, 0, 10, 10)), 5);
     }
 
     #[test]

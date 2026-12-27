@@ -35,7 +35,7 @@ Baking triangulates the terrain by the constrained Delaunay triangulation and in
 
 ### Validation
 
-Before baking, the terrain is checked, and the first failure, in this order, is reported:
+Before baking, the terrain is checked, and the first failure, in this order, is reported, unless the bake [runs out of steps](#cost) first:
 
 - There is at least one feature.
 - Each feature in turn, terraces first, then spot heights, then breaklines, each kind in index order, passes these checks:
@@ -111,6 +111,10 @@ The surface is continuous but its slope changes at every edge of the triangulati
 
 Triangulating takes time roughly in proportion to the number of vertices and constraint segments, and the bake then visits each cell once, solving for the run of cells in each row of a triangle and stepping the numerator along it. A 10 km plane with tens of thousands of spot heights bakes in well under a second in a release build.
 
+Terrain can be made that takes far longer, since at worst each edge is compared with every other, and each constraint crosses most of the triangles. Tenure therefore counts the steps of a bake and refuses terrain that takes more than 100,000,000. A step is a comparison of an edge or a vertex with an edge or a place in the spatial index, a triangle walked through or turned past, an edge examined for a flip, or a row of cells in a triangle. The count is the same on every platform and for the features in any order.
+
+This is a limit of the implementation, and not of the interpolation: another that meets this specification may count otherwise. Whatever changes the terrain of a city has to refuse a change that takes it past the limit, as it does one that breaks a rule of [validation](#validation), so that the city can be loaded again.
+
 ## The height image
 
 A scenario map can supply the grid as a PNG image instead of authored terrain, with a height scale given alongside it.
@@ -127,6 +131,7 @@ Baking reports:
 
 - that the plane is empty, too large, or beyond the coordinate limit;
 - that there is no terrain;
+- that the terrain is too complex, which is that the bake would take more [steps](#cost) than it may;
 - a vertex outside the plane;
 - a height beyond the limit;
 - a terrace whose ring is not a simple polygon, with the ring check's reason;

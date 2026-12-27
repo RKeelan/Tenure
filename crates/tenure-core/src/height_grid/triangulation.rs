@@ -10,6 +10,7 @@
 
 use std::collections::VecDeque;
 
+use super::work::{TooMuchWork, Work};
 use crate::geom::{Point, cross};
 
 /// The absence of a neighbour, across an edge of the rectangle.
@@ -35,13 +36,15 @@ const fn prev(i: usize) -> usize {
 
 /// A constrained Delaunay triangulation of points in a rectangle.
 #[derive(Debug)]
-pub(super) struct Triangulation {
+pub(super) struct Triangulation<'a> {
     points: Vec<Point>,
     tris: Vec<Tri>,
     /// A triangle that has each vertex as a corner.
     vertex_tri: Vec<u32>,
     /// Where the next point location starts.
     last: u32,
+    /// The steps that may still be taken.
+    work: &'a Work,
 }
 
 /// Where a point lies in the triangulation.
@@ -52,11 +55,11 @@ enum Position {
     OnEdge(u32, usize),
 }
 
-impl Triangulation {
+impl<'a> Triangulation<'a> {
     /// The triangulation of the rectangle with corners `min` and `max`, which must differ in both
     /// coordinates. Its vertices 0 to 3 are the south-west, south-east, north-east and north-west
     /// corners.
-    pub fn new(min: Point, max: Point) -> Triangulation {
+    pub fn new(min: Point, max: Point, work: &'a Work) -> Result<Self, TooMuchWork> {
         debug_assert!(min.x < max.x && min.y < max.y);
         let corners = [min, Point::new(max.x, min.y), max, Point::new(min.x, max.y)];
         let mut t = Triangulation {
@@ -75,9 +78,10 @@ impl Triangulation {
             ],
             vertex_tri: vec![0, 0, 0, 1],
             last: 0,
+            work,
         };
-        t.legalize(vec![(0, 1)]);
-        t
+        t.legalize(vec![(0, 1)])?;
+        Ok(t)
     }
 
     /// The vertices, by index.
@@ -91,59 +95,61 @@ impl Triangulation {
     }
 
     /// Inserts `p` and returns its index. `p` must lie in the rectangle and must not be a vertex.
-    pub fn insert(&mut self, p: Point) -> u32 {
+    pub fn insert(&mut self, p: Point) -> Result<u32, TooMuchWork> {
         let id = self.points.len() as u32;
         self.points.push(p);
         self.vertex_tri.push(NONE);
-        let stack = match self.locate(p) {
+        let stack = match self.locate(p)? {
             Position::Inside(t) => self.split_triangle(t, id),
             Position::OnEdge(t, i) => self.split_edge(t, i, id),
         };
-        self.legalize(stack);
-        id
+        self.legalize(stack)?;
+        Ok(id)
     }
 
     /// Makes the segment between vertices `a` and `b` an edge of the triangulation and marks it
     /// constrained. Where the segment passes through other vertices, each piece between them
     /// becomes a constrained edge. The segment must not cross a constrained edge.
-    pub fn insert_constraint(&mut self, a: u32, b: u32) {
+    pub fn insert_constraint(&mut self, a: u32, b: u32) -> Result<(), TooMuchWork> {
         let mut a = a;
         while a != b {
-            if let Some((t, i)) = self.find_edge(a, b) {
+            if let Some((t, i)) = self.find_edge(a, b)? {
                 self.constrain(t, i);
-                return;
+                return Ok(());
             }
-            let (end, crossed) = self.crossed_edges(a, b);
+            let (end, crossed) = self.crossed_edges(a, b)?;
             if crossed.is_empty() {
                 // `end` is a neighbour of `a` on the segment.
                 let (t, i) = self
-                    .find_edge(a, end)
+                    .find_edge(a, end)?
                     .expect("the walk ends at a neighbour");
                 self.constrain(t, i);
             } else {
-                self.flip_out(a, end, crossed);
-                let (t, i) = self.find_edge(a, end).expect("flipping makes the edge");
+                self.flip_out(a, end, crossed)?;
+                let (t, i) = self.find_edge(a, end)?.expect("flipping makes the edge");
                 self.constrain(t, i);
             }
             a = end;
         }
+        Ok(())
     }
 
     /// Flips every edge that is neither constrained nor locally Delaunay, until there are none.
-    pub fn make_delaunay(&mut self) {
+    pub fn make_delaunay(&mut self) -> Result<(), TooMuchWork> {
         let stack = (0..self.tris.len() as u32)
             .flat_map(|t| (0..3).map(move |i| (t, i)))
             .collect();
-        self.legalize(stack);
+        self.legalize(stack)
     }
 
     /// The triangle holding `p`, by a visibility walk from the last triangle made, which ends in
     /// any Delaunay triangulation. A walk longer than the number of triangles falls back to a scan.
-    fn locate(&self, p: Point) -> Position {
+    fn locate(&self, p: Point) -> Result<Position, TooMuchWork> {
         let mut t = self.last;
         let mut steps = 0;
         'walk: while steps <= self.tris.len() {
             steps += 1;
+            self.work.take(1)?;
             let tri = &self.tris[t as usize];
             for i in 0..3 {
                 let a = self.points[tri.v[next(i)] as usize];
@@ -154,13 +160,14 @@ impl Triangulation {
                 }
             }
             if let Some(pos) = self.position_in(t, p) {
-                return pos;
+                return Ok(pos);
             }
             break;
         }
-        (0..self.tris.len() as u32)
+        self.work.take(self.tris.len() as u64)?;
+        Ok((0..self.tris.len() as u32)
             .find_map(|t| self.position_in(t, p))
-            .expect("the point lies in the rectangle")
+            .expect("the point lies in the rectangle"))
     }
 
     /// Where `p` lies in triangle `t`, if it lies in it at all.
@@ -290,8 +297,9 @@ impl Triangulation {
     }
 
     /// Flips edges from the stack while any is illegal, pushing the outer edges of each flip.
-    fn legalize(&mut self, mut stack: Vec<(u32, usize)>) {
+    fn legalize(&mut self, mut stack: Vec<(u32, usize)>) -> Result<(), TooMuchWork> {
         while let Some((t, i)) = stack.pop() {
+            self.work.take(1)?;
             let tri = self.tris[t as usize];
             let o = tri.n[i];
             if o == NONE || tri.c[i] {
@@ -308,6 +316,7 @@ impl Triangulation {
                 stack.extend([(t1, 0), (t1, 2), (t2, 0), (t2, 1)]);
             }
         }
+        Ok(())
     }
 
     /// Flips edge `i` of triangle `t`, which must have a triangle across it and form a strictly
@@ -347,7 +356,7 @@ impl Triangulation {
     }
 
     /// The triangles with vertex `v` as a corner, each with `v`'s index in it.
-    fn around(&self, v: u32) -> Vec<(u32, usize)> {
+    fn around(&self, v: u32) -> Result<Vec<(u32, usize)>, TooMuchWork> {
         let start = self.vertex_tri[v as usize];
         let index = |t: u32| -> usize {
             let tri = &self.tris[t as usize];
@@ -360,10 +369,11 @@ impl Triangulation {
         let mut t = start;
         loop {
             let k = index(t);
+            self.work.take(1)?;
             out.push((t, k));
             t = self.tris[t as usize].n[prev(k)];
             if t == start {
-                return out;
+                return Ok(out);
             }
             if t == NONE {
                 break;
@@ -375,15 +385,16 @@ impl Triangulation {
             let k = index(t);
             t = self.tris[t as usize].n[next(k)];
             if t == NONE {
-                return out;
+                return Ok(out);
             }
+            self.work.take(1)?;
             out.push((t, index(t)));
         }
     }
 
     /// The triangle and edge index of the edge from `a` to `b`, in either direction, if it exists.
-    fn find_edge(&self, a: u32, b: u32) -> Option<(u32, usize)> {
-        self.around(a).into_iter().find_map(|(t, k)| {
+    fn find_edge(&self, a: u32, b: u32) -> Result<Option<(u32, usize)>, TooMuchWork> {
+        Ok(self.around(a)?.into_iter().find_map(|(t, k)| {
             let tri = &self.tris[t as usize];
             if tri.v[next(k)] == b {
                 Some((t, prev(k)))
@@ -392,7 +403,7 @@ impl Triangulation {
             } else {
                 None
             }
-        })
+        }))
     }
 
     /// Marks edge `i` of `t` constrained, on both sides.
@@ -410,7 +421,7 @@ impl Triangulation {
 
     /// Walks the segment from `a` towards `b` and returns where it stops, which is `b` or the first
     /// vertex on the segment, with the edges the segment crosses on the way, as vertex pairs.
-    fn crossed_edges(&self, a: u32, b: u32) -> (u32, Vec<(u32, u32)>) {
+    fn crossed_edges(&self, a: u32, b: u32) -> Result<(u32, Vec<(u32, u32)>), TooMuchWork> {
         let pa = self.points[a as usize];
         let pb = self.points[b as usize];
         let ahead = |q: Point| {
@@ -423,17 +434,17 @@ impl Triangulation {
 
         // The triangle at a whose far edge the segment leaves through, or a neighbour on it.
         let mut start = None;
-        for (t, k) in self.around(a) {
+        for (t, k) in self.around(a)? {
             let tri = &self.tris[t as usize];
             let (v1, v2) = (tri.v[next(k)], tri.v[prev(k)]);
             let (p1, p2) = (self.points[v1 as usize], self.points[v2 as usize]);
             let s1 = cross(pa, p1, pb);
             let s2 = cross(pa, p2, pb);
             if s1 == 0 && ahead(p1) {
-                return (v1, Vec::new());
+                return Ok((v1, Vec::new()));
             }
             if s2 == 0 && ahead(p2) {
-                return (v2, Vec::new());
+                return Ok((v2, Vec::new()));
             }
             if s1 > 0 && s2 < 0 {
                 start = Some((t, k));
@@ -446,6 +457,7 @@ impl Triangulation {
         let (mut r, mut l) = (tri.v[next(k)], tri.v[prev(k)]);
         let mut crossed = Vec::new();
         loop {
+            self.work.take(1)?;
             crossed.push((r, l));
             let tri = &self.tris[t as usize];
             let i = (0..3)
@@ -458,10 +470,10 @@ impl Triangulation {
                 .find(|&v| v != r && v != l)
                 .expect("a triangle");
             if w == b {
-                return (b, crossed);
+                return Ok((b, crossed));
             }
             match cross(pa, pb, self.points[w as usize]) {
-                0 => return (w, crossed),
+                0 => return Ok((w, crossed)),
                 s if s > 0 => l = w,
                 _ => r = w,
             }
@@ -471,13 +483,13 @@ impl Triangulation {
     /// Flips the crossed edges out of the way of the segment from `a` to `b` by Sloan's method:
     /// each is flipped when its quadrilateral is strictly convex, and queued again while it still
     /// crosses the segment or could not be flipped.
-    fn flip_out(&mut self, a: u32, b: u32, crossed: Vec<(u32, u32)>) {
+    fn flip_out(&mut self, a: u32, b: u32, crossed: Vec<(u32, u32)>) -> Result<(), TooMuchWork> {
         let pa = self.points[a as usize];
         let pb = self.points[b as usize];
         let mut queue: VecDeque<(u32, u32)> = crossed.into();
         while let Some((u, v)) = queue.pop_front() {
             let (t, i) = self
-                .find_edge(u, v)
+                .find_edge(u, v)?
                 .expect("a crossed edge stays until flipped");
             let tri = self.tris[t as usize];
             let o = tri.n[i];
@@ -501,6 +513,7 @@ impl Triangulation {
                 queue.push_back((u, v));
             }
         }
+        Ok(())
     }
 
     /// Checks the structure: counter-clockwise triangles, mutual neighbours, matching constraint
@@ -547,8 +560,8 @@ impl Triangulation {
     /// Whether the edge between `a` and `b` exists and is constrained.
     #[cfg(test)]
     pub fn is_constrained(&self, a: u32, b: u32) -> bool {
-        self.find_edge(a, b)
-            .is_some_and(|(t, i)| self.tris[t as usize].c[i])
+        let found = self.find_edge(a, b).unwrap();
+        found.is_some_and(|(t, i)| self.tris[t as usize].c[i])
     }
 }
 
@@ -700,7 +713,8 @@ mod tests {
     #[test]
     fn random_points_give_a_delaunay_triangulation() {
         let mut seq = Sequence(7);
-        let mut t = Triangulation::new(Point::new(0, 0), Point::new(1000, 800));
+        let work = Work::new(u64::MAX);
+        let mut t = Triangulation::new(Point::new(0, 0), Point::new(1000, 800), &work).unwrap();
         let mut seen = vec![
             Point::new(0, 0),
             Point::new(1000, 0),
@@ -712,7 +726,7 @@ mod tests {
             let p = Point::new(seq.range(0, 20) * 50, seq.range(0, 16) * 50);
             if !seen.contains(&p) {
                 seen.push(p);
-                t.insert(p);
+                t.insert(p).unwrap();
             }
         }
         t.check();
@@ -738,9 +752,10 @@ mod tests {
             }
         }
         let build = |pts: &[Point]| {
-            let mut t = Triangulation::new(Point::new(0, 0), Point::new(900, 900));
+            let work = Work::new(u64::MAX);
+            let mut t = Triangulation::new(Point::new(0, 0), Point::new(900, 900), &work).unwrap();
             for &p in pts {
-                t.insert(p);
+                t.insert(p).unwrap();
             }
             t.check();
             point_edges(&t)
@@ -755,7 +770,8 @@ mod tests {
     #[test]
     fn constraints_become_edges_and_the_rest_stays_delaunay() {
         let mut seq = Sequence(3);
-        let mut t = Triangulation::new(Point::new(0, 0), Point::new(2000, 2000));
+        let work = Work::new(u64::MAX);
+        let mut t = Triangulation::new(Point::new(0, 0), Point::new(2000, 2000), &work).unwrap();
         let (c, d) = (Point::new(150, 1500), Point::new(1850, 1700));
         let mut pts = Vec::new();
         for _ in 0..300 {
@@ -765,17 +781,17 @@ mod tests {
             }
         }
         for &p in &pts {
-            t.insert(p);
+            t.insert(p).unwrap();
         }
         // A long horizontal constraint across the middle, through two vertices on it, and a
         // diagonal one between existing vertices.
-        let a = t.insert(Point::new(100, 1000));
-        let m = t.insert(Point::new(700, 1000));
-        let b = t.insert(Point::new(1900, 1000));
-        let (c, d) = (t.insert(c), t.insert(d));
-        t.insert_constraint(a, b);
-        t.insert_constraint(c, d);
-        t.make_delaunay();
+        let a = t.insert(Point::new(100, 1000)).unwrap();
+        let m = t.insert(Point::new(700, 1000)).unwrap();
+        let b = t.insert(Point::new(1900, 1000)).unwrap();
+        let (c, d) = (t.insert(c).unwrap(), t.insert(d).unwrap());
+        t.insert_constraint(a, b).unwrap();
+        t.insert_constraint(c, d).unwrap();
+        t.make_delaunay().unwrap();
         t.check();
         assert!(t.is_delaunay());
         assert!(t.is_constrained(a, m));
@@ -783,18 +799,19 @@ mod tests {
         assert!(t.is_constrained(c, d));
         // Inserting it again changes nothing.
         let before = point_edges(&t);
-        t.insert_constraint(b, a);
+        t.insert_constraint(b, a).unwrap();
         assert_eq!(point_edges(&t), before);
     }
 
     #[test]
     fn a_constraint_along_the_rectangle_edge() {
-        let mut t = Triangulation::new(Point::new(0, 0), Point::new(100, 100));
-        let p = t.insert(Point::new(50, 0));
-        let q = t.insert(Point::new(50, 50));
-        t.insert_constraint(0, p);
-        t.insert_constraint(q, 2);
-        t.make_delaunay();
+        let work = Work::new(u64::MAX);
+        let mut t = Triangulation::new(Point::new(0, 0), Point::new(100, 100), &work).unwrap();
+        let p = t.insert(Point::new(50, 0)).unwrap();
+        let q = t.insert(Point::new(50, 50)).unwrap();
+        t.insert_constraint(0, p).unwrap();
+        t.insert_constraint(q, 2).unwrap();
+        t.make_delaunay().unwrap();
         t.check();
         assert!(t.is_constrained(0, p));
         assert!(t.is_constrained(q, 2));

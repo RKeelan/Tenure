@@ -14,18 +14,21 @@
 
 mod image;
 mod triangulation;
+mod work;
 
 use std::collections::BTreeMap;
 use std::fmt;
 
 use crate::geom::{
-    Location, Point, Rect, RingError, SegmentIntersection, SpatialIndex, check_ring, cross, locate,
-    on_segment, segment_intersection, squared_distance, squared_distance_to_segment,
+    Location, Point, Rect, RingError, SegmentIntersection, SpatialIndex, check_ring,
+    check_ring_pairs, cross, locate, on_segment, segment_intersection, squared_distance,
+    squared_distance_to_segment,
 };
 use crate::layers::terrain::Terrain;
 
 pub use image::{HeightImageError, HeightScale};
 use triangulation::Triangulation;
+use work::{MOST_STEPS, TooMuchWork, Work};
 
 /// The side of a cell, in decimetres: 4 m.
 pub const CELL_SIZE: i32 = 40;
@@ -154,6 +157,14 @@ pub enum BakeError {
         /// The terrace.
         terrace: TerrainFeature,
     },
+    /// Baking would take too long.
+    TooComplex,
+}
+
+impl From<TooMuchWork> for BakeError {
+    fn from(_: TooMuchWork) -> Self {
+        Self::TooComplex
+    }
 }
 
 impl HeightGrid {
@@ -170,17 +181,22 @@ impl HeightGrid {
 
     /// Bakes `terrain` into a grid for `plane`, as `docs/specs/terrain.md` specifies.
     pub fn bake(plane: Rect, terrain: &Terrain) -> Result<HeightGrid, BakeError> {
+        HeightGrid::bake_within(plane, terrain, &Work::new(MOST_STEPS))
+    }
+
+    /// Bakes `terrain` into a grid for `plane` in the steps that `work` has.
+    fn bake_within(plane: Rect, terrain: &Terrain, work: &Work) -> Result<HeightGrid, BakeError> {
         let (origin, columns, rows) = layout(plane).map_err(BakeError::Plane)?;
-        let inputs = Inputs::gather(plane, terrain)?;
-        inputs.validate(terrain)?;
-        let mesh = Mesh::build(&inputs, origin, columns, rows);
+        let inputs = Inputs::gather(plane, terrain, work)?;
+        inputs.validate(terrain, work)?;
+        let mesh = Mesh::build(&inputs, origin, columns, rows, work)?;
         let mut grid = HeightGrid {
             origin,
             columns,
             rows,
             heights: vec![i32::MIN; columns as usize * rows as usize],
         };
-        mesh.rasterize(&mut grid);
+        mesh.rasterize(&mut grid, work)?;
         debug_assert!(grid.heights.iter().all(|&h| h != i32::MIN));
         Ok(grid)
     }
@@ -276,7 +292,7 @@ struct Inputs {
 }
 
 impl Inputs {
-    fn gather(plane: Rect, terrain: &Terrain) -> Result<Inputs, BakeError> {
+    fn gather(plane: Rect, terrain: &Terrain, work: &Work) -> Result<Inputs, BakeError> {
         if terrain.is_empty() {
             return Err(BakeError::NoTerrain);
         }
@@ -298,6 +314,7 @@ impl Inputs {
             for &p in &terrace.ring {
                 vertex(feature, p, terrace.height)?;
             }
+            work.take(check_ring_pairs(&terrace.ring))?;
             match check_ring(&terrace.ring) {
                 Ok(()) | Err(RingError::Clockwise) => {}
                 Err(error) => return Err(BakeError::InvalidTerrace { feature, error }),
@@ -358,13 +375,15 @@ impl Inputs {
     }
 
     /// Checks that no vertex lies inside a segment or a terrace and that no two segments cross.
-    fn validate(&self, terrain: &Terrain) -> Result<(), BakeError> {
+    fn validate(&self, terrain: &Terrain, work: &Work) -> Result<(), BakeError> {
         let mut index = SpatialIndex::new();
         for (k, &(a, b, _)) in self.segments.iter().enumerate() {
             index.insert(k, Rect::new(a, b));
         }
         for &(p, _, vertex) in &self.vertices {
-            for k in index.query_point(p) {
+            let (found, steps) = index.query_counted(Rect::of_point(p));
+            work.take(steps)?;
+            for k in found {
                 let (a, b, segment) = self.segments[k];
                 if p != a && p != b && on_segment(p, a, b) {
                     return Err(BakeError::VertexOnSegment {
@@ -376,7 +395,9 @@ impl Inputs {
             }
         }
         for (k, &(a, b, first)) in self.segments.iter().enumerate() {
-            for j in index.query_rect(Rect::new(a, b)) {
+            let (found, steps) = index.query_counted(Rect::new(a, b));
+            work.take(steps)?;
+            for j in found {
                 let (c, d, second) = self.segments[j];
                 if j > k && segment_intersection(a, b, c, d) == SegmentIntersection::Crossing {
                     return Err(BakeError::CrossingSegments { first, second });
@@ -391,7 +412,10 @@ impl Inputs {
             }
         }
         for &(p, _, vertex) in &self.vertices {
-            for k in terraces.query_point(p) {
+            let (found, steps) = terraces.query_counted(Rect::of_point(p));
+            work.take(steps)?;
+            for k in found {
+                work.take(terrain.terraces[k].ring.len() as u64)?;
                 if locate(p, &terrain.terraces[k].ring) == Location::Inside {
                     return Err(BakeError::VertexInsideTerrace {
                         vertex,
@@ -446,7 +470,7 @@ type HullPiece = ((Point, i32), (Point, i32));
 
 /// The boundary of the convex hull of the vertices as segments between consecutive vertices on
 /// it, with collinear vertices included.
-fn hull_pieces(inputs: &Inputs) -> Vec<HullPiece> {
+fn hull_pieces(inputs: &Inputs, work: &Work) -> Result<Vec<HullPiece>, TooMuchWork> {
     let points: Vec<Point> = inputs.vertices.iter().map(|v| v.0).collect();
     let hull = convex_hull(&points);
     let edges: Vec<(Point, Point)> = match hull.len() {
@@ -455,6 +479,7 @@ fn hull_pieces(inputs: &Inputs) -> Vec<HullPiece> {
         n => (0..n).map(|i| (hull[i], hull[(i + 1) % n])).collect(),
     };
     let mut pieces = Vec::new();
+    work.take(edges.len() as u64 * points.len() as u64)?;
     for (a, b) in edges {
         let mut on: Vec<Point> = points
             .iter()
@@ -468,7 +493,7 @@ fn hull_pieces(inputs: &Inputs) -> Vec<HullPiece> {
             from = p;
         }
     }
-    pieces
+    Ok(pieces)
 }
 
 /// The height, rounded as in the triangles, of the nearest point to `p` on the hull's boundary.
@@ -508,18 +533,24 @@ fn z_order(p: Point, origin: Point) -> u64 {
 }
 
 /// The triangulated terrain with a height at every vertex.
-struct Mesh {
-    triangulation: Triangulation,
+struct Mesh<'a> {
+    triangulation: Triangulation<'a>,
     heights: Vec<i32>,
 }
 
-impl Mesh {
-    fn build(inputs: &Inputs, origin: Point, columns: u32, rows: u32) -> Mesh {
+impl<'a> Mesh<'a> {
+    fn build(
+        inputs: &Inputs,
+        origin: Point,
+        columns: u32,
+        rows: u32,
+        work: &'a Work,
+    ) -> Result<Mesh<'a>, TooMuchWork> {
         let far = Point::new(
             origin.x + CELL_SIZE * columns as i32,
             origin.y + CELL_SIZE * rows as i32,
         );
-        let mut triangulation = Triangulation::new(origin, far);
+        let mut triangulation = Triangulation::new(origin, far, work)?;
         let mut ids: BTreeMap<Point, u32> = triangulation
             .points()
             .iter()
@@ -535,17 +566,19 @@ impl Mesh {
             match ids.get(&p) {
                 Some(&corner) => heights[corner as usize] = Some(h),
                 None => {
-                    ids.insert(p, triangulation.insert(p));
+                    ids.insert(p, triangulation.insert(p)?);
                     heights.push(Some(h));
                 }
             }
         }
 
-        let pieces = hull_pieces(inputs);
-        for p in edge_points(origin, far) {
+        let pieces = hull_pieces(inputs, work)?;
+        let edge_points = edge_points(origin, far);
+        work.take(edge_points.len() as u64 * pieces.len() as u64)?;
+        for p in edge_points {
             let on_hull = pieces.iter().any(|((a, _), (b, _))| on_segment(p, *a, *b));
             if !ids.contains_key(&p) && !on_hull {
-                ids.insert(p, triangulation.insert(p));
+                ids.insert(p, triangulation.insert(p)?);
                 heights.push(None);
             }
         }
@@ -556,25 +589,25 @@ impl Mesh {
             .map(|&(a, b, _)| (a, b))
             .chain(pieces.iter().map(|&((a, _), (b, _))| (a, b)));
         for (a, b) in constraints {
-            triangulation.insert_constraint(ids[&a], ids[&b]);
+            triangulation.insert_constraint(ids[&a], ids[&b])?;
         }
-        triangulation.make_delaunay();
+        triangulation.make_delaunay()?;
 
         let heights = heights
             .iter()
             .zip(triangulation.points())
             .map(|(h, &p)| h.unwrap_or_else(|| hull_height(p, inputs, &pieces)))
             .collect();
-        Mesh {
+        Ok(Mesh {
             triangulation,
             heights,
-        }
+        })
     }
 
     /// Sets each cell of `grid` whose centre lies in a triangle, edges included, to the height
     /// interpolated there. A centre on an edge shared by two triangles gets the same height from
     /// each, since the exact value is the same.
-    fn rasterize(&self, grid: &mut HeightGrid) {
+    fn rasterize(&self, grid: &mut HeightGrid, work: &Work) -> Result<(), TooMuchWork> {
         let points = self.triangulation.points();
         let size = i64::from(CELL_SIZE);
         let (x0, y0) = (
@@ -597,6 +630,7 @@ impl Mesh {
             // with the opposite edge; along a row it changes by `step` for each cell.
             let edges = [(pb, pc), (pc, pa), (pa, pb)];
             let steps = edges.map(|(p, q)| size * (i64::from(p.y) - i64::from(q.y)));
+            work.take((end_row - first_row + 1).max(0) as u64)?;
             for row in first_row..=end_row {
                 let start = Point::new(x0 as i32, (y0 + size * row) as i32);
                 let weights = edges.map(|(p, q)| cross(p, q, start));
@@ -629,6 +663,7 @@ impl Mesh {
                 }
             }
         }
+        Ok(())
     }
 }
 
@@ -715,6 +750,7 @@ impl fmt::Display for Named<'_> {
         match *self.error {
             BakeError::Plane(e) => e.fmt(f),
             BakeError::NoTerrain => write!(f, "there is no terrain"),
+            BakeError::TooComplex => write!(f, "the terrain is too complex to bake"),
             BakeError::OutsidePlane { feature, point } => write!(
                 f,
                 "{} has a vertex outside the plane at {}",
