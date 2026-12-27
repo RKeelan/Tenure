@@ -160,7 +160,7 @@ The sections are read in order, and each is checked against those before it. The
 - Every identifier is of the kind of its table. Its count is from 1 to the number that the kind has given, which is at most 2⁴⁷. A kind [can give](run-state.md#identifiers) 2⁴⁸ − 1, so a loaded run has at least 2⁴⁷ − 1 of each kind still to give, and no file can make one that soon runs out. No real run comes near 2⁴⁷, so only a run loaded from a file made on purpose can go past it. Saving such a run is an error, so a file that would not load is never written.
 - The rows are in [their order](#the-order-of-rows), and no two have the same identifier or, where rows have none, are told apart by nothing.
 - Every reference is to a row or a feature that is there, of a kind that the column may name, and every position is in its list. A reference that a row cannot be without is not 0.
-- Sex is 0 or 1, and relation from 0 to 4. A band is one of the ruleset's. A category, an account and an asset have the numbers of [the accounts' digest](accounts.md#the-digest), and the account of a fixed balance is a fixed one.
+- Sex is 0 or 1, and relation from 0 to 4. A band is one of the ruleset's, which has at most 128 if any rural unit has people. A category, an account and an asset have the numbers of [the accounts' digest](accounts.md#the-digest), and the account of a fixed balance is a fixed one.
 - What is paid and received in the totals is not below zero. A row that is written only for something other than 0 has it.
 - Of columns that exclude one another, such as the parcel, the dwelling and the rural unit of a holding, one is given, or at most one where there may be none.
 - Every household with people has one head. No household has two homes, and nobody has two jobs.

@@ -17,7 +17,7 @@ use super::{
 use crate::groups::GroupedRows;
 use crate::snapshot::{
     BadValue, Column, FeatureValues, Identifiers, Reader, SnapshotError, Writer, byte,
-    features_in_order, position_value, row_count,
+    features_in_order, position_value, row_count, status_counts,
 };
 
 /// The names and the versions of the sections.
@@ -418,13 +418,7 @@ impl SavedPeople {
             4 => Relation::Dependant,
             _ => return Err(self.relation.bad(row, "a relation is from 0 to 4")),
         };
-        let statuses = self.statuses.get(row);
-        for (at, (&status, count)) in statuses.iter().zip(lists.statuses).enumerate() {
-            if usize::from(status) >= count {
-                let message = format!("there is no status {status} in dimension {at}");
-                return Err(self.statuses.bad(row, message));
-            }
-        }
+        let statuses = self.statuses.statuses(row, &lists.statuses)?;
         let occupations = lists.occupations;
         let kept_by = lists.kept_by;
         Ok(PersonRow {
@@ -444,8 +438,7 @@ impl SavedPeople {
 
 /// The lengths of the lists of the ruleset in which a person has positions.
 struct Lists {
-    /// The statuses of each dimension. A dimension that the ruleset does not have counts as one
-    /// with a single status, since everybody has 0 in it.
+    /// The statuses of each dimension.
     statuses: [usize; MAX_DIMENSIONS],
     occupations: usize,
     /// The bonds and the terms of hire together.
@@ -455,14 +448,8 @@ struct Lists {
 impl Lists {
     fn of(ruleset: &Ruleset) -> Self {
         let (society, work) = (&ruleset.mechanisms.society, &ruleset.mechanisms.work);
-        let mut statuses = [1; MAX_DIMENSIONS];
-        for (count, dimension) in statuses.iter_mut().zip(&society.dimensions) {
-            let declared = society.statuses.iter();
-            let held = declared.filter(|status| status.dimension == dimension.id);
-            *count = held.count();
-        }
         Self {
-            statuses,
+            statuses: status_counts(society),
             occupations: work.occupations.len(),
             kept_by: society.bonds.len() + work.terms_of_hire.len(),
         }
