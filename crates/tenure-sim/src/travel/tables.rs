@@ -204,7 +204,7 @@ pub(super) struct Making<'n> {
 /// What every search for the tables of a network reads.
 #[derive(Clone, Copy)]
 pub(super) struct Plan<'t> {
-    network: &'t Network,
+    pub network: &'t Network,
     zones: &'t Zones,
     near_places: &'t NearPlaces,
 }
@@ -386,7 +386,7 @@ impl Sums {
     }
 
     /// The sums over the searches of both.
-    fn plus(mut self, other: Self) -> Self {
+    pub fn plus(mut self, other: Self) -> Self {
         let sums = self.corrections.iter_mut().zip(other.corrections);
         sums.for_each(|(sum, other)| *sum += other);
         let counts = self.counts.iter_mut().flatten();

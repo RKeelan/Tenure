@@ -13,9 +13,12 @@ use super::level::SegmentState;
 use super::levy::{LevyPoint, LevyPoints, join};
 use super::network::Network;
 use super::place::{Place, Site};
+use super::rebuild::rebuild;
+use super::runner::{Alone, Runner};
 use super::search::Nearest;
+use super::tables::Making;
 use super::trip::{TravelTables, Trip};
-use super::zones::Grouping;
+use super::zones::{Grouping, MOST_CARRIAGE_ZONES, MOST_FOOT_ZONES, Zones};
 
 /// How goods go by land.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -133,6 +136,109 @@ enum CartWay {
     Between(Access, Access),
 }
 
+/// The networks of a city, before their tables are made.
+#[derive(Clone, Debug)]
+pub struct CityNetworks {
+    foot: Network,
+    cart: Option<Network>,
+    water: Option<Network>,
+    levies: LevyPoints,
+    /// The nodes of the water network where goods change between land and water, in order.
+    landings: Vec<u32>,
+}
+
+impl CityNetworks {
+    /// Makes the networks of a city over the ground of `heights`, given the nodes of its gateways,
+    /// the state of each segment and its levy points.
+    #[must_use]
+    pub fn new(
+        streets: &Streets,
+        heights: &HeightGrid,
+        gateways: &[Handle<StreetNode>],
+        state: impl Fn(Handle<StreetSegment>) -> SegmentState,
+        levies: LevyPoints,
+    ) -> Self {
+        let foot = Network::foot(streets, heights, &state).with_levies(&levies);
+        let cart = Network::cart(streets, heights, gateways, &state);
+        let water = Network::water(streets, heights, gateways, &state);
+        let nodes = (0..).zip(water.iter().flat_map(Network::nodes));
+        let landings = nodes
+            .filter(|(_, node)| foot.node(node.handle).is_some() || gateways.contains(&node.handle))
+            .map(|(at, _)| at)
+            .collect();
+        Self {
+            foot,
+            cart: cart.map(|network| network.with_levies(&levies)),
+            water: water.map(|network| network.with_levies(&levies)),
+            levies,
+            landings,
+        }
+    }
+
+    /// Makes the tables of a city on `plane`, given the groupings that the run keeps. The searches
+    /// are divided among the threads of `runner`, which makes no difference to the tables.
+    #[must_use]
+    pub fn tables(self, plane: Rect, kept: Groupings, runner: &dyn Runner) -> CityTravel {
+        let Self {
+            foot,
+            cart,
+            water,
+            levies,
+            landings,
+        } = self;
+        let making =
+            |network, most, kept| Making::new(network, Zones::new(network, plane, most, kept));
+        let mut makings = vec![making(&foot, MOST_FOOT_ZONES, kept.foot)];
+        // The cart ends, and then the landings on the foot and the cart network.
+        let mut ends: Vec<(&Network, Vec<u32>)> = Vec::new();
+        if let Some(cart) = &cart {
+            makings.push(making(cart, MOST_CARRIAGE_ZONES, kept.cart));
+            let nodes = cart.nodes().iter();
+            let nodes = nodes.filter_map(|node| foot.node(node.handle));
+            ends.push((&foot, nodes.collect()));
+        }
+        if let Some(water) = &water {
+            makings.push(making(water, MOST_CARRIAGE_ZONES, kept.water));
+            for land in std::iter::once(&foot).chain(&cart) {
+                let nodes = landings.iter().map(|&at| water.nodes()[at as usize]);
+                let nodes = nodes.filter_map(|node| land.node(node.handle));
+                ends.push((land, nodes.collect()));
+            }
+        }
+        let (tables, nearest) = rebuild(makings, &ends, runner);
+
+        let (mut tables, mut nearest) = (tables.into_iter(), nearest.into_iter());
+        let mut made = |network| {
+            let tables = tables.next().expect("each network has its tables");
+            TravelTables::made(network, tables)
+        };
+        let mut nearest = || nearest.next().expect("each search has its result");
+        let foot = made(foot);
+        let cart = cart.map(|network| Carts {
+            tables: made(network),
+            ends: nearest(),
+        });
+        let water = water.map(|network| Boats {
+            tables: made(network),
+            landings,
+            on_foot: nearest(),
+            by_cart: cart.is_some().then(&mut nearest),
+        });
+        CityTravel {
+            foot,
+            cart,
+            water,
+            levies,
+        }
+    }
+
+    /// The foot network, which finds the places of buildings and parcels for every network.
+    #[must_use]
+    pub fn foot(&self) -> &Network {
+        &self.foot
+    }
+}
+
 impl CityTravel {
     /// Makes the networks and tables of a city on `plane` over the ground of `heights`, given the
     /// nodes of its gateways, the state of each segment, its levy points, and the groupings that the
@@ -140,6 +246,9 @@ impl CityTravel {
     ///
     /// The city may have a cart network or a water network on one day and not on another, as
     /// segments open and close.
+    ///
+    /// It is all done on the thread that calls this. [`CityNetworks`] can divide the searches among
+    /// several.
     #[must_use]
     pub fn new(
         streets: &Streets,
@@ -150,24 +259,8 @@ impl CityTravel {
         levies: LevyPoints,
         kept: Groupings,
     ) -> Self {
-        let tables = |network: Network, kept| {
-            let network = network.with_levies(&levies);
-            TravelTables::carriage(network, plane, kept)
-        };
-        let foot = Network::foot(streets, heights, &state).with_levies(&levies);
-        let foot = TravelTables::new(foot, plane, kept.foot);
-        let cart = Network::cart(streets, heights, gateways, &state)
-            .map(|network| Carts::new(tables(network, kept.cart), foot.network()));
-        let water = Network::water(streets, heights, gateways, &state).map(|network| {
-            let cart = cart.as_ref().map(|cart| cart.tables.network());
-            Boats::new(tables(network, kept.water), foot.network(), cart, gateways)
-        });
-        Self {
-            foot,
-            cart,
-            water,
-            levies,
-        }
+        let networks = CityNetworks::new(streets, heights, gateways, state, levies);
+        networks.tables(plane, kept, &Alone)
     }
 
     /// The foot network, which also finds the places of buildings and parcels for every network.
@@ -389,15 +482,6 @@ impl CityTravel {
 }
 
 impl Carts {
-    fn new(tables: TravelTables, foot: &Network) -> Self {
-        let nodes = tables.network().nodes().iter();
-        let ends: Vec<u32> = nodes.filter_map(|node| foot.node(node.handle)).collect();
-        Self {
-            ends: Nearest::new(foot, &ends),
-            tables,
-        }
-    }
-
     /// Whether a place is on the cart network.
     fn reaches(&self, place: &Place) -> bool {
         self.tables.network().ends(place).is_some()
@@ -433,35 +517,6 @@ impl Carts {
                 at_node(foot, end, way, trail)
             })
             .collect()
-    }
-}
-
-impl Boats {
-    fn new(
-        tables: TravelTables,
-        foot: &Network,
-        cart: Option<&Network>,
-        gateways: &[Handle<StreetNode>],
-    ) -> Self {
-        let network = tables.network();
-        let landings: Vec<u32> = (0..)
-            .zip(network.nodes())
-            .filter(|(_, node)| foot.node(node.handle).is_some() || gateways.contains(&node.handle))
-            .map(|(at, _)| at)
-            .collect();
-        let on = |land: &Network| {
-            let handles = landings
-                .iter()
-                .map(|&at| network.nodes()[at as usize].handle);
-            let starts: Vec<u32> = handles.filter_map(|handle| land.node(handle)).collect();
-            Nearest::new(land, &starts)
-        };
-        Self {
-            on_foot: on(foot),
-            by_cart: cart.map(on),
-            landings,
-            tables,
-        }
     }
 }
 

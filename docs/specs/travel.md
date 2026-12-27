@@ -358,7 +358,13 @@ A run starts with every segment in the lowest band, and with the factors that it
 
 The simulation makes no threads. It gives the host a job, which holds everything the work needs and the dawn at which its result is due. The host runs the job wherever it likes. The step of the day that begins at that dawn asks the host for the result, and the host returns it, waiting if it must. A host that has none to return stops the program. A host with one thread can run a job when it is given.
 
-The searches of a rebuild can be divided among several threads, which changes how long it takes and not its result. The server divides them only when the clock is waiting for the rebuild, as it may after an edit to the street graph. A setting of the server gives the number of threads, which is four by default. Every other rebuild uses one thread, and so does every rebuild in a headless run.
+The searches of a rebuild can be divided among several threads, which changes how long it takes and not its result. The threads are the host's, which lends them to the job. The networks and their zones are made first, on one thread. Then each thread takes a search from a list when it has done the one before, until none is left: the searches for cart ends and landings, and one from the centre of each zone of each network. The searches for the facilities are divided in the same way after them, by kind, since the places of the facilities are on the new foot network.
+
+What a search finds goes to a part of the tables that no other search writes, or into sums of whole numbers, which come to the same in any order. The lists of levy points are numbered in the order in which they are made, so they are made on one thread, after the searches, in the order of the zones. Each thread has memory of its own for its searches and its sums, about 3 MB at the ceiling and 11 MB at the supported maximum. Nearly all of it is the sums for the corrections.
+
+If a search fails on one thread, by a panic, the whole rebuild fails once the other threads have stopped, and nothing that it made is used. The host has then no result to return, and stops the program.
+
+The server divides the searches only when the clock is waiting for the rebuild, as it may after an edit to the street graph. A setting of the server gives the number of threads, which is four by default. Every other rebuild uses one thread, and so does every rebuild in a headless run.
 
 The result is a function of the job alone, and it is used at its dawn and never before, even if it is ready early. So the speed of the computer changes how long the host waits, and never what happens in the run.
 
@@ -439,9 +445,11 @@ This is about 41 MB in a city that has everything, which is more than the 32 MB 
 
 ### Time
 
-These are to be measured, each with the process pinned to one performance core, as [Design](../Design.md) says under "Measuring":
+These are the budgets and what has been measured, each with the process pinned to one performance core unless it says otherwise, as [Design](../Design.md) says under "Measuring":
 
-- A rebuild of all the networks, with the nearest facilities of every kind: at most 500 ms at the ceiling and 2 seconds at the maximum. At the ceiling the searches reach up to 10 million nodes for the foot network, 5 million for carts, 0.5 million for water and 1.2 million for 15 kinds of facility, so 30 ns each. On one thread of a machine that was also doing other work, the tables of the foot network took between 300 and 390 ms at the ceiling, so the budget leaves little for the others. The budget is for one thread. The rebuild is also measured with 2, 4, 6 and 8 threads, without pinning the process to a core, to choose the default for the server.
+- A rebuild of all the networks, with the nearest facilities of every kind: at most 500 ms at the ceiling and 2 seconds at the maximum, on one thread. It takes 410 to 450 ms at the ceiling: 205 to 230 ms for the tables of the foot network, 110 to 125 ms for those of the cart network, 65 to 75 ms for the nearest facilities of 15 kinds, and the rest for making the networks, the tables of the water network, and the cart ends and landings. With tolls on 20 segments it takes 450 to 500 ms. At the maximum it takes about 1.7 seconds. The searches reach up to 10 million nodes for the foot network at the ceiling, 5 million for carts, 0.5 million for water and 1.2 million for the facilities.
+- The same rebuild on several threads, without pinning the process to a core. At the ceiling it takes about 270 ms on two threads, 160 to 170 ms on four, 135 to 175 ms on six and 120 ms on eight. At the maximum it takes about 930, 670, 470 and 490 ms. Making the networks and their zones, and listing the levy points, stay on one thread. Beyond four threads the gain is small at the ceiling, so four is the default of the server.
+- The first build of a city, which also looks for the size of the zones: 440 to 485 ms at the ceiling and about 2.1 seconds at the maximum, without the facilities. It has no budget, since no clock waits for it.
 - A flow job: at most 50 ms at the ceiling, or 5 ns for each of the 10 million next steps on foot, and 200 ms at the maximum.
 - Giving out one kind of facility: within the day's 6 ms for weekly and monthly work, together with the rest of that day's work.
 - Giving out every kind after an edit: with the rebuild, the longest that an edit can stop the clock.

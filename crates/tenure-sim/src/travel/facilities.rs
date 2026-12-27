@@ -2,6 +2,7 @@
 
 use super::network::Network;
 use super::place::{Place, Site};
+use super::runner::{Runner, share};
 use super::search::{FAR, Queue};
 
 /// The facilities of a kind that a home chooses from.
@@ -101,6 +102,32 @@ impl NearestFew {
             alongside,
             catchment,
         }
+    }
+
+    /// Searches for the facilities of several kinds, each given as for [`NearestFew::new`] with its
+    /// catchment. The kinds are divided among the threads of `runner`, which makes no difference to
+    /// the results.
+    #[must_use]
+    pub fn of_kinds<F>(
+        network: &Network,
+        kinds: impl IntoIterator<Item = (F, Option<u32>)>,
+        runner: &dyn Runner,
+    ) -> Vec<Self>
+    where
+        F: IntoIterator<Item = (u16, Place)> + Send,
+    {
+        let kinds: Vec<_> = kinds.into_iter().collect();
+        let mut found: Vec<Option<Self>> = kinds.iter().map(|_| None).collect();
+        share(
+            runner,
+            kinds.into_iter().zip(&mut found).collect(),
+            |tasks| {
+                for ((facilities, catchment), found) in tasks {
+                    *found = Some(Self::new(network, facilities, catchment));
+                }
+            },
+        );
+        found.into_iter().flatten().collect()
     }
 
     /// The facilities nearest to `home`, at most four, the nearest first. The network is the one
