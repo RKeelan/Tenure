@@ -225,13 +225,7 @@ The main harvest is that of the crop that grows the [staple](ruleset.md#classes)
 
 The run starts the day after the first main harvest to end on or after the first day of its year. If no staple is grown, the run starts on the first day of the year.
 
-These dates are worked out:
-
-- a date of the modern or the Julian calendar;
-- a day counted from another by a number of days;
-- a range, a mark, and the start or end of a crop's harvest, where they come to the others.
-
-A run does not start if the harvest has any other date, such as one counted from Easter, an equinox or a solar term, one moved to a day of a cycle, or one of the lunisolar reckoning. Nor does it if the ruleset has a declared or world year.
+A run does not start if the harvest has a date that the simulation [does not work out](ruleset.md#the-marks-of-a-day), such as one counted from an equinox or a solar term, or one of the lunisolar reckoning, or if the next harvest is more than 4,294,967,295 days away, which takes a hundred thousand moves to days of [cycles](ruleset.md#cycles). Nor does it if the ruleset has a declared or world year.
 
 The ages of people are those of the first day of the year. A person whom the document gives a year of birth may therefore be up to a year older on the first day of the run than the run has them.
 

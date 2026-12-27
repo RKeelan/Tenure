@@ -365,6 +365,11 @@ fn cycles_are_checked() {
             "cycles[market].length: a cycle has at least 1 day",
         ),
         (
+            "/cycles/1/length",
+            json!(MAX_CYCLE_LENGTH + 1),
+            "cycles[market].length: 36526 days is more than the 36525 that a cycle may have",
+        ),
+        (
             "/cycles/1/names",
             json!(["a", "b"]),
             "cycles[market].names: there are 2 names for a cycle of 5 days",

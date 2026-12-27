@@ -269,8 +269,14 @@ pub enum PopulateError {
     /// The ruleset's year is not that of the modern calendar.
     NotModernYear,
     /// The harvest of a crop falls on days that are not worked out, such as those counted from
-    /// Easter.
+    /// an equinox.
     Undated {
+        /// The crop.
+        crop: Id,
+    },
+    /// The next harvest of a crop is more days away than a run counts, since its date moves to the
+    /// day of a cycle many times over.
+    FarHarvest {
         /// The crop.
         crop: Id,
     },
@@ -340,6 +346,10 @@ impl fmt::Display for PopulateError {
                 f,
                 "the harvest of `{crop}` is not given by dates of the modern or the Julian calendar, \
                  which is not built"
+            ),
+            Self::FarHarvest { crop } => write!(
+                f,
+                "the next harvest of `{crop}` is more days away than a run can count"
             ),
             Self::TooMuch { what, id } => write!(
                 f,

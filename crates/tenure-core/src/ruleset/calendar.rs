@@ -3,8 +3,7 @@
 //!
 //! The calendar maps the simulation's count of days to the dates in which a ruleset states its
 //! rules. This module holds the calendar as a ruleset gives it, the checks on it, and in `days` the
-//! days of those date expressions that need only solar dates. `docs/specs/ruleset.md` specifies the
-//! encoding.
+//! days on which date expressions fall. `docs/specs/ruleset.md` specifies both.
 //!
 //! Solar dates use the proleptic Gregorian calendar (the modern calendar) or the Julian
 //! calendar, both with astronomical year numbering, in which the year before 1 is 0.
@@ -254,6 +253,9 @@ impl LeapRule {
 
 /// The most years over which a leap rule's rules may repeat.
 pub const MAX_LEAP_PERIOD: u64 = 10_000;
+
+/// The most days that a cycle has, which is a hundred years of them.
+pub const MAX_CYCLE_LENGTH: u32 = 36_525;
 
 /// A day of a declared or world year, without a year.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -1204,6 +1206,12 @@ impl Calendar {
         let length = cycle.length.get();
         if length == 0 {
             return Err(FieldError::new("length", "a cycle has at least 1 day"));
+        }
+        if length > MAX_CYCLE_LENGTH {
+            return Err(FieldError::new(
+                "length",
+                format!("{length} days is more than the {MAX_CYCLE_LENGTH} that a cycle may have"),
+            ));
         }
         if let Some(names) = &cycle.names {
             if names.len() != length as usize {

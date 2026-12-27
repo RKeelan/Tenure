@@ -292,7 +292,7 @@ A month or a day of a cycle may be given by its number from 1, as a [number](#nu
 A cycle is a repeating run of days, such as a week, a market cycle or a sixty-day cycle:
 
 - `id`;
-- `length`: its length in days, at least 1;
+- `length`: its length in days, at least 1 and at most 36,525;
 - `names`: optional. The names of its days, as identifiers, one for each day, in order from its first. Without names its days are given by number;
 - `epoch`: a [date](#dates) that is the cycle's first day.
 
@@ -362,12 +362,34 @@ A mark is a named date expression that several mechanisms share, such as a feast
 
 A mark is a slot if its date is a `slot`.
 
+#### The marks of a day
+
+The simulation works out which marks a day has from the count of days alone, so any day can be asked about, in any order, and nothing is kept from one day to the next. A mark applies in a run if the kind of settlement is one of its own, and its condition holds. The day has the marks that apply and whose expression falls on it:
+
+- A `date`, an `anchor` or an `offset` falls on the days it gives.
+- A `cycle-day` falls on every day that is a whole number of cycles from the first, before the cycle's epoch as well as after it.
+- A `range` falls on a day if it has begun by that day and not ended before it. A range whose first day comes again before its last does not begin a second time.
+- An `every` falls on a day if the year that the day is in is one of its years, and its `date` falls on the day. A range that passes the end of the year is therefore cut there, if the next year is not one of them.
+- A `slot` falls on the days that the settlement gives it, or else on those of its default. The city document has no place for a settlement's own days, so every slot has its default. One without a default never falls.
+
+Easter is that of the Julian calendar in every year, also in those before the computus was agreed.
+
+These are not worked out:
+
+- a date of the declared, world or lunisolar year, and `lunar-days`;
+- an equinox, a solstice, a solar term and the lunisolar new year;
+- a day of a cycle whose epoch is a date of the declared year;
+- an `every` in a ruleset whose base year is not the modern one;
+- anything counted from one of these.
+
+A ruleset may have them, and loads. Whether such a mark falls on a day is not known, and a system that asks is told so, rather than that it does not fall. `from-start` depends on the obligation that holds it, and no mark has it.
+
 #### Checks
 
 Loading checks the calendar in this order, and reports the first failure, naming the field:
 
 - The base year: a declared or world year has at least one month; every month has at least 1 day; the extra days, if any, have at least 1 day and an `id` that no month has; the leap rule names a month of the year or the extra days, has at least one rule, every `every` is at least 1, the rules repeat within 10,000 years, and they cannot leave the month with fewer than 1 day. A declared year's first day is a modern or Julian date that exists. A world year's equinoxes and solstices are days that every year has, are four different days, and fall in their seasonal order around the year.
-- Each cycle: its length is at least 1; it has a name for each day and no name twice; its epoch is a date that exists, in a reckoning the calendar has.
+- Each cycle: its length is from 1 to 36,525 days; it has a name for each day and no name twice; its epoch is a date that exists, in a reckoning the calendar has.
 - The lunisolar reckoning: the base year is the Earth's; there is a table or a rule; each year of the table begins on a modern or Julian date that exists and on the day after the year before ends, has 12 or 13 months of 29 or 30 days, and has an intercalary month if and only if it has 13, at a position from 2 to 13.
 - Marks do not refer to one another in a loop, nor in a chain of more than 100 marks, each dated by the next. The error names the mark at which the longest chain starts.
 - Each mark: no tag or kind of settlement is given twice, and its expression passes the checks below. Its condition is checked after the switches, as [above](#values-that-depend-on-a-switch).
