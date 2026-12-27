@@ -49,7 +49,7 @@ fn read_sample(file: &[u8], limit: u64) -> Result<Sample, SnapshotError> {
 }
 
 /// A file of one stream, whose sections `write` writes.
-pub(super) fn file_of(write: impl FnOnce(&mut Writer<Vec<u8>>)) -> Vec<u8> {
+pub(crate) fn file_of(write: impl FnOnce(&mut Writer<Vec<u8>>)) -> Vec<u8> {
     let mut first = Writer::start(Vec::new(), "1").unwrap();
     write(&mut first);
     joined(first, Writer::tables(Vec::new()))

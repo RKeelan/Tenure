@@ -4,7 +4,7 @@ use std::io::{self, Read, Write};
 
 use super::tables::row_count;
 use super::{Reader, SnapshotError, Writer};
-use crate::id::Kind;
+use crate::id::{IdAllocator, Identified, Kind};
 use crate::step::Run;
 
 /// The name and the version of the section.
@@ -39,6 +39,13 @@ impl Identifiers {
                 given.expect("a table gives the identifiers of each kind").1
             }),
         }
+    }
+
+    /// What gives the identifiers of one kind, going on from the last of these.
+    pub(crate) fn allocator<T: Identified>(&self) -> IdAllocator<T> {
+        let mut given = Kind::ALL.iter().zip(self.given);
+        let given = given.find(|(kind, _)| **kind == T::KIND);
+        IdAllocator::resumed(given.expect("every kind is in the list").1)
     }
 }
 
@@ -102,7 +109,7 @@ impl<R: Read> Reader<R> {
 mod tests {
     use super::*;
     use crate::fixtures::town_run;
-    use crate::population::Standing;
+    use crate::population::{Household, Standing};
     use crate::snapshot::tests::file_of;
 
     /// Writes the section with any rows, right or wrong.
@@ -128,7 +135,7 @@ mod tests {
     }
 
     #[test]
-    fn each_kind_has_its_own_count() {
+    fn a_kind_goes_on_from_its_own_count() {
         let mut run = town_run();
         for class in 0..3 {
             run.population
@@ -141,7 +148,10 @@ mod tests {
             .map(|kind| (kind, u64::from(kind == 1) * 3))
             .collect();
         assert_eq!(file, file_of(|writer| write_rows(writer, &rows)));
-        assert_eq!(read(&file).unwrap(), identifiers);
+        let read = read(&file).unwrap();
+        assert_eq!(read, identifiers);
+        let mut households = read.allocator::<Household>();
+        assert_eq!(households.next_id().get(), (1 << 48) + 4);
     }
 
     #[test]

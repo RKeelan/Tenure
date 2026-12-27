@@ -168,7 +168,7 @@ The sections are read in order, and each is checked against those before it. The
 - The accounts pass [their check](accounts.md#the-check), so money and goods still come to nothing over all of them.
 - No event is on a day that has begun or after the last that a run can have, and each is of a kind that there is, with a subject of the kind that it takes. The subject may have ended, since [an event may outlive it](simulation-step.md#events-that-no-longer-apply).
 
-A reference is found by a binary search among the identifiers of its table, which are in order, and a feature by its position. The people are in the order of their households, so loading sorts an index of their identifiers. It finds a person given twice, and the person of each job. At the ceiling it takes about 3 MB.
+A feature is found by its position, and a row by its identifier, in the index that its table keeps. The people are in the order of their households and not of their identifiers, so a person given twice is found by the run's own index of where each person is, which loading fills. It is searched once for each person before they are added, and the first repeat ends the loading. The same index finds the person of each job. Every index is a B-tree, in which a search or an addition takes time in proportion to the logarithm of the number of rows, whatever order the identifiers come in, so no file can make its order slow to load.
 
 ## Versions
 
