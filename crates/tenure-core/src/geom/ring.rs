@@ -67,9 +67,11 @@ fn gcd(mut a: u128, mut b: u128) -> u128 {
 /// The centroid of a ring's area, or `None` if its signed area is zero.
 ///
 /// The ring should be simple; for one that is not, this is the centroid of its loops weighted by
-/// their signed areas.
+/// their signed areas. That may lie outside the ring's bounds, and is then moved, on each axis, to the
+/// nearest edge of them.
 pub fn centroid(ring: &[Point]) -> Option<Centroid> {
     let &origin = ring.first()?;
+    let bounds = Rect::of_points(ring)?;
     // Sum over the triangles fanned from the first vertex, relative to it to keep values small.
     let (mut sx, mut sy, mut twice) = (0_i128, 0_i128, 0_i128);
     for (a, b) in edges(ring) {
@@ -91,6 +93,10 @@ pub fn centroid(ring: &[Point]) -> Option<Centroid> {
     if den < 0 {
         (x, y, den) = (-x, -y, -den);
     }
+    let within =
+        |n: i128, min: i32, max: i32| n.clamp(i128::from(min) * den, i128::from(max) * den);
+    let x = within(x, bounds.min().x, bounds.max().x);
+    let y = within(y, bounds.min().y, bounds.max().y);
     let g = gcd(gcd(x.unsigned_abs(), y.unsigned_abs()), den.unsigned_abs()) as i128;
     Some(Centroid {
         x_numerator: x / g,
@@ -467,6 +473,18 @@ mod tests {
             centroid(&rect_ring(-2, -3, -1, -2)).unwrap().round(),
             p(-1, -2)
         );
+    }
+
+    #[test]
+    fn centroid_of_a_ring_that_crosses_itself_is_within_its_bounds() {
+        // Its loops nearly cancel, and the weighted centroid is over 3 billion decimetres south.
+        let crossed = ring(&[(0, 0), (100_000, 0), (1, 100_000), (100_000, 1)]);
+        assert_eq!(twice_area(&crossed), 1);
+        let c = centroid(&crossed).unwrap();
+        assert_eq!(c.round(), p(33_334, 0));
+        assert_eq!(centroid(&reversed(&crossed)), Some(c));
+        let moved = centroid(&translated(&crossed, -7, 9)).unwrap();
+        assert_eq!(moved.round(), p(33_327, 9));
     }
 
     #[test]
