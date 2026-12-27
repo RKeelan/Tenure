@@ -233,6 +233,8 @@ The times are for the same city and for one of 1,002,600 people, at the supporte
 - Writing the first stream takes 0.9 s and 3.7 s. Nearly all of it is making the text of the place.
 - Loading takes 1.9 s and 9.9 s.
 
+The budget for writing the tables, with the check of the accounts, is 150 ms at the ceiling and 600 ms at the maximum. That leaves room for the rows that the made-up city lacks.
+
 The example `snapshot` of `tenure-sim` prints the size of each section and the time of each part.
 
 What memory writing takes is under [Two streams](#two-streams). Loading holds the text of the place until it has been read.
