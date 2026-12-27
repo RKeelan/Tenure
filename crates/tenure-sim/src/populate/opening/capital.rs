@@ -128,12 +128,41 @@ fn recipes<'a>(ruleset: &'a Ruleset, supply: &Supply) -> Vec<Recipe<'a>> {
 /// The recipes are followed from each good in turn, depth first and in the ruleset's order. An
 /// input that leads back to a good on the way to it closes a circle, and is
 /// [not followed](Input::followed). Which one that is depends on nothing but the ruleset.
+///
+/// The way is a list and not a recursion, since it may be as long as the ruleset.
 fn order(goods: usize, recipes: &mut [Recipe<'_>]) -> Vec<usize> {
+    // What each good is made from, as a recipe and the position of one of its inputs.
+    let mut made_from = vec![Vec::new(); goods];
+    for (at, recipe) in recipes.iter().enumerate() {
+        let inputs = (0..recipe.inputs.len()).map(|input| (at, input));
+        made_from[recipe.product].extend(inputs);
+    }
     let mut visits = vec![Visit::New; goods];
     let mut order = Vec::with_capacity(goods);
     for good in 0..goods {
-        if visits[good] == Visit::New {
-            visit(good, recipes, &mut visits, &mut order);
+        if visits[good] != Visit::New {
+            continue;
+        }
+        visits[good] = Visit::Begun;
+        // The goods on the way, each with the number of its inputs that have been looked at.
+        let mut way = vec![(good, 0)];
+        while let Some((good, looked_at)) = way.last_mut() {
+            let Some(&(recipe, input)) = made_from[*good].get(*looked_at) else {
+                visits[*good] = Visit::Done;
+                order.push(*good);
+                way.pop();
+                continue;
+            };
+            *looked_at += 1;
+            let input = &mut recipes[recipe].inputs[input];
+            match visits[input.good] {
+                Visit::New => {
+                    visits[input.good] = Visit::Begun;
+                    way.push((input.good, 0));
+                }
+                Visit::Begun => input.followed = false,
+                Visit::Done => {}
+            }
         }
     }
     // Each good was added after what it is made from.
@@ -148,25 +177,6 @@ enum Visit {
     /// What it is made from is being followed.
     Begun,
     Done,
-}
-
-fn visit(good: usize, recipes: &mut [Recipe<'_>], visits: &mut [Visit], order: &mut Vec<usize>) {
-    visits[good] = Visit::Begun;
-    for recipe in 0..recipes.len() {
-        if recipes[recipe].product != good {
-            continue;
-        }
-        for input in 0..recipes[recipe].inputs.len() {
-            let from = recipes[recipe].inputs[input].good;
-            match visits[from] {
-                Visit::New => visit(from, recipes, visits, order),
-                Visit::Begun => recipes[recipe].inputs[input].followed = false,
-                Visit::Done => {}
-            }
-        }
-    }
-    visits[good] = Visit::Done;
-    order.push(good);
 }
 
 /// An establishment, with those who work there and what it makes.

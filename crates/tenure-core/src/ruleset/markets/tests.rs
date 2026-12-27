@@ -994,3 +994,38 @@ fn the_forms_that_restrictions_name_are_resolved() {
         )
     );
 }
+
+#[test]
+fn a_chain_of_derived_prices_may_be_as_long_as_a_ruleset() {
+    let count = 25_000;
+    let recipe = |at: usize, input: usize| {
+        format!(
+            r#"{{"id":"r{at}","venue":{{"kind":"household"}},"inputs":[{{"good":"g{input}","quantity":1}}],"outputs":[{{"good":"g{at}","quantity":1}}]}}"#
+        )
+    };
+    let price = |at: usize| {
+        format!(r#"{{"good":"g{at}","reference":1,"rule":{{"kind":"derived","recipe":"r{at}"}}}}"#)
+    };
+    let prices: Vec<String> = (1..=count).map(price).collect();
+    let prices = format!("[{}]", prices.join(","));
+    let mut markets = section(&full());
+    markets.prices = serde_json::from_str(&prices).unwrap();
+    // The price of the last good is derived from that of a good without a derived one, or of the
+    // first.
+    let check = |last: usize| {
+        let mut recipes: Vec<String> = (1..count).map(|at| recipe(at, at + 1)).collect();
+        recipes.push(recipe(count, last));
+        let recipes = format!("[{}]", recipes.join(","));
+        // More than the 4 MB that a ruleset has at most in a snapshot.
+        assert!(prices.len() + recipes.len() > 4 << 20);
+        let mut production = production();
+        production.recipes = serde_json::from_str(&recipes).unwrap();
+        markets.check_derived_loops(&production)
+    };
+    assert_eq!(check(count + 1), Ok(()));
+    let error = check(1).unwrap_err();
+    assert_eq!(error.field, "prices[0].rule.recipe");
+    let start = "the price is derived from itself: `g1` from `g2` from ";
+    assert!(error.message.starts_with(start));
+    assert!(error.message.ends_with(" from `g25000` from `g1`"));
+}

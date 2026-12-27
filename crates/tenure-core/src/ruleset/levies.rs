@@ -460,10 +460,12 @@ impl LeviesSection {
     ///
     /// # Errors
     ///
-    /// The first field of a levy, in the order of its fields, that breaks a rule, the first due
-    /// that leads back to itself, or the first field of a compulsory purchase or sale, a
-    /// monopoly, a remittance, a distribution or a gift that breaks a rule, or the first levy on a
-    /// legacy with no gift of a free part to charge, with its path from the top of the file.
+    /// The first field of a levy, in the order of its fields, that breaks a rule, a due that
+    /// leads back to itself, or the first field of a compulsory purchase or sale, a monopoly, a
+    /// remittance, a distribution or a gift that breaks a rule, or the first levy on a legacy with
+    /// no gift of a free part to charge, with its path from the top of the file. If dues lead back
+    /// to themselves in several loops, it is a due of one of them, always the same one for the same
+    /// ruleset.
     pub(super) fn validate(&self, sections: &Sections<'_>) -> Result<(), FieldError> {
         for levy in &self.levies {
             check_levy(levy, sections)

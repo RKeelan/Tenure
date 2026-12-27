@@ -898,3 +898,54 @@ fn extra_days_belong_to_no_month() {
         "year.extra_days.days: there is at least 1 extra day"
     );
 }
+
+/// A calendar of `count` marks, each dated by the next but for the last, which has the date
+/// `last`.
+fn chain_of_marks(count: usize, last: &str) -> Calendar {
+    let mark = |at: usize| {
+        format!(
+            r#"{{"id":"m{at}","date":{{"kind":"mark","mark":"m{}"}}}}"#,
+            at + 1
+        )
+    };
+    let mut marks: Vec<String> = (1..count).map(mark).collect();
+    marks.push(format!(r#"{{"id":"m{count}","date":{last}}}"#));
+    let marks = marks.join(",");
+    // More than the 4 MB that a ruleset has at most in a snapshot.
+    assert!(count < 80_000 || marks.len() > 4 << 20);
+    serde_json::from_str(&format!(
+        r#"{{"year":{{"kind":"modern"}},"marks":[{marks}]}}"#
+    ))
+    .unwrap()
+}
+
+#[test]
+fn a_chain_of_marks_has_an_end_and_is_not_long() {
+    let date = r#"{"kind":"date","month":1,"day":1}"#;
+    let calendar = chain_of_marks(MAX_MARK_CHAIN, date);
+    calendar.validate().unwrap();
+    let first = serde_json::from_value(json!({"kind": "mark", "mark": "m1"})).unwrap();
+    assert!(calendar.is_single_day(&first));
+    calendar.check_span(&first).unwrap();
+
+    for count in [MAX_MARK_CHAIN + 1, 80_000] {
+        let calendar = chain_of_marks(count, date);
+        let error = calendar.validate().unwrap_err();
+        assert_eq!(error.field, "marks[m1].date");
+        assert_eq!(
+            error.message,
+            format!(
+                "the mark starts a chain of {count} marks, each dated by the next, and a chain has \
+                 at most 100"
+            )
+        );
+        // The walks themselves come to the end of any chain.
+        assert!(calendar.is_single_day(&first));
+        assert!(calendar.is_span(&first));
+    }
+
+    let calendar = chain_of_marks(80_000, r#"{"kind":"mark","mark":"m70000"}"#);
+    let error = calendar.validate().unwrap_err();
+    assert_eq!(error.field, "marks[m70000].date");
+    assert_eq!(error.message, "the mark refers back to itself");
+}

@@ -1577,6 +1577,39 @@ fn a_crops_harvest_may_not_be_dated_by_itself() {
 }
 
 #[test]
+fn a_chain_of_harvests_may_be_as_long_as_a_ruleset() {
+    let count = 25_000;
+    let calendar = json!({
+        "year": {"kind": "modern"},
+        "marks": [{"id": "last-sheaf", "date": {"kind": "anchor", "anchor": {"harvest-end": "c20000"}}}],
+    });
+    let calendar: Calendar = serde_json::from_value(calendar).unwrap();
+    let mut section = section(&full());
+    // Each crop is harvested after the next, and the last on `last`.
+    let mut check = |last: &str| {
+        let crop = |at: usize| {
+            let next = format!(
+                r#"{{"kind":"offset","from":{{"kind":"anchor","anchor":{{"harvest-end":"c{}"}}}},"days":1}}"#,
+                at + 1
+            );
+            let harvest = if at == count { last } else { &next };
+            format!(
+                r#"{{"id":"c{at}","land_kind":"arable","group":"grain","outputs":[{{"good":"rye","quantity":1}}],"harvest":{harvest},"tasks":[]}}"#
+            )
+        };
+        let crops: Vec<String> = (1..=count).map(crop).collect();
+        let crops = format!("[{}]", crops.join(","));
+        // More than the 4 MB that a ruleset has at most in a snapshot.
+        assert!(crops.len() > 4 << 20);
+        section.crops = serde_json::from_str(&crops).unwrap();
+        section.check_harvest_loops(&calendar)
+    };
+    assert_eq!(check(r#"{"kind":"date","month":8,"day":1}"#), Ok(()));
+    let error = check(r#"{"kind":"mark","mark":"last-sheaf"}"#).unwrap_err();
+    assert_eq!(error.field, "crops[c20000].harvest");
+}
+
+#[test]
 fn a_crops_dates_hold_under_every_switch_value_and_in_every_settlement() {
     let advice = "so the crop would have no dates where it does not hold; a crop that differs by \
                   switch is declared once for each value, each with a condition";

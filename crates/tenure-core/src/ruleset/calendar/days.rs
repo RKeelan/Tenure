@@ -41,55 +41,57 @@ impl Calendar {
     }
 
     /// The first day from `from` on that is this end of the days of `span`.
-    fn next_end(
-        &self,
-        span: &DateExpr,
-        end: End,
-        crops: &Declarations<Crop>,
+    ///
+    /// It is a loop and not a recursion, since crops may each be dated by the harvest of the next
+    /// in a chain as long as the ruleset.
+    fn next_end<'a>(
+        &'a self,
+        mut span: &'a DateExpr,
+        mut end: End,
+        crops: &'a Declarations<Crop>,
         from: i64,
     ) -> Option<i64> {
-        match span {
-            DateExpr::Date {
-                reckoning,
-                month: Ordinal::Number(month),
-                day,
-                ..
-            } => {
-                let reckoning = reckoning.unwrap_or_else(|| self.default_reckoning());
-                next_date(reckoning, month.get(), day.get(), from)
-            }
-            DateExpr::Mark { mark } => {
-                let mark = self.marks.get(mark.as_str())?;
-                self.next_end(&mark.date, end, crops, from)
-            }
-            DateExpr::Range {
-                from: first,
-                to: last,
-            } => {
-                let day = match end {
-                    End::First => first,
-                    End::Last => last,
-                };
-                self.next_end(day, end, crops, from)
-            }
-            DateExpr::Offset {
-                from: day,
-                days,
-                moved: None,
-            } => {
-                let days = days.as_ref().map_or(0, |days| i64::from(days.get()));
-                Some(self.next_end(day, end, crops, from - days)? + days)
-            }
-            DateExpr::Anchor { anchor } => {
-                let (crop, end) = match anchor {
-                    Anchor::HarvestStart(crop) => (crop, End::First),
-                    Anchor::HarvestEnd(crop) => (crop, End::Last),
-                    _ => return None,
-                };
-                let crop = crops.get(crop.as_str())?;
-                self.next_end(&crop.harvest, end, crops, from)
-            }
-            _ => None,
+        // The days that the offsets on the way add to the date at its end.
+        let mut added = 0;
+        loop {
+            span = match span {
+                DateExpr::Date {
+                    reckoning,
+                    month: Ordinal::Number(month),
+                    day,
+                    ..
+                } => {
+                    let reckoning = reckoning.unwrap_or_else(|| self.default_reckoning());
+                    let date = next_date(reckoning, month.get(), day.get(), from - added)?;
+                    return Some(date + added);
+                }
+                DateExpr::Mark { mark } => &self.marks.get(mark.as_str())?.date,
+                DateExpr::Range {
+                    from: first,
+                    to: last,
+                } => match end {
+                    End::First => first.as_ref(),
+                    End::Last => last.as_ref(),
+                },
+                DateExpr::Offset {
+                    from: day,
+                    days,
+                    moved: None,
+                } => {
+                    added += days.as_ref().map_or(0, |days| i64::from(days.get()));
+                    day.as_ref()
+                }
+                DateExpr::Anchor { anchor } => {
+                    let crop;
+                    (crop, end) = match anchor {
+                        Anchor::HarvestStart(crop) => (crop, End::First),
+                        Anchor::HarvestEnd(crop) => (crop, End::Last),
+                        _ => return None,
+                    };
+                    &crops.get(crop.as_str())?.harvest
+                }
+                _ => return None,
+            };
         }
     }
 }

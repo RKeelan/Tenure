@@ -10,7 +10,7 @@
 //! calendar, both with astronomical year numbering, in which the year before 1 is 0.
 
 use std::borrow::Cow;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::marker::PhantomData;
 
@@ -19,12 +19,16 @@ use serde::de::{self, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::FieldError;
+use super::chains::longest_chains;
 use super::mechanisms::{Declarations, Declared};
 use super::number::{Number, NumberVisitor};
 use super::switch::{SwitchCondition, Switches, check_when};
 use crate::document::Id;
 
 mod days;
+
+/// The most marks in a chain in which each is dated by the next.
+pub const MAX_MARK_CHAIN: usize = 100;
 
 /// The calendar: one per ruleset.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -829,7 +833,8 @@ impl Calendar {
     /// # Errors
     ///
     /// The first field found, in the order base year, cycles, lunisolar reckoning, marks, that
-    /// breaks a rule of the calendar, with its path from the calendar.
+    /// breaks a rule of the calendar, with its path from the calendar. If marks refer to one another
+    /// in several loops, it is a mark of one of them, always the same one for the same calendar.
     pub fn validate(&self) -> Result<(), FieldError> {
         self.check_year().map_err(|error| error.within("year"))?;
         for cycle in &self.cycles {
@@ -998,17 +1003,22 @@ impl Calendar {
     }
 
     /// Whether an expression gives one day a year: a date, an anchor, an offset, or a mark that
-    /// is one of these. Marks that refer to one another in a loop are refused before this is
-    /// asked.
+    /// is one of these. Marks that refer to one another in a loop, or in a long chain, are refused
+    /// before this is asked.
     pub(crate) fn is_single_day(&self, expr: &DateExpr) -> bool {
-        match expr {
-            DateExpr::Date { .. } | DateExpr::Anchor { .. } | DateExpr::Offset { .. } => true,
-            DateExpr::Mark { mark } => self
-                .marks
-                .get(mark.as_str())
-                .is_some_and(|mark| self.is_single_day(&mark.date)),
-            _ => false,
+        matches!(
+            self.behind_marks(expr),
+            Some(DateExpr::Date { .. } | DateExpr::Anchor { .. } | DateExpr::Offset { .. })
+        )
+    }
+
+    /// The expression itself, or if it is a mark, the first expression that is not one on the way
+    /// from mark to mark. It is `None` if a mark on the way does not exist.
+    fn behind_marks<'a>(&'a self, mut expr: &'a DateExpr) -> Option<&'a DateExpr> {
+        while let DateExpr::Mark { mark } = expr {
+            expr = &self.marks.get(mark.as_str())?.date;
         }
+        Some(expr)
     }
 
     /// Checks an expression held by a rule that is not an obligation, which gives a span of days
@@ -1032,44 +1042,43 @@ impl Calendar {
 
     /// Whether an expression is a single day or a range, or a mark that is one of these.
     fn is_span(&self, expr: &DateExpr) -> bool {
-        match expr {
-            DateExpr::Range { .. } => true,
-            DateExpr::Mark { mark } => self
-                .marks
-                .get(mark.as_str())
-                .is_some_and(|mark| self.is_span(&mark.date)),
-            _ => self.is_single_day(expr),
-        }
+        matches!(self.behind_marks(expr), Some(DateExpr::Range { .. })) || self.is_single_day(expr)
     }
 
-    /// Refuses marks that refer to one another in a loop.
+    /// Refuses marks that refer to one another in a loop, or in a chain of more than
+    /// [`MAX_MARK_CHAIN`].
     fn check_mark_references(&self) -> Result<(), FieldError> {
-        fn references<'a>(expr: &'a DateExpr, out: &mut Vec<&'a Id>) {
-            out.extend(expr.references().into_iter().filter_map(
-                |(_, reference)| match reference {
-                    DateRef::Mark(mark) => Some(mark),
-                    DateRef::Crop(_) => None,
-                },
-            ));
-        }
-        for mark in &self.marks {
-            // Follow references from the mark; a path back to it is a loop.
-            let mut stack: Vec<&Id> = Vec::new();
-            references(&mark.date, &mut stack);
-            let mut seen = BTreeSet::new();
-            while let Some(next) = stack.pop() {
-                if next == &mark.id {
-                    return Err(FieldError::new(
-                        format!("marks[{}].date", mark.id),
-                        "the mark refers back to itself",
-                    ));
-                }
-                if seen.insert(next)
-                    && let Some(target) = self.marks.get(next.as_str())
-                {
-                    references(&target.date, &mut stack);
-                }
-            }
+        let marks: Vec<&Mark> = self.marks.iter().collect();
+        let positions: BTreeMap<&Id, usize> = (0..marks.len())
+            .map(|position| (&marks[position].id, position))
+            .collect();
+        let references = marks.iter().map(|mark| {
+            let references = mark.date.references().into_iter();
+            let marks = references.filter_map(|(_, reference)| match reference {
+                DateRef::Mark(mark) => positions.get(mark).copied(),
+                DateRef::Crop(_) => None,
+            });
+            marks.collect()
+        });
+        let references: Vec<Vec<usize>> = references.collect();
+        let refused = |position: usize, message: String| {
+            let field = format!("marks[{}].date", marks[position].id);
+            Err(FieldError::new(field, message))
+        };
+        let lengths = match longest_chains(&references) {
+            Ok(lengths) => lengths,
+            Err(found) => return refused(found[0], "the mark refers back to itself".to_owned()),
+        };
+        let longest = lengths.iter().max().copied().unwrap_or(0);
+        if longest > MAX_MARK_CHAIN {
+            let start = lengths.iter().position(|&length| length == longest);
+            return refused(
+                start.unwrap_or(0),
+                format!(
+                    "the mark starts a chain of {longest} marks, each dated by the next, and a \
+                     chain has at most {MAX_MARK_CHAIN}"
+                ),
+            );
         }
         Ok(())
     }

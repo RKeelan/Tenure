@@ -4,6 +4,8 @@
 //! is spared, the terms of a charge created by sale, what follows arrears, and terms for
 //! holdings of particular kinds of land.
 
+use std::collections::BTreeMap;
+
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -11,6 +13,7 @@ use super::{Levy, LevyBase, Sections, assessment_unit, check_terms, share};
 use crate::document::Id;
 use crate::ruleset::FieldError;
 use crate::ruleset::calendar::check_unique;
+use crate::ruleset::chains::longest_chains;
 use crate::ruleset::goods::{at_least_one, is_false};
 use crate::ruleset::holdings::{ObjectKind, Tenure};
 use crate::ruleset::mechanisms::Declarations;
@@ -672,28 +675,24 @@ fn reads(levy: &Levy) -> Vec<&Id> {
 }
 
 /// Checks that no due leads back to itself through the dues its amount reads or that are taken
-/// before it at the field.
+/// before it at the field. If dues do so in several loops, the error names a due of one of them, as
+/// [`longest_chains`] gives it.
 pub(super) fn check_loops(levies: &Declarations<Levy>) -> Result<(), FieldError> {
-    for levy in levies {
-        let mut stack: Vec<&Id> = reads(levy);
-        let mut seen: Vec<&Id> = Vec::new();
-        while let Some(next) = stack.pop() {
-            if *next == levy.id {
-                return Err(FieldError::new(
-                    format!("levies[{}].base.amount", levy.id),
-                    "the due leads back to itself through the dues it reads or is taken after",
-                ));
-            }
-            if seen.contains(&next) {
-                continue;
-            }
-            seen.push(next);
-            if let Some(found) = levies.get(next.as_str()) {
-                stack.extend(reads(found));
-            }
-        }
-    }
-    Ok(())
+    let positions: BTreeMap<&Id, usize> = levies.iter().map(|levy| &levy.id).zip(0..).collect();
+    let references = levies.iter().map(|levy| {
+        let read = reads(levy).into_iter();
+        read.filter_map(|due| positions.get(due).copied()).collect()
+    });
+    let references: Vec<Vec<usize>> = references.collect();
+    let Err(found) = longest_chains(&references) else {
+        return Ok(());
+    };
+    let levy = levies.iter().nth(found[0]);
+    let levy = levy.expect("a loop is of positions in the list");
+    Err(FieldError::new(
+        format!("levies[{}].base.amount", levy.id),
+        "the due leads back to itself through the dues it reads or is taken after",
+    ))
 }
 
 #[cfg(test)]
