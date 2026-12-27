@@ -71,7 +71,7 @@ The second section is `ruleset` and the third is `place`. Each body is a set of 
 
 The files of the ruleset are those of a [ruleset directory](ruleset.md), all of them. Some parts are not used by the simulation, such as the priors for generating cities, and are saved with the rest. A ruleset is small, and the saved one is then read and checked as any other is. The files are written from the ruleset as loaded: an object's keys are in the order of the format, and there is no whitespace outside strings. A key that the format allows to be absent is left out if the ruleset leaves it out, and also if the ruleset as loaded does not tell the value given from an absent key, as with an empty list. Every other key is written, with the value that the ruleset gives. Where a value has a short form and a long one, such as `650` and `{"value":650}`, the short form is written unless the long one holds something that the short one cannot, such as a note, or the number of units that a price is for. Strings and numbers are written as in the document's [canonical form](document.md#the-canonical-form).
 
-The body of `ruleset` has at most 4,194,304 bytes without the lengths of its blocks, which is about ten times what the reference rulesets take.
+The body of `ruleset` has at most 4,194,304 bytes without the lengths of its blocks, which is about ten times what the reference rulesets take. Saving a run with a larger one is an error.
 
 The files of the place are the layer files of a [city document](document.md#files), in their canonical form and with every edit applied. [Edits](edits.md#a-refused-list) never leave a place that would not load, so a place can always be saved. The text of all its files is made before any is written.
 

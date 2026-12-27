@@ -63,6 +63,12 @@ impl Kind {
         let mut kinds = Self::ALL.into_iter();
         kinds.find(|&kind| kind as u64 == value >> COUNT_BITS)
     }
+
+    /// Whether `value` is the number of one of the first `given` identifiers of this kind.
+    pub(crate) fn has(self, value: u64, given: u64) -> bool {
+        let count = value.checked_sub(u64::from(self as u8) << COUNT_BITS);
+        count.is_some_and(|count| (1..=given).contains(&count))
+    }
 }
 
 /// A marker type for rows of one [`Kind`].
@@ -167,8 +173,7 @@ impl<T: Identified> IdAllocator<T> {
 
     /// The identifier with the number `value`, or `None` if this has not given it.
     pub(crate) fn given_id(&self, value: u64) -> Option<RunId<T>> {
-        let count = value.checked_sub(u64::from(T::KIND as u8) << COUNT_BITS)?;
-        (1..=self.given).contains(&count).then_some(RunId {
+        T::KIND.has(value, self.given).then_some(RunId {
             value,
             kind: PhantomData,
         })
