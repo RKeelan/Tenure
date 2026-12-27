@@ -20,6 +20,7 @@ use crate::jobs::Jobs;
 use crate::population::Population;
 use crate::rural::RuralUnits;
 use crate::step::Run;
+use crate::travel::TravelState;
 
 /// What the first stream of a snapshot is written from: the header, the ruleset and the place of a
 /// run. It has its own version of the place, so it can be written on another thread while the run
@@ -118,6 +119,7 @@ impl Run {
             rural,
             accounts,
             events,
+            travel,
             place,
             // These are in the first stream.
             first_day: _,
@@ -141,6 +143,7 @@ impl Run {
         rural.save(units, population, actors, holdings, writer)?;
         accounts.save(population, actors, establishments, writer)?;
         events.save(writer)?;
+        travel.save(writer)?;
         stream.finish()
     }
 
@@ -209,6 +212,7 @@ impl Run {
         )?;
         let accounts = Accounts::load(reader, &ruleset, &population, &actors, &establishments)?;
         let events = EventQueue::load(reader, &ids, next_day)?;
+        let travel = TravelState::load(reader, &ruleset, &place)?;
         Ok(Self {
             population,
             actors,
@@ -220,6 +224,7 @@ impl Run {
             first_day,
             settlement_kind,
             events,
+            travel,
             seed,
             document_hash,
             ruleset_hash,

@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use serde_json::json;
 use tenure_core::document::ParsedDocument;
+use tenure_core::geom::Point;
 use tenure_core::layers::LAYERS;
 use tenure_core::ruleset::number::Text;
 use tenure_gen::reference_town::towns::{CHECKED_IN, CheckedIn};
@@ -284,6 +285,31 @@ fn street_node(edit: &str, x: i32) -> Command {
     serde_json::from_value(json!({ "command": "edit-streets", "edits": [edit] })).unwrap()
 }
 
+/// A command that bends one of the street segments of the run's city, given by its place in the
+/// order of their identifiers, by way of a point 2 dm north of its first node.
+fn bend_a_street(run: &Run, segment: usize) -> Command {
+    let streets = &run.place().physical.streets;
+    let (id, segment) = streets.segments.index().iter().nth(segment).unwrap();
+    let (_, row) = streets.segments.get(segment).unwrap();
+    let ends = [row.from, row.to].map(|node| streets.nodes.id(node).unwrap());
+    let (_, (at, _)) = streets.nodes.get(row.from).unwrap();
+    let bend = std::iter::once(Point::new(at.x, at.y + 2));
+    let via: Vec<Point> = bend.chain(row.via).collect();
+    let edit = json!({ "edit": "change-street-segment", "id": id, "status": "canon",
+                       "record": { "from": ends[0], "to": ends[1], "kind": row.kind,
+                                   "works": row.works, "rank": row.rank, "width": row.width,
+                                   "via": via } });
+    serde_json::from_value(json!({ "command": "edit-streets", "edits": [edit] })).unwrap()
+}
+
+/// Applies a command between days, which must be carried out.
+fn carry_out(run: &mut Run, command: Command) {
+    let mut outcomes = Vec::new();
+    run.queue(command).unwrap();
+    run.apply_queued(&mut outcomes);
+    assert_eq!(outcomes[0].refusal, None);
+}
+
 /// Runs the days up to `until`. A street node is added on day 10, and moved on day 40.
 fn run_until(run: &mut Run, until: u32) {
     while run.events.next_day() < until {
@@ -307,7 +333,13 @@ fn a_reference_town_saved_on_day_30_has_the_same_day_60() {
         let mut kinds = town.ruleset.mechanisms.settlements.settlement_kinds.iter();
         let kind = kinds.position(|kind| kind.id == town.settlement_kind);
         let mut run = Run::filled(layers, Arc::new(town.ruleset), populated).unwrap();
+        run_until(&mut run, 20);
+        let bend = bend_a_street(&run, 0);
+        carry_out(&mut run, bend);
         run_until(&mut run, 30);
+        // The travel tables for this are made on day 30, after the run is saved.
+        let bend = bend_a_street(&run, 1);
+        carry_out(&mut run, bend);
         let file = run.save(Vec::new(), "1").unwrap();
         let mut loaded = Run::load(&file[..], u64::MAX).unwrap();
         assert_eq!(loaded.digest(), run.digest(), "{name}");

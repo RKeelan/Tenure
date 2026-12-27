@@ -15,6 +15,7 @@ The run holds the date of day 0, which is [the day after the main grain harvest]
 The systems run in this order:
 
 - commands: those that are queued are applied;
+- travel: the [travel tables](travel.md#rebuilds) are made again, if the streets have changed;
 - calendar: what is due is raised, such as a season, a harvest or a levy;
 - monthly work, of the rows whose day it is;
 - weekly work, of the rows whose day it is;
@@ -29,17 +30,19 @@ The systems run in this order:
 
 The commands are applied before the day begins, as they are when the host applies them between steps. Then the day begins, and its events are put in order. That work is no system's, so its time is not charged to any.
 
+Travel comes next, so that every other system reads the tables of the day's streets. It has work on the first day, on the day after a run is loaded unless the host has [given it the tables](travel.md#snapshots), and on a day whose streets differ from those of the day before.
+
 Monthly and weekly work come after the calendar, so that they see what the day has raised, and before hazards and production, because weekly work allots the hours that a fire takes from and that establishments produce with. Monthly work comes first because it changes who is in a household, and so the hours that weekly work allots.
 
 Work that is done for a whole settlement on one day, such as [moving house](mechanisms.md#m62-movement-of-persons-and-households), is done on the first of every 28 days, counted from day 0. It comes after the work of the households of that day.
 
-A system has a place in the order whether or not it has any work yet. One without work is not run, and the host is not told of it. The commands are the exception, and the host is told of them every day, whether or not any are queued.
+A system has a place in the order whether or not it has any work yet. One without work is not run, and the host is not told of it. Travel is run, and the host told of it, only on the days when tables are made. The host is told of the commands every day, whether or not any are queued.
 
 ## What the host measures
 
 The simulation cannot read a clock. The host passes each step an observer, which is called as each system begins, and as it ends with the number of rows it touched. The host reads its own clock in those calls. The observer is given nothing of the run, so it cannot change what happens. An observer that does nothing costs nothing.
 
-The rows a system touches are those it reads or writes, and the events it takes. To find the rows that are due, a pass reads the identifier of every row of the table, and counts them all. A row that one pass visits is counted once for that pass. For the commands, the rows are the edits given, those of refused commands included. The count is the same on every machine, and is not part of the run state.
+The rows a system touches are those it reads or writes, and the events it takes. To find the rows that are due, a pass reads the identifier of every row of the table, and counts them all. A row that one pass visits is counted once for that pass. For the commands, the rows are the edits given, those of refused commands included. For travel, they are the segments of the city. The count is the same on every machine, and is not part of the run state. It differs between a run and the same run loaded on the first day after loading, when the loaded one makes its tables.
 
 ## Events
 
@@ -90,6 +93,7 @@ The [digest](run-state.md#the-digest) of a run is taken between days. Besides th
 
 - the next day, as `run.day`, which is 0 and so adds nothing before the first step;
 - each event to come, as `events.day`: its row is the event's kind and subject in one number, with the kind above the lowest 53 bits, and its value is the day plus one;
+- [travel](run-state.md#travel): the bounds of the city, whether the tables are current, and how the networks are grouped;
 - the street graph, which is the part of the city that commands change: each field of a street node or segment is a column, such as `street-segments.width`, and its row is the feature's identifier as a [key](run-state.md#the-digest).
 
 Two runs that are alike today and differ in an event to come therefore have different digests. The digest does not cover the ruleset, the seed, the kind of settlement or the rest of the city. Two runs with the same digest go on alike only if these are the same too.

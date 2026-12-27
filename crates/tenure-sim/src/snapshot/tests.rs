@@ -100,7 +100,7 @@ fn sample_parts() -> [Vec<u8>; 3] {
     ]
     .concat();
     [
-        start(1, b"0.1.0"),
+        start(FORMAT, b"0.1.0"),
         section(b"notes", 1, &[notes]),
         section(b"people", 1, &[&people]),
     ]
@@ -108,7 +108,7 @@ fn sample_parts() -> [Vec<u8>; 3] {
 
 /// The error of reading a file of one table with the given body.
 fn table_error(blocks: &[&[u8]]) -> SnapshotError {
-    let file = file(&[start(1, b"0.1.0"), section(b"people", 1, blocks)]);
+    let file = file(&[start(FORMAT, b"0.1.0"), section(b"people", 1, blocks)]);
     let mut reader = Reader::open(&file[..], NO_LIMIT).unwrap();
     let mut read = || {
         let mut section = reader.section("people", 1)?;
@@ -154,7 +154,7 @@ fn a_body_of_any_length_comes_back() {
         writer.finish().unwrap();
         let written = joined(first, Writer::tables(Vec::new()));
         let blocks: Vec<&[u8]> = body.chunks(BLOCK).collect();
-        assert!(written == file(&[start(1, b"1"), section(b"body", 1, &blocks)]));
+        assert!(written == file(&[start(FORMAT, b"1"), section(b"body", 1, &blocks)]));
         assert!(read_body(&written, length as u64).unwrap() == body);
     }
 }
@@ -245,7 +245,7 @@ fn a_file_with_its_sections_changed_is_refused() {
 #[test]
 fn a_block_has_the_length_that_it_should() {
     let read = |blocks: &[&[u8]], length| {
-        let file = file(&[start(1, b"1"), section(b"body", 1, blocks)]);
+        let file = file(&[start(FORMAT, b"1"), section(b"body", 1, blocks)]);
         read_body(&file, length).unwrap_err().problem
     };
     assert!(matches!(read(&[b"ab", b"c"], 3), Problem::BadBlock));
@@ -280,7 +280,7 @@ fn a_table_is_the_one_that_is_asked_for() {
 
 #[test]
 fn a_length_that_the_file_does_not_have_takes_no_room() {
-    let short = file(&[start(1, b"1"), section(b"body", 1, &[b"abc"])]);
+    let short = file(&[start(FORMAT, b"1"), section(b"body", 1, &[b"abc"])]);
     let error = read_body(&short, u64::MAX).unwrap_err();
     assert!(matches!(error.problem, Problem::CutOff));
     let rows = b"\0\0\0\x10\x01\0\x09people.id\x08\x05\0\0\0\0\0\0\0";
@@ -314,13 +314,13 @@ fn a_file_may_be_as_long_as_the_limit_and_no_longer() {
 
 #[test]
 fn a_number_that_is_not_known_is_refused_with_the_version_of_the_game() {
-    let newer = start(2, b"9.0");
+    let newer = start(FORMAT + 1, b"9.0");
     let error = Reader::open(&newer[..], NO_LIMIT).err().unwrap();
     assert_eq!(
         error.to_string(),
-        "file format 2 is not supported (written by version 9.0 of the game)"
+        "file format 3 is not supported (written by version 9.0 of the game)"
     );
-    let newer = file(&[start(1, b"9.0"), section(b"body", 2, &[])]);
+    let newer = file(&[start(FORMAT, b"9.0"), section(b"body", 2, &[])]);
     let error = read_body(&newer, 0).unwrap_err();
     assert_eq!(
         error.to_string(),
