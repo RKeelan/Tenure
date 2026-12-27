@@ -81,6 +81,19 @@ impl Calendar {
             .then(|| days_from_modern(year.into(), 1, 1))
     }
 
+    /// The position in the year of the month that `day` is in, from 0, or `None` if the base
+    /// calendar is not the modern one.
+    pub(crate) fn modern_month_of(&self, day: i64) -> Option<usize> {
+        if !self.is_modern() {
+            return None;
+        }
+        let year = modern_year(day);
+        (0..12)
+            .rev()
+            .find(|&month| days_from_modern(year, month + 1, 1) <= day)
+            .map(|month| month as usize)
+    }
+
     /// The first day, from the day `from` on, on which a harvest or another span of days ends.
     /// `crops` are the ruleset's, whose harvests an expression may name. A range is taken to come
     /// round whenever its last day does.
