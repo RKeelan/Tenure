@@ -9,6 +9,7 @@ use tenure_core::query::line_length;
 use tenure_core::table::Handle;
 
 use super::level::{Band, SegmentState, WHOLE, Way, level_distance, slope_factor};
+use super::levy::{LevyPoints, Tolls};
 
 /// The most segments of a network that meet at a node, so that a segment's place among them fits in
 /// a byte with a value to spare.
@@ -74,6 +75,7 @@ pub struct Network {
     arms: Vec<Arm>,
     /// The least factor for works of its segments, or 1000 if none is less.
     least_works: u32,
+    tolls: Tolls,
 }
 
 impl Network {
@@ -243,7 +245,20 @@ impl Network {
             starts,
             arms,
             least_works,
+            tolls: Tolls::default(),
         }
+    }
+
+    /// The network with those of the city's levy points that are on it.
+    #[must_use]
+    pub fn with_levies(mut self, points: &LevyPoints) -> Self {
+        self.tolls = Tolls::new(&self, points);
+        self
+    }
+
+    /// Its levy points.
+    pub(super) fn tolls(&self) -> &Tolls {
+        &self.tolls
     }
 
     /// The nodes that its segments join, in identifier order.
@@ -286,8 +301,8 @@ impl Network {
     }
 
     /// The pieces that the nodes are in, numbered in the order of the first node of each, and how
-    /// many there are. A segment joins the nodes at its ends if `joins` says so of them.
-    pub(super) fn pieces(&self, joins: impl Fn(usize, usize) -> bool) -> (Vec<usize>, usize) {
+    /// many there are. An arm joins a node to the one it leads to if `joins` says so of the two.
+    pub(super) fn pieces(&self, joins: impl Fn(usize, &Arm) -> bool) -> (Vec<usize>, usize) {
         let mut piece = vec![usize::MAX; self.nodes.len()];
         let mut pieces = 0;
         let mut waiting = Vec::new();
@@ -300,7 +315,7 @@ impl Network {
             while let Some(node) = waiting.pop() {
                 for arm in self.arms(position(node)) {
                     let to = arm.to as usize;
-                    if piece[to] == usize::MAX && joins(node, to) {
+                    if piece[to] == usize::MAX && joins(node, arm) {
                         piece[to] = pieces;
                         waiting.push(to);
                     }

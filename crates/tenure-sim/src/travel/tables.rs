@@ -4,6 +4,7 @@ use tenure_core::query::piece_length;
 
 use super::compass::{Direction, LINES, POINTS};
 use super::level::nearest;
+use super::levy::{ListMaker, Lists, NO_POINTS};
 use super::network::Network;
 use super::search::{FAR, NO_STEP, Search};
 use super::zones::{Grouping, Zones};
@@ -50,6 +51,10 @@ pub(super) struct Tables {
     distance: Vec<u16>,
     /// The same for the measured length of the way that the next steps give, in metres.
     length: Vec<u16>,
+    /// The same for the levy points on that way, as the number of their list. It is empty if the
+    /// network has none.
+    levies: Vec<u32>,
+    lists: Lists,
     /// By the zone travelled to and then the node, the next arm of the node on the way.
     next: Vec<u8>,
     /// For each node and point of the compass, how much farther it is to go from the node than from
@@ -74,6 +79,8 @@ impl Tables {
         let mut tables = Self {
             distance: vec![NO_WAY; count * count],
             length: vec![0; count * count],
+            levies: Vec::new(),
+            lists: Lists::default(),
             next: vec![NO_STEP; count * nodes],
             corrections: Vec::new(),
             near: Vec::new(),
@@ -84,6 +91,10 @@ impl Tables {
         };
         let mut search = Search::new(nodes);
         let mut ends = (tables.zones.grouping != Grouping::Nodes).then(|| Ends::new(&mut tables));
+        let mut lists = (!network.tolls().is_empty()).then(|| ListMaker::new(network));
+        if lists.is_some() {
+            tables.levies = vec![NO_POINTS; count * count];
+        }
         for to in 0..count {
             let next = &mut tables.next[to * nodes..(to + 1) * nodes];
             search.run(network, tables.zones.centres[to], next);
@@ -95,12 +106,23 @@ impl Tables {
                     tables.length[at] = metres(search.length[centre]);
                 }
             }
+            if let Some(lists) = &mut lists {
+                lists.start();
+                for (from, &centre) in tables.zones.centres.iter().enumerate() {
+                    if search.level[centre as usize] != FAR {
+                        tables.levies[to * count + from] = lists.follow(next, centre);
+                    }
+                }
+            }
             if let Some(ends) = &mut ends {
                 ends.add(network, &mut tables, &search, to as u16);
             }
         }
         if let Some(ends) = ends {
             ends.finish(&mut tables);
+        }
+        if let Some(lists) = lists {
+            tables.lists = lists.finish();
         }
         tables
     }
@@ -110,6 +132,13 @@ impl Tables {
     pub fn between(&self, from: u16, to: u16) -> Option<(u16, u16)> {
         let at = usize::from(to) * self.zones.count() + usize::from(from);
         (self.distance[at] != NO_WAY).then(|| (self.distance[at], self.length[at]))
+    }
+
+    /// The levy points on the way between the centres of two zones, in order.
+    pub fn levies(&self, from: u16, to: u16) -> Vec<u32> {
+        let at = usize::from(to) * self.zones.count() + usize::from(from);
+        let list = self.levies.get(at).copied().unwrap_or(NO_POINTS);
+        self.lists.points(list).collect()
     }
 
     /// The position among the arms of `node` of the next on the way to the centre of `to`, if there

@@ -1,5 +1,6 @@
 //! The search for the least level distance from one node to every other.
 
+use super::levy::{ListMaker, Lists, NO_POINTS};
 use super::network::Network;
 
 /// The next step at the start of a search, and where there is no way to it.
@@ -80,11 +81,16 @@ pub(super) struct Reach {
     pub level: u32,
     /// The measured length of the way.
     pub length: u32,
+    /// The list of the levy points on the way, from the first node, by its number.
+    pub levies: u32,
 }
 
 /// The nearest to each node of a network of some of its nodes, by level distance.
 #[derive(Clone, Debug)]
-pub(super) struct Nearest(Vec<Reach>);
+pub(super) struct Nearest {
+    reach: Vec<Reach>,
+    lists: Lists,
+}
 
 impl Nearest {
     /// Searches outward from `starts`. Of several that are equally near to a node, it takes the
@@ -101,32 +107,45 @@ impl Nearest {
             node: 0,
             level: FAR,
             length: 0,
+            levies: NO_POINTS,
         };
+        let mut lists = ListMaker::new(network);
         let mut nearest = vec![none; nodes];
         for node in order {
-            let here = Reach {
-                node,
-                level: 0,
-                length: 0,
-            };
             let ways = network.arms(node).iter().filter_map(|arm| {
                 let on = nearest[arm.to as usize];
-                (on.level.checked_add(arm.level) == Some(level(node))).then(|| Reach {
+                (on.level.checked_add(arm.level) == Some(level(node))).then_some((arm, on))
+            });
+            nearest[node as usize] = match ways.min_by_key(|(_, on)| on.node) {
+                Some((arm, on)) => Reach {
                     node: on.node,
                     level: level(node),
                     length: on.length.saturating_add(arm.length),
-                })
-            });
-            // Only a start has no way, since every segment has a level distance above 0.
-            let first = ways.min_by_key(|way| way.node).unwrap_or(here);
-            nearest[node as usize] = first;
+                    levies: lists.along(node, arm.segment, on.levies),
+                },
+                // Only a start has no way, since every segment has a level distance above 0.
+                None => Reach {
+                    node,
+                    level: 0,
+                    length: 0,
+                    levies: lists.at_node(node, NO_POINTS),
+                },
+            };
         }
-        Self(nearest)
+        Self {
+            reach: nearest,
+            lists: lists.finish(),
+        }
+    }
+
+    /// The levy points on the way from `node` to the nearest, in order.
+    pub fn levies(&self, node: u32) -> impl Iterator<Item = u32> + '_ {
+        self.lists.points(self.reach[node as usize].levies)
     }
 
     /// The nearest to `node`, if there is a way to any.
     pub fn get(&self, node: u32) -> Option<Reach> {
-        let reach = self.0[node as usize];
+        let reach = self.reach[node as usize];
         (reach.level != FAR).then_some(reach)
     }
 }

@@ -84,6 +84,9 @@ pub enum Way {
 pub struct SegmentState {
     /// Who can use it.
     pub way: Way,
+    /// The position of its kind of leg among those that the ruleset declares, which its works may
+    /// change.
+    pub leg: u16,
     /// Whether, on land, every mode of carriage that has capital and goes by land can use it.
     pub carts: bool,
     /// The factor for the works on it, in thousandths, from 1 to 1,000,000.
@@ -158,8 +161,11 @@ impl SegmentState {
         } else {
             Way::Land
         };
+        let kinds = mechanisms.markets.legs.iter().flat_map(|legs| &legs.kinds);
+        let leg = kinds.take_while(|other| other.id != kind.id).count();
         Self {
             way,
+            leg: u16::try_from(leg).expect("a ruleset has few kinds of leg"),
             carts: carts_can_use(mechanisms, &kind.id),
             works: factor,
             carried,
