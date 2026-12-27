@@ -4,8 +4,10 @@
 //! the whole:
 //!
 //! ```text
-//! cargo run --release -p tenure-sim --example travel-rebuild -- [ceiling|maximum] [runs]
+//! cargo run --release -p tenure-sim --example travel-rebuild -- [ceiling|maximum] [runs] [tolls]
 //! ```
+//!
+//! With `tolls`, works with a levy on passage stand on 20 segments, and divide the zones.
 //!
 //! The searches for cart ends and landings are timed only within the whole. For steady figures, pin
 //! the process to one performance core, and run nothing else beside it.
@@ -16,7 +18,7 @@
 //!
 //! - applying the edit, and working out the state of each segment from its works and crowding;
 //! - finding the places of buildings on the new streets, and giving out the facilities again;
-//! - levy points, of which the city has none;
+//! - finding the levy points of the city;
 //! - freeing the old tables.
 
 #![expect(
@@ -29,7 +31,7 @@ use std::hint::black_box;
 use std::num::NonZeroUsize;
 use std::time::{Duration, Instant};
 
-use tenure_core::document::ParsedDocument;
+use tenure_core::document::{Id, ParsedDocument};
 use tenure_core::geom::{Point, Rect};
 use tenure_core::height_grid::HeightGrid;
 use tenure_core::layers::streets::{StreetNode, StreetSegment, Streets};
@@ -53,6 +55,9 @@ const CANAL_EVERY: usize = 5;
 
 /// The cross streets of which one has stairs, which carts can't use.
 const STAIRS_EVERY: usize = 10;
+
+/// The segments that have a toll, with `tolls`.
+const TOLLS: usize = 20;
 
 /// The times of each part of the work, one for each run.
 #[derive(Default)]
@@ -156,6 +161,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         Some(other) => return Err(format!("unknown size: {other}").into()),
     };
     let runs: NonZeroUsize = args.next().map_or(Ok(RUNS), |runs| runs.parse())?;
+    let tolls = match args.next().as_deref() {
+        None => 0,
+        Some("tolls") => TOLLS,
+        Some(other) => return Err(format!("unknown option: {other}").into()),
+    };
 
     let mut document = ParsedDocument::from_files(synthetic::city(Seed(1), &size), &LAYERS)?;
     let city = Layers::load(&mut document)?;
@@ -165,17 +175,28 @@ fn main() -> Result<(), Box<dyn Error>> {
     let (states, gateways) = states(streets, &size);
     let state = |segment: Handle<StreetSegment>| states[segment.slot()];
 
-    let make_foot = || Network::foot(streets, &ground, state);
+    let mut levies = LevyPoints::default();
+    let evenly = streets
+        .segments
+        .iter()
+        .step_by(streets.segments.len() / TOLLS);
+    for segment in evenly.take(tolls) {
+        levies.add_work(segment, Id::new("bridge")?);
+    }
+
+    let make_foot = || Network::foot(streets, &ground, state).with_levies(&levies);
     let make_cart = || {
         let network = Network::cart(streets, &ground, &gateways, state);
-        network.expect("some streets have stairs")
+        let network = network.expect("some streets have stairs");
+        network.with_levies(&levies)
     };
     let make_water = || {
         let network = Network::water(streets, &ground, &gateways, state);
-        network.expect("some lines have canals")
+        let network = network.expect("some lines have canals");
+        network.with_levies(&levies)
     };
     let build = |kept: Groupings| {
-        let levies = LevyPoints::default();
+        let levies = levies.clone();
         CityTravel::new(streets, &ground, plane, &gateways, state, levies, kept)
     };
     let networks = [
