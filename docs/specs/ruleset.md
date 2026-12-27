@@ -59,7 +59,7 @@ Every file is UTF-8 JSON, holding one object. The conventions are those of the c
 
 The instances a ruleset declares of one kind, such as its cycles or its marks, are a list of objects, each with an `id`. An identifier is unique among the instances of its kind, not across the ruleset, since every field that refers to an instance says what kind it refers to. The list keeps the order the ruleset gives, which matters where a mechanism reads it as an order of preference.
 
-The game reads rulesets and does not write them, so there is no canonical form: whitespace and the order of keys are the author's.
+The game never writes to a ruleset's directory, and a ruleset has no canonical form: whitespace and the order of keys are the author's. A saved run holds a copy of the ruleset, whose form is [the snapshot's](snapshots.md#the-ruleset-and-the-place).
 
 ## The manifest
 

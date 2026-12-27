@@ -1,0 +1,225 @@
+# Snapshots
+
+A snapshot is a run written down so that it can be read back and gone on with ([Design](../Design.md), "The run state"). It holds the ruleset, the run's own version of the place and the [run state](run-state.md), so loading it needs no other file. This document specifies the bytes, what is and is not saved, what loading checks, and which versions a build of the game loads.
+
+A run that is saved and loaded goes on, on the same build and under the same commands, exactly as if it had not been: its [digest](run-state.md#the-digest) is the same on every later day.
+
+The simulation writes a snapshot as [two streams](#two-streams) of bytes, which the host joins, and reads it from one. The host does the rest: it compresses the bytes with zstd, puts them in a file, and begins a new segment of [the journal](commands.md#replaying-the-journal).
+
+## When a snapshot is taken
+
+A snapshot is taken between days, when no command is queued. The host [applies the queue first](commands.md#saving-and-comparing), and saving while commands are queued stops the program, as taking a digest does. The events of every day that has begun have then been taken, so only those to come are saved.
+
+### Two streams
+
+The place is written once in each snapshot. Only commands change it, and the version that the writer holds does not change under the writer, so a worker thread can write it while the run goes on. The run state changes with every step, so it is written before the next one. In the file the place comes first, so that the tables can be checked against it as they are read.
+
+The simulation therefore gives a snapshot as two streams, neither of which waits for the other:
+
+- the first has the start of the file, the header, the ruleset and the place;
+- the second has the tables.
+
+The host may write both at once, the first to the new file and the second to a temporary one, each as zstd frames of its own. When both are done it adds the second to the first, then the end of the file, which the simulation makes from the hashes of both, and deletes the temporary file. Frames of zstd that follow one another are read as one stream. A host that has no use for a second thread writes the one after the other into one file.
+
+Each stream takes memory for one block, beside what the compression needs, and the first also takes the text of one file of the place, the largest at most. While the worker writes, it keeps the version of the place that it began with, of which an edit copies only the blocks that it changes. Until the temporary file is deleted, the disk holds the compressed tables twice.
+
+## The file
+
+The start of the file is the same in every format, so that any build can say which version of the game wrote a file. Every number is an integer, least significant byte first, and signed ones are in two's complement. A name is one byte with its length, from 1 to 255, and then so many bytes of ASCII.
+
+The file is, in this order:
+
+- 8 bytes that say what it is: `TENURE`, `0x1A` and `0x0A`;
+- the number of the file format, in 4 bytes, which is 1;
+- the version of the game that wrote the file, as a name. It is for messages, and nothing depends on it;
+- the sections, in the order below;
+- the end.
+
+A section has:
+
+- its name;
+- its version, in 4 bytes, which is 1 for every section below;
+- its body, cut into blocks. A block is its length in 4 bytes, and so many bytes. Every block has 65,536 bytes but the last, which has from 1 to 65,536. A length of 0 then ends the body, and is all there is of an empty one. The writer therefore need not know how long a section will be, and the reader never makes room for more than it has been sent;
+- its hash: 32 bytes, the BLAKE3 hash of every byte of the section before it, from the length of its name to the 0 that ends its body.
+
+The end is a section named `end`. Its body is the BLAKE3 hash of the bytes before the first section, and then the hash of each section before the end, in order. Nothing follows its own hash. A file that is cut off lacks the end, and one with a section lost, added, changed or moved does not match it.
+
+The hashes find damage. They are no protection against a file that somebody has made on purpose, which is what the [checks](#loading) are for.
+
+### The header
+
+The first section is `header`. Its body is:
+
+- the seed of the run, in 8 bytes;
+- the hash of the document that the run started from, in 32 bytes;
+- the hash of the ruleset that it started from, in 32 bytes;
+- the date of day 0, as [a number of days from 1 January 1970](simulation-step.md#days), in 8 bytes, signed;
+- the next day, in 4 bytes.
+
+A run holds its seed and both hashes from its start, and a loaded run has those of its file.
+
+The hash of a document or a ruleset is the BLAKE3 hash of its files as a body [below](#the-ruleset-and-the-place) holds them, without the lengths of the blocks. The document's are in their [canonical form](document.md#the-canonical-form), so a change to the layout of a file that means nothing leaves the hash as it was.
+
+A host that lists saved runs needs to read no further than the header.
+
+### The ruleset and the place
+
+The second section is `ruleset` and the third is `place`. Each body is a set of files:
+
+- the number of files, in 4 bytes;
+- each file, in the order of the bytes of their paths: the length of its path in 2 bytes, the path in UTF-8, the length of its contents in 8 bytes, and its contents.
+
+The files of the ruleset are those of a [ruleset directory](ruleset.md), all of them. Some parts are not used by the simulation, such as the priors for generating cities, and are saved with the rest. A ruleset is small, and the saved one is then read and checked as any other is. The files are written from the ruleset as loaded: an object's keys are in the order of the format, and there is no whitespace outside strings. A key that the format allows to be absent is left out if the ruleset leaves it out, and also if the ruleset as loaded does not tell the value given from an absent key, as with an empty list. Every other key is written, with the value that the ruleset gives. Where a value has a short form and a long one, such as `650` and `{"value":650}`, the short form is written unless the long one holds something that the short one cannot, such as a note, or the number of units that a price is for. Strings and numbers are written as in the document's [canonical form](document.md#the-canonical-form).
+
+The body of `ruleset` has at most 4,194,304 bytes without the lengths of its blocks, which is about ten times what the reference rulesets take.
+
+The files of the place are the layer files of a [city document](document.md#files), in their canonical form and with every edit applied. [Edits](edits.md#a-refused-list) never leave a place that would not load, so a place can always be saved. The writer first lists the features of each file in the order of their identifiers, and then makes the text of one file at a time, so the whole text is never in memory.
+
+Both are text, and not tables like the run state's, because each already has a format that is specified, checked on loading, and able to take new fields.
+
+### Tables
+
+The remaining sections are the tables of the run state. A body is:
+
+- the number of rows, in 4 bytes;
+- the number of columns, in 2 bytes;
+- each column: its name, the number of bytes in a value, in 1 byte, and then the value of each row. The columns are in the order in which they are listed below.
+
+One column is written after another, so the writer needs room for a block and not for a table.
+
+In the lists below, the number after a column is that of its bytes. A column has the name that it has in the [digest](run-state.md#the-digest), and 0 is the default of every column:
+
+- A reference to a row of the run is its 64-bit identifier. An identifier says of which kind its row is.
+- A reference to a feature of the place is one more than the feature's position among those of its layer, in the order of their identifiers. The place is in the same file, so the position cannot come to mean another feature.
+- A position in one of the ruleset's lists is one more than the position, for the same reason.
+- 0 stands for no reference and no position.
+
+The sections, in order, are:
+
+- `identifiers`, one row for each [kind](run-state.md#identifiers), in the order of their numbers: `kind` 1, and `given` 8, which is how many identifiers it has given. In the digest these are the columns named `identifiers-given`.
+- `households`: `households.id` 8, `households.class` 2, `households.grade` 2, `households.institution` 2.
+- `dwellings`: `dwellings.id` 8, `dwellings.feature` 4, `dwellings.household` 8.
+- `people`: `people.id` 8, `people.household` 8, `people.born` 4, signed, `people.sex` 1, `people.relation` 1, `people.statuses` 6, one byte for each dimension, `people.occupation` 2, `people.kept-by` 2. A status is its position itself, with no one added. Sex and relation are the numbers that the digest has.
+- `actors`: `actors.id` 8, `actors.feature` 4, `actors.kind` 2.
+- `funds`: `funds.id` 8, `funds.actor` 8, `funds.position` 2.
+- `holdings`: `holdings.id` 8, `holdings.feature` 4, `holdings.parcel` 4, `holdings.dwelling` 8, `holdings.rural-unit` 4, `holdings.tenure` 2, `holdings.superior` 8, `holdings.holder` 8. The rural unit is a feature of the place, and the dwelling a row of the run.
+- `establishments`: `establishments.id` 8, `establishments.feature` 4, `establishments.kind` 2, `establishments.structure` 4, `establishments.parcel` 4, `establishments.operator` 8.
+- `jobs`: `jobs.person` 8, `jobs.establishment` 8, `jobs.post` 2, `jobs.term` 2.
+- `rural-units`: `rural-units.id` 8, `rural-units.feature` 4.
+- `rural-land`: `unit` 8, `kind` 2, `area` 8. In the digest it is the column `rural-units.land`.
+- `rural-households`: `unit` 8, `class` 2, `number` 4. In the digest it is `rural-units.households`.
+- `rural-people`, one row for each band of age that has anybody in it: `unit` 8, `statuses` 6, `bond` 2, `band` 1, `female` 4, `male` 4. A band is its position itself. In the digest it is `rural-units.people`.
+- `land`, the holdings of land: `land.id` 8, `land.unit` 8, `land.kind` 2, `land.tenure` 2, `land.superior` 8, `land.holder` 8, `land.class` 2, `land.number` 4, `land.area` 4.
+- `accounts`: `accounts.owner` 8, `accounts.money` 8, signed.
+- `stocks`: `owner` 8, `good` 2, `quantity` 8, signed. In the digest it is `accounts.stock`.
+- `fixed-accounts`, one row for each balance other than 0: `account` 2, `asset` 2, `balance` 8, signed. The numbers of the accounts and the assets are those of [the accounts' digest](accounts.md#the-digest), which has it as `accounts.fixed`.
+- `totals`, one row for each entry of the current period with anything paid or received: `category` 2, `account` 2, `asset` 2, `paid` 8, `received` 8, both signed. In the digest they are `accounts.paid` and `accounts.received`.
+- `events`: `day` 4, and `event` 8, which is the kind and the subject [in one number](simulation-step.md#the-digest). In the digest it is `events.day`.
+
+A table with no rows is written too.
+
+## The order of rows
+
+The rows of a table are in the order of their identifiers. Those without identifiers of their own are in the order of the columns that tell them apart, taken from the left: the stocks by owner and then good, the events by day and then event, and the people of a rural unit by unit, statuses, bond and band. Statuses are compared byte by byte, the first dimension first. These columns are the key of the table, as the identifier is of the others. A job is in the order of its person.
+
+People are the exception. They are in the order of their households, and within one the head comes first and the others follow by identifier.
+
+So the file says nothing of slots, or of where a row is in its group. Nothing in a result depends on either, but for the head's place ([Tables](run-state.md#tables)). A rule that chose by them would break that, and a run that had been loaded would then go another way than one that had not, which is what the tests of saving look for. For the same reason the order is not state, and the digest does not cover it. The same state always gives the same bytes.
+
+## What is not saved
+
+These are made again on loading, from what is saved:
+
+- the handles, the slots, and the free slots and blocks;
+- the indexes by identifier, where each person lives and works, and the home of each household, which its dwelling gives;
+- the groups, from the column that names the owner;
+- the list of each actor's funds, in the order of their identifiers;
+- the bands with nobody in them, of people of a rural unit who have somebody in another. People of some statuses and bond with nobody in any band are not kept, so no system may give a meaning to there being such a row;
+- the [height grid](terrain.md), if the host wants one, which is baked from the place.
+
+The tickets of commands are not part of the run state, so a loaded run [counts them from 0](commands.md).
+
+[Travel](travel.md#snapshots) lists what the travel state adds to a snapshot when a run holds one, and which of its tables are built on loading.
+
+## Loading
+
+Loading gives a run or an error, and never part of a run. A file may be damaged, or made by anybody, so no file stops the program or makes it take memory out of proportion to the file:
+
+- The host gives the most bytes that it will read, after decompression. A longer file is refused when it passes them.
+- Room is made as bytes arrive, and never for a number of rows or a length because the file states it. The first column of every table is part of its key and is never missing, so once it has been read, that many rows have been received, and only then is room made for a column that takes its default.
+- Checking the place and the tables takes time in proportion to their size, or to sorting them. So the loader of rural units finds statuses and a bond given twice by sorting the unit's people, not by comparing each with every other. Some checks of a ruleset compare each entry of a list with all those before it, so it is the limit on the size of the ruleset that bounds their time.
+- The people of a rural unit take room for every [band of age](run-state.md#people-of-a-rural-unit) of the ruleset, and the file has only the bands with somebody in them. The number of different unit, statuses and bond, times the number of bands, is at most 33,554,432, which is checked before the room is made.
+- The first error is reported, with the section, and with the column and the row if it has them. An error in a value may be reported before the hash of its section is reached.
+
+The sections are read in order, and each is checked against those before it. The ruleset is loaded, and then the place, with every check that loading either from a directory makes. A run then checks what its own code relies on:
+
+- The date of day 0 is from −2⁴⁰ to 2⁴⁰, both included. That holds the days of every year that a run can start in, and the date of any day of the run fits in 8 bytes. The next day is from 0 to 2³¹, both included, the last being that of a run whose [last day](simulation-step.md#days) is over.
+- The columns are those of the section's version, in their order and with as many bytes to a value as it says. No section comes twice.
+- The paths of a set of files are in strictly ascending order. Nothing is left in a body after its last column or file.
+- Every identifier is of the kind of its table. Its count is from 1 to the number that the kind has given, which is at most 2⁴⁷. A kind [can give](run-state.md#identifiers) 2⁴⁸ − 1, so a loaded run has at least 2⁴⁷ − 1 of each kind still to give, and no file can make one that soon runs out.
+- The rows are in [their order](#the-order-of-rows), and no two have the same identifier or, where rows have none, are told apart by nothing.
+- Every reference is to a row or a feature that is there, of a kind that the column may name, and every position is in its list. A reference that a row cannot be without is not 0.
+- Sex is 0 or 1, and relation from 0 to 4. A band is one of the ruleset's. A category, an account and an asset have the numbers of [the accounts' digest](accounts.md#the-digest), and the account of a fixed balance is a fixed one.
+- What is paid and received in the totals is not below zero. A row that is written only for something other than 0 has it.
+- Of columns that exclude one another, such as the parcel, the dwelling and the rural unit of a holding, one is given, or at most one where there may be none.
+- Every household with people has one head. No household has two homes, and nobody has two jobs.
+- No holding, and no holding of land, is its own superior. Several may be held of one another in a circle, since a document may have them so and a run keeps them, so none is looked for.
+- The accounts pass [their check](accounts.md#the-check), so money and goods still come to nothing over all of them.
+- No event is on a day that has begun or after the last that a run can have, and each is of a kind that there is, with a subject of the kind that it takes. The subject may have ended, since [an event may outlive it](simulation-step.md#events-that-no-longer-apply).
+
+A reference is found by a binary search among the identifiers of its table, which are in order, and a feature by its position. The people are in the order of their households, so loading sorts an index of their identifiers. It finds a person given twice, and the person of each job. At the ceiling it takes about 3 MB.
+
+## Versions
+
+There are three kinds of number:
+
+- the number of the file format, which goes up when a table is added or removed, or when the way that the file, a section or a table is laid out changes. What columns a table has does not count;
+- the version of each section. It starts at 1, for a table added later too. For a table, it goes up when a column is added or removed, or changes its meaning, and for `identifiers` when a kind is added too. For `header`, it goes up when what the header holds changes. For `ruleset` and `place`, it goes up when the format of their files does so in a way that needs old files to be converted;
+- the version of the game, which is only reported.
+
+A file with a newer number than the build knows, or a section or column that it does not know, is refused. The error names the version of the game that wrote the file. A build never leaves out what it does not know, since the run would go on without it.
+
+Which older files are loaded is this rule, and no other part of the format depends on it:
+
+- Until the first release of the game, a build may refuse a file with an older number.
+- From the first release on, every later build loads the files of that release and of every one after it.
+
+An older file is loaded so:
+
+- A column that was added after the version of its section has the default, 0, in every row, which [means what its absence meant](run-state.md#adding-a-column-or-a-table). A column that the section's version has and the file lacks is an error, and so is a missing column of the key, in any version.
+- A table that was added after the file's format is loaded as an empty one. One that the file's format has and the file lacks is an error.
+- A kind of identifier that was added after the version of `identifiers` in the file has no row there, and has given none. A row that the version has and the file lacks is an error.
+- A column or a table that is no longer used is read, and turned into what replaced it.
+- An older ruleset or place is converted to the present format, file by file, and then loaded as any other.
+
+A run that is loaded by another build than the one that saved it goes on, but not always as it would have on the old one, since the rules of the simulation may have changed.
+
+## A changed ruleset
+
+A run goes on under the ruleset in its snapshot. If the ruleset's directory has changed since, that has no effect on the run. Loading does not compare them. The host may, by the hash in the header, to tell the user.
+
+Going on under another ruleset takes an explicit command, which translates every position through the identifiers of what the two rulesets declare. There is no such command yet. A switch that the ruleset declares is not a change of ruleset.
+
+## Adding a column or a table
+
+What the digest covers, a snapshot covers. A new column or table follows the rules of [the run state](run-state.md#adding-a-column-or-a-table), and:
+
+- it is written, read and added to the digest in the same change;
+- a new column raises the version of its section, and nothing else;
+- a new column is never part of the key of a table that exists;
+- a new table takes a place after the others, before the end. It raises the number of the file format, and nothing else;
+- the name of a column or a section is never used again for anything else.
+
+The code names every field of a table and of the run where it writes them, so that a field which is left out is an error of the compiler. Tests compare the columns of the digest with those of the snapshot, and the digest of a run before and after it is saved and loaded.
+
+## Size
+
+These are estimates for a city at the [ceiling](../Design.md#scale-and-budgets), before compression, worked out from the bytes of a row and the counts of the design. None is a measurement.
+
+- The run state comes to about 60 MB. The people of the rural units are 16 MB at most, stocks 13 MB if a household has 12 goods, holdings 8 MB, people 8 MB, and holdings of land 7 MB with 16 to a unit. The events are not counted.
+- The place comes to about 55 MB. That is the text of the larger Roman reference town, 1.9 MB for some 8,600 people, scaled up by people.
+- A ruleset is about 0.4 MB.
+
+The whole is about 115 MB, nearly half of it the text of the place. Text and columns of like values both compress well, but no ratio has been measured. The state of travel will add to it.
+
+What writing takes is under [Two streams](#two-streams). Loading holds the text of the place until it has been read.

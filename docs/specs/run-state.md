@@ -2,7 +2,7 @@
 
 The run state is what a simulated run changes from day to day: the people, their households, and what they hold ([Design](../Design.md), "The run state"). It is laid over the run's own version of the city, which only [commands](commands.md) change. This document specifies its tables, its identifiers, how money and goods enter it, and how two run states are compared. The code is in `crates/tenure-sim/src/`.
 
-The run state refers to the ruleset by position: a household's class is the class's position in the ruleset's list of classes, from 0. A saved run holds the part of its ruleset that the simulation uses, so a position keeps its meaning for as long as the run keeps its ruleset. The command that continues a saved run under a changed ruleset translates every position, through the text identifiers of what the two rulesets declare.
+The run state refers to the ruleset by position: a household's class is the class's position in the ruleset's list of classes, from 0. A [saved run](snapshots.md) holds its ruleset, so a position keeps its meaning for as long as the run keeps its ruleset. The command that continues a saved run under a changed ruleset translates every position, through the text identifiers of what the two rulesets declare.
 
 ## Tables
 
@@ -205,6 +205,8 @@ A run does not start, and the error says why, if:
 
 - the ruleset does not declare the kind of settlement, a class or a kind of institutional household that the document gives a household of the city, the kind of one of the city's actors, the tenure, the kind of owner or the class of a holding, one of an area of land included, a kind of land, the bond or the status of people of a rural unit, the occupation of a person, or the kind of an establishment or the tenure or the kind of owner of its open operator;
 - the ruleset has more classes, kinds of institutional household, bonds, kinds of actor, funds of one kind of actor, tenures, kinds of land, kinds of establishment, posts of one kind of establishment or occupations than a run has [room for](#people), or more bonds and terms of hire together;
+- the ruleset has more than 128 [bands of age](#people-of-a-rural-unit), or is larger than [a snapshot takes](snapshots.md#the-ruleset-and-the-place);
+- the rural units have more [rows of people](#people-of-a-rural-unit), times the bands of age, than [a snapshot takes](snapshots.md#loading);
 - the ruleset gives no shares of households by class for any kind of settlement;
 - the ruleset gives no size of household for any kind of settlement, and the document has a rural unit in which households live;
 - a rural unit has more than 4,294,967,295 households, or more people than that, counting the [households](#rural-households) that its people of a status form and the [people](#rural-people) of its households, since a run holds either number in four bytes;
