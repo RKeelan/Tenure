@@ -65,6 +65,11 @@ impl Establishments {
         &self.establishments
     }
 
+    /// How many identifiers have been given of each kind of row that is here.
+    pub(crate) fn identifiers_given(&self) -> [(Kind, u64); 1] {
+        [self.ids.tally()]
+    }
+
     /// Adds every establishment to `digest`, and how many identifiers have been given. `layers`
     /// are those of the city document that the run started from, whose identifiers stand for its
     /// features. `population` and `actors` are the run's.

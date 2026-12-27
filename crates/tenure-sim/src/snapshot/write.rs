@@ -2,7 +2,7 @@
 
 use std::io::{self, Write};
 
-use super::{BLOCK, END, FORMAT, MAGIC, Value, WIDEST};
+use super::{BLOCK, END, FORMAT, MAGIC, MOST_ROWS, Value, WIDEST};
 
 /// The hashes of the parts of one stream, which the end of the file repeats.
 #[derive(Clone, Debug, Default)]
@@ -125,8 +125,12 @@ impl<W: Write> SectionWriter<'_, W> {
     ///
     /// # Errors
     ///
-    /// Any from writing.
+    /// If there are more than [`MOST_ROWS`], or any from writing.
     pub fn table(&mut self, rows: u32, columns: u16) -> io::Result<()> {
+        if rows > MOST_ROWS {
+            let message = "a table of the run has more rows than a snapshot takes";
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, message));
+        }
         self.rows = rows;
         self.columns = columns;
         self.value(rows)?;

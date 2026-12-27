@@ -1,0 +1,194 @@
+//! The section of a snapshot that says how many identifiers a run has given of each kind.
+
+use std::io::{self, Read, Write};
+
+use super::tables::row_count;
+use super::{Reader, SnapshotError, Writer};
+use crate::id::Kind;
+use crate::step::Run;
+
+/// The name and the version of the section.
+const SECTION: (&str, u32) = ("identifiers", 1);
+
+/// The most identifiers of a kind that a run that is loaded may have given. It has at least as many
+/// still to give, less one, so no file can make a run that soon has none left.
+const MOST_GIVEN: u64 = 1 << 47;
+
+/// How many identifiers a run has given of each kind.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Identifiers {
+    /// The number for each of [`Kind::ALL`].
+    given: [u64; Kind::ALL.len()],
+}
+
+impl Identifiers {
+    /// Those that `run` has given.
+    #[must_use]
+    pub fn of(run: &Run) -> Self {
+        let given = [
+            &run.population.identifiers_given()[..],
+            &run.actors.identifiers_given(),
+            &run.holdings.identifiers_given(),
+            &run.rural.identifiers_given(),
+            &run.establishments.identifiers_given(),
+        ]
+        .concat();
+        Self {
+            given: Kind::ALL.map(|kind| {
+                let given = given.iter().find(|(counted, _)| *counted == kind);
+                given.expect("a table gives the identifiers of each kind").1
+            }),
+        }
+    }
+}
+
+impl<W: Write> Writer<W> {
+    /// Writes how many identifiers have been given.
+    ///
+    /// # Errors
+    ///
+    /// If more of a kind have been given than a run that is loaded may have given, or any from
+    /// writing.
+    pub fn identifiers(&mut self, identifiers: &Identifiers) -> io::Result<()> {
+        if identifiers.given.iter().any(|&given| given > MOST_GIVEN) {
+            let message = "the run has given more identifiers of a kind than a snapshot takes";
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, message));
+        }
+        let (name, version) = SECTION;
+        let mut section = self.section(name, version)?;
+        section.table(row_count(Kind::ALL.len()), 2)?;
+        section.column("kind", Kind::ALL.map(|kind| kind as u8))?;
+        section.column("given", identifiers.given)?;
+        section.finish()
+    }
+}
+
+impl<R: Read> Reader<R> {
+    /// Reads how many identifiers have been given.
+    ///
+    /// # Errors
+    ///
+    /// If the next section is not of identifiers, does not have a row for each kind in the order of
+    /// their numbers, or gives more of one than a run that is loaded may have given.
+    pub fn identifiers(&mut self) -> Result<Identifiers, SnapshotError> {
+        let (name, version) = SECTION;
+        let mut section = self.section(name, version)?;
+        let (rows, all) = (section.table(2)?, Kind::ALL.len());
+        if rows != row_count(all) {
+            return Err(section.invalid(format!("there are {all} kinds and not {rows}")));
+        }
+        let kinds = section.named_column::<u8>("kind")?;
+        let given = section.named_column::<u64>("given")?;
+        section.finish()?;
+        let mut identifiers = Identifiers {
+            given: [0; Kind::ALL.len()],
+        };
+        for (row, kind) in Kind::ALL.into_iter().enumerate() {
+            if kinds.get(row) != kind as u8 {
+                let message = format!("the row is for kind {}", kind as u8);
+                return Err(self.bad_value(name, kinds.bad(row, message)));
+            }
+            identifiers.given[row] = given.get(row);
+            if given.get(row) > MOST_GIVEN {
+                let bad = given.bad(row, "a run cannot have given so many identifiers");
+                return Err(self.bad_value(name, bad));
+            }
+        }
+        Ok(identifiers)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fixtures::town_run;
+    use crate::population::Standing;
+    use crate::snapshot::tests::file_of;
+
+    /// Writes the section with any rows, right or wrong.
+    fn write_rows(writer: &mut Writer<Vec<u8>>, rows: &[(u8, u64)]) {
+        let mut section = writer.section("identifiers", 1).unwrap();
+        section
+            .table(u32::try_from(rows.len()).unwrap(), 2)
+            .unwrap();
+        section
+            .column("kind", rows.iter().map(|row| row.0))
+            .unwrap();
+        section
+            .column("given", rows.iter().map(|row| row.1))
+            .unwrap();
+        section.finish().unwrap();
+    }
+
+    fn read(file: &[u8]) -> Result<Identifiers, SnapshotError> {
+        let mut reader = Reader::open(file, u64::MAX)?;
+        let identifiers = reader.identifiers()?;
+        reader.end()?;
+        Ok(identifiers)
+    }
+
+    #[test]
+    fn each_kind_has_its_own_count() {
+        let mut run = town_run();
+        for class in 0..3 {
+            run.population
+                .add_household(Standing::Ordinary { class, grade: None });
+        }
+        let identifiers = Identifiers::of(&run);
+        assert_eq!(identifiers.given, [3, 0, 0, 0, 0, 0, 0, 0, 0]);
+        let file = file_of(|writer| writer.identifiers(&identifiers).unwrap());
+        let rows: Vec<_> = (1..=9)
+            .map(|kind| (kind, u64::from(kind == 1) * 3))
+            .collect();
+        assert_eq!(file, file_of(|writer| write_rows(writer, &rows)));
+        assert_eq!(read(&file).unwrap(), identifiers);
+    }
+
+    #[test]
+    fn every_kind_has_a_row_and_a_count_that_leaves_as_many_to_give() {
+        type Change = fn(&mut Vec<(u8, u64)>);
+        let problem = |change: Change| {
+            let mut rows: Vec<_> = (1..=9).map(|kind| (kind, 5)).collect();
+            change(&mut rows);
+            let read = read(&file_of(|writer| write_rows(writer, &rows)));
+            read.err().map(|error| {
+                let at = error.column.zip(error.row);
+                (at, error.problem.to_string())
+            })
+        };
+        assert_eq!(problem(|_| {}), None);
+        assert_eq!(problem(|rows| rows[8].1 = 1 << 47), None);
+        let changes: [(Change, _, &str); 4] = [
+            (
+                |rows| rows[8].1 = (1 << 47) + 1,
+                Some(("given", 8)),
+                "a run cannot have given so many identifiers",
+            ),
+            (
+                |rows| rows.swap(2, 3),
+                Some(("kind", 2)),
+                "the row is for kind 3",
+            ),
+            (|rows| rows.truncate(8), None, "there are 9 kinds and not 8"),
+            (
+                |rows| rows.push((10, 0)),
+                None,
+                "there are 9 kinds and not 10",
+            ),
+        ];
+        for (change, at, message) in changes {
+            assert_eq!(problem(change), Some((at, message.to_owned())));
+        }
+    }
+
+    #[test]
+    fn a_run_past_the_limit_is_not_written() {
+        let rows: Vec<_> = (1..=9).map(|kind| (kind, MOST_GIVEN)).collect();
+        let mut identifiers = read(&file_of(|writer| write_rows(writer, &rows))).unwrap();
+        let write = |identifiers: &Identifiers| Writer::tables(Vec::new()).identifiers(identifiers);
+        write(&identifiers).unwrap();
+        identifiers.given[8] += 1;
+        let error = write(&identifiers).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
+    }
+}

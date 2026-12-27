@@ -403,6 +403,15 @@ impl Population {
         self.addresses.len()
     }
 
+    /// How many identifiers have been given of each kind of row that is here.
+    pub(crate) fn identifiers_given(&self) -> [(Kind, u64); 3] {
+        [
+            self.household_ids.tally(),
+            self.person_ids.tally(),
+            self.dwelling_ids.tally(),
+        ]
+    }
+
     /// Adds every household, person and dwelling to `digest`, and how many identifiers each has
     /// been given. `features` are the dwellings of the city document that the run started from,
     /// whose identifiers stand for them.

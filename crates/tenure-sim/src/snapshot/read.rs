@@ -3,7 +3,7 @@
 use std::io::{self, Read};
 use std::ops::Range;
 
-use super::{BLOCK, END, FORMAT, MAGIC, Problem, SnapshotError, Value, WIDEST};
+use super::{BLOCK, END, FORMAT, MAGIC, MOST_ROWS, Problem, SnapshotError, Value, WIDEST};
 
 /// Reads a snapshot, section by section.
 ///
@@ -207,9 +207,13 @@ impl<R: Read> SectionReader<'_, R> {
     ///
     /// # Errors
     ///
-    /// If the table has another number of columns, or the body ends or cannot be read.
+    /// If the table has more than [`MOST_ROWS`] or another number of columns, or the body ends or
+    /// cannot be read.
     pub fn table(&mut self, columns: u16) -> Result<u32, SnapshotError> {
         self.rows = self.value()?;
+        if self.rows > MOST_ROWS {
+            return Err(self.error(None, Problem::TooManyRows(self.rows)));
+        }
         let found = self.value()?;
         if found != columns {
             return Err(self.error(None, Problem::ColumnCount(found)));
