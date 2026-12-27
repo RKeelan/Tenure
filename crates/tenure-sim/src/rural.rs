@@ -254,7 +254,7 @@ impl RuralUnits {
     ///
     /// # Panics
     ///
-    /// If there is no such holding.
+    /// If there is no such holding, or it would be held of itself.
     pub fn set_superior(
         &mut self,
         unit: Handle<RuralUnit>,
@@ -263,8 +263,11 @@ impl RuralUnits {
     ) {
         let group = self.group(unit);
         assert!(position < group.len(), "there is no such holding of land");
-        let (_, columns) = self.holdings.columns_mut();
-        columns.superior[group.slots().start + position] = Some(superior);
+        let (ids, columns) = self.holdings.columns_mut();
+        let slot = group.slots().start + position;
+        let itself = LandSuperior::Land(ids[slot]);
+        assert!(superior != itself, "a holding is not held of itself");
+        columns.superior[slot] = Some(superior);
     }
 
     /// The table of rural units.
