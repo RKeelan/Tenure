@@ -133,7 +133,7 @@ fn the_tables_of_a_city_are_the_same_with_and_without_buckets() {
     let tolled = uneven.clone().with_levies(&levies);
     for network in [even, uneven, tolled] {
         assert!(Buckets::new(&network).is_some());
-        let zones = Zones::new(&network, plane(), MOST_FOOT_ZONES, None);
+        let zones = Zones::new(&network, &plane(), MOST_FOOT_ZONES, None);
         let heap = Search::new(network.nodes().len());
         let plain = Tables::by(heap, &network, zones.clone());
         assert!(Tables::new(&network, zones) == plain);

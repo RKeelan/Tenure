@@ -328,6 +328,22 @@ impl TerrainLayers {
         }
     }
 
+    /// The ground of a city on `plane`: its terrain as [`bake`](Self::bake) makes it, or level
+    /// ground at a height of 0 if it has none.
+    ///
+    /// # Errors
+    ///
+    /// As [`bake`](Self::bake).
+    pub fn ground(&self, plane: Rect) -> Result<HeightGrid, TerrainError> {
+        if !self.terrain().is_empty() {
+            return self.bake(plane);
+        }
+        HeightGrid::flat(plane, 0).map_err(|error| TerrainError {
+            error: BakeError::Plane(error),
+            message: error.to_string(),
+        })
+    }
+
     /// Bakes the terrain into a height grid for `plane`, as [`HeightGrid::bake`] does.
     ///
     /// # Errors

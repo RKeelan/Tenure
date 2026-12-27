@@ -243,7 +243,9 @@ fn side_at_vertex(a: Point, b: Point, c: Point, p: Point) -> Side {
 }
 
 /// Each live row of a table with its identifier, in identifier order.
-fn rows<L, C: Columns + Clone>(table: &FeatureTable<L, C>) -> impl Iterator<Item = (&Id, C::Row)> {
+pub(crate) fn rows<L, C: Columns + Clone>(
+    table: &FeatureTable<L, C>,
+) -> impl Iterator<Item = (&Id, C::Row)> {
     table.index().iter().map(|(id, handle)| {
         let (_, row) = table.get(handle).expect("the index holds only live rows");
         (id, row)

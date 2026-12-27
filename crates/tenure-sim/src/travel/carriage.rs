@@ -3,9 +3,9 @@
 
 use std::cmp::Reverse;
 
-use tenure_core::geom::Rect;
 use tenure_core::height_grid::HeightGrid;
 use tenure_core::layers::streets::{StreetNode, StreetSegment, Streets};
+use tenure_core::plane::Plane;
 use tenure_core::ruleset::markets::Mode;
 use tenure_core::table::Handle;
 
@@ -178,7 +178,7 @@ impl CityNetworks {
     /// Makes the tables of a city on `plane`, given the groupings that the run keeps. The searches
     /// are divided among the threads of `runner`, which makes no difference to the tables.
     #[must_use]
-    pub fn tables(self, plane: Rect, kept: Groupings, runner: &dyn Runner) -> CityTravel {
+    pub fn tables(self, plane: &Plane, kept: Groupings, runner: &dyn Runner) -> CityTravel {
         let Self {
             foot,
             cart,
@@ -253,7 +253,7 @@ impl CityTravel {
     pub fn new(
         streets: &Streets,
         heights: &HeightGrid,
-        plane: Rect,
+        plane: &Plane,
         gateways: &[Handle<StreetNode>],
         state: impl Fn(Handle<StreetSegment>) -> SegmentState,
         levies: LevyPoints,

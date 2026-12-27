@@ -42,7 +42,7 @@ fn the_searches_give_the_same_on_any_number_of_threads() {
     });
     let made = |runner: &dyn Runner| {
         let makings =
-            networks.map(|network| Making::new(network, Zones::new(network, plane(), 200, None)));
+            networks.map(|network| Making::new(network, Zones::new(network, &plane(), 200, None)));
         let (tables, nearest) = rebuild(makings.into(), &ends, runner);
         assert_eq!((tables.len(), nearest.len()), (3, 3));
         let nearest = nearest.iter().zip(networks).map(|(nearest, network)| {

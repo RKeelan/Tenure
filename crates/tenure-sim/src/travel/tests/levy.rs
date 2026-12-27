@@ -263,7 +263,7 @@ fn no_zone_lies_on_both_sides_of_a_toll() {
     let city = long_street();
     let levies = points(&city, &["a-300"], &[("street-a-100", "bridge")]);
     let network = network(&city).with_levies(&levies);
-    let zones = Zones::new(&network, plane(), 500, None);
+    let zones = Zones::new(&network, &plane(), 500, None);
     assert!(matches!(zones.grouping, Grouping::Cells(_)));
     let zone = |node| zones.of(node).unwrap();
     let gate = zone(300);
@@ -299,7 +299,7 @@ fn levy_points_do_not_divide_zones_if_there_would_be_too_many() {
         .map(|name| (name.as_str(), "bridge"))
         .collect();
     let network = network(&city).with_levies(&points(&city, &[], &works));
-    let zones = |most, kept| Zones::new(&network, plane(), most, kept);
+    let zones = |most, kept| Zones::new(&network, &plane(), most, kept);
     // The zones are those of a street without tolls.
     let undivided = zones(500, None);
     assert_eq!(undivided.grouping, Grouping::Undivided(17));
@@ -307,7 +307,7 @@ fn levy_points_do_not_divide_zones_if_there_would_be_too_many() {
     assert_eq!(zones(500, Some(undivided.grouping)), undivided);
     // With only one toll left there is room to divide zones again, in cells of the same size.
     let one = network_with(&city, |_| OPEN).with_levies(&points(&city, &[], &works[..1]));
-    let again = Zones::new(&one, plane(), 500, Some(undivided.grouping));
+    let again = Zones::new(&one, &plane(), 500, Some(undivided.grouping));
     assert_eq!(again.grouping, Grouping::Cells(17));
     assert_ne!(again.of(0), again.of(1));
     // With room for them there is a zone for each node, whatever the size of the cells.
@@ -340,7 +340,7 @@ fn the_lists_have_the_points_on_the_way_that_the_next_steps_give() {
         }
     }
     let network = network(&city).with_levies(&levies);
-    let tables = Tables::new(&network, Zones::new(&network, plane(), 200, None));
+    let tables = Tables::new(&network, Zones::new(&network, &plane(), 200, None));
     let tolls = network.tolls();
     let mut some = false;
     for to in 0..tables.zones.count() as u16 {
@@ -558,7 +558,7 @@ fn zoned(city: &PhysicalLayers, levies: LevyPoints, side: u32) -> CityTravel {
     let travel = CityTravel::new(
         &city.streets,
         &heights,
-        plane(),
+        &plane(),
         &[],
         |segment| state(city.streets.segments.id(segment).unwrap().as_str()),
         levies,
@@ -592,7 +592,7 @@ fn a_trip_to_a_gate_may_leave_by_the_farther_end_of_its_street() {
     let travel = zoned(&city, points(&city, &["g"], &[]), 20);
     let zones = [("u", "z"), ("w", "z")].map(|(a, b)| {
         let network = travel.foot().network();
-        let zones = Zones::new(network, plane(), 500, Some(Grouping::Cells(20)));
+        let zones = Zones::new(network, &plane(), 500, Some(Grouping::Cells(20)));
         let [a, b] = [a, b].map(|name| zones.of(network.node(node(&city, name)).unwrap()));
         a == b
     });

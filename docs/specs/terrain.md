@@ -18,6 +18,19 @@ The inputs carry no identifiers or status of their own; the city document's terr
 
 The ground does not step. A wall, cliff or terrace face is authored as two breaklines close together, one along the top at the upper height and one along the foot at the lower, which at 4 m cells gives a step between neighbouring cells. Terraces do not nest. A lower platform with a higher one standing on it is a closed breakline around the lower platform's edge and another around the foot of the upper platform's face, both at the lower height, with the upper platform a terrace: the ground between the two closed breaklines is flat because every vertex around it is at the same height.
 
+## The plane
+
+No document says how large the city's plane is. It is worked out from the features when a run starts, and is then fixed for the whole run, whatever is built or removed. The code is in `crates/tenure-core/src/plane.rs`.
+
+- The bounds of the city are the box around every point that a physical feature gives: the vertices of rings, lines and terrain, points, street nodes, and the works on parcels. The width of a line does not count, and a fortification that is placed on another has no point. The bounds are rounded outwards to whole multiples of 40 dm. A city with no features has bounds with no area, at (0, 0).
+- The plane goes 250 cells, or 1 km, beyond the bounds on each side, for what is built later.
+- If the plane would then have more than 4,096 cells across from west to east, or from south to north, the margin on both of those sides is the largest number of whole cells with which it has not.
+- A side that would go past the coordinate limit ends at the last multiple of 40 dm within it.
+
+A city whose bounds have more than 4,096 cells on a side, or reach past the last multiple of 40 dm within the limit, has no plane, and a run cannot start in it. A run can start in a city without terrain, and its ground is level at a height of 0.
+
+A street may be built beyond the plane. The ground there has the height of the nearest cell.
+
 ## The grid
 
 The grid covers the plane from its south-west corner in square cells of 40 dm.

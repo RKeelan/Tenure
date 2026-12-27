@@ -1,6 +1,7 @@
 //! The zones of a network: connected sets of nodes that lie near each other, each with a centre.
 
-use tenure_core::geom::Rect;
+use tenure_core::geom::COORD_LIMIT;
+use tenure_core::plane::Plane;
 
 use super::network::{Network, Segment};
 
@@ -15,6 +16,10 @@ const NONE: u16 = u16::MAX;
 
 /// The side of the first cells tried, in metres.
 const FIRST_SIDE: u32 = 8;
+
+/// The greatest side of the cells, in metres. It spans every place that a city may have, and all of
+/// them are then in one cell.
+pub(super) const GREATEST_SIDE: u32 = (2 * COORD_LIMIT.unsigned_abs()).div_ceil(10);
 
 /// How the nodes of a network are grouped into zones. A run keeps it, so that a small change to the
 /// streets does not move every zone.
@@ -45,20 +50,14 @@ pub(super) struct Zones {
 impl Zones {
     /// Groups the nodes of `network`, which lies on `plane`, into at most `most` zones, or as `kept`
     /// says while that makes less than a tenth more.
-    pub fn new(network: &Network, plane: Rect, most: usize, kept: Option<Grouping>) -> Self {
+    pub fn new(network: &Network, plane: &Plane, most: usize, kept: Option<Grouping>) -> Self {
         let limit = most + most / 10;
         let nodes = network.nodes().len();
-        let whole = plane
-            .width()
-            .max(plane.height())
-            .unsigned_abs()
-            .div_ceil(10);
-        let whole = u32::try_from(whole).unwrap_or(u32::MAX).max(1);
         // Whether zones may still be fewer if levy points don't divide them.
         let fewer = |divided: bool| divided && network.tolls().divide();
         let grouped = |side: u32, divided: bool| {
             let (of, count) = group(network, plane, side, divided);
-            if side >= whole && count > most && !fewer(divided) {
+            if side >= GREATEST_SIDE && count > most && !fewer(divided) {
                 // Each separate part is a zone now.
                 largest(&of, count, most)
             } else {
@@ -85,7 +84,14 @@ impl Zones {
         if nodes <= most {
             return Self::of_nodes(network);
         }
-        let (mut side, mut divided) = (FIRST_SIDE.min(whole), true);
+        // No cells give fewer zones than the greatest, which has one for each separate part.
+        let few = |divided: bool| group(network, plane, GREATEST_SIDE, divided).1 <= most;
+        let divided = few(true) || !fewer(true);
+        let mut side = if few(divided) {
+            FIRST_SIDE
+        } else {
+            GREATEST_SIDE
+        };
         loop {
             let (of, count) = grouped(side, divided);
             if count <= most {
@@ -96,11 +102,7 @@ impl Zones {
                 };
                 return Self::describe(network, grouping, &of, count);
             }
-            if side < whole {
-                side = (side + side.div_ceil(32)).min(whole);
-            } else {
-                (side, divided) = (FIRST_SIDE.min(whole), false);
-            }
+            side = (side + side.div_ceil(32)).min(GREATEST_SIDE);
         }
     }
 
@@ -202,24 +204,40 @@ fn centres(network: &Network, of: &[Option<usize>], count: usize) -> Vec<u32> {
 
 /// Groups the nodes by cells of `side` metres: the zone of each node, and the number of zones.
 ///
+/// The cells are counted from the south-west corner of the bounds of the city, below zero to the
+/// west and the south of it, as far as the streets go.
+///
 /// The nodes of a cell that segments inside it join are a piece. A small piece, whose segments come
 /// to less than a quarter of the side, joins the piece that is not small at the end of its shortest
 /// segment to one, and otherwise is a zone by itself. If zones are `divided`, no segment does either
 /// that has the levy point of a work or leads to a gate's node with a levy point.
-fn group(network: &Network, plane: Rect, side: u32, divided: bool) -> (Vec<Option<usize>>, usize) {
+fn group(
+    network: &Network,
+    plane: &Plane,
+    side: u32,
+    divided: bool,
+) -> (Vec<Option<usize>>, usize) {
+    let is_whole = side >= GREATEST_SIDE;
     let side = i64::from(side) * 10;
-    let origin = plane.min();
-    // The last cells take the points on the north and east edges of the plane.
-    let cell = |at: i32, origin: i32, across: i64| {
-        let cell = (i64::from(at) - i64::from(origin)).div_euclid(side);
-        cell.clamp(0, (across - 1).max(0) / side)
+    let (min, max) = (plane.bounds().min(), plane.bounds().max());
+    let cell = |at: i32, least: i32, greatest: i32| {
+        if is_whole {
+            return 0;
+        }
+        // The last cell inside the bounds takes the points on their north and east edges.
+        let at = if at == greatest {
+            (at - 1).max(least)
+        } else {
+            at
+        };
+        (i64::from(at) - i64::from(least)).div_euclid(side)
     };
     let cells: Vec<(i64, i64)> = network
         .nodes()
         .iter()
         .map(|node| {
-            let column = cell(node.at.x, origin.x, plane.width());
-            (column, cell(node.at.y, origin.y, plane.height()))
+            let (x, y) = (node.at.x, node.at.y);
+            (cell(x, min.x, max.x), cell(y, min.y, max.y))
         })
         .collect();
 

@@ -12,7 +12,7 @@ Tenure is sized for a metropolis, and every part of the design is checked agains
 * 20,000 establishments, 3,000 shared facilities such as wells and markets, and 100 goods;
 * a street graph of 20,000 nodes and 30,000 segments;
 * 10,000 rural units in the hinterland, each a village or a group of them;
-* a city plane up to 10 km on a side.
+* a city up to 10 km across. Its plane [reaches 1 km further](specs/terrain.md#the-plane) on each side.
 
 The reference machine is a Core i5-13500 with 32 GB of memory. On that machine, at the ceiling:
 

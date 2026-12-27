@@ -9,6 +9,7 @@ use tenure_core::layers::streets::{
     StreetNode, StreetNodeRecord, StreetSegment, StreetSegmentRecord,
 };
 use tenure_core::layers::{PHYSICAL_LAYERS, PhysicalLayers};
+use tenure_core::plane::Plane;
 use tenure_core::ruleset::Ruleset;
 
 use super::*;
@@ -96,14 +97,14 @@ const OPEN: SegmentState = SegmentState {
     band: Band::Free,
 };
 
-/// A plane 10 km on a side.
-fn plane() -> Rect {
-    Rect::new(Point::new(0, 0), Point::new(100_000, 100_000))
+/// The plane of a city 10 km on a side.
+fn plane() -> Plane {
+    Plane::around(Rect::new(Point::new(0, 0), Point::new(100_000, 100_000))).unwrap()
 }
 
-/// Level ground.
+/// Level ground, as far as the bounds of the city.
 fn level_ground() -> HeightGrid {
-    HeightGrid::flat(plane(), 0).unwrap()
+    HeightGrid::flat(plane().bounds(), 0).unwrap()
 }
 
 /// The foot network of a city on level ground, with the state that `state` gives the segment of
@@ -178,7 +179,7 @@ fn grid(side: i32) -> PhysicalLayers {
 
 /// The travel tables of a city on level ground, with every segment open.
 fn travel(city: &PhysicalLayers) -> TravelTables {
-    TravelTables::new(network(city), plane(), None)
+    TravelTables::new(network(city), &plane(), None)
 }
 
 /// The place of a node.
