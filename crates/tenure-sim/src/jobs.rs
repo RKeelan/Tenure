@@ -2,7 +2,7 @@
 //!
 //! The jobs of an establishment lie side by side, and a person has one job at most. What a post is,
 //! such as its occupation and its number of positions, is the ruleset's. The positions that nobody
-//! fills are not stored, since they are the rest of a post's number.
+//! fills are not stored, since the number and the jobs give them.
 
 use std::collections::BTreeMap;
 
@@ -13,6 +13,8 @@ use crate::digest::Digest;
 use crate::establishments::{Establishment, Establishments};
 use crate::groups::{Group, GroupedRows};
 use crate::population::{PersonId, Position};
+
+mod saved;
 
 columns! {
     /// A job at an establishment.

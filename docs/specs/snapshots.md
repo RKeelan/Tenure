@@ -165,6 +165,8 @@ The sections are read in order, and each is checked against those before it. The
 - Of columns that exclude one another, such as the parcel, the dwelling and the rural unit of a holding, one is given, or at most one where there may be none.
 - Every household with people has one head. No household has two homes, and nobody has two jobs.
 - No actor has two funds with the same position.
+- The term of a job is a term of hire and not a bond, though its position is in the list of both.
+- A [post](ruleset.md#kinds-of-establishment) has no more jobs than its `count` if its number is fixed, or than its `most` if the number goes by output and has one. The number that the output gives is not checked, since it can fall while people have the jobs.
 - No holding, and no holding of land, is its own superior. Several may be held of one another in a circle, since a document may have them so and a run keeps them, so none is looked for.
 - The accounts pass [their check](accounts.md#the-check), so money and goods still come to nothing over all of them.
 - No event is on a day that has begun or after the last that a run can have, and each is of a kind that there is, with a subject of the kind that it takes. The subject may have ended, since [an event may outlive it](simulation-step.md#events-that-no-longer-apply).

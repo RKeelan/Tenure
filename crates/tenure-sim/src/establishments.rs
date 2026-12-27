@@ -17,6 +17,8 @@ use crate::holdings::Holder;
 use crate::id::{IdAllocator, Identified, Kind, RunId};
 use crate::population::Population;
 
+mod saved;
+
 /// The kind of the establishments' rows.
 pub struct Establishment;
 

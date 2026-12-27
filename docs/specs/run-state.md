@@ -145,7 +145,7 @@ A job is a person's work at an establishment. It has:
 - the post, as its position among the [posts](ruleset.md#kinds-of-establishment) of the establishment's kind;
 - the [term of hire](ruleset.md#terms-of-hire), or none if the person works there as one of the household that runs the establishment. It is a position in the same list as [what keeps a person](#people).
 
-A job has no identifier, since its person stands for it. The jobs of an establishment are a [group](#tables), and an index finds where a person works. The person's occupation is that of the post. The positions of a post that nobody fills are its number less its jobs, and are not stored.
+A job has no identifier, since its person stands for it. The jobs of an establishment are a [group](#tables), and an index finds where a person works. The person's occupation is that of the post. The positions of a post that nobody fills are its number less its jobs, or none if it has more jobs than that. It can have more if its number goes by the establishment's output, which can fall while people have the jobs. These positions are not stored.
 
 Nothing matches workers to jobs once the run has started, so the jobs stay as they are at the [start](#posts-filled-by-hire).
 

@@ -12,7 +12,7 @@ use tenure_core::table::{Handle, KeyedTable};
 
 use super::{
     Dwelling, DwellingColumns, DwellingRow, Group, Household, HouseholdColumns, HouseholdRow,
-    PersonColumns, PersonRow, Population, Position, Relation, Standing,
+    PersonColumns, PersonId, PersonRow, Population, Position, Relation, Standing,
 };
 use crate::groups::GroupedRows;
 use crate::snapshot::{
@@ -106,6 +106,17 @@ impl Population {
         row: usize,
     ) -> Result<Option<Handle<Dwelling>>, BadValue> {
         column.reference(row, &self.dwelling_ids, &self.dwellings)
+    }
+
+    /// The people whose identifiers a table has as its key, in ascending order.
+    pub(crate) fn saved_people(&self, column: &Column<u64>) -> Result<Vec<PersonId>, BadValue> {
+        let people = column.identifiers(&self.person_ids)?;
+        for (row, person) in people.iter().enumerate() {
+            if !self.addresses.contains_key(person) {
+                return Err(column.bad(row, "there is no row with the identifier"));
+            }
+        }
+        Ok(people)
     }
 
     fn save_households<W: Write>(&self, writer: &mut Writer<W>) -> io::Result<()> {

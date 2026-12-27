@@ -3,7 +3,6 @@
 use super::*;
 use crate::digest::Digest;
 use crate::fixtures::town_run;
-use crate::population::PersonId;
 use crate::snapshot::tests::file_of;
 use crate::step::Run;
 
