@@ -28,6 +28,10 @@ const SLOPE_FACTORS: [(u32, u32); 9] = [
 /// The length that the stretches of a segment are near.
 const STRETCH: u64 = 200;
 
+/// The most stretches of a segment, which bounds the time that its slope takes. Only a segment of
+/// over 200 km has longer stretches for it.
+pub(super) const MOST_STRETCHES: u128 = 10_000;
+
 /// The greatest factor for works, which is also the greatest that a ruleset gives a work.
 const MOST_WORKS: u64 = 1_000_000;
 
@@ -216,7 +220,8 @@ pub(super) fn level_distance(length: u32, slope: u32, state: SegmentState) -> u3
 }
 
 /// The factor for slope of a segment along `line`, which measures `length`: the average of those of
-/// equal stretches of about 20 m. A segment that a work carries is one stretch.
+/// equal stretches of about 20 m, or longer if there would be more than [`MOST_STRETCHES`]. A
+/// segment that a work carries is one stretch.
 pub(super) fn slope_factor(
     line: &[Point],
     length: u64,
@@ -226,13 +231,14 @@ pub(super) fn slope_factor(
     let count = if carried {
         1
     } else {
-        nearest(length.into(), STRETCH.into()).max(1) as u64
+        nearest(length.into(), STRETCH.into()).clamp(1, MOST_STRETCHES) as u64
     };
+    let mut walk = Walk::new(line);
     let mut start = (0, height_at(heights, line[0]));
     let mut sum = 0;
     for n in 1..=count {
         let offset = nearest(u128::from(n) * u128::from(length), count.into()) as u64;
-        let end = (offset, height_at(heights, point_along(line, offset)));
+        let end = (offset, height_at(heights, walk.point_at(offset)));
         sum += u128::from(stretch_factor(start.1.abs_diff(end.1), end.0 - start.0));
         start = end;
     }
@@ -272,24 +278,45 @@ fn height_at(heights: &HeightGrid, p: Point) -> i32 {
         .expect("the cell is in the grid")
 }
 
-/// The point at `offset` along `line`, to the nearest decimetre on each axis, or its last point if
-/// it is no longer than that.
-pub(super) fn point_along(line: &[Point], offset: u64) -> Point {
-    let mut left = offset;
-    for piece in line.windows(2) {
-        let (a, b) = (piece[0], piece[1]);
-        let length = piece_length(a, b);
-        if left < length {
-            let (left, length) = (left as i64, length as i64);
-            let between = |a: i32, b: i32| {
-                let along = 2 * (i64::from(b) - i64::from(a)) * left + length;
-                a + along.div_euclid(2 * length) as i32
-            };
-            return Point::new(between(a.x, b.x), between(a.y, b.y));
-        }
-        left -= length;
+/// A walk along a line, for finding points at offsets that never fall without going over the line
+/// again for each.
+pub(super) struct Walk<'a> {
+    /// The line from the start of the piece that the walk has reached.
+    line: &'a [Point],
+    /// The length of the pieces before that.
+    passed: u64,
+}
+
+impl<'a> Walk<'a> {
+    pub fn new(line: &'a [Point]) -> Self {
+        Self { line, passed: 0 }
     }
-    *line
-        .last()
-        .expect("a segment's line has two points or more")
+
+    /// The point at `offset` along the line, to the nearest decimetre on each axis, or its last
+    /// point if it is no longer than that. `offset` is no less than those asked for before.
+    pub fn point_at(&mut self, offset: u64) -> Point {
+        while let [a, b, ..] = *self.line {
+            let length = piece_length(a, b);
+            let left = offset - self.passed;
+            if left < length {
+                let (left, length) = (left as i64, length as i64);
+                let between = |a: i32, b: i32| {
+                    let along = 2 * (i64::from(b) - i64::from(a)) * left + length;
+                    a + along.div_euclid(2 * length) as i32
+                };
+                return Point::new(between(a.x, b.x), between(a.y, b.y));
+            }
+            self.passed += length;
+            self.line = &self.line[1..];
+        }
+        *self
+            .line
+            .last()
+            .expect("a segment's line has two points or more")
+    }
+}
+
+/// The point at `offset` along `line`, as [`Walk::point_at`] finds it.
+pub(super) fn point_along(line: &[Point], offset: u64) -> Point {
+    Walk::new(line).point_at(offset)
 }

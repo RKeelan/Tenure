@@ -6,7 +6,8 @@ use tenure_core::ruleset::mechanisms::Declarations;
 use tenure_core::ruleset::settlements::Effect;
 
 use super::super::level::{
-    level_distance, point_along, product, scaled_multiple, slope_factor, stretch_factor,
+    MOST_STRETCHES, Walk, level_distance, point_along, product, scaled_multiple, slope_factor,
+    stretch_factor,
 };
 use super::*;
 
@@ -71,6 +72,32 @@ fn a_segments_slope_is_the_average_of_its_stretches() {
         slope_factor(&edge, 200, &ground, false),
         stretch_factor(160, 200)
     );
+}
+
+#[test]
+fn a_very_long_segment_has_no_more_stretches_than_the_most() {
+    let ground = ridge();
+    // From the foot of the slope to the ridge and back, again and again: 2 stretches a piece.
+    let zigzag = |pieces: u32| {
+        let ends = [Point::new(0, 200), Point::new(400, 200)];
+        let line: Vec<Point> = ends.into_iter().cycle().take(pieces as usize + 1).collect();
+        slope_factor(&line, u64::from(pieces) * 400, &ground, false)
+    };
+    let pieces = u32::try_from(MOST_STRETCHES / 2).unwrap();
+    assert_eq!(zigzag(pieces), zigzag(1));
+    // With four times the length, each stretch goes there and back, and so has no rise.
+    assert_eq!(zigzag(4 * pieces), 1000);
+}
+
+#[test]
+fn a_walk_finds_the_same_points_as_separate_searches() {
+    let line = [(0, 0), (0, 0), (30, 40), (30, 40), (31, 40), (0, 40)];
+    let line = line.map(|(x, y)| Point::new(x, y));
+    let mut walk = Walk::new(&line);
+    for offset in 0..=100 {
+        assert_eq!(walk.point_at(offset), point_along(&line, offset));
+        assert_eq!(walk.point_at(offset), point_along(&line, offset));
+    }
 }
 
 #[test]
