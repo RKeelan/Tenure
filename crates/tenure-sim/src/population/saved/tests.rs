@@ -1,11 +1,9 @@
 //! Tests of households, dwellings and people in snapshots.
 
-use tenure_core::table::Handle;
-
 use super::*;
 use crate::digest::Digest;
 use crate::fixtures::town_run;
-use crate::population::{Dwelling, Household, PersonId};
+use crate::population::PersonId;
 use crate::snapshot::tests::file_of;
 use crate::step::Run;
 

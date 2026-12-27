@@ -8,11 +8,11 @@ use tenure_core::layers::actors::Sex;
 use tenure_core::layers::dwellings::Dwellings;
 use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::society::MAX_DIMENSIONS;
-use tenure_core::table::KeyedTable;
+use tenure_core::table::{Handle, KeyedTable};
 
 use super::{
-    DwellingColumns, DwellingRow, Group, HouseholdColumns, HouseholdRow, PersonColumns, PersonRow,
-    Population, Position, Relation, Standing,
+    Dwelling, DwellingColumns, DwellingRow, Group, Household, HouseholdColumns, HouseholdRow,
+    PersonColumns, PersonRow, Population, Position, Relation, Standing,
 };
 use crate::groups::GroupedRows;
 use crate::snapshot::{
@@ -88,6 +88,24 @@ impl Population {
         let added = population.add_saved_people(&people, ruleset);
         added.map_err(|bad| reader.bad_value(PEOPLE.0, bad))?;
         Ok(population)
+    }
+
+    /// The household that the value in a row of `column` refers to, or `None` if it is 0.
+    pub(crate) fn saved_household(
+        &self,
+        column: &Column<u64>,
+        row: usize,
+    ) -> Result<Option<Handle<Household>>, BadValue> {
+        column.reference(row, &self.household_ids, &self.households)
+    }
+
+    /// The dwelling that the value in a row of `column` refers to, or `None` if it is 0.
+    pub(crate) fn saved_dwelling(
+        &self,
+        column: &Column<u64>,
+        row: usize,
+    ) -> Result<Option<Handle<Dwelling>>, BadValue> {
+        column.reference(row, &self.dwelling_ids, &self.dwellings)
     }
 
     fn save_households<W: Write>(&self, writer: &mut Writer<W>) -> io::Result<()> {
@@ -222,7 +240,7 @@ impl Population {
         for (row, id) in ids.into_iter().enumerate() {
             let feature = saved.feature.feature(row, &features)?;
             let resident = &saved.household;
-            let household = resident.reference(row, &self.household_ids, &self.households)?;
+            let household = self.saved_household(resident, row)?;
             let dwelling = DwellingRow {
                 feature: saved.feature.required(row, feature)?,
                 household,
@@ -249,7 +267,7 @@ impl Population {
                 return Err(owners.bad(row, "the household is before that of the row before"));
             }
             let first = row == 0 || owner(row) != owner(row - 1);
-            let household = owners.reference(row, &self.household_ids, &self.households)?;
+            let household = self.saved_household(owners, row)?;
             let household = owners.required(row, household)?;
 
             let person = saved.person(row, &lists)?;

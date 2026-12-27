@@ -5,6 +5,8 @@
 //! to an actor or by it goes through one of its funds, so a fund has a row and an identifier of
 //! its own.
 
+use std::collections::BTreeSet;
+
 use tenure_core::columns;
 use tenure_core::layers::actors::{self, CorporateActors};
 use tenure_core::random::text_key;
@@ -13,6 +15,8 @@ use tenure_core::table::{Handle, KeyedTable};
 use crate::digest::Digest;
 use crate::groups::{Group, GroupedRows};
 use crate::id::{IdAllocator, Identified, Kind, RunId};
+
+mod saved;
 
 /// The kind of the actors' rows.
 pub struct Actor;
@@ -69,6 +73,10 @@ pub struct Actors {
 impl Actors {
     /// Adds an actor of the city document, of the kind at the position `kind` in the ruleset's
     /// list, with the funds at the positions `funds` in the kind's.
+    ///
+    /// # Panics
+    ///
+    /// If a position is there twice.
     pub fn add(
         &mut self,
         feature: Handle<actors::Actor>,
@@ -84,7 +92,9 @@ impl Actors {
             .actors
             .insert(self.actor_ids.next_id(), row)
             .expect("an allocator never gives an identifier twice");
+        let mut given = BTreeSet::new();
         for position in funds {
+            assert!(given.insert(position), "an actor has each fund once");
             let fund = self
                 .funds
                 .insert(self.fund_ids.next_id(), FundRow { actor, position })

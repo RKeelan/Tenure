@@ -57,6 +57,12 @@ impl Kind {
         Self::LandHolding,
         Self::Establishment,
     ];
+
+    /// The kind of the identifiers that `value` could be the number of, or `None` if there is none.
+    pub(crate) fn of(value: u64) -> Option<Self> {
+        let mut kinds = Self::ALL.into_iter();
+        kinds.find(|&kind| kind as u64 == value >> COUNT_BITS)
+    }
 }
 
 /// A marker type for rows of one [`Kind`].
