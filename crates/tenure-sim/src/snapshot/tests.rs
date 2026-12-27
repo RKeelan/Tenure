@@ -80,7 +80,7 @@ fn section(name: &[u8], version: u32, blocks: &[&[u8]]) -> Vec<u8> {
 }
 
 /// A file of the given parts, the first of which is its start, with the end that it should have.
-fn file(parts: &[Vec<u8>]) -> Vec<u8> {
+pub(super) fn file(parts: &[Vec<u8>]) -> Vec<u8> {
     let mut hashes = blake3::hash(&parts[0]).as_bytes().to_vec();
     for section in &parts[1..] {
         hashes.extend(&section[section.len() - 32..]);
