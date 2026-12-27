@@ -420,3 +420,10 @@ fn every_value_of_a_holding_of_land_counts_in_the_digest() {
     let empty = digest(&RuralUnits::default(), &Holdings::default());
     assert_eq!(empty, Digest::default());
 }
+
+#[test]
+fn the_people_of_the_rural_units_have_no_more_rows_than_a_snapshot_takes() {
+    assert_eq!(check_band_rows(33_554_432), Ok(()));
+    let error = check_band_rows(33_554_433).unwrap_err();
+    assert_eq!(error, PopulateError::TooManyBandRows);
+}

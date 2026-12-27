@@ -15,7 +15,9 @@ use super::villages::Villages;
 use super::{Chain, Claimant, Document};
 use crate::holdings::Holder;
 use crate::populate::{PopulateError, Start, check_count, position};
-use crate::rural::{LandHolder, LandHoldingRow, LandRow, LandSuperior, RuralUnit, RuralUnits};
+use crate::rural::{
+    LandHolder, LandHoldingRow, LandRow, LandSuperior, MOST_BAND_ROWS, RuralUnit, RuralUnits,
+};
 
 /// A holding of land in the document, with what the ruleset declares given by position.
 pub(super) struct Given {
@@ -42,6 +44,14 @@ pub(super) fn kind(start: Start<'_>, id: &Id) -> Result<u8, PopulateError> {
     position(kinds, "kind of land", id)
 }
 
+/// Checks that a run has room for `rows` rows of numbers of people by band of age.
+fn check_band_rows(rows: usize) -> Result<(), PopulateError> {
+    if rows > MOST_BAND_ROWS {
+        return Err(PopulateError::TooManyBandRows);
+    }
+    Ok(())
+}
+
 /// Makes the rural units of the document, in the order of their identifiers, with their land, the
 /// holdings of it, and their households and people. The holdings that households of the city share
 /// come after all the others.
@@ -60,6 +70,7 @@ pub(super) fn rural_units(
     // The units, each with the classes of the households that live there, who then hold the land
     // that is open.
     let mut units = BTreeMap::new();
+    let mut band_rows = 0;
     for (id, feature) in features.index().iter() {
         let Some((_, row)) = features.get(feature) else {
             continue;
@@ -77,6 +88,8 @@ pub(super) fn rural_units(
         let classes: BTreeSet<_> = households.iter().map(|row| row.class).collect();
         rural.add_households(unit, households);
         for people in villages.people(id, &row, &count)? {
+            band_rows += people.bands.len();
+            check_band_rows(band_rows)?;
             rural.add_people(unit, people.statuses, people.bond, people.bands);
         }
         units.insert(feature, (unit, classes));

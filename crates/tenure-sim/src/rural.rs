@@ -30,6 +30,13 @@ mod ages;
 
 pub use ages::AgeBands;
 
+/// The most [bands of age](AgeBands) that a run can have.
+pub const MOST_BANDS: usize = 128;
+
+/// The most rows of [`BandRow`] that a run can have when it starts or in a snapshot. That is the
+/// number of its rows of [`PeopleRow`] times its bands of age.
+pub const MOST_BAND_ROWS: usize = 1 << 25;
+
 /// The kind of the rural units' rows.
 pub struct RuralUnit;
 

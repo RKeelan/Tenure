@@ -1,6 +1,8 @@
 use std::collections::BTreeSet;
 
 use tenure_core::ruleset::mechanisms::Declarations;
+use tenure_core::ruleset::number::Number;
+use tenure_core::ruleset::population::FertilityBand;
 use tenure_gen::reference_town::towns::CHECKED_IN;
 
 use super::*;
@@ -422,6 +424,27 @@ fn the_largest_numbers_that_a_document_and_a_ruleset_can_give_are_counted() {
     assert_eq!(count(0, u32::MAX), Ok((1, 0)));
     assert_eq!(count(u32::MAX, 0), refused("people"));
     assert_eq!(count(u32::MAX, u32::MAX), refused("households"));
+}
+
+#[test]
+fn a_ruleset_with_more_bands_of_age_than_a_run_has_room_for_is_refused() {
+    let refused = |bands: u32| {
+        let mut town = Town::named("high-medieval-france");
+        let rates = &mut town.ruleset.mechanisms.population.vital_rates;
+        let births = Number::new(100);
+        let ages = (0..bands).map(Number::new);
+        let births = ages.map(|age| FertilityBand {
+            age,
+            births: births.clone(),
+        });
+        rates.fertility.bands = births.collect();
+        let layers = town.layers();
+        Villages::read(town.start(&layers, 1)).err()
+    };
+    // No other age in the ruleset is above these.
+    assert_eq!(refused(128), None);
+    let (what, most) = ("bands of age", 128);
+    assert_eq!(refused(129), Some(PopulateError::TooMany { what, most }));
 }
 
 #[test]
