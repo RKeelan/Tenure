@@ -1,8 +1,9 @@
 //! The part of the street graph that a kind of traveller can use.
 
 use std::cmp::Reverse;
+use std::sync::OnceLock;
 
-use tenure_core::geom::Point;
+use tenure_core::geom::{Point, SpatialIndex};
 use tenure_core::height_grid::HeightGrid;
 use tenure_core::layers::streets::{StreetNode, StreetSegment, Streets};
 use tenure_core::query::line_length;
@@ -76,6 +77,8 @@ pub struct Network {
     /// The least factor for works of its segments, or 1000 if none is less.
     least_works: u32,
     tolls: Tolls,
+    /// The box of each segment, by its position, once a place has been looked for among them.
+    pub(super) boxes: OnceLock<SpatialIndex<usize>>,
 }
 
 impl Network {
@@ -246,6 +249,7 @@ impl Network {
             arms,
             least_works,
             tolls: Tolls::default(),
+            boxes: OnceLock::new(),
         }
     }
 
