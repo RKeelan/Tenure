@@ -75,6 +75,11 @@ pub(super) struct Tables {
 impl Tables {
     /// Makes the tables of `network` for `zones`.
     pub fn new(network: &Network, zones: Zones) -> Self {
+        Self::by(Search::of(network), network, zones)
+    }
+
+    /// The same, made by a search of the network.
+    pub fn by(mut search: Search, network: &Network, zones: Zones) -> Self {
         let (nodes, count) = (network.nodes().len(), zones.count());
         let mut tables = Self {
             distance: vec![NO_WAY; count * count],
@@ -89,7 +94,6 @@ impl Tables {
             whole: [Detour::default(); LINES],
             zones,
         };
-        let mut search = Search::new(nodes);
         let mut ends = (tables.zones.grouping != Grouping::Nodes).then(|| Ends::new(&mut tables));
         let mut lists = (!network.tolls().is_empty()).then(|| ListMaker::new(network));
         if lists.is_some() {

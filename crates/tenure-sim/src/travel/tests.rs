@@ -23,6 +23,7 @@ mod level;
 mod levy;
 mod network;
 mod place;
+mod search;
 mod tables;
 mod trip;
 mod zones;
