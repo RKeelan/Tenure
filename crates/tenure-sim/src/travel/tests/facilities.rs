@@ -200,8 +200,14 @@ fn plain(network: &Network, facilities: &[Place], homes: &[Place]) -> Vec<Vec<(u
 #[test]
 fn the_nearest_in_a_city_are_those_that_a_search_from_each_facility_finds() {
     let seed = Seed(1);
-    let (city, networks) = accuracy::city(seed, &Size::tenth());
-    for network in networks {
+    let (city, [even, uneven]) = accuracy::city(seed, &Size::tenth());
+    let segments = &city.physical.streets.segments;
+    let mut levies = LevyPoints::default();
+    for segment in segments.iter().step_by(100) {
+        levies.add_work(segment, id("bridge"));
+    }
+    let tolled = uneven.clone().with_levies(&levies);
+    for network in [even, uneven, tolled] {
         let homes = accuracy::homes(&city, &network);
         let mut draws = Stream::new(seed, 0, 0, FACILITIES);
         let mut draw = |bound: usize| draws.below(bound as u64) as usize;

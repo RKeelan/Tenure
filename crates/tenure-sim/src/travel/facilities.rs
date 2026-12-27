@@ -55,25 +55,22 @@ impl NearestFew {
         facilities: impl IntoIterator<Item = (u16, Place)>,
         catchment: Option<u32>,
     ) -> Self {
-        let nodes = network.nodes().len();
-        let mut few = Self {
-            facilities: vec![[0; FEW]; nodes],
-            levels: vec![[FAR; FEW]; nodes],
-            alongside: Vec::new(),
-            catchment,
-        };
+        let mut lists = vec![[NOTHING; FEW]; network.nodes().len()];
+        let mut alongside = Vec::new();
         let mut waiting = Queue::default();
         for (facility, place) in facilities {
             let Some(ends) = network.ends(&place) else {
                 continue;
             };
             for end in ends {
-                if let Some(level) = sum(end.level, place.aside) {
+                if let Some(level) = sum(end.level, place.aside)
+                    && improve(&mut lists[end.node as usize], facility, level)
+                {
                     waiting.push(level, (facility, end.node));
                 }
             }
             if let Some(segment) = segment(network, &place) {
-                few.alongside.push(Alongside {
+                alongside.push(Alongside {
                     segment,
                     facility,
                     level: ends[0].level,
@@ -81,38 +78,29 @@ impl NearestFew {
                 });
             }
         }
-        few.alongside.sort_unstable();
+        alongside.sort_unstable();
 
-        let mut reached = Vec::new();
-        while let Some(level) = waiting.take_nearest(&mut reached) {
-            // Every segment has a level distance above 0, so whatever is added from here on is
-            // farther. All that is equally near is therefore taken together, in order of number.
-            reached.sort_unstable();
-            for &(_, (facility, node)) in &reached {
-                let Some(free) = few.free(node, facility) else {
-                    continue;
-                };
-                few.facilities[node as usize][free] = facility;
-                few.levels[node as usize][free] = level;
-                for arm in network.arms(node) {
-                    if few.free(arm.to, facility).is_none() {
-                        continue;
-                    }
-                    if let Some(farther) = sum(level, arm.level) {
-                        waiting.push(farther, (facility, arm.to));
-                    }
+        // A node's list has the nearest facilities by the ways found so far. No facility that a
+        // node has no room for is among the four of any other by a way through that node.
+        while let Some((level, (facility, node))) = waiting.pop() {
+            if !lists[node as usize].contains(&key(facility, level)) {
+                // Nearer facilities, or a shorter way to this one, have been found since.
+                continue;
+            }
+            for arm in network.arms(node) {
+                if let Some(farther) = sum(level, arm.level)
+                    && improve(&mut lists[arm.to as usize], facility, farther)
+                {
+                    waiting.push(farther, (facility, arm.to));
                 }
             }
         }
-        few
-    }
-
-    /// The place for `facility` in the list of `node`, unless the list is full or has it already.
-    fn free(&self, node: u32, facility: u16) -> Option<usize> {
-        let levels = &self.levels[node as usize];
-        let free = levels.iter().position(|&level| level == FAR)?;
-        let held = &self.facilities[node as usize][..free];
-        (!held.contains(&facility)).then_some(free)
+        Self {
+            facilities: lists.iter().map(|list| list.map(facility_of)).collect(),
+            levels: lists.iter().map(|list| list.map(level_of)).collect(),
+            alongside,
+            catchment,
+        }
     }
 
     /// The facilities nearest to `home`, at most four, the nearest first. The network is the one
@@ -147,6 +135,43 @@ impl NearestFew {
         let rest = &self.alongside[start..];
         &rest[..rest.partition_point(|on| on.segment == segment)]
     }
+}
+
+/// A facility and the level distance to it as one number, in the order of [`Nearby`].
+fn key(facility: u16, level: u32) -> u64 {
+    u64::from(level) << 16 | u64::from(facility)
+}
+
+fn facility_of(key: u64) -> u16 {
+    key as u16
+}
+
+fn level_of(key: u64) -> u32 {
+    (key >> 16) as u32
+}
+
+/// An empty place in the list of a node, which comes after every facility and whose distance is
+/// [`FAR`].
+const NOTHING: u64 = (FAR as u64) << 16 | u16::MAX as u64;
+
+/// Puts a facility in its place in the list of a node, if it is one of the nearest there and the
+/// list doesn't have it as near already. Gives whether it did.
+fn improve(list: &mut [u64; FEW], facility: u16, level: u32) -> bool {
+    let new = key(facility, level);
+    if new >= list[FEW - 1] {
+        return false;
+    }
+    let held = |&key: &u64| key != NOTHING && facility_of(key) == facility;
+    let own = list.iter().position(held);
+    if own.is_some_and(|own| list[own] <= new) {
+        return false;
+    }
+    // Those after it move along by one, over its own place if it has one, or else over the last.
+    let last = own.unwrap_or(FEW - 1);
+    let before = list.iter().take_while(|&&key| key < new).count();
+    list[before..=last].rotate_right(1);
+    list[before] = new;
+    true
 }
 
 /// The segment that a place is on, by its position in the network.
