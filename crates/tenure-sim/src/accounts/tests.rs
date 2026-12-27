@@ -72,6 +72,43 @@ fn digest(accounts: &Accounts) -> Digest {
     digest
 }
 
+#[test]
+fn a_fault_says_what_is_wrong() {
+    let owner = households(&mut Population::default(), 1)[0];
+    let cases = [
+        (
+            Fault::Unbalanced {
+                asset: Asset::Money,
+                sum: -3,
+            },
+            "the money in all the accounts together is -3, not 0",
+        ),
+        (
+            Fault::BelowZero(Account::Spoilage, Asset::Good(SILVER)),
+            "the good 1 in an account is below zero",
+        ),
+        (
+            Fault::HasMoney(Account::Spoilage),
+            "an account that holds only goods has money",
+        ),
+        (
+            Fault::BadStock(owner, WHEAT),
+            "the owner 0x1000000000001 has two rows for the good 0, or an empty one",
+        ),
+        (
+            Fault::OwnerGone(owner),
+            "the owner 0x1000000000001 of an account is gone",
+        ),
+        (
+            Fault::NoAccount(owner),
+            "the owner 0x1000000000001 has no account",
+        ),
+    ];
+    for (fault, message) in cases {
+        assert_eq!(fault.to_string(), message);
+    }
+}
+
 /// Checks the accounts, taking every owner of one to be in the run.
 fn check(accounts: &Accounts) -> Result<(), Fault> {
     accounts.check(accounts.holders().index().iter().map(|(&owner, _)| owner))

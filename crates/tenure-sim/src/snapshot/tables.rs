@@ -40,6 +40,11 @@ impl<R: Read> SectionReader<'_, R> {
 }
 
 impl<R: Read> Reader<R> {
+    /// The error of a rule of the run state that the table of `section` breaks in no one row.
+    pub(crate) fn bad_section(&self, section: &'static str, message: String) -> SnapshotError {
+        self.error(Some(section), Problem::Invalid(message))
+    }
+
     /// The error of a value in the table of `section`.
     pub(crate) fn bad_value(&self, section: &'static str, bad: BadValue) -> SnapshotError {
         SnapshotError {
@@ -68,6 +73,18 @@ impl<T: Value> Column<T> {
             row,
             message: message.into(),
         }
+    }
+
+    /// Checks that a row is after the one before it, by `key`, of which this column is the first.
+    pub(crate) fn check_order<K: Ord>(
+        &self,
+        row: usize,
+        key: impl Fn(usize) -> K,
+    ) -> Result<(), BadValue> {
+        if row > 0 && key(row) <= key(row - 1) {
+            return Err(self.bad(row, "the row is not after the row before"));
+        }
+        Ok(())
     }
 
     /// What the value in a row stands for, where it may not stand for nothing.

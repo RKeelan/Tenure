@@ -299,6 +299,9 @@ fn the_rows_of_a_reference_town_come_back_from_a_snapshot() {
                     .rural
                     .save(features, population, actors, holdings, writer);
                 saved.unwrap();
+                let accounts = &run.accounts;
+                let saved = accounts.save(population, actors, establishments, writer);
+                saved.unwrap();
             })
         };
         let digest = |run: &Run| {
@@ -314,6 +317,7 @@ fn the_rows_of_a_reference_town_come_back_from_a_snapshot() {
             let features = &place.region.rural_units;
             let rural = &run.rural;
             rural.add_to_digest(features, population, actors, holdings, &mut digest);
+            run.accounts.add_to_digest(&mut digest);
             digest
         };
         let (file, before) = (save(&run), digest(&run));
@@ -354,9 +358,12 @@ fn the_rows_of_a_reference_town_come_back_from_a_snapshot() {
             &holdings,
         );
         let rural = rural.unwrap();
+        let accounts = Accounts::load(&mut reader, ruleset, &population, &actors, &establishments);
+        let accounts = accounts.unwrap();
         reader.end().unwrap();
         (run.population, run.actors, run.holdings) = (population, actors, holdings);
         (run.establishments, run.jobs, run.rural) = (establishments, jobs, rural);
+        run.accounts = accounts;
         assert_eq!(digest(&run), before, "{}", checked_in.name);
         assert!(save(&run) == file, "{}", checked_in.name);
     }
