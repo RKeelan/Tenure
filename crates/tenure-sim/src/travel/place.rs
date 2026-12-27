@@ -63,12 +63,14 @@ impl Network {
         layers: &PhysicalLayers,
         structure: Handle<Structure>,
     ) -> Option<Place> {
-        let (_, row) = layers.structures.get(structure)?;
-        let mut entrances = row.entrances.iter();
+        let ((_, rows), row) = layers.structures.block(structure)?;
+        let mut entrances = rows.entrances[row].iter();
         entrances
             .find_map(|entrance| self.along(&layers.streets, entrance.along, entrance.offset))
-            .or_else(|| self.frontage_place(layers, row.parcel))
-            .or_else(|| self.nearest_place(&layers.streets, centroid(&row.footprint)?.round()))
+            .or_else(|| self.frontage_place(layers, rows.parcel[row]))
+            .or_else(|| {
+                self.nearest_place(&layers.streets, centroid(&rows.footprint[row])?.round())
+            })
     }
 
     /// The place of a parcel: the middle of the first span of its frontage that is on the network,
@@ -78,8 +80,8 @@ impl Network {
     #[must_use]
     pub fn parcel_place(&self, layers: &PhysicalLayers, parcel: Handle<Parcel>) -> Option<Place> {
         self.frontage_place(layers, parcel).or_else(|| {
-            let (_, row) = layers.cadastre.parcels.get(parcel)?;
-            self.nearest_place(&layers.streets, centroid(&row.ring)?.round())
+            let ((_, rows), row) = layers.cadastre.parcels.block(parcel)?;
+            self.nearest_place(&layers.streets, centroid(&rows.ring[row])?.round())
         })
     }
 
@@ -95,8 +97,8 @@ impl Network {
     }
 
     fn frontage_place(&self, layers: &PhysicalLayers, parcel: Handle<Parcel>) -> Option<Place> {
-        let (_, row) = layers.cadastre.parcels.get(parcel)?;
-        row.frontage.iter().find_map(|span| {
+        let ((_, rows), row) = layers.cadastre.parcels.block(parcel)?;
+        rows.frontage[row].iter().find_map(|span| {
             let middle = u32::midpoint(span.from, span.to);
             self.along(&layers.streets, span.along, middle)
         })
@@ -215,7 +217,7 @@ fn nearest_on<'a>(
 
 /// The centreline of a street segment of the city.
 fn centreline(streets: &Streets, segment: Handle<StreetSegment>) -> Option<Vec<Point>> {
-    let (_, row) = streets.segments.get(segment)?;
+    let ((_, rows), row) = streets.segments.block(segment)?;
     let at = |node| streets.nodes.get(node).map(|(_, (at, _))| at);
-    Some(line(at(row.from)?, &row.via, at(row.to)?))
+    Some(line(at(rows.from[row])?, &rows.via[row], at(rows.to[row])?))
 }

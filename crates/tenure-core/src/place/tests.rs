@@ -277,6 +277,17 @@ fn reordering_a_block_table_matches_a_table() {
 }
 
 #[test]
+fn a_row_is_read_in_its_block() {
+    let (mut table, handles) = parcels(400);
+    for &handle in &[handles[0], handles[330]] {
+        let ((first, second), local) = table.block(handle).unwrap();
+        assert_eq!(table.get(handle), Some((first[local], second[local])));
+    }
+    table.remove(handles[330]);
+    assert!(table.block(handles[330]).is_none());
+}
+
+#[test]
 fn an_empty_table_has_no_rows_or_blocks() {
     let mut table = BlockTable::<Structure, Vec<u8>>::default();
     assert!(table.is_empty());

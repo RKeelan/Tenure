@@ -339,8 +339,14 @@ fn the_rows_of_the_commands_are_the_edits_given() {
     run.step(&mut log, &mut outcomes);
     let refused: Vec<bool> = outcomes.iter().map(|o| o.refusal.is_some()).collect();
     assert_eq!(refused, [false, true]);
-    // Travel counts the three streets of the town and the one that was added.
-    assert_eq!(log.0, [(System::Commands, 4), (System::Travel, 4)]);
+    // Travel counts the three streets of the town and the one that was added. It gives out the
+    // facilities, to nobody, so none is left for the weekly work.
+    let rows = [
+        (System::Commands, 4),
+        (System::Travel, 4),
+        (System::Weekly, 0),
+    ];
+    assert_eq!(log.0, rows);
 }
 
 #[test]

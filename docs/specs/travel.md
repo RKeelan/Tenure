@@ -243,7 +243,7 @@ A well whose work is kept by its `holder` serves only the households that live o
 
 A building's capacity is the one that its type gives. Wells and outlets have no limit, as neither the city document nor the ruleset gives them one.
 
-A household seeks a flow good if it is the one that it prefers for one of its needs ([Needs](needs.md)), on whatever days it has the need, and it seeks as much as fills the need for a day. A household without a home seeks none.
+A household seeks a flow good if it is the one that it prefers for one of its needs ([Needs](needs.md)), and it seeks as much as fills the need for a day. A need that it has only on the days of a [mark](ruleset.md#marks) is not counted, since a facility is given out for a week and one feast should not set the places for all of it. A household without a home seeks none.
 
 ### The nearest few
 
@@ -257,7 +257,7 @@ A distribution may have a `catchment`. A home farther from the facility than tha
 
 ### Giving out the facilities
 
-Once a week each kind is given out to all the households that seek it, on the day whose remainder by 7 is that of the kind's number, at the start of the weekly work and before any household's hours are allotted. Every kind is given out before the first day of a run. A kind is also given out at the dawn after a facility of the kind opens or closes, and every kind at the dawn of any [rebuild](#rebuilds) but the one for the quarter, before anything reads it. So a household whose well has closed has another the next morning.
+Once a week each kind that has a facility with a limit is given out to all the households that seek it, on the day whose remainder by 7 is that of the kind's number, at the start of the weekly work and before any household's hours are allotted. A kind without limits is not given out weekly, since what is nearest to a home changes only with the streets and the facilities. It is given out to every household that has a home, whether or not it seeks the good that day, because it may seek some on a later one, such as a feast. A kind is also given out at the dawn after a facility of the kind opens or closes, and every kind at the dawn of day 0 and of any [rebuild](#rebuilds) but the one for the quarter, before anything reads it. A kind that is given out at a dawn is not given out again in the weekly work of that day. So a household whose well has closed has another the next morning.
 
 A facility with a capacity takes as many households as it could supply if each sought the average for the city. That is its capacity multiplied by the number of households that seek the good, over the total that they seek, rounded down, and at least one if it has any capacity. A facility without a limit takes everyone.
 
@@ -271,7 +271,7 @@ The households are given places by [the rule for claims](claims.md#giving-out-pl
 - among those equally near, those who use it already;
 - among the rest, those with the best lots.
 
-The minutes are worked out from the distance in decimetres, at the ruleset's `walking_speed`, or at 5,000 m an hour if it has none, which is an assumption. The rank of a claim is twice the minutes, and one more for a household that does not use the facility already. A well serves the streets around it, and a settled district keeps its wells from one week to the next. A lot is drawn for each kind of facility, with the kind's number as the counter of the draw ([Random numbers](claims.md#random-numbers)).
+The minutes are worked out from the distance in decimetres, at the ruleset's `walking_speed`, or at 5,000 m an hour if it has none, which is an assumption. The rank of a claim is twice the minutes, and one more for a household that does not use the facility already. A well serves the streets around it, and a settled district keeps its wells from one week to the next. A lot is drawn for each kind of facility whenever it is given out, on day 0 as on any other, keyed by the household's identifier and the day, with the kind's number as the counter of the draw ([Random numbers](claims.md#random-numbers)).
 
 ### Those left over
 
@@ -285,7 +285,7 @@ Only a household that can reach no facility of the kind has none, and is counted
 
 For each household and kind, the simulation keeps the facility and the level distance to it in metres, rounded to the nearest. The distance is rounded only to be kept: the choice between facilities is made in decimetres. A facility is held as its place in the kind's list, in 16 bits. The list has only the facilities that anyone may use, 65,535 at most, and a run neither starts nor is loaded in a city with more of a kind. The value that is left, 65,535, stands for the nearest well on the household's own parcel, so any number of parcels may have a well. The list changes only when a facility of the kind opens or closes, and all the households are given facilities again at that dawn, so a place in it never comes to mean another facility. Nobody draws anything from a facility that has closed in the meantime. In a snapshot a facility is its [feature](snapshots.md#tables), or neither a water feature nor a building for the household's own well.
 
-A household that is new or has moved uses the nearest to its home, full or not, until the kind is next given out. It takes its markets on the day it arrives.
+A household that is new or has moved uses the nearest to its home, full or not, until the kind is next given out. Whatever makes a household, moves one or takes its home away must have it take its facilities on the same day. For a kind without limits, nothing else does so before the next edit. A household takes its markets on the day it arrives.
 
 ### Markets
 
@@ -393,7 +393,7 @@ At the dawn of an edit, in this order:
 
 Every household may then have longer or shorter trips, but its hours are not allotted again until its own day of the week. To allot those of the whole city at once would put a week of that work into one day. Until then a household works the hours it had. A household whose own position the edit changes, as when its home is demolished, has its hours allotted that day ([Design](../Design.md), "Time and distance").
 
-A shipment on its way that can still arrive keeps its day of arrival. Every rebuild but the one for the quarter has the same consequences as an edit. The one for the quarter only makes trips longer or shorter, and each household takes its facilities and markets by the new tables on its usual day.
+A shipment on its way that can still arrive keeps its day of arrival. Every rebuild but the one for the quarter has the same consequences as an edit. The one for the quarter only makes trips longer or shorter, and each household takes its markets, and the facilities of kinds with limits, by the new tables on the usual days. The distances to facilities do not depend on crowding.
 
 While the clock is paused, edits are applied at once, and the tables for them are due before the next day runs. A command that follows an edit in the same pause is checked against the new streets, but a question about travel time is answered from the tables of the last day that ran. Before day 0 there are none, and the answer is that they are not ready.
 
@@ -411,7 +411,7 @@ A run that is saved and loaded must go on exactly as if it had not been. A snaps
 - the lists of markets;
 - which kinds of facility and which lists of markets are due at the next dawn because one opened or closed.
 
-The tables and the nearest four facilities are not saved. They are built from the state in force by the first step after loading. If no edit is waiting, a host can have them built as soon as the run is loaded, by a job that the run gives it, so that it can answer questions about travel time while the clock is paused. The result is the same. Until then, and if an edit is waiting, the answer is that they are not ready. The dawns of a pending flow and rebuild follow from the day. The job of a pending rebuild is made again from the current bands and factors, which are the ones it always uses. The street graph is the one in the snapshot, with every edit applied, because the host applies the queue of commands before it saves. An edit made in a pause, or a segment that closed on the last day, is due on the next day in both runs.
+The tables and the nearest four facilities are not saved. They are built from the state in force by the first step after loading, which gives out every kind of facility only if it would have done so without being loaded. If no edit is waiting, a host can have them built as soon as the run is loaded, by a job that the run gives it, so that it can answer questions about travel time while the clock is paused. The result is the same. Until then, and if an edit is waiting, the answer is that they are not ready. The dawns of a pending flow and rebuild follow from the day. The job of a pending rebuild is made again from the current bands and factors, which are the ones it always uses. The street graph is the one in the snapshot, with every edit applied, because the host applies the queue of commands before it saves. An edit made in a pause, or a segment that closed on the last day, is due on the next day in both runs.
 
 The result of a flow is saved, and not the trips it came from, which are many and by then out of date. A snapshot, or a digest, taken in the 7 days between the two therefore waits for the job. That wait is at most the length of the job, whose budget is 50 ms at the ceiling and 200 ms at the supported maximum.
 
@@ -422,7 +422,7 @@ All of this is part of the run state and of its [digest](run-state.md#the-digest
 - The tables change only at dawn, after the commands of the day and before any other system. All day, every system and every worker reads the same tables.
 - A system asks for a distance, a time, a length, the levy points or a route between two places in a network. It never reads a table directly or stores a zone's number.
 - The answer may be that there is no way. Every caller must handle it.
-- A system may keep a distance or a time that it has read, as a shipment keeps its day of arrival. It is then as old as the day on which it was read. What is kept for each household is renewed every week.
+- A system may keep a distance or a time that it has read, as a shipment keeps its day of arrival. It is then as old as the day on which it was read. What is kept for each household is renewed every week, except for its facilities of kinds without limits, which stay the nearest until an edit.
 - The distance from `a` to `b` is the distance from `b` to `a`. It is an estimate, so the distance from `a` to `c` may be more than from `a` to `b` and on to `c`. No system may rely on the contrary. The length may differ, where two ways take equally long, so a system that charges by length always asks in the same direction.
 - A worker that draws walkers may keep the tables of a past day for as long as it needs them. Nothing it does reaches the simulation.
 
@@ -453,8 +453,8 @@ These are the budgets and what has been measured, each with the process pinned t
 - The same rebuild on several threads, without pinning the process to a core. At the ceiling it takes about 270 ms on two threads, 160 to 170 ms on four, 135 to 175 ms on six and 120 ms on eight. At the maximum it takes about 930, 670, 470 and 490 ms. Making the networks and their zones, and listing the levy points, stay on one thread. Beyond four threads the gain is small at the ceiling, so four is the default of the server.
 - The first build of a city, which also looks for the size of the zones: 440 to 485 ms at the ceiling and about 2.1 seconds at the maximum, without the facilities. It has no budget, since no clock waits for it.
 - A flow job: at most 50 ms at the ceiling, or 5 ns for each of the 10 million next steps on foot, and 200 ms at the maximum.
-- Giving out one kind of facility: within the day's 6 ms for weekly and monthly work, together with the rest of that day's work.
-- Giving out every kind after an edit: with the rebuild, the longest that an edit can stop the clock.
+- Giving out one kind of facility: within the day's 6 ms for weekly and monthly work, together with the rest of that day's work. A kind without limits costs nothing on an ordinary day. A kind with them takes 38 to 50 ms at the ceiling on its day, which is over the budget.
+- Giving out every kind after an edit: with the rebuild, the longest that an edit can stop the clock. With 15 kinds the two take 0.7 to 0.8 seconds together at the ceiling.
 
 A year has four rebuilds for the quarter, 2 seconds, which is what the design allows. Its four flow jobs take 0.2 seconds, which belong to the day's weekly and monthly work, 6 ms a day or 2.2 seconds a year. With the 9.9 seconds of the daily steps that is 11.9 seconds of the 12. A year with edits, seasons that close streets or works that fail takes up to half a second more for each day that has any.
 

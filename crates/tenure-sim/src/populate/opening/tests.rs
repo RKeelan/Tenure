@@ -1,6 +1,6 @@
 use tenure_core::layers::actors::Sex;
 use tenure_core::ruleset::markets::StoreKind;
-use tenure_core::ruleset::mechanisms::{Declarations, Declared};
+use tenure_core::ruleset::mechanisms::Declarations;
 use tenure_core::ruleset::money::MoneyGood;
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::society::{MAX_DIMENSIONS, Want, WealthBand};
@@ -8,16 +8,10 @@ use tenure_core::ruleset::society::{MAX_DIMENSIONS, Want, WealthBand};
 use super::*;
 use crate::accounts::owners;
 use crate::establishments::EstablishmentRow;
+use crate::fixtures::change;
 use crate::populate::Populated;
 use crate::populate::tests::{Filled, Town, id};
 use crate::population::{PersonRow, Relation};
-
-/// Changes the declarations of a ruleset one by one.
-pub(super) fn change<T: Declared + Clone>(declared: &mut Declarations<T>, change: impl Fn(&mut T)) {
-    let mut changed: Vec<T> = declared.iter().cloned().collect();
-    changed.iter_mut().for_each(change);
-    *declared = Declarations::new(changed).unwrap();
-}
 
 /// The position of a class among those of the ruleset.
 fn class_at(ruleset: &Ruleset, name: &str) -> u8 {

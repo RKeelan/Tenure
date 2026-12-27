@@ -5,16 +5,11 @@ use std::sync::Arc;
 
 use tenure_core::fixed::Quantity;
 use tenure_core::layers::cadastre::Parcel;
-use tenure_core::layers::{LAYERS, Layers};
-use tenure_core::random::Seed;
 use tenure_core::table::{Handle, Slots};
-use tenure_gen::reference_town::towns::CHECKED_IN;
 
 use super::facilities::{at, street};
 use super::*;
 use crate::claims::Claimant;
-use crate::populate::{Start, populate};
-use crate::population::HouseholdId;
 
 /// The speed of the walkers of the tests, at which each 16 m take a minute to the nearest one, as
 /// long as they are few.
@@ -265,92 +260,4 @@ fn the_order_of_the_households_does_not_matter() {
     assert_eq!(outcome(&village), before);
     village.seekers.rotate_left(11);
     assert_eq!(outcome(&village), before);
-}
-
-/// The foot network of a city on level ground, with its works in good condition.
-fn on_foot(ruleset: &Ruleset, city: &PhysicalLayers) -> Network {
-    let state = |segment| {
-        let (_, row) = city.streets.segments.get(segment).unwrap();
-        let works = row.works.iter().map(|kind| Work {
-            kind,
-            condition: 1000,
-        });
-        let works: Vec<_> = works.collect();
-        SegmentState::new(&ruleset.mechanisms, &row.kind, &works, Band::Free, |_| true)
-    };
-    Network::foot(&city.streets, &level_ground(), state)
-}
-
-/// The kinds of a reference town in use when a run starts, and its households with their parcels.
-type Started = (Vec<KindInUse>, BTreeMap<HouseholdId, Handle<Parcel>>);
-
-fn start(name: &str, seed: u64) -> Started {
-    let town = CHECKED_IN.iter().find(|town| town.name == name).unwrap();
-    let ruleset = Ruleset::read_dir(&town.ruleset()).unwrap();
-    let files = (town.town)().build().unwrap();
-    let mut document = ParsedDocument::from_files(files, &LAYERS).unwrap();
-    let layers = Layers::load(&mut document).unwrap();
-    let settlement_kind = if name.starts_with("imperial-rome") {
-        "other-settlement"
-    } else {
-        "commune"
-    };
-    let start = Start {
-        layers: &layers,
-        ruleset: &ruleset,
-        settlement_kind: &id(settlement_kind),
-        year: 100,
-        seed: Seed(seed),
-    };
-    let population = populate(start).unwrap().population;
-    let network = on_foot(&ruleset, &layers.physical);
-    let kinds = KindInUse::at_start(&layers, &ruleset, &network, &population, Seed(seed));
-    let kinds = kinds.unwrap();
-    let households = population.households();
-    let parcels = households.table().iter().filter_map(|household| {
-        let home = households.table().get(household)?.home?;
-        let feature = population.dwellings().table().get(home)?.feature;
-        let (_, dwelling) = layers.dwellings.get(feature)?;
-        let (_, building) = layers.physical.structures.get(dwelling.structure)?;
-        Some((*households.id(household)?, building.parcel))
-    });
-    let parcels = parcels.collect();
-    for kind in &kinds {
-        let mut users = kind.households.iter().zip(&kind.given.uses);
-        assert!(users.all(|(household, _)| households.id(*household).is_some()));
-    }
-    (kinds, parcels)
-}
-
-#[test]
-fn every_home_of_a_reference_town_has_water_when_a_run_starts() {
-    for town in CHECKED_IN {
-        let (kinds, parcels) = start(town.name, 1);
-        let [water] = &kinds[..] else {
-            panic!("water is the only flow good of {}", town.name);
-        };
-        assert_eq!(water.households.len(), town.dwellings);
-        assert_eq!(parcels.len(), town.dwellings);
-        // Nothing gives the wells and fountains a limit.
-        assert!(water.given.crowded.is_empty());
-        assert!(water.given.uses.iter().all(Option::is_some));
-
-        // The households use the wells of their own yards, and nobody else does.
-        let wells = &water.kind.own_wells;
-        let has_well = |parcel: &Handle<Parcel>| wells.iter().any(|well| well.parcel == *parcel);
-        let with_wells = parcels.values().filter(|parcel| has_well(parcel)).count();
-        let uses = water.given.uses.iter().flatten();
-        let private = uses.filter(|uses| uses.facility == OWN_WELL);
-        let private = private.count();
-        assert!(private > 0 && private <= with_wells, "{}", town.name);
-    }
-}
-
-#[test]
-fn a_run_starts_with_the_same_facilities_from_the_same_seed() {
-    let uses = |seed| {
-        let (kinds, _) = start("high-medieval-france", seed);
-        kinds[0].given.clone()
-    };
-    assert_eq!(uses(1), uses(1));
 }

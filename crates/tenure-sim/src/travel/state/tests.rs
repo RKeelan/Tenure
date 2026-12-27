@@ -44,14 +44,14 @@ fn queue(run: &mut Run, edits: Value) {
 }
 
 /// Applies a command that is carried out.
-fn carry_out(run: &mut Run, edits: Value) {
+pub(in crate::travel) fn carry_out(run: &mut Run, edits: Value) {
     let mut outcomes: Vec<Outcome> = Vec::new();
     queue(run, edits);
     run.apply_queued(&mut outcomes);
     assert_eq!(outcomes[0].refusal, None);
 }
 
-fn step(run: &mut Run) {
+pub(in crate::travel) fn step(run: &mut Run) {
     run.step(&mut (), &mut ());
 }
 
@@ -72,7 +72,7 @@ fn high_street(fields: Value) -> Value {
 }
 
 /// A path between the ends of two streets of the town, which carts cannot use.
-fn path() -> Value {
+pub(in crate::travel) fn path() -> Value {
     let ends = ["back-lane-w", "high-street-s"];
     let kind = json!({ "kind": "footpath" });
     street("add-street-segment", "short-cut", ends, kind)
@@ -86,7 +86,7 @@ fn node(edit: &str, id: &str, [x, y]: [i32; 2], gate: Option<&str>) -> Value {
     json!({ "edit": edit, "id": id, "status": "canon", "record": record })
 }
 
-fn reloaded(run: &Run) -> Run {
+pub(in crate::travel) fn reloaded(run: &Run) -> Run {
     let file = run.save(Vec::new(), "1").unwrap();
     Run::load(&file[..], u64::MAX).unwrap()
 }

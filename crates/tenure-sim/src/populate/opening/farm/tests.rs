@@ -6,7 +6,8 @@ use tenure_core::ruleset::switch::SwitchCondition;
 
 use super::*;
 use crate::accounts::Owner;
-use crate::populate::opening::tests::{change, good_at};
+use crate::fixtures::change;
+use crate::populate::opening::tests::good_at;
 use crate::populate::tests::{Filled, Town, class_of, id};
 use crate::population::{Population, Standing};
 use crate::rural::LandSuperior;

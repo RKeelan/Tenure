@@ -32,6 +32,9 @@ pub(crate) struct FacilityUses {
     facilities: Vec<u16>,
     /// The distance to each in metres, or [`NONE`].
     metres: Vec<u16>,
+    /// The last day at whose dawn every kind was given out, or `None` if there has been none since
+    /// the run was loaded. It matters only within that day, so it is not part of the run state.
+    pub(super) all_given_on: Option<u32>,
 }
 
 impl FacilityUses {

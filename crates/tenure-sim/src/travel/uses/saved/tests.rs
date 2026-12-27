@@ -4,11 +4,10 @@ use std::sync::Arc;
 
 use serde_json::json;
 use tenure_core::random::Seed;
-use tenure_core::ruleset::mechanisms::Declarations;
 
 use super::*;
 use crate::digest::Digest;
-use crate::fixtures::town_run;
+use crate::fixtures::{change, town_run};
 use crate::population::Standing;
 use crate::snapshot::tests::file_of;
 use crate::step::Run;
@@ -66,10 +65,11 @@ fn some_uses() -> Run {
     ]);
     let mut ruleset = town_run().ruleset;
     let works = &mut Arc::make_mut(&mut ruleset).mechanisms.settlements.works;
-    let mut changed: Vec<_> = works.iter().cloned().collect();
-    let kept = changed.iter_mut().find(|work| work.id.as_str() == "well");
-    kept.unwrap().keeper = serde_json::from_value(json!({ "kind": "holder" })).unwrap();
-    *works = Declarations::new(changed).unwrap();
+    change(works, |work| {
+        if work.id.as_str() == "well" {
+            work.keeper = serde_json::from_value(json!({ "kind": "holder" })).unwrap();
+        }
+    });
     let mut run = Run::new(place, ruleset, Seed(1)).unwrap();
     let households = [(); 4].map(|()| {
         let household = run

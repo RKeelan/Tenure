@@ -10,6 +10,7 @@ use tenure_core::layers::establishments::Premises;
 use tenure_core::layers::{LAYERS, Layers};
 use tenure_core::random::Seed;
 use tenure_core::ruleset::Ruleset;
+use tenure_core::ruleset::mechanisms::{Declarations, Declared};
 
 use crate::accounts::{Account, Amount, Category, Good, owners};
 use crate::establishments::EstablishmentRow;
@@ -241,4 +242,11 @@ fn add_accounts(run: &mut Run) {
         let given = run.accounts.transfer(from, to, amount, category);
         given.unwrap();
     }
+}
+
+/// Changes the declarations of a ruleset one by one.
+pub(crate) fn change<T: Declared + Clone>(declared: &mut Declarations<T>, change: impl Fn(&mut T)) {
+    let mut changed: Vec<T> = declared.iter().cloned().collect();
+    changed.iter_mut().for_each(change);
+    *declared = Declarations::new(changed).unwrap();
 }

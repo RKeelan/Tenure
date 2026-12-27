@@ -156,6 +156,17 @@ impl<T, I: Ord + Clone, C: Columns + Clone> KeyedBlockTable<T, I, C> {
             .then(|| self.table.blocks[index].columns.columns.row(local))
     }
 
+    /// The columns of the block that holds the row `handle` addresses, for reading, and the row's
+    /// slot within the block; `None` if `handle` is stale. It reads some of a row's values without
+    /// a copy of the others.
+    #[must_use]
+    pub fn block(&self, handle: Handle<T>) -> Option<(&C, usize)> {
+        let (index, local) = locate(handle.slot());
+        self.table
+            .contains(handle)
+            .then(|| (&self.table.blocks[index].columns.columns, local))
+    }
+
     /// Replaces the values of the row `handle` addresses, keeping its identifier. Returns false,
     /// and does nothing, if `handle` is stale. Copies the row's block if another version shares
     /// it.

@@ -129,6 +129,17 @@ impl TravelState {
         !self.is_current || self.tables.is_none()
     }
 
+    /// Whether tables have been made for the streets as they are, though a run that has just been
+    /// loaded may have lost them.
+    pub(crate) fn is_current(&self) -> bool {
+        self.is_current
+    }
+
+    /// The tables in force, if there are any.
+    pub(super) fn tables(&self) -> Option<&Tables> {
+        self.tables.as_ref()
+    }
+
     /// The job of making the tables for the streets as they are.
     pub(crate) fn job(&self, place: &Layers, ruleset: &Arc<Ruleset>) -> TravelJob {
         TravelJob {

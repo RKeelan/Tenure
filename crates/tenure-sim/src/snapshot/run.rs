@@ -17,6 +17,7 @@ use crate::establishments::Establishments;
 use crate::events::EventQueue;
 use crate::holdings::Holdings;
 use crate::jobs::Jobs;
+use crate::needs::NeedRules;
 use crate::population::Population;
 use crate::rural::RuralUnits;
 use crate::step::Run;
@@ -129,6 +130,7 @@ impl Run {
             document_hash: _,
             ruleset_hash: _,
             ruleset: _,
+            need_rules: _,
             // There are none.
             commands: _,
         } = self;
@@ -234,6 +236,7 @@ impl Run {
             document_hash,
             ruleset_hash,
             place,
+            need_rules: NeedRules::read(&ruleset),
             ruleset,
             commands: CommandQueue::default(),
         })
