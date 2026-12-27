@@ -8,6 +8,8 @@
 //! kind of site for every so many hectares, at which the recipes whose venue is a site of that
 //! kind are worked, and from which common rights take goods.
 
+use std::collections::BTreeMap;
+
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -43,6 +45,47 @@ pub struct LandUse {
     /// plan is fixed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plan: Option<Plan>,
+}
+
+/// The cycles of kinds of land that revert to one another, each by its first kind in the order that
+/// they are declared, and listed from that one in the order in which they revert.
+type Cycles<'a> = BTreeMap<&'a Id, Vec<&'a Id>>;
+
+impl LandUse {
+    /// The cycles of kinds that revert to one another. Each kind is followed once, so this takes
+    /// time in proportion to the number of kinds, times its logarithm.
+    fn cycles(&self) -> Cycles<'_> {
+        let ids: Vec<&Id> = self.kinds.iter().map(|kind| &kind.id).collect();
+        let positions: BTreeMap<&Id, usize> = ids.iter().copied().zip(0..).collect();
+        let reverts_to = |kind: &LandKind| {
+            let to = kind.depends_on.as_ref()?.reverts_to();
+            positions.get(to).copied()
+        };
+        let next: Vec<Option<usize>> = self.kinds.iter().map(reverts_to).collect();
+        let mut cycles = BTreeMap::new();
+        let mut reached = vec![false; ids.len()];
+        for start in 0..ids.len() {
+            let mut path = Vec::new();
+            let mut here = Some(start);
+            while let Some(kind) = here
+                && !reached[kind]
+            {
+                reached[kind] = true;
+                path.push(kind);
+                here = next[kind];
+            }
+            // The path has met itself, and not one from another start.
+            if let Some(kind) = here
+                && let Some(from) = path.iter().position(|&passed| passed == kind)
+            {
+                let mut cycle = path.split_off(from);
+                let first = (0..cycle.len()).min_by_key(|&at| cycle[at]);
+                cycle.rotate_left(first.unwrap_or(0));
+                cycles.insert(ids[cycle[0]], cycle.iter().map(|&at| ids[at]).collect());
+            }
+        }
+        cycles
+    }
 }
 
 /// A kind of land: what it is used for, what it depends on and how cropping wears it.
@@ -487,8 +530,9 @@ impl ProductionSection {
         if land_use.kinds.is_empty() {
             return Err(FieldError::new("kinds", "there is no kind of land"));
         }
+        let cycles = land_use.cycles();
         for kind in &land_use.kinds {
-            self.check_kind(kind)
+            self.check_kind(kind, &cycles)
                 .map_err(|error| error.within(&format!("kinds[{}]", kind.id)))?;
         }
         for conversion in &land_use.conversions {
@@ -502,8 +546,8 @@ impl ProductionSection {
         Ok(())
     }
 
-    /// Checks a kind of land in the order of its fields.
-    fn check_kind(&self, kind: &LandKind) -> Result<(), FieldError> {
+    /// Checks a kind of land in the order of its fields. `cycles` is what [`LandUse::cycles`] gives.
+    fn check_kind(&self, kind: &LandKind, cycles: &Cycles<'_>) -> Result<(), FieldError> {
         let mut total = 0_u64;
         for (at, course) in kind.courses.iter().enumerate() {
             self.check_course(kind, course)
@@ -554,7 +598,7 @@ impl ProductionSection {
                 .map_err(|error| error.within("site.hectares"))?;
         }
         if kind.depends_on.is_some() {
-            self.check_reversion(kind)
+            self.check_reversion(kind, cycles)
                 .map_err(|error| error.within("depends_on.reverts_to"))?;
         }
         if let Some(condition) = &kind.condition {
@@ -599,46 +643,25 @@ impl ProductionSection {
     }
 
     /// Checks that the kind of land `kind` reverts to a declared kind, and that it is not the
-    /// first, in the order the kinds are declared, of kinds that revert to one another in a
-    /// cycle. A kind further along that is not declared is reported by its own check, and a
-    /// cycle that `kind` leads into without being on it is reported by a kind on it.
-    fn check_reversion(&self, kind: &LandKind) -> Result<(), FieldError> {
+    /// first of a cycle in `cycles`, which is what [`LandUse::cycles`] gives. A kind further along
+    /// that is not declared is reported by its own check, and a cycle that `kind` leads into
+    /// without being its first is reported by that.
+    fn check_reversion(&self, kind: &LandKind, cycles: &Cycles<'_>) -> Result<(), FieldError> {
         let Some(dependence) = &kind.depends_on else {
             return Ok(());
         };
         self.land_kind(dependence.reverts_to(), "")?;
-        let Some(land_use) = &self.land_use else {
+        let Some(cycle) = cycles.get(&kind.id) else {
             return Ok(());
         };
-        let mut path = vec![&kind.id];
-        let mut next = Some(dependence.reverts_to());
-        while let Some(id) = next {
-            if id == &kind.id {
-                let position = |id: &Id| land_use.kinds.iter().position(|kind| &kind.id == id);
-                let first = path.iter().min_by_key(|id| position(id));
-                if first != Some(&&kind.id) {
-                    return Ok(());
-                }
-                let names: Vec<String> = path.iter().map(|id| format!("`{id}`")).collect();
-                return Err(FieldError::new(
-                    "",
-                    format!(
-                        "{} revert to one another in a cycle, so their land would never settle \
-                         on a kind",
-                        names.join(", ")
-                    ),
-                ));
-            }
-            if path.contains(&id) {
-                return Ok(());
-            }
-            let Some(found) = land_use.kinds.get(id.as_str()) else {
-                return Ok(());
-            };
-            path.push(&found.id);
-            next = found.depends_on.as_ref().map(Dependence::reverts_to);
-        }
-        Ok(())
+        let names: Vec<String> = cycle.iter().map(|id| format!("`{id}`")).collect();
+        Err(FieldError::new(
+            "",
+            format!(
+                "{} revert to one another in a cycle, so their land would never settle on a kind",
+                names.join(", ")
+            ),
+        ))
     }
 
     /// Checks the condition of the kind of land `kind`.
