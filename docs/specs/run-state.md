@@ -211,7 +211,8 @@ A run does not start, and the error says why, if:
 - the document gives a person a status that the ruleset does not declare in its dimension, or a dimension has more than 256 statuses;
 - a building of a type that is divided into dwellings has none in the document. The document format has a run [divide such a building](upper-layers.md#dwellings) to suit its households, which is not built;
 - the ruleset has couples join the husband's parents on marrying, or the statuses of a dimension [drawn at birth](ruleset.md#dimensions), neither of which is built;
-- the document gives a person a year of birth from which they would not be born yet, or would be 110 years old or more.
+- the document gives a person a year of birth from which they would not be born yet, or would be 110 years old or more;
+- the households and the funds would start with more money or goods than an account or a total can hold. The error names the class, the kind of institutional household, the fund or the money good at which they become too much.
 
 ### Homes
 
@@ -582,7 +583,58 @@ These are assumptions:
 
 ### Accounts
 
-Each household and each fund has an [account](accounts.md#the-accounts) opened, with neither money nor goods in it.
+Each household and each fund has an [account](accounts.md#the-accounts) opened, with the money and goods that it starts with. The document gives no household or fund any, and the ruleset says what each needs and not what it has, so how much is an assumption. Nothing is drawn at random.
+
+#### Households
+
+A household starts with its [needs](needs.md) for a number of days, some of it in goods and the rest in money. The days of an ordinary household depend on its class:
+
+- 7 if one of the class's [tests](ruleset.md#classes) is for the idle, whatever its band;
+- 28 if the class is of the poorest [band of wealth](ruleset.md#bands-of-wealth);
+- 364 if it is of the richest;
+- 91 if it is of any other, or of none, or if the ruleset has only one band.
+
+An institutional household has 28 days. One of a kind whose [residence](ruleset.md#kinds-of-institutional-household) is `part` starts with nothing, since its members eat at home.
+
+For each need, the household has the good that it prefers. The need is that of the people in the household on the first day.
+
+- If the good keeps for 28 days, the household has enough of it for 28 days in store, or for all its days if they are fewer, as far as there is room. A good keeps for 28 days if the ruleset gives it no `keeping`, or one over 28 days or more.
+- The money for the need is what the good for all the days costs at its reference price, less what the part in store costs.
+- Each of the two costs is rounded to the nearest base unit, with halves rounded to the even one. So what a household has for a need, in goods and money together, is worth the same whatever room it has. Where two needs are filled by one good, the worth of all of it may differ from the sum by a base unit.
+
+Left out are:
+
+- a need whose preferred good is a flow good, such as water, which cannot be held;
+- a need that a household has only on the days of a [mark](ruleset.md#marks). The marks on which a good is forbidden are not considered either;
+- the rungs of the ladder that are not needs, such as shoes, rent and dependants;
+- the property that a class's wealth consists of, which is in the [holdings](#holdings-1) and is not made up in money.
+
+The room is that of the [stores](ruleset.md#kinds-of-store) that the household has the use of, in kilograms of chargeable mass:
+
+- the store of a dwelling of its class, if it has a home;
+- the stores of the building as well, if its home is the only dwelling there and the building has no establishment but those that the household runs. Those of other buildings on the lot are not used.
+
+An institutional household has the use of none, and so has money only. The goods take the room in the order in which the household meets its needs, but the [staple](ruleset.md#classes) that it works at home comes last. A good for which there is only some room is stored in part, rounded down to a thousandth of its unit or a whole item.
+
+The households of the rural units have no accounts, and start with nothing here. A household of the city that holds land in a rural unit starts with what any other of its class does.
+
+#### Funds
+
+A [fund](ruleset.md#funds) starts with:
+
+- the stock of a good that its surplus rule holds as a reserve, in full, whether or not its actor has a store with room for it. A reserve of money is not filled, since a chest that held it would have much of the money in a small town;
+- money for 91 days, of a year of 365¼, of its charges that are a fixed sum, and of those that are a sum for each member of an institutional household, for the people in the households of the kind that the actor keeps. The sum is rounded to the nearest base unit.
+
+These charges are left out:
+
+- a remittance, which is paid out of what is collected for it;
+- purchases for a stock, which are made when there is too little of it;
+- a share of the fund's revenue, or what remains, since it has received nothing yet;
+- a sum for each holder of an office, since a run does not say who holds one.
+
+A fixed sum counts in full, though the ruleset makes it the most that the fund pays.
+
+The accounts of the households are filled in the order of their identifiers and then those of the funds. Last comes the [money good](#money-and-goods-at-the-start), if the ruleset has one.
 
 ### Draws
 
@@ -623,7 +675,7 @@ The purposes have numbers, which never change and are never given to another pur
 
 Money and goods are conserved over all [accounts](accounts.md) ([Design](../Design.md), "The economy"), and a run's opening balances are no exception. The money that households, establishments and funds hold when a run starts is entered against the issue account, and the goods they hold against the production account. Each of these two accounts therefore starts below nothing by what the others hold, and the sum over all accounts, of money and of each good, starts at nothing and stays there.
 
-Where the ruleset has a [money good](mechanisms.md#m5-money-good), the issue account also starts with a stock of that good, worth at par all the money in existence. That stock is entered against the production account, as the goods that others hold are.
+Where the ruleset has a [money good](mechanisms.md#m5-money-good), the issue account also starts with a stock of that good, worth at par all the money in existence, and rounded up to a thousandth of the good's unit or a whole item. That stock is worked out once every holder has its money, and is entered against the production account, as the goods that others hold are.
 
 ## The digest
 
