@@ -53,7 +53,7 @@ fn a_date_that_is_not_worked_out_is_refused() {
     };
     let (text, error) = refusal(&|ruleset| {
         change(&mut ruleset.mechanisms.production.crops, |crop| {
-            let anchor = Anchor::Easter;
+            let anchor = Anchor::SummerSolstice;
             crop.harvest = DateExpr::Anchor { anchor };
         });
     });
@@ -74,6 +74,33 @@ fn a_date_that_is_not_worked_out_is_refused() {
     });
     assert_eq!(error, PopulateError::NotModernYear);
     assert!(text.contains("modern calendar"), "{text}");
+}
+
+#[test]
+fn a_harvest_too_far_away_to_count_the_days_is_refused() {
+    // Days 0 and 4,200,000,000 move on to days 0 and 4,400,000,000, and nothing moves between them.
+    let mut ruleset = france();
+    let first = json!({"year": 1970, "month": 1, "day": 1});
+    let cycles = json!([
+        {"id": "inner", "length": 4_200_000_000_u32, "epoch": first},
+        {"id": "outer", "length": 2_200_000_000_u32, "epoch": first},
+    ]);
+    ruleset.mechanisms.time.calendar.cycles = serde_json::from_value(cycles).unwrap();
+    let moved = |from, cycle| {
+        let moved = json!({"cycle": cycle, "day": 1, "direction": "on-or-after"});
+        json!({"kind": "offset", "from": from, "moved": moved})
+    };
+    let date = json!({"kind": "date", "month": 7, "day": 1});
+    let harvest = moved(moved(date, "inner"), "outer");
+    let harvest: DateExpr = serde_json::from_value(harvest).unwrap();
+    change(&mut ruleset.mechanisms.production.crops, |crop| {
+        crop.harvest = harvest.clone();
+    });
+    let read = |first_day| Farms::read(&ruleset, &RuralUnits::default(), first_day).err();
+    assert_eq!(read(200_000_000), None);
+    let error = read(1).unwrap();
+    assert!(matches!(error, PopulateError::FarHarvest { .. }), "{error}");
+    assert!(error.to_string().contains("more days away"), "{error}");
 }
 
 #[test]

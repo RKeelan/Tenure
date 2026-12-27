@@ -122,7 +122,9 @@ impl Farms {
             let fields = grown.map(|crop| {
                 let days = harvested(ruleset, crop, first_day)? - first_day + 1;
                 let days = u32::try_from(days);
-                let days = days.expect("a harvest comes round within a few years");
+                let days = days.map_err(|_| PopulateError::FarHarvest {
+                    crop: crop.id.clone(),
+                })?;
                 Ok((field(ruleset, crop), days))
             });
             Ok(Some(Staple {

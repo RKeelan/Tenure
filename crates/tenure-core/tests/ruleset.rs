@@ -12,7 +12,7 @@ use tenure_core::ruleset::actors::{
     Authorisation, ChargeAmount, Defaulted, Filling, Joint, Kept, Key, Members, OfficeTerm,
     Purpose, SurplusStep,
 };
-use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal};
+use tenure_core::ruleset::calendar::{Anchor, DateExpr, Ordinal, days_from_julian};
 use tenure_core::ruleset::credit::{
     ActPrompt, Borrower, DefaultAfter, DefaultStep, DeficitStep, ForcedTake, Lender, LoanCap,
     LoanCharge, LoanLimit, LoanReach, LoanTerm, ObligationKind, Offer, RecourseStep,
@@ -506,6 +506,41 @@ fn historical_rulesets() -> [(Ruleset, &'static [&'static str]); 2] {
             &["banker", "soldier", "watchman", "water-worker"],
         ),
     ]
+}
+
+/// The marks of a historical ruleset on a day, all of them taken to apply.
+fn marks_on(ruleset: &Ruleset, day: i64) -> BTreeSet<&str> {
+    let mechanisms = &ruleset.mechanisms;
+    let crops = &mechanisms.production.crops;
+    let marks = mechanisms.time.calendar.marks_on(crops, day, |_| true);
+    marks.unwrap().iter().map(|mark| mark.id.as_str()).collect()
+}
+
+#[test]
+fn historical_marks_fall_on_known_days() {
+    let [(france, _), (rome, _)] = historical_rulesets();
+    // Easter was on 27 March in 1250, by the calendar of the day.
+    let easter = days_from_julian(1250, 3, 27);
+    let has = |day, mark: &str| marks_on(&france, day).contains(mark);
+    assert!(has(easter, "easter") && has(easter, "sunday"));
+    assert!(!has(easter, "lent") && has(easter - 1, "lent"));
+    assert!(has(easter - 46, "lent") && !has(easter - 47, "lent"));
+    // The ember days are the Wednesday, Friday and Saturday after the first Sunday of Lent.
+    assert!(has(easter - 39, "ember-lent-wednesday"));
+    assert!(has(easter - 37, "ember-lent-friday") && has(easter - 37, "friday"));
+    assert!(has(easter - 36, "ember-lent-saturday") && has(easter - 36, "market-day"));
+    assert!(has(easter + 39, "ascension") && has(easter + 38, "ascension-eve"));
+
+    // Every mark of a ruleset is worked out on every day, and falls on some day if it is not a
+    // slot that the ruleset leaves empty.
+    for ruleset in [&france, &rome] {
+        let days = easter..easter + 4 * 366;
+        let seen: BTreeSet<&str> = days.flat_map(|day| marks_on(ruleset, day)).collect();
+        for mark in ruleset.mechanisms.time.calendar.marks.iter() {
+            let empty = matches!(mark.date, DateExpr::Slot { default: None });
+            assert_eq!(seen.contains(mark.id.as_str()), !empty, "{}", mark.id);
+        }
+    }
 }
 
 #[test]
