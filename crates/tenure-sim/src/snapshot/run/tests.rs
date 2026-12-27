@@ -1,5 +1,7 @@
 //! Tests of whole runs in snapshots.
 
+use std::fmt::Write as _;
+
 use serde_json::json;
 use tenure_core::ruleset::number::Text;
 
@@ -40,6 +42,41 @@ fn edges(sections: &[u8]) -> Vec<Vec<usize>> {
         found.push(edges);
     }
     found
+}
+
+/// The number of the format, and the name and the version of each section of a snapshot. After
+/// those of a table are its columns, each with the number of bytes in a value.
+fn format_of(file: &[u8]) -> String {
+    let name = |at: usize| {
+        let end = at + 1 + usize::from(file[at]);
+        (str::from_utf8(&file[at + 1..end]).unwrap(), end)
+    };
+    let number = |at: usize| u32::from_le_bytes(file[at..at + 4].try_into().unwrap());
+    let mut format = format!("format {FORMAT}\n");
+    let first = start(FORMAT, b"1").len();
+    let mut from = first;
+    for edges in edges(&file[first..]) {
+        let (section, at) = name(from);
+        write!(format, "{section} {}", number(at)).unwrap();
+        if !["header", "ruleset", "place", "end"].contains(&section) {
+            assert_eq!(edges.len(), 5, "{section} has more than one block");
+            let body = first + edges[1];
+            let rows = usize::try_from(number(body)).unwrap();
+            let columns = u16::from_le_bytes([file[body + 4], file[body + 5]]);
+            let mut at = body + 6;
+            for column in 0..columns {
+                let (name, end) = name(at);
+                let width = file[end];
+                let before = if column == 0 { ':' } else { ',' };
+                write!(format, "{before} {name} {width}").unwrap();
+                at = end + 1 + rows * usize::from(width);
+            }
+            assert_eq!(at, first + edges[2], "{section} is not read to its end");
+        }
+        format.push('\n');
+        from = first + edges[edges.len() - 1];
+    }
+    format
 }
 
 /// Loads a run from a file of its tables alone, with the header, ruleset and place of `run`.
@@ -104,6 +141,14 @@ fn a_file_is_refused_if_it_is_too_long_or_its_end_does_not_match() {
     let error = refused(&file, length);
     assert_eq!(error.section, Some("end"));
     assert!(matches!(error.problem, Problem::Hash));
+}
+
+/// If this fails, a change has altered what a snapshot has. `docs/specs/snapshots.md` says which
+/// number goes up for it, and `format.txt` changes with it.
+#[test]
+fn a_snapshot_has_the_sections_and_columns_that_are_checked_in() {
+    let file = full_run().save(Vec::new(), "1").unwrap();
+    assert_eq!(format_of(&file), include_str!("../format.txt"));
 }
 
 #[test]
