@@ -21,7 +21,7 @@ The simulation therefore gives a snapshot as two streams, neither of which waits
 
 The host may write both at once, the first to the new file and the second to a temporary one, each as zstd frames of its own. When both are done it adds the second to the first, then the end of the file, which the simulation makes from the hashes of both, and deletes the temporary file. Frames of zstd that follow one another are read as one stream. A host that has no use for a second thread writes the one after the other into one file.
 
-Each stream takes memory for one block, beside what the compression needs, and the first also takes the text of the place, which is held whole while it is written. That is about 55 MB at the [ceiling](../Design.md#scale-and-budgets), and up to about twice as much while it is made. While the worker writes, it keeps the version of the place that it began with, of which an edit copies only the blocks that it changes. Until the temporary file is deleted, the disk holds the compressed tables twice.
+Each stream takes memory for one block, beside what the compression needs, and the first also takes the text of the place, which is held whole while it is written. That is about 80 MB at the [ceiling](../Design.md#scale-and-budgets), and up to about twice as much while it is made. While the worker writes, it keeps the version of the place that it began with, of which an edit copies only the blocks that it changes. Until the temporary file is deleted, the disk holds the compressed tables twice.
 
 ## The file
 
@@ -216,14 +216,23 @@ What the digest covers, a snapshot covers. A new column or table follows the rul
 
 The code names every field of a table and of the run where it writes them, so that a field which is left out is an error of the compiler. Tests compare the columns of the digest with those of the snapshot, and the digest of a run before and after it is saved and loaded.
 
-## Size
+## Size and time
 
-These are estimates for a city at the [ceiling](../Design.md#scale-and-budgets), before compression, worked out from the bytes of a row and the counts of the design. None is a measurement.
+These are sizes for a city at the [ceiling](../Design.md#scale-and-budgets), before compression. The measured ones are of the first day of a made-up city of 250,256 people.
 
-- The run state comes to about 60 MB. The people of the rural units are 16 MB at most, stocks 13 MB if a household has 12 goods, holdings 8 MB, people 8 MB, and holdings of land 7 MB with 16 to a unit. The events are not counted.
-- The place comes to about 55 MB. That is the text of the larger Roman reference town, 1.9 MB for some 8,600 people, scaled up by people.
+- The place takes 80 MB, measured.
+- The tables of the run state are estimated at about 60 MB, from the bytes of a row and the counts of the design. The people of the rural units are 16 MB at most, stocks 13 MB if a household has 12 goods, holdings 8 MB, people 8 MB, and holdings of land 7 MB with 16 to a unit. The events are not counted.
+- The tables of the made-up city take 25 MB, measured. They are lighter than the estimate because it has no holdings of land, and because its stocks take 0.2 MB and the people of its rural units 4 MB. Its people and its other holdings take what is estimated.
 - A ruleset is about 0.3 MB.
 
-The whole is about 115 MB, nearly half of it the text of the place. Text and columns of like values both compress well, but no ratio has been measured. The state of travel will add to it.
+The whole is therefore about 140 MB, more than half of it the text of the place. Text and columns of like values both compress well, but no ratio has been measured. The state of travel will add to it.
 
-What writing takes is under [Two streams](#two-streams). Loading holds the text of the place until it has been read.
+The times are for the same city and for one of 1,002,600 people, at the supported maximum, on one performance core of the [reference machine](../Design.md#scale-and-budgets). They include the hashes, but not compression or writing to a disk:
+
+- The run waits while its place is copied, which takes under 1 ms, and its tables are written: 49 ms at the ceiling and 221 ms at the maximum. Of that, 9 ms and 39 ms are the check of the accounts.
+- Writing the first stream takes 0.9 s and 3.7 s. Nearly all of it is making the text of the place.
+- Loading takes 1.9 s and 9.9 s.
+
+The example `snapshot` of `tenure-sim` prints the size of each section and the time of each part.
+
+What memory writing takes is under [Two streams](#two-streams). Loading holds the text of the place until it has been read.
