@@ -761,7 +761,7 @@ A run holds, for [travel](travel.md):
 
 In the digest the first two are the columns `travel.west`, `travel.south`, `travel.east`, `travel.north` and `travel.current`, of one row whose identifier is 0. The bounds are in decimetres. The groupings are `travel-networks.grouping`, which is 1 for a zone for each node, 2 for cells and 3 for cells that levy points don't divide, and `travel-networks.side`, the side of the cells in metres. The row is the number of the network: 1 on foot, 2 by cart and 3 on water.
 
-The tables themselves are not part of the run state, since they follow from it and from the streets.
+The tables themselves are not part of the run state, since they follow from it and from the streets. Neither are the [facilities](travel.md#what-is-a-facility) of the city, which are read from the place when a run starts or is loaded, or their places on the foot network and the nearest to each node, which are found with the tables.
 
 ## The digest
 

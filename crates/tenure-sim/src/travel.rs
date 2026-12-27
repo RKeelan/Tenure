@@ -12,8 +12,9 @@
 //! the trips of goods that go by cart or by boat, with the [`LevyPoints`] that they pass.
 //!
 //! Wells and the other facilities that households visit are near their homes, where an estimate from
-//! zones is too coarse. [`NearestFew`] has the exact distances to those of a kind, and a
-//! [`FacilityKind`] is given out to the households that seek what it provides.
+//! zones is too coarse. A [`FacilityKind`] has those of a kind, and is given out to the households
+//! that seek what it provides. Its [`FacilityAccess`] has their places on the foot network, and the
+//! [`NearestFew`] of them, with the exact distances.
 //!
 //! A [`Run`](crate::step::Run) holds the tables of its city, and its step has them made again when
 //! the streets change. It gives the work to its [`TravelHost`] as a [`TravelJob`]. The searches may
@@ -23,6 +24,7 @@
 //! thousandths. Everything is worked out in integers, and every choice between equals is made by
 //! identifier.
 
+mod access;
 mod buckets;
 mod carriage;
 mod compass;
@@ -44,11 +46,12 @@ mod tests;
 mod trip;
 mod zones;
 
+pub use access::FacilityAccess;
 pub use carriage::{BoatLevies, BoatTrip, ByLand, CityNetworks, CityTravel, Groupings};
 pub use facilities::{Nearby, NearestFew};
 pub use giving::{FacilityUse, GivenOut, Home, KindInUse, OWN_WELL, Seeker};
 pub use job::{TravelHost, TravelJob, TravelMade};
-pub use kinds::{Facility, FacilityFeature, FacilityKind, OwnWell, TooManyFacilities};
+pub use kinds::{FacilitiesError, Facility, FacilityFeature, FacilityKind, OwnWell};
 pub use level::{Band, SegmentState, Way, Work};
 pub use levy::{LevyPoint, LevyPoints};
 pub use network::{Arm, Network, Node, Segment};

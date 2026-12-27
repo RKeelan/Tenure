@@ -30,6 +30,7 @@ impl TravelState {
             is_current,
             // Loading or the next step makes these.
             ground: _,
+            kinds: _,
             tables: _,
             stamp: _,
         } = self;

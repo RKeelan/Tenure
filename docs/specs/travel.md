@@ -239,7 +239,7 @@ These give households a flow good:
 
 A water feature that is a line stands at its last point, where water leaves it, and one that is an area at its middle.
 
-A well whose work is kept by its `holder` serves only the households that live on the parcel where it stands. If it stands on no parcel, nobody holds it, and anyone may use it. That a holder's neighbours have no use of the well is an assumption. Such a well is not part of the search on the network. The nearest one on a home's own parcel may be one of the home's four, at the length of the straight line from the middle of its building. A facility on the network that is as near comes before it.
+A well whose work is kept by its `holder` serves only the households that live on the parcel where it stands. If it stands on no parcel, nobody holds it, and anyone may use it. Where parcels overlap, it stands on the first by identifier. A run neither starts nor is loaded in a city whose parcels overlap or crowd together so much that finding those of the wells takes more than 1,000,000,000 steps, each of which looks at a row or a cell of an index of the parcels, or compares a well with a box or an edge. That a holder's neighbours have no use of the well is an assumption. Such a well is not part of the search on the network. The nearest one on a home's own parcel may be one of the home's four, at the length of the straight line from the middle of its building. A facility on the network that is as near comes before it.
 
 A building's capacity is the one that its type gives. Wells and outlets have no limit, as neither the city document nor the ruleset gives them one.
 
@@ -251,7 +251,7 @@ The search goes outward on the foot network from all the facilities of a kind at
 
 Four is the limit that [the rules for claims](claims.md#giving-out-places) ask for, and it does not grow with the city, because a home in a larger city has no more facilities around it. It is an assumption, to be checked against how many homes the second search is left with.
 
-The four of every node are kept, with their distances in decimetres. They depend only on the network and on the facilities, so a kind is searched for again only when one of these changes: every kind with a rebuild of the tables, as part of the same job, and one kind at the dawn after a facility of the kind opens or closes.
+The four of every node are kept, with their distances in decimetres. They depend only on the network and on the facilities, so a kind is searched for again only when one of these changes: every kind with a rebuild of the tables, as part of the same job, and one kind at the dawn after a facility of the kind opens or closes. The job finds the places of the facilities on the new network before it searches.
 
 A distribution may have a `catchment`. A home farther from the facility than that, by level distance, does not have it among its four, and is never sent to it. The distances are compared in decimetres.
 
@@ -283,7 +283,7 @@ Only a household that can reach no facility of the kind has none, and is counted
 
 ### What is kept
 
-For each household and kind, the simulation keeps the facility and the level distance to it in metres, rounded to the nearest. The distance is rounded only to be kept: the choice between facilities is made in decimetres. A facility is held as its place in the kind's list, in 16 bits. The list has only the facilities that anyone may use, 65,535 at most, and a run does not start in a city with more of a kind. The value that is left, 65,535, stands for the nearest well on the household's own parcel, so any number of parcels may have a well. The list changes only when a facility of the kind opens or closes, and all the households are given facilities again at that dawn, so a place in it never comes to mean another facility. Nobody draws anything from a facility that has closed in the meantime. In a snapshot a facility is its identifier, or a mark for the household's own well.
+For each household and kind, the simulation keeps the facility and the level distance to it in metres, rounded to the nearest. The distance is rounded only to be kept: the choice between facilities is made in decimetres. A facility is held as its place in the kind's list, in 16 bits. The list has only the facilities that anyone may use, 65,535 at most, and a run neither starts nor is loaded in a city with more of a kind. The value that is left, 65,535, stands for the nearest well on the household's own parcel, so any number of parcels may have a well. The list changes only when a facility of the kind opens or closes, and all the households are given facilities again at that dawn, so a place in it never comes to mean another facility. Nobody draws anything from a facility that has closed in the meantime. In a snapshot a facility is its identifier, or a mark for the household's own well.
 
 A household that is new or has moved uses the nearest to its home, full or not, until the kind is next given out. It takes its markets on the day it arrives.
 

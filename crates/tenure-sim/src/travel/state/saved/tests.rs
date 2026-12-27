@@ -5,6 +5,7 @@ use crate::digest::Digest;
 use crate::fixtures::{full_run, town_run};
 use crate::snapshot::tests::file_of;
 use crate::step::Run;
+use crate::travel::state::tests::town_with;
 
 /// The rows of the two sections: the bounds and whether the tables are current, and the network, the
 /// grouping and the side of each network.
@@ -48,8 +49,13 @@ fn write(rows: &RowsOf, writer: &mut Writer<Vec<u8>>) {
 }
 
 fn load(file: &[u8], run: &Run) -> Result<TravelState, SnapshotError> {
+    load_in(file, run, &run.place)
+}
+
+/// The same for a run whose city is `place`.
+fn load_in(file: &[u8], run: &Run, place: &Layers) -> Result<TravelState, SnapshotError> {
     let mut reader = Reader::open(file, u64::MAX)?;
-    let travel = TravelState::load(&mut reader, &run.ruleset, &run.place)?;
+    let travel = TravelState::load(&mut reader, &run.ruleset, place)?;
     reader.end()?;
     Ok(travel)
 }
@@ -80,6 +86,33 @@ fn a_run_that_has_not_begun_has_no_groupings() {
     let loaded = load(&file, &run).unwrap();
     assert_eq!(loaded.groupings, Groupings::default());
     assert!(!loaded.is_current);
+}
+
+#[test]
+fn a_city_with_more_facilities_than_can_be_numbered_is_refused() {
+    let run = town_run();
+    let wells = |count: usize| {
+        let wells = (0..count).map(|n| {
+            format!(r#"{{"id":"z-{n:05}","status":"canon","kind":"well","at":[1100,900]}}"#)
+        });
+        town_with(&[(
+            "authored/water.jsonl",
+            &wells.collect::<Vec<_>>().join("\n"),
+        )])
+    };
+    let file = file_of(|writer| run.travel.save(writer).unwrap());
+    // The town has two wells of its own.
+    let most = wells(65_533);
+    assert!(TravelState::new(&most, &run.ruleset).is_ok());
+    assert!(load_in(&file, &run, &most).is_ok());
+
+    let too_many = wells(65_534);
+    let message = "the city has 65536 facilities that provide `well-water`, and a run has room for \
+                   65535";
+    let error = TravelState::new(&too_many, &run.ruleset).err().unwrap();
+    assert_eq!(error.to_string(), message);
+    let error = load_in(&file, &run, &too_many).err().unwrap();
+    assert!(error.to_string().contains(message), "{error}");
 }
 
 /// One change to the rows.

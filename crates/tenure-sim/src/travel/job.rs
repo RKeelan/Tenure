@@ -13,7 +13,9 @@ use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::mechanisms::Mechanisms;
 use tenure_core::table::Handle;
 
+use super::access::FacilityAccess;
 use super::carriage::{CityNetworks, CityTravel, Groupings};
+use super::kinds::FacilityKind;
 use super::level::{Band, SegmentState, WHOLE, Work};
 use super::levy::LevyPoints;
 use super::runner::{Alone, Runner};
@@ -36,12 +38,20 @@ pub struct TravelJob {
     pub(super) plane: Plane,
     pub(super) ground: Arc<HeightGrid>,
     pub(super) kept: Groupings,
+    pub(super) kinds: Arc<[FacilityKind]>,
 }
 
 /// The travel tables that a [`TravelJob`] made, for the run that gave the job.
 pub struct TravelMade {
     pub(super) stamp: Stamp,
-    pub(super) tables: CityTravel,
+    pub(super) tables: Tables,
+}
+
+/// Everything about travel that is made again when the streets change.
+pub(super) struct Tables {
+    pub city: CityTravel,
+    /// Each of the kinds of facility on the foot network of `city`.
+    pub facilities: Vec<FacilityAccess>,
 }
 
 impl TravelJob {
@@ -67,9 +77,12 @@ impl TravelJob {
         let nodes: Vec<_> = nodes.collect();
         let levies = LevyPoints::new(mechanisms, &self.place.physical, state);
         let networks = CityNetworks::new(streets, &self.ground, &nodes, state, levies);
+        let city = networks.tables(&self.plane, self.kept, runner);
+        let foot = city.foot().network();
+        let facilities = FacilityAccess::of_kinds(&self.kinds, &self.place.physical, foot, runner);
         TravelMade {
             stamp: self.stamp,
-            tables: networks.tables(&self.plane, self.kept, runner),
+            tables: Tables { city, facilities },
         }
     }
 }

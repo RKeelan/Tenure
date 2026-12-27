@@ -12,7 +12,7 @@ use crate::command::{Command, Outcome};
 use crate::fixtures::{empty_run, town_run};
 use crate::snapshot::place_files;
 use crate::step::{Observer, System};
-use crate::travel::{Alone, TravelHost};
+use crate::travel::{Alone, FacilityFeature, Site, TravelHost};
 
 /// The days on which travel tables were made, with the rows that were counted.
 #[derive(Default)]
@@ -252,7 +252,7 @@ fn tables_made_early_for_a_loaded_run_are_those_that_its_step_makes() {
     late.step(&mut made_late, &mut ());
     step(&mut run);
     assert_eq!((made_early.0.len(), made_late.0.len()), (0, 1));
-    let tables = |run: &Run| format!("{:?}", run.travel().unwrap());
+    let tables = |run: &Run| format!("{:?} {:?}", run.travel(), run.facility_access());
     assert_eq!(tables(&early), tables(&late));
     for loaded in [&early, &late] {
         assert_eq!(loaded.digest(), run.digest());
@@ -315,16 +315,97 @@ fn the_tables_of_an_earlier_job_are_a_fault() {
     loaded.step_with(&mut (), &mut (), &mut Given([made].into()));
 }
 
+#[test]
+fn the_facilities_are_found_again_on_the_streets_of_the_day() {
+    let mut run = town_run();
+    let well = run.place.physical.water.handle("town-well").unwrap();
+    let kinds = run.facility_kinds().to_vec();
+    let counts: Vec<_> = kinds.iter().map(|kind| kind.facilities.len()).collect();
+    assert_eq!(counts, [2, 0, 0]);
+    assert_eq!(kinds[0].facilities[0].feature, FacilityFeature::Water(well));
+    assert!(run.facility_access().is_none());
+
+    // The segment that the well is on, how far it is from the street, and its level distance from
+    // the market cross.
+    let found = |run: &Run| {
+        let access = run.facility_access().unwrap();
+        assert_eq!(access.len(), 3);
+        let place = access[0].places[0].unwrap();
+        let Site::Segment(segment, _) = place.site else {
+            panic!("a water feature is on a segment");
+        };
+        let streets = &run.place.physical.streets;
+        let network = run.travel().unwrap().foot().network();
+        let home = network.node_place(streets.nodes.handle("market-cross").unwrap());
+        let near: Vec<_> = access[0].nearest().of(network, &home.unwrap()).collect();
+        assert_eq!((near.len(), near[0].facility), (2, 0));
+        let segment = streets.segments.id(segment).unwrap().to_string();
+        (segment, place.aside, near[0].level)
+    };
+    step(&mut run);
+    let (segment, aside, by_high_street) = found(&run);
+    assert_eq!((segment.as_str(), aside), ("high-street-1", 100));
+
+    // A street to the well itself.
+    let end = node("add-street-node", "well-yard", [1100, 900], None);
+    let ends = ["market-cross", "well-yard"];
+    let lane = street("add-street-segment", "well-lane", ends, json!({}));
+    carry_out(&mut run, json!([end, lane]));
+    assert_eq!(found(&run).1, 100);
+    let mut loaded = reloaded(&run);
+    assert_eq!(loaded.facility_kinds(), kinds);
+    for run in [&mut run, &mut loaded] {
+        step(run);
+        let (segment, aside, by_lane) = found(run);
+        assert_eq!((segment.as_str(), aside), ("well-lane", 0));
+        assert!(by_lane < by_high_street);
+        assert_eq!(run.facility_kinds(), kinds);
+    }
+}
+
+/// The middle of such a ring, by its area, is outside the coordinates that there are.
+#[test]
+fn a_facility_whose_ring_crosses_itself_has_a_place() {
+    let ring = "[[0,0],[100000,0],[1,100000],[100000,1]]";
+    let fountain =
+        format!(r#"{{"id":"z-fountain","status":"canon","kind":"fountain","ring":{ring}}}"#);
+    // Its parcel has no frontage.
+    let bath = format!(
+        r#"{{"id":"z-bath","status":"canon","parcel":"market-yard","kind":"bathhouse","height":500,"footprint":{ring}}}"#
+    );
+    let place = town_with(&[
+        ("authored/water.jsonl", &fountain),
+        ("authored/structures.jsonl", &bath),
+    ]);
+    let mut run = Run::new(place, town_run().ruleset, Seed(1)).unwrap();
+    let mut loaded = reloaded(&run);
+    for run in [&mut run, &mut loaded] {
+        step(run);
+        let access = run.facility_access().unwrap().iter();
+        let places: Vec<_> = access.map(|kind| &kind.places[..]).collect();
+        assert!(matches!(
+            places[..],
+            [[Some(_), Some(_), Some(_)], [], [Some(_)]]
+        ));
+    }
+    assert_eq!(loaded.digest(), run.digest());
+}
+
+/// The town with lines added to some of its files, each given with its lines.
+pub(super) fn town_with(added: &[(&str, &str)]) -> Layers {
+    let mut files = place_files(&town_run().place).unwrap();
+    for (file, lines) in added {
+        let text = files.get_mut(*file).unwrap();
+        text.extend(lines.as_bytes());
+        text.push(b'\n');
+    }
+    let mut document = ParsedDocument::from_files(files, &LAYERS).unwrap();
+    Layers::load(&mut document).unwrap()
+}
+
 /// Tries to start a run in the town with `line` added to one of its files.
 fn start_with(file: &str, line: &str) -> Result<Run, StartError> {
-    let town = town_run();
-    let mut files = place_files(&town.place).unwrap();
-    let text = files.get_mut(file).unwrap();
-    text.extend(line.as_bytes());
-    text.push(b'\n');
-    let mut document = ParsedDocument::from_files(files, &LAYERS).unwrap();
-    let place = Layers::load(&mut document).unwrap();
-    Run::new(place, town.ruleset, Seed(1))
+    Run::new(town_with(&[(file, line)]), town_run().ruleset, Seed(1))
 }
 
 #[test]

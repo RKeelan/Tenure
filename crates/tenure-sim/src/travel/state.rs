@@ -1,5 +1,5 @@
-//! What a run holds of travel: the plane of its city, how the nodes of each network are grouped, and
-//! the tables in force, which are made again from the rest.
+//! What a run holds of travel: the plane of its city, its facilities, how the nodes of each network
+//! are grouped, and the tables in force, which are made again from the rest.
 
 use std::fmt;
 use std::sync::Arc;
@@ -13,8 +13,10 @@ use tenure_core::layers::terrain::TerrainError;
 use tenure_core::plane::Plane;
 use tenure_core::ruleset::Ruleset;
 
+use super::access::FacilityAccess;
 use super::carriage::{CityTravel, Groupings};
-use super::job::{Stamp, TravelJob, TravelMade, change_travel, undeclared};
+use super::job::{Stamp, Tables, TravelJob, TravelMade, change_travel, undeclared};
+use super::kinds::{FacilitiesError, FacilityKind};
 use super::zones::Grouping;
 use crate::digest::Digest;
 use crate::step::Run;
@@ -37,6 +39,8 @@ pub enum StartError {
         /// What is not declared.
         message: String,
     },
+    /// The facilities of the city cannot be listed.
+    Facilities(FacilitiesError),
 }
 
 impl fmt::Display for StartError {
@@ -48,6 +52,7 @@ impl fmt::Display for StartError {
             Self::Undeclared { segment, message } => {
                 write!(f, "the street segment `{segment}`: {message}")
             }
+            Self::Facilities(error) => error.fmt(f),
         }
     }
 }
@@ -66,12 +71,14 @@ pub(crate) struct TravelState {
     plane: Plane,
     /// The ground of the plane.
     ground: Arc<HeightGrid>,
+    /// The kinds of facility and those of each that the city has, which never change.
+    kinds: Arc<[FacilityKind]>,
     /// How the nodes of each network were grouped when tables were last made.
     groupings: Groupings,
     /// Whether tables have been made for the streets as they are.
     is_current: bool,
     /// The tables in force. A run that has just been loaded has none.
-    tables: Option<CityTravel>,
+    tables: Option<Tables>,
     /// What the next job is for.
     stamp: Stamp,
 }
@@ -88,10 +95,12 @@ impl TravelState {
         if let Some((segment, message)) = undeclared(&ruleset.mechanisms, &city.streets) {
             return Err(StartError::Undeclared { segment, message });
         }
+        let kinds = FacilityKind::read_all(ruleset, city).map_err(StartError::Facilities)?;
         let ground = city.terrain.ground(plane.extent());
         Ok(Self {
             plane,
             ground: Arc::new(ground.map_err(StartError::Terrain)?),
+            kinds: kinds.into(),
             groupings: Groupings::default(),
             is_current: false,
             tables: None,
@@ -129,6 +138,7 @@ impl TravelState {
             plane: self.plane,
             ground: Arc::clone(&self.ground),
             kept: self.groupings,
+            kinds: Arc::clone(&self.kinds),
         }
     }
 
@@ -142,7 +152,7 @@ impl TravelState {
             self.is_of_run(&made) && made.stamp.changes == self.stamp.changes,
             "the host returns the result of the job that it was given"
         );
-        self.groupings = made.tables.groupings();
+        self.groupings = made.tables.city.groupings();
         self.is_current = true;
         self.tables = Some(made.tables);
     }
@@ -203,7 +213,21 @@ impl Run {
     /// [gives them](Run::take_travel).
     #[must_use]
     pub fn travel(&self) -> Option<&CityTravel> {
-        self.travel.tables.as_ref()
+        self.travel.tables.as_ref().map(|tables| &tables.city)
+    }
+
+    /// The kinds of facility that households visit, with the facilities of each that the city has.
+    #[must_use]
+    pub fn facility_kinds(&self) -> &[FacilityKind] {
+        &self.travel.kinds
+    }
+
+    /// Each of the [kinds of facility](Run::facility_kinds) on the foot network of the travel
+    /// tables in force, if [there are any](Run::travel).
+    #[must_use]
+    pub fn facility_access(&self) -> Option<&[FacilityAccess]> {
+        let tables = self.travel.tables.as_ref()?;
+        Some(&tables.facilities)
     }
 
     /// The job of making the tables that were in force when the run was saved, if it has been
