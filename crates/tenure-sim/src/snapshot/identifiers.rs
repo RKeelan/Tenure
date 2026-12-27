@@ -41,11 +41,21 @@ impl Identifiers {
         }
     }
 
+    /// Whether `value` is the number of an identifier of `kind` that has been given.
+    pub(crate) fn has_given(&self, kind: Kind, value: u64) -> bool {
+        kind.has(value, self.given(kind))
+    }
+
+    /// How many identifiers of `kind` have been given.
+    fn given(&self, kind: Kind) -> u64 {
+        let mut given = Kind::ALL.iter().zip(self.given);
+        let given = given.find(|(counted, _)| **counted == kind);
+        given.expect("every kind is in the list").1
+    }
+
     /// What gives the identifiers of one kind, going on from the last of these.
     pub(crate) fn allocator<T: Identified>(&self) -> IdAllocator<T> {
-        let mut given = Kind::ALL.iter().zip(self.given);
-        let given = given.find(|(kind, _)| **kind == T::KIND);
-        IdAllocator::resumed(given.expect("every kind is in the list").1)
+        IdAllocator::resumed(self.given(T::KIND))
     }
 }
 

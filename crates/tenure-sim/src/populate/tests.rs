@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use serde_json::json;
 use tenure_core::document::ParsedDocument;
 use tenure_core::layers::LAYERS;
 use tenure_core::ruleset::number::Text;
@@ -10,10 +11,10 @@ use tenure_gen::reference_town::towns::{CHECKED_IN, CheckedIn};
 
 use super::*;
 use crate::accounts::{Account, AccountKind, Asset, Category, Good, Totals, owners};
+use crate::command::Command;
 use crate::digest::Digest;
+use crate::fixtures::empty_run;
 use crate::needs::NeedRules;
-use crate::snapshot::tests::file_of;
-use crate::snapshot::{Identifiers, Reader};
 use crate::step::Run;
 
 pub(super) fn id(text: &str) -> Id {
@@ -276,97 +277,83 @@ fn the_accounts_of_a_reference_town_balance_from_the_start_and_open_only_once() 
     }
 }
 
+/// A command that adds a street node, or moves it, to a place where no street ends.
+fn street_node(edit: &str, x: i32) -> Command {
+    let edit = json!({ "edit": edit, "id": "a-lonely-place", "status": "canon",
+                       "record": { "at": [x, 0] } });
+    serde_json::from_value(json!({ "command": "edit-streets", "edits": [edit] })).unwrap()
+}
+
+/// Runs the days up to `until`. A street node is added on day 10, and moved on day 40.
+fn run_until(run: &mut Run, until: u32) {
+    while run.events.next_day() < until {
+        match run.events.next_day() {
+            10 => _ = run.queue(street_node("add-street-node", 0)).unwrap(),
+            40 => _ = run.queue(street_node("change-street-node", 50)).unwrap(),
+            _ => {}
+        }
+        let mut outcomes = Vec::new();
+        run.step(&mut (), &mut outcomes);
+        assert!(outcomes.iter().all(|outcome| outcome.refusal.is_none()));
+    }
+}
+
 #[test]
-fn the_rows_of_a_reference_town_come_back_from_a_snapshot() {
+fn a_reference_town_saved_on_day_30_has_the_same_day_60() {
     for checked_in in CHECKED_IN {
+        let name = checked_in.name;
         let town = Town::new(checked_in);
         let Filled { layers, populated } = town.fill(1).unwrap();
         let mut run = Run::filled(layers, Arc::new(town.ruleset), populated).unwrap();
-        let save = |run: &Run| {
-            let (place, population, actors) = (&run.place, &run.population, &run.actors);
-            file_of(|writer| {
-                writer.identifiers(&Identifiers::of(run)).unwrap();
-                population.save(&place.dwellings, writer).unwrap();
-                actors.save(&place.actors.actors, writer).unwrap();
-                let holdings = &run.holdings;
-                holdings.save(place, population, actors, writer).unwrap();
-                let establishments = &run.establishments;
-                let saved = establishments.save(place, population, actors, writer);
-                saved.unwrap();
-                run.jobs.save(population, establishments, writer).unwrap();
-                let features = &place.region.rural_units;
-                let saved = run
-                    .rural
-                    .save(features, population, actors, holdings, writer);
-                saved.unwrap();
-                let accounts = &run.accounts;
-                let saved = accounts.save(population, actors, establishments, writer);
-                saved.unwrap();
-            })
-        };
-        let digest = |run: &Run| {
-            let (place, population, actors) = (&run.place, &run.population, &run.actors);
-            let mut digest = Digest::default();
-            population.add_to_digest(&place.dwellings, &mut digest);
-            actors.add_to_digest(&place.actors.actors, &mut digest);
-            let holdings = &run.holdings;
-            holdings.add_to_digest(place, population, actors, &mut digest);
-            let establishments = &run.establishments;
-            establishments.add_to_digest(place, population, actors, &mut digest);
-            run.jobs.add_to_digest(establishments, &mut digest);
-            let features = &place.region.rural_units;
-            let rural = &run.rural;
-            rural.add_to_digest(features, population, actors, holdings, &mut digest);
-            run.accounts.add_to_digest(&mut digest);
-            digest
-        };
-        let (file, before) = (save(&run), digest(&run));
-        let mut reader = Reader::open(&file[..], u64::MAX).unwrap();
-        let identifiers = reader.identifiers().unwrap();
-        assert_eq!(identifiers, Identifiers::of(&run));
-        let (ruleset, place) = (&run.ruleset, &run.place);
-        let features = &place.dwellings;
-        let population = Population::load(&mut reader, &identifiers, ruleset, features).unwrap();
-        let features = &place.actors.actors;
-        let actors = Actors::load(&mut reader, &identifiers, ruleset, features).unwrap();
-        let holdings = Holdings::load(
-            &mut reader,
-            &identifiers,
-            ruleset,
-            place,
-            &population,
-            &actors,
-        );
-        let holdings = holdings.unwrap();
-        let establishments = Establishments::load(
-            &mut reader,
-            &identifiers,
-            ruleset,
-            place,
-            &population,
-            &actors,
-        );
-        let establishments = establishments.unwrap();
-        let jobs = Jobs::load(&mut reader, ruleset, &population, &establishments).unwrap();
-        let rural = RuralUnits::load(
-            &mut reader,
-            &identifiers,
-            ruleset,
-            &place.region.rural_units,
-            &population,
-            &actors,
-            &holdings,
-        );
-        let rural = rural.unwrap();
-        let accounts = Accounts::load(&mut reader, ruleset, &population, &actors, &establishments);
-        let accounts = accounts.unwrap();
-        reader.end().unwrap();
-        (run.population, run.actors, run.holdings) = (population, actors, holdings);
-        (run.establishments, run.jobs, run.rural) = (establishments, jobs, rural);
-        run.accounts = accounts;
-        assert_eq!(digest(&run), before, "{}", checked_in.name);
-        assert!(save(&run) == file, "{}", checked_in.name);
+        run_until(&mut run, 30);
+        let file = run.save(Vec::new(), "1").unwrap();
+        let mut loaded = Run::load(&file[..], u64::MAX).unwrap();
+        assert_eq!(loaded.digest(), run.digest(), "{name}");
+        assert!(loaded.save(Vec::new(), "1").unwrap() == file, "{name}");
+
+        let day_30 = run.digest();
+        run_until(&mut run, 60);
+        run_until(&mut loaded, 60);
+        assert_ne!(run.digest(), day_30, "{name}");
+        assert_eq!(loaded.digest(), run.digest(), "{name}");
+        let file = run.save(Vec::new(), "1").unwrap();
+        assert!(loaded.save(Vec::new(), "1").unwrap() == file, "{name}");
     }
+}
+
+/// Looks in the tables of a snapshot for the name of each column that the digest of a reference
+/// town has, or for the section that stands for it.
+#[test]
+fn a_snapshot_has_every_column_that_the_digest_has() {
+    let town = Town::named("high-medieval-france");
+    let Filled { layers, populated } = town.fill(1).unwrap();
+    let mut run = Run::filled(layers, Arc::new(town.ruleset), populated).unwrap();
+    run.step(&mut (), &mut ());
+    // Every name is there without a row, which leaves little to search.
+    let (tables, _) = empty_run().save_tables(Vec::new()).unwrap();
+    let digest = run.digest();
+    let mut seen = 0;
+    for (column, _) in digest.columns() {
+        let name = match column {
+            // The place and the header have these.
+            _ if column.starts_with("street-") => continue,
+            "run.day" => continue,
+            _ if column.ends_with(".identifiers-given") => "identifiers",
+            "rural-units.land" => "rural-land",
+            "rural-units.households" => "rural-households",
+            "rural-units.people" => "rural-people",
+            "accounts.stock" => "stocks",
+            "accounts.fixed" => "fixed-accounts",
+            "accounts.paid" | "accounts.received" => "totals",
+            _ => column,
+        };
+        let mut written = vec![u8::try_from(name.len()).unwrap()];
+        written.extend(name.as_bytes());
+        let mut windows = tables.windows(written.len());
+        assert!(windows.any(|window| window == written), "{column}");
+        seen += 1;
+    }
+    assert!(seen > 40, "the town has only {seen} columns");
 }
 
 #[test]

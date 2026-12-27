@@ -1,5 +1,9 @@
 //! Writing a run down as a snapshot and reading it back, as `docs/specs/snapshots.md` specifies.
 //!
+//! [`Run::save`](crate::step::Run::save) writes a whole run and
+//! [`Run::load`](crate::step::Run::load) reads one. A run can also be written as two streams that
+//! do not wait for each other, the first from a [`SnapshotStart`].
+//!
 //! The file format is the start of the file, its sections cut into blocks, their hashes, and the
 //! columns of a table:
 //!
@@ -19,6 +23,7 @@ mod files;
 mod header;
 mod identifiers;
 mod read;
+mod run;
 mod tables;
 #[cfg(test)]
 pub(crate) mod tests;
@@ -29,6 +34,7 @@ pub use files::{FileSet, RULESET_LIMIT, hash, place_files, size};
 pub use header::Header;
 pub use identifiers::Identifiers;
 pub use read::{Reader, SectionReader};
+pub use run::SnapshotStart;
 pub(crate) use tables::{
     BadValue, Column, FeatureValues, byte, features_in_order, position_value, row_count,
     status_counts,

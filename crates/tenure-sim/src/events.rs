@@ -19,8 +19,10 @@ use std::collections::BTreeMap;
 use std::marker::PhantomData;
 
 use crate::digest::Digest;
-use crate::id::{Identified, RunId};
+use crate::id::{Identified, Kind, RunId};
 use crate::step::Rows;
+
+mod saved;
 
 /// The bits of a packed event that hold its subject's identifier. The kind's number is in the 11
 /// bits above.
@@ -49,6 +51,17 @@ pub enum EventNumber {
     TestTooHigh = 2048,
 }
 
+/// The kinds of event, each with the kind of the rows that it happens to. Loading a run refuses an
+/// event of a kind that is not here.
+const KINDS: &[(EventNumber, Kind)] = &[
+    #[cfg(test)]
+    (EventNumber::TestDeath, Kind::Person),
+    #[cfg(test)]
+    (EventNumber::TestDivision, Kind::Household),
+    #[cfg(test)]
+    (EventNumber::TestHighest, Kind::Person),
+];
+
 /// A kind of event that happens to rows of kind `T`. The systems that file events define their
 /// kinds as constants.
 pub struct EventKind<T> {
@@ -61,13 +74,25 @@ impl<T: Identified> EventKind<T> {
     ///
     /// # Panics
     ///
-    /// If the number is not from 1 to 2047.
+    /// If the number is not from 1 to 2047, or `KINDS` does not have it with the kind of `T`.
     #[cfg_attr(not(test), expect(dead_code, reason = "no system files events"))]
     pub(crate) const fn new(number: EventNumber) -> Self {
         let number = number as u16;
         assert!(
             number >= 1 && number < 1 << (u64::BITS - SUBJECT_BITS),
             "the number of a kind of event is from 1 to 2047"
+        );
+        let mut listed = false;
+        let mut at = 0;
+        while at < KINDS.len() {
+            if KINDS[at].0 as u16 == number {
+                listed = KINDS[at].1 as u8 == T::KIND as u8;
+            }
+            at += 1;
+        }
+        assert!(
+            listed,
+            "a kind of event is listed with the rows that it happens to"
         );
         Self {
             number,

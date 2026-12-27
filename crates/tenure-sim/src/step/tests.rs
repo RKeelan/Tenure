@@ -365,6 +365,52 @@ fn the_accounts_balance_after_every_day_as_owners_come_and_trade() {
     assert_eq!(made, Some(Quantity(-100)));
 }
 
+/// A run in which people are born, die on days that are known beforehand, and trade, is saved on day
+/// 30. The rows of the loaded run are in other slots, since households had ended before.
+#[test]
+fn a_run_saved_on_day_30_has_the_same_day_60() {
+    let mut run = town_run();
+    let fund = add_fund(&mut run);
+    let people: Vec<_> = (0..40).map(|born| add_person(&mut run, -born)).collect();
+    let (gone, living) = people.split_at(20);
+    for &person in gone {
+        end_household(&mut run, person);
+    }
+    for (count, &person) in (0..).zip(living) {
+        run.events.file(count % 7, DEATH, person);
+        run.events.file(40 + count % 11, DEATH, person);
+    }
+    let grain = Amount::Goods(Good(0), Quantity(100));
+    let coins = Amount::Money(Money(100));
+    for (from, amount) in [(Account::Production, grain), (Account::Issue, coins)] {
+        let given = run.accounts.transfer(from, fund, amount, Category::Opening);
+        given.unwrap();
+    }
+    let passes: [(System, Pass); 3] = [
+        (System::Calendar, births),
+        (System::Buying, trade),
+        (System::Health, deaths),
+    ];
+    for _ in 0..30 {
+        run_day(&mut run, &passes, &mut ());
+    }
+    let file = run.save(Vec::new(), "1").unwrap();
+    let mut loaded = Run::load(&file[..], u64::MAX).unwrap();
+    assert_eq!(loaded.digest(), run.digest());
+    let slots = |run: &Run| {
+        let households = run.population.households().index().iter();
+        households.map(|(_, row)| row.slot()).collect::<Vec<_>>()
+    };
+    assert_ne!(slots(&loaded), slots(&run));
+    for day in 30..60 {
+        run_day(&mut run, &passes, &mut ());
+        run_day(&mut loaded, &passes, &mut ());
+        assert_eq!(loaded.digest(), run.digest(), "after day {day}");
+    }
+    let file = run.save(Vec::new(), "1").unwrap();
+    assert!(loaded.save(Vec::new(), "1").unwrap() == file);
+}
+
 #[test]
 fn a_household_does_the_work_of_a_span_once_in_any_span_and_evenly() {
     let mut run = empty_run();
