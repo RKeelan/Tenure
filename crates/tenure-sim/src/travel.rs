@@ -13,7 +13,7 @@
 //!
 //! Wells and the other facilities that households visit are near their homes, where an estimate from
 //! zones is too coarse. [`NearestFew`] has the exact distances to those of a kind, and a
-//! [`FacilityKind`] has all those that provide one good.
+//! [`FacilityKind`] is given out to the households that seek what it provides.
 //!
 //! Distances are in decimetres unless their description says otherwise, and factors in
 //! thousandths. Everything is worked out in integers, and every choice between equals is made by
@@ -22,6 +22,7 @@
 mod carriage;
 mod compass;
 mod facilities;
+mod giving;
 mod kinds;
 mod level;
 mod levy;
@@ -36,6 +37,7 @@ mod zones;
 
 pub use carriage::{BoatLevies, BoatTrip, ByLand, CityTravel, Groupings};
 pub use facilities::{Nearby, NearestFew};
+pub use giving::{FacilityUse, GivenOut, Home, KindInUse, OWN_WELL, Seeker};
 pub use kinds::{Facility, FacilityFeature, FacilityKind, OwnWell, TooManyFacilities};
 pub use level::{Band, SegmentState, Way, Work};
 pub use levy::{LevyPoint, LevyPoints};

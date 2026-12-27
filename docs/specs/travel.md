@@ -243,6 +243,8 @@ A well whose work is kept by its `holder` serves only the households that live o
 
 A building's capacity is the one that its type gives. Wells and outlets have no limit, as neither the city document nor the ruleset gives them one.
 
+A household seeks a flow good if it is the one that it prefers for one of its needs ([Needs](needs.md)), on whatever days it has the need, and it seeks as much as fills the need for a day. A household without a home seeks none.
+
 ### The nearest few
 
 The search goes outward on the foot network from all the facilities of a kind at once, and gives each node the four facilities nearest to it, with the exact level distance to each. A node is therefore reached at most four times, however many facilities there are. A home's four are the nearest of those of the two ends of its segment and any on the segment itself, which are also reached along it. A straight line from the street to the home or to the facility is part of the distance. Of two equally near, the first by identifier comes first.
@@ -269,7 +271,7 @@ The households are given places by [the rule for claims](claims.md#giving-out-pl
 - among those equally near, those who use it already;
 - among the rest, those with the best lots.
 
-The rank of a claim is therefore twice the minutes, and one more for a household that does not use the facility already. A well serves the streets around it, and a settled district keeps its wells from one week to the next.
+The minutes are worked out from the distance in decimetres, at the ruleset's `walking_speed`, or at 5,000 m an hour if it has none, which is an assumption. The rank of a claim is twice the minutes, and one more for a household that does not use the facility already. A well serves the streets around it, and a settled district keeps its wells from one week to the next. A lot is drawn for each kind of facility, with the kind's number as the counter of the draw ([Random numbers](claims.md#random-numbers)).
 
 ### Those left over
 
@@ -281,7 +283,7 @@ Only a household that can reach no facility of the kind has none, and is counted
 
 ### What is kept
 
-For each household and kind, the simulation keeps the facility and the level distance to it in metres, rounded to the nearest. The distance is rounded only to be kept: the choice between facilities is made in decimetres. A facility is held as its place in the kind's list, in 16 bits. The list changes only when a facility of the kind opens or closes, and all the households are given facilities again at that dawn, so a place in it never comes to mean another facility. Nobody draws anything from a facility that has closed in the meantime. In a snapshot a facility is its identifier.
+For each household and kind, the simulation keeps the facility and the level distance to it in metres, rounded to the nearest. The distance is rounded only to be kept: the choice between facilities is made in decimetres. A facility is held as its place in the kind's list, in 16 bits. The list has only the facilities that anyone may use, 65,535 at most, and a run does not start in a city with more of a kind. The value that is left, 65,535, stands for the nearest well on the household's own parcel, so any number of parcels may have a well. The list changes only when a facility of the kind opens or closes, and all the households are given facilities again at that dawn, so a place in it never comes to mean another facility. Nobody draws anything from a facility that has closed in the meantime. In a snapshot a facility is its identifier, or a mark for the household's own well.
 
 A household that is new or has moved uses the nearest to its home, full or not, until the kind is next given out. It takes its markets on the day it arrives.
 

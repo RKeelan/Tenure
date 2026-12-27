@@ -55,3 +55,5 @@ pub(crate) const RURAL_AGES: Purpose = Purpose(20);
 pub(crate) const OCCUPATION_TURN: Purpose = Purpose(21);
 /// The lot of the head of a household who may be hired.
 pub(crate) const HIRE_LOT: Purpose = Purpose(22);
+/// The lot of a household that seeks a facility, by the number of the kind of facility.
+pub(crate) const FACILITY_LOT: Purpose = Purpose(23);
