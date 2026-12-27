@@ -38,7 +38,7 @@ use crate::holdings::Holdings;
 use crate::jobs::Jobs;
 use crate::population::{Population, Position, Standing};
 use crate::purpose::CLASS_TURN;
-use crate::rural::RuralUnits;
+use crate::rural::{MOST_BAND_ROWS, RuralUnits};
 use crate::snapshot::{self, RULESET_LIMIT};
 
 mod actors;
@@ -239,6 +239,9 @@ pub enum PopulateError {
         /// The unit.
         unit: Id,
     },
+    /// The rural units have more sets of people alike in status and bond, times the bands of age,
+    /// than a run has room for.
+    TooManyBandRows,
     /// The document gives no dwellings for a building of a type that is divided into them.
     Undivided {
         /// The building.
@@ -304,6 +307,11 @@ impl fmt::Display for PopulateError {
                 "the rural unit `{unit}` has more than {} {what}, the most a run can have",
                 u32::MAX
             ),
+            Self::TooManyBandRows => write!(
+                f,
+                "the rural units have more than {MOST_BAND_ROWS} groups of people by status, bond \
+                 and band of age, the most a run can have"
+            ),
             Self::Undivided { structure } => write!(
                 f,
                 "the building `{structure}` is of a type that is divided into dwellings, and the \
@@ -356,10 +364,11 @@ impl std::error::Error for PopulateError {}
 /// too many classes, kinds of institutional household or of actor, bonds, funds of a kind of actor,
 /// tenures, kinds of land or of establishment, posts of a kind of establishment, occupations, or
 /// bonds and terms of hire together; if it gives no shares of households by class, or no size of
-/// household and a rural unit has households; if a rural unit has too many households or people; if
-/// a status that the document gives a person is not one of its dimension, or a dimension has too
-/// many; if a building that is divided into dwellings has none in the document; if no class is open
-/// to an authored household without one; if a person of the document cannot be living; if the
+/// household and a rural unit has households; if a rural unit has too many households or people,
+/// or the rural units have too many sets of people; if there are too many bands of age; if a
+/// status that the document gives a person is not one of its dimension, or a dimension has too
+/// many; if a building that is divided into dwellings has none in the document; if no class is
+/// open to an authored household without one; if a person of the document cannot be living; if the
 /// ruleset has couples join the husband's parents, or a status drawn at birth; if its year is not
 /// the modern calendar's, or the harvest of a crop that households eat has a date that is not
 /// worked out; or if the households, the funds and the establishments would start with more money

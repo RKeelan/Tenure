@@ -16,9 +16,9 @@ use crate::populate::families::{LifeTable, OLDEST};
 use crate::populate::people::defaults;
 use crate::populate::sizes::apportion;
 use crate::populate::strangers::held;
-use crate::populate::{PopulateError, Start, check_count, position, prior};
+use crate::populate::{PopulateError, Start, check_count, check_most, position, prior};
 use crate::purpose;
-use crate::rural::{AgeBands, BandRow, ClassRow};
+use crate::rural::{AgeBands, BandRow, ClassRow, MOST_BANDS};
 
 /// What the ruleset says of those who live in the rural units.
 pub(super) struct Villages<'a> {
@@ -59,6 +59,7 @@ impl<'a> Villages<'a> {
         // The country is of no kind of settlement, so no factor for one applies.
         let life = LifeTable::new(&mechanisms.population.vital_rates.mortality, 1000);
         let bands = AgeBands::read(start.ruleset);
+        check_most("bands of age", bands.starts().len(), MOST_BANDS)?;
         let living = bands.ages(OLDEST).map(|ages| {
             [Sex::Female, Sex::Male].map(|sex| {
                 let living = ages.clone().map(|age| life.living(sex, age));
