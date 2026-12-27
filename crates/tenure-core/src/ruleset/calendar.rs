@@ -2,8 +2,8 @@
 //! dates are given in, and for an invented world its own year, months and weeks.
 //!
 //! The calendar maps the simulation's count of days to the dates in which a ruleset states its
-//! rules. This module holds the calendar as a ruleset gives it and the checks on it; resolving
-//! date expressions to days is the simulation's work. `docs/specs/ruleset.md` specifies the
+//! rules. This module holds the calendar as a ruleset gives it, the checks on it, and in `days` the
+//! days of those date expressions that need only solar dates. `docs/specs/ruleset.md` specifies the
 //! encoding.
 //!
 //! Solar dates use the proleptic Gregorian calendar (the modern calendar) or the Julian
@@ -23,6 +23,8 @@ use super::mechanisms::{Declarations, Declared};
 use super::number::{Number, NumberVisitor};
 use super::switch::{SwitchCondition, Switches, check_when};
 use crate::document::Id;
+
+mod days;
 
 /// The calendar: one per ruleset.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

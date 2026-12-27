@@ -9,7 +9,8 @@
 //! who live there. The actors, in `actors`, depend on none of this. The establishments, who runs
 //! them, who works there and what people do are in `work`. Last, in `opening`, an account is opened
 //! for each household, each fund and each establishment, with the money and goods that it starts
-//! with.
+//! with. Those of a household that farms depend on the date on which the run starts, which is worked
+//! out there too.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
@@ -64,7 +65,9 @@ pub struct Start<'a> {
     /// The kind of settlement that the city is at the start, as the ruleset declares it. The
     /// document does not give it.
     pub settlement_kind: &'a Id,
-    /// The year on whose first day the run starts, as the ruleset's calendar numbers years.
+    /// The year in which the run starts, in the modern calendar. The run starts the day after the
+    /// first main grain harvest to end in the year or later, or on the first day of the year if the
+    /// ruleset has no such harvest.
     pub year: i32,
     /// The run's seed.
     pub seed: Seed,
@@ -72,6 +75,9 @@ pub struct Start<'a> {
 
 /// The run state a run starts with, and how well the city's homes fit its ruleset.
 pub struct Populated {
+    /// The date of day 0 of the run, as a number of days from 1 January 1970 in the modern calendar,
+    /// negative before it.
+    pub first_day: i64,
     /// The households, their people and their homes. The households have no grade within their
     /// class yet, which depends on the head's statuses, offices and occupation.
     pub population: Population,
@@ -239,8 +245,8 @@ pub enum PopulateError {
         /// The household.
         household: Id,
     },
-    /// The document gives a person a year of birth from which nobody is living when the run
-    /// starts.
+    /// The document gives a person a year of birth from which nobody is living on the first day of
+    /// the year in which the run starts.
     NotLiving {
         /// The person.
         person: Id,
@@ -252,6 +258,14 @@ pub enum PopulateError {
     },
     /// The ruleset has couples join the husband's parents, of whom a run makes no households.
     JoinsParents,
+    /// The ruleset's year is not that of the modern calendar.
+    NotModernYear,
+    /// The harvest of a crop falls on days that are not worked out, such as those counted from
+    /// Easter.
+    Undated {
+        /// The crop.
+        crop: Id,
+    },
     /// The money or goods that the households, the funds and the establishments start with, which
     /// follow from the ruleset's amounts and prices, are more than an account or a total can hold.
     TooMuch {
@@ -302,6 +316,14 @@ impl fmt::Display for PopulateError {
             Self::JoinsParents => f.write_str(
                 "the ruleset has couples join the husband's parents, which is not built",
             ),
+            Self::NotModernYear => f.write_str(
+                "the ruleset's year is not that of the modern calendar, which is not built",
+            ),
+            Self::Undated { crop } => write!(
+                f,
+                "the harvest of `{crop}` is not given by dates of the modern or the Julian calendar, \
+                 which is not built"
+            ),
             Self::TooMuch { what, id } => write!(
                 f,
                 "the ruleset's amounts and prices are too large: the money or goods at the start \
@@ -329,8 +351,9 @@ impl std::error::Error for PopulateError {}
 /// gives a person is not one of its dimension, or a dimension has too many; if a building that is
 /// divided into dwellings has none in the document; if no class is open to an authored household
 /// without one; if a person of the document cannot be living; if the ruleset has couples join the
-/// husband's parents, or a status drawn at birth; or if the households, the funds and the
-/// establishments would start with more money or goods than a run can count.
+/// husband's parents, or a status drawn at birth; if its year is not the modern calendar's, or the
+/// harvest of a crop that households eat has a date that is not worked out; or if the households,
+/// the funds and the establishments would start with more money or goods than a run can count.
 pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     let Plan {
         homes,
@@ -383,6 +406,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         &establishments,
         &mut population,
     )?;
+    let first_day = opening::first_day(start.ruleset, start.year)?;
     let authored = planned.iter().zip(&households);
     let authored = authored.filter_map(|(plan, &household)| Some((plan.authored?, household)));
     let owners = opening::Owners {
@@ -390,11 +414,14 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         actors: &actors,
         establishments: &establishments,
         jobs: &jobs,
+        rural: &rural,
+        first_day,
         settlement_kind: start.settlement_kind,
         authored: authored.collect(),
     };
     let accounts = opening::accounts(start.layers, start.ruleset, &owners)?;
     Ok(Populated {
+        first_day,
         population,
         actors,
         holdings,

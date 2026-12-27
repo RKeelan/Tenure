@@ -13,7 +13,7 @@ use tenure_core::ruleset::obligation::Denomination;
 use tenure_core::ruleset::production::{self, Venue};
 use tenure_core::ruleset::work::{EstablishmentKind, Period};
 
-use super::{Owners, Share, Supply, give_share, to_fill, too_much_for};
+use super::{Owners, Share, Supply, by_default, give_share, to_fill, too_much_for};
 use crate::accounts::{Account, Accounts, Good, Owner};
 use crate::establishments::EstablishmentId;
 use crate::needs::NeedRules;
@@ -96,10 +96,7 @@ fn recipes<'a>(ruleset: &'a Ruleset, supply: &Supply) -> Vec<Recipe<'a>> {
         let Venue::Establishment { establishment_kind } = &recipe.venue else {
             return None;
         };
-        let in_force = recipe.when.as_ref().is_none_or(|when| {
-            let switch = mechanisms.time.switches.get(when.switch.as_str());
-            switch.is_some_and(|switch| when.values.contains(&switch.default))
-        });
+        let in_force = by_default(ruleset, recipe.when.as_ref());
         if recipe.custom || recipe.season.is_some() || !in_force {
             return None;
         }

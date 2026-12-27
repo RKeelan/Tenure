@@ -199,7 +199,7 @@ A row of households takes 5 bytes, one of people 16, and one of a band 8. A unit
 
 ## Filling a run
 
-A run starts from the city document, its ruleset, the kind of settlement that the city is, a year, on whose first day the run starts, and a seed. The document gives neither the kind of settlement nor the year, so whoever starts the run does. Every ordinary household is made here, since the document holds only the exceptional ones.
+A run starts from the city document, its ruleset, the kind of settlement that the city is, a year, and a seed. [The first day](#the-first-day) is a date in that year or soon after it. The document gives neither the kind of settlement nor the year, so whoever starts the run does. Every ordinary household is made here, since the document holds only the exceptional ones.
 
 A run does not start, and the error says why, if:
 
@@ -211,8 +211,27 @@ A run does not start, and the error says why, if:
 - the document gives a person a status that the ruleset does not declare in its dimension, or a dimension has more than 256 statuses;
 - a building of a type that is divided into dwellings has none in the document. The document format has a run [divide such a building](upper-layers.md#dwellings) to suit its households, which is not built;
 - the ruleset has couples join the husband's parents on marrying, or the statuses of a dimension [drawn at birth](ruleset.md#dimensions), neither of which is built;
-- the document gives a person a year of birth from which they would not be born yet, or would be 110 years old or more;
+- the document gives a person a year of birth from which they would not be born yet on the first day of the year, or would be 110 years old or more;
+- the ruleset's year is not that of the modern calendar, or the harvest of a crop that is a class's [staple](ruleset.md#classes) has a date that [is not worked out](#the-first-day);
 - the households, the funds and the establishments would start with more money or goods than an account or a total can hold. The error names the class, the kind of institutional household, the fund, the kind of establishment or the money good at which they become too much.
+
+### The first day
+
+A run starts the day after the main grain harvest, so stocks are what the harvest gave and no grain stands in the fields. That is an assumption, since neither the document nor the ruleset gives a date.
+
+The main harvest is that of the crop that grows the [staple](ruleset.md#classes) which the most classes work at home, and the first of those in the ruleset's order. A crop grows a grain if the grain is its seed, since it may be stored in the sheaf. A crop counts if it has no switch condition, or one that holds while each switch has its default value. The groups of crops do not say which are grain, as one of them may have hay or vegetables in it too.
+
+The run starts the day after the first main harvest to end on or after the first day of its year. If no staple is grown, the run starts on the first day of the year.
+
+These dates are worked out:
+
+- a date of the modern or the Julian calendar;
+- a day counted from another by a number of days;
+- a range, a mark, and the start or end of a crop's harvest, where they come to the others.
+
+A run does not start if the harvest has any other date, such as one counted from Easter, an equinox or a solar term, one moved to a day of a cycle, or one of the lunisolar reckoning. Nor does it if the ruleset has a declared or world year.
+
+The ages of people are those of the first day of the year. A person whom the document gives a year of birth may therefore be up to a year older on the first day of the run than the run has them.
 
 ### Homes
 
@@ -616,7 +635,22 @@ The room is that of the [stores](ruleset.md#kinds-of-store) that the household h
 
 An institutional household has the use of none, and so has money only. The goods take the room in the order in which the household meets its needs, but the [staple](ruleset.md#classes) that it works at home comes last. A good for which there is only some room is stored in part, rounded down to a thousandth of its unit or a whole item.
 
-The households of the rural units have no accounts, and start with nothing here. A household of the city that holds land in a rural unit starts with what any other of its class does.
+The households of the rural units have no accounts, and start with nothing here.
+
+#### Farm stock
+
+An ordinary household of the city that works land in a rural unit starts with more than any other of its class. The land that it works is what it [holds with nothing held of it](#rural-units). The whole of a unit is not counted, since what is kept there belongs to the unit.
+
+A household grows its own grain if it works any land of a kind on which its class's staple is [grown](#the-first-day), and the staple is the good that it prefers for that need. It starts with enough of the grain to last until the next harvest is in: from the first day of the run to the last day of the next harvest, both included, which is a year if the harvest has the same dates every year. This takes the place of the 28 days of the staple, if it is more, so none of it is stocked twice. It is stored after the other goods, and as far as there is room.
+
+- The money for the staple is what the good for the days of its class costs, less what the part in store costs, and never less than nothing. The money for its other needs is what any other household of its class has.
+- What there is no room for gives no money beyond that. Grain beyond the household's needs, and that of other crops, counts as already sold and spent.
+- The grain is not limited to what the household's own land would yield. It is assumed to have sold what else it grew and bought the staple with it.
+- The grain that is lost in store over the year is not allowed for.
+
+A household also starts with the teams that its land fills. Each task of a crop takes a quantity of some goods as [capital](ruleset.md#crops) for a number of hectares, such as two oxen and a plough for ten. The household has that quantity once for each full area of that size among all the land that it works on which crops with such a task are grown, land in fallow included. A household with less hires a team, and so has none. If tasks take one good in different quantities or for different areas, the household has the most that any of them needs, and not the sum.
+
+Teams take no room in a store, and need not fit in one. The fodder of the animals is not given, nor are the seed and the herds of any holder.
 
 #### Funds
 

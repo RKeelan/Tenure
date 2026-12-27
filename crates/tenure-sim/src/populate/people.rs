@@ -699,8 +699,8 @@ fn named(start: Start<'_>) -> Result<Authored, PopulateError> {
         let Some((_, row)) = persons.get(person) else {
             continue;
         };
-        // A run starts on the first day of its year, so those born in the year before are not yet
-        // one year old.
+        // Ages are those of the first day of the run's year, so those born in the year before are
+        // not yet one year old.
         let age = row
             .born
             .map(|born| i64::from(start.year) - 1 - i64::from(born));

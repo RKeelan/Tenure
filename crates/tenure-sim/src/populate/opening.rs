@@ -1,8 +1,9 @@
 //! The money and goods that a run starts with.
 //!
 //! "Accounts" in `docs/specs/run-state.md` specifies the rules, in the order of this file: the
-//! accounts of the households, those of the actors' funds, those of the establishments, in
-//! `capital`, and the money good that the issue account holds against all the money.
+//! accounts of the households, with the farm stock of those that have some in `farm`, those of the
+//! actors' funds, those of the establishments, in `capital`, and the money good that the issue
+//! account holds against all the money.
 
 use std::collections::BTreeMap;
 
@@ -17,6 +18,7 @@ use tenure_core::ruleset::actors::{ChargeAmount, Fund, Purpose, Reserve, Surplus
 use tenure_core::ruleset::goods::Good as DeclaredGood;
 use tenure_core::ruleset::markets::Attachment;
 use tenure_core::ruleset::society::{Class, SocietySection};
+use tenure_core::ruleset::switch::SwitchCondition;
 use tenure_core::ruleset::work::Residence;
 use tenure_core::table::Handle;
 
@@ -28,8 +30,13 @@ use crate::holdings::Holder;
 use crate::jobs::Jobs;
 use crate::needs::{self, DailyNeed, Filler, NeedRules};
 use crate::population::{Household, HouseholdRow, Population, Standing};
+use crate::rural::RuralUnits;
 
 mod capital;
+mod farm;
+
+use farm::Farms;
+pub(super) use farm::first_day;
 
 /// The most days of a need that a household starts with as goods. A good that keeps for less is
 /// held as money instead.
@@ -54,6 +61,9 @@ pub(super) struct Owners<'a> {
     pub(super) actors: &'a Actors,
     pub(super) establishments: &'a Establishments,
     pub(super) jobs: &'a Jobs,
+    pub(super) rural: &'a RuralUnits,
+    /// The first day of the run, as [`first_day`] gives it.
+    pub(super) first_day: i64,
     /// The kind of settlement that the city is.
     pub(super) settlement_kind: &'a Id,
     /// The authored households, each with the household of the run that it is.
@@ -98,6 +108,15 @@ fn give_share(accounts: &mut Accounts, to: Account, share: Share) -> Option<()> 
     give(accounts, to, Amount::Money(share.money))
 }
 
+/// Whether something with this condition on a switch is there while each switch has its default
+/// value.
+fn by_default(ruleset: &Ruleset, when: Option<&SwitchCondition>) -> bool {
+    when.is_none_or(|when| {
+        let switch = ruleset.mechanisms.time.switches.get(when.switch.as_str());
+        switch.is_some_and(|switch| when.values.contains(&switch.default))
+    })
+}
+
 /// Opens the accounts of the households, each with its goods and then its money, so that the
 /// stocks of each are stored together.
 fn open_households(
@@ -110,6 +129,7 @@ fn open_households(
     let rules = NeedRules::read(ruleset);
     let supply = Supply::read(ruleset);
     let rooms = Rooms::read(layers, ruleset, owners);
+    let farms = Farms::read(ruleset, owners.rural, owners.first_day)?;
     let households = population.households();
     let mut needs = Vec::new();
     for (&id, household) in households.index().iter() {
@@ -119,23 +139,30 @@ fn open_households(
         let Some(row) = supply.needs_of(&rules, population, household, &mut needs) else {
             continue;
         };
+        let mut teams = Some(Vec::new());
         let terms = match row.standing {
             Standing::Ordinary { class, .. } => {
+                teams = farms.teams_of(household);
+                let own_grain = farms.own_grain(class, household);
                 let class = &supply.classes[usize::from(class)];
                 Terms {
                     days: class.days,
                     staple: class.staple,
+                    own_grain,
                     room: rooms.of_household(population, household, &row, class.room),
                 }
             }
             Standing::Institution { .. } => Terms {
                 days: DAYS_OF_POOREST,
                 staple: None,
+                own_grain: None,
                 room: 0,
             },
         };
-        let share = supply.share(&needs, terms);
-        let given = share.and_then(|share| give_share(accounts, account, share));
+        let given = supply.share(&needs, terms).and_then(|mut share| {
+            share.goods.extend(teams?);
+            give_share(accounts, account, share)
+        });
         given.ok_or_else(|| too_much_for(ruleset, row.standing))?;
     }
     Ok(())
@@ -199,6 +226,8 @@ struct Terms {
     days: u32,
     /// The need that is stored after the others.
     staple: Option<usize>,
+    /// The good that it grows for that need, if it does, and the days that it has it for.
+    own_grain: Option<(Good, u32)>,
     /// The room, in milligrams.
     room: u128,
 }
@@ -255,11 +284,13 @@ impl Supply {
     ///
     /// The money for a need is what the first good for it costs for all the days, less what the
     /// part that is in store costs. So what a household has for a need, in goods and money, is
-    /// worth the same however much of it is in store.
+    /// worth the same however much of it is in store. Only of grain of its own can it have more in
+    /// store than that, and then it has no money for the need.
     fn share(&self, needs: &[DailyNeed<'_>], terms: Terms) -> Option<Share> {
         let Terms {
             days,
             staple,
+            own_grain,
             mut room,
         } = terms;
         let is_staple = |need: &&DailyNeed<'_>| need.need.is_some() && need.need == staple;
@@ -274,9 +305,12 @@ impl Supply {
                 continue;
             }
             let wanted = to_fill(filler, need.amount, days)?;
+            let own_grain = own_grain
+                .filter(|&(good, _)| is_staple(&need) && good.0 == filler.good)
+                .map_or(0, |(_, days)| days);
             let mut stored = Quantity::ZERO;
             if good.keeps {
-                stored = to_fill(filler, need.amount, days.min(DAYS_IN_STORE))?;
+                stored = to_fill(filler, need.amount, days.min(DAYS_IN_STORE).max(own_grain))?;
                 if let Ok(fits) = i64::try_from(room / good.mass) {
                     stored = stored.min(Quantity(fits));
                 }
@@ -287,6 +321,7 @@ impl Supply {
             }
             let money = good.price.checked_cost(wanted)?;
             let money = money.checked_sub(good.price.checked_cost(stored)?)?;
+            let money = money.max(Money::ZERO);
             share.money = share.money.checked_add(money)?;
         }
         Some(share)
