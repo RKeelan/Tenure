@@ -757,9 +757,12 @@ A run holds, for [travel](travel.md):
 
 - the bounds of the city when the run started, from which its [plane](terrain.md#the-plane) follows. They never change;
 - whether the travel tables have been made for the streets as they are. It is false when a run starts, and after an edit until the next step;
-- how the nodes of each network that the city has are grouped into [zones](travel.md#zones).
+- how the nodes of each network that the city has are grouped into [zones](travel.md#zones);
+- the [facility of each kind](travel.md#what-is-kept) that each household uses, and the distance to it in metres. A household that ends uses none.
 
 In the digest the first two are the columns `travel.west`, `travel.south`, `travel.east`, `travel.north` and `travel.current`, of one row whose identifier is 0. The bounds are in decimetres. The groupings are `travel-networks.grouping`, which is 1 for a zone for each node, 2 for cells and 3 for cells that levy points don't divide, and `travel-networks.side`, the side of the cells in metres. The row is the number of the network: 1 on foot, 2 by cart and 3 on water.
+
+A facility in use is `facility-uses.water` or `facility-uses.structure`, whichever it is, and `facility-uses.metres`, the distance plus one. A well of the household's own has only the last. The row is the identifier of the household, with the number of the kind above its 53 bits.
 
 The tables themselves are not part of the run state, since they follow from it and from the streets. Neither are the [facilities](travel.md#what-is-a-facility) of the city, which are read from the place when a run starts or is loaded, or their places on the foot network and the nearest to each node, which are found with the tables.
 

@@ -1,4 +1,4 @@
-format 2
+format 3
 header 2
 ruleset 1
 place 1
@@ -23,4 +23,5 @@ totals 1: category 2, account 2, asset 2, paid 8, received 8
 events 1: day 4, event 8
 travel 1: travel.west 4, travel.south 4, travel.east 4, travel.north 4, travel.current 1
 travel-networks 1: travel-networks.network 1, travel-networks.grouping 1, travel-networks.side 4
+facility-uses 1: household 8, kind 1, facility-uses.water 4, facility-uses.structure 4, facility-uses.metres 2
 end 1

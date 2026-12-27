@@ -28,6 +28,9 @@ const WALKING_SPEED: u32 = 5000;
 /// one of a kind's [own wells](FacilityKind::own_wells). No facility has it for a number.
 pub const OWN_WELL: u16 = u16::MAX;
 
+/// The greatest distance that is kept. The one value above it stands for no facility.
+const MOST_METRES: u16 = u16::MAX - 1;
+
 /// Where a household lives.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Home {
@@ -57,7 +60,7 @@ pub struct Seeker {
 pub struct FacilityUse {
     /// The facility's number, or [`OWN_WELL`].
     pub facility: u16,
-    /// The level distance to it in metres, or the most that 16 bits hold if it is farther.
+    /// The level distance to it in metres, or 65,534 if it is farther.
     pub metres: u16,
 }
 
@@ -249,7 +252,7 @@ impl FacilityKind {
         let uses = chosen.into_iter().map(|chosen| {
             chosen.map(|Nearby { level, facility }| FacilityUse {
                 facility,
-                metres: u16::try_from(nearest(level.into(), 10)).unwrap_or(u16::MAX),
+                metres: nearest(level.into(), 10).min(MOST_METRES.into()) as u16,
             })
         });
         GivenOut {

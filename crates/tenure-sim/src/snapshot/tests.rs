@@ -316,10 +316,11 @@ fn a_file_may_be_as_long_as_the_limit_and_no_longer() {
 fn a_number_that_is_not_known_is_refused_with_the_version_of_the_game() {
     let newer = start(FORMAT + 1, b"9.0");
     let error = Reader::open(&newer[..], NO_LIMIT).err().unwrap();
-    assert_eq!(
-        error.to_string(),
-        "file format 3 is not supported (written by version 9.0 of the game)"
+    let message = format!(
+        "file format {} is not supported (written by version 9.0 of the game)",
+        FORMAT + 1
     );
+    assert_eq!(error.to_string(), message);
     let newer = file(&[start(FORMAT, b"9.0"), section(b"body", 2, &[])]);
     let error = read_body(&newer, 0).unwrap_err();
     assert_eq!(

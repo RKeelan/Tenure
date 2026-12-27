@@ -156,6 +156,26 @@ impl FacilityKind {
         kinds.collect()
     }
 
+    /// The number of the facility that is `feature`, if one is. The facilities are those of the city
+    /// `layers`.
+    pub(super) fn number_of(
+        &self,
+        layers: &PhysicalLayers,
+        feature: FacilityFeature,
+    ) -> Option<u16> {
+        let id = |feature| match feature {
+            FacilityFeature::Water(water) => layers.water.id(water),
+            FacilityFeature::Building(building) => layers.structures.id(building),
+        };
+        let sought = id(feature);
+        let facilities = &self.facilities;
+        let start = facilities.partition_point(|facility| id(facility.feature) < sought);
+        // A building and a water feature may have the same identifier.
+        let mut same = (start..facilities.len()).take(2);
+        let at = same.find(|&at| facilities[at].feature == feature)?;
+        u16::try_from(at).ok()
+    }
+
     /// A kind of the facilities that provide the good `id`, whose position is `good`. They and the
     /// wells are in order.
     pub(super) fn new(

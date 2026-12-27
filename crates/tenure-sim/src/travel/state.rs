@@ -157,6 +157,11 @@ impl TravelState {
         self.tables = Some(made.tables);
     }
 
+    /// The kinds of facility, in the order of their numbers.
+    pub(crate) fn kinds(&self) -> &[FacilityKind] {
+        &self.kinds
+    }
+
     fn is_of_run(&self, made: &TravelMade) -> bool {
         Arc::ptr_eq(&made.stamp.run, &self.stamp.run)
     }
@@ -219,7 +224,7 @@ impl Run {
     /// The kinds of facility that households visit, with the facilities of each that the city has.
     #[must_use]
     pub fn facility_kinds(&self) -> &[FacilityKind] {
-        &self.travel.kinds
+        self.travel.kinds()
     }
 
     /// Each of the [kinds of facility](Run::facility_kinds) on the foot network of the travel
@@ -259,4 +264,4 @@ impl Run {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

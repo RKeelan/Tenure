@@ -283,7 +283,7 @@ Only a household that can reach no facility of the kind has none, and is counted
 
 ### What is kept
 
-For each household and kind, the simulation keeps the facility and the level distance to it in metres, rounded to the nearest. The distance is rounded only to be kept: the choice between facilities is made in decimetres. A facility is held as its place in the kind's list, in 16 bits. The list has only the facilities that anyone may use, 65,535 at most, and a run neither starts nor is loaded in a city with more of a kind. The value that is left, 65,535, stands for the nearest well on the household's own parcel, so any number of parcels may have a well. The list changes only when a facility of the kind opens or closes, and all the households are given facilities again at that dawn, so a place in it never comes to mean another facility. Nobody draws anything from a facility that has closed in the meantime. In a snapshot a facility is its identifier, or a mark for the household's own well.
+For each household and kind, the simulation keeps the facility and the level distance to it in metres, rounded to the nearest. The distance is rounded only to be kept: the choice between facilities is made in decimetres. A facility is held as its place in the kind's list, in 16 bits. The list has only the facilities that anyone may use, 65,535 at most, and a run neither starts nor is loaded in a city with more of a kind. The value that is left, 65,535, stands for the nearest well on the household's own parcel, so any number of parcels may have a well. The list changes only when a facility of the kind opens or closes, and all the households are given facilities again at that dawn, so a place in it never comes to mean another facility. Nobody draws anything from a facility that has closed in the meantime. In a snapshot a facility is its [feature](snapshots.md#tables), or neither a water feature nor a building for the household's own well.
 
 A household that is new or has moved uses the nearest to its home, full or not, until the kind is next given out. It takes its markets on the day it arrives.
 
@@ -440,7 +440,7 @@ At the ceiling travel uses:
 - tariff tables, where there are any, 1 MB for the foot network and 0.25 MB for each of the others;
 - the graphs that the tables are read with, about 2.5 MB each for the foot and the cart network and 0.4 MB for the water network. A segment takes 24 bytes, and 20 more at each of its nodes, a node takes 20, and each network has an index of 4 bytes for every node and segment of the city;
 - 1 MB for the cart ends and for the landings on the foot and the cart network, at 16 bytes for each node;
-- 3.6 MB for the facilities of 60,000 households, and 7.2 MB for the nearest four of each node, at 6 bytes each for 15 kinds;
+- 4.1 MB for the facilities of 60,000 households, at 4 bytes for each kind and 8 for the household's identifier, and 7.2 MB for the nearest four of each node, at 6 bytes each for 15 kinds;
 - about 1 MB for the state, flow and count of each segment and the lists of markets.
 
 This is about 41 MB in a city that has everything, which is more than the 32 MB that [Design](../Design.md) gives to travel tables and assignments. At the supported maximum the next-step tables and all that is kept for each household, node and segment are four times as large, and the tables with a row and a column for each zone do not grow. While a rebuild is running, the old tables and the new exist together.

@@ -392,7 +392,7 @@ fn a_facility_whose_ring_crosses_itself_has_a_place() {
 }
 
 /// The town with lines added to some of its files, each given with its lines.
-pub(super) fn town_with(added: &[(&str, &str)]) -> Layers {
+pub(in crate::travel) fn town_with(added: &[(&str, &str)]) -> Layers {
     let mut files = place_files(&town_run().place).unwrap();
     for (file, lines) in added {
         let text = files.get_mut(*file).unwrap();
