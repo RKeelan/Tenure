@@ -40,7 +40,7 @@ The grid covers the plane from its south-west corner in square cells of 40 dm.
 - Each cell's height is the height of the ground at its centre, `origin + 40 × (column, row) + (20, 20)`, which is a whole number of decimetres.
 - A plane must have positive width and height, at most 4,096 cells on a side (16.4 km), and an extent within the geometry module's coordinate limit.
 
-In memory the grid is a `Vec<i32>` of heights by row from the south, west to east within a row: 4 bytes a cell. A plane 10 km on a side has 2,500 × 2,500 = 6.25 million cells, which take 25 MB of the 96 MB allotted to grids and terrain. Sixteen-bit heights would halve that but would need either a range of only 327 m in centimetres or a per-city offset; the saving is not needed yet.
+In memory the grid is a `Vec<i32>` of heights by row from the south, west to east within a row: 4 bytes a cell. A plane 10 km on a side has 2,500 × 2,500 = 6.25 million cells, which take 25 MB of the 88 MB allotted to grids and terrain. Sixteen-bit heights would halve that but would need either a range of only 327 m in centimetres or a per-city offset; the saving is not needed yet.
 
 ## Baking
 

@@ -122,33 +122,37 @@ impl Network {
     }
 
     /// The place on the network nearest to `p`, on the first segment in identifier order among
-    /// equals. It looks at every segment.
+    /// equals. It is `None` if the network has no segments.
+    ///
+    /// The first call puts the boxes of the segments in an index, which the network keeps. So
+    /// `streets` are always those that the network was made from.
     fn nearest_place(&self, streets: &Streets, p: Point) -> Option<Place> {
-        nearest_on(streets, p, self.segments())
+        let boxes = self.boxes.get_or_init(|| {
+            let mut boxes = SpatialIndex::new();
+            for (at, segment) in self.segments().iter().enumerate() {
+                let line = centreline(streets, segment.handle);
+                if let Some(rect) = line.and_then(|line| Rect::of_points(&line)) {
+                    boxes.insert(at, rect);
+                }
+            }
+            boxes
+        });
+        let mut margins = successors(Some(FIRST_MARGIN), |margin| margin.checked_mul(2));
+        let near = margins.find_map(|margin| {
+            let near = boxes.query_rect(Rect::of_point(p).expanded(margin));
+            let segments = near.iter().map(|&at| &self.segments()[at]);
+            // One that is farther than the margin may not be the nearest.
+            nearest_on(streets, p, segments).filter(|place| place.aside < margin)
+        });
+        near.or_else(|| nearest_on(streets, p, self.segments()))
     }
 
     /// The places on the network nearest to each of `points`, as of a well, on the first segment in
     /// identifier order among equals. Each is `None` if the network has no segments.
     #[must_use]
     pub fn point_places(&self, streets: &Streets, points: &[Point]) -> Vec<Option<Place>> {
-        let mut boxes = SpatialIndex::new();
-        for (at, segment) in self.segments().iter().enumerate() {
-            let line = centreline(streets, segment.handle);
-            if let Some(rect) = line.and_then(|line| Rect::of_points(&line)) {
-                boxes.insert(at, rect);
-            }
-        }
-        let place = |&p: &Point| {
-            let mut margins = successors(Some(FIRST_MARGIN), |margin| margin.checked_mul(2));
-            let near = margins.find_map(|margin| {
-                let near = boxes.query_rect(Rect::of_point(p).expanded(margin));
-                let segments = near.iter().map(|&at| &self.segments()[at]);
-                // One that is farther than the margin may not be the nearest.
-                nearest_on(streets, p, segments).filter(|place| place.aside < margin)
-            });
-            near.or_else(|| self.nearest_place(streets, p))
-        };
-        points.iter().map(place).collect()
+        let points = points.iter();
+        points.map(|&p| self.nearest_place(streets, p)).collect()
     }
 
     /// The ways from a place to the two nodes of its segment, from the segment's start first, or
