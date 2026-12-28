@@ -83,9 +83,9 @@
     { "good": "pig", "reference": { "value": 7700, "note": "Placeholder: a small pig below a sheep's price." } },
     { "good": "plough", "reference": { "value": 15600, "note": "Placeholder: a timber implement with an iron share below a livre." } },
     { "good": "wheat-sheaves", "reference": { "value": 92, "note": "Placeholder: threshed-grain price less the work of threshing." } },
-    { "good": "wheat-flour", "reference": { "value": 118, "note": "Placeholder: grain price divided by the flour extraction rate." }, "rule": { "kind": "derived", "recipe": "mill-wheat" } },
+    { "good": "wheat-flour", "reference": { "value": 125, "source": "High Medieval France sketch, Consumption per head", "note": "Grain price times 16/15, for the miller's toll of a sixteenth, divided by the flour extraction rate." }, "rule": { "kind": "derived", "recipe": "mill-wheat" } },
     { "good": "rye-sheaves", "reference": { "value": 68, "note": "Placeholder: threshed-grain price less the work of threshing." } },
-    { "good": "rye-flour", "reference": { "value": 90, "note": "Placeholder: grain price divided by the flour extraction rate." }, "rule": { "kind": "derived", "recipe": "mill-rye" } },
+    { "good": "rye-flour", "reference": { "value": 95, "source": "High Medieval France sketch, Consumption per head", "note": "Grain price times 16/15, for the miller's toll of a sixteenth, divided by the flour extraction rate." }, "rule": { "kind": "derived", "recipe": "mill-rye" } },
     { "good": "barley-sheaves", "reference": { "value": 53, "note": "Placeholder: threshed-grain price less the work of threshing." } },
     { "good": "oat-sheaves", "reference": { "value": 37, "note": "Placeholder: threshed-grain price less the work of threshing." } },
     {

@@ -451,10 +451,10 @@ fn short_hands_make_less_of_everything_and_then_round_up() {
         ])
     };
     // 60 batches of 95 minutes are 5700, which two bakers have. Two of the three weeks are held as
-    // money: 400 kg of wheat flour at 118, 200 kg of rye flour at 90 and 228 kg of firewood at 8.
+    // money: 400 kg of wheat flour at 125, 200 kg of rye flour at 95 and 228 kg of firewood at 8.
     let (stored, money) = bakery(2, Wage::Day(800));
     assert_eq!(stored, goods(400_000, 200_000, 228_000));
-    let inputs = 2 * (47_200 + 18_000 + 1824);
+    let inputs = 2 * (50_000 + 19_000 + 1824);
     assert_eq!(money, inputs + 2 * 800 * 21);
     // By the batch, each is paid for half of the 60.
     assert_eq!(bakery(2, Wage::Batch(5)).1, inputs + 2 * 5 * 30 * 3);
@@ -463,7 +463,7 @@ fn short_hands_make_less_of_everything_and_then_round_up() {
     // take 4750 minutes, which is 130 more than there are.
     let (stored, money) = bakery(1, Wage::Batch(5));
     assert_eq!(stored, goods(330_000, 170_000, 190_000));
-    let inputs = 2 * (38_940 + 15_300 + 1520);
+    let inputs = 2 * (41_250 + 16_150 + 1520);
     assert_eq!(money, inputs + 5 * 50 * 3);
 }
 
