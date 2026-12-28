@@ -344,7 +344,9 @@ fn the_rows_of_the_commands_are_the_edits_given() {
     let rows = [
         (System::Commands, 4),
         (System::Travel, 4),
+        (System::Monthly, 0),
         (System::Weekly, 0),
+        (System::Production, 0),
     ];
     assert_eq!(log.0, rows);
 }

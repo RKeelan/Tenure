@@ -30,7 +30,7 @@ The start of the file is the same in every format, so that any build can say whi
 The file is, in this order:
 
 - 8 bytes that say what it is: `TENURE`, `0x1A` and `0x0A`;
-- the number of the file format, in 4 bytes, which is 4;
+- the number of the file format, in 4 bytes, which is 5;
 - the version of the game that wrote the file, as a name. It is for messages, and nothing depends on it;
 - the sections, in the order below;
 - the end.
@@ -121,12 +121,13 @@ The sections, in order, are:
 - `travel-networks`, one row for each network that has a grouping: `travel-networks.network` 1, `travel-networks.grouping` 1, `travel-networks.side` 4. The numbers are those of the digest.
 - `facility-uses`, one row for each kind of [facility](travel.md#what-is-kept) and household that uses one of the kind: `household` 8, `kind` 1, `facility-uses.water` 4, `facility-uses.structure` 4, `facility-uses.metres` 2. The kind is its number itself. The facility is a water feature or a building of the place, and is a well of the household's own if it is neither. The distance is in metres itself, so 0 is a distance.
 - `outside-routes`, the [ways to the outside markets](run-state.md#filling-a-run): `gateway` 4, `market` 2, `inward` 2 and `outward` 2, which are kinds of leg, and `metres` 4. The digest does not have it.
+- `herds`, one row for each [herd](run-state.md#herds-of-a-rural-unit) for which labour has been done since the last monthly work: `worker` 8, `unit` 8, `herd` 2, `herds.minutes` 8. The worker is whoever keeps the herd, which is the unit itself.
 
 A table with no rows is written too.
 
 ## The order of rows
 
-The rows of a table are in the order of their identifiers. Those without identifiers of their own are in the order of the columns that tell them apart, taken from the left: the ways to the outside markets by gateway and then market, the stocks by owner and then good, the events by day and then event, the networks by number, the facilities in use by household and then kind, and the people of a rural unit by unit, statuses, bond and band. Statuses are compared byte by byte, the first dimension first. These columns are the key of the table, as the identifier is of the others. A job is in the order of its person.
+The rows of a table are in the order of their identifiers. Those without identifiers of their own are in the order of the columns that tell them apart, taken from the left: the ways to the outside markets by gateway and then market, the stocks by owner and then good, the events by day and then event, the networks by number, the facilities in use by household and then kind, the herds by worker, unit and herd, and the people of a rural unit by unit, statuses, bond and band. Statuses are compared byte by byte, the first dimension first. These columns are the key of the table, as the identifier is of the others. A job is in the order of its person.
 
 People are the exception. They are in the order of their households, and within one the head comes first and the others follow by identifier.
 
@@ -179,6 +180,7 @@ The sections are read in order, and each is checked against those before it. The
 - The term of a job is a term of hire and not a bond, though its position is in the list of both.
 - A [post](ruleset.md#kinds-of-establishment) has no more jobs than its `count` if its number is fixed, or than its `most` if the number goes by output and has one. The number that the output gives is not checked, since it can fall while people have the jobs. The minutes of a job are no more than the 1,440 of a day.
 - No holding, and no holding of land, is its own superior. Several may be held of one another in a circle, since a document may have them so and a run keeps them, so none is looked for.
+- The herds are among those that the units keep. The minutes are above 0, and no more than the herd takes in 28 days.
 - The accounts pass [their check](accounts.md#the-check), so money and goods still come to nothing over all of them. Saving accounts that do not pass it is an error.
 - No event is on a day that has begun or after the last that a run can have, and each is of a kind that there is, with a subject of the kind that it takes. The subject may have ended, since [an event may outlive it](simulation-step.md#events-that-no-longer-apply).
 - There is one row of travel. The bounds of the city are multiples of 40, not reversed, and [have a plane](terrain.md#the-plane), and the terrain can be baked on it. Whether the tables are current is 0 or 1. If they are, the foot network has a grouping.

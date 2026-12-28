@@ -22,6 +22,7 @@ use crate::command::{CommandQueue, CommandSink};
 use crate::digest::Digest;
 use crate::establishments::Establishments;
 use crate::events::EventQueue;
+use crate::herds::{self, Herds};
 use crate::holdings::Holdings;
 use crate::hours;
 use crate::jobs::Jobs;
@@ -75,7 +76,11 @@ pub enum System {
 type Pass = fn(&mut Run, u32, &mut Rows);
 
 /// The systems after [`System::Travel`] that have work to do, in order.
-const PASSES: &[(System, Pass)] = &[(System::Weekly, do_weekly_work)];
+const PASSES: &[(System, Pass)] = &[
+    (System::Monthly, herds::gather),
+    (System::Weekly, do_weekly_work),
+    (System::Production, herds::tend),
+];
 
 /// Does the weekly work of `day`: gives out the facilities whose day it is, and allots the hours of the
 /// households whose day it is.
@@ -130,6 +135,9 @@ pub struct Run {
     pub jobs: Jobs,
     /// The rural units, their land, its holdings, and their households and people.
     pub rural: RuralUnits,
+    /// The herds that the people of the rural units keep. They follow from the land, but for the
+    /// labour done for them.
+    pub(crate) herds: Herds,
     /// The accounts of money and goods. Each household, each fund, each rural unit and each
     /// establishment has one, which is opened by whatever adds the owner to the run and closed by
     /// whatever removes it.
@@ -193,6 +201,7 @@ impl Run {
             establishments: Establishments::default(),
             jobs: Jobs::default(),
             rural: RuralUnits::default(),
+            herds: Herds::default(),
             accounts: Accounts::new(ruleset.mechanisms.goods.goods.len()),
             first_day: 0,
             settlement_kind: None,
@@ -251,6 +260,7 @@ impl Run {
             occupations: _,
         } = populated;
         Ok(Self {
+            herds: Herds::read(&ruleset, &rural, &holdings),
             population,
             actors,
             holdings,
@@ -411,6 +421,7 @@ impl Run {
             &self.holdings,
             &mut digest,
         );
+        self.herds.add_to_digest(&mut digest);
         self.accounts.add_to_digest(&mut digest);
         self.events.add_to_digest(&mut digest);
         self.travel.add_to_digest(&mut digest);

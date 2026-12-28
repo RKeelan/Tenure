@@ -201,8 +201,16 @@ fn a_kind_given_out_at_dawn_is_not_given_out_again_that_day() {
             1
         }
     };
-    let dawn = |rows, day| vec![(System::Travel, rows), (System::Weekly, hours(day))];
-    let weekly = |baths: u64, day| vec![(System::Weekly, baths + hours(day))];
+    // There are no rural units, so the systems that see to their herds touch nothing.
+    let others = |weekly| {
+        vec![
+            (System::Monthly, 0),
+            (System::Weekly, weekly),
+            (System::Production, 0),
+        ]
+    };
+    let dawn = |rows, day| [vec![(System::Travel, rows)], others(hours(day))].concat();
+    let weekly = |baths: u64, day| others(baths + hours(day));
     assert_eq!(days[0], dawn(3 + 1, 0));
     for (day, touched) in (0..).zip(&days).take(7).skip(1) {
         assert_eq!(*touched, weekly(u64::from(day == 2), day), "day {day}");

@@ -17,6 +17,7 @@ use tenure_core::ruleset::working_time::Latitude;
 use crate::accounts::{Account, Amount, Category, Good, owners};
 use crate::establishments::EstablishmentRow;
 use crate::events::{EventKind, EventNumber};
+use crate::herds::Herds;
 use crate::holdings::{Holder, HoldingRow, Object};
 use crate::jobs::JobRow;
 use crate::outside::OutsideRoute;
@@ -211,7 +212,7 @@ fn add_land(run: &mut Run) {
     });
 
     let land = |kind, area| LandRow { kind, area };
-    let village = run.rural.add(units[0], vec![land(0, 7000), land(2, 900)]);
+    let village = run.rural.add(units[0], vec![land(0, 7000), land(2, 9000)]);
     let hamlet = run.rural.add(units[1], vec![land(3, 0)]);
     let class = |class, number| ClassRow { class, number };
     let households = vec![class(1, 3), class(5, 12)];
@@ -238,6 +239,8 @@ fn add_land(run: &mut Run) {
     let superior = Some(LandSuperior::Land(demesne));
     let tenants = holding(superior, Some(LandHolder::Class(5)));
     run.rural.add_holdings(hamlet, vec![tenants]);
+    run.herds = Herds::read(&run.ruleset, &run.rural, &run.holdings);
+    run.herds.set_first_minutes(20);
 }
 
 /// Opens an account for everyone who has one, with money and goods in the first and a payment to

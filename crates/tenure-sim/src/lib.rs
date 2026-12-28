@@ -39,10 +39,12 @@ pub mod events;
 #[cfg(test)]
 mod fixtures;
 pub mod groups;
+mod herds;
 pub mod holdings;
 pub mod hours;
 pub mod id;
 pub mod jobs;
+mod labour;
 pub mod needs;
 pub mod outside;
 mod place;
