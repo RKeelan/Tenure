@@ -26,6 +26,7 @@ use crate::holdings::Holdings;
 use crate::hours;
 use crate::jobs::Jobs;
 use crate::needs::NeedRules;
+use crate::outside::OutsideRoutes;
 use crate::place::add_streets_to_digest;
 use crate::populate::Populated;
 use crate::population::{Household, HouseholdId, Population};
@@ -142,6 +143,9 @@ pub struct Run {
     /// The latitude of the city, by which it is light for longer or shorter. A run has none if
     /// [`populate`](crate::populate::populate) has not filled it, or was given none.
     pub latitude: Option<Latitude>,
+    /// The ways from the outside markets to the city's gateways. A run has none if
+    /// [`populate`](crate::populate::populate) has not filled it, or was given none.
+    pub outside_routes: OutsideRoutes,
     /// The events that are to come, and the count of days.
     pub events: EventQueue,
     /// How people and goods get about.
@@ -192,6 +196,7 @@ impl Run {
             first_day: 0,
             settlement_kind: None,
             latitude: None,
+            outside_routes: OutsideRoutes::default(),
             events: EventQueue::default(),
             facility_uses: FacilityUses::new(travel.kinds().len()),
             travel,
@@ -206,8 +211,9 @@ impl Run {
     }
 
     /// A run in the city `place` before day 0, with the households, actors, holdings,
-    /// establishments, jobs, rural units, accounts, first day, kind of settlement, latitude and seed that
-    /// [`populate`](crate::populate::populate) made from the same city and ruleset.
+    /// establishments, jobs, rural units, accounts, first day, kind of settlement, latitude, ways
+    /// from the outside markets and seed that [`populate`](crate::populate::populate) made from the
+    /// same city and ruleset.
     ///
     /// The run does not keep the rest of `populated`, which says how well the homes of the city
     /// fit its ruleset.
@@ -226,6 +232,7 @@ impl Run {
             first_day,
             settlement_kind,
             latitude,
+            outside_routes,
             population,
             actors,
             holdings,
@@ -253,6 +260,7 @@ impl Run {
             first_day,
             settlement_kind: Some(settlement_kind),
             latitude,
+            outside_routes,
             ..Self::new(place, ruleset, seed)?
         })
     }

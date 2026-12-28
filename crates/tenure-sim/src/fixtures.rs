@@ -1,5 +1,6 @@
 //! The runs that tests start from.
 
+use std::num::NonZeroU32;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -18,6 +19,7 @@ use crate::establishments::EstablishmentRow;
 use crate::events::{EventKind, EventNumber};
 use crate::holdings::{Holder, HoldingRow, Object};
 use crate::jobs::JobRow;
+use crate::outside::OutsideRoute;
 use crate::population::{Household, Person, PersonRow, Position, Relation, Standing};
 use crate::rural::{
     AgeBands, BandRow, ClassRow, LandHolder, LandHoldingRow, LandRow, LandSuperior,
@@ -52,6 +54,7 @@ pub(crate) fn town_run() -> Run {
 pub(crate) fn full_run() -> Run {
     let mut run = town_run();
     run.latitude = Latitude::from_tenths(489);
+    add_outside_routes(&mut run);
     add_households(&mut run);
     add_work(&mut run);
     add_land(&mut run);
@@ -75,6 +78,24 @@ fn add_facility_uses(run: &mut Run) {
             metres,
         };
         run.facility_uses.set(household, 0, Some(uses));
+    }
+}
+
+/// Adds ways from both outside markets of the ruleset.
+fn add_outside_routes(run: &mut Run) {
+    let gateways = &run.place.region.gateways;
+    let features = features_in_order(gateways);
+    for (gateway, market, [inward, outward], metres) in
+        [(0, 1, [0, 0], 90_000), (1, 0, [2, 1], 120_000)]
+    {
+        let route = OutsideRoute {
+            gateway: features[gateway],
+            market,
+            inward,
+            outward,
+            metres: NonZeroU32::new(metres).unwrap(),
+        };
+        assert!(run.outside_routes.add(gateways, route));
     }
 }
 

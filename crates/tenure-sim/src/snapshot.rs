@@ -45,7 +45,7 @@ pub use write::{Hashes, SectionWriter, Writer, write_end};
 pub const MAGIC: [u8; 8] = *b"TENURE\x1a\n";
 
 /// The number of the file format.
-pub const FORMAT: u32 = 3;
+pub const FORMAT: u32 = 4;
 
 /// The most rows that a table has. The positions of that many rows, and the room that they take in
 /// groups, are within the 32 bits of a slot.

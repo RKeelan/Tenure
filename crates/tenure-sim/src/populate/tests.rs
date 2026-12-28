@@ -106,6 +106,7 @@ impl Town {
             settlement_kind: &self.settlement_kind,
             year: 100,
             latitude: self.latitude,
+            outside_routes: &[],
             seed: Seed(seed),
         }
     }
@@ -863,6 +864,84 @@ fn a_run_starts_with_the_hours_of_its_first_day_allotted() {
         let (_, minutes) = start(&town);
         assert!(minutes.iter().all(|&minutes| minutes == 600));
     }
+}
+
+#[test]
+fn a_run_starts_with_the_ways_to_the_outside_markets_that_it_is_given() {
+    let town = Town::named("imperial-rome");
+    let layers = town.layers();
+    let names = [
+        "forum-street-east-gateway",
+        "campania",
+        "river-up",
+        "river-down",
+    ]
+    .map(id);
+    let [gateway, market, up, down] = &names;
+    let route = StartRoute {
+        gateway,
+        market,
+        inward: up,
+        outward: down,
+        metres: NonZeroU32::new(30_000).unwrap(),
+    };
+    let fill = |outside_routes: &[StartRoute<'_>]| {
+        let filled = populate(Start {
+            outside_routes,
+            ..town.start(&layers, 1)
+        });
+        filled.map(|populated| populated.outside_routes)
+    };
+
+    let given = fill(&[route]).unwrap();
+    let markets = &town.ruleset.mechanisms.markets;
+    let kinds = &markets.legs.as_ref().unwrap().kinds;
+    let leg = |name| position(kinds, "kind of leg", name).unwrap();
+    let expected = OutsideRoute {
+        gateway: layers.region.gateways.handle(gateway.as_str()).unwrap(),
+        market: position(&markets.outside_markets, "outside market", market).unwrap(),
+        inward: leg(up),
+        outward: leg(down),
+        metres: route.metres,
+    };
+    assert!(given.iter().eq([&expected]));
+    assert_eq!(fill(&[]).unwrap(), OutsideRoutes::default());
+
+    let refusal = |routes: &[StartRoute<'_>]| {
+        let error = fill(routes).unwrap_err();
+        (error.to_string(), error)
+    };
+    let nowhere = id("nowhere");
+    let undeclared = |what| PopulateError::Undeclared {
+        what,
+        id: nowhere.clone(),
+    };
+    let market = &nowhere;
+    let (_, error) = refusal(&[StartRoute { market, ..route }]);
+    assert_eq!(error, undeclared("outside market"));
+    let inward = &nowhere;
+    let (_, error) = refusal(&[StartRoute { inward, ..route }]);
+    assert_eq!(error, undeclared("kind of leg"));
+    let outward = &nowhere;
+    let (_, error) = refusal(&[StartRoute { outward, ..route }]);
+    assert_eq!(error, undeclared("kind of leg"));
+    let gateway = &nowhere;
+    let (text, error) = refusal(&[StartRoute { gateway, ..route }]);
+    assert!(matches!(error, PopulateError::NoGateway { .. }), "{text}");
+    assert_eq!(text, "the city has no gateway `nowhere`");
+    let (text, error) = refusal(&[
+        route,
+        StartRoute {
+            inward: down,
+            ..route
+        },
+    ]);
+    assert!(matches!(error, PopulateError::TwoRoutes { .. }), "{text}");
+    assert_eq!(
+        text,
+        "the outside market `campania` is given two ways to the gateway \
+         `forum-street-east-gateway`"
+    );
 }
 
 #[test]

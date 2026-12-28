@@ -201,9 +201,11 @@ A row of households takes 5 bytes, one of people 16, and one of a band 8. A unit
 
 ## Filling a run
 
-A run starts from the city document, its ruleset, the kind of settlement that the city is, its latitude, a year, and a seed. [The first day](#the-first-day) is a date in that year or soon after it. The document gives neither the kind of settlement, nor the latitude, nor the year, so whoever starts the run does. Every ordinary household is made here, since the document holds only the exceptional ones.
+A run starts from the city document, its ruleset, the kind of settlement that the city is, its latitude, the ways to its outside markets, a year, and a seed. [The first day](#the-first-day) is a date in that year or soon after it. The document gives neither the kind of settlement, nor the latitude, nor those ways, nor the year, so whoever starts the run does. Every ordinary household is made here, since the document holds only the exceptional ones.
 
 The run keeps the kind of settlement, on which marks and rates of pay may depend, as its position in the ruleset's list. It is not in the [digest](#the-digest), as the ruleset and the seed are not. Nor is the latitude, which the run keeps in tenths of a degree, from -900 in the south to 900 in the north. The latitude may be left out if the ruleset gives [daylight](ruleset.md#working-time) by the month.
+
+A way to an outside market says that one of the ruleset's [outside markets](ruleset.md#outside-markets) lies behind one of the city's [gateways](upper-layers.md#gateways), by which of the ruleset's [kinds of leg](ruleset.md#kinds-of-leg) goods come in from the market and by which they go out to it, and how many metres they go, at least 1. A road is of the same kind both ways, but a river is of one kind upstream and another downstream. A market may have ways to several gateways, and a gateway may have several markets behind it, but a market has one way at most to each gateway. The whole of a way is of one kind of leg in each direction. A way of a kind that no [mode of carriage](ruleset.md#carriage) can use is accepted, and nothing is carried on it. The run keeps the ways, which are not in the digest either. A run may be given none, and the city trades with no market that has none.
 
 A run does not start, and the error says why, if:
 
@@ -221,6 +223,7 @@ A run does not start, and the error says why, if:
 - the ruleset's year is not that of the modern calendar, or the harvest of a crop that is a class's [staple](ruleset.md#classes) has a date that [is not worked out](#the-first-day);
 - a season or a stoppage of the town's [working time](ruleset.md#working-time) has a mark that applies to the city and whose days [are not worked out](ruleset.md#the-marks-of-a-day);
 - the ruleset takes [daylight](ruleset.md#working-time) from the latitude, and none is given;
+- a way to an outside market names a gateway that the city does not have, a market or a kind of leg that the ruleset does not declare, or one that is not among the first 256 of the ruleset's list, or the same market has two ways to one gateway;
 - the households, the funds and the establishments would start with more money or goods than an account or a total can hold. The error names the class, the kind of institutional household, the fund, the kind of establishment or the money good at which they become too much.
 
 ### The first day
