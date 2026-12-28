@@ -404,6 +404,11 @@ fn the_surplus_rule_of_a_fund_is_checked() {
         reserve(json!({"kind": "money", "money": 0})),
         failure("surplus[0].target.money", "a sum is at least 1, not 0")
     );
+    assert_eq!(reserve(json!({"kind": "resident", "money": 1})), Ok(()));
+    assert_eq!(
+        reserve(json!({"kind": "resident", "money": 0})),
+        failure("surplus[0].target.money", "a sum is at least 1, not 0")
+    );
     assert_eq!(
         reserve(json!({"kind": "stock", "good": "nowhere", "quantity": 1})),
         failure("surplus[0].target.good", "there is no good `nowhere`")

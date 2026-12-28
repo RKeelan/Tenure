@@ -87,7 +87,7 @@
             { "id": "games", "amount": { "kind": "share", "share": { "value": 100, "note": "Placeholder: a tenth of revenue for the public part of cults and games." } }, "purpose": { "kind": "mark", "mark": "town-games", "goods": ["wine", "bread", "fresh-meat"] } }
           ],
           "surplus": [
-            { "kind": "reserve", "target": { "kind": "money", "money": { "value": 1720000, "note": "Placeholder: 4,300 HS, or 10 HS for each person of a town of 430. It is too little for a large town." } } },
+            { "kind": "reserve", "target": { "kind": "resident", "money": { "value": 4000, "note": "Placeholder: 10 HS, so 4,300 HS for a town of 430 people and 86,000 HS for one of 8,600." } } },
             { "kind": "build", "work": "portico" }
           ],
           "deficit": "town-deficit"
