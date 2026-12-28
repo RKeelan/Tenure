@@ -11,6 +11,7 @@ use tenure_core::layers::{LAYERS, Layers};
 use tenure_core::random::Seed;
 use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::mechanisms::{Declarations, Declared};
+use tenure_core::ruleset::working_time::Latitude;
 
 use crate::accounts::{Account, Amount, Category, Good, owners};
 use crate::establishments::EstablishmentRow;
@@ -50,6 +51,7 @@ pub(crate) fn town_run() -> Run {
 /// A run in the small town with a few rows in every table of a snapshot, which it can be saved to.
 pub(crate) fn full_run() -> Run {
     let mut run = town_run();
+    run.latitude = Latitude::from_tenths(489);
     add_households(&mut run);
     add_work(&mut run);
     add_land(&mut run);
@@ -141,14 +143,15 @@ fn add_work(run: &mut Run) {
     let members = run.population.members(family);
     let people: Vec<_> = members.map(|(id, _)| id).collect();
     let jobs = [
-        (bakery, people[0], None),
-        (bathhouse, people[2], Position::new(5)),
+        (bakery, people[0], None, 600),
+        (bathhouse, people[2], Position::new(5), 0),
     ];
-    for (establishment, person, term) in jobs {
+    for (establishment, person, term, minutes) in jobs {
         let job = JobRow {
             person,
             post: 0,
             term,
+            minutes,
         };
         run.jobs.add(establishment, job);
     }

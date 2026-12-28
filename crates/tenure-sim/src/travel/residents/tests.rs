@@ -191,12 +191,21 @@ fn a_kind_given_out_at_dawn_is_not_given_out_again_that_day() {
         days.push(touched.0);
     }
     // The town has three streets and one household, and gains a street on day 7. Only the
-    // baths have a limit, and their day is the third of the week.
-    let dawn = |rows| vec![(System::Travel, rows), (System::Weekly, 0)];
-    let weekly = |rows| vec![(System::Weekly, rows)];
-    let [due, idle] = [1, 0].map(weekly);
-    let ordinary = [&idle, &due, &idle, &idle, &idle, &idle].map(Clone::clone);
-    assert_eq!(days[0], dawn(3 + 1));
-    assert_eq!(days[1..7], ordinary);
-    assert_eq!(days[7], dawn(4 + 1));
+    // baths have a limit, and their day is the third of the week. The hours of work look at the
+    // household every day, and at its one person on its own day of the week.
+    let household = *run.population.households().id(bather(&run)).unwrap();
+    let hours = |day| {
+        if Span::Week.is_due(household, day) {
+            2
+        } else {
+            1
+        }
+    };
+    let dawn = |rows, day| vec![(System::Travel, rows), (System::Weekly, hours(day))];
+    let weekly = |baths: u64, day| vec![(System::Weekly, baths + hours(day))];
+    assert_eq!(days[0], dawn(3 + 1, 0));
+    for (day, touched) in (0..).zip(&days).take(7).skip(1) {
+        assert_eq!(*touched, weekly(u64::from(day == 2), day), "day {day}");
+    }
+    assert_eq!(days[7], dawn(4 + 1, 7));
 }

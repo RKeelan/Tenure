@@ -126,6 +126,7 @@ impl Run {
             // These are in the first stream.
             first_day: _,
             settlement_kind: _,
+            latitude: _,
             seed: _,
             document_hash: _,
             ruleset_hash: _,
@@ -191,6 +192,7 @@ impl Run {
             first_day,
             next_day,
             settlement_kind,
+            latitude,
         } = header;
         let declared = ruleset.mechanisms.settlements.settlement_kinds.len();
         if let Some(at) = settlement_kind.filter(|&at| at as usize >= declared) {
@@ -229,6 +231,7 @@ impl Run {
             accounts,
             first_day,
             settlement_kind,
+            latitude,
             events,
             travel,
             facility_uses,

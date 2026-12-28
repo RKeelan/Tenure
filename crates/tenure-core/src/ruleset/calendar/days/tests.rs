@@ -322,6 +322,7 @@ fn only_a_modern_year_has_a_first_day() {
     let every = json!({"kind": "every", "years": 1, "date": {"kind": "slot"}});
     let every = serde_json::from_value(every).unwrap();
     assert_eq!(calendar.falls_on(&every, &crops(), 0), None);
+    assert!(!calendar.is_dated(&every, &crops()));
 }
 
 #[test]

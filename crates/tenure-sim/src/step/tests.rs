@@ -299,7 +299,15 @@ fn the_digest_covers_every_table_of_the_run_and_what_every_account_holds() {
     );
     let person = IdAllocator::default().next_id();
     let (post, term) = (0, None);
-    run.jobs.add(establishment, JobRow { person, post, term });
+    run.jobs.add(
+        establishment,
+        JobRow {
+            person,
+            post,
+            term,
+            minutes: 0,
+        },
+    );
     assert_eq!(
         differing(&run, &with_establishment().0),
         ["jobs.establishment", "jobs.post"]

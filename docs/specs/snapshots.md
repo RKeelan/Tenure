@@ -38,7 +38,7 @@ The file is, in this order:
 A section has:
 
 - its name;
-- its version, in 4 bytes, which is 2 for the header and 1 for every other section below;
+- its version, in 4 bytes, which is 3 for `header`, 2 for `jobs` and 1 for every other section below;
 - its body, cut into blocks. A block is its length in 4 bytes, and so many bytes. Every block has 65,536 bytes but the last, which has from 1 to 65,536. A length of 0 then ends the body, and is all there is of an empty one. The writer therefore need not know how long a section will be, and the reader never makes room for more than it has been sent;
 - its hash: 32 bytes, the BLAKE3 hash of every byte of the section before it, from the length of its name to the 0 that ends its body.
 
@@ -55,7 +55,8 @@ The first section is `header`. Its body is:
 - the hash of the ruleset that it started from, in 32 bytes;
 - the date of day 0, as [a number of days from 1 January 1970](simulation-step.md#days), in 8 bytes, signed;
 - the next day, in 4 bytes;
-- the [kind of settlement](run-state.md#filling-a-run) that the city is, in 4 bytes: its position in the ruleset's list plus one, or 0 if the run has none.
+- the [kind of settlement](run-state.md#filling-a-run) that the city is, in 4 bytes: its position in the ruleset's list plus one, or 0 if the run has none;
+- the [latitude](run-state.md#filling-a-run) of the city, in 2 bytes, signed: its tenths of a degree, or 32,767 if the run has none.
 
 A run holds its seed and both hashes from its start, and a loaded run has those of its file.
 
@@ -105,7 +106,7 @@ The sections, in order, are:
 - `funds`: `funds.id` 8, `funds.actor` 8, `funds.position` 2.
 - `holdings`: `holdings.id` 8, `holdings.feature` 4, `holdings.parcel` 4, `holdings.dwelling` 8, `holdings.rural-unit` 4, `holdings.tenure` 2, `holdings.superior` 8, `holdings.holder` 8. The rural unit is a feature of the place, and the dwelling a row of the run.
 - `establishments`: `establishments.id` 8, `establishments.feature` 4, `establishments.kind` 2, `establishments.structure` 4, `establishments.parcel` 4, `establishments.operator` 8.
-- `jobs`: `jobs.person` 8, `jobs.establishment` 8, `jobs.post` 2, `jobs.term` 2.
+- `jobs`: `jobs.person` 8, `jobs.establishment` 8, `jobs.post` 2, `jobs.term` 2, `jobs.minutes` 2.
 - `rural-units`: `rural-units.id` 8, `rural-units.feature` 4.
 - `rural-land`: `unit` 8, `kind` 2, `area` 8. In the digest it is the column `rural-units.land`.
 - `rural-households`: `unit` 8, `class` 2, `number` 4. In the digest it is `rural-units.households`.
@@ -174,7 +175,7 @@ The sections are read in order, and each is checked against those before it. The
 - Every household with people has one head. No household has two homes, and nobody has two jobs.
 - No actor has two funds with the same position.
 - The term of a job is a term of hire and not a bond, though its position is in the list of both.
-- A [post](ruleset.md#kinds-of-establishment) has no more jobs than its `count` if its number is fixed, or than its `most` if the number goes by output and has one. The number that the output gives is not checked, since it can fall while people have the jobs.
+- A [post](ruleset.md#kinds-of-establishment) has no more jobs than its `count` if its number is fixed, or than its `most` if the number goes by output and has one. The number that the output gives is not checked, since it can fall while people have the jobs. The minutes of a job are no more than the 1,440 of a day.
 - No holding, and no holding of land, is its own superior. Several may be held of one another in a circle, since a document may have them so and a run keeps them, so none is looked for.
 - The accounts pass [their check](accounts.md#the-check), so money and goods still come to nothing over all of them. Saving accounts that do not pass it is an error.
 - No event is on a day that has begun or after the last that a run can have, and each is of a kind that there is, with a subject of the kind that it takes. The subject may have ended, since [an event may outlive it](simulation-step.md#events-that-no-longer-apply).

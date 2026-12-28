@@ -4,6 +4,7 @@ use std::fmt::Write as _;
 
 use serde_json::json;
 use tenure_core::ruleset::number::Text;
+use tenure_core::ruleset::working_time::Latitude;
 
 use super::*;
 use crate::command::Command;
@@ -133,6 +134,7 @@ fn a_run_comes_back_with_what_the_digest_does_not_cover() {
     let mut run = town_run();
     run.first_day = -200_000;
     run.settlement_kind = Some(3);
+    run.latitude = Latitude::from_tenths(407);
     run.queue(command()).unwrap();
     run.step(&mut (), &mut ());
     let file = run.save(Vec::new(), "1").unwrap();

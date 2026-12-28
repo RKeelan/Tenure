@@ -91,7 +91,7 @@ macro_rules! integers {
     )*};
 }
 
-integers!(u8: 1, u16: 2, u32: 4, u64: 8, i32: 4, i64: 8);
+integers!(u8: 1, u16: 2, u32: 4, u64: 8, i16: 2, i32: 4, i64: 8);
 
 /// A status in each dimension.
 impl Value for [u8; 6] {

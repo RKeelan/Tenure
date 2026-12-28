@@ -183,6 +183,7 @@ fn values_keep_their_extremes_and_may_lie_across_two_blocks() {
     check([u16::MIN, u16::MAX]);
     check([u32::MIN, u32::MAX]);
     check([u64::MIN, u64::MAX]);
+    check([i16::MIN, i16::MAX]);
     check([i32::MIN, i32::MAX]);
     check([i64::MIN, i64::MAX]);
     check([[0, 1, 2, 3, 4, 255], [255, 4, 3, 2, 1, 0]]);

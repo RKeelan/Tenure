@@ -8,8 +8,10 @@ use tenure_core::document::ParsedDocument;
 use tenure_core::fixed::Quantity;
 use tenure_core::geom::Point;
 use tenure_core::layers::LAYERS;
+use tenure_core::ruleset::calendar::{Anchor, DateExpr};
 use tenure_core::ruleset::number::{Number, Text};
 use tenure_core::ruleset::settlements::{FlowCapacity, WorkForm};
+use tenure_core::ruleset::working_time::Daylight;
 use tenure_gen::reference_town::towns::{CHECKED_IN, CheckedIn};
 
 use super::*;
@@ -25,24 +27,28 @@ pub(super) fn id(text: &str) -> Id {
     Id::new(text).unwrap()
 }
 
-/// A reference town's document, which a test may change, with its ruleset and what it is filled as.
+/// A reference town's document, which a test may change, with its ruleset, and what the document
+/// does not say of it.
 pub(super) struct Town {
     files: BTreeMap<String, Vec<u8>>,
     pub(super) ruleset: Ruleset,
     settlement_kind: Id,
+    latitude: Option<Latitude>,
 }
 
 impl Town {
     pub(super) fn new(town: &CheckedIn) -> Self {
-        let settlement_kind = match town.name {
-            "high-medieval-france" | "high-medieval-france-large" => "commune",
-            "imperial-rome" | "imperial-rome-large" => "other-settlement",
-            name => panic!("say here which kind of settlement `{name}` is"),
+        // The rulesets take their examples from the country around Paris, and from Pompeii.
+        let (settlement_kind, latitude) = match town.name {
+            "high-medieval-france" | "high-medieval-france-large" => ("commune", 489),
+            "imperial-rome" | "imperial-rome-large" => ("other-settlement", 407),
+            name => panic!("say here which kind of settlement `{name}` is, and where"),
         };
         Self {
             files: (town.town)().build().unwrap(),
             ruleset: Ruleset::read_dir(&town.ruleset()).unwrap(),
             settlement_kind: id(settlement_kind),
+            latitude: Latitude::from_tenths(latitude),
         }
     }
 
@@ -99,6 +105,7 @@ impl Town {
             ruleset: &self.ruleset,
             settlement_kind: &self.settlement_kind,
             year: 100,
+            latitude: self.latitude,
             seed: Seed(seed),
         }
     }
@@ -337,6 +344,7 @@ fn run_until(run: &mut Run, until: u32) {
 fn check_saved_on_day_30(town: Town, name: &str) {
     let mut kinds = town.ruleset.mechanisms.settlements.settlement_kinds.iter();
     let kind = kinds.position(|kind| kind.id == town.settlement_kind);
+    let latitude = town.latitude;
     let mut run = town.run(1);
     run_until(&mut run, 20);
     let bend = bend_a_street(&run, 0);
@@ -351,6 +359,7 @@ fn check_saved_on_day_30(town: Town, name: &str) {
     assert!(loaded.save(Vec::new(), "1").unwrap() == file, "{name}");
 
     assert_eq!(loaded.settlement_kind.map(|at| at as usize), kind);
+    assert_eq!(loaded.latitude, latitude);
     let day_30 = run.digest();
     run_until(&mut run, 60);
     run_until(&mut loaded, 60);
@@ -536,7 +545,7 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
             "high-medieval-france",
             [
                 11_608_380_000_688_075_104,
-                17_365_308_671_919_636_158,
+                12_278_115_937_028_798_886,
                 11_544_831_791_745_657_210,
             ],
         ),
@@ -544,7 +553,7 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
             "high-medieval-france-large",
             [
                 374_277_968_827_640_646,
-                14_181_439_389_606_785_036,
+                12_343_908_546_656_974_795,
                 3_213_021_688_340_239_250,
             ],
         ),
@@ -552,7 +561,7 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
             "imperial-rome",
             [
                 5_882_468_224_390_577_155,
-                4_801_772_332_376_846_183,
+                12_903_533_154_477_045_700,
                 3_308_914_919_500_656_363,
             ],
         ),
@@ -560,7 +569,7 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
             "imperial-rome-large",
             [
                 2_791_762_363_870_379_574,
-                12_446_940_247_810_135_576,
+                16_529_158_142_336_616_334,
                 16_665_503_553_248_288_491,
             ],
         ),
@@ -580,7 +589,7 @@ fn a_reference_town_starts_with_the_state_on_record() {
             "high-medieval-france",
             [
                 3_453_677_619_365_840_025,
-                9_599_630_347_082_924_731,
+                13_673_595_885_573_263_558,
                 3_729_917_300_669_645_514,
             ],
         ),
@@ -588,7 +597,7 @@ fn a_reference_town_starts_with_the_state_on_record() {
             "high-medieval-france-large",
             [
                 14_248_722_854_039_864_508,
-                18_276_762_915_694_429_157,
+                10_614_195_113_446_371_614,
                 18_251_181_095_467_801_671,
             ],
         ),
@@ -596,7 +605,7 @@ fn a_reference_town_starts_with_the_state_on_record() {
             "imperial-rome",
             [
                 8_262_042_724_563_367_813,
-                11_121_332_832_848_666_334,
+                11_335_033_166_304_878_715,
                 12_077_251_682_555_705_553,
             ],
         ),
@@ -604,7 +613,7 @@ fn a_reference_town_starts_with_the_state_on_record() {
             "imperial-rome-large",
             [
                 10_665_318_461_567_650_425,
-                6_549_373_749_567_046_376,
+                17_492_369_973_334_112_031,
                 18_283_279_930_848_489_452,
             ],
         ),
@@ -824,6 +833,39 @@ fn an_authored_household_has_a_home_and_a_class_where_the_document_leaves_them_o
 }
 
 #[test]
+fn a_run_starts_with_the_hours_of_its_first_day_allotted() {
+    for checked_in in CHECKED_IN {
+        let mut town = Town::new(checked_in);
+        let latitude = town.latitude.unwrap();
+        let start = |town: &Town| -> (i64, Vec<u16>) {
+            let populated = town.fill(1).unwrap().populated;
+            let establishments = populated.establishments.establishments().table().iter();
+            let jobs = establishments.flat_map(|row| populated.jobs.at(row));
+            let minutes = jobs.map(|job| job.minutes).collect();
+            (populated.first_day, minutes)
+        };
+        // Both rulesets start in July, and the French one allows two hours at midsummer.
+        let (first_day, minutes) = start(&town);
+        let light = latitude.daylight(first_day);
+        assert!(!minutes.is_empty(), "{}", checked_in.name);
+        for allotted in minutes {
+            let less = light - u32::from(allotted);
+            assert!([60, 120].contains(&less), "{}: {less}", checked_in.name);
+        }
+
+        // A ruleset that gives the daylight of each month needs no latitude.
+        town.latitude = None;
+        let time = &mut town.ruleset.mechanisms.time.working_time;
+        let months = [600; 12].map(Number::new).to_vec();
+        time.daylight = Daylight::Table { months };
+        time.allowance = None;
+        time.seasons.clear();
+        let (_, minutes) = start(&town);
+        assert!(minutes.iter().all(|&minutes| minutes == 600));
+    }
+}
+
+#[test]
 fn a_start_that_does_not_fit_is_refused() {
     let refusal = |change: &dyn Fn(&mut Town)| {
         let mut town = Town::named("high-medieval-france");
@@ -835,6 +877,22 @@ fn a_start_that_does_not_fit_is_refused() {
     let (text, error) = refusal(&|town| town.settlement_kind = id("camp"));
     assert_eq!(error, undeclared("kind of settlement", "camp"));
     assert_eq!(text, "the ruleset declares no kind of settlement `camp`");
+
+    // A season or a stoppage has to have days that are known.
+    let (text, error) = refusal(&|town| {
+        let calendar = &mut town.ruleset.mechanisms.time.calendar;
+        let mut marks: Vec<_> = calendar.marks.iter().cloned().collect();
+        let mark = marks.iter_mut().find(|mark| mark.id == id("winter"));
+        mark.unwrap().date = DateExpr::Anchor {
+            anchor: Anchor::WinterSolstice,
+        };
+        calendar.marks = Declarations::new(marks).unwrap();
+    });
+    assert_eq!(error, PopulateError::UndatedMark { mark: id("winter") });
+    assert!(text.contains("depends on the mark `winter`"), "{text}");
+    let (text, error) = refusal(&|town| town.latitude = None);
+    assert_eq!(error, PopulateError::NoLatitude);
+    assert!(text.contains("daylight from the latitude"), "{text}");
 
     let class = r#""class":"smallholders""#;
     let (_, error) = refusal(&|town| town.replace("holdings", class, r#""class":"hermits""#));
