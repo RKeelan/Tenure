@@ -51,6 +51,13 @@
       "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 10, "note": "Placeholder: hands-on time for handling and racking the batch." } }]
     },
     {
+      "id": "serve-wine",
+      "venue": { "kind": "establishment", "establishment_kind": "tavern" },
+      "inputs": [{ "good": "wine", "quantity": 10000 }],
+      "outputs": [{ "good": "wine-by-the-cup", "quantity": 10000 }],
+      "labour": [{ "occupation": "tavern-keeper", "minutes": { "value": 60, "note": "Placeholder: an hour to draw, mix and serve ten litres." } }]
+    },
+    {
       "id": "brew-beer",
       "venue": { "kind": "establishment", "establishment_kind": "tavern" },
       "inputs": [
