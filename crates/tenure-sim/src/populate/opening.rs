@@ -18,7 +18,6 @@ use tenure_core::ruleset::actors::{ChargeAmount, Fund, Purpose, Reserve, Surplus
 use tenure_core::ruleset::goods::Good as DeclaredGood;
 use tenure_core::ruleset::markets::Attachment;
 use tenure_core::ruleset::society::{Class, SocietySection};
-use tenure_core::ruleset::switch::SwitchCondition;
 use tenure_core::ruleset::work::Residence;
 use tenure_core::table::Handle;
 
@@ -106,15 +105,6 @@ fn give_share(accounts: &mut Accounts, to: Account, share: Share) -> Option<()> 
         give(accounts, to, Amount::Goods(good, quantity))?;
     }
     give(accounts, to, Amount::Money(share.money))
-}
-
-/// Whether something with this condition on a switch is there while each switch has its default
-/// value.
-fn by_default(ruleset: &Ruleset, when: Option<&SwitchCondition>) -> bool {
-    when.is_none_or(|when| {
-        let switch = ruleset.mechanisms.time.switches.get(when.switch.as_str());
-        switch.is_some_and(|switch| when.values.contains(&switch.default))
-    })
 }
 
 /// Opens the accounts of the households, each with its goods and then its money, so that the

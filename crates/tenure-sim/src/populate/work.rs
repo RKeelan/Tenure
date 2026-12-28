@@ -427,7 +427,15 @@ fn posts(
                 for (person, _) in able.into_iter().zip(0..number) {
                     give(population, person, followed.0);
                     let (post, term) = (at, None);
-                    jobs.add(establishment, JobRow { person, post, term });
+                    jobs.add(
+                        establishment,
+                        JobRow {
+                            person,
+                            post,
+                            term,
+                            minutes: 0,
+                        },
+                    );
                     left -= 1;
                 }
             }
@@ -540,7 +548,15 @@ fn hire(
             for (_, person) in hired.by_ref().take(opening.positions as usize) {
                 give(population, person, trade.at);
                 let (post, term) = (opening.post, Some(trade.term));
-                jobs.add(opening.establishment, JobRow { person, post, term });
+                jobs.add(
+                    opening.establishment,
+                    JobRow {
+                        person,
+                        post,
+                        term,
+                        minutes: 0,
+                    },
+                );
                 opening.positions -= 1;
             }
         }

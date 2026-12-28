@@ -11,12 +11,12 @@ use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::production::Crop;
 use tenure_core::table::Handle;
 
-use super::by_default;
 use crate::accounts::Good;
 use crate::holdings::Holder;
 use crate::populate::PopulateError;
 use crate::population::Household;
 use crate::rural::{LandHolder, RuralUnits};
+use crate::switches::is_in_force;
 
 /// The square metres of a hectare.
 const HECTARE: u64 = 10_000;
@@ -49,10 +49,10 @@ fn main_crop(ruleset: &Ruleset) -> Option<&Crop> {
     main.map(|(_, crop)| crop)
 }
 
-/// The crops that are grown while each switch has its default value.
+/// The crops that are grown.
 fn crops(ruleset: &Ruleset) -> impl Iterator<Item = &Crop> {
     let crops = ruleset.mechanisms.production.crops.iter();
-    crops.filter(|crop| by_default(ruleset, crop.when.as_ref()))
+    crops.filter(|crop| is_in_force(ruleset, crop.when.as_ref()))
 }
 
 /// Whether a crop is sown with a good. A grain is its own seed, so such a crop yields that grain,

@@ -5,6 +5,7 @@ use std::io::{self, Read, Write};
 
 use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::work::PostNumber;
+use tenure_core::ruleset::working_time::MINUTES_IN_A_DAY;
 
 use super::{Establishments, GroupedRows, JobColumns, JobRow, Jobs, Position};
 use crate::population::Population;
@@ -13,7 +14,7 @@ use crate::snapshot::{
 };
 
 /// The name and the version of the section.
-const JOBS: (&str, u32) = ("jobs", 1);
+const JOBS: (&str, u32) = ("jobs", 2);
 
 impl Jobs {
     /// Writes the jobs. `population` and `establishments` are the run's.
@@ -38,7 +39,12 @@ impl Jobs {
             // Loading works them out from the jobs.
             workplaces: _,
         } = self;
-        let JobColumns { person, post, term } = jobs.columns();
+        let JobColumns {
+            person,
+            post,
+            term,
+            minutes,
+        } = jobs.columns();
         let mut rows = Vec::with_capacity(self.len());
         for (&establishment, group) in of_establishments {
             let id = establishments.establishments().id(establishment);
@@ -50,7 +56,7 @@ impl Jobs {
         rows.sort_unstable();
         let (name, version) = JOBS;
         let mut section = writer.section(name, version)?;
-        section.table(row_count(rows.len()), 4)?;
+        section.table(row_count(rows.len()), 5)?;
         let people = rows.iter().map(|&(person, ..)| {
             let address = population.address(person);
             address.expect("a person who is gone has left their job");
@@ -64,6 +70,7 @@ impl Jobs {
         section.column("jobs.post", posts)?;
         let terms = slots().map(|slot| position_value(term[slot].map(Position::get)));
         section.column("jobs.term", terms)?;
+        section.column("jobs.minutes", slots().map(|slot| minutes[slot]))?;
         section.finish()
     }
 
@@ -126,7 +133,18 @@ impl Jobs {
             }
             let what = "term of hire at position";
             let term = saved.term.position(row, what, terms, term_of_hire)?;
-            self.add(establishment, JobRow { person, post, term });
+            let minutes = saved.minutes.get(row);
+            if u32::from(minutes) > MINUTES_IN_A_DAY {
+                let message = format!("a day does not have {minutes} minutes");
+                return Err(saved.minutes.bad(row, message));
+            }
+            let job = JobRow {
+                person,
+                post,
+                term,
+                minutes,
+            };
+            self.add(establishment, job);
         }
         Ok(())
     }
@@ -148,18 +166,20 @@ struct SavedJobs {
     establishment: Column<u64>,
     post: Column<u16>,
     term: Column<u16>,
+    minutes: Column<u16>,
 }
 
 impl SavedJobs {
     fn read<R: Read>(reader: &mut Reader<R>) -> Result<Self, SnapshotError> {
         let (name, version) = JOBS;
         let mut section = reader.section(name, version)?;
-        section.table(4)?;
+        section.table(5)?;
         let saved = Self {
             person: section.named_column("jobs.person")?,
             establishment: section.named_column("jobs.establishment")?,
             post: section.named_column("jobs.post")?,
             term: section.named_column("jobs.term")?,
+            minutes: section.named_column("jobs.minutes")?,
         };
         section.finish()?;
         Ok(saved)

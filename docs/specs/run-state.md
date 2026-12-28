@@ -147,6 +147,8 @@ A job is a person's work at an establishment. It has:
 
 A job has no identifier, since its person stands for it. The jobs of an establishment are a [group](#tables), and an index finds where a person works. The person's occupation is that of the post. The positions of a post that nobody fills are its number less its jobs, or none if it has more jobs than that. It can have more if its number goes by the establishment's output, which can fall while people have the jobs. These positions are not stored.
 
+It also has the minutes a day that the person can work there, before any stoppage, as [their household last allotted them](economy.md#hours). When a run is [filled](#hours-at-the-start), everyone with a job is allotted those of day 0.
+
 Nothing matches workers to jobs once the run has started, so the jobs stay as they are at the [start](#posts-filled-by-hire).
 
 A job takes about 40 bytes, with its place in the index and the room that its group keeps. The 60,000 of a city at the ceiling come to about 2.5 MB.
@@ -199,9 +201,9 @@ A row of households takes 5 bytes, one of people 16, and one of a band 8. A unit
 
 ## Filling a run
 
-A run starts from the city document, its ruleset, the kind of settlement that the city is, a year, and a seed. [The first day](#the-first-day) is a date in that year or soon after it. The document gives neither the kind of settlement nor the year, so whoever starts the run does. Every ordinary household is made here, since the document holds only the exceptional ones.
+A run starts from the city document, its ruleset, the kind of settlement that the city is, its latitude, a year, and a seed. [The first day](#the-first-day) is a date in that year or soon after it. The document gives neither the kind of settlement, nor the latitude, nor the year, so whoever starts the run does. Every ordinary household is made here, since the document holds only the exceptional ones.
 
-The run keeps the kind of settlement, on which marks and rates of pay may depend, as its position in the ruleset's list. It is not in the [digest](#the-digest), as the ruleset and the seed are not.
+The run keeps the kind of settlement, on which marks and rates of pay may depend, as its position in the ruleset's list. It is not in the [digest](#the-digest), as the ruleset and the seed are not. Nor is the latitude, which the run keeps in tenths of a degree, from -900 in the south to 900 in the north. The latitude may be left out if the ruleset gives [daylight](ruleset.md#working-time) by the month.
 
 A run does not start, and the error says why, if:
 
@@ -217,6 +219,8 @@ A run does not start, and the error says why, if:
 - the ruleset has couples join the husband's parents on marrying, or the statuses of a dimension [drawn at birth](ruleset.md#dimensions), neither of which is built;
 - the document gives a person a year of birth from which they would not be born yet on the first day of the year, or would be 110 years old or more;
 - the ruleset's year is not that of the modern calendar, or the harvest of a crop that is a class's [staple](ruleset.md#classes) has a date that [is not worked out](#the-first-day);
+- a season or a stoppage of the town's [working time](ruleset.md#working-time) has a mark that applies to the city and whose days [are not worked out](ruleset.md#the-marks-of-a-day);
+- the ruleset takes [daylight](ruleset.md#working-time) from the latitude, and none is given;
 - the households, the funds and the establishments would start with more money or goods than an account or a total can hold. The error names the class, the kind of institutional household, the fund, the kind of establishment or the money good at which they become too much.
 
 ### The first day
@@ -598,6 +602,10 @@ These are assumptions:
 - The lot takes no account of the distance from home to work, so some people work across the town from where they live.
 - Whether an employer can pay is not considered either.
 
+### Hours at the start
+
+Everyone with a job is allotted the hours of [day 0](#the-first-day), as a household [allots them](economy.md#hours) at its weekly work. A run that is saved before its first day therefore has them.
+
 ### Accounts
 
 Each household, each fund and each establishment has an [account](accounts.md#the-accounts) opened, with the money and goods that it starts with. The document gives none of them any, and the ruleset says what each needs and not what it has, so how much is an assumption. Nothing is drawn at random.
@@ -683,7 +691,7 @@ A [recipe](ruleset.md#recipes) counts if an establishment works it, for itself a
 - The inputs of those batches are needed too. An establishment that makes one of them for itself makes all that it uses, and asks nobody else for it. The rest is added to what the makers of the inputs share in turn. So flour is needed for bread, and grain for flour. All that is needed of a good is known before it is shared.
 - Recipes may form a circle, in which a good is made in the end from itself. They are followed from each good to its inputs depth first, with the goods, the recipes and the inputs in the ruleset's order. An input that leads back to a good on the way to it is not followed: nobody is asked to make what the recipe uses of it, but the establishment still starts with it, even if it makes that good itself. Which input that is depends only on the ruleset.
 
-The hands of an establishment are the people who have [jobs](#jobs) there, each in the occupation of their post. A position that nobody fills adds neither work nor wages. Each person works 7 days of 12 hours, less the ruleset's [allowance](ruleset.md#working-time) for a day in no season. If those of an occupation have too little time for its share of what is needed, the establishment makes less by all of its recipes, in one proportion: the least, over its occupations, of the time that there is to the time that the whole share would take. Others are asked only for the inputs of what it makes, so a mill has no more grain than its bakers can use.
+The hands of an establishment are the people who have [jobs](#jobs) there, each in the occupation of their post. A position that nobody fills adds neither work nor wages. Each person works 7 days of 12 hours, less the ruleset's [allowance](ruleset.md#working-time) for a day in no season. These are the hours of an average day of the year, so what an establishment holds doesn't depend on the season in which the run starts. If those of an occupation have too little time for its share of what is needed, the establishment makes less by all of its recipes, in one proportion: the least, over its occupations, of the time that there is to the time that the whole share would take. Others are asked only for the inputs of what it makes, so a mill has no more grain than its bakers can use.
 
 The needs are therefore shared out in rounds, each from the start:
 

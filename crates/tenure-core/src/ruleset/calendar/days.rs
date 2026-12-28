@@ -180,6 +180,27 @@ impl Calendar {
         }
     }
 
+    /// Whether the days of an expression are worked out, on whatever days it falls. Those of an
+    /// expression that never falls are. `crops` are the ruleset's.
+    #[must_use]
+    pub fn is_dated(&self, date: &DateExpr, crops: &Declarations<Crop>) -> bool {
+        let mut date = date;
+        loop {
+            date = match date {
+                DateExpr::Mark { mark } => match self.marks.get(mark.as_str()) {
+                    Some(mark) => &mark.date,
+                    None => return false,
+                },
+                DateExpr::Slot {
+                    default: Some(default),
+                } => default.as_ref(),
+                // Most days are in none of its years, so the date in it is asked about alone.
+                DateExpr::Every { date, .. } if self.is_modern() => date.as_ref(),
+                _ => return self.falls_on(date, crops, 0).is_some(),
+            };
+        }
+    }
+
     /// Whether the base year is that of the modern calendar.
     fn is_modern(&self) -> bool {
         matches!(self.year, BaseYear::Modern {})

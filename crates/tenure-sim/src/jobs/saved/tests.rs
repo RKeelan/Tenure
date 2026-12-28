@@ -24,23 +24,23 @@ const BATHHOUSE: u64 = ESTABLISHMENT + 2;
 const BREWHOUSE: u64 = ESTABLISHMENT + 3;
 const DRAPERY: u64 = ESTABLISHMENT + 4;
 
-/// A row of the table, right or wrong, as the specification has it: person, establishment, post and
-/// term.
-type Row = (u64, u64, u16, u16);
+/// A row of the table, right or wrong, as the specification has it: person, establishment, post, term
+/// and minutes.
+type Row = (u64, u64, u16, u16, u16);
 
 /// What [`some_jobs`] is saved as.
 fn rows() -> Vec<Row> {
     vec![
-        (PERSON + 1, BAKERY, 1, 0),
-        (PERSON + 2, DRAPERY, 2, 11),
-        (PERSON + 3, BATHHOUSE, 1, 6),
-        (PERSON + 5, BAKERY, 1, 0),
+        (PERSON + 1, BAKERY, 1, 0, 0),
+        (PERSON + 2, DRAPERY, 2, 11, 600),
+        (PERSON + 3, BATHHOUSE, 1, 6, 0),
+        (PERSON + 5, BAKERY, 1, 0, 1440),
     ]
 }
 
 fn write(rows: &[Row], writer: &mut Writer<Vec<u8>>) {
-    let mut section = writer.section("jobs", 1).unwrap();
-    section.table(row_count(rows.len()), 4).unwrap();
+    let mut section = writer.section("jobs", 2).unwrap();
+    section.table(row_count(rows.len()), 5).unwrap();
     let people = rows.iter().map(|row| row.0);
     section.column("jobs.person", people).unwrap();
     let establishments = rows.iter().map(|row| row.1);
@@ -51,6 +51,8 @@ fn write(rows: &[Row], writer: &mut Writer<Vec<u8>>) {
     section.column("jobs.post", posts).unwrap();
     let terms = rows.iter().map(|row| row.3);
     section.column("jobs.term", terms).unwrap();
+    let minutes = rows.iter().map(|row| row.4);
+    section.column("jobs.minutes", minutes).unwrap();
     section.finish().unwrap();
 }
 
@@ -88,14 +90,22 @@ fn some_jobs() -> Run {
         })
     });
     let jobs = [
-        (drapery, 1, 1, Position::new(10)),
-        (bakery, 4, 0, None),
-        (bathhouse, 2, 0, Position::new(5)),
-        (bakery, 0, 0, None),
+        (drapery, 1, 1, Position::new(10), 600),
+        (bakery, 4, 0, None, 1440),
+        (bathhouse, 2, 0, Position::new(5), 0),
+        (bakery, 0, 0, None, 0),
     ];
-    for (establishment, person, post, term) in jobs {
+    for (establishment, person, post, term, minutes) in jobs {
         let person = people[person];
-        run.jobs.add(establishment, JobRow { person, post, term });
+        run.jobs.add(
+            establishment,
+            JobRow {
+                person,
+                post,
+                term,
+                minutes,
+            },
+        );
     }
     run
 }
@@ -141,7 +151,7 @@ type Change = fn(&mut Vec<Row>);
 /// Reads the table with one change each, and checks where the error is and what it says.
 #[test]
 fn a_job_that_breaks_a_rule_is_refused() {
-    let cases: [(Change, &str); 11] = [
+    let cases: [(Change, &str); 12] = [
         (
             |rows| rows.swap(1, 2),
             "column `jobs.person`, row 2: the identifier is not after that of the row before",
@@ -187,6 +197,10 @@ fn a_job_that_breaks_a_rule_is_refused() {
             |rows| rows[0].3 = 1,
             "column `jobs.term`, row 0: there is no term of hire at position 0",
         ),
+        (
+            |rows| rows[3].4 = 1441,
+            "column `jobs.minutes`, row 3: a day does not have 1441 minutes",
+        ),
     ];
     let run = some_jobs();
     for (change, message) in cases {
@@ -205,7 +219,7 @@ fn a_post_has_no_more_jobs_than_its_fixed_number_or_the_most_by_output() {
     let load = |establishment, post, jobs| {
         let people = PERSON + 1..=PERSON + jobs;
         let rows: Vec<_> = people
-            .map(|person| (person, establishment, post, 0))
+            .map(|person| (person, establishment, post, 0, 0))
             .collect();
         load(&file_of(|writer| write(&rows, writer)), &run)
     };

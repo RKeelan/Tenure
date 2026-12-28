@@ -24,7 +24,8 @@
 //! [`claims`] settles who gets what when there is not enough for all, as specified in
 //! `docs/specs/claims.md`.
 //!
-//! [`needs`] works out what a household needs in a day, which is not part of the state.
+//! [`needs`] works out what a household needs in a day, which is not part of the state. [`hours`]
+//! works out how long people can work at their jobs.
 //!
 //! [`travel`] says how long it takes to go from one place in the city to another.
 
@@ -39,6 +40,7 @@ pub mod events;
 mod fixtures;
 pub mod groups;
 pub mod holdings;
+pub mod hours;
 pub mod id;
 pub mod jobs;
 pub mod needs;
@@ -50,4 +52,5 @@ pub mod rural;
 pub mod snapshot;
 pub mod span;
 pub mod step;
+mod switches;
 pub mod travel;

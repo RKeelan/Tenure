@@ -28,6 +28,9 @@ columns! {
         /// [`kept_by`](crate::population::PersonRow::kept_by), which has the ruleset's bonds and
         /// then its terms of hire.
         pub term: Option<Position>,
+        /// The minutes a day that the person can work there, before any stoppage, as their
+        /// household last allotted them. It is 0 until it first does.
+        pub minutes: u16,
     }
 }
 
@@ -60,6 +63,28 @@ impl Jobs {
         self.workplaces.get(&person).copied()
     }
 
+    /// Sets the minutes a day that a person can work at their job. Gives whether they have one.
+    pub fn set_minutes(&mut self, person: PersonId, minutes: u16) -> bool {
+        let Some(establishment) = self.workplace(person) else {
+            return false;
+        };
+        let group = self.of_establishments.get(&establishment);
+        let group = group.copied().unwrap_or_default();
+        let JobColumns {
+            person: people,
+            minutes: allotted,
+            ..
+        } = self.jobs.columns_mut();
+        let slot = group.slots().find(|&slot| people[slot] == person);
+        allotted[slot.expect("a person who works there has a job there")] = minutes;
+        true
+    }
+
+    /// Sets the minutes a day that everyone who has a job can work at it.
+    pub fn set_all_minutes(&mut self, minutes: u16) {
+        self.jobs.columns_mut().minutes.fill(minutes);
+    }
+
     /// The jobs at an establishment. Their order means nothing.
     pub fn at(&self, establishment: Handle<Establishment>) -> impl Iterator<Item = JobRow> {
         let group = self.of_establishments.get(&establishment);
@@ -90,6 +115,7 @@ impl Jobs {
                 digest.add("jobs.establishment", person, id);
                 digest.add("jobs.post", person, u64::from(job.post) + 1);
                 digest.add("jobs.term", person, Position::word(job.term));
+                digest.add("jobs.minutes", person, u64::from(job.minutes));
             }
         }
     }
@@ -133,6 +159,7 @@ mod tests {
             person,
             post,
             term: Position::new(4),
+            minutes: 0,
         };
         jobs.add(first, job(people[0], 0));
         jobs.add(second, job(people[1], 0));
@@ -146,6 +173,32 @@ mod tests {
     }
 
     #[test]
+    fn minutes_are_those_of_one_person() {
+        let (_, [first, second]) = two_establishments();
+        let mut people = IdAllocator::default();
+        let people = [(); 4].map(|()| people.next_id());
+        let mut jobs = Jobs::default();
+        let job = |person, minutes| JobRow {
+            person,
+            post: 0,
+            term: None,
+            minutes,
+        };
+        for (establishment, person) in [(first, 0), (first, 1), (second, 2)] {
+            jobs.add(establishment, job(people[person], 0));
+        }
+        assert!(jobs.set_minutes(people[1], 600));
+        assert!(jobs.set_minutes(people[2], 660));
+        assert!(!jobs.set_minutes(people[3], 720));
+        let at = |jobs: &Jobs, establishment| jobs.at(establishment).collect::<Vec<_>>();
+        assert_eq!(at(&jobs, first), [job(people[0], 0), job(people[1], 600)]);
+        assert_eq!(at(&jobs, second), [job(people[2], 660)]);
+        jobs.set_all_minutes(540);
+        assert_eq!(at(&jobs, first), [job(people[0], 540), job(people[1], 540)]);
+        assert_eq!(at(&jobs, second), [job(people[2], 540)]);
+    }
+
+    #[test]
     #[should_panic(expected = "one job at most")]
     fn nobody_has_two_jobs() {
         let (_, establishments) = two_establishments();
@@ -153,7 +206,13 @@ mod tests {
         let mut jobs = Jobs::default();
         for establishment in establishments {
             let (post, term) = (0, None);
-            jobs.add(establishment, JobRow { person, post, term });
+            let job = JobRow {
+                person,
+                post,
+                term,
+                minutes: 0,
+            };
+            jobs.add(establishment, job);
         }
     }
 
@@ -166,6 +225,7 @@ mod tests {
             person,
             post: 0,
             term: None,
+            minutes: 0,
         };
         let total = |jobs: &[(Handle<Establishment>, JobRow)]| {
             let mut all = Jobs::default();
@@ -195,6 +255,7 @@ mod tests {
             total(&[(second, base.clone())]),
             total(&[(first, another.clone())]),
             total(&[(first, JobRow { post: 1, ..base })]),
+            total(&[(first, JobRow { minutes: 1, ..base })]),
             total(&[terms[0].clone()]),
             total(&[terms[1].clone()]),
             total(&[(first, base.clone()), (first, another.clone())]),
@@ -203,6 +264,6 @@ mod tests {
         assert_eq!(different.len(), totals.len());
         // The order in which people were given their jobs does not count.
         let reversed = total(&[(first, another), (first, base)]);
-        assert_eq!(reversed, totals[6]);
+        assert_eq!(reversed, totals[totals.len() - 1]);
     }
 }

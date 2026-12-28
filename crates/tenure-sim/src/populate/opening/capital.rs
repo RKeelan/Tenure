@@ -13,18 +13,17 @@ use tenure_core::ruleset::obligation::Denomination;
 use tenure_core::ruleset::production::{self, Venue};
 use tenure_core::ruleset::work::{EstablishmentKind, Period};
 
-use super::{Owners, Share, Supply, by_default, give_share, to_fill, too_much_for};
+use super::{Owners, Share, Supply, give_share, to_fill, too_much_for};
 use crate::accounts::{Account, Accounts, Good, Owner};
 use crate::establishments::EstablishmentId;
+use crate::hours::usual_minutes;
 use crate::needs::NeedRules;
 use crate::populate::PopulateError;
 use crate::population::{Position, Standing};
+use crate::switches::is_in_force;
 
 /// The days of a week. All of them are worked.
 const DAYS_IN_WEEK: u32 = 7;
-
-/// The minutes of daylight in a day.
-const DAYLIGHT: u32 = 12 * 60;
 
 /// The parts of a batch in which the work of a week is counted until it comes to whole batches.
 /// Every amount that is not whole is rounded up.
@@ -96,7 +95,7 @@ fn recipes<'a>(ruleset: &'a Ruleset, supply: &Supply) -> Vec<Recipe<'a>> {
         let Venue::Establishment { establishment_kind } = &recipe.venue else {
             return None;
         };
-        let in_force = by_default(ruleset, recipe.when.as_ref());
+        let in_force = is_in_force(ruleset, recipe.when.as_ref());
         if recipe.custom || recipe.season.is_some() || !in_force {
             return None;
         }
@@ -387,15 +386,7 @@ fn needed(
 
 /// The minutes that one person works in a week.
 fn minutes_in_week(ruleset: &Ruleset) -> u128 {
-    let time = &ruleset.mechanisms.time;
-    let allowance = time.working_time.allowance.as_ref();
-    let allowance = allowance.and_then(|allowance| {
-        let switch = allowance.switch();
-        let switch = switch.and_then(|switch| time.switches.get(switch.as_str()));
-        allowance.get(switch.map_or("", |switch| switch.default.as_str()))
-    });
-    let allowance = allowance.map_or(0, |minutes| minutes.get());
-    u128::from(DAYLIGHT.saturating_sub(allowance) * DAYS_IN_WEEK)
+    u128::from(u32::from(usual_minutes(ruleset)) * DAYS_IN_WEEK)
 }
 
 impl Maker<'_> {

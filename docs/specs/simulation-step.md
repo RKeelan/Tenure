@@ -96,6 +96,6 @@ The [digest](run-state.md#the-digest) of a run is taken between days. Besides th
 - [travel](run-state.md#travel): the bounds of the city, whether the tables are current, how the networks are grouped, and the facilities that households use;
 - the street graph, which is the part of the city that commands change: each field of a street node or segment is a column, such as `street-segments.width`, and its row is the feature's identifier as a [key](run-state.md#the-digest).
 
-Two runs that are alike today and differ in an event to come therefore have different digests. The digest does not cover the ruleset, the seed, the kind of settlement or the rest of the city. Two runs with the same digest go on alike only if these are the same too.
+Two runs that are alike today and differ in an event to come therefore have different digests. The digest does not cover the ruleset, the seed, the kind of settlement, the latitude or the rest of the city. Two runs with the same digest go on alike only if these are the same too.
 
 Queued commands are not covered either, so taking a digest while any are queued stops the program. The host [applies them first](commands.md#saving-and-comparing).

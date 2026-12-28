@@ -28,6 +28,7 @@ use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::generation::People as PeoplePrior;
 use tenure_core::ruleset::mechanisms::{Declarations, Declared};
 use tenure_core::ruleset::society::{Class, ClassTest, Dwelling, SocietySection};
+use tenure_core::ruleset::working_time::Latitude;
 use tenure_core::table::Handle;
 use tenure_core::validate::{Residents, last_holder, occupier};
 
@@ -35,6 +36,7 @@ use crate::accounts::Accounts;
 use crate::actors::Actors;
 use crate::establishments::{Establishment, Establishments};
 use crate::holdings::Holdings;
+use crate::hours;
 use crate::jobs::Jobs;
 use crate::population::{Population, Position, Standing};
 use crate::purpose::CLASS_TURN;
@@ -70,6 +72,9 @@ pub struct Start<'a> {
     /// first main grain harvest to end in the year or later, or on the first day of the year if the
     /// ruleset has no such harvest.
     pub year: i32,
+    /// The latitude of the city, which the document does not give. It may be `None` if the ruleset
+    /// gives the daylight of each month.
+    pub latitude: Option<Latitude>,
     /// The run's seed.
     pub seed: Seed,
 }
@@ -84,6 +89,8 @@ pub struct Populated {
     /// The kind of settlement that the city is at the start, as its position among those that the
     /// ruleset declares.
     pub settlement_kind: u32,
+    /// The latitude of the city, if the start gave one.
+    pub latitude: Option<Latitude>,
     /// The households, their people and their homes. The households have no grade within their
     /// class yet, which depends on the head's statuses, offices and occupation.
     pub population: Population,
@@ -93,7 +100,7 @@ pub struct Populated {
     pub holdings: Holdings,
     /// The establishments, and who runs each.
     pub establishments: Establishments,
-    /// Who works at each establishment, in which of its posts.
+    /// Who works at each establishment, in which of its posts, and for how long on day 0.
     pub jobs: Jobs,
     /// The rural units, their land, its holdings, and their households and people.
     pub rural: RuralUnits,
@@ -283,6 +290,13 @@ pub enum PopulateError {
         /// The crop.
         crop: Id,
     },
+    /// A season or a stoppage of working time falls on the days of a mark that are not worked out.
+    UndatedMark {
+        /// The mark.
+        mark: Id,
+    },
+    /// The ruleset takes daylight from the latitude of the city, and the start gives none.
+    NoLatitude,
     /// The money or goods that the households, the funds and the establishments start with, which
     /// follow from the ruleset's amounts and prices, are more than an account or a total can hold.
     TooMuch {
@@ -354,6 +368,14 @@ impl fmt::Display for PopulateError {
                 f,
                 "the next harvest of `{crop}` is more days away than a run can count"
             ),
+            Self::UndatedMark { mark } => write!(
+                f,
+                "working time depends on the mark `{mark}`, which is not given by dates of the modern \
+                 or the Julian calendar, which is not built"
+            ),
+            Self::NoLatitude => f.write_str(
+                "the ruleset takes daylight from the latitude of the city, and none is given",
+            ),
             Self::TooMuch { what, id } => write!(
                 f,
                 "the ruleset's amounts and prices are too large: the money or goods at the start \
@@ -377,15 +399,16 @@ impl std::error::Error for PopulateError {}
 /// too many classes, kinds of institutional household or of actor, bonds, funds of a kind of actor,
 /// tenures, kinds of land or of establishment, posts of a kind of establishment, occupations, or
 /// bonds and terms of hire together; if it gives no shares of households by class, or no size of
-/// household and a rural unit has households; if a rural unit has too many households or people,
-/// or the rural units have too many sets of people; if there are too many bands of age; if a
-/// status that the document gives a person is not one of its dimension, or a dimension has too
-/// many; if a building that is divided into dwellings has none in the document; if no class is
-/// open to an authored household without one; if a person of the document cannot be living; if the
-/// ruleset has couples join the husband's parents, or a status drawn at birth; if its year is not
-/// the modern calendar's, or the harvest of a crop that households eat has a date that is not
-/// worked out; or if the households, the funds and the establishments would start with more money
-/// or goods than a run can count.
+/// household and a rural unit has households; if a rural unit has too many households or people, or
+/// the rural units have too many sets of people; if there are too many bands of age; if a status
+/// that the document gives a person is not one of its dimension, or a dimension has too many; if a
+/// building that is divided into dwellings has none in the document; if no class is open to an
+/// authored household without one; if a person of the document cannot be living; if the ruleset has
+/// couples join the husband's parents, or a status drawn at birth; if its year is not the modern
+/// calendar's, or the harvest of a crop that households eat has a date that is not worked out; if a
+/// season or a stoppage of its working time has such a mark; if it takes daylight from the latitude
+/// and `start` gives none; or if the households, the funds and the establishments would start with
+/// more money or goods than a run can count.
 pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     if snapshot::size(&start.ruleset.files()) > RULESET_LIMIT {
         return Err(PopulateError::RulesetTooLarge);
@@ -431,7 +454,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     let (holdings, rural) = holdings::holdings(start, &homes, &planned, &made)?;
     let establishments = work::establishments(start, &homes, &planned, &made, &holdings)?;
     let work::Work {
-        jobs,
+        mut jobs,
         openings,
         occupations,
     } = work::work(
@@ -442,6 +465,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         &mut population,
     )?;
     let first_day = opening::first_day(start.ruleset, start.year)?;
+    jobs.set_all_minutes(minutes_of(start, first_day)?);
     let settlement_kinds = &start.ruleset.mechanisms.settlements.settlement_kinds;
     let settlement_kind = settlement_kinds
         .iter()
@@ -465,6 +489,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         first_day,
         settlement_kind: u32::try_from(settlement_kind)
             .expect("a ruleset that a run can have has fewer kinds than that"),
+        latitude: start.latitude,
         population,
         actors,
         holdings,
@@ -481,6 +506,28 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         openings,
         occupations,
     })
+}
+
+/// The minutes that a person has for work on the first day of the run, before any stoppage.
+fn minutes_of(start: Start<'_>, first_day: i64) -> Result<u16, PopulateError> {
+    if let Some(mark) = hours::undated_mark(start.ruleset, start.settlement_kind) {
+        return Err(PopulateError::UndatedMark { mark: mark.clone() });
+    }
+    let time = &start.ruleset.mechanisms.time;
+    let light = time
+        .working_time
+        .daylight_on(&time.calendar, start.latitude, first_day);
+    if light.is_none() {
+        // The year is the modern one, or the run would have no first day.
+        return Err(PopulateError::NoLatitude);
+    }
+    let day = hours::WorkingDay::read(
+        start.ruleset,
+        Some(start.settlement_kind),
+        start.latitude,
+        first_day,
+    );
+    Ok(day.minutes())
 }
 
 /// The households to be made for a town.

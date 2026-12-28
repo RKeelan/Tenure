@@ -34,6 +34,7 @@ use tenure_core::document::{Id, ParsedDocument};
 use tenure_core::layers::{LAYERS, Layers};
 use tenure_core::random::Seed;
 use tenure_core::ruleset::Ruleset;
+use tenure_core::ruleset::working_time::Latitude;
 use tenure_gen::synthetic::{self, Size};
 use tenure_sim::accounts::owners;
 use tenure_sim::populate::{Start, populate};
@@ -91,6 +92,7 @@ fn start_run(size: &Size) -> Result<Run, Box<dyn Error>> {
         ruleset: &ruleset,
         settlement_kind: &Id::new(synthetic::SETTLEMENT_KIND)?,
         year: 1300,
+        latitude: Latitude::from_tenths(489),
         seed: Seed(1),
     })?;
     Ok(Run::filled(city, Arc::new(ruleset), populated)?)

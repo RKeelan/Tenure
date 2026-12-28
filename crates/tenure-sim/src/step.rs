@@ -13,6 +13,7 @@ use std::sync::Arc;
 use tenure_core::layers::Layers;
 use tenure_core::random::Seed;
 use tenure_core::ruleset::Ruleset;
+use tenure_core::ruleset::working_time::Latitude;
 use tenure_core::table::Handle;
 
 use crate::accounts::Accounts;
@@ -22,6 +23,7 @@ use crate::digest::Digest;
 use crate::establishments::Establishments;
 use crate::events::EventQueue;
 use crate::holdings::Holdings;
+use crate::hours;
 use crate::jobs::Jobs;
 use crate::needs::NeedRules;
 use crate::place::add_streets_to_digest;
@@ -72,7 +74,14 @@ pub enum System {
 type Pass = fn(&mut Run, u32, &mut Rows);
 
 /// The systems after [`System::Travel`] that have work to do, in order.
-const PASSES: &[(System, Pass)] = &[(System::Weekly, Run::give_out_weekly_facilities)];
+const PASSES: &[(System, Pass)] = &[(System::Weekly, do_weekly_work)];
+
+/// Does the weekly work of `day`: gives out the facilities whose day it is, and allots the hours of the
+/// households whose day it is.
+fn do_weekly_work(run: &mut Run, day: u32, rows: &mut Rows) {
+    run.give_out_weekly_facilities(day, rows);
+    hours::allot(run, day, rows);
+}
 
 /// The count of the rows that a system touches in a day: those it reads or writes, and the events
 /// it takes. A row that a pass visits is counted once for that pass. The count is the same on every
@@ -130,6 +139,9 @@ pub struct Run {
     /// The kind of settlement that the city is, as its position among those that the ruleset
     /// declares. A run that [`populate`](crate::populate::populate) has not filled has none.
     pub settlement_kind: Option<u32>,
+    /// The latitude of the city, by which it is light for longer or shorter. A run has none if
+    /// [`populate`](crate::populate::populate) has not filled it, or was given none.
+    pub latitude: Option<Latitude>,
     /// The events that are to come, and the count of days.
     pub events: EventQueue,
     /// How people and goods get about.
@@ -179,6 +191,7 @@ impl Run {
             accounts: Accounts::new(ruleset.mechanisms.goods.goods.len()),
             first_day: 0,
             settlement_kind: None,
+            latitude: None,
             events: EventQueue::default(),
             facility_uses: FacilityUses::new(travel.kinds().len()),
             travel,
@@ -193,7 +206,7 @@ impl Run {
     }
 
     /// A run in the city `place` before day 0, with the households, actors, holdings,
-    /// establishments, jobs, rural units, accounts, first day, kind of settlement and seed that
+    /// establishments, jobs, rural units, accounts, first day, kind of settlement, latitude and seed that
     /// [`populate`](crate::populate::populate) made from the same city and ruleset.
     ///
     /// The run does not keep the rest of `populated`, which says how well the homes of the city
@@ -212,6 +225,7 @@ impl Run {
             seed,
             first_day,
             settlement_kind,
+            latitude,
             population,
             actors,
             holdings,
@@ -238,6 +252,7 @@ impl Run {
             accounts,
             first_day,
             settlement_kind: Some(settlement_kind),
+            latitude,
             ..Self::new(place, ruleset, seed)?
         })
     }
