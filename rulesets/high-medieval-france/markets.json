@@ -29,6 +29,7 @@
   "forms": [
     {
       "id": "weekly-market",
+      "places": ["market-hall", "market-place"],
       "days": "market-day",
       "groups": ["grain", "sheaves", "victuals", "country-goods", "building-supplies"],
       "sale_only": { "actor_kind": "crown", "goods": ["wheat", "rye", "barley", "oats", "wheat-sheaves", "rye-sheaves", "barley-sheaves", "oat-sheaves"] },

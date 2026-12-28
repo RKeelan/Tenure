@@ -334,7 +334,7 @@ pub(super) fn middle(shape: &Shape) -> Option<Point> {
 }
 
 /// The middle of an area.
-pub(super) fn middle_of(ring: &[Point]) -> Option<Point> {
+pub(crate) fn middle_of(ring: &[Point]) -> Option<Point> {
     let middle = centroid(ring).map(|middle| middle.round());
     middle.or_else(|| ring.first().copied())
 }

@@ -11216,6 +11216,16 @@
           "$ref": "#/$defs/Id",
           "description": "The form's identifier."
         },
+        "places": {
+          "description": "The kinds of work (M55) at which a market of the form is held, at least one, each given once and at no other form. Every such work of a settlement is a market of the form. Absent, a run holds no market of the form.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "sale_only": {
           "anyOf": [
             {

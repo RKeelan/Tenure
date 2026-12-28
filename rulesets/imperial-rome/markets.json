@@ -10,8 +10,8 @@
     { "id": "livestock", "goods": ["cattle", "mules-and-donkeys", "sheep-and-goats", "pigs"] }
   ],
   "forms": [
-    { "id": "nundinal-market", "days": "market-day", "groups": ["grain", "sheaves", "victuals", "supplies", "livestock"] },
-    { "id": "daily-market", "groups": ["grain", "victuals", "supplies"] }
+    { "id": "nundinal-market", "places": ["market-place"], "days": "market-day", "groups": ["grain", "sheaves", "victuals", "supplies", "livestock"] },
+    { "id": "daily-market", "places": ["market-hall"], "groups": ["grain", "victuals", "supplies"] }
   ],
   "market_rule": {
     "damping": { "value": 90, "note": "Placeholder: move prices by a small share of the stock gap per day." },

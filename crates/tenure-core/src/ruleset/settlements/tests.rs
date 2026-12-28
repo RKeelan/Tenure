@@ -602,3 +602,26 @@ fn the_standing_a_remittance_stands_for_is_declared() {
         )
     );
 }
+
+#[test]
+fn the_places_of_forms_of_market_are_building_types_or_open_ground() {
+    let held_at = |place: &str| {
+        changed(|files| {
+            let forms = &mut files.get_mut("markets.json").unwrap()["forms"];
+            item(forms, "shop")["places"] = json!(["cottage", place]);
+        })
+    };
+    assert_eq!(held_at("guildhall"), Ok(()));
+    assert_eq!(
+        held_at("forum"),
+        Err("markets.json: forms[shop].places[1]: there is no kind of work `forum`".to_owned())
+    );
+    assert_eq!(
+        held_at("bridge"),
+        Err(
+            "markets.json: forms[shop].places[1]: `bridge` is neither a building type nor open \
+             ground, so no market is held there"
+                .to_owned()
+        )
+    );
+}

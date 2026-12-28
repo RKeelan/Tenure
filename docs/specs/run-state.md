@@ -34,7 +34,8 @@ The kinds are:
 - 6, a holding;
 - 7, a rural unit;
 - 8, a holding of land in a rural unit;
-- 9, an establishment.
+- 9, an establishment;
+- 10, a market.
 
 A kind's number is from 1 to 31, and is never changed or given to another kind. Each kind counts on its own, and how many identifiers it has given is part of the run state. Every identifier is below 2⁵³, so a JavaScript number holds it exactly. Consecutive identifiers fall on consecutive days when work is spread over 7 or 28 days by the remainder of the identifier.
 
@@ -163,6 +164,16 @@ An establishment that has begun a [batch](economy.md#a-batch) and not finished i
 
 A batch that is finished, or has not been begun, has no row. An establishment has one batch of a recipe in hand at most, so these two tell a batch from every other. It takes 16 bytes. In the digest it is a value of the column `work.done`, in the row of its establishment: the position of the recipe plus one, in bits 32 and up, and the millionths done below.
 
+## Markets
+
+A market is a place where goods are offered and bought. It has:
+
+- its identifier;
+- the building or the open ground of the city document at which it is held, which is one of its [structures](layers.md#structures);
+- its [form](ruleset.md#forms-of-market), as the form's position in the ruleset's list.
+
+The document has no markets. When a run is filled, each building or open ground of a kind that is among the [places](ruleset.md#forms-of-market) of a form is a market of that form, in the order of the identifiers of the structures. [Whose market is whose](economy.md#whose-market-is-whose) is worked out from where they are, and is not part of the state.
+
 ## Rural units
 
 A rural unit has:
@@ -228,7 +239,7 @@ A way to an outside market says that one of the ruleset's [outside markets](rule
 A run does not start, and the error says why, if:
 
 - the ruleset does not declare the kind of settlement, a class or a kind of institutional household that the document gives a household of the city, the kind of one of the city's actors, the tenure, the kind of owner or the class of a holding, one of an area of land included, a kind of land, the bond or the status of people of a rural unit, the occupation of a person, or the kind of an establishment or the tenure or the kind of owner of its open operator;
-- the ruleset has more classes, kinds of institutional household, bonds, kinds of actor, funds of one kind of actor, tenures, kinds of land, kinds of establishment, posts of one kind of establishment or occupations than a run has [room for](#people), more bonds and terms of hire together, or more than 65,535 recipes;
+- the ruleset has more classes, kinds of institutional household, bonds, kinds of actor, funds of one kind of actor, tenures, kinds of land, kinds of establishment, posts of one kind of establishment, occupations or forms of market than a run has [room for](#people), more bonds and terms of hire together, or more than 65,535 recipes;
 - the ruleset has more than 128 [bands of age](#people-of-a-rural-unit), or is larger than [a snapshot takes](snapshots.md#the-ruleset-and-the-place);
 - the rural units have more [rows of people](#people-of-a-rural-unit), times the bands of age, than [a snapshot takes](snapshots.md#loading);
 - the ruleset gives no shares of households by class for any kind of settlement;

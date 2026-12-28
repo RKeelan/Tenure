@@ -11,6 +11,7 @@
 //! - [`establishments`]: the workplaces, such as bakeries and mills, and who runs each;
 //! - [`jobs`]: who works at each establishment, in which of its posts;
 //! - [`production`]: the batches that the establishments have in hand;
+//! - [`markets`]: where the markets are held, and whose market is whose;
 //! - [`rural`]: the rural units, their land and who holds it, and their households and people;
 //! - [`populate`]: the run state that a run starts with, made from the city, the ruleset and a seed;
 //! - [`accounts`]: all the money and goods, and what moves them;
@@ -46,6 +47,7 @@ pub mod hours;
 pub mod id;
 pub mod jobs;
 mod labour;
+pub mod markets;
 pub mod needs;
 pub mod outside;
 mod place;

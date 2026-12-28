@@ -8,7 +8,7 @@ use crate::id::{IdAllocator, Identified, Kind};
 use crate::step::Run;
 
 /// The name and the version of the section.
-const SECTION: (&str, u32) = ("identifiers", 1);
+const SECTION: (&str, u32) = ("identifiers", 2);
 
 /// The most identifiers of a kind that a run that is loaded may have given. It has at least as many
 /// still to give, less one, so no file can make a run that soon has none left.
@@ -31,6 +31,7 @@ impl Identifiers {
             &run.holdings.identifiers_given(),
             &run.rural.identifiers_given(),
             &run.establishments.identifiers_given(),
+            &run.markets.identifiers_given(),
         ]
         .concat();
         Self {
@@ -124,7 +125,7 @@ mod tests {
 
     /// Writes the section with any rows, right or wrong.
     fn write_rows(writer: &mut Writer<Vec<u8>>, rows: &[(u8, u64)]) {
-        let mut section = writer.section("identifiers", 1).unwrap();
+        let mut section = writer.section("identifiers", 2).unwrap();
         section
             .table(u32::try_from(rows.len()).unwrap(), 2)
             .unwrap();
@@ -152,9 +153,9 @@ mod tests {
                 .add_household(Standing::Ordinary { class, grade: None });
         }
         let identifiers = Identifiers::of(&run);
-        assert_eq!(identifiers.given, [3, 0, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(identifiers.given, [3, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
         let file = file_of(|writer| writer.identifiers(&identifiers).unwrap());
-        let rows: Vec<_> = (1..=9)
+        let rows: Vec<_> = (1..=10)
             .map(|kind| (kind, u64::from(kind == 1) * 3))
             .collect();
         assert_eq!(file, file_of(|writer| write_rows(writer, &rows)));
@@ -168,7 +169,7 @@ mod tests {
     fn every_kind_has_a_row_and_a_count_that_leaves_as_many_to_give() {
         type Change = fn(&mut Vec<(u8, u64)>);
         let problem = |change: Change| {
-            let mut rows: Vec<_> = (1..=9).map(|kind| (kind, 5)).collect();
+            let mut rows: Vec<_> = (1..=10).map(|kind| (kind, 5)).collect();
             change(&mut rows);
             let read = read(&file_of(|writer| write_rows(writer, &rows)));
             read.err().map(|error| {
@@ -177,11 +178,11 @@ mod tests {
             })
         };
         assert_eq!(problem(|_| {}), None);
-        assert_eq!(problem(|rows| rows[8].1 = 1 << 47), None);
+        assert_eq!(problem(|rows| rows[9].1 = 1 << 47), None);
         let changes: [(Change, _, &str); 4] = [
             (
-                |rows| rows[8].1 = (1 << 47) + 1,
-                Some(("given", 8)),
+                |rows| rows[9].1 = (1 << 47) + 1,
+                Some(("given", 9)),
                 "a run cannot have given so many identifiers",
             ),
             (
@@ -189,11 +190,15 @@ mod tests {
                 Some(("kind", 2)),
                 "the row is for kind 3",
             ),
-            (|rows| rows.truncate(8), None, "there are 9 kinds and not 8"),
             (
-                |rows| rows.push((10, 0)),
+                |rows| rows.truncate(9),
                 None,
-                "there are 9 kinds and not 10",
+                "there are 10 kinds and not 9",
+            ),
+            (
+                |rows| rows.push((11, 0)),
+                None,
+                "there are 10 kinds and not 11",
             ),
         ];
         for (change, at, message) in changes {
@@ -203,11 +208,11 @@ mod tests {
 
     #[test]
     fn a_run_past_the_limit_is_not_written() {
-        let rows: Vec<_> = (1..=9).map(|kind| (kind, MOST_GIVEN)).collect();
+        let rows: Vec<_> = (1..=10).map(|kind| (kind, MOST_GIVEN)).collect();
         let mut identifiers = read(&file_of(|writer| write_rows(writer, &rows))).unwrap();
         let write = |identifiers: &Identifiers| Writer::tables(Vec::new()).identifiers(identifiers);
         write(&identifiers).unwrap();
-        identifiers.given[8] += 1;
+        identifiers.given[9] += 1;
         let error = write(&identifiers).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
     }

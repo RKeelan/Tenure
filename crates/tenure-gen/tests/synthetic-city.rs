@@ -32,7 +32,7 @@ fn counts(layers: &Layers) -> [(&'static str, usize); 12] {
         ("segments", physical.streets.segments.len()),
         ("city blocks", physical.cadastre.city_blocks.len()),
         ("parcels", physical.cadastre.parcels.len()),
-        ("buildings", physical.structures.len()),
+        ("buildings and market places", physical.structures.len()),
         ("dwellings", layers.dwellings.len()),
         ("workshops", layers.establishments.len() - markets),
         ("wells and markets", physical.water.len() + markets),
@@ -51,7 +51,7 @@ fn expected(by: usize) -> [(&'static str, usize); 12] {
         ("segments", 30_000 / by),
         ("city blocks", 10_000 / by + 1),
         ("parcels", 100_000 / by),
-        ("buildings", 60_000 / by),
+        ("buildings and market places", 60_100 / by),
         ("dwellings", 80_000 / by),
         ("workshops", 20_000 / by),
         ("wells and markets", 3_000 / by),
@@ -112,7 +112,7 @@ fn the_files_for_a_seed_are_the_ones_expected() {
         bytes.extend(contents);
         bytes.push(0);
     }
-    assert_eq!(format!("{:016x}", fnv1a_64(&bytes)), "0d0b0663595bab51");
+    assert_eq!(format!("{:016x}", fnv1a_64(&bytes)), "3baa3c901617329a");
 }
 
 #[test]
@@ -191,7 +191,8 @@ fn tally<'a>(keys: impl Iterator<Item = &'a str>) -> BTreeMap<&'a str, usize> {
 fn homes_and_trades_have_exactly_their_shares_for_any_seed() {
     for seed in [Seed(1), Seed(2), Seed(3)] {
         let files = city(seed, &Size::tenth());
-        let buildings = features(&files, "structures");
+        let mut buildings = features(&files, "structures");
+        buildings.retain(|building| building["kind"] != "market-place");
         for thousand in buildings.chunks(1000) {
             let types = thousand
                 .iter()
