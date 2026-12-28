@@ -147,11 +147,21 @@ A job is a person's work at an establishment. It has:
 
 A job has no identifier, since its person stands for it. The jobs of an establishment are a [group](#tables), and an index finds where a person works. The person's occupation is that of the post. The positions of a post that nobody fills are its number less its jobs, or none if it has more jobs than that. It can have more if its number goes by the establishment's output, which can fall while people have the jobs. These positions are not stored.
 
-It also has the minutes a day that the person can work there, before any stoppage, as [their household last allotted them](economy.md#hours). When a run is [filled](#hours-at-the-start), everyone with a job is allotted those of day 0.
+It also has the minutes a day that the person can work there, before any stoppage, as [their household last allotted them](economy.md#hours). When a run is [filled](#hours-at-the-start), everyone with a job is allotted those of day 0. For one who is hired by the day or the piece, it has the day on which they were last [called](economy.md#who-is-called), if they have been. Somebody without a job has that day among the columns of [people](#people) once a system calls them, and takes it along on taking a job or leaving one.
 
 Nothing matches workers to jobs once the run has started, so the jobs stay as they are at the [start](#posts-filled-by-hire).
 
 A job takes about 40 bytes, with its place in the index and the room that its group keeps. The 60,000 of a city at the ceiling come to about 2.5 MB.
+
+### Batches in hand
+
+An establishment that has begun a [batch](economy.md#a-batch) and not finished it has the batch in hand. It has the inputs no longer and the outputs not yet. A batch in hand has:
+
+- its establishment;
+- its [recipe](ruleset.md#recipes), as the position in the ruleset's list, of those that an establishment of the kind works for itself;
+- how much of it is done, in millionths.
+
+A batch that is finished, or has not been begun, has no row. An establishment has one batch of a recipe in hand at most, so these two tell a batch from every other. It takes 16 bytes. In the digest it is a value of the column `work.done`, in the row of its establishment: the position of the recipe plus one, in bits 32 and up, and the millionths done below.
 
 ## Rural units
 
@@ -218,7 +228,7 @@ A way to an outside market says that one of the ruleset's [outside markets](rule
 A run does not start, and the error says why, if:
 
 - the ruleset does not declare the kind of settlement, a class or a kind of institutional household that the document gives a household of the city, the kind of one of the city's actors, the tenure, the kind of owner or the class of a holding, one of an area of land included, a kind of land, the bond or the status of people of a rural unit, the occupation of a person, or the kind of an establishment or the tenure or the kind of owner of its open operator;
-- the ruleset has more classes, kinds of institutional household, bonds, kinds of actor, funds of one kind of actor, tenures, kinds of land, kinds of establishment, posts of one kind of establishment or occupations than a run has [room for](#people), or more bonds and terms of hire together;
+- the ruleset has more classes, kinds of institutional household, bonds, kinds of actor, funds of one kind of actor, tenures, kinds of land, kinds of establishment, posts of one kind of establishment or occupations than a run has [room for](#people), more bonds and terms of hire together, or more than 65,535 recipes;
 - the ruleset has more than 128 [bands of age](#people-of-a-rural-unit), or is larger than [a snapshot takes](snapshots.md#the-ruleset-and-the-place);
 - the rural units have more [rows of people](#people-of-a-rural-unit), times the bands of age, than [a snapshot takes](snapshots.md#loading);
 - the ruleset gives no shares of households by class for any kind of settlement;

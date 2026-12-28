@@ -141,7 +141,7 @@ fn add_households(run: &mut Run) {
 }
 
 /// Adds two actors, the first with two funds, and two establishments, one of which the first
-/// household runs, with jobs at both.
+/// household runs, with jobs at both and a batch in hand at the other.
 fn add_work(run: &mut Run) {
     let actors = features_in_order(&run.place.actors.actors);
     run.actors.add(actors[3], 5, 0..2);
@@ -174,9 +174,13 @@ fn add_work(run: &mut Run) {
             post: 0,
             term,
             minutes,
+            called: 0,
         };
         run.jobs.add(establishment, job);
     }
+    // The bathhouse has heated a quarter of a bath.
+    let bathhouse = run.establishments.establishments().id(bathhouse);
+    run.batches.set(*bathhouse.unwrap(), 3, 250_000);
 }
 
 /// Adds a holding of each kind of object, and two rural units with land, households, people and

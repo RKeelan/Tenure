@@ -31,6 +31,9 @@ columns! {
         /// The minutes a day that the person can work there, before any stoppage, as their
         /// household last allotted them. It is 0 until it first does.
         pub minutes: u16,
+        /// One more than the day on which the person, hired by the day or the piece, was last called
+        /// to work, or 0 for one who has not been. Those who have gone longest come first.
+        pub called: u32,
     }
 }
 
@@ -120,6 +123,7 @@ impl Jobs {
                 digest.add("jobs.post", person, u64::from(job.post) + 1);
                 digest.add("jobs.term", person, Position::word(job.term));
                 digest.add("jobs.minutes", person, u64::from(job.minutes));
+                digest.add("jobs.called", person, u64::from(job.called));
             }
         }
     }
@@ -164,6 +168,7 @@ mod tests {
             post,
             term: Position::new(4),
             minutes: 0,
+            called: 0,
         };
         jobs.add(first, job(people[0], 0));
         jobs.add(second, job(people[1], 0));
@@ -187,6 +192,7 @@ mod tests {
             post: 0,
             term: None,
             minutes,
+            called: 0,
         };
         for (establishment, person) in [(first, 0), (first, 1), (second, 2)] {
             jobs.add(establishment, job(people[person], 0));
@@ -215,6 +221,7 @@ mod tests {
                 post,
                 term,
                 minutes: 0,
+                called: 0,
             };
             jobs.add(establishment, job);
         }
@@ -230,6 +237,7 @@ mod tests {
             post: 0,
             term: None,
             minutes: 0,
+            called: 0,
         };
         let total = |jobs: &[(Handle<Establishment>, JobRow)]| {
             let mut all = Jobs::default();
@@ -260,6 +268,7 @@ mod tests {
             total(&[(first, another.clone())]),
             total(&[(first, JobRow { post: 1, ..base })]),
             total(&[(first, JobRow { minutes: 1, ..base })]),
+            total(&[(first, JobRow { called: 1, ..base })]),
             total(&[terms[0].clone()]),
             total(&[terms[1].clone()]),
             total(&[(first, base.clone()), (first, another.clone())]),

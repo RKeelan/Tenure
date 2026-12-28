@@ -10,7 +10,7 @@ use tenure_core::document::Id;
 use tenure_core::fixed::{Money, Quantity};
 use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::obligation::Denomination;
-use tenure_core::ruleset::production::{self, Venue};
+use tenure_core::ruleset::production;
 use tenure_core::ruleset::work::{EstablishmentKind, Period};
 
 use super::{Owners, Share, Supply, give_share, to_fill, too_much_for};
@@ -20,6 +20,7 @@ use crate::hours::usual_minutes;
 use crate::needs::NeedRules;
 use crate::populate::PopulateError;
 use crate::population::{Position, Standing};
+use crate::production::maker_kind;
 use crate::switches::is_in_force;
 
 /// The days of a week. All of them are worked.
@@ -92,11 +93,8 @@ fn recipes<'a>(ruleset: &'a Ruleset, supply: &Supply) -> Vec<Recipe<'a>> {
     let quantity = |amount: &production::Amount| u128::from(amount.quantity.get().0.unsigned_abs());
     let recipes = mechanisms.production.recipes.iter();
     let recipes = recipes.filter_map(|recipe| {
-        let Venue::Establishment { establishment_kind } = &recipe.venue else {
-            return None;
-        };
-        let in_force = is_in_force(ruleset, recipe.when.as_ref());
-        if recipe.custom || recipe.season.is_some() || !in_force {
+        let kind = maker_kind(recipe)?;
+        if recipe.season.is_some() || !is_in_force(ruleset, recipe.when.as_ref()) {
             return None;
         }
         let product = recipe.outputs.first()?;
@@ -107,7 +105,7 @@ fn recipes<'a>(ruleset: &'a Ruleset, supply: &Supply) -> Vec<Recipe<'a>> {
         });
         let labour = recipe.labour.iter();
         Some(Recipe {
-            kind: establishment_kind,
+            kind,
             product: good(&product.good),
             output: quantity(product),
             inputs: inputs

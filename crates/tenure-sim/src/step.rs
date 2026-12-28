@@ -31,6 +31,7 @@ use crate::outside::OutsideRoutes;
 use crate::place::add_streets_to_digest;
 use crate::populate::Populated;
 use crate::population::{Household, HouseholdId, Population};
+use crate::production::Batches;
 use crate::rural::RuralUnits;
 use crate::snapshot;
 use crate::span::Span;
@@ -133,6 +134,8 @@ pub struct Run {
     pub establishments: Establishments,
     /// Who works at each establishment, in which of its posts.
     pub jobs: Jobs,
+    /// The batches that the establishments have in hand.
+    pub batches: Batches,
     /// The rural units, their land, its holdings, and their households and people.
     pub rural: RuralUnits,
     /// The herds that the people of the rural units keep. They follow from the land, but for the
@@ -200,6 +203,7 @@ impl Run {
             holdings: Holdings::default(),
             establishments: Establishments::default(),
             jobs: Jobs::default(),
+            batches: Batches::default(),
             rural: RuralUnits::default(),
             herds: Herds::default(),
             accounts: Accounts::new(ruleset.mechanisms.goods.goods.len()),
@@ -414,6 +418,7 @@ impl Run {
         self.establishments
             .add_to_digest(&self.place, &self.population, &self.actors, &mut digest);
         self.jobs.add_to_digest(&self.establishments, &mut digest);
+        self.batches.add_to_digest(&mut digest);
         self.rural.add_to_digest(
             &self.place.region.rural_units,
             &self.population,

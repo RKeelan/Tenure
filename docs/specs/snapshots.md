@@ -30,7 +30,7 @@ The start of the file is the same in every format, so that any build can say whi
 The file is, in this order:
 
 - 8 bytes that say what it is: `TENURE`, `0x1A` and `0x0A`;
-- the number of the file format, in 4 bytes, which is 5;
+- the number of the file format, in 4 bytes, which is 6;
 - the version of the game that wrote the file, as a name. It is for messages, and nothing depends on it;
 - the sections, in the order below;
 - the end.
@@ -38,7 +38,7 @@ The file is, in this order:
 A section has:
 
 - its name;
-- its version, in 4 bytes, which is 3 for `header`, 2 for `jobs` and `accounts`, and 1 for every other section below;
+- its version, in 4 bytes, which is 3 for `header` and `jobs`, 2 for `accounts`, and 1 for every other section below;
 - its body, cut into blocks. A block is its length in 4 bytes, and so many bytes. Every block has 65,536 bytes but the last, which has from 1 to 65,536. A length of 0 then ends the body, and is all there is of an empty one. The writer therefore need not know how long a section will be, and the reader never makes room for more than it has been sent;
 - its hash: 32 bytes, the BLAKE3 hash of every byte of the section before it, from the length of its name to the 0 that ends its body.
 
@@ -106,7 +106,7 @@ The sections, in order, are:
 - `funds`: `funds.id` 8, `funds.actor` 8, `funds.position` 2.
 - `holdings`: `holdings.id` 8, `holdings.feature` 4, `holdings.parcel` 4, `holdings.dwelling` 8, `holdings.rural-unit` 4, `holdings.tenure` 2, `holdings.superior` 8, `holdings.holder` 8. The rural unit is a feature of the place, and the dwelling a row of the run.
 - `establishments`: `establishments.id` 8, `establishments.feature` 4, `establishments.kind` 2, `establishments.structure` 4, `establishments.parcel` 4, `establishments.operator` 8.
-- `jobs`: `jobs.person` 8, `jobs.establishment` 8, `jobs.post` 2, `jobs.term` 2, `jobs.minutes` 2.
+- `jobs`: `jobs.person` 8, `jobs.establishment` 8, `jobs.post` 2, `jobs.term` 2, `jobs.minutes` 2, `jobs.called` 4, which is one more than the day on which the person was last called, or 0.
 - `rural-units`: `rural-units.id` 8, `rural-units.feature` 4.
 - `rural-land`: `unit` 8, `kind` 2, `area` 8. In the digest it is the column `rural-units.land`.
 - `rural-households`: `unit` 8, `class` 2, `number` 4. In the digest it is `rural-units.households`.
@@ -122,12 +122,13 @@ The sections, in order, are:
 - `facility-uses`, one row for each kind of [facility](travel.md#what-is-kept) and household that uses one of the kind: `household` 8, `kind` 1, `facility-uses.water` 4, `facility-uses.structure` 4, `facility-uses.metres` 2. The kind is its number itself. The facility is a water feature or a building of the place, and is a well of the household's own if it is neither. The distance is in metres itself, so 0 is a distance.
 - `outside-routes`, the [ways to the outside markets](run-state.md#filling-a-run): `gateway` 4, `market` 2, `inward` 2 and `outward` 2, which are kinds of leg, and `metres` 4. The digest does not have it.
 - `herds`, one row for each [herd](run-state.md#herds-of-a-rural-unit) for which labour has been done since the last monthly work: `worker` 8, `unit` 8, `herd` 2, `herds.minutes` 8. The worker is whoever keeps the herd, which is the unit itself.
+- `work`, one row for each [batch in hand](run-state.md#batches-in-hand): `work.establishment` 8, `work.recipe` 2, `work.done` 4.
 
 A table with no rows is written too.
 
 ## The order of rows
 
-The rows of a table are in the order of their identifiers. Those without identifiers of their own are in the order of the columns that tell them apart, taken from the left: the ways to the outside markets by gateway and then market, the stocks by owner and then good, the events by day and then event, the networks by number, the facilities in use by household and then kind, the herds by worker, unit and herd, and the people of a rural unit by unit, statuses, bond and band. Statuses are compared byte by byte, the first dimension first. These columns are the key of the table, as the identifier is of the others. A job is in the order of its person.
+The rows of a table are in the order of their identifiers. Those without identifiers of their own are in the order of the columns that tell them apart, taken from the left: the ways to the outside markets by gateway and then market, the stocks by owner and then good, the events by day and then event, the networks by number, the facilities in use by household and then kind, the herds by worker, unit and herd, the batches in hand by establishment and then recipe, and the people of a rural unit by unit, statuses, bond and band. Statuses are compared byte by byte, the first dimension first. These columns are the key of the table, as the identifier is of the others. A job is in the order of its person.
 
 People are the exception. They are in the order of their households, and within one the head comes first and the others follow by identifier.
 
@@ -178,7 +179,8 @@ The sections are read in order, and each is checked against those before it. The
 - No actor has two funds with the same position.
 - A way to an outside market is at least 1 metre long.
 - The term of a job is a term of hire and not a bond, though its position is in the list of both.
-- A [post](ruleset.md#kinds-of-establishment) has no more jobs than its `count` if its number is fixed, or than its `most` if the number goes by output and has one. The number that the output gives is not checked, since it can fall while people have the jobs. The minutes of a job are no more than the 1,440 of a day.
+- A [post](ruleset.md#kinds-of-establishment) has no more jobs than its `count` if its number is fixed, or than its `most` if the number goes by output and has one. The number that the output gives is not checked, since it can fall while people have the jobs. The minutes of a job are no more than the 1,440 of a day, and the day on which its person was last called has begun.
+- A batch in hand is of a recipe that an establishment of the kind works for itself. A `work.done` of 0, or of 1,000,000 or more, is refused.
 - No holding, and no holding of land, is its own superior. Several may be held of one another in a circle, since a document may have them so and a run keeps them, so none is looked for.
 - The herds are among those that the units keep. The minutes are above 0, and no more than the herd takes in 28 days.
 - The accounts pass [their check](accounts.md#the-check), so money and goods still come to nothing over all of them. Saving accounts that do not pass it is an error.
