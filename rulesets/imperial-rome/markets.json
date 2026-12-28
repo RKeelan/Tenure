@@ -4,7 +4,7 @@
     { "id": "sheaves", "goods": ["wheat-sheaves", "coarse-grain-sheaves"] },
     {
       "id": "victuals",
-      "goods": ["flour", "bread", "vegetables-and-fruit", "fresh-meat", "cured-pork", "fresh-fish", "salt-fish", "milk-and-eggs", "cheese", "animal-fat", "salt", "dried-fruit-and-nuts", "honey", "wine", "must", "olive-oil", "beer", "fish-sauce"]
+      "goods": ["flour", "bread", "vegetables-and-fruit", "fresh-meat", "cured-pork", "fresh-fish", "salt-fish", "milk-and-eggs", "cheese", "animal-fat", "salt", "dried-fruit-and-nuts", "honey", "wine", "wine-by-the-cup", "must", "olive-oil", "beer", "fish-sauce"]
     },
     { "id": "supplies", "goods": ["firewood", "fodder", "wool", "loom-cloth", "cloth", "building-stone", "hides", "leather", "shoes", "coarse-pottery", "iron", "iron-tools", "bucket"] },
     { "id": "livestock", "goods": ["cattle", "mules-and-donkeys", "sheep-and-goats", "pigs"] }
@@ -51,6 +51,7 @@
     { "good": "dried-fruit-and-nuts", "reference": { "value": 350, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
     { "good": "honey", "reference": { "value": 720, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
     { "good": "wine", "reference": { "value": 240, "note": "Placeholder: ordinary wine priced close to the wheat benchmark per litre." } },
+    { "good": "wine-by-the-cup", "reference": { "value": 360, "note": "Placeholder: half as much again as wine by the jar. It is 0.9 HS a litre, or 2 asses a sextarius, the lowest price on the sign of a bar at Herculaneum." } },
     { "good": "must", "reference": { "value": 165, "note": "Placeholder: below finished wine, with enough for the grower to cover vineyard labour and rent and earn more per hectare than on sown wheat." } },
     { "good": "olive-oil", "reference": { "value": 550, "note": "Placeholder: olive oil carries a premium over ordinary wine." } },
     { "good": "beer", "reference": { "value": 160, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },

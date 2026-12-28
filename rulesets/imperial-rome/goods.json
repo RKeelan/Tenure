@@ -53,6 +53,12 @@
     { "id": "salt", "unit": "kilogram", "mass": 1000 },
     { "id": "dried-fruit-and-nuts", "unit": "kilogram", "mass": 1000 },
     { "id": "honey", "unit": "kilogram", "mass": 1000 },
+    {
+      "id": "wine-by-the-cup",
+      "unit": "litre",
+      "mass": { "value": 1000, "note": "Placeholder: the same as for wine." },
+      "keeping": { "share": { "value": 300, "note": "Placeholder: wine drawn from the jar sours in days." }, "days": { "value": 3, "note": "Placeholder: the same as for bread." } }
+    },
     { "id": "wine", "unit": "litre", "mass": { "value": 1000, "note": "Placeholder: representative chargeable mass for ordinary carriage." } },
     {
       "id": "must",
@@ -123,7 +129,11 @@
       ]
     },
     { "id": "cooking-fat", "members": [{ "good": "olive-oil", "quantity": 1000 }, { "good": "animal-fat", "quantity": { "value": 920, "note": "Placeholder: match the mass of a litre of oil." } }] },
-    { "id": "drink", "members": [{ "good": "wine", "quantity": 1000 }, { "good": "beer", "quantity": 1000 }] },
+    {
+      "id": "drink",
+      "members": [{ "good": "wine", "quantity": 1000 }, { "good": "beer", "quantity": 1000 }, { "good": "wine-by-the-cup", "quantity": 1000 }],
+      "preferences": [{ "classes": ["shopkeepers", "labourers"], "order": ["wine-by-the-cup", "wine", "beer"] }]
+    },
     {
       "id": "relish",
       "members": [
