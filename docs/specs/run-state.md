@@ -172,7 +172,7 @@ A holding of land stands for several holdings alike, as one of the document does
 - its holder, which is a household of the city, an actor, or the unit's households of one class, as the class's position in the ruleset's list, or none if nobody holds it;
 - the number of holdings that it stands for, and the area of them all in square metres.
 
-The household that works land is the one that holds it with nothing held of it. What a holder works of a holding is therefore its area, less the areas of the same kind of land that are held of it. Land that is in no holding goes with the whole of the unit, whose holder is that of the holding of the whole.
+The household that works land is the one that holds it with nothing held of it, unless people under a bond [work it](economy.md#work-on-land) for those who hold it. What a holder works of a holding is therefore its area, less the areas of the same kind of land that are held of it. Land of another kind that is held of it counts only under its own kind. If the city document puts more land of a kind in holdings than the unit has, the first in their order have theirs, up to what the unit has. Land that is in no holding goes with the whole of the unit, whose holder is that of the holding of the whole.
 
 A holding of land does not say which holding of the document it started as, since holdings are divided and joined in a run, and several households may each have a part of one.
 
@@ -220,11 +220,11 @@ A run does not start, and the error says why, if:
 - a building of a type that is divided into dwellings has none in the document. The document format has a run [divide such a building](upper-layers.md#dwellings) to suit its households, which is not built;
 - the ruleset has couples join the husband's parents on marrying, or the statuses of a dimension [drawn at birth](ruleset.md#dimensions), neither of which is built;
 - the document gives a person a year of birth from which they would not be born yet on the first day of the year, or would be 110 years old or more;
-- the ruleset's year is not that of the modern calendar, or the harvest of a crop that is a class's [staple](ruleset.md#classes) has a date that [is not worked out](#the-first-day);
+- the ruleset's year is not that of the modern calendar, or the harvest of a crop that is a class's [staple](ruleset.md#classes), or that the people of a [rural unit](#rural-units-1) grow, has a date that [is not worked out](#the-first-day);
 - a season or a stoppage of the town's [working time](ruleset.md#working-time) has a mark that applies to the city and whose days [are not worked out](ruleset.md#the-marks-of-a-day);
 - the ruleset takes [daylight](ruleset.md#working-time) from the latitude, and none is given;
 - a way to an outside market names a gateway that the city does not have, a market or a kind of leg that the ruleset does not declare, or one that is not among the first 256 of the ruleset's list, or the same market has two ways to one gateway;
-- the households, the funds and the establishments would start with more money or goods than an account or a total can hold. The error names the class, the kind of institutional household, the fund, the kind of establishment or the money good at which they become too much.
+- the households, the funds, the rural units and the establishments would start with more money or goods than an account or a total can hold. The error names the class, the kind of institutional household, the fund, the rural unit, the kind of establishment or the money good at which they become too much.
 
 ### The first day
 
@@ -611,7 +611,7 @@ Everyone with a job is allotted the hours of [day 0](#the-first-day), as a house
 
 ### Accounts
 
-Each household, each fund and each establishment has an [account](accounts.md#the-accounts) opened, with the money and goods that it starts with. The document gives none of them any, and the ruleset says what each needs and not what it has, so how much is an assumption. Nothing is drawn at random.
+Each household, each fund, each rural unit and each establishment has an [account](accounts.md#the-accounts) opened, with the money and goods that it starts with. The document gives none of them any, and the ruleset says what each needs and not what it has, so how much is an assumption. Nothing is drawn at random.
 
 #### Households
 
@@ -644,11 +644,11 @@ The room is that of the [stores](ruleset.md#kinds-of-store) that the household h
 
 An institutional household has the use of none, and so has money only. The goods take the room in the order in which the household meets its needs, but the [staple](ruleset.md#classes) that it works at home comes last. A good for which there is only some room is stored in part, rounded down to a thousandth of its unit or a whole item.
 
-The households of the rural units have no accounts, and start with nothing here.
+The households of the rural units have no accounts of their own. What they have is in the account of [the unit](#rural-units-1).
 
 #### Farm stock
 
-An ordinary household of the city that works land in a rural unit starts with more than any other of its class. The land that it works is what it [holds with nothing held of it](#rural-units). The whole of a unit is not counted, since what is kept there belongs to the unit.
+An ordinary household of the city that works land in a rural unit starts with more than any other of its class. The land that it works is what it [holds with nothing held of it](#rural-units). What people under a bond [work for it](economy.md#work-on-land), on an estate that is not held whole, is not counted. The whole of a unit is not counted, since what is kept there belongs to the unit.
 
 A household grows its own grain if it works any land of a kind on which its class's staple is [grown](#the-first-day), and the staple is the good that it prefers for that need. It starts with enough of the grain to last until the next harvest is in: from the first day of the run to the last day of the next harvest, both included, which is a year if the harvest has the same dates every year. This takes the place of the 28 days of the staple, if it is more, so none of it is stocked twice. It is stored after the other goods, and as far as there is room.
 
@@ -659,7 +659,9 @@ A household grows its own grain if it works any land of a kind on which its clas
 
 A household also starts with the teams that its land fills. Each task of a crop takes a quantity of some goods as [capital](ruleset.md#crops) for a number of hectares, such as two oxen and a plough for ten. The household has that quantity once for each full area of that size among all the land that it works on which crops with such a task are grown, land in fallow included. A household with less hires a team, and so has none. If tasks take one good in different quantities or for different areas, the household has the most that any of them needs, and not the sum.
 
-Teams take no room in a store, and need not fit in one. The fodder of the animals is not given, nor are the seed and the herds of any holder.
+A household also starts with the seed for its next sowing, since it had it from the last harvest. For each crop with [seed](ruleset.md#crops) and no switch condition, or one that holds while each switch has its default value, it has the seed of the area on which it grows the crop, rounded up to a thousandth of the good's unit or a whole item. The area is the crop's share of the courses of its kind of land, as a second crop too. A crop has none if its harvest ends before its next sowing does, since it is in the ground already, or if the date of either is not worked out.
+
+Teams and seed take no room in a store, and need not fit in one. The fodder of the animals is not given, nor are the herds of any holder.
 
 #### Funds
 
@@ -677,6 +679,33 @@ These charges are left out:
 - a sum for each holder of an office, since a run does not say who holds one.
 
 A fixed sum counts in full, though the ruleset makes it the most that the fund pays.
+
+#### Rural units
+
+A rural unit starts with no money, and with what its people have left of the last harvest of the land that they work:
+
+- If the unit has households, they work all its land but what a household of the city [works itself](#farm-stock).
+- If it has no households but has people under a [bond](#people-of-a-rural-unit), they do the same if the unit is held whole. If it is not, they [work all of it](economy.md#work-on-land), whoever holds it.
+- If it has no people, nobody works its land for it.
+
+Land counts with the tenure on which its holder has it, less what is [held of it](#rural-units), which counts with its own. Land in no holding has no tenure.
+
+Each crop counts that has no switch condition, or one that holds while each switch has its default value. What is left of it is, for each of its outputs, rounded down:
+
+- the output of a hectare, on the crop's share of the courses of its kind of land, as a second crop too;
+- less the shares that the [dues](ruleset.md#dues) on the tenure take at the field of that output;
+- for the days from the first day of the run to the last day of the crop's next harvest, both included, out of those from the end of its last harvest to the end of the next.
+
+If the last harvest ended on the day before the first day of the run, it has just come in. All of it is left, as it was reaped, such as grain in the sheaf. Otherwise only part is left, and the rest of the year's work on it is done. It has gone through the first [recipe](ruleset.md#recipes) in the ruleset's order that is worked in a rural unit or a household, in no season, with that good as its only input, and with no switch condition or one that holds by default. So the must of the last vintage is wine. A good with no such recipe stays as it is.
+
+These are assumptions:
+
+- The yield is the crop's mean one. Grades of land and the variation of harvests are not considered.
+- The harvest is used evenly over the year. What a unit has sold of it, or owes to anyone but by a share, is not considered.
+- Seed that has been sown since the harvest is not taken off what is left of it.
+- A due takes its whole share. Who is [liable](ruleset.md#levies-and-transfers) for it, its exemptions, and the share of those liable who comply are not considered.
+- Dues that the document lays on single holdings, such as a tithe, are not taken off, nor are those of land that nobody holds.
+- The share that a landlord has taken is in nobody's account, and counts as already sold and spent.
 
 #### Establishments
 
@@ -720,7 +749,7 @@ These are assumptions:
 - Rest days, feasts and the length of the day in each season are not considered, so an establishment may be given more than it can use in its first weeks.
 - The makers of a good are taken to have equal shares, whatever their hands. What one of them cannot make is not passed to the others.
 
-The accounts of the households are filled in the order of their identifiers, then those of the funds and then those of the establishments. Last comes the [money good](#money-and-goods-at-the-start), if the ruleset has one.
+The accounts of the households are filled in the order of their identifiers, then those of the funds, those of the rural units and those of the establishments. Last comes the [money good](#money-and-goods-at-the-start), if the ruleset has one.
 
 ### Draws
 
@@ -759,7 +788,7 @@ The purposes have numbers, which never change and are never given to another pur
 
 ## Money and goods at the start
 
-Money and goods are conserved over all [accounts](accounts.md) ([Design](../Design.md), "The economy"), and a run's opening balances are no exception. The money that households, establishments and funds hold when a run starts is entered against the issue account, and the goods they hold against the production account. Each of these two accounts therefore starts below nothing by what the others hold, and the sum over all accounts, of money and of each good, starts at nothing and stays there.
+Money and goods are conserved over all [accounts](accounts.md) ([Design](../Design.md), "The economy"), and a run's opening balances are no exception. The money that households, establishments and funds hold when a run starts is entered against the issue account, and the goods that they and the rural units hold against the production account. Each of these two accounts therefore starts below nothing by what the others hold, and the sum over all accounts, of money and of each good, starts at nothing and stays there.
 
 Where the ruleset has a [money good](mechanisms.md#m5-money-good), the issue account also starts with a stock of that good, worth at par all the money in existence, and rounded up to a thousandth of the good's unit or a whole item. That stock is worked out once every holder has its money, and is entered against the production account, as the goods that others hold are.
 

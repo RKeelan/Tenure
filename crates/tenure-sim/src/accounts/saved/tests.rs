@@ -16,6 +16,7 @@ use crate::step::Run;
 const HOUSEHOLD: u64 = 1 << 48;
 const DWELLING: u64 = 3 << 48;
 const FUND: u64 = 5 << 48;
+const RURAL_UNIT: u64 = 7 << 48;
 const ESTABLISHMENT: u64 = 9 << 48;
 
 /// The rows of the four tables, right or wrong, as the specification has them.
@@ -37,17 +38,19 @@ fn tables() -> Tables {
             (HOUSEHOLD + 1, 70),
             (HOUSEHOLD + 2, 0),
             (FUND + 1, 30),
+            (RURAL_UNIT + 1, 0),
             (ESTABLISHMENT + 1, 0),
         ],
         stocks: vec![
             (HOUSEHOLD + 1, 1, 40),
             (HOUSEHOLD + 1, 3, 5),
             (HOUSEHOLD + 1, 21, 6),
+            (RURAL_UNIT + 1, 1, 8),
             (ESTABLISHMENT + 1, 3, 2),
         ],
         fixed: vec![
             (0, 0, -100),
-            (1, 1, -50),
+            (1, 1, -58),
             (1, 3, -7),
             (1, 21, -6),
             (2, 1, 10),
@@ -65,7 +68,7 @@ fn tables() -> Tables {
 
 fn write(tables: &Tables, writer: &mut Writer<Vec<u8>>) {
     let rows = &tables.accounts;
-    let mut section = writer.section("accounts", 1).unwrap();
+    let mut section = writer.section("accounts", 2).unwrap();
     section.table(row_count(rows.len()), 2).unwrap();
     let owners = rows.iter().map(|row| row.0);
     section.column("accounts.owner", owners).unwrap();
@@ -124,6 +127,8 @@ fn some_accounts() -> Run {
         premises: Premises::Structure(structure),
         operator: None,
     });
+    let unit = features_in_order(&run.place.region.rural_units)[0];
+    run.rural.add(unit, Vec::new());
     for _ in 0..2 {
         let standing = Standing::Ordinary {
             class: 0,
@@ -131,19 +136,27 @@ fn some_accounts() -> Run {
         };
         run.population.add_household(standing);
     }
-    let owners: Vec<_> = owners(&run.population, &run.actors, &run.establishments).collect();
+    let owners: Vec<_> = owners(
+        &run.population,
+        &run.actors,
+        &run.rural,
+        &run.establishments,
+    )
+    .collect();
     // They are opened in another order than that of the table.
     for &owner in owners.iter().rev() {
         run.accounts.open(owner).unwrap();
     }
     let holders = run.accounts.holders();
     let holder = |at: usize| Account::Holder(holders.handle(&owners[at]).unwrap());
-    let (household, fund, establishment) = (holder(0), holder(2), holder(3));
+    let (household, fund, establishment) = (holder(0), holder(2), holder(4));
+    let unit = holder(3);
     let goods = |good, quantity| Amount::Goods(Good(good), Quantity(quantity));
     for (from, to, amount) in [
         (Account::Issue, household, Amount::Money(Money(100))),
         (Account::Production, household, goods(20, 6)),
         (Account::Production, household, goods(0, 50)),
+        (Account::Production, unit, goods(0, 8)),
         (Account::Production, establishment, goods(2, 7)),
     ] {
         let given = run.accounts.transfer(from, to, amount, Category::Opening);
@@ -167,7 +180,13 @@ fn some_accounts() -> Run {
 
 /// Saves `accounts` as those of `run`.
 fn save(accounts: &Accounts, run: &Run, writer: &mut Writer<Vec<u8>>) -> io::Result<()> {
-    accounts.save(&run.population, &run.actors, &run.establishments, writer)
+    accounts.save(
+        &run.population,
+        &run.actors,
+        &run.rural,
+        &run.establishments,
+        writer,
+    )
 }
 
 /// Loads accounts from a file of their tables, for what `run` has besides them.
@@ -178,6 +197,7 @@ fn load(file: &[u8], run: &Run) -> Result<Accounts, SnapshotError> {
         &run.ruleset,
         &run.population,
         &run.actors,
+        &run.rural,
         &run.establishments,
     )?;
     reader.end()?;
@@ -208,7 +228,7 @@ type Change = fn(&mut Tables);
 /// Reads the tables with one change each, and checks where the error is and what it says.
 #[test]
 fn accounts_that_break_a_rule_are_refused() {
-    let cases: [(Change, &str); 30] = [
+    let cases: [(Change, &str); 31] = [
         (
             |tables| tables.accounts[0].0 = 0,
             "`accounts`, column `accounts.owner`, row 0: the value is missing",
@@ -225,7 +245,7 @@ fn accounts_that_break_a_rule_are_refused() {
         (
             |tables| tables.accounts[1].0 = DWELLING + 1,
             "`accounts`, column `accounts.owner`, row 1: 0x3000000000001 is not the identifier \
-             of a household, a fund or an establishment",
+             of a household, a fund, a rural unit or an establishment",
         ),
         (
             |tables| tables.accounts[2].0 = FUND + 2,
@@ -233,8 +253,13 @@ fn accounts_that_break_a_rule_are_refused() {
              identifier",
         ),
         (
-            |tables| tables.accounts[3].0 = ESTABLISHMENT + 2,
-            "`accounts`, column `accounts.owner`, row 3: 0x9000000000002 is not a given \
+            |tables| tables.accounts[3].0 = RURAL_UNIT + 2,
+            "`accounts`, column `accounts.owner`, row 3: 0x7000000000002 is not a given RuralUnit \
+             identifier",
+        ),
+        (
+            |tables| tables.accounts[4].0 = ESTABLISHMENT + 2,
+            "`accounts`, column `accounts.owner`, row 4: 0x9000000000002 is not a given \
              Establishment identifier",
         ),
         (
@@ -249,9 +274,9 @@ fn accounts_that_break_a_rule_are_refused() {
         ),
         (
             |tables| {
-                tables.accounts.remove(3);
+                tables.accounts.remove(4);
             },
-            "`stocks`, column `owner`, row 3: the owner has no account",
+            "`stocks`, column `owner`, row 4: the owner has no account",
         ),
         (
             |tables| tables.stocks[1].1 = 1,
@@ -314,8 +339,8 @@ fn accounts_that_break_a_rule_are_refused() {
             "`totals`, column `category`, row 5: there is no category 6",
         ),
         (
-            |tables| tables.totals[5].1 = 8,
-            "`totals`, column `account`, row 5: there is no kind of account 8",
+            |tables| tables.totals[5].1 = 9,
+            "`totals`, column `account`, row 5: there is no kind of account 9",
         ),
         (
             |tables| tables.totals[5].2 = 22,

@@ -147,7 +147,7 @@ impl Run {
         jobs.save(population, establishments, writer)?;
         let units = &place.region.rural_units;
         rural.save(units, population, actors, holdings, writer)?;
-        accounts.save(population, actors, establishments, writer)?;
+        accounts.save(population, actors, rural, establishments, writer)?;
         events.save(writer)?;
         travel.save(writer)?;
         facility_uses.save(population, travel.kinds(), &place.physical, writer)?;
@@ -219,7 +219,14 @@ impl Run {
             &actors,
             &holdings,
         )?;
-        let accounts = Accounts::load(reader, &ruleset, &population, &actors, &establishments)?;
+        let accounts = Accounts::load(
+            reader,
+            &ruleset,
+            &population,
+            &actors,
+            &rural,
+            &establishments,
+        )?;
         let events = EventQueue::load(reader, &ids, next_day)?;
         let travel = TravelState::load(reader, &ruleset, &place)?;
         let kinds = travel.kinds();

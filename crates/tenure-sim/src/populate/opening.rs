@@ -2,8 +2,8 @@
 //!
 //! "Accounts" in `docs/specs/run-state.md` specifies the rules, in the order of this file: the
 //! accounts of the households, with the farm stock of those that have some in `farm`, those of the
-//! actors' funds, those of the establishments, in `capital`, and the money good that the issue
-//! account holds against all the money.
+//! actors' funds, those of the rural units, in `harvest`, those of the establishments, in
+//! `capital`, and the money good that the issue account holds against all the money.
 
 use std::collections::BTreeMap;
 
@@ -26,7 +26,7 @@ use super::PopulateError;
 use crate::accounts::{Account, AccountError, Accounts, Amount, Category, Good, Owner};
 use crate::actors::Actors;
 use crate::establishments::Establishments;
-use crate::holdings::Holder;
+use crate::holdings::{Holder, Holdings};
 use crate::jobs::Jobs;
 use crate::needs::{self, DailyNeed, Filler, NeedRules};
 use crate::population::{Household, HouseholdRow, Population, Standing};
@@ -34,6 +34,7 @@ use crate::rural::RuralUnits;
 
 mod capital;
 mod farm;
+mod harvest;
 
 use farm::Farms;
 pub(super) use farm::first_day;
@@ -62,6 +63,7 @@ pub(super) struct Owners<'a> {
     pub(super) establishments: &'a Establishments,
     pub(super) jobs: &'a Jobs,
     pub(super) rural: &'a RuralUnits,
+    pub(super) holdings: &'a Holdings,
     /// The first day of the run, as [`first_day`] gives it.
     pub(super) first_day: i64,
     /// The kind of settlement that the city is.
@@ -70,9 +72,9 @@ pub(super) struct Owners<'a> {
     pub(super) authored: Vec<(Handle<AuthoredHousehold>, Handle<Household>)>,
 }
 
-/// Opens an account for each household, then each fund and then each establishment, in the order of
-/// their identifiers, with what it starts with. The money good comes last, since it covers all the
-/// money.
+/// Opens an account for each household, then each fund, each rural unit and each establishment, in
+/// the order of their identifiers, with what it starts with. The money good comes last,
+/// since it covers all the money.
 pub(super) fn accounts(
     layers: &Layers,
     ruleset: &Ruleset,
@@ -81,6 +83,7 @@ pub(super) fn accounts(
     let mut accounts = Accounts::new(ruleset.mechanisms.goods.goods.len());
     open_households(layers, ruleset, owners, &mut accounts)?;
     open_funds(layers, ruleset, owners, &mut accounts)?;
+    harvest::open_rural_units(layers, ruleset, owners, &mut accounts)?;
     capital::open_establishments(ruleset, owners, &mut accounts)?;
     back_money(ruleset, &mut accounts)?;
     Ok(accounts)
@@ -102,10 +105,16 @@ fn give(accounts: &mut Accounts, to: Account, amount: Amount) -> Option<()> {
 
 /// Gives an account its goods and then its money, or returns `None` as [`give`] does.
 fn give_share(accounts: &mut Accounts, to: Account, share: Share) -> Option<()> {
-    for (good, quantity) in share.goods {
+    give_goods(accounts, to, share.goods)?;
+    give(accounts, to, Amount::Money(share.money))
+}
+
+/// Gives an account goods, or returns `None` as [`give`] does.
+fn give_goods(accounts: &mut Accounts, to: Account, goods: Vec<(Good, Quantity)>) -> Option<()> {
+    for (good, quantity) in goods {
         give(accounts, to, Amount::Goods(good, quantity))?;
     }
-    give(accounts, to, Amount::Money(share.money))
+    Some(())
 }
 
 /// Opens the accounts of the households, each with its goods and then its money, so that the
@@ -120,7 +129,7 @@ fn open_households(
     let rules = NeedRules::read(ruleset);
     let supply = Supply::read(ruleset);
     let rooms = Rooms::read(layers, ruleset, owners);
-    let farms = Farms::read(ruleset, owners.rural, owners.first_day)?;
+    let farms = Farms::read(ruleset, owners.rural, owners.holdings, owners.first_day)?;
     let households = population.households();
     let mut needs = Vec::new();
     for (&id, household) in households.index().iter() {
@@ -130,10 +139,13 @@ fn open_households(
         let Some(row) = supply.needs_of(&rules, population, household, &mut needs) else {
             continue;
         };
-        let mut teams = Some(Vec::new());
+        let mut farm = Some(Vec::new());
         let terms = match row.standing {
             Standing::Ordinary { class, .. } => {
-                teams = farms.teams_of(household);
+                let teams = farms.teams_of(household);
+                farm = teams
+                    .zip(farms.seed_of(household))
+                    .map(|(teams, seed)| [teams, seed].concat());
                 let own_grain = farms.own_grain(class, household);
                 let class = &supply.classes[usize::from(class)];
                 Terms {
@@ -151,7 +163,7 @@ fn open_households(
             },
         };
         let given = supply.share(&needs, terms).and_then(|mut share| {
-            share.goods.extend(teams?);
+            share.goods.extend(farm?);
             give_share(accounts, account, share)
         });
         given.ok_or_else(|| too_much_for(ruleset, row.standing))?;

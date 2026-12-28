@@ -243,7 +243,13 @@ fn add_land(run: &mut Run) {
 /// Opens an account for everyone who has one, with money and goods in the first and a payment to
 /// the last, in the current period.
 fn add_accounts(run: &mut Run) {
-    let owners: Vec<_> = owners(&run.population, &run.actors, &run.establishments).collect();
+    let owners: Vec<_> = owners(
+        &run.population,
+        &run.actors,
+        &run.rural,
+        &run.establishments,
+    )
+    .collect();
     let accounts = owners.iter().map(|&owner| {
         let opened = run.accounts.open(owner);
         Account::Holder(opened.unwrap())

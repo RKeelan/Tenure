@@ -38,7 +38,7 @@ The file is, in this order:
 A section has:
 
 - its name;
-- its version, in 4 bytes, which is 3 for `header`, 2 for `jobs` and 1 for every other section below;
+- its version, in 4 bytes, which is 3 for `header`, 2 for `jobs` and `accounts`, and 1 for every other section below;
 - its body, cut into blocks. A block is its length in 4 bytes, and so many bytes. Every block has 65,536 bytes but the last, which has from 1 to 65,536. A length of 0 then ends the body, and is all there is of an empty one. The writer therefore need not know how long a section will be, and the reader never makes room for more than it has been sent;
 - its hash: 32 bytes, the BLAKE3 hash of every byte of the section before it, from the length of its name to the 0 that ends its body.
 
@@ -238,14 +238,14 @@ These are sizes for a city at the [ceiling](../Design.md#scale-and-budgets), bef
 
 - The place takes 80 MB, measured.
 - The tables of the run state are estimated at about 60 MB, from the bytes of a row and the counts of the design. The people of the rural units are 16 MB at most, stocks 13 MB if a household has 12 goods, holdings 8 MB, people 8 MB, and holdings of land 7 MB with 16 to a unit. The events are not counted.
-- The tables of the made-up city take 25 MB, measured. They are lighter than the estimate because it has no holdings of land, and because its stocks take 0.2 MB and the people of its rural units 4 MB. Its people and its other holdings take what is estimated.
+- The tables of the made-up city take 27 MB, measured. They are lighter than the estimate because it has no holdings of land, and because its stocks take 2 MB and the people of its rural units 4 MB. Its people and its other holdings take what is estimated.
 - A ruleset is about 0.3 MB.
 
 The whole is therefore about 140 MB, more than half of it the text of the place. Text and columns of like values both compress well, but no ratio has been measured. The state of travel will add to it.
 
 The times are for the same city and for one of 1,002,600 people, at the supported maximum, on one performance core of the [reference machine](../Design.md#scale-and-budgets). They include the hashes, but not compression or writing to a disk:
 
-- The run waits while its place is copied, which takes under 1 ms, and its tables are written: 49 ms at the ceiling and 221 ms at the maximum. Of that, 9 ms and 39 ms are the check of the accounts.
+- The run waits while its place is copied, which takes under 1 ms, and its tables are written: 60 ms at the ceiling and 289 ms at the maximum. Of that, 11 ms and 53 ms are the check of the accounts.
 - Writing the first stream takes 0.9 s and 3.7 s. Nearly all of it is making the text of the place.
 - Loading takes 1.9 s and 9.9 s.
 

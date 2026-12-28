@@ -11,7 +11,7 @@
 //! The households of a rural unit are counted by class, and its people by status, sex and
 //! [band of age](AgeBands).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use tenure_core::columns;
 use tenure_core::layers::region;
@@ -22,9 +22,9 @@ use tenure_core::table::{Handle, KeyedTable};
 use crate::actors::Actors;
 use crate::digest::{Digest, list_word};
 use crate::groups::{Group, GroupedRows};
-use crate::holdings::{Holder, Holding, Holdings};
+use crate::holdings::{Holder, Holding, Holdings, Object};
 use crate::id::{IdAllocator, Identified, Kind, RunId};
-use crate::population::Population;
+use crate::population::{Household, Population};
 
 mod ages;
 mod saved;
@@ -152,6 +152,37 @@ columns! {
         pub female: u32,
         /// The number of men and boys.
         pub male: u32,
+    }
+}
+
+/// Land of one kind that the people of a rural unit work.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WorkedLand {
+    /// The kind of land, as a position among the ruleset's kinds, from 0.
+    pub kind: u8,
+    /// The tenure on which it is held, as a position among the ruleset's tenures, or `None` if it
+    /// is in no holding.
+    pub tenure: Option<u8>,
+    /// The area, in square metres.
+    pub area: u64,
+}
+
+/// The rural units of the city document that are held whole, by anybody or by nobody in particular.
+fn held_whole(holdings: &Holdings) -> BTreeSet<Handle<region::RuralUnit>> {
+    let table = holdings.holdings().table();
+    let objects = table.iter().filter_map(|holding| table.get(holding));
+    let units = objects.filter_map(|holding| match holding.object {
+        Object::RuralUnit(unit) => Some(unit),
+        Object::Parcel(_) | Object::Dwelling(_) => None,
+    });
+    units.collect()
+}
+
+/// The household of the city that holds a holding of land, if one does.
+fn city_household(holding: &LandHoldingRow) -> Option<Handle<Household>> {
+    match holding.holder {
+        Some(LandHolder::One(Holder::Household(household))) => Some(household),
+        _ => None,
     }
 }
 
@@ -312,32 +343,135 @@ impl RuralUnits {
         (0..group.len()).filter_map(move |position| self.bands.get(group, position))
     }
 
-    /// Every holding of land, unit by unit, each with only the area that its holder works. That is
-    /// its own area less what others hold of it. Land that is in no holding goes with the whole of
-    /// the unit, and is not here.
-    pub fn worked(&self) -> impl Iterator<Item = LandHoldingRow> {
+    /// Every holding of land, unit by unit, with its unit, each with only the area that its holder
+    /// works. That is its own area less what others hold of it of the same kind of land. Together
+    /// they have no more of a kind than the unit does: the first in the order of the holdings have
+    /// theirs. Land that is in no holding goes with the whole of the unit, and is not here.
+    pub fn worked(&self) -> impl Iterator<Item = (Handle<RuralUnit>, LandHoldingRow)> {
         let mut let_out: BTreeMap<_, u64> = BTreeMap::new();
-        for (_, holding) in self.all_holdings() {
+        for (_, _, holding) in self.all_holdings() {
             if let Some(LandSuperior::Land(superior)) = holding.superior {
                 let area = let_out.entry((superior, holding.kind)).or_default();
                 *area += u64::from(holding.area);
             }
         }
-        self.all_holdings().map(move |(id, holding)| {
+        // What is left of each kind of land of the unit whose holdings are being read.
+        let mut left: (Option<Handle<RuralUnit>>, BTreeMap<u8, u64>) = Default::default();
+        self.all_holdings().map(move |(unit, id, holding)| {
+            if left.0 != Some(unit) {
+                let land = self.land_of(unit).map(|land| (land.kind, land.area));
+                left = (Some(unit), land.collect());
+            }
             let let_out = let_out.get(&(id, holding.kind)).copied().unwrap_or(0);
             // The document may have more held of a holding than its own area.
             let let_out = u32::try_from(let_out).unwrap_or(u32::MAX);
-            LandHoldingRow {
-                area: holding.area.saturating_sub(let_out),
-                ..holding
-            }
+            let area = holding.area.saturating_sub(let_out);
+            let left = left.1.entry(holding.kind).or_default();
+            // The document may have more of the land held than there is.
+            let area = u32::try_from(*left).map_or(area, |left| area.min(left));
+            *left -= u64::from(area);
+            (unit, LandHoldingRow { area, ..holding })
         })
     }
 
-    /// Every holding of land, unit by unit.
-    fn all_holdings(&self) -> impl Iterator<Item = (LandHoldingId, LandHoldingRow)> {
+    /// The land that the households of the city work in the rural units, unit by unit, each with who
+    /// works it. That is what they hold with nothing held of it, except in a unit whose people
+    /// [work all of its land](Self::worked_by_units). `holdings` are the run's.
+    pub fn worked_by_city(
+        &self,
+        holdings: &Holdings,
+    ) -> impl Iterator<Item = (Handle<Household>, LandHoldingRow)> {
+        let whole = held_whole(holdings);
+        self.worked().filter_map(move |(unit, holding)| {
+            let household = city_household(&holding)?;
+            (!self.works_for_holders(unit, &whole)).then_some((household, holding))
+        })
+    }
+
+    /// The land that the people of each rural unit work, for every unit in the order of their
+    /// identifiers. The land of one kind may be in several rows. `holdings` are the run's.
+    ///
+    /// It is all but what a household of the city works, or none if the unit has neither
+    /// households nor people under a bond. If it has only people under a bond, and is not held
+    /// whole, those who hold its land are their masters, and the people work all of it.
+    pub fn worked_by_units(
+        &self,
+        holdings: &Holdings,
+    ) -> Vec<(Handle<RuralUnit>, Vec<WorkedLand>)> {
+        let whole = held_whole(holdings);
+        let mut worked: BTreeMap<_, Vec<_>> = BTreeMap::new();
+        for (unit, holding) in self.worked() {
+            worked.entry(unit.slot()).or_default().push(holding);
+        }
         let units = self.units.index().iter();
-        units.flat_map(move |(_, unit)| self.holdings_of(unit))
+        let units = units.map(|(_, unit)| {
+            let holdings = worked.remove(&unit.slot()).unwrap_or_default();
+            if !self.is_settled(unit) && !self.has_bonded(unit) {
+                return (unit, Vec::new());
+            }
+            let all = self.works_for_holders(unit, &whole);
+            let mut unheld: BTreeMap<_, _> = self
+                .land_of(unit)
+                .map(|land| (land.kind, land.area))
+                .collect();
+            for holding in &holdings {
+                if let Some(unheld) = unheld.get_mut(&holding.kind) {
+                    *unheld -= u64::from(holding.area);
+                }
+            }
+            let theirs = holdings
+                .iter()
+                .filter(|holding| all || city_household(holding).is_none());
+            let mut land: Vec<_> = theirs
+                .map(|holding| WorkedLand {
+                    kind: holding.kind,
+                    tenure: Some(holding.tenure),
+                    area: holding.area.into(),
+                })
+                .collect();
+            land.extend(unheld.into_iter().map(|(kind, area)| WorkedLand {
+                kind,
+                tenure: None,
+                area,
+            }));
+            land.retain(|land| land.area > 0);
+            (unit, land)
+        });
+        units.collect()
+    }
+
+    /// Whether the people of a unit work all of its land for those who hold it. They do if they are
+    /// all under a bond and the unit is not one of `whole`, those that are held whole, since the
+    /// holders are then their masters.
+    fn works_for_holders(
+        &self,
+        unit: Handle<RuralUnit>,
+        whole: &BTreeSet<Handle<region::RuralUnit>>,
+    ) -> bool {
+        let row = self.units.table().get(unit);
+        let held_whole = row.is_some_and(|row| whole.contains(&row.feature));
+        !held_whole && self.has_bonded(unit) && !self.is_settled(unit)
+    }
+
+    /// Whether any households live in a unit.
+    fn is_settled(&self, unit: Handle<RuralUnit>) -> bool {
+        self.households_of(unit).any(|class| class.number > 0)
+    }
+
+    /// Whether any people under a bond live in a unit.
+    fn has_bonded(&self, unit: Handle<RuralUnit>) -> bool {
+        self.people_of(unit).any(|people| people.bond.is_some())
+    }
+
+    /// Every holding of land, unit by unit.
+    fn all_holdings(
+        &self,
+    ) -> impl Iterator<Item = (Handle<RuralUnit>, LandHoldingId, LandHoldingRow)> {
+        let units = self.units.index().iter();
+        units.flat_map(move |(_, unit)| {
+            let holdings = self.holdings_of(unit);
+            holdings.map(move |(id, holding)| (unit, id, holding))
+        })
     }
 
     /// Checks that there is such a rural unit.

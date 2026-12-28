@@ -22,6 +22,7 @@ use crate::digest::Digest;
 use crate::establishments::{EstablishmentId, Establishments};
 use crate::groups::{Group, GroupedRows};
 use crate::population::{HouseholdId, Population};
+use crate::rural::{RuralUnitId, RuralUnits};
 
 mod saved;
 mod totals;
@@ -168,11 +169,13 @@ pub enum AccountKind {
     Fund = 6,
     /// The accounts of establishments.
     Establishment = 7,
+    /// The accounts of rural units.
+    RuralUnit = 8,
 }
 
 impl AccountKind {
     /// Every kind, by number.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Issue,
         Self::Production,
         Self::Consumption,
@@ -181,6 +184,7 @@ impl AccountKind {
         Self::Household,
         Self::Fund,
         Self::Establishment,
+        Self::RuralUnit,
     ];
 
     /// Whether this is one of the fixed accounts and not a kind of holder.
@@ -213,6 +217,8 @@ pub enum Owner {
     Household(HouseholdId),
     /// A fund of a corporate actor.
     Fund(FundId),
+    /// A rural unit, for all its people together.
+    RuralUnit(RuralUnitId),
     /// An establishment.
     Establishment(EstablishmentId),
 }
@@ -224,6 +230,7 @@ impl Owner {
         match self {
             Self::Household(_) => AccountKind::Household,
             Self::Fund(_) => AccountKind::Fund,
+            Self::RuralUnit(_) => AccountKind::RuralUnit,
             Self::Establishment(_) => AccountKind::Establishment,
         }
     }
@@ -234,16 +241,19 @@ impl Owner {
         match self {
             Self::Household(id) => id.get(),
             Self::Fund(id) => id.get(),
+            Self::RuralUnit(id) => id.get(),
             Self::Establishment(id) => id.get(),
         }
     }
 }
 
-/// Every owner in a run with these households, actors and establishments: each household, then each
-/// fund and then each establishment, in the order of their identifiers.
+/// Every owner in a run with these households, actors, rural units and establishments: each
+/// household, then each fund, each rural unit and each establishment, in the order of their
+/// identifiers.
 pub fn owners(
     population: &Population,
     actors: &Actors,
+    rural: &RuralUnits,
     establishments: &Establishments,
 ) -> impl Iterator<Item = Owner> {
     let households = population.households().index().iter();
@@ -251,8 +261,10 @@ pub fn owners(
     let establishments = establishments.establishments().index().iter();
     let households = households.map(|(&id, _)| Owner::Household(id));
     let funds = funds.map(|(&id, _)| Owner::Fund(id));
+    let units = rural.units().index().iter();
+    let units = units.map(|(&id, _)| Owner::RuralUnit(id));
     let establishments = establishments.map(|(&id, _)| Owner::Establishment(id));
-    households.chain(funds).chain(establishments)
+    households.chain(funds).chain(units).chain(establishments)
 }
 
 /// The kind of the rows of holders' accounts.

@@ -8,6 +8,7 @@ use crate::actors::Fund;
 use crate::establishments::Establishment;
 use crate::id::IdAllocator;
 use crate::population::Standing;
+use crate::rural::RuralUnit;
 
 const WHEAT: Good = Good(0);
 const SILVER: Good = Good(1);
@@ -165,6 +166,12 @@ fn random_transfers_conserve_and_agree_with_the_totals() {
         let fund = accounts.open(Owner::Fund(funds.next_id())).unwrap();
         holders.push(Account::Holder(fund));
     }
+    let first_unit = FIXED + holders.len();
+    let mut units = IdAllocator::<RuralUnit>::default();
+    for _ in 0..2 {
+        let unit = accounts.open(Owner::RuralUnit(units.next_id())).unwrap();
+        holders.push(Account::Holder(unit));
+    }
     let first_establishment = FIXED + holders.len();
     let mut establishments = IdAllocator::<Establishment>::default();
     for _ in 0..2 {
@@ -254,7 +261,8 @@ fn random_transfers_conserve_and_agree_with_the_totals() {
         let number = kind as usize;
         let members = match kind {
             AccountKind::Household => FIXED..first_fund,
-            AccountKind::Fund => first_fund..first_establishment,
+            AccountKind::Fund => first_fund..first_unit,
+            AccountKind::RuralUnit => first_unit..first_establishment,
             AccountKind::Establishment => first_establishment..everyone.len(),
             _ => number..number + 1,
         };
@@ -308,7 +316,8 @@ fn a_refusal_says_why() {
 #[test]
 fn a_category_needs_its_own_fixed_account() {
     use AccountKind::{
-        Consumption, Establishment, Fund, Household, Issue, Outside, Production, Spoilage,
+        Consumption, Establishment, Fund, Household, Issue, Outside, Production, RuralUnit,
+        Spoilage,
     };
     let either_way = [
         (Category::Opening, Issue),
@@ -319,7 +328,7 @@ fn a_category_needs_its_own_fixed_account() {
         (Category::Conversion, Issue),
         (Category::Sale, Outside),
     ];
-    let holds = |kind| matches!(kind, Household | Fund | Establishment);
+    let holds = |kind| matches!(kind, Household | Fund | Establishment | RuralUnit);
     for category in Category::ALL {
         for from in AccountKind::ALL {
             for to in AccountKind::ALL {

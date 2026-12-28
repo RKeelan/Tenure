@@ -130,8 +130,9 @@ pub struct Run {
     pub jobs: Jobs,
     /// The rural units, their land, its holdings, and their households and people.
     pub rural: RuralUnits,
-    /// The accounts of money and goods. Each household, each fund and each establishment has one,
-    /// which is opened by whatever adds the owner to the run and closed by whatever removes it.
+    /// The accounts of money and goods. Each household, each fund, each rural unit and each
+    /// establishment has one, which is opened by whatever adds the owner to the run and closed by
+    /// whatever removes it.
     pub accounts: Accounts,
     /// The date of day 0, as a number of days from 1 January 1970 in the modern calendar, negative
     /// before it. The date of any other day of the run is as many days from it. A run that

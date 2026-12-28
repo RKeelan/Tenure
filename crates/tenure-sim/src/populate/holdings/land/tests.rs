@@ -131,7 +131,7 @@ fn every_peasant_household_of_a_reference_town_has_fields() {
         let kinds = &town.ruleset.mechanisms.production.land_use;
         let kinds = &kinds.as_ref().unwrap().kinds;
         let mut arable: BTreeMap<_, u32> = BTreeMap::new();
-        for row in filled.populated.rural.worked() {
+        for (_, row) in filled.populated.rural.worked() {
             if let Some(LandHolder::One(holder @ Holder::Household(_))) = row.holder
                 && at(kinds, row.kind).ends_with("arable")
                 && row.area > 0
@@ -195,7 +195,7 @@ fn land_is_held_of_other_land_and_worked_by_whom_it_is_let_to() {
     let feature = filled.layers.holdings.id(feature).unwrap();
     assert_eq!(feature.as_str(), "east-village-manor");
 
-    let worked: Vec<_> = rural.worked().collect();
+    let worked: Vec<_> = rural.worked().map(|(_, holding)| holding).collect();
     assert_eq!((rows[demesne].1.area, worked[demesne].area), (400_000, 0));
     assert_eq!(worked[farms], rows[farms].1);
 }
