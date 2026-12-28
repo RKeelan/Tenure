@@ -172,12 +172,12 @@ Its own people of the occupation do the work first, and then the others without 
 
 ### What an establishment makes
 
-An establishment works the [recipes](ruleset.md#recipes) of its kind that count for its [opening stock](run-state.md#establishments-1), in their seasons. A custom recipe is not worked. One with no recipe of its own makes nothing, uses no labour and pays no wages for making goods.
+An establishment works the [recipes](ruleset.md#recipes) of its kind that count for its [opening stock](run-state.md#establishments-1), in their seasons. A custom recipe is not worked, and nor is one whose first output is a flow good, since that cannot be kept in a store or sent to a market. A batch in hand waits for the next season of its recipe. An establishment with no recipe of its own makes nothing, uses no labour and pays no wages for making goods.
 
 It makes a good that it sells until it has its share of the market's level, counting what it has on the market, on the way there and in its own store. The shares are equal among the establishments of the city that sell the good at that market, have an operator, and have somebody in each occupation that the recipe takes. The level is many days' demand, and sales are divided by stock. So when one maker falls behind, the others sell more, and make good in a day or two what they sold.
 
-- A good that it uses in another of its recipes is made as that recipe needs it. The recipes are worked from the first inputs to the last goods, so flour that is milled today is baked today.
-- If several of its recipes make the same good, each is worked for an equal part of it, among those that it has the inputs for.
+- A good that it uses in another of its recipes is made as that recipe needs it. The recipes are worked from the first inputs to the last goods, so flour that is milled today is baked today. Recipes that need nothing of each other are in the ruleset's order. If some make their inputs from one another in a circle, the first of them in the ruleset goes first, after whatever else makes an input for them.
+- If several of its recipes make the same good, each is worked for an equal part of it, among those that it has the inputs for. It has them for a recipe if a batch is in hand, or if its store has enough of each for one batch or it can make the input that day.
 - A by-product goes to market with the rest, and is not a reason to work a recipe.
 - It calls a hand hired by the day or the piece only if what that hand would make is worth no less, at the day's prices, than its inputs and the hand's pay. A hand who is hired by the day costs a whole day, however little there is to do.
 
@@ -306,7 +306,7 @@ An owner who buys its own good on a market moves it and no money, as [the accoun
 
 ## Prices
 
-There is one price for each good in the city, and it is the [reference price](ruleset.md#price-rules) of the good throughout the run, whatever rule the ruleset gives it.
+There is one price for each good in the city, and it is the [reference price](ruleset.md#price-rules) of the good throughout the run, whatever rule the ruleset gives it. That of the money good, which has no price rule, is its [par](ruleset.md#the-money-good).
 
 ### Prices that move
 

@@ -6,11 +6,15 @@
 use std::num::NonZeroU32;
 
 use tenure_core::document::Id;
+use tenure_core::fixed::Price;
+use tenure_core::ruleset::Ruleset;
+use tenure_core::ruleset::goods::Good as DeclaredGood;
 use tenure_core::ruleset::production::{Recipe, Venue};
 
 use crate::digest::Digest;
 use crate::establishments::EstablishmentId;
 
+pub mod plan;
 mod saved;
 
 /// The parts in which the work of a batch is counted.
@@ -26,6 +30,28 @@ pub(crate) fn maker_kind(recipe: &Recipe) -> Option<&Id> {
         Venue::Establishment { establishment_kind } if !recipe.custom => Some(establishment_kind),
         _ => None,
     }
+}
+
+/// The reference price of each of the ruleset's goods, which is nothing for one that has none, such
+/// as a flow good.
+#[must_use]
+pub fn reference_prices(ruleset: &Ruleset) -> Vec<Price> {
+    let goods = ruleset.mechanisms.goods.goods.iter();
+    let prices = goods.map(|good| reference_price(ruleset, good).unwrap_or(Price::ZERO));
+    prices.collect()
+}
+
+/// The reference price of a good, or the par of the money good. It is `None` for one that has
+/// neither.
+pub(crate) fn reference_price(ruleset: &Ruleset, good: &DeclaredGood) -> Option<Price> {
+    let mechanisms = &ruleset.mechanisms;
+    let money_good = mechanisms.money.money_good.as_ref();
+    if let Some(money_good) = money_good.filter(|money| money.good == good.id) {
+        return Price::from_money(money_good.par.get());
+    }
+    let mut rules = mechanisms.markets.prices.iter();
+    let rule = rules.find(|rule| rule.good == good.id)?;
+    rule.reference.to_price(good.unit.is_counted())
 }
 
 /// A batch that an establishment has in hand: it has taken the inputs, and has not finished.
