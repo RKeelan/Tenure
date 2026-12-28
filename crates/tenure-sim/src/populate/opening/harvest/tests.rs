@@ -60,7 +60,7 @@ fn a_rural_unit_has_what_is_left_of_its_harvests() {
     // Slaves work all of the estate, and everything on it is theirs to keep in store.
     let (money, estate) = held(&town, &filled, "hill-estate");
     assert_eq!(money, 0);
-    assert!(estate.contains(&("wheat-sheaves".to_owned(), 39_000_000)));
+    assert!(estate.contains(&("wheat-sheaves".to_owned(), 5_850_000)));
 
     // The town's own households work the fields around it.
     let fields = held(&town, &filled, "town-fields");
@@ -69,16 +69,18 @@ fn a_rural_unit_has_what_is_left_of_its_harvests() {
 
 #[test]
 fn land_that_a_household_of_the_city_works_itself_yields_nothing_to_the_unit() {
-    let let_out = r#""land":"wheat-arable","area":1000000,"number":16,"tenure":"cash-lease""#;
+    let let_out = r#""land":"wheat-arable","area":1000000,"number":16,"tenure":"share-lease""#;
     let mut town = Town::named("imperial-rome");
     let sheaves = |town: &Town| {
         let (_, goods) = held(town, &town.fill(1).unwrap(), "east-village");
         let mut goods = goods.into_iter();
         goods.find(|(good, _)| good == "wheat-sheaves").unwrap().1
     };
-    assert_eq!(sheaves(&town), 180 * 390_000);
+    // The unit has all that its own 80 hectares yield, and two thirds of what those that it rents do.
+    let left = |rented: i64| 80 * 390_000 + rented * 390_000 * 667 / 1000;
+    assert_eq!(sheaves(&town), left(100));
     town.replace("holdings", let_out, &let_out.replace("1000000", "600000"));
-    assert_eq!(sheaves(&town), 140 * 390_000);
+    assert_eq!(sheaves(&town), left(60));
 }
 
 #[test]
@@ -269,19 +271,19 @@ fn add_holding(town: &mut Town, holding: &str) {
 #[test]
 fn a_tenant_of_the_city_works_their_own_land_on_an_estate_that_is_held_whole() {
     let mut town = Town::named("imperial-rome");
-    assert_eq!(worked(&town, "hill-estate", "wheat-arable"), 1_000_000);
+    assert_eq!(worked(&town, "hill-estate", "wheat-arable"), 150_000);
     add_holding(
         &mut town,
-        r#"{"id":"east-village-a-farm","status":"canon","rural_unit":"hill-estate","land":"wheat-arable","area":300000,"tenure":"private-land","holder":"merchant-household"}"#,
+        r#"{"id":"east-village-a-farm","status":"canon","rural_unit":"hill-estate","land":"wheat-arable","area":100000,"tenure":"private-land","holder":"merchant-household"}"#,
     );
-    assert_eq!(worked(&town, "hill-estate", "wheat-arable"), 700_000);
+    assert_eq!(worked(&town, "hill-estate", "wheat-arable"), 50_000);
     let of_city = worked_by_city(&town);
 
     // Without a holding of the whole, those who hold the land are the masters of its people, who
     // work all of it.
     town.replace("holdings", &format!("{WHOLE}\n"), "");
-    assert_eq!(worked(&town, "hill-estate", "wheat-arable"), 1_000_000);
-    assert_eq!(of_city - worked_by_city(&town), 300_000);
+    assert_eq!(worked(&town, "hill-estate", "wheat-arable"), 150_000);
+    assert_eq!(of_city - worked_by_city(&town), 100_000);
 }
 
 #[test]
@@ -291,12 +293,12 @@ fn land_let_from_another_kind_counts_once_under_its_own() {
     let before = kinds.map(|kind| worked(&town, "hill-estate", kind));
     add_holding(
         &mut town,
-        r#"{"id":"east-village-a-farm","status":"canon","rural_unit":"hill-estate","land":"wheat-arable","area":300000,"tenure":"private-land","holder":"municipality"}"#,
+        r#"{"id":"east-village-a-farm","status":"canon","rural_unit":"hill-estate","land":"wheat-arable","area":100000,"tenure":"private-land","holder":"municipality"}"#,
     );
     // It is of a kind that is not that of the farm, and more than the farm has.
     add_holding(
         &mut town,
-        r#"{"id":"east-village-a-wood","status":"canon","rural_unit":"hill-estate","land":"woodland","area":350000,"tenure":"public-land-lease","held_of":"east-village-a-farm","holder":"municipality"}"#,
+        r#"{"id":"east-village-a-wood","status":"canon","rural_unit":"hill-estate","land":"woodland","area":150000,"tenure":"public-land-lease","held_of":"east-village-a-farm","holder":"municipality"}"#,
     );
     assert_eq!(kinds.map(|kind| worked(&town, "hill-estate", kind)), before);
 }

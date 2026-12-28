@@ -49,9 +49,9 @@
         "classes": [
           { "id": "notables", "range": { "least": { "value": 30, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 50, "source": "Imperial Rome sketch, Classes" } } },
           { "id": "rich-traders", "range": { "least": { "value": 10, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 30, "source": "Imperial Rome sketch, Classes" } } },
-          { "id": "shopkeepers", "range": { "least": { "value": 250, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 350, "source": "Imperial Rome sketch, Classes" } } },
-          { "id": "smallholders", "range": { "least": { "value": 200, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 300, "source": "Imperial Rome sketch, Classes" } } },
-          { "id": "labourers", "range": { "least": { "value": 250, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 350, "source": "Imperial Rome sketch, Classes" } } },
+          { "id": "shopkeepers", "range": { "least": { "value": 150, "note": "Placeholder: below the sketch's 25 per cent, since the range is for towns of every size, and few live by a trade in one of a few hundred people." }, "most": { "value": 350, "source": "Imperial Rome sketch, Classes" } } },
+          { "id": "smallholders", "range": { "least": { "value": 200, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 650, "note": "Placeholder: above the sketch's 30 per cent, since the range is for towns of every size, and most households farm in one of a few hundred people, as in a village." } } },
+          { "id": "labourers", "range": { "least": { "value": 100, "note": "Placeholder: below the sketch's 25 per cent, since the range is for towns of every size, and there is little work by the day in one of a few hundred people." }, "most": { "value": 350, "source": "Imperial Rome sketch, Classes" } } },
           { "id": "destitute", "range": { "least": { "value": 20, "source": "Imperial Rome sketch, Classes" }, "most": { "value": 50, "source": "Imperial Rome sketch, Classes" } } }
         ],
         "occupations": [

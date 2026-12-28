@@ -276,10 +276,10 @@ fn the_dependants_of_a_reference_town_are_those_its_classes_keep() {
             .iter()
             .map(|count| count.wanted)
             .sum::<u64>(),
-        138
+        160
     );
     for count in &town.dependants {
-        let part = count.wanted as f64 * kept as f64 / 138.0;
+        let part = count.wanted as f64 * kept as f64 / 160.0;
         assert!((count.kept as f64 - part).abs() <= 1.0, "{count:?}");
     }
     // The mean that is reported is the mean that there is.

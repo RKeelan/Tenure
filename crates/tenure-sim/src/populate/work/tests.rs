@@ -210,17 +210,17 @@ fn expected(town: &str) -> Expected {
             ],
         ),
         "imperial-rome" => (
-            [25, 0],
-            [41, 12],
-            &[],
-            38,
+            [19, 0],
+            [32, 9],
+            &[("baker", 1), ("clerk", 2)],
+            75,
             [
                 ("rich-traders", &[1, 1, 0, 0]),
                 (
                     "shopkeepers",
-                    &[9, 5, 3, 3, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 0],
+                    &[3, 4, 1, 2, 0, 1, 1, 1, 1, 0, 1, 1, 0, 1, 0],
                 ),
-                ("labourers", &[14, 9, 5, 3, 1, 1, 1, 1]),
+                ("labourers", &[2, 9, 1, 1, 0, 0, 0, 0]),
             ],
         ),
         "imperial-rome-large" => (
@@ -451,9 +451,21 @@ fn a_bond_is_that_by_which_the_household_keeps_people() {
     assert_eq!(bonds_of_slaves(&mut town), captivity);
 }
 
+/// The small Roman town with shopkeepers in the first two of the dwellings above a tavern.
+fn town_with_two_shopkeepers() -> Town {
+    let mut town = Town::named("imperial-rome");
+    let home = |class: &str| {
+        format!(
+            r#""dwelling":"south-west-3-building-dwelling-2","tenure":"dwelling-lease","held_of":"south-west-3-holding","owner_kind":"owner-occupied","class":"{class}""#
+        )
+    };
+    town.replace("holdings", &home("smallholders"), &home("shopkeepers"));
+    town
+}
+
 #[test]
 fn the_households_of_a_building_share_its_establishments() {
-    let mut town = Town::named("imperial-rome");
+    let mut town = town_with_two_shopkeepers();
     let first = |rest: &str| format!(r#"{{"id":"south-west-3-establishment-{rest}"#);
     let shop = |number: u32| {
         let rest = r#""status":"canon","kind":"tavern","structure":"south-west-3-building""#;
@@ -466,7 +478,8 @@ fn the_households_of_a_building_share_its_establishments() {
         &format!("{}\n{}\n{}", shop(1), shop(2), shop(3)),
     );
     let filled = town.fill(1).unwrap();
-    // Seven households of labourers live there too, whose class no innkeeper is of.
+    // Seven households of smallholders and labourers live there too, and no innkeeper is of either
+    // class.
     let homes = [1, 2, 3].map(|number| {
         let establishment = format!("south-west-3-establishment-{number}");
         home(&filled, operator(&filled, &establishment).unwrap())
@@ -477,7 +490,7 @@ fn the_households_of_a_building_share_its_establishments() {
 
 #[test]
 fn a_household_whose_head_has_another_trade_is_the_last_to_run_an_establishment() {
-    let mut town = Town::named("imperial-rome");
+    let mut town = town_with_two_shopkeepers();
     let tavern = "south-west-3-establishment-1";
     let dwelling = |number| format!("south-west-3-building-dwelling-{number}");
     // Makes the household of a dwelling one of the document, whose head has an occupation.
@@ -521,7 +534,7 @@ fn a_household_whose_head_has_another_trade_is_the_last_to_run_an_establishment(
     assert_eq!(runs(&town), dwelling(1));
 
     // One whose head keeps a tavern already has no other trade.
-    let mut town = Town::named("imperial-rome");
+    let mut town = town_with_two_shopkeepers();
     settle(&mut town, 1, "tavern-keeper");
     assert_eq!(runs(&town), dwelling(1));
 }

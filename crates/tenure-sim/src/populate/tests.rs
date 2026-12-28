@@ -607,17 +607,17 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
         (
             "imperial-rome",
             [
-                5_882_468_224_390_577_155,
-                570_298_943_288_869_502,
-                3_738_006_520_161_161_943,
+                18_022_342_983_345_865_873,
+                15_748_381_420_663_587_375,
+                792_047_548_540_145_746,
             ],
         ),
         (
             "imperial-rome-large",
             [
-                2_791_762_363_870_379_574,
-                13_338_667_237_409_737_716,
-                681_467_989_973_328_768,
+                14_215_052_216_386_661_855,
+                15_020_385_629_860_479_745,
+                8_027_321_091_132_854_169,
             ],
         ),
     ];
@@ -651,9 +651,9 @@ fn a_reference_town_starts_with_the_state_on_record() {
         (
             "imperial-rome",
             [
-                8_262_042_724_563_367_813,
-                1_834_973_270_007_333_330,
-                8_874_226_544_443_119_363,
+                17_949_421_331_860_658_487,
+                2_645_321_273_517_241_891,
+                17_164_245_285_757_371_272,
             ],
         ),
         (
@@ -673,7 +673,7 @@ fn a_class_is_chosen_by_how_far_it_is_below_its_share() {
     let town = Town::named("imperial-rome");
     let classes = Classes::read(&town.ruleset, &town.settlement_kind).unwrap();
     let keys: Vec<Id> = (0..10).map(|n| id(&format!("home-{n}"))).collect();
-    // Shopkeepers have 600 of the 1890 that the weights come to, and smallholders 500.
+    // Shopkeepers have 500 of the 1990 that the weights come to, and smallholders 850.
     let options = |n| match n {
         0..3 => vec![2],
         _ => vec![2, 3],
@@ -690,7 +690,7 @@ fn a_class_is_chosen_by_how_far_it_is_below_its_share() {
         .collect();
     let counts = choose_classes(&classes, &mut planned, Seed(5));
     let counts: Vec<_> = counts.iter().map(|c| (c.households, c.wanted)).collect();
-    assert_eq!(counts, [(0, 0), (0, 0), (5, 3), (5, 3), (0, 3), (0, 0)]);
+    assert_eq!(counts, [(0, 0), (0, 0), (4, 3), (6, 4), (0, 2), (0, 0)]);
 }
 
 #[test]

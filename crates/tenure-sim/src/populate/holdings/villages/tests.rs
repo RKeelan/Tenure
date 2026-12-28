@@ -212,12 +212,12 @@ fn people_under_a_bond_are_of_any_age_and_have_no_household() {
         (slaves.statuses, slaves.bond),
         ([5, 0, 0, 0, 0, 0], Some(0))
     );
-    assert_eq!(total(&slaves.bands), 68);
+    assert_eq!(total(&slaves.bands), 22);
     let females: u32 = slaves.bands.iter().map(|band| band.female).sum();
-    assert!((30..=38).contains(&females), "{females}");
+    assert!((9..=13).contains(&females), "{females}");
     // The first four bands are those of children below 15, who are 33% of the life table.
     let children = total(&slaves.bands[..4]);
-    assert!((22..=23).contains(&children), "{children}");
+    assert!((7..=8).contains(&children), "{children}");
 }
 
 /// The French town with people in its own fields, where nobody lives otherwise.
@@ -350,7 +350,7 @@ fn a_size_of_household_is_needed_only_where_households_live_in_the_country() {
         let given = format!(r#""households":{households},"#);
         town.replace("rural-units", &given, r#""households":0,"#);
     }
-    assert_eq!(in_unit(&town, "hill-estate").numbers(), [(Some(0), 68)]);
+    assert_eq!(in_unit(&town, "hill-estate").numbers(), [(Some(0), 22)]);
 }
 
 /// The French town, with households of `size` people at the least and at the most, and with
