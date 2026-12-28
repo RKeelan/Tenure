@@ -314,9 +314,9 @@ const VILLAGE: u32 = 50;
 /// # People
 ///
 /// It has 2,140 dwellings, each of one household, twenty times as many as the small town
-/// [`imperial_rome`](super::imperial_rome()), and in the same shares, which are within the sketch's for a
-/// country town: 80 of notables, 60 of rich traders, 640 of shopkeepers, 580 of smallholders, 700 of
-/// labourers and 80 of the destitute. At the start of a run its households average the sketch's mean of 4
+/// [`imperial_rome`](super::imperial_rome()), and in shares within the sketch's for a country town:
+/// 80 of notables, 60 of rich traders, 640 of shopkeepers, 580 of smallholders, 700 of labourers and 80 of
+/// the destitute. At the start of a run its households average the sketch's mean of 4
 /// people, slaves included. With 40 slaves of the town, that is 8,560 + 40, or 8,600 people. The sketch has
 /// 8,000 to 12,000 people on 66 ha, or 120 to 180 a hectare, and starts from 10,000 people and 150 a hectare.
 /// It has 20 to 60 slaves of the town. The wall is round 65 ha, so this one has 132 people a hectare. A fifth
@@ -385,7 +385,7 @@ const VILLAGE: u32 = 50;
 ///
 /// The municipality's leases of public land bring about 222,000 HS a year, within the 100,000 to
 /// 300,000 HS that the sketch gives a town of 10,000. To stay within that, the town owns half of the
-/// pasture and woods of its territory, where the small town owns all of them but those of the estate. The
+/// pasture and woods of its territory, where the small town owns two fifths outside the estate. The
 /// half is a guess. The slaves of the town cost 16,000 HS and the games of its chief magistrates 4,000.
 /// The ruleset's charges for the upkeep of the kinds of work that the town has, and for its cults, take
 /// less than two-thirds of the revenue. The town keeps two of the three warehouses, and the merchant the
@@ -1241,9 +1241,17 @@ fn households() -> Vec<Authored<HouseholdRecord>> {
 ///
 /// # The estates' slaves
 ///
-/// Each estate has the land of the small town's Hill Estate, but for the quarry, which 13 of the 20 have, and
-/// half as much pasture again. Its sheep, vines and crops are the same, and take the same work, which is
-/// summed in the documentation of the small town. An estate has a hundredth of the woods, so it cuts 42 t of
+/// By the ruleset's labour, in days of eight hours, a year of an estate takes:
+///
+/// - 1,513 days for the wheat, pulses, coarse grain and hay, threshing included;
+/// - 4,637 for 30 ha of vines and their wine;
+/// - 1,040 for 20 ha of olives, and 54 for the garden;
+/// - 597 for the pasture, which carries 180 sheep and goats on half of it and 30 cattle on the other, and
+///   their cheese, and 190 for 80 pigs;
+/// - 1,000 for 300 cubic metres of stone, if it has a quarry, as 13 of the 20 have;
+/// - about 900 to grind and bake the slaves' own bread.
+///
+/// An estate has a hundredth of the woods, so it cuts 42 t of
 /// the 4,200 t of firewood that the town and country burn: 2,860 t for cooking and heating, 210 t for the
 /// bakeries, 980 t for bread baked at home and 149 t for the kilns, smithies and carpenters. That is 350
 /// days' work, and the whole is about 10,300 days for an estate with a quarry and 9,200 for one without. At
@@ -1255,7 +1263,8 @@ fn households() -> Vec<Authored<HouseholdRecord>> {
 /// The town wants about 9,400 kg of cloth a year and the estates' slaves 1,450 kg, which take 13.0 t of
 /// wool. At 6 sheep to a hectare and 1.4 kg of wool from each, that is the wool of 1,550 of the 5,200 ha of
 /// pasture. It is the work of 43 weavers. The town has 99, who can make more than twice what is wanted. They
-/// are 11.5 for every 1,000 people, where the ruleset expects at most ten, for a town that sells cloth. The households of the villages are taken to make their own, as in the small town.
+/// are 11.5 for every 1,000 people, where the ruleset expects at most ten, for a town that sells cloth. The
+/// households of the villages are taken to make their own.
 ///
 /// # Stone
 ///

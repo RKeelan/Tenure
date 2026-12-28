@@ -291,11 +291,11 @@ fn land_that_is_let_is_worked_by_the_tenant() {
 #[test]
 fn the_farmers_of_the_reference_towns_have_grain_and_teams() {
     // The households that grow their own staple, those of them that have some, and the oxen and
-    // ploughs of the substantial peasants. The other goods of two large Roman households leave no
+    // ploughs of the substantial peasants. The other goods of three large Roman households leave no
     // room for grain.
     let expected = [
         ("high-medieval-france", "rye", (20, 20), Some((10, 5))),
-        ("imperial-rome", "wheat", (29, 27), None),
+        ("imperial-rome", "wheat", (66, 63), None),
     ];
     for (name, grain, growers, team) in expected {
         let town = Town::named(name);

@@ -191,7 +191,7 @@ fn every_building_of_each_town_shows_a_band_of_wealth() {
         let expected = match town.name {
             "high-medieval-france" => [("middling", 45), ("poor", 24), ("rich", 24)],
             "high-medieval-france-large" => [("middling", 296), ("poor", 197), ("rich", 118)],
-            "imperial-rome" => [("middling", 51), ("poor", 6), ("rich", 19)],
+            "imperial-rome" => [("middling", 56), ("poor", 1), ("rich", 19)],
             "imperial-rome-large" => [("middling", 1_020), ("poor", 108), ("rich", 188)],
             name => panic!("nothing says which bands {name} has"),
         };
@@ -998,7 +998,7 @@ fn the_roman_town_is_the_size_and_make_up_documented() {
         "rural-units",
     ]
     .map(|layer| features(&files, layer));
-    assert_eq!((parcels.len(), establishments.len()), (86, 25));
+    assert_eq!((parcels.len(), establishments.len()), (86, 19));
 
     let kinds = tally(structures.iter().map(|structure| text(structure, "kind")));
     assert_eq!(structures.len() - kinds["market-place"], 75);
@@ -1007,11 +1007,11 @@ fn the_roman_town_is_the_size_and_make_up_documented() {
 
     let expected = counts(&[
         ("destitute", 4),
-        ("labourers", 35),
+        ("labourers", 13),
         ("notables", 4),
         ("rich-traders", 3),
-        ("shopkeepers", 32),
-        ("smallholders", 29),
+        ("shopkeepers", 17),
+        ("smallholders", 66),
     ]);
     assert_eq!(homes_by_class(&files), expected);
 
@@ -1020,7 +1020,6 @@ fn the_roman_town_is_the_size_and_make_up_documented() {
         ("bakery", 2),
         ("bank", 1),
         ("builders-yard", 1),
-        ("butchery", 1),
         ("carpenter-shop", 1),
         ("fullery", 1),
         ("grain-shop", 1),
@@ -1028,9 +1027,9 @@ fn the_roman_town_is_the_size_and_make_up_documented() {
         ("salt-shop", 1),
         ("shoemaker-shop", 1),
         ("smithy", 1),
-        ("tavern", 7),
+        ("tavern", 3),
         ("tax-office", 1),
-        ("weaving-shop", 5),
+        ("weaving-shop", 4),
     ];
     assert_eq!(trades, BTreeMap::from(expected));
 
@@ -1055,7 +1054,7 @@ fn the_roman_town_is_the_size_and_make_up_documented() {
     let bound: Vec<_> = bound
         .map(|people| (text(people, "bond"), people["number"].as_u64()))
         .collect();
-    assert_eq!(bound, [("slavery", Some(68))]);
+    assert_eq!(bound, [("slavery", Some(22))]);
     let villagers = units.iter().filter_map(|unit| unit["households"].as_u64());
     assert_eq!(villagers.sum::<u64>(), 150);
     // One site, which yields the stone that the upkeep of the town takes.
@@ -1342,6 +1341,9 @@ struct Chest {
     /// By how much its charges may exceed that, for a known shortfall. It is below zero to leave room
     /// for a charge whose household the document does not have.
     excess: f64,
+    /// The kinds of work whose charges cover only a part of their upkeep, at least two fifths of it, so that
+    /// they decay a little.
+    short: &'static [&'static str],
 }
 
 impl Workings {
@@ -1695,8 +1697,13 @@ impl Workings {
             for (kind, size) in works {
                 let needed = size * self.upkeep(&find(&settlements["works"], "id", kind));
                 let paid = covered.get(kind).copied().unwrap_or_default();
+                let is_paid = if chest.short.contains(&kind) {
+                    (needed * 0.4..needed).contains(&paid)
+                } else {
+                    paid >= needed
+                };
                 assert!(
-                    paid >= needed,
+                    is_paid,
                     "{actor_kind}, {kind}: {paid} of the {needed} it needs"
                 );
                 checked += 1;
@@ -1708,7 +1715,21 @@ impl Workings {
 
 #[test]
 fn the_roman_towns_chests_pay_for_the_upkeep_of_its_works() {
-    assert_roman_chests_pay(&Workings::of(checked_in_town("imperial-rome")));
+    // The town's description names these too.
+    const SHORT: &[&str] = &[
+        "basilica",
+        "baths",
+        "distribution-tank",
+        "gate",
+        "latrine",
+        "market-hall",
+        "palaestra",
+        "portico",
+        "tower",
+        "town-hall",
+        "warehouse",
+    ];
+    assert_roman_chests_pay(&Workings::of(checked_in_town("imperial-rome")), SHORT);
 }
 
 /// The revenue is within what the sketch gives a town of 10,000 people, 100,000 to 300,000 HS.
@@ -1716,7 +1737,7 @@ fn the_roman_towns_chests_pay_for_the_upkeep_of_its_works() {
 fn the_large_roman_towns_chests_pay_for_the_upkeep_of_its_works() {
     const SESTERTIUS: f64 = 400.0;
     let town = Workings::of(checked_in_town("imperial-rome-large"));
-    let revenue = assert_roman_chests_pay(&town) / SESTERTIUS;
+    let revenue = assert_roman_chests_pay(&town, &[]) / SESTERTIUS;
     assert!((221_000.0..223_000.0).contains(&revenue), "{revenue}");
 }
 
@@ -1760,9 +1781,9 @@ fn the_large_roman_town_has_the_stone_and_builders_for_its_upkeep() {
 
 /// Checks that the chests of the Roman town `town` and of its Augustales can each pay, from what comes in
 /// every year, for the upkeep of the works it keeps, and that each charge for upkeep covers the works it is
-/// for. The fees of new magistrates, which come only as offices are filled, are not counted. It gives the
-/// revenue of the town, in the base units of money.
-fn assert_roman_chests_pay(town: &Workings) -> f64 {
+/// for, but for the works of the municipality that are `short` of it. The fees of new magistrates, which come
+/// only as offices are filled, are not counted. It gives the revenue of the town, in the base units of money.
+fn assert_roman_chests_pay(town: &Workings, short: &'static [&'static str]) -> f64 {
     // What the municipality's leases of public land bring, and the dues of every rich trader.
     let rents = find(
         &town.section("levies")["levies"],
@@ -1785,12 +1806,14 @@ fn assert_roman_chests_pay(town: &Workings) -> f64 {
             fund: "town-chest",
             revenue,
             excess: 0.0,
+            short,
         },
         Chest {
             actor_kind: "augustales",
             fund: "cult-chest",
             revenue: town.spent_on("rich-traders", "augustales-dues"),
             excess: 0.0,
+            short: &[],
         },
     ]);
     town.assert_tolls_pay(0, 0.0);
@@ -1988,6 +2011,7 @@ fn assert_french_chests_pay(town: &Workings, short: [f64; 2]) {
         fund,
         revenue,
         excess,
+        short: &[],
     };
     // What the Crown has from the rest of its domain, and the keep of its court at full strength.
     let income = find(

@@ -26,17 +26,21 @@ const DOMUS: u32 = 200;
 ///
 /// # People
 ///
-/// It has 107 dwellings, each of one household: 4 of notables, 3 of rich traders, 32 of
-/// shopkeepers, 29 of smallholders, 35 of labourers and 4 of the destitute, shares within the
-/// sketch's for a country town. At the start of a run its households average the sketch's mean of 4
-/// people, slaves included. With 4 slaves of the town, that is 428 + 4, or 432 people, about 130 a
-/// hectare on the 3.4 ha inside the wall. A fifth of them, 86, are slaves: 46 in the 7 households of
-/// the notables and rich traders, 36 in the 61 of the shopkeepers and smallholders, and the town's
-/// 4. Only the two magistrates', a merchant's and the town slaves' households, and from one to three
-/// persons of each, are in the document.
+/// It has 107 dwellings, each of one household: 4 of notables, 3 of rich traders, 17 of
+/// shopkeepers, 66 of smallholders, 13 of labourers and 4 of the destitute. Most households farm, as
+/// in the sketch's villages, since the town is hardly larger than one. At the start of a run its
+/// households average the sketch's mean of 4 people, slaves included. With 4 slaves of the town, that
+/// is 428 + 4, or 432 people, about 130 a hectare on the 3.4 ha inside the wall. A fifth of them, 86,
+/// are slaves: 40 in the 7 households of the notables and rich traders, 42 in the 83 of the
+/// shopkeepers and smallholders, and the town's 4. Only the two magistrates', a merchant's and the
+/// town slaves' households, and from one to three persons of each, are in the document.
 ///
 /// A household holds the lot it lives on, or, if it is a tenant, the dwelling. A lot let whole or
 /// in parts is held by a landlord, who lives elsewhere in the town.
+///
+/// Of the smallholders, 29 rent shops, flats and rooms in the five insulae. The sketch has
+/// smallholders live in houses and a country town have few insulae, so that is a guess: that tenants
+/// who can't pay the rent of a house live in part of a building.
 ///
 /// # Food and water
 ///
@@ -154,9 +158,9 @@ fn blocks() -> Vec<Block> {
             widths(
                 [80, 85, 120, 85, 85, 140],
                 [
-                    shop_house(Some("tavern")),
+                    home(),
                     rented_shop(Some("weaving-shop")),
-                    insula(Some("tavern")),
+                    farmers_insula(Some("tavern"), 3),
                     rented_shop(Some("smithy")),
                     shop_house(Some("carpenter-shop")),
                     shop(
@@ -177,9 +181,9 @@ fn blocks() -> Vec<Block> {
                     shop_house(Some("bakery")),
                     shop_house(Some("tax-office")),
                     piped(domus(owned_by("first-magistrate-household"))),
-                    rented_shop(Some("tavern")),
+                    rented_home(),
                     rented_shop(Some("pottery")),
-                    insula(Some("tavern")),
+                    farmers_insula(Some("tavern"), 3),
                 ],
             ),
             vec![home(); 5],
@@ -190,8 +194,8 @@ fn blocks() -> Vec<Block> {
             widths(
                 [120, 90, 145, 80, 75, 75],
                 [
-                    insula(None),
-                    rented_shop(Some("tavern")),
+                    farmers_insula(None, 3),
+                    rented_home(),
                     shop(domus(owned("rich-traders")), "bank", banker),
                     shop_house(Some("weaving-shop")),
                     rented_shop(Some("shoemaker-shop")),
@@ -209,12 +213,12 @@ fn blocks() -> Vec<Block> {
             widths(
                 [80, 85, 150, 75, 85, 120],
                 [
-                    shop_house(Some("butchery")),
-                    rented_shop(Some("weaving-shop")),
+                    home(),
+                    rented_home(),
                     piped(domus(owned_by("second-magistrate-household"))),
-                    rented_shop(None),
+                    rented_home(),
                     shop_house(Some("salt-shop")),
-                    insula(Some("tavern")),
+                    farmers_insula(None, 2),
                 ],
             ),
             widths(
@@ -266,7 +270,7 @@ fn blocks() -> Vec<Block> {
             (Face::South, FRONT),
             widths(
                 [85, 120, 125, 125, 130],
-                [rented_shop(None), home(), home(), garden(), garden()],
+                [rented_home(), home(), home(), garden(), garden()],
             ),
             vec![garden(); 3],
         ),
@@ -324,11 +328,11 @@ fn baths_block() -> Block {
         widths(
             [120, 80, 150, 150, 85],
             [
-                insula(Some("weaving-shop")),
+                farmers_insula(Some("weaving-shop"), 2),
                 shop_house(Some("tavern")),
                 domus(owned("notables")),
                 domus(owned("rich-traders")),
-                rented_shop(None),
+                rented_home(),
             ],
         ),
         widths(
@@ -422,6 +426,12 @@ pub(super) fn insula(kind: Option<&str>) -> Lot {
         ("upper-floor", 70, "labourers", 2),
         ("room", 30, "labourers", 5),
     ];
+    insula_of(homes, kind)
+}
+
+/// An insula of three storeys with `homes`, each a dwelling share, its square metres of floor, the
+/// class it is let to and how many of them there are, and an establishment if `kind` is given.
+fn insula_of<const N: usize>(homes: [(&str, u32, &str, usize); N], kind: Option<&str>) -> Lot {
     let mut building = Building::new("insula", 900).depth(160);
     for (share, area, class, number) in homes {
         for _ in 0..number {
@@ -430,6 +440,20 @@ pub(super) fn insula(kind: Option<&str>) -> Lot {
         }
     }
     with_trade(let_out(building), kind, "dwelling-lease")
+}
+
+/// An insula like [`insula`], but let mostly to smallholders, who walk out to their fields: a shop
+/// with no establishment, the flats, and all but `labourers` of its five rooms.
+fn farmers_insula(kind: Option<&str>, labourers: usize) -> Lot {
+    let shopkeepers = usize::from(kind.is_some());
+    let homes = [
+        ("shop", 60, "shopkeepers", shopkeepers),
+        ("shop", 60, "smallholders", 2 - shopkeepers),
+        ("upper-floor", 70, "smallholders", 2),
+        ("room", 30, "labourers", labourers),
+        ("room", 30, "smallholders", 5 - labourers),
+    ];
+    insula_of(homes, kind)
 }
 
 /// The lodging house by the South Gate, which lets four beds by the night.
@@ -449,6 +473,12 @@ pub(super) fn home() -> Lot {
     Lot::new()
         .held(owned("smallholders"))
         .building(house().dwelling(whole()))
+}
+
+/// The house of a smallholder who rents it.
+fn rented_home() -> Lot {
+    let dwelling = whole().held(tenant("dwelling-lease", "smallholders"));
+    let_out(house().dwelling(dwelling))
 }
 
 /// A garden or small vineyard of the townspeople inside the wall.
@@ -547,27 +577,32 @@ pub(super) fn persons() -> Vec<Authored<PersonRecord>> {
 ///
 /// # The estate's slaves
 ///
-/// The estate has no households: slaves of the first magistrate, who holds it, do all its work. By
-/// the ruleset's labour, in days of eight hours, a year of it takes:
+/// The first magistrate lets most of the estate's wheat land, vines and olives, beside the town's
+/// fields, to 37 smallholders of the town. Slaves work the rest, since the estate has no
+/// households. By the ruleset's labour, in days of eight hours, a year of it takes:
 ///
-/// - 1,513 days for the wheat, pulses, coarse grain and hay, threshing included;
-/// - 4,637 for 30 ha of vines and their wine;
-/// - 1,040 for 20 ha of olives, and 54 for the garden;
-/// - 578 for 240 sheep and goats on the pasture and their cheese, and 190 for 80 pigs;
+/// - 403 days for the wheat, pulses, coarse grain and hay, threshing included;
+/// - 155 for a hectare of vines and its wine;
+/// - 494 for 9.5 ha of olives, and 54 for the garden;
+/// - 398 for the pasture, which carries 120 sheep and goats on half of it and 20 cattle on the
+///   other, and their cheese, and 190 for 80 pigs;
 /// - 1,000 for the 300 cubic metres of stone the town needs from the quarry;
-/// - 907 to grind and bake the slaves' own bread;
+/// - 293 to grind and bake the slaves' own bread;
 /// - 293 for a tenth of the firewood the town and country burn, since it has a tenth of the woods.
 ///
-/// The firewood is about 351 t: 226 t for cooking and heating, 11 t for the bakeries, 101 t for
+/// The firewood is about 350 t: 217 t for cooking and heating, 6 t for the bakeries, 116 t for
 /// bread baked at home by the country and the town's smallholders, and 13 t for the kiln, the
 /// smithy and the carpenter.
 ///
-/// The 10,212 days are the work of 41 people at 250 days a year. At the grain harvest, when the
-/// vines and olives are tended too, they work about 12 hours a day with the baking and the
-/// animals, within the 14 of a summer day. The sketch agrees: its vinedresser to 1.8 ha and Cato's
-/// 13 people to 60 ha of olives make 21 for the vines and olives, where the ruleset's labour makes
-/// 22. Taking three in five of the slaves to be grown and fit for work, and the rest children, the
-/// old and the sick, the estate has 68.
+/// The 3,280 days are the work of 13 people at 250 days a year. Taking three in five of the slaves
+/// to be grown and fit for work, and the rest children, the old and the sick, the estate has 22.
+///
+/// # The town's farms
+///
+/// The town's 66 households of smallholders work 175 ha of wheat land, 39 ha of vines and 18.5 ha
+/// of olives. Of these, 85, 29 and 10.5 ha are the first magistrate's, let to 37 households for a
+/// third of the harvest. That is 2.3 ha of wheat land, 0.8 of vines and 0.3 of olives to each,
+/// which takes about 200 days of work a year with the baking.
 ///
 /// # The town's bread
 ///
@@ -578,20 +613,23 @@ pub(super) fn persons() -> Vec<Authored<PersonRecord>> {
 ///
 /// - The villages' 675 ha give 219 t, or 197 t after losses. Their 600 people eat 120 t, which
 ///   leaves 77 t.
-/// - The estate's 100 ha give 32 t, or 29 t after losses. Its 68 slaves eat 14 t, which leaves
-///   almost 16 t.
-/// - The town's own 90 ha give 29 t, or 26 t after losses.
+/// - The estate's 15 ha give 4.9 t, or 4.4 t after losses, which its 22 slaves eat. It sends no wheat
+///   to its owner, but its wine, oil, pulses, coarse grain, cheese, wool and stone.
+/// - The town's own 175 ha give 57 t, or 51 t after losses.
 ///
-/// The 119 t covers the 86 t the town's 432 people eat, with 33 t to spare against a poor harvest.
+/// The 128 t covers the 86 t the town's 430 people eat, with 42 t to spare against a poor harvest.
 /// The pulses, 425 kg a hectare after seed, are not counted.
 ///
 /// # Its drink and cloth
 ///
 /// The 85 ha of vines give 178,000 litres of wine. At the equivalent of three-quarters of a man to
-/// each of 1,100 people, and the 410 mL a day the ruleset has a man want, the town and country drink
-/// about 123,000 litres a year, and the rest is sold through the gateways. The town wants about
-/// 470 kg of cloth a year, and the estate's slaves 75 kg, from 660 kg of wool. The 390 ha of
-/// pasture carry the sheep for that on 78 ha, at 6 to a hectare and 1.4 kg of wool from each.
+/// each of 1,050 people, and the 410 mL a day the ruleset has a man want, the town and country drink
+/// about 118,000 litres a year, and the rest is sold through the gateways. That is what pays for
+/// the iron, leather, salt and salt fish from outside.
+///
+/// The people of the town, the villages and the estate want about 1,150 kg of cloth a year, from
+/// 1,380 kg of wool. Cattle and sheep have equal parts of the 390 ha of pasture. At 6 to a hectare
+/// and 1.4 kg of wool from each, the sheep on their 195 ha give 1,640 kg.
 ///
 /// # Its stone
 ///
@@ -599,24 +637,44 @@ pub(super) fn persons() -> Vec<Authored<PersonRecord>> {
 /// about 300 cubic metres of stone a year. The estate's quarry is one site, of a hectare, which
 /// yields up to 2 cubic metres a day, so 150 days' work supplies the town.
 ///
+/// The town owns two fifths of the pasture and woods outside the estate, whose leases bring 14,550
+/// HS a year. The ruleset gives shares of a town's revenue to the upkeep of its works. For the
+/// basilica, the baths, the palaestra, the portico, the market hall, the town hall, the warehouse,
+/// the gates and the towers, these come to between two and three fifths of what the work costs to
+/// keep up, and for the latrine and the distribution tank to between two thirds and four fifths.
+/// So these decay a little every year. The others are kept up in full.
+///
 /// # Its trades
 ///
 /// The sketch gives a few dozen shops and workshops for every 1,000 people, beside bakeries and
-/// bars. The town has 16, or 37 for every 1,000, and 9 of its 32 shops have no trade. If every
-/// household of the town, and each of the 150 in the villages as a smallholder's, buys what its
-/// ladder of wants gives in a year, the work at 250 days a year to a worker is:
+/// bars. The town has 14, or 32 for every 1,000, and three bars, where the sketch gives over ten for
+/// every 1,000 people. If every household of the town, and each of the 150 in the villages as a
+/// smallholder's, buys what its ladder of wants gives in a year, the work at 250 days a year to a
+/// worker is:
 ///
-/// - shoes: 759 pairs, or 427 days, for one shoemaker's shop of two workers;
-/// - iron tools: 436 kg, or 163 days, for a smith alone;
-/// - pots and lamps: 3,795, or 114 days, for a potter alone;
+/// - shoes: 781 pairs, or 439 days, for one shoemaker's shop of two workers;
+/// - iron tools: 484 kg, or 181 days, for a smith alone;
+/// - pots and lamps: 3,905, or 117 days, for a potter alone;
 /// - buckets: 260, or 114 days, for a carpenter alone;
-/// - cloth: the 1,250 kg that the five weavers can make, or 125 days, for a fuller alone.
+/// - cloth: 1,150 kg, or 1,150 days, for four weavers, who each work 288 of them, and 115 days for a
+///   fuller alone.
 ///
 /// So these workshops are at or below the least of the sketch's sizes, which suit a larger town.
-/// The shoes take 607 kg of leather. That is 61 days' work, too little for a tanner, so the town
+/// The shoes take 625 kg of leather. That is 63 days' work, too little for a tanner, so the town
 /// has no tannery and buys its leather from outside. The upkeep of the town's buildings and works
 /// takes about 2,300 days of builders a year, within the 2,500 of the yard's ten, and 770 of
 /// labourers who fetch and carry for them.
+///
+/// The town has no butchery, so nobody in it buys the region's meat animals. By the ruleset, a
+/// household takes fresh meat only when it can't have vegetables, dried fruit, cheese, milk, eggs or
+/// fish. That leaves the meat bought for the town's games, if a third of the money for them goes on
+/// it: 485 HS a year from the town's chest, 1,333 HS from the two duumviri, who must each spend at
+/// least 2,000 HS of their own, and up to 1,333 HS more that the chest allows them. The 1,818 to 3,151
+/// HS buy 750 to 1,300 kg, or 20 to 35 pigs. A butcher clears about 36 HS on a pig, so that is 730 to
+/// 1,260 HS, or between half and nine tenths of a living.
+///
+/// Three posts are empty at the start of a run, one for a baker and two for clerks, since no head
+/// of a household is free to take them.
 fn region() -> Region {
     let (west, east) = ("forum-street-west-gateway", "forum-street-east-gateway");
     let (south, north) = ("cross-street-south-gateway", "cross-street-north-gateway");
@@ -652,12 +710,12 @@ fn region() -> Region {
         name: "Hill Estate",
         // Its slaves, whose number is worked out above, do all its work.
         households: 0,
-        slaves: 68,
+        slaves: 22,
         land: vec![
-            ("wheat-arable", 1_000_000),
+            ("wheat-arable", 150_000),
             ("coarse-arable", 100_000),
-            ("vineyard", 300_000),
-            ("olive-grove", 200_000),
+            ("vineyard", 10_000),
+            ("olive-grove", 95_000),
             ("garden", 20_000),
             ("meadow", 100_000),
             ("pasture", 400_000),
@@ -668,17 +726,17 @@ fn region() -> Region {
         gateway: north,
         legs: &["hill-road"],
     };
-    let fields = Village {
+    let fields = |[wheat, vines, olives]: [u32; 3]| Village {
         id: "town-fields",
         name: "Town Fields",
         // Those who work them live in the town.
         households: 0,
         slaves: 0,
         land: vec![
-            ("wheat-arable", 900_000),
+            ("wheat-arable", 900_000 + u64::from(wheat)),
             ("coarse-arable", 100_000),
-            ("vineyard", 100_000),
-            ("olive-grove", 80_000),
+            ("vineyard", 100_000 + u64::from(vines)),
+            ("olive-grove", 80_000 + u64::from(olives)),
             ("garden", 50_000),
             ("meadow", 100_000),
             ("pasture", 500_000),
@@ -687,6 +745,9 @@ fn region() -> Region {
         gateway: south,
         legs: &["field-road"],
     };
+    // What the first magistrate lets there, and the fields without it.
+    let let_land = [850_000, 290_000, 105_000];
+    let (own_fields, fields) = (fields([0; 3]), fields(let_land));
     let (first, second) = ("first-magistrate-household", "second-magistrate-household");
     // Of every 10 households of a village, 4 own land and 4 are tenants of a rich household of the
     // town. The others are labourers, with a few shopkeepers.
@@ -697,18 +758,45 @@ fn region() -> Region {
         first,
     )];
     for (village, landlord, lease) in [
-        (&villages[0], first, "cash-lease"),
+        (&villages[0], first, "share-lease"),
         (&villages[1], second, "share-lease"),
-        (&villages[2], "merchant-household", "cash-lease"),
+        (&villages[2], "merchant-household", "share-lease"),
     ] {
         let tens = village.households / 10;
         let farmers = (4 * tens, 4 * tens);
         holdings.extend(farms(village, farmers, tens * 250_000, landlord, lease));
-        holdings.extend(public_land(village, 8 * tens));
+        holdings.extend(common_land(village, farmers));
     }
-    // The town's 29 smallholders.
-    holdings.extend(farms(&fields, (19, 10), 300_000, second, "cash-lease"));
-    holdings.extend(public_land(&fields, 10));
+    // Of the town's 66 smallholders, 19 own land, 10 are tenants of the second magistrate and 37 of
+    // the first.
+    let farmers = (19, 10);
+    holdings.extend(farms(&own_fields, farmers, 300_000, second, "share-lease"));
+    holdings.extend(common_land(&fields, farmers));
+    for (kind, area) in ["wheat-arable", "vineyard", "olive-grove"]
+        .into_iter()
+        .zip(let_land)
+    {
+        let estate = format!("town-fields-hill-farms-{kind}");
+        let tenants = LandHolder::Class("smallholders", 37);
+        let leases = land_holding(
+            format!("{estate}-leases"),
+            fields.id,
+            (kind, area),
+            "share-lease",
+            Some(&estate),
+            tenants,
+        );
+        let landlord = LandHolder::Party(first);
+        let own = land_holding(
+            estate,
+            fields.id,
+            (kind, area),
+            "private-land",
+            None,
+            landlord,
+        );
+        holdings.extend([own, leases]);
+    }
     let places = || villages.iter().chain([&estate, &fields]);
     let gateway = |street: &str, side| Gateway::new(street, side, "road-gate");
     Region {
@@ -809,6 +897,32 @@ pub(super) fn farms(
     ] {
         let whole = (land, area(place, land));
         holdings.push(own(land, whole, smallholders(owners)));
+    }
+    holdings
+}
+
+/// The pasture and woods of a place. The town owns two fifths, which it lets to tenants, and those who
+/// own fields own the rest. `farmers` are the numbers of owners and of tenants.
+fn common_land(place: &Village<'_>, (owners, tenants): (u32, u32)) -> Vec<Authored<HoldingRecord>> {
+    let kinds = ["pasture", "wood-pasture", "woodland"];
+    let whole = kinds.map(|kind| (kind, area(place, kind)));
+    let public = whole.map(|(kind, area)| (kind, u64::from(area / 5 * 2)));
+    let public = Village {
+        land: public.to_vec(),
+        legs: &[],
+        ..*place
+    };
+    let mut holdings = public_land(&public, tenants);
+    for (kind, area) in whole.into_iter().filter(|&(_, area)| area > 0) {
+        let own = land_holding(
+            format!("{}-{kind}", place.id),
+            place.id,
+            (kind, area - area / 5 * 2),
+            "private-land",
+            None,
+            LandHolder::Class("smallholders", owners),
+        );
+        holdings.push(own);
     }
     holdings
 }
