@@ -14,7 +14,7 @@ use crate::snapshot::{
 };
 
 /// The name and the version of the section.
-const JOBS: (&str, u32) = ("jobs", 2);
+const JOBS: (&str, u32) = ("jobs", 3);
 
 impl Jobs {
     /// Writes the jobs. `population` and `establishments` are the run's.
@@ -44,6 +44,7 @@ impl Jobs {
             post,
             term,
             minutes,
+            called,
         } = jobs.columns();
         let mut rows = Vec::with_capacity(self.len());
         for (&establishment, group) in of_establishments {
@@ -56,7 +57,7 @@ impl Jobs {
         rows.sort_unstable();
         let (name, version) = JOBS;
         let mut section = writer.section(name, version)?;
-        section.table(row_count(rows.len()), 5)?;
+        section.table(row_count(rows.len()), 6)?;
         let people = rows.iter().map(|&(person, ..)| {
             let address = population.address(person);
             address.expect("a person who is gone has left their job");
@@ -71,11 +72,12 @@ impl Jobs {
         let terms = slots().map(|slot| position_value(term[slot].map(Position::get)));
         section.column("jobs.term", terms)?;
         section.column("jobs.minutes", slots().map(|slot| minutes[slot]))?;
+        section.column("jobs.called", slots().map(|slot| called[slot]))?;
         section.finish()
     }
 
     /// Reads what [`save`](Jobs::save) wrote. The other arguments are what the snapshot gave
-    /// before.
+    /// before, `next_day` being the first that has not begun.
     ///
     /// # Errors
     ///
@@ -85,6 +87,7 @@ impl Jobs {
         ruleset: &Ruleset,
         population: &Population,
         establishments: &Establishments,
+        next_day: u32,
     ) -> Result<Self, SnapshotError> {
         // Every field is named, so that a new one cannot be left empty unseen.
         let mut jobs = Self {
@@ -93,7 +96,7 @@ impl Jobs {
             workplaces: BTreeMap::new(),
         };
         let saved = SavedJobs::read(reader)?;
-        let added = jobs.add_saved(&saved, ruleset, population, establishments);
+        let added = jobs.add_saved(&saved, ruleset, population, establishments, next_day);
         added.map_err(|bad| reader.bad_value(JOBS.0, bad))?;
         Ok(jobs)
     }
@@ -104,6 +107,7 @@ impl Jobs {
         ruleset: &Ruleset,
         population: &Population,
         establishments: &Establishments,
+        next_day: u32,
     ) -> Result<(), BadValue> {
         let mechanisms = &ruleset.mechanisms;
         let kinds = mechanisms.work.establishments.iter();
@@ -138,11 +142,17 @@ impl Jobs {
                 let message = format!("a day does not have {minutes} minutes");
                 return Err(saved.minutes.bad(row, message));
             }
+            let called = saved.called.get(row);
+            if called > next_day {
+                let message = format!("day {} has not begun", called - 1);
+                return Err(saved.called.bad(row, message));
+            }
             let job = JobRow {
                 person,
                 post,
                 term,
                 minutes,
+                called,
             };
             self.add(establishment, job);
         }
@@ -167,19 +177,21 @@ struct SavedJobs {
     post: Column<u16>,
     term: Column<u16>,
     minutes: Column<u16>,
+    called: Column<u32>,
 }
 
 impl SavedJobs {
     fn read<R: Read>(reader: &mut Reader<R>) -> Result<Self, SnapshotError> {
         let (name, version) = JOBS;
         let mut section = reader.section(name, version)?;
-        section.table(5)?;
+        section.table(6)?;
         let saved = Self {
             person: section.named_column("jobs.person")?,
             establishment: section.named_column("jobs.establishment")?,
             post: section.named_column("jobs.post")?,
             term: section.named_column("jobs.term")?,
             minutes: section.named_column("jobs.minutes")?,
+            called: section.named_column("jobs.called")?,
         };
         section.finish()?;
         Ok(saved)

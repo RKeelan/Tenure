@@ -21,6 +21,7 @@ use crate::jobs::Jobs;
 use crate::needs::NeedRules;
 use crate::outside::OutsideRoutes;
 use crate::population::Population;
+use crate::production::Batches;
 use crate::rural::RuralUnits;
 use crate::step::Run;
 use crate::travel::{FacilityUses, TravelState};
@@ -119,6 +120,7 @@ impl Run {
             holdings,
             establishments,
             jobs,
+            batches,
             rural,
             herds,
             accounts,
@@ -155,6 +157,7 @@ impl Run {
         facility_uses.save(population, travel.kinds(), &place.physical, writer)?;
         outside_routes.save(&place.region.gateways, writer)?;
         herds.save(writer)?;
+        batches.save(writer)?;
         stream.finish()
     }
 
@@ -211,7 +214,7 @@ impl Run {
         let holdings = Holdings::load(reader, &ids, &ruleset, &place, &population, &actors)?;
         let establishments =
             Establishments::load(reader, &ids, &ruleset, &place, &population, &actors)?;
-        let jobs = Jobs::load(reader, &ruleset, &population, &establishments)?;
+        let jobs = Jobs::load(reader, &ruleset, &population, &establishments, next_day)?;
         let units = &place.region.rural_units;
         let rural = RuralUnits::load(
             reader,
@@ -237,12 +240,14 @@ impl Run {
         let gateways = &place.region.gateways;
         let outside_routes = OutsideRoutes::load(reader, &ruleset, gateways)?;
         let herds = Herds::load(reader, &ruleset, &rural, &holdings)?;
+        let batches = Batches::load(reader, &ruleset, &establishments)?;
         Ok(Self {
             population,
             actors,
             holdings,
             establishments,
             jobs,
+            batches,
             rural,
             herds,
             accounts,

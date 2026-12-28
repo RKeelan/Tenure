@@ -10,6 +10,7 @@
 //! - [`holdings`]: who holds each lot and dwelling, on what tenure and of whom;
 //! - [`establishments`]: the workplaces, such as bakeries and mills, and who runs each;
 //! - [`jobs`]: who works at each establishment, in which of its posts;
+//! - [`production`]: the batches that the establishments have in hand;
 //! - [`rural`]: the rural units, their land and who holds it, and their households and people;
 //! - [`populate`]: the run state that a run starts with, made from the city, the ruleset and a seed;
 //! - [`accounts`]: all the money and goods, and what moves them;
@@ -50,6 +51,7 @@ pub mod outside;
 mod place;
 pub mod populate;
 pub mod population;
+pub mod production;
 mod purpose;
 pub mod rural;
 pub mod snapshot;

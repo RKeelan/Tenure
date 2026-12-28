@@ -185,7 +185,7 @@ It makes a good that it sells until it has its share of the market's level, coun
 
 A batch is whole. Its inputs are taken from the establishment's store when it is begun and go to the production account. Its outputs come from there when it is finished. A flow good among the inputs is taken as had, and nothing moves for it.
 
-A batch may take longer than the hands have in a day, as the firing of a kiln does. The row of the recipe at the establishment then keeps how much of the batch is done, and the work goes on the next day.
+A batch may take longer than the hands have in a day, as the firing of a kiln does. The establishment then has it in hand, with a row that keeps how much of it is done, and the work goes on the next day. It has one batch of a recipe in hand at most.
 
 If the hands have too little time for all that is wanted, each recipe gets less of it in one proportion. If there is too little of an input, the recipes that use it take it in the ruleset's order.
 
@@ -537,8 +537,9 @@ Work:
 
 Production and work on land:
 
-- `people.called` 4, one more than the day on which the person was last called, or 0;
-- `work`, one row for each recipe at an establishment that works it: `work.establishment` 8, key; `work.recipe` 2, key; `work.done` 4, the millionths done of the batch in hand;
+- `jobs.called` 4, one more than the day on which the person, hired by the day or the piece, was last called to work at their job, or 0;
+- `people.called` 4, the same for a person without a job, whoever called them. It comes with the first system that calls such people. Somebody who takes a job or leaves one takes their last day called with them, from the one column to the other, so changing jobs never moves them in the turns;
+- `work`, one row for each batch that an establishment has in hand: `work.establishment` 8, key; `work.recipe` 2, key; `work.done` 4, the millionths done of it, from 1 to 999,999. A batch that is finished or not begun has no row;
 - `crops`, one row for each crop that somebody has in the ground in a unit: `crops.worker` 8, the household or the unit that works it, `crops.unit` 8 and `crops.crop` 2, key; `crops.area` 8, the area that has been carried through the tasks whose dates have ended. It is removed at the end of the harvest;
 - `tasks`, one row for each task of such a crop whose dates have begun and not ended: `tasks.worker` 8, `tasks.unit` 8, `tasks.crop` 2 and `tasks.task` 1, key; `tasks.minutes` 8, the labour done;
 - `land-work`, one row for each recipe that somebody works on land or on its own produce: `land-work.worker` 8, the household or the unit that works it, `land-work.unit` 8, the unit that a site is in, or 0 for produce, and `land-work.recipe` 2, key; `land-work.minutes` 4, the labour a day that the worker last decided on;

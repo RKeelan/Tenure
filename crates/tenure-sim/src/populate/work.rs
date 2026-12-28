@@ -26,13 +26,14 @@ use super::statuses::by_dimension;
 use super::strangers::{in_group, term_at};
 use super::{
     Home, OccupationCount, Opening, Options, Planned, PopulateError, Start, Tally, check_count,
-    occupation_at, position, prior, turns,
+    check_most, occupation_at, position, prior, turns,
 };
 use crate::claims::{Choice, Claimant, assign};
 use crate::establishments::{EstablishmentRow, Establishments};
 use crate::holdings::{Holder, Holdings, Object};
 use crate::jobs::{JobRow, Jobs};
 use crate::population::{Household, PersonId, PersonRow, Population, Position, Relation, Standing};
+use crate::production::MOST_RECIPES;
 use crate::purpose::{HIRE_LOT, OCCUPATION_TURN};
 
 /// Makes the establishments of the document, in the order of their identifiers, and finds the
@@ -47,6 +48,8 @@ pub(super) fn establishments(
     let mechanisms = &start.ruleset.mechanisms;
     let kinds = &mechanisms.work.establishments;
     check_count("kinds of establishment", kinds.len())?;
+    let recipes = mechanisms.production.recipes.len();
+    check_most("recipes", recipes, MOST_RECIPES)?;
     for kind in kinds {
         check_count("posts in a kind of establishment", kind.posts.len())?;
     }
@@ -434,6 +437,7 @@ fn posts(
                             post,
                             term,
                             minutes: 0,
+                            called: 0,
                         },
                     );
                     left -= 1;
@@ -555,6 +559,7 @@ fn hire(
                         post,
                         term,
                         minutes: 0,
+                        called: 0,
                     },
                 );
                 opening.positions -= 1;
