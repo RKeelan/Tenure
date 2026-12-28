@@ -19,24 +19,32 @@ use crate::establishments::EstablishmentId;
 use crate::hours::usual_minutes;
 use crate::needs::NeedRules;
 use crate::populate::PopulateError;
-use crate::population::{Position, Standing};
+use crate::population::Position;
 use crate::production::maker_kind;
 use crate::switches::is_in_force;
 
 /// The days of a week. All of them are worked.
-const DAYS_IN_WEEK: u32 = 7;
+pub(super) const DAYS_IN_WEEK: u32 = 7;
 
 /// The parts of a batch in which the work of a week is counted until it comes to whole batches.
 /// Every amount that is not whole is rounded up.
-const BATCH: u128 = 1_000_000;
+pub(super) const BATCH: u128 = 1_000_000;
+
+/// What an establishment uses in a week of a good that it does not make.
+pub(super) struct Bought {
+    pub(super) establishment: EstablishmentId,
+    pub(super) good: Good,
+    /// The quantity, in [parts](BATCH) of a thousandth of a unit or of an item.
+    pub(super) parts: u128,
+}
 
 /// Opens the accounts of the establishments, in the order of their identifiers, each with its
-/// working capital.
+/// working capital. Gives the inputs of a week from which it is worked out.
 pub(super) fn open_establishments(
     ruleset: &Ruleset,
     owners: &Owners<'_>,
     accounts: &mut Accounts,
-) -> Result<(), PopulateError> {
+) -> Result<Vec<Bought>, PopulateError> {
     let supply = Supply::read(ruleset);
     let mut recipes = recipes(ruleset, &supply);
     let order = order(supply.goods.len(), &mut recipes);
@@ -48,14 +56,17 @@ pub(super) fn open_establishments(
     let needed = needed(ruleset, owners, &supply, |good| made[usize::from(good)])?;
     let minutes = minutes_in_week(ruleset);
     share_out(&recipes, &order, &needed, minutes, &mut makers)?;
+    let mut inputs = Vec::new();
     for maker in &makers {
         let opened = accounts.open(Owner::Establishment(maker.id));
         let account = opened.expect("no two establishments have the same identifier");
         let capital = maker.capital(&recipes, &supply);
         let given = capital.and_then(|share| give_share(accounts, Account::Holder(account), share));
         given.ok_or_else(|| maker.too_much())?;
+        let bought = maker.bought(&recipes);
+        inputs.extend(bought.ok_or_else(|| maker.too_much())?);
     }
-    Ok(())
+    Ok(inputs)
 }
 
 /// A recipe that an establishment works for itself all year. Goods are positions among the
@@ -363,15 +374,7 @@ fn needed(
         let Some(row) = supply.needs_of(&rules, population, household, &mut needs) else {
             continue;
         };
-        let staple = match row.standing {
-            Standing::Ordinary { class, .. } => supply.classes[usize::from(class)].staple,
-            Standing::Institution { .. } => None,
-        };
-        for need in &needs {
-            let at_home = need.need.is_some() && need.need == staple;
-            if at_home || !need.marks.is_empty() {
-                continue;
-            }
+        for need in supply.bought(&needs, row.standing) {
             if let Some(filler) = need.goods.iter().find(|filler| is_made(filler.good)) {
                 let quantity = to_fill(filler, need.amount, DAYS_IN_WEEK);
                 let quantity = quantity.ok_or_else(|| too_much_for(ruleset, row.standing))?;
@@ -460,6 +463,27 @@ impl Maker<'_> {
             }
         }
         Some(scale)
+    }
+
+    /// What it uses in a week of each good that it does not make, for the work that it has time for,
+    /// or `None` if that would be too much to count.
+    fn bought(&self, recipes: &[Recipe<'_>]) -> Option<Vec<Bought>> {
+        let mut inputs: BTreeMap<usize, u128> = BTreeMap::new();
+        for work in &self.work {
+            let batches = self.scale.of(work.share)?;
+            for input in &recipes[work.recipe].inputs {
+                if !self.makes(input.good, recipes) {
+                    let sum = inputs.entry(input.good).or_default();
+                    *sum = sum.checked_add(batches.checked_mul(input.quantity)?)?;
+                }
+            }
+        }
+        let inputs = inputs.into_iter().map(|(good, parts)| Bought {
+            establishment: self.id,
+            good: Good(u8::try_from(good).expect("a ruleset has at most 100 goods")),
+            parts,
+        });
+        Some(inputs.collect())
     }
 
     /// Its working capital, or `None` if that would be too much to count: the inputs of a week, and

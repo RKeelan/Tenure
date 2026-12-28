@@ -14,7 +14,7 @@ use crate::populate::tests::{Filled, Town, id};
 use crate::population::{PersonRow, Relation};
 
 /// The position of a class among those of the ruleset.
-fn class_at(ruleset: &Ruleset, name: &str) -> u8 {
+pub(super) fn class_at(ruleset: &Ruleset, name: &str) -> u8 {
     let mut classes = ruleset.mechanisms.society.classes.iter();
     let at = classes.position(|class| class.id.as_str() == name);
     u8::try_from(at.unwrap()).unwrap()
@@ -262,6 +262,7 @@ fn a_household_alone_in_a_building_uses_its_stores_unless_another_works_there() 
             actors: &populated.actors,
             establishments,
             jobs: &populated.jobs,
+            markets: &populated.markets,
             rural: &populated.rural,
             holdings: &populated.holdings,
             first_day: populated.first_day,

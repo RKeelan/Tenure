@@ -27,6 +27,7 @@ use crate::holdings::Holdings;
 use crate::hours;
 use crate::jobs::Jobs;
 use crate::markets::Markets;
+use crate::markets::demand::MarketDemand;
 use crate::needs::NeedRules;
 use crate::outside::OutsideRoutes;
 use crate::place::add_streets_to_digest;
@@ -139,6 +140,8 @@ pub struct Run {
     pub batches: Batches,
     /// The markets.
     pub markets: Markets,
+    /// What has been sought at the markets.
+    pub market_demand: MarketDemand,
     /// The rural units, their land, its holdings, and their households and people.
     pub rural: RuralUnits,
     /// The herds that the people of the rural units keep. They follow from the land, but for the
@@ -208,6 +211,7 @@ impl Run {
             jobs: Jobs::default(),
             batches: Batches::default(),
             markets: Markets::default(),
+            market_demand: MarketDemand::default(),
             rural: RuralUnits::default(),
             herds: Herds::default(),
             accounts: Accounts::new(ruleset.mechanisms.goods.goods.len()),
@@ -257,6 +261,7 @@ impl Run {
             establishments,
             jobs,
             markets,
+            market_demand,
             rural,
             accounts,
             classes: _,
@@ -276,6 +281,7 @@ impl Run {
             establishments,
             jobs,
             markets,
+            market_demand,
             rural,
             accounts,
             first_day,
@@ -427,6 +433,7 @@ impl Run {
         self.batches.add_to_digest(&mut digest);
         self.markets
             .add_to_digest(&self.place.physical.structures, &mut digest);
+        self.market_demand.add_to_digest(&mut digest);
         self.rural.add_to_digest(
             &self.place.region.rural_units,
             &self.population,

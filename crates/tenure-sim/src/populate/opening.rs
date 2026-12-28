@@ -28,12 +28,15 @@ use crate::actors::Actors;
 use crate::establishments::Establishments;
 use crate::holdings::{Holder, Holdings};
 use crate::jobs::Jobs;
+use crate::markets::Markets;
+use crate::markets::demand::MarketDemand;
 use crate::needs::{self, DailyNeed, Filler, NeedRules};
 use crate::population::{Household, HouseholdRow, Population, Standing};
 use crate::production::reference_price;
 use crate::rural::RuralUnits;
 
 mod capital;
+mod demand;
 mod farm;
 mod harvest;
 
@@ -63,6 +66,7 @@ pub(super) struct Owners<'a> {
     pub(super) actors: &'a Actors,
     pub(super) establishments: &'a Establishments,
     pub(super) jobs: &'a Jobs,
+    pub(super) markets: &'a Markets,
     pub(super) rural: &'a RuralUnits,
     pub(super) holdings: &'a Holdings,
     /// The first day of the run, as [`first_day`] gives it.
@@ -74,20 +78,22 @@ pub(super) struct Owners<'a> {
 }
 
 /// Opens an account for each household, then each fund, each rural unit and each establishment, in
-/// the order of their identifiers, with what it starts with. The money good comes last,
-/// since it covers all the money.
+/// the order of their identifiers, with what it starts with. The money good comes last, since it
+/// covers all the money. Gives with them what is taken to have been sought at the markets before the
+/// run, since some of that follows from what the establishments start with.
 pub(super) fn accounts(
     layers: &Layers,
     ruleset: &Ruleset,
     owners: &Owners<'_>,
-) -> Result<Accounts, PopulateError> {
+) -> Result<(Accounts, MarketDemand), PopulateError> {
     let mut accounts = Accounts::new(ruleset.mechanisms.goods.goods.len());
     open_households(layers, ruleset, owners, &mut accounts)?;
     open_funds(layers, ruleset, owners, &mut accounts)?;
     harvest::open_rural_units(layers, ruleset, owners, &mut accounts)?;
-    capital::open_establishments(ruleset, owners, &mut accounts)?;
+    let inputs = capital::open_establishments(ruleset, owners, &mut accounts)?;
     back_money(ruleset, &mut accounts)?;
-    Ok(accounts)
+    let demand = demand::opening_demand(layers, ruleset, owners, &inputs)?;
+    Ok((accounts, demand))
 }
 
 /// Gives an account money from issue or goods from production, or returns `None` if a balance or a
@@ -281,6 +287,23 @@ impl Supply {
         let people = population.members(household).map(|(_, person)| person);
         rules.of_household(row.standing, &head.statuses, people, 0, needs);
         Some(row)
+    }
+
+    /// Those of its `needs` that a household of this standing buys for every day. The others are
+    /// its staple, which it works at home, and what it needs only on the days of a mark.
+    fn bought<'n, 'r>(
+        &self,
+        needs: &'n [DailyNeed<'r>],
+        standing: Standing,
+    ) -> impl Iterator<Item = &'n DailyNeed<'r>> + use<'n, 'r> {
+        let staple = match standing {
+            Standing::Ordinary { class, .. } => self.classes[usize::from(class)].staple,
+            Standing::Institution { .. } => None,
+        };
+        needs.iter().filter(move |need| {
+            let is_staple = need.need.is_some() && need.need == staple;
+            !is_staple && need.marks.is_empty()
+        })
     }
 
     /// What a household with the needs `needs` starts with, or `None` if it would be too much to

@@ -21,6 +21,7 @@ fn owners_in<'a>(town: &'a Town, filled: &'a Filled) -> Owners<'a> {
         actors: &populated.actors,
         establishments: &populated.establishments,
         jobs: &populated.jobs,
+        markets: &populated.markets,
         rural: &populated.rural,
         holdings: &populated.holdings,
         first_day: populated.first_day,
