@@ -30,6 +30,7 @@ use crate::holdings::{Holder, Holdings};
 use crate::jobs::Jobs;
 use crate::needs::{self, DailyNeed, Filler, NeedRules};
 use crate::population::{Household, HouseholdRow, Population, Standing};
+use crate::production::reference_price;
 use crate::rural::RuralUnits;
 
 mod capital;
@@ -345,16 +346,7 @@ impl GoodRule {
         if good.is_flow() {
             return None;
         }
-        let mechanisms = &ruleset.mechanisms;
-        let counted = good.unit.is_counted();
-        let par = mechanisms.money.money_good.as_ref();
-        let price = if let Some(par) = par.filter(|money| money.good == good.id) {
-            Price::from_money(par.par.get())
-        } else {
-            let mut prices = mechanisms.markets.prices.iter();
-            let price = prices.find(|price| price.good == good.id);
-            price.and_then(|price| price.reference.to_price(counted))
-        };
+        let price = reference_price(ruleset, good);
         let mass = good.mass.as_ref();
         let mass = mass.expect("loading a ruleset checks that a stocked good has a mass");
         let keeping = good.keeping.as_ref();
@@ -362,7 +354,7 @@ impl GoodRule {
             price: price.expect("loading a ruleset checks that a stocked good has a price"),
             keeps: keeping.is_none_or(|loss| loss.days.get() >= DAYS_IN_STORE),
             // Grams to a unit are milligrams to a thousandth of one.
-            mass: u128::from(mass.get()) * if counted { 1000 } else { 1 },
+            mass: u128::from(mass.get()) * if good.unit.is_counted() { 1000 } else { 1 },
         })
     }
 }

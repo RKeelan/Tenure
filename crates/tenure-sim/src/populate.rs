@@ -407,8 +407,8 @@ impl fmt::Display for PopulateError {
             ),
             Self::UndatedMark { mark } => write!(
                 f,
-                "working time depends on the mark `{mark}`, which is not given by dates of the modern \
-                 or the Julian calendar, which is not built"
+                "the run depends on the mark `{mark}`, which is not given by dates of the modern or \
+                 the Julian calendar, which is not built"
             ),
             Self::NoLatitude => f.write_str(
                 "the ruleset takes daylight from the latitude of the city, and none is given",

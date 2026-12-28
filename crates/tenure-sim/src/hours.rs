@@ -13,6 +13,7 @@ use tenure_core::ruleset::working_time::{Area, Latitude, Stoppage};
 use tenure_core::table::Handle;
 
 use crate::establishments::{Establishment, Establishments};
+use crate::production::maker_kind;
 use crate::span::Span;
 use crate::step::{Rows, Run};
 use crate::switches::{is_in_force, value};
@@ -159,7 +160,12 @@ fn stoppages(ruleset: &Ruleset) -> impl Iterator<Item = &Stoppage> {
 
 /// Whether a mark applies to the settlement and falls on a date, or `None` if that is not worked
 /// out.
-fn falls_on(ruleset: &Ruleset, settlement_kind: Option<&Id>, mark: &Id, date: i64) -> Option<bool> {
+pub(crate) fn falls_on(
+    ruleset: &Ruleset,
+    settlement_kind: Option<&Id>,
+    mark: &Id,
+    date: i64,
+) -> Option<bool> {
     let calendar = &ruleset.mechanisms.time.calendar;
     let mark = calendar.marks.get(mark.as_str());
     let mark = mark.filter(|mark| applies(ruleset, settlement_kind, mark));
@@ -175,12 +181,22 @@ fn applies(ruleset: &Ruleset, settlement_kind: Option<&Id>, mark: &Mark) -> bool
     is_of_kind && is_in_force(ruleset, mark.when.as_ref())
 }
 
-/// The first mark of a season or a stoppage of the town whose days are not worked out.
+/// The first mark of a season or a stoppage of the town, of a recipe that its establishments work or
+/// of a rate of pay, whose days are not worked out.
 pub(crate) fn undated_mark<'a>(ruleset: &'a Ruleset, settlement_kind: &Id) -> Option<&'a Id> {
     let (time, production) = (&ruleset.mechanisms.time, &ruleset.mechanisms.production);
     let seasons = &time.working_time.seasons;
     let marks = seasons.iter().map(|season| &season.mark);
-    let mut marks = marks.chain(stoppages(ruleset).map(|stoppage| &stoppage.mark));
+    let marks = marks.chain(stoppages(ruleset).map(|stoppage| &stoppage.mark));
+    let recipes = production.recipes.iter().filter(|recipe| {
+        maker_kind(recipe).is_some() && is_in_force(ruleset, recipe.when.as_ref())
+    });
+    let marks = marks.chain(recipes.filter_map(|recipe| recipe.season.as_ref()));
+    let pay = ruleset.mechanisms.work.terms_of_hire.iter();
+    let rates = pay
+        .filter_map(|term| term.pay.as_ref())
+        .flat_map(|pay| &pay.rates);
+    let mut marks = marks.chain(rates.filter_map(|rate| rate.season.as_ref()));
     marks.find(|mark| {
         let mark = time.calendar.marks.get(mark.as_str());
         let mark = mark.filter(|mark| applies(ruleset, Some(settlement_kind), mark));
