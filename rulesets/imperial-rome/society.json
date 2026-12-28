@@ -345,7 +345,7 @@
           { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 9, "note": "Placeholder: allow a small amount for the table and cooking." } } },
           { "id": "domus-whole", "want": { "kind": "dwelling", "building_type": "domus", "share": "whole" } },
           { "id": "villa-whole", "want": { "kind": "dwelling", "building_type": "villa", "share": "whole" } },
-          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 8, "note": "Placeholder: replace roughly three kilograms of ordinary cloth per adult equivalent annually." } } },
+          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 4, "note": "Placeholder: clothing alone, with no bedding, near the subsistence end. It is about 1.5 kg of cloth a year for a grown man, or 1.3 kg of wool for each person of a household. Devereaux gives a small peasant household 6.35 kg of fibre a year for its clothes at subsistence, and twice that to be respectable." } } },
           { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 115, "note": "Placeholder: a modest daily accompaniment to bread." } } },
           {
             "id": "cooking-fat",
@@ -389,7 +389,7 @@
           { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 9, "note": "Placeholder: allow a small amount for the table and cooking." } } },
           { "id": "insula-lower-floor", "want": { "kind": "dwelling", "building_type": "insula", "share": "lower-floor" } },
           { "id": "domus-whole", "want": { "kind": "dwelling", "building_type": "domus", "share": "whole" } },
-          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 8, "note": "Placeholder: replace roughly three kilograms of ordinary cloth per adult equivalent annually." } } },
+          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 4, "note": "Placeholder: clothing alone, with no bedding, near the subsistence end. It is about 1.5 kg of cloth a year for a grown man, or 1.3 kg of wool for each person of a household. Devereaux gives a small peasant household 6.35 kg of fibre a year for its clothes at subsistence, and twice that to be respectable." } } },
           { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 115, "note": "Placeholder: a modest daily accompaniment to bread." } } },
           {
             "id": "cooking-fat",
@@ -432,7 +432,7 @@
           { "id": "insula-shop", "want": { "kind": "dwelling", "building_type": "insula", "share": "shop" } },
           { "id": "house-whole", "want": { "kind": "dwelling", "building_type": "house", "share": "whole" } },
           { "id": "insula-lower-floor", "want": { "kind": "dwelling", "building_type": "insula", "share": "lower-floor" } },
-          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 8, "note": "Placeholder: replace roughly three kilograms of ordinary cloth per adult equivalent annually." } } },
+          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 4, "note": "Placeholder: clothing alone, with no bedding, near the subsistence end. It is about 1.5 kg of cloth a year for a grown man, or 1.3 kg of wool for each person of a household. Devereaux gives a small peasant household 6.35 kg of fibre a year for its clothes at subsistence, and twice that to be respectable." } } },
           { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 115, "note": "Placeholder: a modest daily accompaniment to bread." } } },
           {
             "id": "cooking-fat",
@@ -469,7 +469,7 @@
           { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 9, "note": "Placeholder: allow a small amount for the table and cooking." } } },
           { "id": "house-whole", "want": { "kind": "dwelling", "building_type": "house", "share": "whole" } },
           { "id": "farmhouse-whole", "want": { "kind": "dwelling", "building_type": "farmhouse", "share": "whole" } },
-          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 8, "note": "Placeholder: replace roughly three kilograms of ordinary cloth per adult equivalent annually." } } },
+          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 4, "note": "Placeholder: clothing alone, with no bedding, near the subsistence end. It is about 1.5 kg of cloth a year for a grown man, or 1.3 kg of wool for each person of a household. Devereaux gives a small peasant household 6.35 kg of fibre a year for its clothes at subsistence, and twice that to be respectable." } } },
           { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 115, "note": "Placeholder: a modest daily accompaniment to bread." } } },
           {
             "id": "cooking-fat",
@@ -501,7 +501,7 @@
           { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 9, "note": "Placeholder: allow a small amount for the table and cooking." } } },
           { "id": "insula-room", "want": { "kind": "dwelling", "building_type": "insula", "share": "room" } },
           { "id": "insula-upper-floor", "want": { "kind": "dwelling", "building_type": "insula", "share": "upper-floor" } },
-          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 8, "note": "Placeholder: replace roughly three kilograms of ordinary cloth per adult equivalent annually." } } },
+          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 4, "note": "Placeholder: clothing alone, with no bedding, near the subsistence end. It is about 1.5 kg of cloth a year for a grown man, or 1.3 kg of wool for each person of a household. Devereaux gives a small peasant household 6.35 kg of fibre a year for its clothes at subsistence, and twice that to be respectable." } } },
           { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 115, "note": "Placeholder: a modest daily accompaniment to bread." } } },
           {
             "id": "cooking-fat",
@@ -531,7 +531,7 @@
           { "id": "fuel", "want": { "kind": "need", "need": "fuel", "quantity": { "value": 750, "note": "Placeholder: share of a small cooking fire with modest winter heating." } } },
           { "id": "salt", "want": { "kind": "need", "need": "salt", "quantity": { "value": 9, "note": "Placeholder: allow a small amount for the table and cooking." } } },
           { "id": "lodging-house-bed", "want": { "kind": "dwelling", "building_type": "lodging-house", "share": "bed" } },
-          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 8, "note": "Placeholder: replace roughly three kilograms of ordinary cloth per adult equivalent annually." } } },
+          { "id": "clothing", "want": { "kind": "need", "need": "clothing", "quantity": { "value": 4, "note": "Placeholder: clothing alone, with no bedding, near the subsistence end. It is about 1.5 kg of cloth a year for a grown man, or 1.3 kg of wool for each person of a household. Devereaux gives a small peasant household 6.35 kg of fibre a year for its clothes at subsistence, and twice that to be respectable." } } },
           { "id": "relish", "want": { "kind": "need", "need": "relish", "quantity": { "value": 115, "note": "Placeholder: a modest daily accompaniment to bread." } } }
         ]
       }

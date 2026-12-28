@@ -590,8 +590,8 @@ pub(super) fn persons() -> Vec<Authored<PersonRecord>> {
 /// The 85 ha of vines give 178,000 litres of wine. At the equivalent of three-quarters of a man to
 /// each of 1,100 people, and the 410 mL a day the ruleset has a man want, the town and country drink
 /// about 123,000 litres a year, and the rest is sold through the gateways. The town wants about
-/// 950 kg of cloth a year, and the estate's slaves 150 kg, from 1,310 kg of wool. The 390 ha of
-/// pasture carry the sheep for that on 156 ha, at 6 to a hectare and 1.4 kg of wool from each.
+/// 470 kg of cloth a year, and the estate's slaves 75 kg, from 660 kg of wool. The 390 ha of
+/// pasture carry the sheep for that on 78 ha, at 6 to a hectare and 1.4 kg of wool from each.
 ///
 /// # Its stone
 ///
