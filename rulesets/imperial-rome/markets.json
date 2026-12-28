@@ -83,6 +83,10 @@
       { "id": "farm-wheat-sheaves", "owner": { "kind": "rural-unit" }, "good": "wheat-sheaves", "keep": { "consumption": true } },
       { "id": "farm-coarse-grain-sheaves", "owner": { "kind": "rural-unit" }, "good": "coarse-grain-sheaves", "keep": { "consumption": true } },
       { "id": "bakers-wheat", "owner": { "kind": "establishment", "establishment_kind": "bakery" }, "good": "wheat", "keep": { "consumption": true }, "buy": [{ "kind": "gateway" }] },
+      { "id": "smiths-iron", "owner": { "kind": "establishment", "establishment_kind": "smithy" }, "good": "iron", "keep": { "consumption": true }, "buy": [{ "kind": "gateway" }] },
+      { "id": "shoemakers-leather", "owner": { "kind": "establishment", "establishment_kind": "shoemaker-shop" }, "good": "leather", "keep": { "consumption": true }, "buy": [{ "kind": "gateway" }] },
+      { "id": "salt-dealers-salt", "owner": { "kind": "establishment", "establishment_kind": "salt-shop" }, "good": "salt", "buy": [{ "kind": "gateway" }] },
+      { "id": "salt-dealers-fish", "owner": { "kind": "establishment", "establishment_kind": "salt-shop" }, "good": "salt-fish", "buy": [{ "kind": "gateway" }] },
       { "id": "garrison-store", "owner": { "kind": "fund", "actor_kind": "emperor", "fund": "garrison-chest" }, "good": "wheat", "keep": { "consumption": true } },
       {
         "id": "dole-wheat",

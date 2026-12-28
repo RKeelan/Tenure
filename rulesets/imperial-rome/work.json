@@ -480,6 +480,11 @@
       "posts": [{ "occupation": "merchant", "number": { "kind": "fixed", "count": { "value": 1, "note": "Placeholder: one operator for a small shop." } }, "sources": ["household"] }]
     },
     {
+      "id": "salt-shop",
+      "working_capital": { "value": 8, "note": "Placeholder: two months of salt and salt fish, which keep." },
+      "posts": [{ "occupation": "merchant", "number": { "kind": "fixed", "count": { "value": 1, "note": "Placeholder: one dealer in salt and salt fish, as salarii and salsamentarii are attested." } }, "sources": ["household"] }]
+    },
+    {
       "id": "bank",
       "working_capital": { "value": 4, "note": "Placeholder: a month of ordinary operating cash." },
       "posts": [

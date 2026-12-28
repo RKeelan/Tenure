@@ -197,7 +197,7 @@ fn a_roman_smallholder_household_needs_what_its_ladder_gives_for_its_people() {
         man(25),
     ];
     // For each man a day: 650 g of staple, 10.5 litres of water, 750 g of fuel, 9 g of salt, 4 g
-    // of cloth, 115 g of relish, 55 ml of oil and 410 ml of wine.
+    // of cloth, 108 g of relish, 7 g of salt fish, 55 ml of oil and 410 ml of wine.
     assert_eq!(
         needs(&ruleset, class(&ruleset, "smallholders"), &people, 1),
         expect([
@@ -206,7 +206,8 @@ fn a_roman_smallholder_household_needs_what_its_ladder_gives_for_its_people() {
             ("fuel", "firewood", 5063),
             ("salt", "salt", 61),
             ("clothing", "cloth", 27),
-            ("relish", "vegetables-and-fruit", 777),
+            ("relish", "vegetables-and-fruit", 729),
+            ("salt-fish", "salt-fish", 48),
             ("cooking-fat", "olive-oil", 372),
             ("drink", "wine", 2768),
         ])
@@ -385,17 +386,17 @@ fn a_household_meets_the_rungs_that_oblige_it_before_any_other() {
         });
         names.collect::<Vec<_>>().join(" ")
     };
-    let usual = "staple water fuel salt clothing relish cooking-fat drink";
+    let usual = "staple water fuel salt clothing relish salt-fish cooking-fat drink";
     assert_eq!(order(&rome, "equestrian", None), usual);
     assert_eq!(order(&rome, "equestrian", Some(2)), usual);
     // Those of a senator are in the order of the ladder among themselves.
     assert_eq!(
         order(&rome, "senatorial", Some(1)),
-        "fuel clothing staple water salt relish cooking-fat drink"
+        "fuel clothing staple water salt relish salt-fish cooking-fat drink"
     );
     assert_eq!(
         order(&rome, "equestrian", Some(3)),
-        "drink staple water fuel salt clothing relish cooking-fat"
+        "drink staple water fuel salt clothing relish salt-fish cooking-fat"
     );
     // One without a grade is taken to be in the last where only the grades have ladders.
     change(&mut rome.mechanisms.society.classes, "notables", |class| {
@@ -404,7 +405,7 @@ fn a_household_meets_the_rungs_that_oblige_it_before_any_other() {
     });
     assert_eq!(
         order(&rome, "equestrian", None),
-        "fuel staple water salt clothing relish cooking-fat drink"
+        "fuel staple water salt clothing relish salt-fish cooking-fat drink"
     );
 }
 
