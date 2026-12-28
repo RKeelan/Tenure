@@ -13,7 +13,8 @@ use tenure_core::ruleset::obligation::Denomination;
 use tenure_core::ruleset::production;
 use tenure_core::ruleset::work::{EstablishmentKind, Period};
 
-use super::{Owners, Share, Supply, give_share, to_fill, too_much_for};
+use super::demand::{Rate, too_much_of};
+use super::{Owners, Share, Supply, give_share};
 use crate::accounts::{Account, Accounts, Good, Owner};
 use crate::establishments::EstablishmentId;
 use crate::hours::usual_minutes;
@@ -358,8 +359,9 @@ fn share_once(
     Ok(())
 }
 
-/// How much of each good the town's households need in a week from its establishments. For each
-/// need it is the first of the goods, in the household's order, that one of them makes.
+/// How much of each good the town's households need in a week from its establishments, rounded up
+/// once for all of them. For each need it is the first of the goods, in the household's order, that
+/// one of them makes. A good that a ladder gives by the year counts too, if one of them makes it.
 fn needed(
     ruleset: &Ruleset,
     owners: &Owners<'_>,
@@ -368,7 +370,7 @@ fn needed(
 ) -> Result<Vec<u128>, PopulateError> {
     let rules = NeedRules::read(ruleset);
     let population = owners.population;
-    let mut needed = vec![0; supply.goods.len()];
+    let mut needed = vec![Rate::default(); supply.goods.len()];
     let mut needs = Vec::new();
     for (_, household) in population.households().index().iter() {
         let Some(row) = supply.needs_of(&rules, population, household, &mut needs) else {
@@ -376,13 +378,21 @@ fn needed(
         };
         for need in supply.bought(&needs, row.standing) {
             if let Some(filler) = need.goods.iter().find(|filler| is_made(filler.good)) {
-                let quantity = to_fill(filler, need.amount, DAYS_IN_WEEK);
-                let quantity = quantity.ok_or_else(|| too_much_for(ruleset, row.standing))?;
-                needed[usize::from(filler.good)] += u128::from(quantity.0.unsigned_abs());
+                let added = needed[usize::from(filler.good)].add_need(filler, need.amount);
+                added.ok_or_else(|| too_much_of(ruleset, Good(filler.good)))?;
+            }
+        }
+        for &(good, quantity) in rules.yearly_goods(row.standing) {
+            if is_made(good) {
+                needed[usize::from(good)].add_yearly(quantity);
             }
         }
     }
-    Ok(needed)
+    let needed = (0..=u8::MAX).zip(needed).map(|(good, rate)| {
+        let quantity = rate.in_weeks(1);
+        quantity.ok_or_else(|| too_much_of(ruleset, Good(good)))
+    });
+    needed.collect()
 }
 
 /// The minutes that one person works in a week.

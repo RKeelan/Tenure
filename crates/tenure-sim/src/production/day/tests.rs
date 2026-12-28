@@ -564,6 +564,35 @@ fn idle_kinds(
     idle.collect()
 }
 
+/// The kinds of establishment that somebody runs and that have a recipe to work on `day`, and those
+/// of them of which one has more of what a recipe is for than `before`.
+fn kinds_at_work(run: &Run, before: &Stores, day: u32) -> [BTreeSet<String>; 2] {
+    let plan = plan_of(run, &run.ruleset, day, &reference_prices(&run.ruleset));
+    let after = stores(run);
+    let establishments = run.establishments.establishments();
+    let columns = establishments.table().columns();
+    let mut kinds = [BTreeSet::new(), BTreeSet::new()];
+    for (id, establishment) in establishments.index().iter() {
+        let slot = establishment.slot();
+        let kind = &plan.kinds[usize::from(columns.kind[slot])];
+        if columns.operator[slot].is_none() {
+            continue;
+        }
+        for recipe in &kind.recipes {
+            let stock = |stores: &Stores| {
+                let mut goods = stores[id].0.iter();
+                let held = goods.find(|(held, _)| *held == recipe.product.0);
+                held.map_or(0, |(_, stock)| stock.0)
+            };
+            kinds[0].insert(kind.id.as_str().to_owned());
+            if stock(&after) > stock(before) {
+                kinds[1].insert(kind.id.as_str().to_owned());
+            }
+        }
+    }
+    kinds
+}
+
 /// The reference towns, with a run of each on its first day.
 fn reference_runs() -> impl Iterator<Item = (&'static str, Run)> {
     let small = [
@@ -595,6 +624,7 @@ fn reference_towns_make_goods_the_same_way_every_time_and_after_loading() {
     for (name, mut run) in reference_runs() {
         let prices = reference_prices(&run.ruleset);
         let work = |run: &mut Run, days: std::ops::Range<u32>| {
+            let mut kinds = [BTreeSet::new(), BTreeSet::new()];
             for day in days {
                 let before = stores(run);
                 run.step(&mut (), &mut ());
@@ -602,6 +632,9 @@ fn reference_towns_make_goods_the_same_way_every_time_and_after_loading() {
                 make_goods(run, day, |_, _| wanted, &prices, &mut Rows::default());
                 let idle = idle_kinds(run, &before, day, |_, _| wanted);
                 assert_eq!(idle, BTreeSet::new(), "{name}, day {day}");
+                for (kinds, of_day) in kinds.iter_mut().zip(kinds_at_work(run, &before, day)) {
+                    kinds.extend(of_day);
+                }
             }
             let owners = owners(
                 &run.population,
@@ -610,10 +643,11 @@ fn reference_towns_make_goods_the_same_way_every_time_and_after_loading() {
                 &run.establishments,
             );
             run.accounts.check(owners).unwrap();
+            kinds
         };
         let before = stores(&run);
         // The first day leaves batches in hand in both towns, which the file has to keep.
-        work(&mut run, 0..1);
+        let [mut kinds, mut at_work] = work(&mut run, 0..1);
         assert_ne!(stores(&run), before, "{name}");
         let made = run.digest();
         let mut establishments = run.establishments.establishments().table().iter();
@@ -624,7 +658,10 @@ fn reference_towns_make_goods_the_same_way_every_time_and_after_loading() {
         let file = run.save(Vec::new(), "1").unwrap();
         let mut loaded = Run::load(&file[..], file.len() as u64).unwrap();
         assert_eq!(loaded.digest(), made);
-        work(&mut run, 1..9);
+        let [more, more_at_work] = work(&mut run, 1..9);
+        kinds.extend(more);
+        at_work.extend(more_at_work);
+        assert_eq!(at_work, kinds, "{name}");
         work(&mut loaded, 1..9);
         assert_eq!(loaded.digest(), run.digest());
         assert_ne!(run.digest(), made);

@@ -14,7 +14,7 @@ use super::{Owners, Supply};
 use crate::accounts::Good;
 use crate::markets::demand::{MarketDemand, Sought};
 use crate::markets::{MarketFinder, MarketId, Site};
-use crate::needs::NeedRules;
+use crate::needs::{Amount, Filler, NeedRules};
 use crate::populate::PopulateError;
 use crate::population::{Household, Population};
 
@@ -25,10 +25,10 @@ const DAYS_IN_YEAR: u128 = 365;
 /// which the inputs of the establishments are counted.
 const MILLIONTHS: u128 = BATCH;
 
-/// What is sought of a good at a market at the same rate all the time. Each part is added up in a
-/// unit in which it is whole, so that nothing is rounded before the sum.
+/// What is needed of a good at the same rate all the time. Each part is added up in a unit in which
+/// it is whole, so that nothing is rounded before the sum.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-struct Rate {
+pub(super) struct Rate {
     /// The quantity in a week, in millionths of a thousandth of a unit or of an item.
     weekly: u128,
     /// The quantity in a year.
@@ -36,8 +36,26 @@ struct Rate {
 }
 
 impl Rate {
-    /// What is sought in the first so many weeks, rounded up, or `None` if it is too much to count.
-    fn in_weeks(&self, weeks: u128) -> Option<u128> {
+    /// Adds the good that fills a need of so much a day, or returns `None` if that is too much to
+    /// count.
+    pub(super) fn add_need(&mut self, filler: &Filler, amount: Amount) -> Option<()> {
+        let day = filler.millionths_to_fill(amount);
+        self.add_weekly(day.checked_mul(DAYS_IN_WEEK.into())?)
+    }
+
+    /// Adds so many millionths in a week, or returns `None` if that is too much to count.
+    fn add_weekly(&mut self, millionths: u128) -> Option<()> {
+        self.weekly = self.weekly.checked_add(millionths)?;
+        Some(())
+    }
+
+    /// Adds what a ladder gives by the year.
+    pub(super) fn add_yearly(&mut self, quantity: Quantity) {
+        self.yearly += u128::from(quantity.0.unsigned_abs());
+    }
+
+    /// What is needed in the first so many weeks, rounded up, or `None` if it is too much to count.
+    pub(super) fn in_weeks(&self, weeks: u128) -> Option<u128> {
         // In millionths, times the days of a year.
         let weekly = self.weekly.checked_mul(weeks * DAYS_IN_YEAR)?;
         let days = weeks * u128::from(DAYS_IN_WEEK);
@@ -79,8 +97,8 @@ pub(super) fn opening_demand(
             && let Some(market) = finder.buys_at(site, input.good)
         {
             let rate: &mut Rate = rates.entry((market, input.good)).or_default();
-            let weekly = rate.weekly.checked_add(input.parts);
-            rate.weekly = weekly.ok_or_else(|| too_much_of(ruleset, input.good))?;
+            let added = rate.add_weekly(input.parts);
+            added.ok_or_else(|| too_much_of(ruleset, input.good))?;
         }
     }
     let mut demand = MarketDemand::default();
@@ -119,16 +137,14 @@ fn add_households(
             let Some(market) = market(good) else {
                 continue;
             };
-            let quantity = filler.millionths_to_fill(need.amount);
             let rate = rates.entry((market, good)).or_default();
-            let quantity = quantity.checked_mul(DAYS_IN_WEEK.into());
-            let weekly = quantity.and_then(|quantity| rate.weekly.checked_add(quantity));
-            rate.weekly = weekly.ok_or_else(|| too_much_of(ruleset, good))?;
+            let added = rate.add_need(filler, need.amount);
+            added.ok_or_else(|| too_much_of(ruleset, good))?;
         }
         for &(good, quantity) in rules.yearly_goods(row.standing) {
             if let Some(market) = market(Good(good)) {
                 let rate = rates.entry((market, Good(good))).or_default();
-                rate.yearly += u128::from(quantity.0.unsigned_abs());
+                rate.add_yearly(quantity);
             }
         }
     }
@@ -148,8 +164,8 @@ fn site_of(
     finder.site(Premises::Structure(home.structure))
 }
 
-/// The error for a good of which more is sought than a run can count.
-fn too_much_of(ruleset: &Ruleset, good: Good) -> PopulateError {
+/// The error for a good of which more is needed or sought than a run can count.
+pub(super) fn too_much_of(ruleset: &Ruleset, good: Good) -> PopulateError {
     let mut goods = ruleset.mechanisms.goods.goods.iter();
     let good = goods.nth(good.0.into());
     PopulateError::TooMuch {
