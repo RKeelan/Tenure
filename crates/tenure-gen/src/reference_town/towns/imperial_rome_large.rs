@@ -1252,11 +1252,10 @@ fn households() -> Vec<Authored<HouseholdRecord>> {
 ///
 /// # Cloth
 ///
-/// The town wants about 18,800 kg of cloth a year and the estates' slaves 2,900 kg, which take 26.1 t of
-/// wool. At 6 sheep to a hectare and 1.4 kg of wool from each, that is the wool of 3,110 of the 5,200 ha of
-/// pasture. It is the work of 87 weavers. The town has 99, who can make about 3,000 kg a year more than is
-/// wanted. That is 11.5 for every 1,000 people, where the ruleset expects at most ten, for a town that sells
-/// cloth. The households of the villages are taken to make their own, as in the small town.
+/// The town wants about 9,400 kg of cloth a year and the estates' slaves 1,450 kg, which take 13.0 t of
+/// wool. At 6 sheep to a hectare and 1.4 kg of wool from each, that is the wool of 1,550 of the 5,200 ha of
+/// pasture. It is the work of 43 weavers. The town has 99, who can make more than twice what is wanted. They
+/// are 11.5 for every 1,000 people, where the ruleset expects at most ten, for a town that sells cloth. The households of the villages are taken to make their own, as in the small town.
 ///
 /// # Stone
 ///
@@ -1279,7 +1278,7 @@ fn households() -> Vec<Authored<HouseholdRecord>> {
 /// - iron tools: 4,710 kg, or 1,770 days, for 7 workers in ten smithies;
 /// - pots and lamps: 45,900, or 1,380 days, for 6 workers in ten potteries;
 /// - buckets: 3,200, or 1,400 days, for 6 workers in ten carpenters' shops;
-/// - cloth: the 24,750 kg that the weavers can make, or 2,480 days, for 10 workers in ten fulleries.
+/// - cloth: 10,850 kg for the town and the estates, or 1,085 days, for 5 workers in ten fulleries.
 ///
 /// There are ten each of the smithies, potteries, carpenters' shops and fulleries because that is the
 /// ruleset's least for a town of 10,000, not because of demand. The sketch has more workers in fewer of

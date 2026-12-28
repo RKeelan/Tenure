@@ -38,7 +38,7 @@
     { "good": "wheat-sheaves", "reference": { "value": 155, "note": "Placeholder: a tenth below threshed wheat for the work and losses of threshing." } },
     { "good": "coarse-grain-sheaves", "reference": { "value": 100, "note": "Placeholder: below threshed coarse grain to allow for threshing." } },
     { "good": "flour", "reference": { "value": 250, "note": "Placeholder: 7.8 kg of flour bring 1,950 base units against about 1,868 for wheat and mill labour." } },
-    { "good": "bread", "reference": { "value": 320, "note": "Placeholder: covers the flour equivalent, oven fuel and labour." } },
+    { "good": "bread", "reference": { "value": 200, "note": "Placeholder: an eighth above the 178 base units that the flour, the oven fuel and the labour of a kilogram cost." } },
     { "good": "vegetables-and-fruit", "reference": { "value": 90, "note": "Placeholder: starting market price relative to wheat, allowing premiums for processing or livestock." } },
     { "good": "fresh-meat", "reference": { "value": 970, "note": "Placeholder: covers the costliest carcass per kilogram, cattle, after crediting the hide and fat and paying for slaughter." } },
     { "good": "cured-pork", "reference": { "value": 1350, "note": "Placeholder: 7.8 kg of cured meat bring 10,530 base units against about 9,893 for fresh meat, salt and labour." } },

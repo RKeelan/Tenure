@@ -196,7 +196,7 @@ fn a_roman_smallholder_household_needs_what_its_ladder_gives_for_its_people() {
         woman(60),
         man(25),
     ];
-    // For each man a day: 650 g of staple, 10.5 litres of water, 750 g of fuel, 9 g of salt, 8 g
+    // For each man a day: 650 g of staple, 10.5 litres of water, 750 g of fuel, 9 g of salt, 4 g
     // of cloth, 115 g of relish, 55 ml of oil and 410 ml of wine.
     assert_eq!(
         needs(&ruleset, class(&ruleset, "smallholders"), &people, 1),
@@ -205,7 +205,7 @@ fn a_roman_smallholder_household_needs_what_its_ladder_gives_for_its_people() {
             ("water", "water", 70_875),
             ("fuel", "firewood", 5063),
             ("salt", "salt", 61),
-            ("clothing", "cloth", 54),
+            ("clothing", "cloth", 27),
             ("relish", "vegetables-and-fruit", 777),
             ("cooking-fat", "olive-oil", 372),
             ("drink", "wine", 2768),
