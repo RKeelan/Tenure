@@ -13,9 +13,15 @@ use tenure_core::ruleset::production::{Recipe, Venue};
 
 use crate::digest::Digest;
 use crate::establishments::EstablishmentId;
+use crate::step::Run;
 
+mod day;
 pub mod plan;
 mod saved;
+
+use plan::Plan;
+
+pub use day::make_goods;
 
 /// The parts in which the work of a batch is counted.
 pub const WHOLE_BATCH: u32 = 1_000_000;
@@ -30,6 +36,25 @@ pub(crate) fn maker_kind(recipe: &Recipe) -> Option<&Id> {
         Venue::Establishment { establishment_kind } if !recipe.custom => Some(establishment_kind),
         _ => None,
     }
+}
+
+/// The plan of a day of the run, whose ruleset is `ruleset`. `prices` has the price of each of its
+/// goods, by which it is worked out whether a hand is worth their pay.
+///
+/// # Panics
+///
+/// If `prices` has fewer goods than the ruleset.
+fn plan_of<'a>(run: &Run, ruleset: &'a Ruleset, day: u32, prices: &[Price]) -> Plan<'a> {
+    let kind = settlement_kind(ruleset, run.settlement_kind);
+    let date = run.first_day + i64::from(day);
+    Plan::read(ruleset, kind, run.latitude, date, prices)
+}
+
+/// The kind of settlement at a position among the ruleset's.
+fn settlement_kind(ruleset: &Ruleset, position: Option<u32>) -> Option<&Id> {
+    let mut kinds = ruleset.mechanisms.settlements.settlement_kinds.iter();
+    let kind = kinds.nth(position? as usize);
+    kind.map(|kind| &kind.id)
 }
 
 /// The reference price of each of the ruleset's goods, which is nothing for one that has none, such

@@ -71,8 +71,7 @@ impl Jobs {
         let Some(establishment) = self.workplace(person) else {
             return false;
         };
-        let group = self.of_establishments.get(&establishment);
-        let group = group.copied().unwrap_or_default();
+        let group = self.group(establishment);
         let JobColumns {
             person: people,
             minutes: allotted,
@@ -94,9 +93,26 @@ impl Jobs {
 
     /// The jobs at an establishment. Their order means nothing.
     pub fn at(&self, establishment: Handle<Establishment>) -> impl Iterator<Item = JobRow> {
+        self.in_group(self.group(establishment))
+    }
+
+    /// Where the jobs at an establishment are.
+    pub(crate) fn group(&self, establishment: Handle<Establishment>) -> Group {
         let group = self.of_establishments.get(&establishment);
-        let group = group.copied().unwrap_or_default();
+        group.copied().unwrap_or_default()
+    }
+
+    /// The jobs in the group of an establishment, by their positions there.
+    pub(crate) fn in_group(&self, group: Group) -> impl Iterator<Item = JobRow> {
         (0..group.len()).filter_map(move |position| self.jobs.get(group, position))
+    }
+
+    /// Sets when the person with the job at a position in the group of an establishment was
+    /// [last called](JobRow::called).
+    pub(crate) fn set_called(&mut self, group: Group, position: usize, called: u32) {
+        let slot = group.slots().nth(position);
+        let slot = slot.expect("the position is that of a job");
+        self.jobs.columns_mut().called[slot] = called;
     }
 
     /// The number of jobs.
