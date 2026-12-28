@@ -9,7 +9,7 @@ The rules themselves are elsewhere, and are not repeated here:
 - [Accounts](accounts.md) specifies the accounts and the transfers, and [Competing claims](claims.md) how a quantity is divided when there is too little of it;
 - [The simulation step](simulation-step.md) specifies days, weeks and the order of the systems.
 
-How goods travel is a specification of its own. This one says only [what the economy needs from carriage](#carriage).
+How goods travel is specified in [Carriage](carriage.md). This one says only [what the economy needs from carriage](#carriage).
 
 ## The circuit
 
@@ -60,7 +60,7 @@ If no market sells a group, its goods are neither bought nor sold in the city.
 For each good, a market has:
 
 - its stock, which is what lies there of all owners together;
-- what is on its way there, which is what lies in shipments bound for it;
+- what is on its way there, which is what lies in shipments bound for it that have left;
 - its usual demand for a day, which is what buyers sought there over the last four completed weeks of the run, divided by 28;
 - its level, which is what it should have: its usual demand for a number of days. These are the `days` of the good's [market rule](ruleset.md#price-rules), or of the section's rule if the good's price has none, but no fewer than from one opening of the market to the next.
 
@@ -95,7 +95,7 @@ In the [order of the systems](simulation-step.md#the-order-of-the-systems), each
 - Monthly work: rural units eat, keep back seed, decide the work on their own produce and at their sites, and set the rate at which they send their surplus. A unit whose people are all under a bond passes on its surplus. Funds pay for the support of the institutional households they keep. Every 28 days from day 0, funds and the holders of buildings all order the upkeep of the next 28 days.
 - Weekly work: each establishment whose day it is reckons its working capital and passes on its surplus. Then each household whose day it is takes its markets, allots its hours, decides how much work to do on its own produce, takes back what it needs from the establishments that it runs, and decides what it will sell in the week.
 - Production: everyone who needs hands for the day [calls them](#who-is-called), and then establishments make goods and do the upkeep that is ordered, and the land and its produce are worked. It reads the hours of the weekly work, the inputs that were in store at the end of the day before, and the stock of the markets as it was then. It enters the wages of the day in the ledger.
-- Carriage: shipments arrive at markets and stores, and new ones leave. What was made today goes to market.
+- Carriage: shipments arrive at markets and stores, and new ones leave. What was made today goes to market. Imports are bought, and set out the same day, and exports are sold.
 - Buying: buyers ask, the markets are settled, and prices are set for the next day. It reads today's deliveries, and the prices that were set the day before.
 - Consumption: households eat, from what they have after buying.
 - Payments: debts that are due are paid.
@@ -146,6 +146,8 @@ The people of a rural unit do the unit's work in the order that the ruleset's [`
 - hire outside the unit, for which nobody calls here.
 
 A household of the city follows the order of its own [claims](ruleset.md#labour-budget), with the people who have no job. The recipes for its own use are a claim apart. The herds, the tasks, the recipes on produce that it sells and the sites are all in the claim of its holding, in that order.
+
+A stoppage takes nothing from the care of the herds, which goes on every day.
 
 On each day the people of a household do this work one after another, in the order of their identifiers, until it is covered. Somebody who has any of it to do on a day cannot be [called](#who-is-called) by anybody else that day.
 
@@ -309,7 +311,7 @@ There is one price for each good in the city, and it is the [reference price](ru
 This part is separate from the rest, and is not needed for any of it. With it, a run starts with the reference prices, and when buying ends the prices for the next day are set by the rule that the ruleset gives each good ([M18](mechanisms.md#m18-price-rule)), and by nothing else:
 
 - The demand is the usual demand of all the markets together.
-- The supply is what the city's owners would sell: what lies on markets, what is on its way to them, what makers have in store of the goods they sell, and what households, funds and rural units have beyond what they [keep for themselves](ruleset.md#stockholding-rules). What a buyer has in store for its own use is not supply, as its use is not demand.
+- The supply is what the city's owners would sell: what lies on markets, what is on its way to them or waits at a rural unit to go there, what makers have in store of the goods they sell, and what households, funds and rural units have beyond what they [keep for themselves](ruleset.md#stockholding-rules). What a buyer has in store for its own use is not supply, as its use is not demand.
 - A good counts as one that a crop yields if a crop does, or if a recipe worked in a household or a rural unit makes it from such a good without another input. So threshed grain and new wine have the days to the harvest as their target, as sheaves and must have. The stock of the first good counts as supply of the second, at the rate of the recipe.
 - A derived price follows from the prices of its inputs on the same evening.
 
@@ -336,8 +338,8 @@ So wine beyond what the city drinks is sold outside, at a lower price than in th
 The ledger has a row for each debt ([M7](mechanisms.md#m7-obligation)):
 
 - the debtor and the creditor, each a holder or the outside world;
-- the cause: a wage, a rent, a levy, or the rest of a price in outside trade;
-- which wage, rent, levy or outside market of the ruleset it is;
+- the cause: a wage, a rent, a levy, the rest of a price in outside trade, or carriage;
+- which wage, rent, levy, outside market or mode of carriage of the ruleset it is;
 - money or the good in which it is owed;
 - the day on which it falls due;
 - the amount left to pay.
@@ -355,7 +357,7 @@ A debt is paid in the payments of the day on which it falls due. What is left ov
 - any other household, all that it has;
 - a debt in a good, what the debtor has of the good in its own store.
 
-If that is not enough for all the debts that are due, those of one cause are paid before those of the next: levies on events first, then wages, and then the others in the opposite order to that in which the household's [recourse list](ruleset.md#recourse) lets them go unpaid. If no list says, the order is rents, levies and then trade. Within a cause, the debts that fell due first are paid first, and those of the same day in proportion to their amounts.
+If that is not enough for all the debts that are due, those of one cause are paid before those of the next: levies on events and carriage first, then wages, and then the others in the opposite order to that in which the household's [recourse list](ruleset.md#recourse) lets them go unpaid. If no list says, the order is rents, levies and then trade. Within a cause, the debts that fell due first are paid first, and those of the same day in proportion to their amounts.
 
 A creditor receives the payment in its own account. An actor receives it in the fund that has the [revenue](ruleset.md#funds).
 
@@ -373,11 +375,11 @@ Rents and dues follow from the holdings, their tenures and [the levies](ruleset.
 
 - Rent for a dwelling, a sum for a holding, and a sum for its area are worked out from the holding.
 - A share of the holder's receipts, as in a head lease, is of what the holder was paid in rent for what is held of it since the last such date. It is entered on the day after the others, when they have been paid.
-- A share of a harvest is taken at the field when the harvest comes in, and is no debt. It goes from the production account to whoever takes the share, in a shipment of theirs that waits at the unit to be carried to their store, or to a market if they have none. What a household of the city gathers from land that it works itself is in its store on the same day.
+- A share of a harvest is taken at the field when the harvest comes in, and is no debt. It goes from the production account to whoever takes the share, in a shipment of theirs that waits at the unit to be carried to their store, or to a market if they have none. If the unit [can send nothing](carriage.md#rural-units-that-can-send-nothing), no share is taken and the harvest stays with it. What a household of the city gathers from land that it works itself is in its store on the same day, and what others have a share of in it is in theirs, or on a market if they have none.
 - Rent by the night is due each day.
 - What is owed by the households of a rural unit is owed by the unit.
 
-Other levies follow in the same way from their base and dates. One on an [event](ruleset.md#levies-on-events), such as a toll or a duty on what enters a market, is paid at the event, and only what is left of it is entered as a debt. What the payer cannot pay is due the same day, and the goods go on. Since payments come after buying, a village that has no money pays the toll on its first load out of what the load sells for. What one owner brings to one market in a day is one entry.
+Other levies follow in the same way from their base and dates. One on an [event](ruleset.md#levies-on-events), such as a toll or a duty on what enters a market, is paid at the event, and only what is left of it is entered as a debt. The charge for carriage by the people of a rural unit is paid in the same way. What the payer cannot pay is due the same day, and the goods go on. Since payments come after buying, a village that has no money pays the toll on its first load out of what the load sells for. What one owner brings to one market in a day is one entry.
 
 If the actor to be paid is seated outside the map, the outside world's account receives the money.
 
@@ -432,18 +434,18 @@ The economy needs this of a rural unit:
 
 The economy needs this of carriage:
 
-- An order to move a quantity of a good from an owner's store, or from a gateway, to a market or to a store of the same owner. Carriage may move less, or nothing, and says how much it took.
+- An order to move a quantity of a good from an owner's store, or from a gateway, to a market, to a gateway or to a store of the same owner. Carriage may move less, or nothing, and says how much it took.
 - Goods on the way in an account of their owner at the shipment, so that they are counted, and not for sale.
 - Arrival before buying. The goods go to the owner's account at the market or in its store on that day.
 - What is on its way to each market of each good.
 - What a tonne would cost from one place to another, before it is sent.
-- Losses on the way entered as spoilage, and the charge paid by the owner on the day of departure to the carrier, or to the outside world for the way beyond the map. If the owner lacks the money, less is sent.
+- Losses on the way entered as spoilage, and the charge paid by the owner on the day of departure to the carrier, or to the outside world for the way beyond the map. What the owner cannot pay to a carrier of the country is a debt, and the goods go on.
 
 ## Trade with the outside world
 
 The ruleset says who trades, and in what. An owner may import a good if a [stockholding rule](ruleset.md#stockholding-rules) for that kind of owner and that good, or for a need that it fills, buys at a gateway. It may export one if such a rule has `export`. Nobody else trades with the outside world, and no kind of owner has a part in it that the ruleset does not give. A good that is neither made in the city or its country nor named by any such rule cannot be had once the opening stocks are gone.
 
-The outside markets are the ruleset's and the gateways are the city document's. Which market lies behind which gateway, by which [kind of leg](ruleset.md#kinds-of-leg) and how many metres away, is given when the run starts. The length gives the carriage. If a market lies behind several gateways, goods go by the one where the trade costs least. Nothing can be imported from a market that has no such way, or exported to it, so a run that is given none has no trade with outside markets.
+The outside markets are the ruleset's and the gateways are the city document's. Which market lies behind which gateway, by which [kinds of leg](ruleset.md#kinds-of-leg), one inward and one outward, and how many metres away, is given when the run starts. The length gives the carriage. If a market lies behind several gateways, goods go by the one where the trade costs least. Nothing can be imported from a market that has no such way, or exported to it, so a run that is given none has no trade with outside markets.
 
 Besides the rule, these limit the trade: what the outside markets sell and buy and how much of it in a year, which goods the [kind of gateway](ruleset.md#kinds-of-gateway) lets pass and how much, and what the owner can pay. The year begins on day 0 and on each anniversary of its date.
 
@@ -454,7 +456,7 @@ Besides the rule, these limit the trade: what the outside markets sell and buy a
 - An owner with no use of its own for the good is a merchant in it. It imports if the city's price is more than the landed cost, and only what its market is short of, to sell there. So a merchant holds as many days' stock as the good's [market rule](#what-a-market-has-and-is-short-of) gives.
 - So a smith uses the iron of a nearby mine before any other, even where iron from outside would cost less. Goods from outside undercut those of the city only where [prices move](#prices-that-move), since the price of a good that does not sell then falls to what it is worth.
 - An importer spends no more than it has beyond the debts that it owes.
-- An export is a sale to the outside world, of as much as the owner [lets go outside](#stocks-for-sale). The goods leave the owner's store by shipment, and are sold when they reach the gateway.
+- An export is a sale to the outside world, of as much as the owner [lets go outside](#stocks-for-sale). The goods go from the owner's store to the gateway and are sold there on the same day, so they are never in a shipment.
 - Several owners who would bring more to a market than it is short of divide that amount between them in proportion to what each could pay for.
 
 ## Every movement
@@ -499,7 +501,7 @@ A rural unit's account is of a new kind, number 8.
 - An establishment's surplus, and what its operator puts in: category 8, on the day of its weekly work. What a household takes back: on the day of the household's own weekly work. The surplus of a rural unit whose people are all under a bond: on the day of its monthly work.
 - Rents: category 9, on their dates. Head rents a day later.
 - Levies: category 10, on their dates or at the event.
-- Carriage: category 11, on the day of departure.
+- Carriage: category 11, on the day of departure, and later for what is left of it then.
 - Support: category 12, every 28 days from day 0.
 - Upkeep: category 13, on the day the work is done.
 - Remittances: category 14, on their dates.
@@ -513,7 +515,7 @@ Each of these stands for a rule that the ruleset or another document has, and is
 - Prices are the reference prices. Every rule above reads the price of the day, so nothing else depends on whether [prices move](#prices-that-move).
 - Hours have nothing taken off for the trips to work, to the market and to the well, which would come off with the first claim.
 - Without travel tables, a holder's market for a group is the nearest in a straight line, and the lowest identifier among equals.
-- Within the city, goods reach a market or a store on the day they are sent, at no cost. Without shipments nothing comes from the country or from outside.
+- Within the city, goods reach a market or a store on the day they are sent, at no cost but the [levies on the way](carriage.md#levies-on-the-way). Without shipments nothing comes from the country or from outside.
 - Every harvest is the mean yield of the land. The [harvest factor](mechanisms.md#m15-harvest-variation) multiplies it.
 - A buyer goes to a daily market once a week, whatever it buys. How long goods [keep](ruleset.md#goods) limits how much is worth buying at once, and so how often to go. Nothing spoils.
 - What an establishment earns by upkeep, beyond the pay of its people for the work, is the day in ten of whoever runs it, whatever else it could ask for.
@@ -541,7 +543,7 @@ Production and work on land:
 
 The ledger, with wages:
 
-- `debts`: `debts.debtor` 8, `debts.creditor` 8, `debts.cause` 1, `debts.instance` 2, `debts.asset` 2, `debts.due` 4, all key; and `debts.amount` 8. The causes are 1 a wage, 2 a rent, 3 a levy and 4 outside trade. The outside world is 0.
+- `debts`: `debts.debtor` 8, `debts.creditor` 8, `debts.cause` 1, `debts.instance` 2, `debts.asset` 2, `debts.due` 4, all key; and `debts.amount` 8. The causes are 1 a wage, 2 a rent, 3 a levy, 4 outside trade and 5 carriage. The outside world is 0.
 
 Markets:
 
@@ -573,7 +575,7 @@ Trade with the outside world:
 
 - `outside-trade`, one row for each good with a yearly limit that an outside market has traded in the current year: `outside-trade.market` 2 and `outside-trade.good` 2, key; `outside-trade.sold` 8, what it has sold to the city, and `outside-trade.bought` 8, what it has bought from it.
 
-Shipments, the tables of travel and each holder's markets belong to carriage and to travel, and are given there.
+Shipments are given in [Carriage](carriage.md#the-run-state), and the tables of travel and each holder's markets in [Travel](travel.md).
 
 Each new table raises the number of the format of snapshots, and each new column the version of its section, as [the snapshots](snapshots.md#adding-a-column-or-a-table) require.
 
