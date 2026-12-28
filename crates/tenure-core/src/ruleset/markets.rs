@@ -126,6 +126,11 @@ pub struct Form {
     /// Whether it trades after dark as well as by daylight; false if absent.
     #[serde(default, skip_serializing_if = "is_false")]
     pub after_dark: bool,
+    /// The kinds of work (M55) at which a market of the form is held, at least one, each given once
+    /// and at no other form. Every such work of a settlement is a market of the form. Absent, a run
+    /// holds no market of the form.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub places: Option<Vec<Id>>,
     /// The groups of goods sold there, at least one, each given once.
     pub groups: Vec<Id>,
     /// The goods that may be sold, in the jurisdiction of an actor of a kind, only at markets of
@@ -453,6 +458,28 @@ impl MarketsSection {
         Ok(())
     }
 
+    /// Checks the places of `form`, none of which is a place of a form before it.
+    fn check_places(&self, form: &Form, places: &[Id]) -> Result<(), FieldError> {
+        if places.is_empty() {
+            return Err(FieldError::new(
+                "places",
+                "the form is held at no kind of work",
+            ));
+        }
+        check_unique(places, "places")?;
+        let earlier = || self.forms.iter().take_while(|other| other.id != form.id);
+        for (at, place) in places.iter().enumerate() {
+            let has = |other: &&Form| other.places.iter().flatten().any(|had| had == place);
+            if let Some(other) = earlier().find(has) {
+                return Err(FieldError::new(
+                    format!("places[{at}]"),
+                    format!("`{place}` is already a place of the form `{}`", other.id),
+                ));
+            }
+        }
+        Ok(())
+    }
+
     fn check_form(&self, form: &Form, context: &TermsContext<'_>) -> Result<(), FieldError> {
         if let Some(days) = &form.days
             && context.calendar.marks.get(days.as_str()).is_none()
@@ -461,6 +488,9 @@ impl MarketsSection {
                 "days",
                 format!("there is no mark `{days}`"),
             ));
+        }
+        if let Some(places) = &form.places {
+            self.check_places(form, places)?;
         }
         if form.groups.is_empty() {
             return Err(FieldError::new(

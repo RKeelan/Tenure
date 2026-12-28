@@ -125,6 +125,7 @@ pub(super) fn full() -> Value {
             {
                 "id": "market-place",
                 "days": "market-day",
+                "places": ["market-place", "market-hall"],
                 "groups": ["grain", "bread"],
                 "sale_only": {"actor_kind": "commune", "goods": ["wheat"]},
                 "compulsory": true,
@@ -132,6 +133,7 @@ pub(super) fn full() -> Value {
             {
                 "id": "shop",
                 "after_dark": true,
+                "places": ["shop-row"],
                 "groups": ["bread", "wares"],
                 "settlement": {
                     "media": [{"denomination": {"kind": "good", "good": "wheat"}, "rate": {"kind": "table", "table": "lords-rates"}}],
@@ -583,6 +585,30 @@ fn a_form_is_held_on_a_mark_and_sells_declared_groups() {
         error(
             "forms[market-place].groups[1]",
             "there is no group of goods `cloth`"
+        )
+    );
+}
+
+#[test]
+fn a_form_is_held_at_places_of_its_own() {
+    let of_shop = |places: Value| {
+        let mut json = full();
+        json["forms"][1]["places"] = places;
+        json
+    };
+    assert_eq!(
+        error_of(&of_shop(json!([]))),
+        error("forms[shop].places", "the form is held at no kind of work")
+    );
+    assert_eq!(
+        error_of(&of_shop(json!(["house", "house"]))),
+        error("forms[shop].places[1]", "`house` is given twice")
+    );
+    assert_eq!(
+        error_of(&of_shop(json!(["house", "market-hall"]))),
+        error(
+            "forms[shop].places[1]",
+            "`market-hall` is already a place of the form `market-place`"
         )
     );
 }

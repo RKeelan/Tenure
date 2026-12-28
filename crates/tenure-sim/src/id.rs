@@ -42,11 +42,13 @@ pub enum Kind {
     LandHolding = 8,
     /// An establishment.
     Establishment = 9,
+    /// A market.
+    Market = 10,
 }
 
 impl Kind {
     /// Every kind, in the order of their numbers.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Household,
         Self::Person,
         Self::Dwelling,
@@ -56,6 +58,7 @@ impl Kind {
         Self::RuralUnit,
         Self::LandHolding,
         Self::Establishment,
+        Self::Market,
     ];
 
     /// The kind of the identifiers that `value` could be the number of, or `None` if there is none.
@@ -253,7 +256,7 @@ mod tests {
     #[test]
     fn every_kind_is_listed_by_its_number() {
         let numbers = Kind::ALL.map(|kind| kind as u8);
-        assert_eq!(numbers, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        assert_eq!(numbers, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     }
 
     #[test]

@@ -18,6 +18,7 @@ use crate::events::EventQueue;
 use crate::herds::Herds;
 use crate::holdings::Holdings;
 use crate::jobs::Jobs;
+use crate::markets::Markets;
 use crate::needs::NeedRules;
 use crate::outside::OutsideRoutes;
 use crate::population::Population;
@@ -121,6 +122,7 @@ impl Run {
             establishments,
             jobs,
             batches,
+            markets,
             rural,
             herds,
             accounts,
@@ -158,6 +160,7 @@ impl Run {
         outside_routes.save(&place.region.gateways, writer)?;
         herds.save(writer)?;
         batches.save(writer)?;
+        markets.save(&place.physical.structures, writer)?;
         stream.finish()
     }
 
@@ -241,6 +244,7 @@ impl Run {
         let outside_routes = OutsideRoutes::load(reader, &ruleset, gateways)?;
         let herds = Herds::load(reader, &ruleset, &rural, &holdings)?;
         let batches = Batches::load(reader, &ruleset, &establishments)?;
+        let markets = Markets::load(reader, &ids, &ruleset, &place.physical.structures)?;
         Ok(Self {
             population,
             actors,
@@ -248,6 +252,7 @@ impl Run {
             establishments,
             jobs,
             batches,
+            markets,
             rural,
             herds,
             accounts,

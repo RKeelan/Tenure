@@ -68,7 +68,7 @@ fn the_files_for_a_seed_are_the_ones_expected() {
         bytes.extend(contents);
         bytes.push(0);
     }
-    assert_eq!(format!("{:016x}", fnv1a_64(&bytes)), "cddc16928967d973");
+    assert_eq!(format!("{:016x}", fnv1a_64(&bytes)), "43e8e5012efa127c");
 }
 
 #[test]

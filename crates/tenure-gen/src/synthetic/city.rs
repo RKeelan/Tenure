@@ -79,7 +79,7 @@ pub struct Size {
     pub town_columns: usize,
     /// The wells, at most one for each town block.
     pub wells: usize,
-    /// The markets, at most one for each town block.
+    /// The markets, at most one for each town block. Each is an establishment and an open ground.
     pub markets: usize,
     /// The rural units, at least one.
     pub rural_units: usize,
@@ -598,11 +598,30 @@ impl City<'_> {
             self.add::<Water>(well, record);
         }
         if is_one_of(self.size.markets, index, town) {
-            let market = numbered("market", index * self.size.markets / town, 4);
+            // In the yard behind the building of the last lot, which faces the line to the north.
+            let lot = &lots[LOTS - 1];
+            let ground = Area {
+                west: lot.area.west + SETBACK,
+                south: lot.area.south + SETBACK,
+                east: lot.area.east - SETBACK,
+                north: lot.area.north - 2 * SETBACK - BUILDING_DEPTH,
+            };
+            let record = StructureRecord {
+                parcel: lot.id.clone(),
+                kind: id("market-place"),
+                roof: None,
+                wall: None,
+                height: 0,
+                entrances: Vec::new(),
+                footprint: ground.ring(),
+            };
+            let number = index * self.size.markets / town;
+            self.add::<Structure>(numbered("market-place", number, 4), record);
+            let market = numbered("market", number, 4);
             let record = EstablishmentRecord {
                 kind: id("market"),
                 structure: None,
-                parcel: Some(lots[LOTS - 1].id.clone()),
+                parcel: Some(lot.id.clone()),
                 operator: Some(id("city-council")),
                 tenure: None,
                 owner_kind: None,

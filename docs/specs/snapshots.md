@@ -30,7 +30,7 @@ The start of the file is the same in every format, so that any build can say whi
 The file is, in this order:
 
 - 8 bytes that say what it is: `TENURE`, `0x1A` and `0x0A`;
-- the number of the file format, in 4 bytes, which is 6;
+- the number of the file format, in 4 bytes, which is 7;
 - the version of the game that wrote the file, as a name. It is for messages, and nothing depends on it;
 - the sections, in the order below;
 - the end.
@@ -123,6 +123,7 @@ The sections, in order, are:
 - `outside-routes`, the [ways to the outside markets](run-state.md#filling-a-run): `gateway` 4, `market` 2, `inward` 2 and `outward` 2, which are kinds of leg, and `metres` 4. The digest does not have it.
 - `herds`, one row for each [herd](run-state.md#herds-of-a-rural-unit) for which labour has been done since the last monthly work: `worker` 8, `unit` 8, `herd` 2, `herds.minutes` 8. The worker is whoever keeps the herd, which is the unit itself.
 - `work`, one row for each [batch in hand](run-state.md#batches-in-hand): `work.establishment` 8, `work.recipe` 2, `work.done` 4.
+- `markets`: `markets.id` 8, `markets.structure` 4, `markets.form` 2.
 
 A table with no rows is written too.
 

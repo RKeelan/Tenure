@@ -361,7 +361,7 @@ fn markets(numbers: &Numbers) -> Value {
     let offer = |price: u64| json!({"price": {"kind": "fixed", "price": price}});
     // A standing market, open every day, that sells every group.
     let sold: Vec<&Value> = groups.iter().map(|group| &group["id"]).collect();
-    let forms = json!([{"id": "market", "groups": sold}]);
+    let forms = json!([{"id": "market", "places": ["market-place"], "groups": sold}]);
     let mut outside = list(
         IMPORTS,
         |n| json!({"good": import(n), "sells": offer(numbers.materials[CROPS + n])}),
@@ -536,6 +536,8 @@ fn settlements() -> Value {
         })
         .collect();
     works.push(work("well", json!({"kind": "water"}), 30, "none", 2));
+    let ground = json!({"kind": "ground", "establishments": ["market"]});
+    works.push(work("market-place", ground, 30, "none", 2));
     json!({
         "materials": [
             {"id": "tile", "parts": ["roof"]},

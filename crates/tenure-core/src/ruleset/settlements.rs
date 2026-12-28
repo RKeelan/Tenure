@@ -384,14 +384,29 @@ impl SettlementsSection {
         Ok(())
     }
 
-    /// Resolves the kinds of store of `markets.json` that lie in buildings: some building type
-    /// lists each among its stores.
+    /// Resolves the kinds of work at which the forms of market of `markets.json` are held, each a
+    /// building type or open ground, and its kinds of store that lie in buildings: some building
+    /// type lists each among its stores.
     ///
     /// # Errors
     ///
-    /// The first kind of store that lies in buildings and that no building type lists, with its
-    /// path from the top of `markets.json`.
+    /// The first kind of work that is not declared or on which no market can be held, or kind of
+    /// store that lies in buildings and that no building type lists, with its path from the top of
+    /// `markets.json`.
     pub fn resolve_markets(&self, markets: &MarketsSection) -> Result<(), FieldError> {
+        for form in &markets.forms {
+            for (at, place) in form.places.iter().flatten().enumerate() {
+                let field = format!("forms[{}].places[{at}]", form.id);
+                let work = self.work(place, &field)?;
+                if !work.stands_on_parcel() {
+                    let message = format!(
+                        "`{place}` is neither a building type nor open ground, so no market is \
+                         held there"
+                    );
+                    return Err(FieldError::new(field, message));
+                }
+            }
+        }
         for store in &markets.stores {
             let Some(at) = store
                 .attached

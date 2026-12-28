@@ -39,6 +39,7 @@ use crate::establishments::{Establishment, Establishments};
 use crate::holdings::Holdings;
 use crate::hours;
 use crate::jobs::Jobs;
+use crate::markets::Markets;
 use crate::outside::{OutsideRoute, OutsideRoutes};
 use crate::population::{Population, Position, Standing};
 use crate::purpose::CLASS_TURN;
@@ -125,6 +126,8 @@ pub struct Populated {
     pub establishments: Establishments,
     /// Who works at each establishment, in which of its posts, and for how long on day 0.
     pub jobs: Jobs,
+    /// The markets.
+    pub markets: Markets,
     /// The rural units, their land, its holdings, and their households and people.
     pub rural: RuralUnits,
     /// An account for each household, each fund, each rural unit and each establishment, with what it
@@ -499,6 +502,11 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     };
     let (holdings, rural) = holdings::holdings(start, &homes, &planned, &made)?;
     let establishments = work::establishments(start, &homes, &planned, &made, &holdings)?;
+    check_count(
+        "forms of market",
+        start.ruleset.mechanisms.markets.forms.len(),
+    )?;
+    let markets = Markets::of_city(start.ruleset, &start.layers.physical.structures);
     let work::Work {
         mut jobs,
         openings,
@@ -544,6 +552,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         holdings,
         establishments,
         jobs,
+        markets,
         rural,
         accounts,
         classes: counts,

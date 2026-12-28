@@ -1,8 +1,8 @@
-format 6
+format 7
 header 3
 ruleset 1
 place 1
-identifiers 1: kind 1, given 8
+identifiers 2: kind 1, given 8
 households 1: households.id 8, households.class 2, households.grade 2, households.institution 2
 dwellings 1: dwellings.id 8, dwellings.feature 4, dwellings.household 8
 people 1: people.id 8, people.household 8, people.born 4, people.sex 1, people.relation 1, people.statuses 6, people.occupation 2, people.kept-by 2
@@ -27,4 +27,5 @@ facility-uses 1: household 8, kind 1, facility-uses.water 4, facility-uses.struc
 outside-routes 1: gateway 4, market 2, inward 2, outward 2, metres 4
 herds 1: worker 8, unit 8, herd 2, herds.minutes 8
 work 1: work.establishment 8, work.recipe 2, work.done 4
+markets 1: markets.id 8, markets.structure 4, markets.form 2
 end 1

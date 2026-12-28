@@ -8,6 +8,7 @@
   "forms": [
     {
       "id": "market-place",
+      "places": ["market-place", "market-hall"],
       "days": "market-day",
       "groups": ["grain", "victuals", "country"],
       "sale_only": { "actor_kind": "commune", "goods": ["wheat", "rye"] },
@@ -15,6 +16,7 @@
     },
     {
       "id": "shop",
+      "places": ["shed"],
       "groups": ["victuals", "wares"],
       "settlement": {
         "media": [{ "denomination": { "kind": "good", "good": "wheat" }, "rate": { "kind": "table", "table": "lords-rates" } }],

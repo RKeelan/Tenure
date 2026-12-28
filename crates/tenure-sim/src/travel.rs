@@ -53,6 +53,7 @@ pub use carriage::{BoatLevies, BoatTrip, ByLand, CityNetworks, CityTravel, Group
 pub use facilities::{Nearby, NearestFew};
 pub use giving::{FacilityUse, GivenOut, Home, OWN_WELL, Seeker};
 pub use job::{TravelHost, TravelJob, TravelMade};
+pub(crate) use kinds::middle_of;
 pub use kinds::{FacilitiesError, Facility, FacilityFeature, FacilityKind, OwnWell};
 pub use level::{Band, SegmentState, Way, Work};
 pub use levy::{LevyPoint, LevyPoints};

@@ -40,7 +40,7 @@ A rural unit has one account, for all its households together. This is what the 
 
 ### Where they are
 
-A market is a row of the run, held at a building or on open ground, and has a [form](ruleset.md#forms-of-market). A form has [`places`](ruleset.md#forms-of-market), the kinds of work at which a market of the form is held, such as a market hall or a market place. Every such work of the city that is standing when the run starts is a market. A kind of work is among the places of one form at most.
+A market is a row of the run, held at a building or on open ground, and has a [form](ruleset.md#forms-of-market). A form may have [`places`](ruleset.md#forms-of-market), the kinds of work at which a market of the form is held, such as a market hall or a market place. Every such work of the city that is standing when the run starts is a market, so a town with both a hall and a place of one form has two markets. A kind of work is among the places of one form at most. A run holds no market of a form without places.
 
 A market is open every day, or on the days of its form's mark. A shop or workshop is not a market: what it makes is sold on the market.
 
@@ -49,7 +49,7 @@ A market is open every day, or on the days of its form's mark. A shop or worksho
 - A buyer in the city has one market for each group of goods. [Travel](travel.md#markets) chooses it.
 - An owner in the city sells a good at the market that it would buy the good's group at.
 - What comes through a gateway is sold at the market of the group with the shortest way for carts from the gateway.
-- An owner to whom a form's [sale-only rule or compulsion](ruleset.md#forms-of-market) applies chooses among the markets of that form only.
+- An owner to whom a form's [sale-only rule or compulsion](ruleset.md#forms-of-market) applies chooses among the markets of that form only. If the rules of several forms apply to it for one good, it may sell the good at a market of any of them.
 
 An establishment and a fund are where their premises and their actor's seat are. A fund without a seat in the city uses the market with the lowest identifier of those that sell the group.
 
@@ -523,7 +523,8 @@ Each of these stands for a rule that the ruleset or another document has, and is
 
 - Prices are the reference prices. Every rule above reads the price of the day, so nothing else depends on whether [prices move](#prices-that-move).
 - Hours have nothing taken off for the trips to work, to the market and to the well, which would come off with the first claim.
-- Without travel tables, a holder's market for a group is the nearest in a straight line, and the lowest identifier among equals.
+- Until buying is built, the market of a household, an establishment or a fund for a group is the nearest in a straight line, and the lowest identifier among equals, whether the run has travel tables or not. [Travel](travel.md#markets) would choose it by the trip, once a week for a household. The demand that a run starts with is worked out before there are tables, so it is by the straight line in any case.
+- A fair that is held at the site of another market, on days of its own, is not held in a run, since a kind of work is among the places of one form only. Such a form has no places. The site would have to be a market of both forms.
 - Within the city, goods reach a market or a store on the day they are sent, at no cost but the [levies on the way](carriage.md#levies-on-the-way). Without shipments nothing comes from the country or from outside.
 - Every harvest is the mean yield of the land. The [harvest factor](mechanisms.md#m15-harvest-variation) multiplies it.
 - A buyer goes to a daily market once a week, whatever it buys. How long goods [keep](ruleset.md#goods) limits how much is worth buying at once, and so how often to go. Nothing spoils.
@@ -563,7 +564,7 @@ The ledger, with wages:
 Markets:
 
 - a kind of identifier for a market;
-- `markets`: `markets.id` 8, key; `markets.structure` 4 and `markets.parcel` 4, the feature where it is held; `markets.form` 2;
+- `markets`: `markets.id` 8, key; `markets.structure` 4, the building or the open ground at which it is held; `markets.form` 2;
 - `market-demand`: `market-demand.market` 8 and `market-demand.good` 2, key; `market-demand.week` 8, what was sought in the current week of the run, and `market-demand.week-1` to `market-demand.week-4`, 8 each, in the four before it;
 - `placed-stocks`, the goods of an owner that lie elsewhere: `placed-stocks.owner` 8, `placed-stocks.place` 8 and `placed-stocks.good` 2, key; `placed-stocks.quantity` 8. The place is the identifier of a market or a shipment. It is a table apart from `stocks`, since the key of a table never changes.
 
