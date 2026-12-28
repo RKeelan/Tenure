@@ -21,6 +21,7 @@ use crate::herds::Herds;
 use crate::holdings::{Holder, HoldingRow, Object};
 use crate::jobs::JobRow;
 use crate::markets::MarketRow;
+use crate::markets::demand::Sought;
 use crate::outside::OutsideRoute;
 use crate::population::{Household, Person, PersonRow, Position, Relation, Standing};
 use crate::rural::{
@@ -142,7 +143,8 @@ fn add_households(run: &mut Run) {
 }
 
 /// Adds two actors, the first with two funds, and two establishments, one of which the first
-/// household runs, with jobs at both and a batch in hand at the other, and a market.
+/// household runs, with jobs at both and a batch in hand at the other, and a market where ale was
+/// sought.
 fn add_work(run: &mut Run) {
     let actors = features_in_order(&run.place.actors.actors);
     run.actors.add(actors[3], 5, 0..2);
@@ -180,7 +182,13 @@ fn add_work(run: &mut Run) {
         run.jobs.add(establishment, job);
     }
     let structure = features_in_order(&run.place.physical.structures)[1];
-    run.markets.add(MarketRow { structure, form: 1 });
+    let market = run.markets.add(MarketRow { structure, form: 1 });
+    let market = *run.markets.markets().id(market).unwrap();
+    let sought = Sought {
+        week: Quantity(3),
+        before: [40, 0, 20, 10].map(Quantity),
+    };
+    run.market_demand.set(market, Good(5), sought);
     // The bathhouse has heated a quarter of a bath.
     let bathhouse = run.establishments.establishments().id(bathhouse);
     run.batches.set(*bathhouse.unwrap(), 3, 250_000);

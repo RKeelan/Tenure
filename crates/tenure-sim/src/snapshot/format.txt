@@ -1,4 +1,4 @@
-format 7
+format 8
 header 3
 ruleset 1
 place 1
@@ -28,4 +28,5 @@ outside-routes 1: gateway 4, market 2, inward 2, outward 2, metres 4
 herds 1: worker 8, unit 8, herd 2, herds.minutes 8
 work 1: work.establishment 8, work.recipe 2, work.done 4
 markets 1: markets.id 8, markets.structure 4, markets.form 2
+market-demand 1: market-demand.market 8, market-demand.good 2, market-demand.week 8, market-demand.week-1 8, market-demand.week-2 8, market-demand.week-3 8, market-demand.week-4 8
 end 1

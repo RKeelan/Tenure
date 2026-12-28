@@ -6,7 +6,7 @@ use tenure_core::layers::structures::Structures;
 use tenure_core::ruleset::Ruleset;
 use tenure_core::table::KeyedTable;
 
-use super::{MarketColumns, MarketRow, Markets};
+use super::{MarketColumns, MarketId, MarketRow, Markets};
 use crate::snapshot::{
     BadValue, Column, FeatureValues, Identifiers, Reader, SnapshotError, Writer, byte,
     features_in_order, position_value, row_count,
@@ -73,6 +73,16 @@ impl Markets {
         let added = markets.add_saved(&saved, forms, structures);
         added.map_err(|bad| reader.bad_value(MARKETS.0, bad))?;
         Ok(markets)
+    }
+
+    /// The market that the value in a row of `column` refers to, or `None` if it is 0.
+    pub(crate) fn saved_market(
+        &self,
+        column: &Column<u64>,
+        row: usize,
+    ) -> Result<Option<MarketId>, BadValue> {
+        let market = column.reference(row, &self.ids, &self.markets)?;
+        Ok(market.and_then(|market| self.markets.id(market).copied()))
     }
 
     fn add_saved(

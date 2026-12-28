@@ -190,6 +190,14 @@ impl<'a> MarketFinder<'a> {
         let nearest = stands.min_by_key(|stand| squared_distance(site.at, stand.at));
         nearest.map(|stand| stand.id)
     }
+
+    /// The market with the lowest identifier of those that sell the good `good`, at which somebody
+    /// buys who is nowhere in the city.
+    #[must_use]
+    pub fn first_with(&self, good: Good) -> Option<MarketId> {
+        let group = self.groups[usize::from(good.0)]?;
+        self.of_groups[group].first().map(|stand| stand.id)
+    }
 }
 
 /// The middle of a building or an open ground.

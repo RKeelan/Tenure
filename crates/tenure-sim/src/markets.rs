@@ -15,6 +15,7 @@ use tenure_core::table::{Handle, KeyedTable};
 use crate::digest::Digest;
 use crate::id::{IdAllocator, Identified, Kind, RunId};
 
+pub mod demand;
 mod finder;
 mod saved;
 

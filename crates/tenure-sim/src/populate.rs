@@ -40,6 +40,7 @@ use crate::holdings::Holdings;
 use crate::hours;
 use crate::jobs::Jobs;
 use crate::markets::Markets;
+use crate::markets::demand::MarketDemand;
 use crate::outside::{OutsideRoute, OutsideRoutes};
 use crate::population::{Population, Position, Standing};
 use crate::purpose::CLASS_TURN;
@@ -128,6 +129,8 @@ pub struct Populated {
     pub jobs: Jobs,
     /// The markets.
     pub markets: Markets,
+    /// What is taken to have been sought at the markets in the weeks before the run.
+    pub market_demand: MarketDemand,
     /// The rural units, their land, its holdings, and their households and people.
     pub rural: RuralUnits,
     /// An account for each household, each fund, each rural unit and each establishment, with what it
@@ -533,13 +536,14 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         actors: &actors,
         establishments: &establishments,
         jobs: &jobs,
+        markets: &markets,
         rural: &rural,
         holdings: &holdings,
         first_day,
         settlement_kind: start.settlement_kind,
         authored: authored.collect(),
     };
-    let accounts = opening::accounts(start.layers, start.ruleset, &owners)?;
+    let (accounts, market_demand) = opening::accounts(start.layers, start.ruleset, &owners)?;
     Ok(Populated {
         seed: start.seed,
         first_day,
@@ -553,6 +557,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         establishments,
         jobs,
         markets,
+        market_demand,
         rural,
         accounts,
         classes: counts,

@@ -174,6 +174,12 @@ A market is a place where goods are offered and bought. It has:
 
 The document has no markets. When a run is filled, each building or open ground of a kind that is among the [places](ruleset.md#forms-of-market) of a form is a market of that form, in the order of the identifiers of the structures. [Whose market is whose](economy.md#whose-market-is-whose) is worked out from where they are, and is not part of the state.
 
+### What was sought
+
+What buyers [sought](economy.md#what-a-market-has-and-is-short-of) of a good at a market has a row of its own, by the market and the good. It has the quantity in the current week of the run and that in each of the four weeks before it, none of them negative. A good that was not sought in any of these weeks has no row. A row takes 50 bytes. In the digest its row is the identifier of the market, with the position of the good in bits 53 and up.
+
+When a run is filled, the four weeks have [the demand that is taken to have gone before it](economy.md#what-a-market-has-and-is-short-of).
+
 ## Rural units
 
 A rural unit has:
@@ -253,7 +259,7 @@ A run does not start, and the error says why, if:
 - a season or a stoppage of the town's [working time](ruleset.md#working-time), the season of a [recipe](ruleset.md#recipes) that an establishment works for itself, or that of a rate of [pay](ruleset.md#terms-of-hire), has a mark that applies to the city and whose days [are not worked out](ruleset.md#the-marks-of-a-day);
 - the ruleset takes [daylight](ruleset.md#working-time) from the latitude, and none is given;
 - a way to an outside market names a gateway that the city does not have, a market or a kind of leg that the ruleset does not declare, or one that is not among the first 256 of the ruleset's list, or the same market has two ways to one gateway;
-- the households, the funds, the rural units and the establishments would start with more money or goods than an account or a total can hold. The error names the class, the kind of institutional household, the fund, the rural unit, the kind of establishment or the money good at which they become too much.
+- the households, the funds, the rural units and the establishments would start with more money or goods than an account or a total can hold. The error names the class, the kind of institutional household, the fund, the rural unit, the kind of establishment or the money good at which they become too much. The same holds if more of a good would have been [sought](#what-was-sought) at a market in a week than an account can hold, and the error names the good.
 
 ### The first day
 

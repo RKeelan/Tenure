@@ -78,9 +78,15 @@ impl Filler {
     /// The least quantity of the good that fills `amount` of the need.
     #[must_use]
     pub fn to_fill(&self, amount: Amount) -> Quantity {
-        let per_unit = u128::from(self.per_unit.0.unsigned_abs());
-        let quantity = (u128::from(amount.0) * per_unit).div_ceil(1_000_000);
+        let quantity = self.millionths_to_fill(amount).div_ceil(1_000_000);
         Quantity(i64::try_from(quantity).unwrap_or(i64::MAX))
+    }
+
+    /// Exactly the quantity of the good that fills `amount` of the need, in millionths of a
+    /// thousandth of a unit or of an item.
+    #[must_use]
+    pub fn millionths_to_fill(&self, amount: Amount) -> u128 {
+        u128::from(amount.0) * u128::from(self.per_unit.0.unsigned_abs())
     }
 
     /// Whether a household may fill the need with the good on a day. `head` are the statuses of
@@ -138,13 +144,21 @@ struct People {
 
 /// What the households of a class need.
 struct ClassNeeds {
-    /// The needs of a household whose grade has no ladder of its own, or that has no grade.
-    class: Vec<LadderNeed>,
+    /// The wants of a household whose grade has no ladder of its own, or that has no grade.
+    class: Wants,
     /// The grade that a household without one is taken to be in, as its position. There is one
     /// only where the class has no ladder of its own.
     unplaced: Option<usize>,
-    /// The needs of each grade that has a ladder of its own.
-    grades: Vec<Option<Vec<LadderNeed>>>,
+    /// The wants of each grade that has a ladder of its own.
+    grades: Vec<Option<Wants>>,
+}
+
+/// What a ladder of wants has of needs and goods, lowest first.
+#[derive(Default)]
+struct Wants {
+    needs: Vec<LadderNeed>,
+    /// The goods that it gives by the year, each with the quantity a year.
+    yearly: Vec<(u8, Quantity)>,
 }
 
 /// A rung of a ladder of wants that is for a need.
@@ -223,9 +237,10 @@ impl NeedRules {
                 let eaters = eaters.into_iter();
                 let equivalents: u64 = eaters.map(|eater| self.equivalent(&eater, day)).sum();
                 let class = &self.classes[usize::from(class)];
-                let grade = grade.map(usize::from).or(class.unplaced);
+                let wants = class.of_grade(grade);
+                let grade = class.grade(grade);
                 for obliged in [true, false] {
-                    let rungs = class.of_grade(grade).iter();
+                    let rungs = wants.needs.iter();
                     let rungs = rungs.filter(|rung| rung.obliges(head, grade) == obliged);
                     needs.extend(rungs.map(|rung| DailyNeed {
                         need: Some(rung.need),
@@ -260,6 +275,23 @@ impl NeedRules {
         needs.retain(|need| need.amount > Amount(0));
     }
 
+    /// The goods that the ladder of a household gives by the year, such as shoes, with the quantity
+    /// of each a year, in the order of the ladder. An institutional household has none. A flow good
+    /// is not among them.
+    ///
+    /// # Panics
+    ///
+    /// If the ruleset has no such class.
+    #[must_use]
+    pub fn yearly_goods(&self, standing: Standing) -> &[(u8, Quantity)] {
+        match standing {
+            Standing::Ordinary { class, grade } => {
+                &self.classes[usize::from(class)].of_grade(grade).yearly
+            }
+            Standing::Institution { .. } => &[],
+        }
+    }
+
     /// What a person consumes in a day, in thousandths of what a man does.
     fn equivalent(&self, eater: &PersonRow, day: u32) -> u64 {
         let age = eater.age_on(day);
@@ -289,7 +321,10 @@ impl People {
 
 impl ClassNeeds {
     fn read(ruleset: &Ruleset, class: &Class) -> Self {
-        let read = |ladder: &Ladder| LadderNeed::read_all(ruleset, class, ladder);
+        let read = |ladder: &Ladder| Wants {
+            needs: LadderNeed::read_all(ruleset, class, ladder),
+            yearly: yearly_goods(ruleset, ladder),
+        };
         let grades = class.grades.iter().map(|grade| grade.ladder.as_ref());
         let grades: Vec<_> = grades.collect();
         // Every household of a class without a ladder is in a grade that has one, and one that
@@ -302,7 +337,13 @@ impl ClassNeeds {
         }
     }
 
-    fn of_grade(&self, grade: Option<usize>) -> &[LadderNeed] {
+    /// The grade that a household is taken to be in, as its position.
+    fn grade(&self, grade: Option<u8>) -> Option<usize> {
+        grade.map(usize::from).or(self.unplaced)
+    }
+
+    fn of_grade(&self, grade: Option<u8>) -> &Wants {
+        let grade = self.grade(grade);
         let ladder = grade.and_then(|grade| self.grades[grade].as_ref());
         ladder.unwrap_or(&self.class)
     }
@@ -408,6 +449,20 @@ impl Rations {
         }
         read
     }
+}
+
+/// The goods that a ladder gives by the year, lowest first, but for the flow goods.
+fn yearly_goods(ruleset: &Ruleset, ladder: &Ladder) -> Vec<(u8, Quantity)> {
+    let goods = &ruleset.mechanisms.goods.goods;
+    let rungs = ladder.rungs.iter().filter_map(|rung| {
+        let Want::Good { good, quantity } = &rung.want else {
+            return None;
+        };
+        let declared = goods.get(good.as_str());
+        let declared = declared.expect("loading a ruleset resolves its references");
+        (!declared.is_flow()).then(|| (good_position(ruleset, good), quantity.get()))
+    });
+    rungs.collect()
 }
 
 /// The goods that fill a need, in the order in which the households of a class prefer them.

@@ -19,6 +19,7 @@ use crate::herds::Herds;
 use crate::holdings::Holdings;
 use crate::jobs::Jobs;
 use crate::markets::Markets;
+use crate::markets::demand::MarketDemand;
 use crate::needs::NeedRules;
 use crate::outside::OutsideRoutes;
 use crate::population::Population;
@@ -123,6 +124,7 @@ impl Run {
             jobs,
             batches,
             markets,
+            market_demand,
             rural,
             herds,
             accounts,
@@ -161,6 +163,7 @@ impl Run {
         herds.save(writer)?;
         batches.save(writer)?;
         markets.save(&place.physical.structures, writer)?;
+        market_demand.save(writer)?;
         stream.finish()
     }
 
@@ -245,6 +248,8 @@ impl Run {
         let herds = Herds::load(reader, &ruleset, &rural, &holdings)?;
         let batches = Batches::load(reader, &ruleset, &establishments)?;
         let markets = Markets::load(reader, &ids, &ruleset, &place.physical.structures)?;
+        let goods = ruleset.mechanisms.goods.goods.len();
+        let market_demand = MarketDemand::load(reader, goods, &markets)?;
         Ok(Self {
             population,
             actors,
@@ -253,6 +258,7 @@ impl Run {
             jobs,
             batches,
             markets,
+            market_demand,
             rural,
             herds,
             accounts,

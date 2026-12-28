@@ -30,7 +30,7 @@ The start of the file is the same in every format, so that any build can say whi
 The file is, in this order:
 
 - 8 bytes that say what it is: `TENURE`, `0x1A` and `0x0A`;
-- the number of the file format, in 4 bytes, which is 7;
+- the number of the file format, in 4 bytes, which is 8;
 - the version of the game that wrote the file, as a name. It is for messages, and nothing depends on it;
 - the sections, in the order below;
 - the end.
@@ -124,12 +124,13 @@ The sections, in order, are:
 - `herds`, one row for each [herd](run-state.md#herds-of-a-rural-unit) for which labour has been done since the last monthly work: `worker` 8, `unit` 8, `herd` 2, `herds.minutes` 8. The worker is whoever keeps the herd, which is the unit itself.
 - `work`, one row for each [batch in hand](run-state.md#batches-in-hand): `work.establishment` 8, `work.recipe` 2, `work.done` 4.
 - `markets`: `markets.id` 8, `markets.structure` 4, `markets.form` 2.
+- `market-demand`, one row for each good that was [sought at a market](run-state.md#what-was-sought): `market-demand.market` 8, `market-demand.good` 2, and `market-demand.week` 8 and `market-demand.week-1` to `market-demand.week-4`, 8 each, all signed.
 
 A table with no rows is written too.
 
 ## The order of rows
 
-The rows of a table are in the order of their identifiers. Those without identifiers of their own are in the order of the columns that tell them apart, taken from the left: the ways to the outside markets by gateway and then market, the stocks by owner and then good, the events by day and then event, the networks by number, the facilities in use by household and then kind, the herds by worker, unit and herd, the batches in hand by establishment and then recipe, and the people of a rural unit by unit, statuses, bond and band. Statuses are compared byte by byte, the first dimension first. These columns are the key of the table, as the identifier is of the others. A job is in the order of its person.
+The rows of a table are in the order of their identifiers. Those without identifiers of their own are in the order of the columns that tell them apart, taken from the left: the ways to the outside markets by gateway and then market, the stocks by owner and then good, the events by day and then event, the networks by number, the facilities in use by household and then kind, the herds by worker, unit and herd, the batches in hand by establishment and then recipe, what was sought by market and then good, and the people of a rural unit by unit, statuses, bond and band. Statuses are compared byte by byte, the first dimension first. These columns are the key of the table, as the identifier is of the others. A job is in the order of its person.
 
 People are the exception. They are in the order of their households, and within one the head comes first and the others follow by identifier.
 
