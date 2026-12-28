@@ -1236,8 +1236,8 @@ fn households() -> Vec<Authored<HouseholdRecord>> {
 ///   so they bring about 469,000 HS, and cost about 2,600 to carry. That pays for the wheat, with about
 ///   305,000 HS to spare.
 ///
-/// The ruleset lets a bakery buy wheat at a gateway. None of its stockholding rules has an owner export, so
-/// it does not yet have anyone send the wine.
+/// The ruleset lets a bakery buy wheat at a gateway, and has those who make wine send out what the town is
+/// not short of.
 ///
 /// # The estates' slaves
 ///
