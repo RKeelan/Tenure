@@ -27726,6 +27726,25 @@
         },
         {
           "additionalProperties": false,
+          "description": "A sum of money for each person who lives in the settlement.",
+          "properties": {
+            "kind": {
+              "const": "resident",
+              "type": "string"
+            },
+            "money": {
+              "$ref": "#/$defs/Money",
+              "description": "The sum for each, in base units of the money of account, at least 1."
+            }
+          },
+          "required": [
+            "kind",
+            "money"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
           "description": "A stock of a good.",
           "properties": {
             "good": {

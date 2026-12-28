@@ -263,6 +263,11 @@ pub enum Reserve {
         /// The sum, in base units of the money of account, at least 1.
         money: Number<Money>,
     },
+    /// A sum of money for each person who lives in the settlement.
+    Resident {
+        /// The sum for each, in base units of the money of account, at least 1.
+        money: Number<Money>,
+    },
     /// A stock of a good.
     Stock {
         /// The good, which is not a flow good.
@@ -616,7 +621,7 @@ fn check_step(
     }
     match step {
         SurplusStep::Reserve {
-            target: Reserve::Money { money },
+            target: Reserve::Money { money } | Reserve::Resident { money },
         } => positive_money(money, "a sum").map_err(|error| error.within("target.money")),
         SurplusStep::Reserve {
             target: Reserve::Stock { good, quantity },
