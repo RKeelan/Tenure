@@ -1260,11 +1260,12 @@ fn households() -> Vec<Authored<HouseholdRecord>> {
 /// # Stone
 ///
 /// At the ruleset's one per cent of what they took to build, or one and a half for the baths, the upkeep of
-/// the town's buildings and works takes about 3,570 cubic metres of stone a year and 49,950 days of builders.
-/// The 18 km of paved streets are 190 cubic metres and 800 days of that. The quarry of an estate yields 300
-/// cubic metres in 150 days, so the 13 give 3,900. The 21 builders' yards, of ten builders each, work 52,500
-/// days, at 250 to a builder. That leaves 9% more stone and 5% more days than the upkeep takes. The yards are
-/// 2.4 for every 1,000 people, where the ruleset expects at most two, but the upkeep takes the work of 20.
+/// the town's buildings and works takes about 3,570 cubic metres of stone a year, 37,460 days of builders and
+/// 12,490 of labourers. The 18 km of paved streets are 190 cubic metres, 600 days and 200 of that. The
+/// quarry of an estate yields 300 cubic metres in 150 days, so the 13 give 3,900. The 21 builders' yards,
+/// of ten builders each, work 52,500 days, at 250 to a builder. That is 9% more stone and 40% more days
+/// than the upkeep takes, which is the work of 15 yards. The yards are 2.4 for every 1,000 people, where
+/// the ruleset expects at most two.
 ///
 /// # Its trades
 ///
