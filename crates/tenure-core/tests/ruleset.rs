@@ -809,11 +809,12 @@ fn rome_has_a_recipe_and_a_building_for_every_kind_of_establishment() {
             idle.push(kind.id.as_str());
         }
     }
-    // The yard is paid for the works it contracts for, the shop resells grain, the bank lends, one
-    // office farms taxes and the other hands out the dole.
+    // The yard is paid for the works it contracts for, the shops resell grain and salt, the bank
+    // lends, one office farms taxes and the other hands out the dole.
     let services = [
         "builders-yard",
         "grain-shop",
+        "salt-shop",
         "bank",
         "tax-office",
         "grain-office",

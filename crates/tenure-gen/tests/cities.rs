@@ -998,7 +998,7 @@ fn the_roman_town_is_the_size_and_make_up_documented() {
         "rural-units",
     ]
     .map(|layer| features(&files, layer));
-    assert_eq!((parcels.len(), establishments.len()), (86, 24));
+    assert_eq!((parcels.len(), establishments.len()), (86, 25));
 
     let kinds = tally(structures.iter().map(|structure| text(structure, "kind")));
     assert_eq!(structures.len() - kinds["market-place"], 75);
@@ -1025,6 +1025,7 @@ fn the_roman_town_is_the_size_and_make_up_documented() {
         ("fullery", 1),
         ("grain-shop", 1),
         ("pottery", 1),
+        ("salt-shop", 1),
         ("shoemaker-shop", 1),
         ("smithy", 1),
         ("tavern", 7),

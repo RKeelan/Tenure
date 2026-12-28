@@ -213,7 +213,7 @@ fn blocks() -> Vec<Block> {
                     rented_shop(Some("weaving-shop")),
                     piped(domus(owned_by("second-magistrate-household"))),
                     rented_shop(None),
-                    shop_house(None),
+                    shop_house(Some("salt-shop")),
                     insula(Some("tavern")),
                 ],
             ),
@@ -602,7 +602,7 @@ pub(super) fn persons() -> Vec<Authored<PersonRecord>> {
 /// # Its trades
 ///
 /// The sketch gives a few dozen shops and workshops for every 1,000 people, beside bakeries and
-/// bars. The town has 15, or 35 for every 1,000, and 10 of its 32 shops have no trade. If every
+/// bars. The town has 16, or 37 for every 1,000, and 9 of its 32 shops have no trade. If every
 /// household of the town, and each of the 150 in the villages as a smallholder's, buys what its
 /// ladder of wants gives in a year, the work at 250 days a year to a worker is:
 ///

@@ -15,7 +15,7 @@
         "roof": { "allowed": ["tile"], "default": "tile" },
         "wall": { "allowed": ["stone", "brick"], "default": "stone" },
         "shares": ["whole"],
-        "establishments": ["bakery", "butchery", "tavern", "fish-works", "weaving-shop", "fullery", "tannery", "shoemaker-shop", "pottery", "smithy", "carpenter-shop", "builders-yard", "grain-shop", "bank", "tax-office"],
+        "establishments": ["bakery", "butchery", "tavern", "fish-works", "weaving-shop", "fullery", "tannery", "shoemaker-shop", "pottery", "smithy", "carpenter-shop", "builders-yard", "grain-shop", "salt-shop", "bank", "tax-office"],
         "ruin": {
           "years": [
             { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
@@ -52,7 +52,7 @@
         "roof": { "allowed": ["tile"], "default": "tile" },
         "wall": { "allowed": ["stone", "brick", "timber", "mud-brick"], "default": "stone" },
         "shares": ["whole", "shop"],
-        "establishments": ["bakery", "butchery", "tavern", "fish-works", "weaving-shop", "fullery", "tannery", "shoemaker-shop", "pottery", "smithy", "carpenter-shop", "builders-yard", "grain-shop", "bank", "tax-office"],
+        "establishments": ["bakery", "butchery", "tavern", "fish-works", "weaving-shop", "fullery", "tannery", "shoemaker-shop", "pottery", "smithy", "carpenter-shop", "builders-yard", "grain-shop", "salt-shop", "bank", "tax-office"],
         "ruin": {
           "years": [
             { "material": "stone", "years": { "value": 28, "note": "Placeholder: years to ruin by wall durability." } },
@@ -91,7 +91,7 @@
         "roof": { "allowed": ["tile"], "default": "tile" },
         "wall": { "allowed": ["stone", "brick"], "default": "stone" },
         "shares": ["lower-floor", "upper-floor", "shop", "room"],
-        "establishments": ["bakery", "butchery", "tavern", "fish-works", "weaving-shop", "fullery", "tannery", "shoemaker-shop", "pottery", "smithy", "carpenter-shop", "builders-yard", "grain-shop", "bank", "tax-office"],
+        "establishments": ["bakery", "butchery", "tavern", "fish-works", "weaving-shop", "fullery", "tannery", "shoemaker-shop", "pottery", "smithy", "carpenter-shop", "builders-yard", "grain-shop", "salt-shop", "bank", "tax-office"],
         "share_establishments": [
           { "share": "lower-floor", "establishments": ["grain-shop", "bank", "tax-office", "builders-yard"] },
           { "share": "upper-floor", "establishments": [] },

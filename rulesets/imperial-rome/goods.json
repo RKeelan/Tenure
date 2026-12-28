@@ -149,6 +149,7 @@
     },
     { "id": "water", "members": [{ "good": "water", "quantity": 1000 }] },
     { "id": "fuel", "members": [{ "good": "firewood", "quantity": 1000 }] },
+    { "id": "salt-fish", "members": [{ "good": "salt-fish", "quantity": 1000 }] },
     { "id": "salt", "members": [{ "good": "salt", "quantity": 1000 }] },
     { "id": "clothing", "members": [{ "good": "cloth", "quantity": 1000 }] },
     {
