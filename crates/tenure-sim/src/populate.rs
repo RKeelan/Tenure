@@ -508,7 +508,8 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         &mut population,
     )?;
     let first_day = opening::first_day(start.ruleset, start.year)?;
-    jobs.set_all_minutes(minutes_of(start, first_day)?);
+    let day = working_day(start, first_day)?;
+    jobs.set_all_minutes(|workplace| day.minutes_in(start.ruleset, &establishments, workplace));
     let settlement_kinds = &start.ruleset.mechanisms.settlements.settlement_kinds;
     let settlement_kind = settlement_kinds
         .iter()
@@ -552,8 +553,8 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     })
 }
 
-/// The minutes that a person has for work on the first day of the run, before any stoppage.
-fn minutes_of(start: Start<'_>, first_day: i64) -> Result<u16, PopulateError> {
+/// How long the first day of the run is worked.
+fn working_day(start: Start<'_>, first_day: i64) -> Result<hours::WorkingDay<'_>, PopulateError> {
     if let Some(mark) = hours::undated_mark(start.ruleset, start.settlement_kind) {
         return Err(PopulateError::UndatedMark { mark: mark.clone() });
     }
@@ -565,13 +566,12 @@ fn minutes_of(start: Start<'_>, first_day: i64) -> Result<u16, PopulateError> {
         // The year is the modern one, or the run would have no first day.
         return Err(PopulateError::NoLatitude);
     }
-    let day = hours::WorkingDay::read(
+    Ok(hours::WorkingDay::read(
         start.ruleset,
         Some(start.settlement_kind),
         start.latitude,
         first_day,
-    );
-    Ok(day.minutes())
+    ))
 }
 
 /// The ways from the outside markets that `start` gives.

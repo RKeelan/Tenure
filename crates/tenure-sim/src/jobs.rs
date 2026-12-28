@@ -80,9 +80,13 @@ impl Jobs {
         true
     }
 
-    /// Sets the minutes a day that everyone who has a job can work at it.
-    pub fn set_all_minutes(&mut self, minutes: u16) {
-        self.jobs.columns_mut().minutes.fill(minutes);
+    /// Sets the minutes a day that everyone who has a job can work at it, to what `minutes` gives
+    /// for the establishment.
+    pub fn set_all_minutes(&mut self, minutes: impl Fn(Handle<Establishment>) -> u16) {
+        let allotted = &mut self.jobs.columns_mut().minutes;
+        for (&establishment, group) in &self.of_establishments {
+            allotted[group.slots()].fill(minutes(establishment));
+        }
     }
 
     /// The jobs at an establishment. Their order means nothing.
@@ -193,9 +197,9 @@ mod tests {
         let at = |jobs: &Jobs, establishment| jobs.at(establishment).collect::<Vec<_>>();
         assert_eq!(at(&jobs, first), [job(people[0], 0), job(people[1], 600)]);
         assert_eq!(at(&jobs, second), [job(people[2], 660)]);
-        jobs.set_all_minutes(540);
+        jobs.set_all_minutes(|establishment| if establishment == first { 540 } else { 480 });
         assert_eq!(at(&jobs, first), [job(people[0], 540), job(people[1], 540)]);
-        assert_eq!(at(&jobs, second), [job(people[2], 540)]);
+        assert_eq!(at(&jobs, second), [job(people[2], 480)]);
     }
 
     #[test]

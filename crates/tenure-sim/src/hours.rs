@@ -10,7 +10,9 @@ use tenure_core::ruleset::calendar::Mark;
 use tenure_core::ruleset::number::Number;
 use tenure_core::ruleset::switch::Switched;
 use tenure_core::ruleset::working_time::{Area, Latitude, Stoppage};
+use tenure_core::table::Handle;
 
+use crate::establishments::{Establishment, Establishments};
 use crate::span::Span;
 use crate::step::{Rows, Run};
 use crate::switches::{is_in_force, value};
@@ -19,9 +21,15 @@ use crate::switches::{is_in_force, value};
 /// worked out.
 const USUAL_DAYLIGHT: u32 = 12 * 60;
 
+/// The least minutes that a day has, before the allowance, at an establishment of a kind that may
+/// work after dark.
+const LEAST_AFTER_DARK: u32 = 12 * 60;
+
 /// How long a day is worked, and the stoppages that it has in the town.
 pub struct WorkingDay<'a> {
     minutes: u16,
+    /// The kinds of establishment that may work after dark, and their minutes.
+    after_dark: (&'a [Id], u16),
     stoppages: Vec<Stopped<'a>>,
 }
 
@@ -48,19 +56,49 @@ impl<'a> WorkingDay<'a> {
             Some(season) => Some(&season.allowance),
             None => time.allowance.as_ref(),
         };
+        let light = light.unwrap_or(0);
+        let after_dark = time.after_dark.as_ref();
+        let after_dark = after_dark.and_then(|kinds| value(ruleset, kinds));
+        let lit = minutes_less(ruleset, light.max(LEAST_AFTER_DARK), allowance);
         let stoppages = stoppages(ruleset).filter(|stoppage| falls(&stoppage.mark));
         Self {
-            minutes: minutes_less(ruleset, light.unwrap_or(0), allowance),
+            minutes: minutes_less(ruleset, light, allowance),
+            after_dark: (after_dark.map_or(&[], Vec::as_slice), lit),
             stoppages: stoppages
                 .map(|stoppage| Stopped::read(ruleset, stoppage))
                 .collect(),
         }
     }
 
-    /// The minutes that a person has for work, before any stoppage.
+    /// The minutes that a person has for work by daylight, before any stoppage.
     #[must_use]
     pub fn minutes(&self) -> u16 {
         self.minutes
+    }
+
+    /// The minutes that a person has for work at a kind of establishment, before any stoppage.
+    #[must_use]
+    pub fn minutes_at(&self, establishment_kind: &Id) -> u16 {
+        let (kinds, minutes) = self.after_dark;
+        if kinds.contains(establishment_kind) {
+            minutes
+        } else {
+            self.minutes
+        }
+    }
+
+    /// The minutes that a person has for work at one of the `establishments`, before any stoppage.
+    pub(crate) fn minutes_in(
+        &self,
+        ruleset: &Ruleset,
+        establishments: &Establishments,
+        establishment: Handle<Establishment>,
+    ) -> u16 {
+        let row = establishments.establishments().table().get(establishment);
+        let row = row.expect("an establishment where somebody works is there");
+        let mut kinds = ruleset.mechanisms.work.establishments.iter();
+        let kind = kinds.nth(usize::from(row.kind));
+        self.minutes_at(&kind.expect("a position is that of a kind").id)
     }
 
     /// What is left of the `minutes` that a person has for work at a kind of establishment, in an
@@ -178,12 +216,14 @@ pub(crate) fn allot(run: &mut Run, day: u32, rows: &mut Rows) {
     let kind = kind.and_then(|kind| kinds.iter().nth(kind as usize));
     let date = run.first_day + i64::from(day);
     let working_day = WorkingDay::read(&run.ruleset, kind.map(|kind| &kind.id), run.latitude, date);
-    let minutes = working_day.minutes();
     for (_, household) in due {
         for (person, _) in run.population.members(household) {
             rows.add(1);
-            if run.jobs.set_minutes(person, minutes) {
-                rows.add(1);
+            if let Some(workplace) = run.jobs.workplace(person) {
+                let minutes = working_day.minutes_in(&run.ruleset, &run.establishments, workplace);
+                run.jobs.set_minutes(person, minutes);
+                // The job and the establishment.
+                rows.add(2);
             }
         }
     }
