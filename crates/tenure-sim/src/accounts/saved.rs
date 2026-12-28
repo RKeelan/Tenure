@@ -10,7 +10,7 @@ use tenure_core::table::KeyedTable;
 use super::totals::Moved;
 use super::{
     AccountKind, Accounts, Actors, Asset, Category, Establishments, FIXED, Fault, Good, Group,
-    GroupedRows, HolderColumns, HolderRow, Owner, Population, Totals, owners,
+    GroupedRows, HolderColumns, HolderRow, Owner, Population, RuralUnits, Totals, owners,
 };
 use crate::id::Kind;
 use crate::snapshot::{
@@ -18,7 +18,7 @@ use crate::snapshot::{
 };
 
 /// The names and the versions of the sections.
-const ACCOUNTS: (&str, u32) = ("accounts", 1);
+const ACCOUNTS: (&str, u32) = ("accounts", 2);
 const STOCKS: (&str, u32) = ("stocks", 1);
 const FIXED_ACCOUNTS: (&str, u32) = ("fixed-accounts", 1);
 const TOTALS: (&str, u32) = ("totals", 1);
@@ -35,10 +35,11 @@ impl Accounts {
         &self,
         population: &Population,
         actors: &Actors,
+        rural: &RuralUnits,
         establishments: &Establishments,
         writer: &mut Writer<W>,
     ) -> io::Result<()> {
-        let checked = self.check(owners(population, actors, establishments));
+        let checked = self.check(owners(population, actors, rural, establishments));
         checked.map_err(|fault| io::Error::new(io::ErrorKind::InvalidInput, fault))?;
         // Every field and every column is named here and below, so that a new one cannot be left
         // out unseen.
@@ -78,6 +79,7 @@ impl Accounts {
         ruleset: &Ruleset,
         population: &Population,
         actors: &Actors,
+        rural: &RuralUnits,
         establishments: &Establishments,
     ) -> Result<Self, SnapshotError> {
         let assets = ruleset.mechanisms.goods.goods.len() + 1;
@@ -89,7 +91,7 @@ impl Accounts {
             totals: Totals::new(assets),
         };
         let owner = |column: &Column<u64>, row| {
-            let owner = Owner::saved(column, row, population, actors, establishments)?;
+            let owner = Owner::saved(column, row, population, actors, rural, establishments)?;
             column.required(row, owner)
         };
         let saved = SavedAccounts::read(reader)?;
@@ -101,7 +103,7 @@ impl Accounts {
         let saved = SavedFixed::read(reader)?;
         let added = accounts.add_saved_fixed(&saved);
         added.map_err(|bad| reader.bad_value(FIXED_ACCOUNTS.0, bad))?;
-        let checked = accounts.check(owners(population, actors, establishments));
+        let checked = accounts.check(owners(population, actors, rural, establishments));
         checked.map_err(|fault| {
             let section = match fault {
                 Fault::NoAccount(_) => ACCOUNTS.0,
@@ -294,6 +296,7 @@ impl Owner {
         row: usize,
         population: &Population,
         actors: &Actors,
+        rural: &RuralUnits,
         establishments: &Establishments,
     ) -> Result<Option<Self>, BadValue> {
         let value = column.get(row);
@@ -311,6 +314,10 @@ impl Owner {
                 let id = fund.and_then(|fund| actors.funds().id(fund));
                 id.copied().map(Self::Fund)
             }
+            Some(Kind::RuralUnit) => {
+                let unit = rural.saved_unit(column, row)?;
+                rural.units().id(unit).copied().map(Self::RuralUnit)
+            }
             Some(Kind::Establishment) => {
                 let establishment = establishments.saved_establishment(column, row)?;
                 let table = establishments.establishments();
@@ -319,7 +326,8 @@ impl Owner {
             }
             _ => {
                 let message = format!(
-                    "{value:#x} is not the identifier of a household, a fund or an establishment"
+                    "{value:#x} is not the identifier of a household, a fund, a rural unit or an \
+                     establishment"
                 );
                 return Err(column.bad(row, message));
             }

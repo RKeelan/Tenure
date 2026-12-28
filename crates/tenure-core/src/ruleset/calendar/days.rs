@@ -111,6 +111,18 @@ impl Calendar {
         self.end_beside(span, End::Last, crops, Side::From, from)
     }
 
+    /// The last day, up to the day `to`, on which a harvest or another span of days ends. The
+    /// rest is as for [`Self::next_last_day`].
+    #[must_use]
+    pub fn previous_last_day(
+        &self,
+        span: &DateExpr,
+        crops: &Declarations<Crop>,
+        to: i64,
+    ) -> Option<i64> {
+        self.end_beside(span, End::Last, crops, Side::UpTo, to)
+    }
+
     /// The marks that `day` has, of those for which `applies` holds, in the ruleset's order. It is
     /// for the caller to say which apply, by the kind of settlement and the switches. `crops` are
     /// the ruleset's.

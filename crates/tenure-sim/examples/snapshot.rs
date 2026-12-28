@@ -150,8 +150,12 @@ fn main() -> Result<(), Box<dyn Error>> {
             start.write(io::sink(), GAME)
         })?;
         times.time("Check of the accounts", || {
-            run.accounts
-                .check(owners(&run.population, &run.actors, &run.establishments))
+            run.accounts.check(owners(
+                &run.population,
+                &run.actors,
+                &run.rural,
+                &run.establishments,
+            ))
         })?;
         times.time("Tables, with that check", || run.save_tables(io::sink()))?;
         times.time("Whole save", || run.save(io::sink(), GAME))?;

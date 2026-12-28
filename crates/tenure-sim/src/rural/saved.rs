@@ -277,7 +277,11 @@ impl RuralUnits {
     }
 
     /// The rural unit that the value in a row of `column` refers to.
-    fn saved_unit(&self, column: &Column<u64>, row: usize) -> Result<Handle<RuralUnit>, BadValue> {
+    pub(crate) fn saved_unit(
+        &self,
+        column: &Column<u64>,
+        row: usize,
+    ) -> Result<Handle<RuralUnit>, BadValue> {
         let unit = column.reference(row, &self.unit_ids, &self.units)?;
         column.required(row, unit)
     }

@@ -8,9 +8,9 @@
 //! in `people`, and then the holdings, in `holdings`, with the rural units, their land and those
 //! who live there. The actors, in `actors`, depend on none of this. The establishments, who runs
 //! them, who works there and what people do are in `work`. Last, in `opening`, an account is opened
-//! for each household, each fund and each establishment, with the money and goods that it starts
-//! with. Those of a household that farms depend on the date on which the run starts, which is worked
-//! out there too.
+//! for each household, each fund, each rural unit and each establishment, with the money and goods
+//! that it starts with. Those of a household that farms and of a rural unit depend on the date on
+//! which the run starts, which is worked out there too.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
@@ -127,7 +127,8 @@ pub struct Populated {
     pub jobs: Jobs,
     /// The rural units, their land, its holdings, and their households and people.
     pub rural: RuralUnits,
-    /// An account for each household, each fund and each establishment, with what it starts with.
+    /// An account for each household, each fund, each rural unit and each establishment, with what it
+    /// starts with.
     pub accounts: Accounts,
     /// The number of households of each class, in the ruleset's order.
     pub classes: Vec<ClassCount>,
@@ -332,8 +333,9 @@ pub enum PopulateError {
         /// The gateway.
         gateway: Id,
     },
-    /// The money or goods that the households, the funds and the establishments start with, which
-    /// follow from the ruleset's amounts and prices, are more than an account or a total can hold.
+    /// The money or goods that the households, the funds, the rural units and the establishments
+    /// start with, which follow from the ruleset's amounts and prices, are more than an account or
+    /// a total can hold.
     TooMuch {
         /// What the run was giving money or goods when they became too much, such as "class".
         what: &'static str,
@@ -445,12 +447,13 @@ impl std::error::Error for PopulateError {}
 /// building that is divided into dwellings has none in the document; if no class is open to an
 /// authored household without one; if a person of the document cannot be living; if the ruleset has
 /// couples join the husband's parents, or a status drawn at birth; if its year is not the modern
-/// calendar's, or the harvest of a crop that households eat has a date that is not worked out; if a
-/// season or a stoppage of its working time has such a mark; if it takes daylight from the latitude
-/// and `start` gives none; if `start` gives a way to a gateway that the city lacks, from an outside
-/// market or of a kind of leg that the ruleset does not declare or that is past the most a run has
-/// room for, or two ways from one market to one gateway; or if the households, the funds and the establishments would start with
-/// more money or goods than a run can count.
+/// calendar's, or the harvest of a crop that households eat or that the people of a rural unit grow
+/// has a date that is not worked out; if a season or a stoppage of its working time has such a mark;
+/// if it takes daylight from the latitude and `start` gives none; if `start` gives a way to a
+/// gateway that the city lacks, from an outside market or of a kind of leg that the ruleset does not
+/// declare or that is past the most a run has room for, or two ways from one market to one gateway;
+/// or if the households, the funds, the rural units and the establishments would start with more money
+/// or goods than a run can count.
 pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     if snapshot::size(&start.ruleset.files()) > RULESET_LIMIT {
         return Err(PopulateError::RulesetTooLarge);
@@ -523,6 +526,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         establishments: &establishments,
         jobs: &jobs,
         rural: &rural,
+        holdings: &holdings,
         first_day,
         settlement_kind: start.settlement_kind,
         authored: authored.collect(),

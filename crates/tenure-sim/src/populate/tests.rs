@@ -160,9 +160,12 @@ impl Filled {
             let part = &mut parts[if held { 2 } else { usize::from(work) }];
             *part = part.wrapping_add(sum);
         }
-        // That the establishments have accounts is counted with what is in them.
+        // That establishments and rural units have accounts is counted with what is in them.
         let mut owners = Digest::default();
         for (id, _) in establishments.establishments().index().iter() {
+            owners.add("accounts.owner", id.get(), id.get());
+        }
+        for (id, _) in rural.units().index().iter() {
             owners.add("accounts.owner", id.get(), id.get());
         }
         parts[0] = parts[0].wrapping_sub(owners.total());
@@ -251,11 +254,13 @@ fn the_accounts_of_a_reference_town_balance_from_the_start_and_open_only_once() 
         let establishments = run.establishments.establishments().len();
         assert!(establishments > 0);
         let holders = run.accounts.holders();
-        assert_eq!(holders.len(), households + funds + establishments);
-        // Each holder has room for eight goods at most.
+        let units = run.rural.units().len();
+        assert!(units > 0);
+        assert_eq!(holders.len(), households + funds + units + establishments);
+        // Each holder has room for 16 goods at most.
         let kinds = holders.table().iter();
         let kinds = kinds.map(|holder| run.accounts.stocks(holder).count());
-        assert!((1..=8).contains(&kinds.max().unwrap()));
+        assert!((1..=16).contains(&kinds.max().unwrap()));
 
         // Issue and production are below zero by what the holders have.
         let held = |of: &dyn Fn(Account) -> i64| -> i64 {
@@ -272,7 +277,12 @@ fn the_accounts_of_a_reference_town_balance_from_the_start_and_open_only_once() 
         }
 
         let check = |run: &Run| {
-            let owners = owners(&run.population, &run.actors, &run.establishments);
+            let owners = owners(
+                &run.population,
+                &run.actors,
+                &run.rural,
+                &run.establishments,
+            );
             run.accounts.check(owners)
         };
         assert_eq!(check(&run), Ok(()));
@@ -548,7 +558,7 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
             [
                 11_608_380_000_688_075_104,
                 12_278_115_937_028_798_886,
-                3_564_128_574_311_180_379,
+                3_120_914_180_049_323_595,
             ],
         ),
         (
@@ -556,7 +566,7 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
             [
                 374_277_968_827_640_646,
                 12_343_908_546_656_974_795,
-                13_997_096_020_945_124_512,
+                8_187_368_302_845_605_567,
             ],
         ),
         (
@@ -564,7 +574,7 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
             [
                 5_882_468_224_390_577_155,
                 12_903_533_154_477_045_700,
-                17_626_680_790_088_505_479,
+                2_240_014_481_965_134_879,
             ],
         ),
         (
@@ -572,7 +582,7 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
             [
                 2_791_762_363_870_379_574,
                 16_529_158_142_336_616_334,
-                10_880_600_567_584_708_935,
+                6_645_677_035_928_683_762,
             ],
         ),
     ];
@@ -592,7 +602,7 @@ fn a_reference_town_starts_with_the_state_on_record() {
             [
                 3_453_677_619_365_840_025,
                 13_673_595_885_573_263_558,
-                6_283_376_997_270_994_568,
+                1_836_586_967_651_338_133,
             ],
         ),
         (
@@ -600,7 +610,7 @@ fn a_reference_town_starts_with_the_state_on_record() {
             [
                 14_248_722_854_039_864_508,
                 10_614_195_113_446_371_614,
-                11_277_886_479_673_217_594,
+                5_579_840_128_174_340_162,
             ],
         ),
         (
@@ -608,7 +618,7 @@ fn a_reference_town_starts_with_the_state_on_record() {
             [
                 8_262_042_724_563_367_813,
                 11_335_033_166_304_878_715,
-                4_159_151_314_656_368_987,
+                6_902_232_204_101_967_799,
             ],
         ),
         (
@@ -616,7 +626,7 @@ fn a_reference_town_starts_with_the_state_on_record() {
             [
                 10_665_318_461_567_650_425,
                 17_492_369_973_334_112_031,
-                12_204_804_038_712_875_488,
+                6_600_376_219_210_343_621,
             ],
         ),
     ];

@@ -16,7 +16,7 @@ rural-land 1: unit 8, kind 2, area 8
 rural-households 1: unit 8, class 2, number 4
 rural-people 1: unit 8, statuses 6, bond 2, band 1, female 4, male 4
 land 1: land.id 8, land.unit 8, land.kind 2, land.tenure 2, land.superior 8, land.holder 8, land.class 2, land.number 4, land.area 4
-accounts 1: accounts.owner 8, accounts.money 8
+accounts 2: accounts.owner 8, accounts.money 8
 stocks 1: owner 8, good 2, quantity 8
 fixed-accounts 1: account 2, asset 2, balance 8
 totals 1: category 2, account 2, asset 2, paid 8, received 8

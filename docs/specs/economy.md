@@ -132,7 +132,7 @@ Baking from its own grain is part of eating ([Population](population.md#what-is-
 
 Who works the land of a rural unit depends on the unit:
 
-- If it has no households but has people under a bond, as an estate has, they work all of it. Their [masters](upper-layers.md#rural-units) hold it.
+- If it has no households but has people under a bond, as an estate has, they work it for their [masters](upper-layers.md#rural-units). If the unit is held whole, its holder is their master, and what a household of the city holds there with nothing held of it is a tenant's. The tenant works that as its own land, and the people under the bond work the rest. If the unit is not held whole, those who hold its land are the masters, and the people under the bond work all of it.
 - Otherwise a household of the city works what it holds there with nothing held of it, as its own land, and the unit's households work the rest. So a tenant works the land and not the owner, and the fields of the town, a unit without people, are worked by the smallholders who hold them.
 
 Herds and sites are worked by the same rule as crops, by whoever works the land that they are on.

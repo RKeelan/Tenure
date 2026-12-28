@@ -7,10 +7,11 @@ use tenure_core::ruleset::switch::SwitchCondition;
 use super::*;
 use crate::accounts::Owner;
 use crate::fixtures::change;
+use crate::holdings::Holder;
 use crate::populate::opening::tests::good_at;
 use crate::populate::tests::{Filled, Town, class_of, id};
 use crate::population::{Population, Standing};
-use crate::rural::LandSuperior;
+use crate::rural::{LandHolder, LandSuperior};
 
 fn france() -> Ruleset {
     Town::named("high-medieval-france").ruleset
@@ -97,7 +98,15 @@ fn a_harvest_too_far_away_to_count_the_days_is_refused() {
     change(&mut ruleset.mechanisms.production.crops, |crop| {
         crop.harvest = harvest.clone();
     });
-    let read = |first_day| Farms::read(&ruleset, &RuralUnits::default(), first_day).err();
+    let read = |first_day| {
+        Farms::read(
+            &ruleset,
+            &RuralUnits::default(),
+            &Holdings::default(),
+            first_day,
+        )
+        .err()
+    };
     assert_eq!(read(200_000_000), None);
     let error = read(1).unwrap();
     assert!(matches!(error, PopulateError::FarHarvest { .. }), "{error}");
@@ -145,7 +154,8 @@ fn working(ruleset: &Ruleset, land: &[(&str, u64)]) -> (Handle<Household>, Farms
     let land = land.iter();
     let land = land.map(|&(name, area)| (u8::try_from(kind(name).unwrap()).unwrap(), area));
     let day = first_day(ruleset, 100).unwrap();
-    let mut farms = Farms::read(ruleset, &RuralUnits::default(), day).unwrap();
+    let mut farms =
+        Farms::read(ruleset, &RuralUnits::default(), &Holdings::default(), day).unwrap();
     farms.worked.insert(household, land.collect());
     (household, farms)
 }
@@ -158,7 +168,7 @@ fn grain_lasts_until_the_next_harvest_is_in() {
         let day = first_day(ruleset, year).unwrap();
         let farms = Farms {
             worked,
-            ..Farms::read(ruleset, &RuralUnits::default(), day).unwrap()
+            ..Farms::read(ruleset, &RuralUnits::default(), &Holdings::default(), day).unwrap()
         };
         let mut classes = ruleset.mechanisms.society.classes.iter();
         let class = classes.position(|one| one.id.as_str() == class).unwrap();
@@ -231,10 +241,30 @@ fn teams_that_are_too_much_to_count_are_none() {
 }
 
 #[test]
+fn a_household_has_the_seed_of_what_is_sown_before_the_next_harvest() {
+    let ruleset = Town::named("imperial-rome").ruleset;
+    let (household, farms) = working(&ruleset, &[("wheat-arable", 20_000), ("vineyard", 10_000)]);
+    let [wheat, pulses] = ["wheat", "pulses"].map(|name| good_at(&ruleset, name));
+    // Each is on half of the land.
+    let seed = vec![(wheat, Quantity(130_000)), (pulses, Quantity(95_000))];
+    assert_eq!(farms.seed_of(household), Some(seed));
+
+    // In January the crops are in the ground.
+    let january = first_day(&ruleset, 100).unwrap() + 200;
+    assert!(seeds(&ruleset, january).is_empty());
+}
+
+#[test]
 fn land_that_is_let_is_worked_by_the_tenant() {
     let town = Town::named("imperial-rome");
     let populated = town.fill(1).unwrap().populated;
-    let farms = Farms::read(&town.ruleset, &populated.rural, populated.first_day).unwrap();
+    let farms = Farms::read(
+        &town.ruleset,
+        &populated.rural,
+        &populated.holdings,
+        populated.first_day,
+    )
+    .unwrap();
     // The estate in the fields around the town is all let.
     let units = populated.rural.units().index().iter();
     let holdings = units.flat_map(|(_, unit)| populated.rural.holdings_of(unit));
@@ -272,7 +302,13 @@ fn the_farmers_of_the_reference_towns_have_grain_and_teams() {
         let filled = town.fill(1).unwrap();
         let Filled { populated, .. } = &filled;
         let accounts = &populated.accounts;
-        let farms = Farms::read(&town.ruleset, &populated.rural, populated.first_day).unwrap();
+        let farms = Farms::read(
+            &town.ruleset,
+            &populated.rural,
+            &populated.holdings,
+            populated.first_day,
+        )
+        .unwrap();
         let grain = good_at(&town.ruleset, grain);
         let households = populated.population.households();
         let (mut growing, mut stocked) = (0, 0);
@@ -289,7 +325,12 @@ fn the_farmers_of_the_reference_towns_have_grain_and_teams() {
                 && farms.own_grain(class, household).is_some()
             {
                 growing += 1;
-                stocked += usize::from(stock(grain) > 0);
+                let seed = farms.seed_of(household).unwrap().into_iter();
+                let seed: i64 = seed
+                    .filter(|&(good, _)| good == grain)
+                    .map(|(_, seed)| seed.0)
+                    .sum();
+                stocked += usize::from(stock(grain) > seed);
             }
             if team.is_some() {
                 let team = ["ox", "plough"].map(|good| stock(good_at(&town.ruleset, good)));

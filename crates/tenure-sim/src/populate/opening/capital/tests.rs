@@ -22,6 +22,7 @@ fn owners_in<'a>(town: &'a Town, filled: &'a Filled) -> Owners<'a> {
         establishments: &populated.establishments,
         jobs: &populated.jobs,
         rural: &populated.rural,
+        holdings: &populated.holdings,
         first_day: populated.first_day,
         settlement_kind: town.start(&filled.layers, 1).settlement_kind,
         authored: Vec::new(),

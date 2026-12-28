@@ -263,6 +263,7 @@ fn a_household_alone_in_a_building_uses_its_stores_unless_another_works_there() 
             establishments,
             jobs: &populated.jobs,
             rural: &populated.rural,
+            holdings: &populated.holdings,
             first_day: populated.first_day,
             settlement_kind: town.start(&layers, 1).settlement_kind,
             authored: Vec::new(),
@@ -419,11 +420,12 @@ fn issue_has_enough_of_the_money_good_to_be_worth_all_the_money() {
     let Populated {
         population,
         actors,
+        rural,
         establishments,
         accounts,
         ..
     } = town.fill(1).unwrap().populated;
-    let owners = owners(&population, &actors, &establishments);
+    let owners = owners(&population, &actors, &rural, &establishments);
     assert_eq!(accounts.check(owners), Ok(()));
     let money = accounts.money(Account::Issue).unwrap();
     assert_eq!(without.money(Account::Issue), Some(money));
