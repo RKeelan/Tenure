@@ -93,6 +93,7 @@ fn start_run(size: &Size) -> Result<Run, Box<dyn Error>> {
         settlement_kind: &Id::new(synthetic::SETTLEMENT_KIND)?,
         year: 1300,
         latitude: Latitude::from_tenths(489),
+        outside_routes: &[],
         seed: Seed(1),
     })?;
     Ok(Run::filled(city, Arc::new(ruleset), populated)?)

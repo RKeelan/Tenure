@@ -30,7 +30,7 @@ The start of the file is the same in every format, so that any build can say whi
 The file is, in this order:
 
 - 8 bytes that say what it is: `TENURE`, `0x1A` and `0x0A`;
-- the number of the file format, in 4 bytes, which is 3;
+- the number of the file format, in 4 bytes, which is 4;
 - the version of the game that wrote the file, as a name. It is for messages, and nothing depends on it;
 - the sections, in the order below;
 - the end.
@@ -120,12 +120,13 @@ The sections, in order, are:
 - `travel`, always one row: `travel.west` 4, `travel.south` 4, `travel.east` 4, `travel.north` 4, all signed, and `travel.current` 1. They are [the bounds of the city, and whether the travel tables are those of its streets](run-state.md#travel).
 - `travel-networks`, one row for each network that has a grouping: `travel-networks.network` 1, `travel-networks.grouping` 1, `travel-networks.side` 4. The numbers are those of the digest.
 - `facility-uses`, one row for each kind of [facility](travel.md#what-is-kept) and household that uses one of the kind: `household` 8, `kind` 1, `facility-uses.water` 4, `facility-uses.structure` 4, `facility-uses.metres` 2. The kind is its number itself. The facility is a water feature or a building of the place, and is a well of the household's own if it is neither. The distance is in metres itself, so 0 is a distance.
+- `outside-routes`, the [ways to the outside markets](run-state.md#filling-a-run): `gateway` 4, `market` 2, `inward` 2 and `outward` 2, which are kinds of leg, and `metres` 4. The digest does not have it.
 
 A table with no rows is written too.
 
 ## The order of rows
 
-The rows of a table are in the order of their identifiers. Those without identifiers of their own are in the order of the columns that tell them apart, taken from the left: the stocks by owner and then good, the events by day and then event, the networks by number, the facilities in use by household and then kind, and the people of a rural unit by unit, statuses, bond and band. Statuses are compared byte by byte, the first dimension first. These columns are the key of the table, as the identifier is of the others. A job is in the order of its person.
+The rows of a table are in the order of their identifiers. Those without identifiers of their own are in the order of the columns that tell them apart, taken from the left: the ways to the outside markets by gateway and then market, the stocks by owner and then good, the events by day and then event, the networks by number, the facilities in use by household and then kind, and the people of a rural unit by unit, statuses, bond and band. Statuses are compared byte by byte, the first dimension first. These columns are the key of the table, as the identifier is of the others. A job is in the order of its person.
 
 People are the exception. They are in the order of their households, and within one the head comes first and the others follow by identifier.
 
@@ -174,6 +175,7 @@ The sections are read in order, and each is checked against those before it. The
 - Of columns that exclude one another, such as the parcel, the dwelling and the rural unit of a holding, one is given, or at most one where there may be none.
 - Every household with people has one head. No household has two homes, and nobody has two jobs.
 - No actor has two funds with the same position.
+- A way to an outside market is at least 1 metre long.
 - The term of a job is a term of hire and not a bond, though its position is in the list of both.
 - A [post](ruleset.md#kinds-of-establishment) has no more jobs than its `count` if its number is fixed, or than its `most` if the number goes by output and has one. The number that the output gives is not checked, since it can fall while people have the jobs. The minutes of a job are no more than the 1,440 of a day.
 - No holding, and no holding of land, is its own superior. Several may be held of one another in a circle, since a document may have them so and a run keeps them, so none is looked for.

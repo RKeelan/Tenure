@@ -132,6 +132,7 @@ fn the_first_stream_is_of_the_run_as_it_was_and_joins_the_second() {
 #[test]
 fn a_run_comes_back_with_what_the_digest_does_not_cover() {
     let mut run = town_run();
+    run.outside_routes = full_run().outside_routes;
     run.first_day = -200_000;
     run.settlement_kind = Some(3);
     run.latitude = Latitude::from_tenths(407);
@@ -140,6 +141,8 @@ fn a_run_comes_back_with_what_the_digest_does_not_cover() {
     let file = run.save(Vec::new(), "1").unwrap();
     let mut loaded = Run::load(&file[..], file.len() as u64).unwrap();
     assert_eq!(Header::of(&loaded), Header::of(&run));
+    assert_eq!(loaded.outside_routes, run.outside_routes);
+    assert_eq!(loaded.outside_routes.iter().len(), 2);
     assert_eq!(loaded.ruleset(), run.ruleset());
     let nodes = &loaded.place().physical.streets.nodes;
     assert!(nodes.handle("mill-end").is_some());

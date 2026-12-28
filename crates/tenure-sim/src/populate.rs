@@ -15,6 +15,7 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
+use std::num::NonZeroU32;
 
 use tenure_core::document::Id;
 use tenure_core::layers::Layers;
@@ -38,6 +39,7 @@ use crate::establishments::{Establishment, Establishments};
 use crate::holdings::Holdings;
 use crate::hours;
 use crate::jobs::Jobs;
+use crate::outside::{OutsideRoute, OutsideRoutes};
 use crate::population::{Population, Position, Standing};
 use crate::purpose::CLASS_TURN;
 use crate::rural::{MOST_BAND_ROWS, RuralUnits};
@@ -75,8 +77,27 @@ pub struct Start<'a> {
     /// The latitude of the city, which the document does not give. It may be `None` if the ruleset
     /// gives the daylight of each month.
     pub latitude: Option<Latitude>,
+    /// The ways from the outside markets to the city's gateways, which the document does not give.
+    /// The city trades with no outside market that has none.
+    pub outside_routes: &'a [StartRoute<'a>],
     /// The run's seed.
     pub seed: Seed,
+}
+
+/// The way from an outside market to a gateway of the city, by their names.
+#[derive(Clone, Copy, Debug)]
+pub struct StartRoute<'a> {
+    /// The gateway, as the document names it.
+    pub gateway: &'a Id,
+    /// The outside market, as the ruleset declares it.
+    pub market: &'a Id,
+    /// The kind of leg that the way is from the market to the gateway, as the ruleset declares it.
+    pub inward: &'a Id,
+    /// The kind of leg that it is from the gateway to the market. A road is of the same kind both
+    /// ways, and a river of one kind upstream and another downstream.
+    pub outward: &'a Id,
+    /// The length of the way, in metres.
+    pub metres: NonZeroU32,
 }
 
 /// The run state a run starts with, and how well the city's homes fit its ruleset.
@@ -91,6 +112,8 @@ pub struct Populated {
     pub settlement_kind: u32,
     /// The latitude of the city, if the start gave one.
     pub latitude: Option<Latitude>,
+    /// The ways from the outside markets to the city's gateways.
+    pub outside_routes: OutsideRoutes,
     /// The households, their people and their homes. The households have no grade within their
     /// class yet, which depends on the head's statuses, offices and occupation.
     pub population: Population,
@@ -297,6 +320,18 @@ pub enum PopulateError {
     },
     /// The ruleset takes daylight from the latitude of the city, and the start gives none.
     NoLatitude,
+    /// The start gives a way to a gateway that the city does not have.
+    NoGateway {
+        /// The gateway.
+        gateway: Id,
+    },
+    /// The start gives an outside market two ways to one gateway.
+    TwoRoutes {
+        /// The outside market.
+        market: Id,
+        /// The gateway.
+        gateway: Id,
+    },
     /// The money or goods that the households, the funds and the establishments start with, which
     /// follow from the ruleset's amounts and prices, are more than an account or a total can hold.
     TooMuch {
@@ -376,6 +411,11 @@ impl fmt::Display for PopulateError {
             Self::NoLatitude => f.write_str(
                 "the ruleset takes daylight from the latitude of the city, and none is given",
             ),
+            Self::NoGateway { gateway } => write!(f, "the city has no gateway `{gateway}`"),
+            Self::TwoRoutes { market, gateway } => write!(
+                f,
+                "the outside market `{market}` is given two ways to the gateway `{gateway}`"
+            ),
             Self::TooMuch { what, id } => write!(
                 f,
                 "the ruleset's amounts and prices are too large: the money or goods at the start \
@@ -407,7 +447,9 @@ impl std::error::Error for PopulateError {}
 /// couples join the husband's parents, or a status drawn at birth; if its year is not the modern
 /// calendar's, or the harvest of a crop that households eat has a date that is not worked out; if a
 /// season or a stoppage of its working time has such a mark; if it takes daylight from the latitude
-/// and `start` gives none; or if the households, the funds and the establishments would start with
+/// and `start` gives none; if `start` gives a way to a gateway that the city lacks, from an outside
+/// market or of a kind of leg that the ruleset does not declare or that is past the most a run has
+/// room for, or two ways from one market to one gateway; or if the households, the funds and the establishments would start with
 /// more money or goods than a run can count.
 pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
     if snapshot::size(&start.ruleset.files()) > RULESET_LIMIT {
@@ -418,6 +460,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         planned,
         counts,
     } = plan(start)?;
+    let outside_routes = outside_routes(start)?;
     let actors = actors::actors(start.layers, start.ruleset)?;
     let people = people::people(start, &homes, &planned)?;
 
@@ -490,6 +533,7 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
         settlement_kind: u32::try_from(settlement_kind)
             .expect("a ruleset that a run can have has fewer kinds than that"),
         latitude: start.latitude,
+        outside_routes,
         population,
         actors,
         holdings,
@@ -528,6 +572,42 @@ fn minutes_of(start: Start<'_>, first_day: i64) -> Result<u16, PopulateError> {
         first_day,
     );
     Ok(day.minutes())
+}
+
+/// The ways from the outside markets that `start` gives.
+fn outside_routes(start: Start<'_>) -> Result<OutsideRoutes, PopulateError> {
+    let gateways = &start.layers.region.gateways;
+    let rules = &start.ruleset.mechanisms.markets;
+    let mut routes = OutsideRoutes::default();
+    for given in start.outside_routes {
+        let gateway = gateways.handle(given.gateway.as_str());
+        let gateway = gateway.ok_or_else(|| PopulateError::NoGateway {
+            gateway: given.gateway.clone(),
+        })?;
+        let leg = |name: &Id| {
+            let what = "kind of leg";
+            let legs = rules.legs.as_ref();
+            let legs = legs.ok_or_else(|| PopulateError::Undeclared {
+                what,
+                id: name.clone(),
+            })?;
+            position(&legs.kinds, what, name)
+        };
+        let route = OutsideRoute {
+            gateway,
+            market: position(&rules.outside_markets, "outside market", given.market)?,
+            inward: leg(given.inward)?,
+            outward: leg(given.outward)?,
+            metres: given.metres,
+        };
+        if !routes.add(gateways, route) {
+            return Err(PopulateError::TwoRoutes {
+                market: given.market.clone(),
+                gateway: given.gateway.clone(),
+            });
+        }
+    }
+    Ok(routes)
 }
 
 /// The households to be made for a town.

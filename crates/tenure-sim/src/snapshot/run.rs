@@ -18,6 +18,7 @@ use crate::events::EventQueue;
 use crate::holdings::Holdings;
 use crate::jobs::Jobs;
 use crate::needs::NeedRules;
+use crate::outside::OutsideRoutes;
 use crate::population::Population;
 use crate::rural::RuralUnits;
 use crate::step::Run;
@@ -122,6 +123,7 @@ impl Run {
             events,
             travel,
             facility_uses,
+            outside_routes,
             place,
             // These are in the first stream.
             first_day: _,
@@ -149,6 +151,7 @@ impl Run {
         events.save(writer)?;
         travel.save(writer)?;
         facility_uses.save(population, travel.kinds(), &place.physical, writer)?;
+        outside_routes.save(&place.region.gateways, writer)?;
         stream.finish()
     }
 
@@ -221,6 +224,8 @@ impl Run {
         let travel = TravelState::load(reader, &ruleset, &place)?;
         let kinds = travel.kinds();
         let facility_uses = FacilityUses::load(reader, &population, kinds, &place.physical)?;
+        let gateways = &place.region.gateways;
+        let outside_routes = OutsideRoutes::load(reader, &ruleset, gateways)?;
         Ok(Self {
             population,
             actors,
@@ -232,6 +237,7 @@ impl Run {
             first_day,
             settlement_kind,
             latitude,
+            outside_routes,
             events,
             travel,
             facility_uses,

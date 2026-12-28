@@ -44,6 +44,7 @@ pub mod hours;
 pub mod id;
 pub mod jobs;
 pub mod needs;
+pub mod outside;
 mod place;
 pub mod populate;
 pub mod population;
