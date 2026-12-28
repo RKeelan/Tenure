@@ -1347,18 +1347,36 @@ impl Workings {
     /// The cost of a year's upkeep of a unit of a kind of work, at the reference prices and the
     /// day wages of a settlement of a kind that is given no wage of its own.
     fn upkeep(&self, work: &Value) -> f64 {
+        self.upkeep_in(work, "")
+    }
+
+    /// The same, at the day wages of a settlement of the kind `settlement`. A tenth of the days of labour
+    /// are paid again, to the contractor who runs the builders' yard, if the ruleset has one.
+    fn upkeep_in(&self, work: &Value, settlement: &str) -> f64 {
         let (markets, terms) = (self.section("markets"), self.section("work"));
+        let day_wage = |occupation: &Value| {
+            let hire = items(&terms["terms_of_hire"])
+                .find(|hire| hire["occupation"] == *occupation && hire["period"]["kind"] == "day");
+            let rates = &hire.unwrap()["pay"]["rates"];
+            let mut own = items(rates).filter(|rate| {
+                items(&rate["settlement_kinds"]).any(|kind| kind.as_str() == Some(settlement))
+            });
+            number(&own.next().or(items(rates).last()).unwrap()["amount"])
+        };
+        let mut yards = items(&terms["establishments"]);
+        let yard = yards.find(|yard| yard["id"] == "builders-yard");
+        let contractor = yard.map_or(0.0, |yard| {
+            let mut posts = items(&yard["posts"]);
+            let post = posts.find(|post| post["sources"] == serde_json::json!(["household"]));
+            day_wage(&post.unwrap()["occupation"]) / 10.0
+        });
         let outlay = |outlay: &Value| {
             let goods = items(&outlay["goods"]).map(|input| {
                 let price = find(&markets["prices"], "good", text(input, "good"));
                 number(&input["quantity"]) * number(&price["reference"])
             });
             let labour = items(&outlay["labour"]).map(|input| {
-                let hire = items(&terms["terms_of_hire"]).find(|hire| {
-                    hire["occupation"] == input["occupation"] && hire["period"]["kind"] == "day"
-                });
-                let wage = items(&hire.unwrap()["pay"]["rates"]).last().unwrap();
-                number(&input["days"]) * number(&wage["amount"])
+                number(&input["days"]) * (day_wage(&input["occupation"]) + contractor)
             });
             (goods.sum::<f64>() + labour.sum::<f64>()) / 1000.0
         };
@@ -1732,7 +1750,7 @@ fn the_large_roman_town_has_the_stone_and_builders_for_its_upkeep() {
     assert!(days <= worked, "{days} of {worked}");
 
     // What the description gives.
-    let given = [(stone, 3_570.0), (days, 49_950.0)];
+    let given = [(stone, 3_570.0), (days, 37_460.0)];
     assert!(
         given.iter().all(|(is, given)| (is - given).abs() < 10.0),
         "{given:?}"
@@ -1776,6 +1794,144 @@ fn assert_roman_chests_pay(town: &Workings) -> f64 {
     ]);
     town.assert_tolls_pay(0, 0.0);
     revenue
+}
+
+/// The works that the notes of a fund's charges for upkeep count.
+struct Noted {
+    fund: &'static str,
+    /// The kind of settlement whose day wages are paid, or nothing for one that is given no wage of its own.
+    settlement: &'static str,
+    /// The yearly revenue that the shares are of, in sesterces.
+    revenue: f64,
+    /// How many units there are of each kind of work.
+    works: &'static [(&'static str, f64)],
+}
+
+/// The works in the notes of the Roman charges for upkeep, but for the towns' aqueduct, whose charge is for
+/// its stone alone.
+const NOTED: [Noted; 6] = [
+    Noted {
+        fund: "town-chest",
+        settlement: "",
+        revenue: 100_000.0,
+        works: &[
+            ("water-tower", 12.0),
+            ("fountain", 40.0),
+            ("sewer", 3_000.0),
+            ("baths", 3.0),
+            ("latrine", 3.0),
+            ("market-place", 5_000.0),
+            ("bridge", 20.0),
+            ("quay", 100.0),
+            ("harbour", 100.0),
+            ("portico", 4.0),
+            ("theatre", 1.0),
+            ("amphitheatre", 1.0),
+            ("temple", 8.0),
+            ("shrine", 40.0),
+            ("warehouse", 3.0),
+            ("public-well", 40.0),
+        ],
+    },
+    Noted {
+        fund: "town-chest",
+        settlement: "",
+        revenue: 36_000.0,
+        works: &[
+            ("distribution-tank", 1.0),
+            ("market-hall", 1.0),
+            ("basilica", 1.0),
+            ("town-hall", 1.0),
+            ("gate", 4.0),
+            ("tower", 8.0),
+            ("palaestra", 1.0),
+        ],
+    },
+    Noted {
+        fund: "cult-chest",
+        settlement: "",
+        revenue: 0.0,
+        works: &[("guild-hall", 1.0)],
+    },
+    Noted {
+        fund: "fiscus",
+        settlement: "rome",
+        revenue: 0.0,
+        works: &[
+            ("palace", 1.0),
+            ("barracks", 20.0),
+            ("imperial-aqueduct", 450_000.0),
+            ("imperial-tank", 247.0),
+            ("street-basin", 591.0),
+            ("baths", 30.0),
+            ("theatre", 3.0),
+            ("amphitheatre", 1.0),
+            ("portico", 30.0),
+            ("basilica", 4.0),
+            ("market-hall", 3.0),
+            ("imperial-sewer", 40_000.0),
+            ("imperial-bridge", 800.0),
+            ("imperial-quay", 3_000.0),
+            ("imperial-harbour", 2_000.0),
+            ("imperial-gate", 18.0),
+            ("imperial-tower", 50.0),
+            ("temple", 100.0),
+            ("latrine", 100.0),
+            ("market-place", 60_000.0),
+            ("palaestra", 5.0),
+        ],
+    },
+    Noted {
+        fund: "annona",
+        settlement: "rome",
+        revenue: 0.0,
+        works: &[("warehouse", 100.0)],
+    },
+    Noted {
+        fund: "garrison-chest",
+        settlement: "",
+        revenue: 0.0,
+        works: &[("fort", 1.0)],
+    },
+];
+
+#[test]
+fn the_roman_charges_for_upkeep_cover_the_works_in_their_notes() {
+    const SESTERTIUS: f64 = 400.0;
+    let town = Workings::of(checked_in_town("imperial-rome"));
+    let (actors, settlements) = (town.section("actors"), town.section("settlements"));
+    let funds = items(&actors["actors"]).flat_map(|actor| items(&actor["funds"]));
+    let mut checked = 0;
+    for fund in funds {
+        for charge in items(&fund["charges"]) {
+            let (amount, purpose) = (&charge["amount"], &charge["purpose"]);
+            let work = text(purpose, "work");
+            if purpose["kind"] != "upkeep" || work == "aqueduct" {
+                continue;
+            }
+            let mut noted = NOTED.iter().filter(|noted| fund["id"] == noted.fund);
+            let found = noted.find_map(|noted| {
+                let (_, units) = noted.works.iter().find(|(kind, _)| *kind == work)?;
+                Some((noted, units))
+            });
+            let (noted, units) = found.unwrap_or_else(|| panic!("no count of {work}"));
+            let paid = if amount["kind"] == "share" {
+                noted.revenue * SESTERTIUS * number(&amount["share"]) / 1000.0
+            } else {
+                number(&amount["money"])
+            };
+            let kind = find(&settlements["works"], "id", work);
+            let needed = units * town.upkeep_in(&kind, noted.settlement);
+            let fund = noted.fund;
+            assert!(
+                paid >= needed,
+                "{fund}, {work}: {paid} of the {needed} it needs"
+            );
+            checked += 1;
+        }
+    }
+    let counted = NOTED.iter().map(|noted| noted.works.len());
+    assert_eq!(checked, counted.sum::<usize>());
 }
 
 /// The funds that keep the French town's works can each pay for their upkeep, and each charge for

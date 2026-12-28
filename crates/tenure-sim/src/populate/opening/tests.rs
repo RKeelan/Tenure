@@ -378,10 +378,10 @@ fn a_fund_has_a_year_of_its_charges_and_its_reserve_of_goods() {
     );
     assert_eq!(funds(&town, &town.fill(1).unwrap()), [priory]);
 
-    // 118,000 a year for the hall, and 160,000 for each of 4 slaves. The chest's reserve of money,
+    // 121,000 a year for the hall, and 160,000 for each of 4 slaves. The chest's reserve of money,
     // the tribute and the grain bought in a shortage are left out.
     let town = Town::named("imperial-rome");
-    let hall = ("augustales/cult-chest".to_owned(), 118_000, Vec::new());
+    let hall = ("augustales/cult-chest".to_owned(), 121_000, Vec::new());
     let chest = ("municipality/town-chest".to_owned(), 640_000, Vec::new());
     assert_eq!(funds(&town, &town.fill(1).unwrap()), [hall, chest]);
 }

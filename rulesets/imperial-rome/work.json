@@ -278,6 +278,18 @@
       }
     },
     {
+      "id": "building-contractor-by-day",
+      "occupation": "building-contractor",
+      "period": { "kind": "day" },
+      "pay": {
+        "terms": { "denomination": { "kind": "money" } },
+        "rates": [
+          { "settlement_kinds": ["rome"], "amount": { "value": 3200, "source": "Imperial Rome sketch, Wages", "note": "Twice the Rome day wage, the top of the range for skilled work." } },
+          { "amount": { "value": 2400, "source": "Imperial Rome sketch, Wages", "note": "Twice the reference-town day wage, the top of the range for skilled work." } }
+        ]
+      }
+    },
+    {
       "id": "builder-by-day",
       "occupation": "builder",
       "period": { "kind": "day" },

@@ -26,8 +26,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 625000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 81,250 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 12500000, "note": "Placeholder: about 20 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 625000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 76,500 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 9375000, "note": "Placeholder: three quarters of about 20 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 3125000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -62,8 +65,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 100000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 8,050 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 900000, "note": "Placeholder: about 9 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 100000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 7,700 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 675000, "note": "Placeholder: three quarters of about 9 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 225000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -101,8 +107,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 1000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 130,000 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 20000000, "note": "Placeholder: about 20 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 1000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 122,500 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 15000000, "note": "Placeholder: three quarters of about 20 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 5000000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -138,8 +147,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 150000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 12,750 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 1500000, "note": "Placeholder: about 10 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 150000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 12,200 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 1125000, "note": "Placeholder: three quarters of about 10 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 375000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -170,8 +182,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 1000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 55,750 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 3500000, "note": "Placeholder: about 3 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 1000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 54,500 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 2625000, "note": "Placeholder: three quarters of about 3 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 875000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -202,8 +217,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 2000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 134,000 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 12000000, "note": "Placeholder: about 6 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 2000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 129,500 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 9000000, "note": "Placeholder: three quarters of about 6 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 3000000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -234,8 +252,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 2500000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 154,000 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 12000000, "note": "Placeholder: about 4 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 2500000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 149,500 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 9000000, "note": "Placeholder: three quarters of about 4 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 3000000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -266,8 +287,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 500000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 33,500 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 3000000, "note": "Placeholder: about 6 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 500000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 32,500 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 2250000, "note": "Placeholder: three quarters of about 6 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 750000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -298,8 +322,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 400000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 29,500 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 3000000, "note": "Placeholder: about 7 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 400000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 28,500 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 2250000, "note": "Placeholder: three quarters of about 7 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 750000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -330,8 +357,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 2500000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 154,000 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 12000000, "note": "Placeholder: about 4 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 2500000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 149,500 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 9000000, "note": "Placeholder: three quarters of about 4 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 3000000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 15, "note": "Placeholder: half as much again as other works, for the heated rooms." } },
@@ -362,8 +392,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 800000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 45,500 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 3000000, "note": "Placeholder: about 3 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 800000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 44,500 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 2250000, "note": "Placeholder: three quarters of about 3 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 750000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -394,8 +427,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 8000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 522,500 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 45000000, "note": "Placeholder: about 5 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 8000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 505,500 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 33750000, "note": "Placeholder: three quarters of about 5 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 11250000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -426,8 +462,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 12000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 795,000 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 70000000, "note": "Placeholder: about 5 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 12000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 768,750 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 52500000, "note": "Placeholder: three quarters of about 5 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 17500000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -458,8 +497,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 800000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 50,000 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 4000000, "note": "Placeholder: about 5 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 800000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 48,500 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 3000000, "note": "Placeholder: three quarters of about 5 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 1000000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -491,7 +533,10 @@
       "cost": {
         "unit": "each",
         "goods": [{ "good": "building-stone", "quantity": { "value": 5000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 24000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 18000, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 6000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -522,8 +567,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 100000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 6,700 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 600000, "note": "Placeholder: about 6 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 100000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 6,500 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 450000, "note": "Placeholder: three quarters of about 6 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 150000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -554,8 +602,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 60000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 3,750 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 300000, "note": "Placeholder: about 5 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 60000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 3,650 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 225000, "note": "Placeholder: three quarters of about 5 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 75000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -590,8 +641,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 80000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 6,350 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 700000, "note": "Placeholder: about 8 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 80000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 6,100 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 525000, "note": "Placeholder: three quarters of about 8 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 175000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -624,8 +678,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 800000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 95,000 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 14000000, "note": "Placeholder: about 17 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 800000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 89,750 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 10500000, "note": "Placeholder: three quarters of about 17 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 3500000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -658,8 +715,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 1000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 67,000 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 6000000, "note": "Placeholder: about 6 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 1000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 64,750 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 4500000, "note": "Placeholder: three quarters of about 6 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 1500000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -693,8 +753,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 300000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 23,250 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 2500000, "note": "Placeholder: about 8 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 300000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 22,250 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 1875000, "note": "Placeholder: three quarters of about 8 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 625000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -725,8 +788,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 3000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 210,000 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 20000000, "note": "Placeholder: about 6 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 3000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 202,500 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 15000000, "note": "Placeholder: three quarters of about 6 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 5000000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -760,8 +826,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 5000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 357,500 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 35000000, "note": "Placeholder: about 7 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 5000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 344,500 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 26250000, "note": "Placeholder: three quarters of about 7 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 8750000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -793,8 +862,11 @@
       },
       "cost": {
         "unit": "each",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 20000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 1,700,000 HS in the reference town." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 200000000, "note": "Placeholder: about 10 worker-days for each cubic metre of masonry, with roof, floors and fittings." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 20000000, "note": "Placeholder: masonry for one of ordinary size. With its labour it costs about 1,625,000 HS in the reference town." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 150000000, "note": "Placeholder: three quarters of about 10 worker-days for each cubic metre of masonry, with roof, floors and fittings." } },
+          { "occupation": "labourer", "days": { "value": 50000000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -814,7 +886,10 @@
       "cost": {
         "unit": "metre",
         "goods": [{ "good": "building-stone", "quantity": { "value": 5000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 12000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 9000, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 3000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
       "condition": {
@@ -833,7 +908,10 @@
       "cost": {
         "unit": "each",
         "goods": [{ "good": "building-stone", "quantity": { "value": 130000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 230000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 172500, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 57500, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -853,7 +931,10 @@
       "cost": {
         "unit": "each",
         "goods": [{ "good": "building-stone", "quantity": { "value": 130000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 230000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 172500, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 57500, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -873,7 +954,10 @@
       "cost": {
         "unit": "each",
         "goods": [{ "good": "building-stone", "quantity": { "value": 95000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 180000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 135000, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 45000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -894,7 +978,10 @@
       "cost": {
         "unit": "each",
         "goods": [{ "good": "building-stone", "quantity": { "value": 95000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 180000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 135000, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 45000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -915,7 +1002,10 @@
       "cost": {
         "unit": "square-metre",
         "goods": [{ "good": "building-stone", "quantity": { "value": 120, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 450, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 338, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 112, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -935,7 +1025,10 @@
       "cost": {
         "unit": "square-metre",
         "goods": [{ "good": "building-stone", "quantity": { "value": 190, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 800, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 600, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 200, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -956,7 +1049,10 @@
       "cost": {
         "unit": "metre",
         "goods": [{ "good": "building-stone", "quantity": { "value": 800, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 5000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 3750, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 1250, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -977,7 +1073,10 @@
       "cost": {
         "unit": "metre",
         "goods": [{ "good": "building-stone", "quantity": { "value": 800, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 5000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 3750, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 1250, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -998,7 +1097,10 @@
       "cost": {
         "unit": "metre",
         "goods": [{ "good": "building-stone", "quantity": { "value": 9000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 38000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 28500, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 9500, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -1019,7 +1121,10 @@
       "cost": {
         "unit": "metre",
         "goods": [{ "good": "building-stone", "quantity": { "value": 9000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 38000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 28500, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 9500, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -1040,7 +1145,10 @@
       "cost": {
         "unit": "each",
         "goods": [{ "good": "building-stone", "quantity": { "value": 9000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 37000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 27750, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 9250, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -1061,7 +1169,10 @@
       "cost": {
         "unit": "each",
         "goods": [{ "good": "building-stone", "quantity": { "value": 9000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 37000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 27750, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 9250, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -1082,7 +1193,10 @@
       "cost": {
         "unit": "each",
         "goods": [{ "good": "building-stone", "quantity": { "value": 7000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 31000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 23250, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 7750, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -1102,7 +1216,10 @@
       "cost": {
         "unit": "each",
         "goods": [{ "good": "building-stone", "quantity": { "value": 22000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 60000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 45000, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 15000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -1122,7 +1239,10 @@
       "cost": {
         "unit": "each",
         "goods": [{ "good": "building-stone", "quantity": { "value": 80000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 220000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 165000, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 55000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -1142,7 +1262,10 @@
       "cost": {
         "unit": "metre",
         "goods": [{ "good": "building-stone", "quantity": { "value": 4000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 14000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 10500, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 3500, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -1162,8 +1285,11 @@
       "form": { "kind": "water" },
       "cost": {
         "unit": "metre",
-        "goods": [{ "good": "building-stone", "quantity": { "value": 10000, "note": "Placeholder: more masonry than a town's channel, for longer arches and tunnels. With its labour a metre costs about 700 HS at Rome." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 50000, "note": "Placeholder: worker-days for a metre of channel, arches and tunnels." } }],
+        "goods": [{ "good": "building-stone", "quantity": { "value": 10000, "note": "Placeholder: more masonry than a town's channel, for longer arches and tunnels. With its labour a metre costs about 675 HS at Rome." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 37500, "note": "Placeholder: three quarters of the worker-days for a metre of channel, arches and tunnels." } },
+          { "occupation": "labourer", "days": { "value": 12500, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -1184,7 +1310,10 @@
       "cost": {
         "unit": "each",
         "goods": [{ "good": "building-stone", "quantity": { "value": 80000, "note": "Placeholder: the size of a town's distribution tank." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 220000, "note": "Placeholder: the labour of a town's distribution tank." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 165000, "note": "Placeholder: three quarters of the labour of a town's distribution tank." } },
+          { "occupation": "labourer", "days": { "value": 55000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -1204,7 +1333,10 @@
       "cost": {
         "unit": "each",
         "goods": [{ "good": "building-stone", "quantity": { "value": 7000, "note": "Placeholder: the size of a town's street fountain." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 31000, "note": "Placeholder: the labour of a town's street fountain." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 23250, "note": "Placeholder: three quarters of the labour of a town's street fountain." } },
+          { "occupation": "labourer", "days": { "value": 7750, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 1, "note": "Placeholder: one work per crew in a season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -1224,7 +1356,10 @@
       "cost": {
         "unit": "metre",
         "goods": [{ "good": "building-stone", "quantity": { "value": 12000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 36000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 27000, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 9000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -1245,7 +1380,10 @@
       "cost": {
         "unit": "metre",
         "goods": [{ "good": "building-stone", "quantity": { "value": 12000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 36000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 27000, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 9000, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -1266,7 +1404,10 @@
       "cost": {
         "unit": "metre",
         "goods": [{ "good": "building-stone", "quantity": { "value": 5000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 13000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 9750, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 3250, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },
@@ -1287,7 +1428,10 @@
       "cost": {
         "unit": "metre",
         "goods": [{ "good": "building-stone", "quantity": { "value": 5000, "note": "Placeholder: masonry volume per build unit." } }],
-        "labour": [{ "occupation": "builder", "days": { "value": 13000, "note": "Placeholder: worker-days scaled to the build unit." } }],
+        "labour": [
+          { "occupation": "builder", "days": { "value": 9750, "note": "Placeholder: three quarters of the worker-days, scaled to the build unit." } },
+          { "occupation": "labourer", "days": { "value": 3250, "note": "Placeholder: a quarter of the work, for those who fetch and carry for the builders." } }
+        ],
         "per_season": { "value": 80, "note": "Placeholder: one crew completes a short run each season." }
       },
       "upkeep": { "kind": "share", "share": { "value": 10, "source": "Imperial Rome sketch, The aqueducts of Rome", "note": "One per cent of construction cost a year, the sketch's rate for aqueducts, taken for every work." } },

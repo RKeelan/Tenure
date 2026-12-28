@@ -404,7 +404,7 @@
           { "id": "freedom", "want": { "kind": "purchase", "transition": "buy-freedom" } },
           {
             "id": "augustales-dues",
-            "want": { "kind": "dues", "actor": "augustales", "amount": { "value": 40000, "note": "Placeholder: 100 HS a year toward the emperor's cult, beside the entry fee." } }
+            "want": { "kind": "dues", "actor": "augustales", "amount": { "value": 44000, "note": "Placeholder: 110 HS a year toward the emperor's cult, beside the entry fee." } }
           },
           { "id": "house", "want": { "kind": "asset", "asset": "house", "amount": { "value": 2000000, "note": "Placeholder: 5,000 HS a year, so that with the like sum for a building about eight years of saving pay for building a large house in the reference town." } } },
           { "id": "building", "want": { "kind": "asset", "asset": "building", "amount": { "value": 2000000, "note": "Placeholder: 5,000 HS a year, so that twenty years of saving pay for a large house at Rome." } } }

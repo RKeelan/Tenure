@@ -615,7 +615,8 @@ pub(super) fn persons() -> Vec<Authored<PersonRecord>> {
 /// So these workshops are at or below the least of the sketch's sizes, which suit a larger town.
 /// The shoes take 607 kg of leather. That is 61 days' work, too little for a tanner, so the town
 /// has no tannery and buys its leather from outside. The upkeep of the town's buildings and works
-/// takes about 3,000 days of builders a year, more than the 2,500 of the yard's ten.
+/// takes about 2,300 days of builders a year, within the 2,500 of the yard's ten, and 770 of
+/// labourers who fetch and carry for them.
 fn region() -> Region {
     let (west, east) = ("forum-street-west-gateway", "forum-street-east-gateway");
     let (south, north) = ("cross-street-south-gateway", "cross-street-north-gateway");
