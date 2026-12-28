@@ -9,6 +9,7 @@ use crate::fixtures::change;
 use crate::id::IdAllocator;
 use crate::jobs::Jobs;
 use crate::populate::tests::{Filled, Town, id};
+use crate::population::Standing;
 
 const FRANCE: &str = "high-medieval-france";
 const ROME: &str = "imperial-rome";
@@ -573,4 +574,38 @@ fn recipes_and_hours_are_those_in_force_until_a_switch_is_set() {
     assert_eq!(minutes_in_week(&town.ruleset), 7 * 600);
     town.ruleset.mechanisms.time.working_time.allowance = None;
     assert_eq!(minutes_in_week(&town.ruleset), 7 * 720);
+}
+
+#[test]
+fn a_shop_starts_with_the_inputs_of_what_households_buy_by_the_year() {
+    let town = Town::named(ROME);
+    let filled = town.fill(1).unwrap();
+    let owners = owners_in(&town, &filled);
+    // The pairs of shoes that a household of each class buys in a year.
+    let mut pairs = 0;
+    for household in owners.population.households().table().iter() {
+        let row = owners.population.households().table().get(household);
+        if let Standing::Ordinary { class, .. } = row.unwrap().standing {
+            let mut classes = town.ruleset.mechanisms.society.classes.iter();
+            pairs += match classes.nth(class.into()).unwrap().id.as_str() {
+                "notables" | "rich-traders" => 8,
+                "shopkeepers" | "smallholders" => 3,
+                "labourers" => 2,
+                _ => 0,
+            };
+        }
+    }
+    let week = (pairs * 7_u32).div_ceil(365);
+    assert!(week > 0);
+    let capital = capital(&town, &filled.layers, &owners);
+    let shoemakers = goods_of(&capital, "shoemaker-shop");
+    // A pair takes 800 g of leather and 270 minutes, for which each shoemaker has the time.
+    let each = week.div_ceil(u32::try_from(shoemakers.len()).unwrap());
+    assert!(each * 270 <= 4620);
+    for goods in shoemakers {
+        assert_eq!(
+            goods,
+            &BTreeMap::from([("leather".to_owned(), i64::from(each) * 800)])
+        );
+    }
 }

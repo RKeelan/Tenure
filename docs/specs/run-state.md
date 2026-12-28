@@ -746,11 +746,12 @@ These are assumptions:
 
 An establishment starts with its [working capital](ruleset.md#kinds-of-establishment) for the number of weeks that the ruleset gives its kind. That is one week's inputs as goods, and money for the inputs of the other weeks, at their reference prices, and for the wages of all of them. The ruleset reckons working capital from the last week's output. A run has no last week when it starts, so an establishment is taken to have made the lesser of its share of what the town needed and what its hands can make.
 
-What the town needs in a week is worked out from the [needs](needs.md) of the households of the city, institutional ones included, for 7 days:
+What the town needs in a week is worked out from the [needs](needs.md) of the households of the city, institutional ones included, for 7 days, and from the goods that their [ladders](ruleset.md#ladders-of-wants) give by the year. What all of them need of a good is added up exactly, and rounded up once:
 
 - For each need it is the first good, in the household's order of preference, that an establishment of the town makes. The marks on which a good is forbidden are not considered.
 - If no establishment of the town makes any of the goods, nothing is asked of the town for that need. It is met from elsewhere, or by work at home.
-- Left out are the [staple](ruleset.md#classes) that a household works at home, a need that it has only on the days of a mark, and the wants that are not needs, such as shoes. An institutional household whose members eat at home needs nothing.
+- A good that a ladder gives by the year, such as shoes, is needed if an establishment of the town makes it. The quantity of a year is spread over 365 days.
+- Left out are the [staple](ruleset.md#classes) that a household works at home, and a need that it has only on the days of a mark. An institutional household whose members eat at home needs nothing.
 - The households of the rural units are not counted.
 
 A [recipe](ruleset.md#recipes) counts if an establishment works it, for itself and not for a customer, in no season, and without a switch condition or under one that holds while each switch has its default value. It is worked for the first of its outputs, and the others are by-products. An establishment makes a good if somebody runs it and it has somebody of each occupation that the recipe takes.
