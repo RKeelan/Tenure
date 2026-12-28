@@ -206,16 +206,32 @@ pub(crate) fn usual_minutes(ruleset: &Ruleset) -> u16 {
     minutes_less(ruleset, USUAL_DAYLIGHT, time.allowance.as_ref())
 }
 
+/// The working day of a day of the run.
+pub(crate) fn working_day(run: &Run, day: u32) -> WorkingDay<'_> {
+    let date = run.first_day + i64::from(day);
+    working_day_on(&run.ruleset, run.settlement_kind, run.latitude, date)
+}
+
+/// The working day of a date in a run with this ruleset, whose settlement is at a `latitude` and of
+/// the kind at the position `settlement_kind`.
+fn working_day_on(
+    ruleset: &Ruleset,
+    settlement_kind: Option<u32>,
+    latitude: Option<Latitude>,
+    date: i64,
+) -> WorkingDay<'_> {
+    let kinds = &ruleset.mechanisms.settlements.settlement_kinds;
+    let kind = settlement_kind.and_then(|kind| kinds.iter().nth(kind as usize));
+    WorkingDay::read(ruleset, kind.map(|kind| &kind.id), latitude, date)
+}
+
 /// Says how many minutes a day the people of the households whose weekly work is due can work at
 /// their jobs until the next. [`populate`](crate::populate::populate) says it for the days before
 /// the first weekly work.
 pub(crate) fn allot(run: &mut Run, day: u32, rows: &mut Rows) {
     let due = run.households_due(Span::Week, day, rows);
-    let kinds = &run.ruleset.mechanisms.settlements.settlement_kinds;
-    let kind = run.settlement_kind;
-    let kind = kind.and_then(|kind| kinds.iter().nth(kind as usize));
     let date = run.first_day + i64::from(day);
-    let working_day = WorkingDay::read(&run.ruleset, kind.map(|kind| &kind.id), run.latitude, date);
+    let working_day = working_day_on(&run.ruleset, run.settlement_kind, run.latitude, date);
     for (_, household) in due {
         for (person, _) in run.population.members(household) {
             rows.add(1);

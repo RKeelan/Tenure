@@ -199,6 +199,14 @@ The people of the households are not divided by class. Those of a class are esti
 
 A row of households takes 5 bytes, one of people 16, and one of a band 8. A unit with households of 8 classes, and people of 4 sets of statuses and bonds in 16 bands, takes about 630 bytes, which is 6.3 MB for 10,000 units. The design allots 8 MB to them, and four times as much at the supported maximum.
 
+### Herds of a rural unit
+
+The people of a rural unit keep [herds](ruleset.md#herds) on the pasture that they work, as [the economy](economy.md#work-on-land) specifies. How many animals are in each follows from the land and the ruleset, and is not part of the run state. What a run keeps is the labour done for each herd since the last monthly work of whoever keeps it, in minutes, by which it then yields.
+
+In the digest it is the column `herds.minutes`. The row is the identifier of whoever keeps the herd, that of the unit it is in, and the herd's position in the ruleset's list, mixed in that order into one word as a list is.
+
+A herd takes 32 bytes. The 10,000 rural units of the ceiling, with three herds each, take about 1 MB of the 16 MB that the design allots to their land.
+
 ## Filling a run
 
 A run starts from the city document, its ruleset, the kind of settlement that the city is, its latitude, the ways to its outside markets, a year, and a seed. [The first day](#the-first-day) is a date in that year or soon after it. The document gives neither the kind of settlement, nor the latitude, nor those ways, nor the year, so whoever starts the run does. Every ordinary household is made here, since the document holds only the exceptional ones.
@@ -784,6 +792,7 @@ The purposes have numbers, which never change and are never given to another pur
 - 20, where the people of a rural unit are taken from the life table;
 - 21, the turn in which the head of a household chooses an occupation;
 - 22, the lot of the head of a household who may be hired;
+- 24, whether the part of an animal or other item that a herd yields counts as a whole one. It is keyed by whoever keeps the herd, the unit it is in and the herd, as in the digest, and by the day;
 - 1000 and 1001, the ruleset and the city that the generator of [synthetic cities](synthetic-city.md) makes.
 
 ## Money and goods at the start

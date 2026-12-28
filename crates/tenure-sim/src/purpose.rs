@@ -5,8 +5,9 @@
 //! Numbers 1 and 2 are those of `tenure-gen`, which draws the lots of a block and of a quarter.
 //! So are 1000 and 1001, which draw the ruleset and the city of a synthetic city.
 //!
-//! [`FACILITY_LOT`] is drawn in the steps of a run, and is keyed by the household's identifier in
-//! the run. The other draws are made when a run starts. Each is keyed by the home, or by the
+//! [`FACILITY_LOT`] and [`HERD_YIELD`] are drawn in the steps of a run. The first is keyed by the
+//! household's identifier in the run, and the second by who keeps the herd, where, and which herd
+//! it is. The other draws are made when a run starts. Each is keyed by the home, or by the
 //! household if it has none. Only the birthday of a person whom the document gives, and
 //! [`NAMED_AGE`], are keyed by the person, and [`RURAL_AGES`] by the rural unit and the status or
 //! bond.
@@ -59,3 +60,5 @@ pub(crate) const OCCUPATION_TURN: Purpose = Purpose(21);
 pub(crate) const HIRE_LOT: Purpose = Purpose(22);
 /// The lot of a household that seeks a facility, by the number of the kind of facility.
 pub(crate) const FACILITY_LOT: Purpose = Purpose(23);
+/// Whether the part of an animal that a herd yields counts as a whole one, by the herd.
+pub(crate) const HERD_YIELD: Purpose = Purpose(24);

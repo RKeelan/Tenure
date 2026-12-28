@@ -52,7 +52,7 @@ mod opening;
 mod people;
 mod sizes;
 mod statuses;
-mod strangers;
+pub(crate) mod strangers;
 mod work;
 
 /// The most classes, kinds of institutional household, statuses in a dimension, bonds, kinds of

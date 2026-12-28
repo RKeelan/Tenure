@@ -1,4 +1,4 @@
-format 4
+format 5
 header 3
 ruleset 1
 place 1
@@ -25,4 +25,5 @@ travel 1: travel.west 4, travel.south 4, travel.east 4, travel.north 4, travel.c
 travel-networks 1: travel-networks.network 1, travel-networks.grouping 1, travel-networks.side 4
 facility-uses 1: household 8, kind 1, facility-uses.water 4, facility-uses.structure 4, facility-uses.metres 2
 outside-routes 1: gateway 4, market 2, inward 2, outward 2, metres 4
+herds 1: worker 8, unit 8, herd 2, herds.minutes 8
 end 1

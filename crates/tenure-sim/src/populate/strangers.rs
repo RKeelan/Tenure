@@ -35,7 +35,7 @@ pub(super) fn adult(ruleset: &Ruleset) -> u32 {
 }
 
 /// Whether people of a sex and age are in a labour group.
-pub(super) fn in_group(group: &LabourGroup, sex: Sex, age: u32) -> bool {
+pub(crate) fn in_group(group: &LabourGroup, sex: Sex, age: u32) -> bool {
     let ages = group.age.as_ref();
     let least = ages.and_then(|ages| ages.at_least.as_ref());
     let below = ages.and_then(|ages| ages.below.as_ref());

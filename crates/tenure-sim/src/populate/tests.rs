@@ -484,6 +484,41 @@ fn lots_settle_who_uses_a_facility_that_is_full() {
     assert_eq!(uses(100 * TOO_LITTLE, 2).0, first);
 }
 
+/// Each unit has done its monthly work twice after day 0, the last time between days 29 and 34. The
+/// people of the units are enough for their herds. Those of the fields of the town have none, since
+/// nobody lives there.
+#[test]
+fn the_people_of_the_country_have_what_their_herds_yield() {
+    for (name, yielded) in [
+        (
+            "high-medieval-france",
+            [("wool", 66_147), ("milk-butter-eggs", 5_061_953)],
+        ),
+        (
+            "imperial-rome",
+            [("wool", 121_194), ("milk-and-eggs", 6_088_808)],
+        ),
+    ] {
+        let mut run = Town::named(name).run(1);
+        let goods = &run.ruleset().mechanisms.goods.goods;
+        let goods = yielded.map(|(name, _)| {
+            let at = goods.iter().position(|good| good.id.as_str() == name);
+            Good(u8::try_from(at.unwrap()).unwrap())
+        });
+        let held = |run: &Run| {
+            goods.map(|good| {
+                let units = run.accounts.holders().index().iter();
+                let units = units.filter(|(owner, _)| owner.kind() == AccountKind::RuralUnit);
+                let stock = |(_, unit)| run.accounts.stock(Account::Holder(unit), good);
+                units.map(|unit| stock(unit).unwrap().0).sum::<i64>()
+            })
+        };
+        assert_eq!(held(&run), [0; 2]);
+        run_until(&mut run, 57);
+        assert_eq!(held(&run), yielded.map(|(_, quantity)| quantity), "{name}");
+    }
+}
+
 /// Looks in the tables of a snapshot for the name of each column that the digest of a reference
 /// town has, or for the section that stands for it.
 #[test]

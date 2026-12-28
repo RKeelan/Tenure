@@ -15,6 +15,7 @@ use crate::actors::Actors;
 use crate::command::CommandQueue;
 use crate::establishments::Establishments;
 use crate::events::EventQueue;
+use crate::herds::Herds;
 use crate::holdings::Holdings;
 use crate::jobs::Jobs;
 use crate::needs::NeedRules;
@@ -119,6 +120,7 @@ impl Run {
             establishments,
             jobs,
             rural,
+            herds,
             accounts,
             events,
             travel,
@@ -152,6 +154,7 @@ impl Run {
         travel.save(writer)?;
         facility_uses.save(population, travel.kinds(), &place.physical, writer)?;
         outside_routes.save(&place.region.gateways, writer)?;
+        herds.save(writer)?;
         stream.finish()
     }
 
@@ -233,6 +236,7 @@ impl Run {
         let facility_uses = FacilityUses::load(reader, &population, kinds, &place.physical)?;
         let gateways = &place.region.gateways;
         let outside_routes = OutsideRoutes::load(reader, &ruleset, gateways)?;
+        let herds = Herds::load(reader, &ruleset, &rural, &holdings)?;
         Ok(Self {
             population,
             actors,
@@ -240,6 +244,7 @@ impl Run {
             establishments,
             jobs,
             rural,
+            herds,
             accounts,
             first_day,
             settlement_kind,

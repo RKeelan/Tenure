@@ -453,7 +453,7 @@ A stoppage has:
 - `id`;
 - `when`: optional. A [condition](#conditions).
 - `mark`: the mark on whose days it falls.
-- `establishment_kinds` and `occupations`: optional. Whom it binds: whoever works in an establishment of one of the kinds or at one of the occupations ([M30](mechanisms.md#m30-occupation-and-posts)), each given once. With neither, it binds everyone.
+- `establishment_kinds` and `occupations`: optional. Whom it binds: whoever works in an establishment of one of the kinds or at one of the occupations ([M30](mechanisms.md#m30-occupation-and-posts)), each given once. With neither, it binds everyone. No stoppage takes anything from the [care of the herds](economy.md#work-on-land).
 - `area`: optional. `town`, the settlement on the city plane, or `country`, the rural units. Absent, it binds both.
 - `share`: optional, 0 if absent. The share of their labour withdrawn, in thousandths, at most 1000. A switched value.
 - `cut`: optional, 0 if absent. The minutes cut from the end of the day, at most 1440. A switched value.
