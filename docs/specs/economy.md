@@ -199,6 +199,8 @@ People of the city without a job may be called by several employers: households 
 - If there are enough, each gets that many. If not, those that there are are divided among the employers by [the rule for a quantity](claims.md#dividing-a-quantity), in whole people. The remainder that it starts with is one draw, keyed by the day and by the position of the occupation in the ruleset.
 - The people are taken in their turn, and the employers in the order of their identifiers. The first people go to the first employer, up to its number, and the next to the one after it.
 
+Those who may be called for an occupation are the people who follow it, and after them those who follow none, if they are in one of its [labour groups](ruleset.md#occupations) and no [status](ruleset.md#statuses) of theirs closes it. Nobody under a [bond](ruleset.md#bonds) is called.
+
 Somebody whom a stoppage binds that day with all of their labour is not among those who may be called, and nor is somebody who is needed that day for the [land](#work-on-land) that their own household works.
 
 An establishment whose wages are in arrears calls nobody who is hired by the day or the piece until they are paid. The same holds for whoever hires for their land.
@@ -519,6 +521,7 @@ Each of these stands for a rule that the ruleset or another document has, and is
 - Every harvest is the mean yield of the land. The [harvest factor](mechanisms.md#m15-harvest-variation) multiplies it.
 - A buyer goes to a daily market once a week, whatever it buys. How long goods [keep](ruleset.md#goods) limits how much is worth buying at once, and so how often to go. Nothing spoils.
 - What an establishment earns by upkeep, beyond the pay of its people for the work, is the day in ten of whoever runs it, whatever else it could ask for.
+- Masters don't hire out their slaves by the day, which Romans did. So nobody under a bond is [called](#who-is-called).
 - Jobs stay with those who have them. Hiring, and opening and closing establishments, change who is asked to work and not how work is paid.
 - An establishment that has lost its money, and whose operator has none to spare, stays idle. A loan would start it again.
 - Loans, pledges, sales of claims, and labour that is owed are not in the ledger. They are further causes.
