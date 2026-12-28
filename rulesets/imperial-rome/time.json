@@ -245,6 +245,7 @@
   "working_time": {
     "daylight": { "kind": "latitude" },
     "allowance": { "value": 60, "source": "Imperial Rome sketch, Hours, days and seasons" },
+    "after_dark": ["bakery"],
     "stoppages": [
       {
         "id": "megalenses",
