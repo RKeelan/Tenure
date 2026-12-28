@@ -179,7 +179,7 @@ It makes a good that it sells until it has its share of the market's level, coun
 - A good that it uses in another of its recipes is made as that recipe needs it. The recipes are worked from the first inputs to the last goods, so flour that is milled today is baked today. Recipes that need nothing of each other are in the ruleset's order. If some make their inputs from one another in a circle, the first of them in the ruleset goes first, after whatever else makes an input for them.
 - If several of its recipes make the same good, each is worked for an equal part of it, among those that it has the inputs for. It has them for a recipe if a batch is in hand, or if its store has enough of each for one batch or it can make the input that day.
 - A by-product goes to market with the rest, and is not a reason to work a recipe.
-- It calls a hand hired by the day or the piece only if what that hand would make is worth no less, at the day's prices, than its inputs and the hand's pay. A hand who is hired by the day costs a whole day, however little there is to do.
+- It calls a hand hired by the day or the piece only if what that hand would make is worth no less, at the day's prices, than its inputs and the hand's pay. A hand who is hired by the day costs a whole day, however little there is to do. One who is hired by the piece costs their pay for as much of a batch as they would do. Where a recipe takes several occupations, what it adds to the worth of its inputs is divided among them by their minutes.
 
 ### A batch
 
@@ -187,11 +187,18 @@ A batch is whole. Its inputs are taken from the establishment's store when it is
 
 A batch may take longer than the hands have in a day, as the firing of a kiln does. The establishment then has it in hand, with a row that keeps how much of it is done, and the work goes on the next day. It has one batch of a recipe in hand at most.
 
-If the hands have too little time for all that is wanted, each recipe gets less of it in one proportion. If there is too little of an input, the recipes that use it take it in the ruleset's order.
+If the hands have too little time for all that is wanted, each recipe gets less of it in one proportion, which is the pace of the day: the least, over the occupations, of the time that there is to the time that their part would take. What is done of a batch is rounded up to a millionth. If there is too little of an input, the recipes that use it take it in the order in which they are worked.
+
+What an establishment works on a day is settled before anybody is called:
+
+- It makes no more of an input for one of its own recipes than that recipe can use with what is in store of the inputs that are not made here. So a bakery with the wood for one baking mills the flour for one.
+- No more hands are called than can work at the pace of the day. At a lower pace a hand has less to do and may no longer be worth their pay, so the pace is lowered until every occupation has the hands for it.
+- If an occupation has nobody who can work, because they have no time or because what they would make is not worth their pay, the recipes that take it are left out that day, and so is what would be made for them. The rest is settled again without them.
+- A recipe that can neither go on with a batch nor begin one at that pace, because an earlier recipe does not finish its input that day, is left out as well. What is made for it is still made, with the time that it leaves.
 
 ### Who is called
 
-The hands work in this order, until the day's work is covered: first those who are not hired, then those hired for a term, and then those hired by the day or the piece. Those hired by the day take turns: the one who has gone longest without being called comes first, then the lowest identifier. A person who is called works the whole day, is paid for all of it, and is not called by anybody else that day.
+The hands work in this order, until the day's work is covered: first those who are not hired, then those hired for a term, and then those hired by the day or the piece. Those hired by the day take turns: the one who has gone longest without being called comes first, then the lowest identifier. A person who is called works the whole day, is paid for all of it, and is not called by anybody else that day. Somebody on a [retainer](ruleset.md#terms-of-hire) comes only on a summons, so they are not one of the hands, and do not count as somebody in their occupation there.
 
 People of the city without a job may be called by several employers: households and rural units for their land, and a builders' yard for an occupation in which it has no post. So the calls of a day are gathered before any work is done, and settled for each occupation by itself:
 
@@ -520,6 +527,10 @@ Each of these stands for a rule that the ruleset or another document has, and is
 - Within the city, goods reach a market or a store on the day they are sent, at no cost but the [levies on the way](carriage.md#levies-on-the-way). Without shipments nothing comes from the country or from outside.
 - Every harvest is the mean yield of the land. The [harvest factor](mechanisms.md#m15-harvest-variation) multiplies it.
 - A buyer goes to a daily market once a week, whatever it buys. How long goods [keep](ruleset.md#goods) limits how much is worth buying at once, and so how often to go. Nothing spoils.
+- A recipe uses no [capital](ruleset.md#recipes), and is worked whether the establishment has it or not. The capital would limit the batches of a day as the inputs do, without being used up.
+- The [cuts](ruleset.md#cuts) that limit how much of an input a venue may use in a year are not applied. They would come off the inputs that a recipe can take.
+- The [days off](ruleset.md#terms-of-hire) of a term of hire are not applied, so whoever is hired for one works every day of it. They would take the person's minutes on those days, as a stoppage does.
+- A recipe that is left out while the work of a day is settled is not taken up again that day, so a hand may have a little time over. Two recipes that share an input that is not made here are each planned as if they had all of it, so a little more may be made for them than they use that day. It is there for the next.
 - What an establishment earns by upkeep, beyond the pay of its people for the work, is the day in ten of whoever runs it, whatever else it could ask for.
 - Masters don't hire out their slaves by the day, which Romans did. So nobody under a bond is [called](#who-is-called).
 - Jobs stay with those who have them. Hiring, and opening and closing establishments, change who is asked to work and not how work is paid.
