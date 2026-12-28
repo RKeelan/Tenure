@@ -366,13 +366,13 @@ fn funds(town: &Town, filled: &Filled) -> Vec<FundHolds> {
 }
 
 #[test]
-fn a_fund_has_a_quarter_of_its_charges_and_its_reserve_of_goods() {
+fn a_fund_has_a_year_of_its_charges_and_its_reserve_of_goods() {
     // 48,000 a year for each of 8 people. The other funds have only shares of their receipts.
     let town = Town::named("high-medieval-france");
     let wheat = good_at(&town.ruleset, "wheat");
     let priory = (
         "priory/priory-chest".to_owned(),
-        95_671,
+        384_000,
         vec![(wheat, 4_000_000)],
     );
     assert_eq!(funds(&town, &town.fill(1).unwrap()), [priory]);
@@ -380,9 +380,31 @@ fn a_fund_has_a_quarter_of_its_charges_and_its_reserve_of_goods() {
     // 118,000 a year for the hall, and 160,000 for each of 4 slaves. The chest's reserve of money,
     // the tribute and the grain bought in a shortage are left out.
     let town = Town::named("imperial-rome");
-    let hall = ("augustales/cult-chest".to_owned(), 29_399, Vec::new());
-    let chest = ("municipality/town-chest".to_owned(), 159_452, Vec::new());
+    let hall = ("augustales/cult-chest".to_owned(), 118_000, Vec::new());
+    let chest = ("municipality/town-chest".to_owned(), 640_000, Vec::new());
     assert_eq!(funds(&town, &town.fill(1).unwrap()), [hall, chest]);
+}
+
+#[test]
+fn a_charge_for_a_distribution_on_an_occasion_is_not_one_of_every_year() {
+    let mut ruleset = Town::named("imperial-rome").ruleset;
+    let year = |ruleset: &Ruleset| {
+        let emperor = ruleset.mechanisms.actors.actors.get("emperor").unwrap();
+        let mut funds = emperor.funds.iter();
+        let fiscus = funds.find(|fund| fund.id.as_str() == "fiscus").unwrap();
+        year_of_charges(ruleset, fiscus, |_| 0).unwrap().0
+    };
+    let without = year(&ruleset);
+    assert!(without > 0);
+
+    // The handouts are 128,000 for each of 200,000 people.
+    change(&mut ruleset.mechanisms.levies.distributions, |given| {
+        if given.id.as_str() == "congiarium" {
+            assert!(matches!(given.open, Some(Opening::Occasion { .. })));
+            given.open = None;
+        }
+    });
+    assert_eq!(year(&ruleset) - without, 25_600_000_000);
 }
 
 #[test]

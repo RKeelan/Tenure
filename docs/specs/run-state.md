@@ -663,12 +663,13 @@ Teams take no room in a store, and need not fit in one. The fodder of the animal
 A [fund](ruleset.md#funds) starts with:
 
 - the stock of a good that its surplus rule holds as a reserve, in full, whether or not its actor has a store with room for it. A reserve of money is not filled, since a chest that held it would have much of the money in a small town;
-- money for 91 days, of a year of 365¼, of its charges that are a fixed sum, and of those that are a sum for each member of an institutional household, for the people in the households of the kind that the actor keeps. The sum is rounded to the nearest base unit.
+- money for a year of its charges that are a fixed sum, and of those that are a sum for each member of an institutional household, for the people in the households of the kind that the actor keeps. A fund that receives its rents once a year is then able to pay until they have come for a whole year.
 
 These charges are left out:
 
 - a remittance, which is paid out of what is collected for it;
 - purchases for a stock, which are made when there is too little of it;
+- a [distribution](ruleset.md#distributions) that opens on an occasion, which may not come in the year;
 - a share of the fund's revenue, or what remains, since it has received nothing yet;
 - a sum for each holder of an office, since a run does not say who holds one.
 

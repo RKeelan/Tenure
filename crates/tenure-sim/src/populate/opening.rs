@@ -16,6 +16,7 @@ use tenure_core::layers::structures::Structure;
 use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::actors::{ChargeAmount, Fund, Purpose, Reserve, SurplusStep};
 use tenure_core::ruleset::goods::Good as DeclaredGood;
+use tenure_core::ruleset::levies::Opening;
 use tenure_core::ruleset::markets::Attachment;
 use tenure_core::ruleset::society::{Class, SocietySection};
 use tenure_core::ruleset::work::Residence;
@@ -520,7 +521,7 @@ fn open_funds(
             let members = members.and_then(|members| members.get(institution));
             members.copied().unwrap_or(0)
         };
-        let money = quarter_of_charges(fund, members);
+        let money = year_of_charges(ruleset, fund, members);
         let given = money.and_then(|money| give(accounts, account, Amount::Money(money)));
         given.ok_or_else(too_much)?;
     }
@@ -546,15 +547,27 @@ fn members(
     members
 }
 
-/// What the charges of a fund that are a fixed sum or a sum a head come to in 91 days of a year of
-/// 365¼, to the nearest base unit, or `None` if it is too much to count. `members` gives the
-/// number of people in the institutional households of a kind that its actor keeps.
-fn quarter_of_charges(fund: &Fund, members: impl Fn(&Id) -> usize) -> Option<Money> {
+/// What the charges of a fund that are a fixed sum or a sum a head come to in a year, or
+/// `None` if it is too much to count. `members` gives the number of people in the institutional
+/// households of a kind that its actor keeps.
+fn year_of_charges(
+    ruleset: &Ruleset,
+    fund: &Fund,
+    members: impl Fn(&Id) -> usize,
+) -> Option<Money> {
+    let distributions = &ruleset.mechanisms.levies.distributions;
+    // Whether a distribution is given only when something happens, which may be in no year.
+    let on_occasion = |distribution: &Id| {
+        let distribution = distributions.get(distribution.as_str());
+        let open = distribution.and_then(|distribution| distribution.open.as_ref());
+        matches!(open, Some(Opening::Occasion { .. }))
+    };
     let yearly = fund.charges.iter().map(|charge| {
         let (money, times) = match (&charge.amount, &charge.purpose) {
             // A remittance is paid out of what is collected for it, and a stock is bought only
             // when there is too little of it.
             (_, Purpose::Remittance { .. } | Purpose::Stock { .. }) => return 0,
+            (_, Purpose::Distribution { distribution }) if on_occasion(distribution) => return 0,
             (ChargeAmount::Fixed { money }, _) => (money, 1),
             (ChargeAmount::Head { money }, Purpose::Institution { institution }) => {
                 (money, members(institution))
@@ -568,9 +581,7 @@ fn quarter_of_charges(fund: &Fund, members: impl Fn(&Id) -> usize) -> Option<Mon
     for yearly in yearly {
         sum = sum.checked_add(yearly)?;
     }
-    // 91 days of 365¼ are 364 of 1461. That is odd, so nothing falls halfway.
-    let money = sum.checked_mul(364)?.checked_add(1461 / 2)? / 1461;
-    Some(Money(i64::try_from(money).ok()?))
+    Some(Money(i64::try_from(sum).ok()?))
 }
 
 /// Gives the issue account enough of the money good, if there is one, to be worth all the money in
