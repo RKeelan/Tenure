@@ -11,6 +11,7 @@ use tenure_core::layers::LAYERS;
 use tenure_core::ruleset::calendar::{Anchor, DateExpr};
 use tenure_core::ruleset::number::{Number, Text};
 use tenure_core::ruleset::settlements::{FlowCapacity, WorkForm};
+use tenure_core::ruleset::switch::Switched;
 use tenure_core::ruleset::working_time::Daylight;
 use tenure_gen::reference_town::towns::{CHECKED_IN, CheckedIn};
 
@@ -838,18 +839,24 @@ fn a_run_starts_with_the_hours_of_its_first_day_allotted() {
     for checked_in in CHECKED_IN {
         let mut town = Town::new(checked_in);
         let latitude = town.latitude.unwrap();
-        let start = |town: &Town| -> (i64, Vec<u16>) {
+        // The kind of each establishment where somebody works, and the minutes of each of them.
+        let start = |town: &Town| -> (i64, Vec<(Id, u16)>) {
             let populated = town.fill(1).unwrap().populated;
-            let establishments = populated.establishments.establishments().table().iter();
-            let jobs = establishments.flat_map(|row| populated.jobs.at(row));
-            let minutes = jobs.map(|job| job.minutes).collect();
-            (populated.first_day, minutes)
+            let kinds = &town.ruleset.mechanisms.work.establishments;
+            let table = populated.establishments.establishments().table();
+            let minutes = table.iter().flat_map(|establishment| {
+                let kind = usize::from(table.get(establishment).unwrap().kind);
+                let kind = &kinds.iter().nth(kind).unwrap().id;
+                let jobs = populated.jobs.at(establishment);
+                jobs.map(move |job| (kind.clone(), job.minutes))
+            });
+            (populated.first_day, minutes.collect())
         };
         // Both rulesets start in July, and the French one allows two hours at midsummer.
         let (first_day, minutes) = start(&town);
         let light = latitude.daylight(first_day);
         assert!(!minutes.is_empty(), "{}", checked_in.name);
-        for allotted in minutes {
+        for (_, allotted) in minutes {
             let less = light - u32::from(allotted);
             assert!([60, 120].contains(&less), "{}: {less}", checked_in.name);
         }
@@ -861,8 +868,13 @@ fn a_run_starts_with_the_hours_of_its_first_day_allotted() {
         time.daylight = Daylight::Table { months };
         time.allowance = None;
         time.seasons.clear();
+        let after_dark = id("bakery");
+        time.after_dark = Some(Switched::Fixed(vec![after_dark.clone()]));
         let (_, minutes) = start(&town);
-        assert!(minutes.iter().all(|&minutes| minutes == 600));
+        assert!(minutes.iter().any(|(kind, _)| *kind == after_dark));
+        for (kind, minutes) in minutes {
+            assert_eq!(minutes, if kind == after_dark { 720 } else { 600 });
+        }
     }
 }
 

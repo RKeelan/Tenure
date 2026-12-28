@@ -131,6 +131,48 @@ fn a_stoppage_withdraws_a_share_of_the_labour_of_those_whom_it_binds() {
 }
 
 #[test]
+fn a_kind_that_may_work_after_dark_has_at_least_twelve_hours() {
+    let mut ruleset = ruleset();
+    let read = |ruleset: &Ruleset, date| {
+        let day = WorkingDay::read(ruleset, Some(&id("town")), Some(latitude()), date);
+        ["bakery", "bathhouse"].map(|kind| {
+            let minutes = day.minutes_at(&id(kind));
+            [minutes, day.left(minutes, &id(kind), &id("baker"))]
+        })
+    };
+    let (winter, summer) = (light_less(WINTER, 30), light_less(SUMMER, 60));
+    // Twelve hours less the allowance of winter, and in summer the daylight, which is longer.
+    assert_eq!(read(&ruleset, WINTER), [[690, 690], [winter, winter]]);
+    assert_eq!(read(&ruleset, SUMMER), [[summer, summer], [summer, summer]]);
+
+    // A stoppage takes its part of the longer day.
+    let stoppages = &mut ruleset.mechanisms.time.working_time.stoppages;
+    change(stoppages, |stoppage| {
+        stoppage.cut = Some(Switched::Fixed(Number::new(90)));
+        stoppage.share = Some(Switched::Fixed(Number::new(500)));
+    });
+    let sunday = light_less(SUNDAY, 30);
+    let left = (sunday - 90) / 2;
+    assert_eq!(read(&ruleset, SUNDAY), [[690, 300], [sunday, left]]);
+
+    // The value of a switch says which kinds may.
+    let kinds =
+        r#"{"switch": "charter", "values": {"none": ["bathhouse"]}, "default": ["bakery"]}"#;
+    let kinds = serde_json::from_str(kinds).unwrap();
+    ruleset.mechanisms.time.working_time.after_dark = Some(kinds);
+    let minutes = |ruleset: &Ruleset| read(ruleset, WINTER).map(|[minutes, _]| minutes);
+    assert_eq!(minutes(&ruleset), [winter, 690]);
+    change(&mut ruleset.mechanisms.time.switches, |switch| {
+        if switch.id.as_str() == "charter" {
+            switch.default = id("granted");
+        }
+    });
+    assert_eq!(minutes(&ruleset), [690, winter]);
+    ruleset.mechanisms.time.working_time.after_dark = None;
+    assert_eq!(minutes(&ruleset), [winter, winter]);
+}
+
+#[test]
 fn a_mark_that_is_not_worked_out_does_not_fall() {
     let mut ruleset = ruleset();
     let undated = |ruleset: &Ruleset| {
@@ -186,7 +228,9 @@ fn a_household_allots_its_hours_once_a_week() {
         let (family, _) = households.index().iter().next().unwrap();
         if Span::Week.is_due(*family, day) {
             let allowance = if day > 1 { 60 } else { 30 };
-            expected = [light_less(42 + i64::from(day), allowance); 2];
+            let light = light_less(42 + i64::from(day), 0);
+            // The bakery may work after dark, and the bathhouse may not.
+            expected = [light.max(720), light].map(|light| light - allowance);
         }
         assert_eq!(minutes(&run), expected, "day {day}");
     }
