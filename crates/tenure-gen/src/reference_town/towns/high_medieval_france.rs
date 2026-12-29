@@ -971,8 +971,8 @@ pub(super) fn persons() -> Vec<Authored<PersonRecord>> {
 /// The 100 t covers the 90 t of the town's 100 households and the 5 t of the 20 people in the
 /// priory and the hospital, before any of the 29 t of tithe on the winter corn.
 ///
-/// The sum counts oats, peas and beans as food, as the sketch does. The ruleset's peasants have only
-/// rye as their staple, and eat bread they buy when they have none, so a run draws more on wheat and
+/// The sum counts oats, peas and beans as food, as the sketch does. The ruleset's peasants bake
+/// their bread from rye and then from wheat, and from nothing else, so a run draws more on wheat and
 /// on grain from outside. The sum also takes the tithe off every harvest, though the document cannot
 /// say which holdings owe it.
 ///
