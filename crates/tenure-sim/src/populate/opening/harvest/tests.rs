@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use tenure_core::layers::actors::Sex;
 use tenure_core::ruleset::levies::{DueAmount, LevyBase};
 use tenure_core::ruleset::mechanisms::Declarations;
 use tenure_core::ruleset::number::Number;
@@ -8,6 +9,7 @@ use tenure_core::ruleset::production::SecondCrop;
 use super::*;
 use crate::fixtures::change;
 use crate::populate::tests::{Filled, Town, id};
+use crate::rural::AgeBands;
 
 /// The money and the goods, by name, that a rural unit starts with.
 fn held(town: &Town, filled: &Filled, unit: &str) -> (i64, Vec<(String, i64)>) {
@@ -39,28 +41,113 @@ fn goods(goods: &[(&str, i64)]) -> Vec<(String, i64)> {
     goods.map(|&(good, held)| (good.to_owned(), held)).collect()
 }
 
+/// How much there is of one of the goods that [`held`] lists.
+fn of(goods: &[(String, i64)], name: &str) -> i64 {
+    let mut goods = goods.iter().filter(|(good, _)| good == name);
+    goods.next().map_or(0, |&(_, held)| held)
+}
+
+/// What the people of a rural unit consume, in thousandths of what a man does.
+fn men_fed(town: &Town, filled: &Filled, unit: &str) -> i64 {
+    let Filled { layers, populated } = filled;
+    let rural = &populated.rural;
+    let mut units = rural.units().index().iter().map(|(_, unit)| unit);
+    let unit = units.find(|&handle| {
+        let feature = rural.units().table().get(handle).unwrap().feature;
+        layers.region.rural_units.id(feature).unwrap().as_str() == unit
+    });
+    let rules = NeedRules::read(&town.ruleset);
+    let bands = AgeBands::read(&town.ruleset);
+    let people = rural.people_of(unit.unwrap());
+    let people = people.flat_map(|people| rural.bands_of(&people).collect::<Vec<_>>());
+    let each = people
+        .zip(bands.starts().iter().cycle())
+        .map(|(band, &age)| {
+            u64::from(band.female) * rules.equivalent(Sex::Female, age)
+                + u64::from(band.male) * rules.equivalent(Sex::Male, age)
+        });
+    i64::try_from(each.sum::<u64>()).unwrap()
+}
+
+/// Checks that a quantity is what people who consume as much as so many thousandths of a man use
+/// in 28 days, where a man uses `daily` thousandths a day. Each class rounds its part up for each
+/// kind of day.
+#[track_caller]
+fn assert_is_a_month_of(quantity: i64, daily: i64, men: i64) {
+    let least = (daily * men * 28).div_euclid(1000);
+    assert!(
+        (least..=least + 30).contains(&quantity),
+        "{quantity} is not about {least}"
+    );
+}
+
+#[test]
+fn a_rural_unit_starts_with_a_month_of_what_it_makes_and_gathers() {
+    let town = Town::named("high-medieval-france");
+    let filled = town.fill(1).unwrap();
+    let men = men_fed(&town, &filled, "west-village");
+    let (_, village) = held(&town, &filled, "west-village");
+    // Every class there needs as much grain and firewood as any other, and all of them eat rye
+    // before wheat.
+    assert_is_a_month_of(of(&village, "rye"), 720, men);
+    assert_eq!(of(&village, "wheat"), 0);
+    assert!(of(&village, "wheat-sheaves") > 0);
+    assert_is_a_month_of(of(&village, "firewood"), 1200, men);
+    // Milk is the relish that they would have at first, of 60 to 85 g a day.
+    let milk = of(&village, "milk-butter-eggs") * 1000 / (men * 28);
+    assert!((60..=85).contains(&milk), "{milk}");
+    // They use neither, so what the herds would have yielded of them is not there.
+    assert_eq!(["wool", "cow"].map(|good| of(&village, good)), [0, 0]);
+}
+
+#[test]
+fn a_harvest_gives_the_first_month_no_more_than_it_yields() {
+    let mut town = Town::named("imperial-rome");
+    let small = Quantity(500);
+    change(&mut town.ruleset.mechanisms.production.crops, |crop| {
+        if crop.id.as_str() == "wheat" {
+            crop.outputs[0].quantity = Number::new(small);
+        }
+    });
+    let (_, village) = held(&town, &town.fill(1).unwrap(), "east-village");
+    // Of 180 hectares half are under wheat. The tenants of 100 of them keep 667 thousandths.
+    assert_eq!(of(&village, "wheat"), 40 * 500 + 50 * 500 * 667 / 1000);
+    assert_eq!(of(&village, "wheat-sheaves"), 0);
+}
+
 #[test]
 fn a_rural_unit_has_what_is_left_of_its_harvests() {
     let town = Town::named("imperial-rome");
     let filled = town.fill(1).unwrap();
     // The landlord of 150 of the village's 270 hectares of wheat land has had a third of the wheat
     // and the pulses. There are 113 days to the end of the vintage and 233 to that of the olive
-    // harvest. The must has been made into wine.
-    let village = goods(&[
+    // harvest. The must has been made into wine. They have threshed wheat and cut wood for a month,
+    // and need no milk, as the vegetables are enough.
+    let (money, village) = held(&town, &filled, "south-village");
+    assert_eq!(money, 0);
+    let [wheat, firewood] = ["wheat", "firewood"].map(|good| of(&village, good));
+    let expected = goods(&[
         ("coarse-grain-sheaves", 20_700_000),
+        ("firewood", firewood),
         ("fodder", 37_800_000),
         ("olive-oil", 2_221_479),
         ("pulses", 57_213_000),
         ("vegetables-and-fruit", 10_402_191),
-        ("wheat-sheaves", 85_819_500),
+        ("wheat", wheat),
+        ("wheat-sheaves", 85_819_500 - wheat),
         ("wine", 11_702_465),
     ]);
-    assert_eq!(held(&town, &filled, "south-village"), (0, village));
+    assert_eq!(village, expected);
+    let men = men_fed(&town, &filled, "south-village");
+    assert_is_a_month_of(wheat, 650, men);
+    assert_is_a_month_of(firewood, 750, men);
 
     // Slaves work all of the estate, and everything on it is theirs to keep in store.
     let (money, estate) = held(&town, &filled, "hill-estate");
     assert_eq!(money, 0);
-    assert!(estate.contains(&("wheat-sheaves".to_owned(), 5_850_000)));
+    let wheat = of(&estate, "wheat");
+    assert_eq!(of(&estate, "wheat-sheaves"), 5_850_000 - wheat);
+    assert_is_a_month_of(wheat, 650, men_fed(&town, &filled, "hill-estate"));
 
     // The town's own households work the fields around it.
     let fields = held(&town, &filled, "town-fields");
@@ -71,10 +158,10 @@ fn a_rural_unit_has_what_is_left_of_its_harvests() {
 fn land_that_a_household_of_the_city_works_itself_yields_nothing_to_the_unit() {
     let let_out = r#""land":"wheat-arable","area":1000000,"number":16,"tenure":"share-lease""#;
     let mut town = Town::named("imperial-rome");
+    // Some of the wheat is threshed already.
     let sheaves = |town: &Town| {
         let (_, goods) = held(town, &town.fill(1).unwrap(), "east-village");
-        let mut goods = goods.into_iter();
-        goods.find(|(good, _)| good == "wheat-sheaves").unwrap().1
+        of(&goods, "wheat-sheaves") + of(&goods, "wheat")
     };
     // The unit has all that its own 80 hectares yield, and two thirds of what those that it rents do.
     let left = |rented: i64| 80 * 390_000 + rented * 390_000 * 667 / 1000;

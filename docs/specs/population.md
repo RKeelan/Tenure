@@ -55,6 +55,17 @@ Parts are rounded so that they sum to exactly what is shared. If a unit has peop
 
 An actor's rations, and those of an institutional household, are not used for the people under its bond in a rural unit. They would take the place of that last ladder.
 
+### How a store is shared
+
+Those who eat alike are a group. A store fills the needs of its groups for several days at once, by the [rules for a household](#what-is-eaten) and these:
+
+- The days are divided by which marks fall on them, since a [need or a good](needs.md) may depend on that. Each group asks for each kind of day by itself, for as many days as there are of it. A mark that is only for some [kinds of settlement](ruleset.md#marks) falls on no day in the country.
+- The first need of each group is met first, then the second of each, and so on.
+- For a need, every group asks for the good that it prefers of those in the store. If there is too little of one for all who ask for it, they get it [in proportion](claims.md) to the quantity that each asks for, and then go on to their next good. The odd thousandths go to the same groups each time, since nothing keeps count of who had them.
+- A good also counts as in the store if a household recipe in force, with no season, makes it from a good that fills the staple need of some class, as it does bread from grain. The grain is then used, at the rate of the recipe. If there is some of the good itself, that is used first. This holds for every group, whether the class has a staple or not.
+
+The code is in `crates/tenure-sim/src/needs/filling.rs`.
+
 ## Going short
 
 A run keeps two records of shortfall for each household, hunger and cold.

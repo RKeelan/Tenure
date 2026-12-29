@@ -3,19 +3,26 @@
 //!
 //! "Rural units" and "Farm stock" in `docs/specs/run-state.md` specify the rules.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use tenure_core::fixed::Quantity;
 use tenure_core::layers::Layers;
 use tenure_core::ruleset::Ruleset;
-use tenure_core::ruleset::production::{Course, Crop, Recipe, Venue};
+use tenure_core::ruleset::production::{Course, Crop};
+use tenure_core::table::Handle;
 
 use self::shares::{FieldDues, SHARE_PARTS};
 use super::farm::{HECTARE, crops, field, good, harvested, last_harvested};
 use super::{Owners, give_goods};
 use crate::accounts::{Account, Accounts, Good, Owner};
+use crate::herds;
+use crate::needs::NeedRules;
+use crate::needs::filling::{AlikeDays, Goods, Stores};
 use crate::populate::PopulateError;
-use crate::switches::is_in_force;
+use crate::rural::needs::{Diets, Masters, feed};
+use crate::rural::produce::{Conversion, recipe_for};
+use crate::rural::{RuralUnit, WorkedLand, sites};
+use crate::span::Span;
 
 mod shares;
 
@@ -47,11 +54,13 @@ pub(super) fn open_rural_units(
             }
         }
     }
-    for ((unit, _), left) in worked.iter().zip(left) {
+    let month = FirstMonth::read(ruleset, owners);
+    for ((unit, land), left) in worked.iter().zip(left) {
         let id = *units.id(*unit).expect("the unit is one of the run's");
         let opened = accounts.open(Owner::RuralUnit(id));
         let account = opened.expect("no two rural units have the same identifier");
         let goods = left.goods(ruleset);
+        let goods = goods.and_then(|goods| month.stock(ruleset, owners, *unit, land, goods));
         let given = goods.and_then(|goods| give_goods(accounts, Account::Holder(account), goods));
         given.ok_or_else(|| {
             let row = units.table().get(*unit);
@@ -166,10 +175,13 @@ impl Left {
 
     /// All the goods, each once. What is left of a part of a harvest has been worked by the
     /// recipes of the unit. It is `None` if there is too much to count.
-    fn goods(self, ruleset: &Ruleset) -> Option<Vec<(Good, Quantity)>> {
+    fn goods(self, ruleset: &Ruleset) -> Option<UnitGoods> {
         let mut goods = self.whole?;
+        let reaped = goods.keys().map(|good| good.0).collect();
         for (good, quantity) in self.part? {
-            let Some(recipe) = recipe_for(ruleset, good) else {
+            let declared = ruleset.mechanisms.goods.goods.iter().nth(good.0.into());
+            let recipe = declared.and_then(|declared| recipe_for(ruleset, &declared.id));
+            let Some(recipe) = recipe else {
                 let held = goods.entry(good).or_default();
                 *held = held.checked_add(quantity)?;
                 continue;
@@ -181,22 +193,113 @@ impl Left {
                 *held = held.checked_add(made)?;
             }
         }
-        let goods = goods.into_iter();
-        goods
-            .map(|(good, held)| Some((good, Quantity(i64::try_from(held).ok()?))))
-            .collect()
+        let held = goods.into_iter();
+        let held = held.map(|(good, held)| Some((good.0, i64::try_from(held).ok()?)));
+        Some(UnitGoods {
+            held: held.collect::<Option<_>>()?,
+            reaped,
+        })
     }
 }
 
-/// The first recipe that a rural unit or its households work with the good and no other input, in
-/// no season, while each switch has its default value.
-fn recipe_for(ruleset: &Ruleset, input: Good) -> Option<&Recipe> {
-    let mut recipes = ruleset.mechanisms.production.recipes.iter();
-    recipes.find(|recipe| {
-        let at_home = matches!(recipe.venue, Venue::RuralUnit {} | Venue::Household {});
-        let input = matches!(&recipe.inputs[..], [one] if good(ruleset, &one.good) == input);
-        at_home && input && recipe.season.is_none() && is_in_force(ruleset, recipe.when.as_ref())
-    })
+/// What a rural unit has of its harvests.
+struct UnitGoods {
+    held: Goods,
+    /// The goods of the crops that have just come in, as positions among the ruleset's.
+    reaped: BTreeSet<u8>,
+}
+
+/// What the people of the rural units use in the first month of a run, and how they come by it.
+struct FirstMonth {
+    rules: NeedRules,
+    stores: Stores,
+    diets: Diets,
+    masters: Masters,
+    days: Vec<AlikeDays>,
+    /// What they make of their own produce.
+    conversions: Vec<Conversion>,
+}
+
+impl FirstMonth {
+    fn read(ruleset: &Ruleset, owners: &Owners<'_>) -> Self {
+        let rules = NeedRules::read(ruleset);
+        let month = Span::Month.days();
+        Self {
+            stores: Stores::read(ruleset),
+            diets: Diets::read(ruleset, &rules),
+            masters: Masters::read(owners.rural, owners.holdings),
+            days: AlikeDays::read(ruleset, None, &rules.marks(), owners.first_day, month),
+            conversions: Conversion::read_all(ruleset),
+            rules,
+        }
+    }
+
+    /// All that a unit starts with: `goods`, with what its people use in the first month of what
+    /// they would have made in the month before. That is what comes of a harvest that has just
+    /// come in by the recipes of the unit, taken out of that harvest, and what the unit's woods
+    /// and its herds yield in a month. It is `None` if that is too much to count.
+    fn stock(
+        &self,
+        ruleset: &Ruleset,
+        owners: &Owners<'_>,
+        unit: Handle<RuralUnit>,
+        land: &[WorkedLand],
+        goods: UnitGoods,
+    ) -> Option<Vec<(Good, Quantity)>> {
+        let UnitGoods { mut held, reaped } = goods;
+        let month = Span::Month.days();
+        let gathered = [
+            sites::yield_on(ruleset, land, month),
+            herds::yield_on(ruleset, land, month),
+        ];
+        let conversions = self.conversions.iter();
+        let conversions = conversions.filter(|conversion| reaped.contains(&conversion.from));
+        let conversions: Vec<_> = conversions.collect();
+        let of = |goods: &Goods, good: u8| goods.get(&good).copied().unwrap_or(0);
+
+        // What they use if they may choose from all that they could have.
+        let mut store = held.clone();
+        for (&good, &quantity) in gathered.iter().flatten() {
+            add(&mut store, good, quantity);
+        }
+        for conversion in &conversions {
+            for (good, quantity) in conversion.made_of(of(&held, conversion.from)) {
+                add(&mut store, good, quantity);
+            }
+        }
+        let eaters = self
+            .diets
+            .of_unit(owners.rural, owners.population, &self.masters, unit);
+        let used = feed(&self.rules, &self.stores, &eaters, &self.days, &mut store);
+
+        let short = |held: &Goods, good: u8| (of(&used, good) - of(held, good)).max(0);
+        for conversion in conversions {
+            // They keep what they use of it as it is.
+            let spare = of(&held, conversion.from) - of(&used, conversion.from);
+            let wanted = conversion.input_for(|good| short(&held, good));
+            let input = wanted.min(spare.max(0));
+            add(&mut held, conversion.from, -input);
+            for (good, quantity) in conversion.made_of(input) {
+                let sum = held.entry(good).or_default();
+                *sum = sum.checked_add(quantity)?;
+            }
+        }
+        for (&good, &quantity) in gathered.iter().flatten() {
+            let part = short(&held, good).min(quantity);
+            add(&mut held, good, part);
+        }
+        let held = held.into_iter().filter(|&(_, held)| held > 0);
+        Some(
+            held.map(|(good, held)| (Good(good), Quantity(held)))
+                .collect(),
+        )
+    }
+}
+
+/// Adds a quantity of a good to what is there, up to the most that can be counted.
+fn add(goods: &mut Goods, good: u8, quantity: i64) {
+    let held = goods.entry(good).or_default();
+    *held = held.saturating_add(quantity);
 }
 
 /// The share of its kind of land that a crop is grown on in a year, in [`LAND_PARTS`], as the
