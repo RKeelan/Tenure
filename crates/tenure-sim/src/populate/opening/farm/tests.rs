@@ -296,7 +296,7 @@ fn the_farmers_of_the_reference_towns_have_grain_and_teams() {
     // room for grain.
     let expected = [
         ("high-medieval-france", "rye", (20, 20), Some((10, 5))),
-        ("imperial-rome", "wheat", (66, 63), None),
+        ("imperial-rome", "wheat", (59, 56), None),
     ];
     for (name, grain, growers, team) in expected {
         let town = Town::named(name);

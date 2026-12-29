@@ -91,7 +91,7 @@ fn the_households_and_people_of_each_unit_are_as_many_as_the_document_gives() {
             // The rulesets give households of 4 to 5 people. The towns have no people of a status.
             let mut numbers = Vec::new();
             if given.households > 0 {
-                numbers.push((None, given.households * 9 / 2));
+                numbers.push((None, (given.households * 9).div_ceil(2)));
             }
             let bonds = given.people.iter();
             numbers.extend(bonds.map(|people| (Some(0), people.number.get())));
@@ -111,7 +111,7 @@ fn the_households_and_people_of_each_unit_are_as_many_as_the_document_gives() {
                 ("smallholders", 1008),
                 ("substantial-peasants", 252),
             ],
-            "imperial-rome" => &[("labourers", 30), ("smallholders", 120)],
+            "imperial-rome" => &[("labourers", 30), ("smallholders", 127)],
             "imperial-rome-large" => &[("labourers", 200), ("smallholders", 800)],
             name => panic!("nothing says what households live in the country of `{name}`"),
         };
@@ -346,7 +346,7 @@ fn a_size_of_household_is_needed_only_where_households_live_in_the_country() {
     assert!(error.to_string().contains("no size of household"));
 
     let mut town = without_size();
-    for households in [40, 50, 60] {
+    for households in [7, 40, 50, 60] {
         let given = format!(r#""households":{households},"#);
         town.replace("rural-units", &given, r#""households":0,"#);
     }

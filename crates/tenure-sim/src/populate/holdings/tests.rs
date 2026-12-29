@@ -89,7 +89,7 @@ fn each_holding_of_a_reference_town_is_that_of_the_document_with_a_holder() {
         let counts = match checked_in.name {
             "high-medieval-france" => [98, 35, 6],
             "high-medieval-france-large" => [732, 267, 36],
-            "imperial-rome" => [86, 60, 1],
+            "imperial-rome" => [96, 53, 1],
             "imperial-rome-large" => [1_376, 1_199, 20],
             name => panic!("nothing says how many holdings `{name}` has"),
         };
@@ -166,7 +166,7 @@ fn each_holding_of_a_reference_town_is_that_of_the_document_with_a_holder() {
 #[test]
 fn an_authored_household_holds_what_the_document_says() {
     let holders = holders(&Town::named("imperial-rome").fill(1).unwrap());
-    let merchant = holders["forum-west-10-holding"].clone();
+    let merchant = holders["forum-west-11-holding"].clone();
     assert!(merchant.is_some());
     assert_eq!(holders["south-west-6-holding"], merchant);
     let estate = &holders["hill-estate-holding"];
@@ -179,7 +179,8 @@ fn landlords_are_households_of_the_richest_band_who_live_elsewhere() {
         let expected = match checked_in.name {
             "high-medieval-france" => (1, 1),
             "high-medieval-france-large" => (1, 2),
-            "imperial-rome" | "imperial-rome-large" => (2, 3),
+            "imperial-rome" => (2, 2),
+            "imperial-rome-large" => (2, 3),
             name => panic!("nothing says how many lots a landlord of `{name}` has"),
         };
         let town = Town::new(checked_in);
@@ -364,16 +365,9 @@ fn a_garden_or_barn_is_held_by_the_nearest_household_that_holds_its_own_lot_and_
     ];
     check("high-medieval-france", &expected);
     let expected = [
-        ("north-east-4", "north-east-3"),
-        ("north-east-5", "north-east-2"),
-        ("north-east-6", "north-middle-5"),
-        ("north-east-7", "north-middle-4"),
-        ("north-east-8", "baths-block-4"),
-        ("north-middle-6", "north-middle-1"),
-        ("north-middle-7", "north-middle-3"),
-        ("north-middle-8", "north-middle-2"),
-        ("north-west-8", "north-west-7"),
-        ("north-west-9", "north-west-5"),
+        ("north-east-7", "north-east-2"),
+        ("north-east-8", "north-east-3"),
+        ("north-east-9", "north-middle-5"),
     ];
     check("imperial-rome", &expected);
 }
@@ -433,8 +427,8 @@ fn a_dwelling_with_no_holding_is_leased_of_whoever_holds_its_lot() {
             "room",
             "house-lease",
         ),
-        ("imperial-rome", "baths-block-1", "room", "dwelling-lease"),
-        ("imperial-rome", "south-east-7", "bed", "lodging"),
+        ("imperial-rome", "south-middle-6", "room", "dwelling-lease"),
+        ("imperial-rome", "south-east-8", "bed", "lodging"),
     ] {
         let building = format!("{lot}-building");
         let more = with_another_home(town, &building, share);

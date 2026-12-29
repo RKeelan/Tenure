@@ -191,7 +191,7 @@ fn every_building_of_each_town_shows_a_band_of_wealth() {
         let expected = match town.name {
             "high-medieval-france" => [("middling", 45), ("poor", 24), ("rich", 24)],
             "high-medieval-france-large" => [("middling", 296), ("poor", 197), ("rich", 118)],
-            "imperial-rome" => [("middling", 56), ("poor", 1), ("rich", 19)],
+            "imperial-rome" => [("middling", 71), ("poor", 3), ("rich", 19)],
             "imperial-rome-large" => [("middling", 1_020), ("poor", 108), ("rich", 188)],
             name => panic!("nothing says which bands {name} has"),
         };
@@ -998,12 +998,12 @@ fn the_roman_town_is_the_size_and_make_up_documented() {
         "rural-units",
     ]
     .map(|layer| features(&files, layer));
-    assert_eq!((parcels.len(), establishments.len()), (86, 19));
+    assert_eq!((parcels.len(), establishments.len()), (96, 19));
 
     let kinds = tally(structures.iter().map(|structure| text(structure, "kind")));
-    assert_eq!(structures.len() - kinds["market-place"], 75);
+    assert_eq!(structures.len() - kinds["market-place"], 92);
     let homes = ["domus", "house", "insula", "lodging-house"].map(|kind| kinds[kind]);
-    assert_eq!(homes, [7, 51, 5, 1]);
+    assert_eq!(homes, [7, 71, 2, 1]);
 
     let expected = counts(&[
         ("destitute", 4),
@@ -1011,7 +1011,7 @@ fn the_roman_town_is_the_size_and_make_up_documented() {
         ("notables", 4),
         ("rich-traders", 3),
         ("shopkeepers", 17),
-        ("smallholders", 66),
+        ("smallholders", 59),
     ]);
     assert_eq!(homes_by_class(&files), expected);
 
@@ -1049,14 +1049,14 @@ fn the_roman_town_is_the_size_and_make_up_documented() {
 
     // The hectares under wheat and pulses, from which the description works out the grain.
     assert_eq!(hectares(&units, "wheat-arable"), 865);
-    // The slaves whose number the description works out, and the households of the villages.
+    // The slaves whose number the description works out, and those of the villages and farms.
     let bound = units.iter().flat_map(|unit| items(&unit["people"]));
     let bound: Vec<_> = bound
         .map(|people| (text(people, "bond"), people["number"].as_u64()))
         .collect();
     assert_eq!(bound, [("slavery", Some(22))]);
     let villagers = units.iter().filter_map(|unit| unit["households"].as_u64());
-    assert_eq!(villagers.sum::<u64>(), 150);
+    assert_eq!(villagers.sum::<u64>(), 157);
     // One site, which yields the stone that the upkeep of the town takes.
     let quarries = units.iter().flat_map(|unit| items(&unit["land"]));
     let quarries = quarries.filter(|land| land["kind"] == "quarry");

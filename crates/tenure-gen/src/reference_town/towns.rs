@@ -68,7 +68,7 @@ pub const CHECKED_IN: &[CheckedIn] = &[
     CheckedIn {
         name: "imperial-rome",
         ruleset: "imperial-rome",
-        dwellings: 107,
+        dwellings: 100,
         town: imperial_rome,
     },
     CheckedIn {

@@ -238,11 +238,14 @@ fn wages_that_are_owed_in_money_come_off_first() {
 
 /// The opening money goes by equal shares of what the town needs, and the capital of a run by what
 /// is sought at the market of each establishment. So two of a kind may differ, but the kind together
-/// needs no more than it started with.
+/// needs little more than it started with.
 #[test]
 fn a_kind_of_establishment_starts_with_its_working_capital() {
-    /// The money of one batch of cloth for each of two weavers, since batches are whole.
-    const ROUNDING: i64 = 2000;
+    /// The most that a kind may lack: the inputs of one more batch of flour and one more of bread in
+    /// each of two weeks. Two bakeries with unequal shares may make that much more between them than
+    /// two with equal shares, since the batches of each are whole. Weaving shops lack less: some of
+    /// them have no work, and the others can't use what those have in store.
+    const LACKING: i64 = 3747;
     for (name, mut run) in reference_runs() {
         let surpluses = surpluses_of_week(&mut run);
         let establishments = run.establishments.establishments();
@@ -259,7 +262,7 @@ fn a_kind_of_establishment_starts_with_its_working_capital() {
         for (&kind, &(money, surplus)) in &kinds {
             let kinds = &run.ruleset.mechanisms.work.establishments;
             let kind = &kinds.iter().nth(kind.into()).unwrap().id;
-            let has_enough = (-ROUNDING..=money).contains(&surplus);
+            let has_enough = (-LACKING..=money).contains(&surplus);
             assert!(has_enough, "{name}, {kind}: {surplus} of {money}");
             // The opening and the run find the same work for a week of these.
             if ["banal-mill", "builders-yard", "fullery", "mill", "smithy"].contains(&kind.as_str())
