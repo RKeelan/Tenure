@@ -8,15 +8,12 @@
 //!
 //! For steady figures, pin the process to one performance core, and run nothing else beside it.
 //!
-//! The city has no markets, so each establishment is asked for more of every good that it makes than
-//! it has time for. This is the most work that a day can have: everybody is considered for a call,
-//! and every recipe is worked. What the city starts with is all that it has to work with, so the
-//! number of people called on the first day and on the last is printed too.
+//! What the establishments are asked for is what the markets lack of their level, which is weeks of
+//! demand, and nobody has as much in store when the run starts. So nearly every hand is considered
+//! for a call. What the city starts with is all that it has to work with, so the number of people
+//! called on the first day and on the last is printed too.
 //!
-//! These are left out:
-//!
-//! - working out what each establishment is asked for;
-//! - paying for the work.
+//! Paying for the work is left out.
 
 #![expect(
     clippy::disallowed_types,
@@ -29,21 +26,16 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use tenure_core::document::{Id, ParsedDocument};
-use tenure_core::fixed::Quantity;
 use tenure_core::layers::{LAYERS, Layers};
 use tenure_core::random::Seed;
 use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::working_time::Latitude;
 use tenure_gen::synthetic::{self, Size};
 use tenure_sim::populate::{Start, populate};
-use tenure_sim::production::{make_goods, reference_prices};
-use tenure_sim::step::{Rows, Run};
+use tenure_sim::step::{Observer, Run, System};
 
 /// The days that are worked if the command doesn't say how many.
 const DAYS: NonZeroU32 = NonZeroU32::new(20).unwrap();
-
-/// How much of a good is wanted, which is more than anybody has time to make.
-const WANTED: Quantity = Quantity(1_000_000_000_000);
 
 /// A run of the made-up city of this size.
 fn start_run(size: &Size) -> Result<Run, Box<dyn Error>> {
@@ -60,6 +52,26 @@ fn start_run(size: &Size) -> Result<Run, Box<dyn Error>> {
         seed: Seed(1),
     })?;
     Ok(Run::filled(city, Arc::new(ruleset), populated)?)
+}
+
+/// Times the system of production each day.
+#[derive(Default)]
+struct Clock {
+    start: Option<Instant>,
+    times: Vec<Duration>,
+}
+
+impl Observer for Clock {
+    fn begin(&mut self, system: System) {
+        if system == System::Production {
+            self.start = Some(Instant::now());
+        }
+    }
+
+    fn end(&mut self, _: System, _: u64) {
+        let start = self.start.take();
+        self.times.extend(start.map(|start| start.elapsed()));
+    }
 }
 
 /// The number of people who were called to their jobs on a day.
@@ -84,18 +96,15 @@ fn main() -> Result<(), Box<dyn Error>> {
         "Run: {establishments} establishments, {} jobs",
         run.jobs.len()
     );
-    let prices = reference_prices(run.ruleset());
-    let mut times = Vec::new();
+    let mut clock = Clock::default();
     for day in 0..days.get() {
-        let mut rows = Rows::default();
-        let start = Instant::now();
-        make_goods(&mut run, day, |_, _| WANTED, &prices, &mut rows);
-        times.push(start.elapsed());
+        run.step(&mut clock, &mut ());
         if day == 0 || day + 1 == days.get() {
             let (called, batches) = (called(&run, day), run.batches.iter().len());
             println!("Day {day}: {called} people called, {batches} batches in hand after it");
         }
     }
+    let mut times = clock.times;
     times.sort_unstable();
     let middle = [times[(times.len() - 1) / 2], times[times.len() / 2]];
     let median = middle.iter().sum::<Duration>() / 2;

@@ -33,7 +33,7 @@ use crate::outside::OutsideRoutes;
 use crate::place::add_streets_to_digest;
 use crate::populate::Populated;
 use crate::population::{Household, HouseholdId, Population};
-use crate::production::Batches;
+use crate::production::{self, Batches, Selling};
 use crate::rural::RuralUnits;
 use crate::snapshot;
 use crate::span::Span;
@@ -82,7 +82,7 @@ type Pass = fn(&mut Run, u32, &mut Rows);
 const PASSES: &[(System, Pass)] = &[
     (System::Monthly, herds::gather),
     (System::Weekly, do_weekly_work),
-    (System::Production, herds::tend),
+    (System::Production, do_production),
 ];
 
 /// Does the weekly work of `day`: gives out the facilities whose day it is, and allots the hours of the
@@ -90,6 +90,12 @@ const PASSES: &[(System, Pass)] = &[
 fn do_weekly_work(run: &mut Run, day: u32, rows: &mut Rows) {
     run.give_out_weekly_facilities(day, rows);
     hours::allot(run, day, rows);
+}
+
+/// Does the production of `day`: the establishments make goods, and then the land is worked.
+fn do_production(run: &mut Run, day: u32, rows: &mut Rows) {
+    production::work(run, day, rows);
+    herds::tend(run, day, rows);
 }
 
 /// The count of the rows that a system touches in a day: those it reads or writes, and the events
@@ -170,6 +176,9 @@ pub struct Run {
     pub(crate) travel: TravelState,
     /// Which facility of each kind each household uses.
     pub(crate) facility_uses: FacilityUses,
+    /// Where the establishments sell what they make, once it has been found. It follows from the
+    /// rest, and is not saved.
+    pub(crate) selling: Option<Selling>,
     /// The seed, by which every random draw is keyed.
     pub(crate) seed: Seed,
     /// The hash of the city that the run started from, before any command.
@@ -212,6 +221,7 @@ impl Run {
             batches: Batches::default(),
             markets: Markets::default(),
             market_demand: MarketDemand::default(),
+            selling: None,
             rural: RuralUnits::default(),
             herds: Herds::default(),
             accounts: Accounts::new(ruleset.mechanisms.goods.goods.len()),

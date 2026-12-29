@@ -181,8 +181,8 @@ fn applies(ruleset: &Ruleset, settlement_kind: Option<&Id>, mark: &Mark) -> bool
     is_of_kind && is_in_force(ruleset, mark.when.as_ref())
 }
 
-/// The first mark of a season or a stoppage of the town, of a recipe that its establishments work or
-/// of a rate of pay, whose days are not worked out.
+/// The first mark of a season or a stoppage of the town, of a recipe that its establishments work,
+/// of a rate of pay or of a form of market that a run holds, whose days are not worked out.
 pub(crate) fn undated_mark<'a>(ruleset: &'a Ruleset, settlement_kind: &Id) -> Option<&'a Id> {
     let (time, production) = (&ruleset.mechanisms.time, &ruleset.mechanisms.production);
     let seasons = &time.working_time.seasons;
@@ -196,7 +196,10 @@ pub(crate) fn undated_mark<'a>(ruleset: &'a Ruleset, settlement_kind: &Id) -> Op
     let rates = pay
         .filter_map(|term| term.pay.as_ref())
         .flat_map(|pay| &pay.rates);
-    let mut marks = marks.chain(rates.filter_map(|rate| rate.season.as_ref()));
+    let marks = marks.chain(rates.filter_map(|rate| rate.season.as_ref()));
+    let forms = ruleset.mechanisms.markets.forms.iter();
+    let held = forms.filter(|form| form.places.is_some());
+    let mut marks = marks.chain(held.filter_map(|form| form.days.as_ref()));
     marks.find(|mark| {
         let mark = time.calendar.marks.get(mark.as_str());
         let mark = mark.filter(|mark| applies(ruleset, Some(settlement_kind), mark));

@@ -209,6 +209,27 @@ fn a_mark_that_is_not_worked_out_does_not_fall() {
 }
 
 #[test]
+fn the_days_of_a_market_have_to_be_known_if_a_run_holds_it() {
+    let mut ruleset = ruleset();
+    change(&mut ruleset.mechanisms.time.calendar.marks, |mark| {
+        if mark.id.as_str() == "market-day" {
+            // It holds whatever charter the town has.
+            mark.when = None;
+            mark.date = DateExpr::Anchor {
+                anchor: Anchor::WinterSolstice,
+            };
+        }
+    });
+    let undated = undated_mark(&ruleset, &id("town")).map(Id::as_str);
+    assert_eq!(undated, Some("market-day"));
+    // A form without places is held nowhere.
+    change(&mut ruleset.mechanisms.markets.forms, |form| {
+        form.places = None;
+    });
+    assert_eq!(undated_mark(&ruleset, &id("town")), None);
+}
+
+#[test]
 fn a_household_allots_its_hours_once_a_week() {
     let mut run = full_run();
     // Winter ends with 31 January in the Julian calendar, which is day 1.

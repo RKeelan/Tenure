@@ -142,6 +142,8 @@ impl Run {
             ruleset_hash: _,
             ruleset: _,
             need_rules: _,
+            // It is worked out from the rest.
+            selling: _,
             // There are none.
             commands: _,
         } = self;
@@ -275,6 +277,7 @@ impl Run {
             place,
             need_rules: NeedRules::read(&ruleset),
             ruleset,
+            selling: None,
             commands: CommandQueue::default(),
         })
     }
