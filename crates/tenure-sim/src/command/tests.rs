@@ -347,6 +347,7 @@ fn the_rows_of_the_commands_are_the_edits_given() {
         (System::Monthly, 0),
         (System::Weekly, 0),
         (System::Production, 0),
+        (System::Payments, 0),
     ];
     assert_eq!(log.0, rows);
 }

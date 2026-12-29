@@ -6,10 +6,13 @@
 
 use std::collections::BTreeMap;
 
-use crate::accounts::{AccountKind, Asset, Owner};
+use crate::accounts::{AccountKind, Asset, Category, Owner};
 use crate::digest::{Digest, list_word};
 
+mod payments;
 mod saved;
+
+pub(crate) use payments::pay;
 
 /// What a debt is for.
 ///
@@ -41,6 +44,18 @@ impl Cause {
         Self::OutsideTrade,
         Self::Carriage,
     ];
+
+    /// The category of the transfers that pay such a debt.
+    #[must_use]
+    pub const fn category(self) -> Category {
+        match self {
+            Self::Wage => Category::Wage,
+            Self::Rent => Category::Rent,
+            Self::Levy => Category::Levy,
+            Self::OutsideTrade => Category::Sale,
+            Self::Carriage => Category::Carriage,
+        }
+    }
 }
 
 /// Who owes a debt, or whom it is owed to.
@@ -91,6 +106,13 @@ pub struct DebtKey {
 }
 
 impl DebtKey {
+    /// Whether a debt of its cause can be between its debtor and its creditor. A wage is owed by a
+    /// holder to a household.
+    fn is_payable(&self) -> bool {
+        let (from, to) = (self.debtor.kind(), self.creditor.kind());
+        self.cause.category().allows(from, to)
+    }
+
     /// The key as the row of a digest.
     fn word(&self) -> u64 {
         list_word([
@@ -114,6 +136,15 @@ pub struct Debt {
     pub amount: i64,
 }
 
+impl Debt {
+    /// Adds the amount of `other`, which is then no longer owed apart. It is always true, for
+    /// [`Vec::dedup_by`].
+    fn join(&mut self, other: &Self) -> bool {
+        self.amount = self.amount.saturating_add(other.amount);
+        true
+    }
+}
+
 /// The ledger: every debt of a run that is not paid.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Debts {
@@ -129,7 +160,8 @@ impl Debts {
     ///
     /// # Panics
     ///
-    /// If an amount is negative, or a debtor is the creditor.
+    /// If an amount is negative, a debtor is the creditor, or a wage is owed to anybody but a
+    /// household or by the outside world.
     pub fn enter(&mut self, debts: impl IntoIterator<Item = Debt>) {
         let debts = debts.into_iter().inspect(|debt| {
             assert!(debt.amount >= 0, "a debt is not negative");
@@ -137,17 +169,13 @@ impl Debts {
                 debt.key.debtor != debt.key.creditor,
                 "a debt is owed to somebody else"
             );
+            assert!(debt.key.is_payable(), "the debt cannot be paid");
         });
         self.debts.extend(debts.filter(|debt| debt.amount > 0));
         // The debts from before are in order already, which this sort makes use of.
         self.debts.sort_by_key(|debt| debt.key);
-        self.debts.dedup_by(|next, kept| {
-            let is_same = next.key == kept.key;
-            if is_same {
-                kept.amount = kept.amount.saturating_add(next.amount);
-            }
-            is_same
-        });
+        self.debts
+            .dedup_by(|next, kept| next.key == kept.key && kept.join(next));
     }
 
     /// Every debt, in the order of their keys.

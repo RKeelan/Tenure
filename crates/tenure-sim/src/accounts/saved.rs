@@ -247,7 +247,9 @@ impl Accounts {
                 (account, saved.asset.get(row))
             })?;
             let number = saved.category.get(row);
-            let category = Category::ALL.get(usize::from(number)).copied();
+            let category = Category::ALL
+                .into_iter()
+                .find(|&category| category as u16 == number);
             let category = category.ok_or_else(|| {
                 let message = format!("there is no category {number}");
                 saved.category.bad(row, message)

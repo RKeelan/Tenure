@@ -138,6 +138,10 @@ impl SavedDebts {
                 asset: self.asset(row, ruleset)?,
                 due: self.due.get(row),
             };
+            if !key.is_payable() {
+                let message = "a debt of the cause is not between these two";
+                return Err(self.cause.bad(row, message));
+            }
             debts.push(Debt { key, amount });
         }
         Ok(Debts { debts })
@@ -334,6 +338,16 @@ mod tests {
                 (parties, cause, 0, asset, due, amount),
                 "instance",
                 "the value is missing",
+            ),
+            (
+                ([BAKERY, FUND], cause, instance, asset, due, amount),
+                "cause",
+                "a debt of the cause is not between these two",
+            ),
+            (
+                ([0, FAMILY], cause, instance, asset, due, amount),
+                "cause",
+                "a debt of the cause is not between these two",
             ),
             // The bond, and one more than there are of each.
             (

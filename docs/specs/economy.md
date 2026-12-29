@@ -368,13 +368,13 @@ A debt is paid in the payments of the day on which it falls due. What is left ov
 - any other household, all that it has;
 - a debt in a good, what the debtor has of the good in its own store.
 
-If that is not enough for all the debts that are due, those of one cause are paid before those of the next: levies on events and carriage first, then wages, and then the others in the opposite order to that in which the household's [recourse list](ruleset.md#recourse) lets them go unpaid. If no list says, the order is rents, levies and then trade. Within a cause, the debts that fell due first are paid first, and those of the same day in proportion to their amounts.
+If that is not enough for all the debts that are due, those of one cause are paid before those of the next: levies on events and carriage first, then wages, and then the others in the opposite order to that in which the household's [recourse list](ruleset.md#recourse) lets them go unpaid. If no list says, the order is rents, levies and then trade. Within a cause, the debts that fell due first are paid first, and those of the same day in proportion to their amounts. Each part is rounded down, and the units that this leaves go one each to the parts that lost most by it, or among equals to the first in the ledger.
 
 A creditor receives the payment in its own account.
 
 ### What is not paid
 
-What is left of a debt after its day is in arrears. It is joined to what the debtor already owes the same creditor in arrears for the same cause, under the earlier day, so arrears take one row however long they last.
+What is left of a debt after its day is in arrears. It is joined to what the debtor already owes the same creditor in arrears for the same wage, rent, levy, outside market or mode of carriage and in the same good or in money, under the earliest day. So arrears for one thing take one row however long they last, and keep their place before the debts that fell due later.
 
 Arrears have no charge, no end and no effect but these. An establishment, or whoever works land, calls [no more hands](#who-is-called) while wages that it owes are in arrears. A household [sets aside](#what-a-household-asks-for) what it owes, so that it gives up what is above its protected needs. Nobody is put out of a home, no pledge is taken, no business closes and nobody leaves the city. A run reports the arrears by cause and by kind of debtor.
 
@@ -477,7 +477,7 @@ Besides the rule, these limit the trade: what the outside markets sell and buy a
 These are the [categories](accounts.md#transfers) of transfer that the economy adds. Their numbers are permanent.
 
 - 6, stocking: goods between two accounts of the same owner. No money.
-- 7, wages: money or goods from an establishment, a fund or a household to a household.
+- 7, wages: money or goods from an establishment, a fund, a rural unit or a household to a household.
 - 8, surplus: money from an establishment, or a rural unit whose people are all under a bond, to the household or the fund that runs it or is their master, or put into it by them.
 - 9, rent: money or goods from the holder of a holding to its superior, or to whomever the due names.
 - 10, levy: money or goods from whoever is liable to the payee of any levy that is not a due.
@@ -540,6 +540,8 @@ Each of these stands for a rule that the ruleset or another document has, and is
 - An establishment that has lost its money, and whose operator has none to spare, stays idle. A loan would start it again.
 - Loans, pledges, sales of claims, and labour that is owed are not in the ledger. They are further causes.
 - A debt is settled only in what it is owed in. The media that its [terms](ruleset.md#obligation-terms) allow would be tried in their order at the same point.
+- A household that pays its debts keeps back nothing for its [protected needs](#when-a-debt-is-paid), whatever its ladder protects. Their cost would come off what it can pay.
+- Rents are paid before levies that are not on events, and both before trade, whatever a household's [recourse list](ruleset.md#recourse) says. The list would put them in order.
 
 ## The run state
 

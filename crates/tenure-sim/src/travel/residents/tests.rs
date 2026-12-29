@@ -207,6 +207,7 @@ fn a_kind_given_out_at_dawn_is_not_given_out_again_that_day() {
             (System::Monthly, 0),
             (System::Weekly, weekly),
             (System::Production, 0),
+            (System::Payments, 0),
         ]
     };
     let dawn = |rows, day| [vec![(System::Travel, rows)], others(hours(day))].concat();

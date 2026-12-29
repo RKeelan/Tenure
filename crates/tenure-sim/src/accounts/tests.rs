@@ -123,8 +123,17 @@ fn balances(accounts: &Accounts, account: Account) -> [i64; GOODS + 1] {
     })
 }
 
-/// The numbers of the fixed accounts that each category uses, by the category's number.
-const USES: [&[usize]; 6] = [&[0, 1], &[1], &[2], &[3], &[0], &[4]];
+/// The numbers of the fixed accounts that each category uses, in the order of the categories.
+const USES: [&[usize]; 10] = [&[0, 1], &[1], &[2], &[3], &[0], &[4], &[], &[4], &[4], &[4]];
+
+/// The place in that order of the category for sales, which is the first of those that can be between
+/// two holders, and of the one for wages.
+const SALE: usize = 5;
+const WAGE: usize = 6;
+
+/// How many households are in the model. They come after the fixed accounts, and before the other
+/// holders.
+const HOUSEHOLDS: usize = 5;
 
 /// An amount that moves in the model: from one account, to another, of an asset. Accounts are
 /// numbered with the fixed ones first, and 0 is issue, 1 production and 4 the outside world.
@@ -134,7 +143,7 @@ type Move = (usize, usize, usize, i64);
 fn allowed(model: &[[i64; GOODS + 1]], category: usize, (from, to, asset, size): Move) -> bool {
     let in_category = match (from < FIXED, to < FIXED) {
         (true, true) => (category, from, to) == (0, 1, 0),
-        (false, false) => category == 5,
+        (false, false) => category >= SALE && (category != WAGE || to < FIXED + HOUSEHOLDS),
         _ => USES[category].contains(&from.min(to)),
     };
     let goods_only = |account: usize| (1..=3).contains(&account);
@@ -148,7 +157,9 @@ fn allowed(model: &[[i64; GOODS + 1]], category: usize, (from, to, asset, size):
 fn pick(draws: &mut Stream, category: usize, accounts: usize) -> usize {
     match draws.below(4) {
         0 => draws.below(accounts as u64) as usize,
-        1 => USES[category][draws.below(USES[category].len() as u64) as usize],
+        1 if !USES[category].is_empty() => {
+            USES[category][draws.below(USES[category].len() as u64) as usize]
+        }
         _ => FIXED + draws.below((accounts - FIXED) as u64) as usize,
     }
 }
@@ -159,7 +170,7 @@ fn pick(draws: &mut Stream, category: usize, accounts: usize) -> usize {
 #[test]
 fn random_transfers_conserve_and_agree_with_the_totals() {
     let mut draws = Stream::new(Seed(11), 0, 0, Purpose(0));
-    let (mut accounts, mut holders) = accounts(5);
+    let (mut accounts, mut holders) = accounts(HOUSEHOLDS);
     let first_fund = FIXED + holders.len();
     let mut funds = IdAllocator::<Fund>::default();
     for _ in 0..3 {
@@ -191,9 +202,9 @@ fn random_transfers_conserve_and_agree_with_the_totals() {
         let is_sale = draws.below(2) == 1;
         // Half the sales are in the category for them.
         let number = if is_sale && draws.below(2) == 1 {
-            Category::Sale as usize
+            SALE
         } else {
-            draws.below(6) as usize
+            draws.below(USES.len() as u64) as usize
         };
         let category = Category::ALL[number];
         let from = pick(&mut draws, number, everyone.len());
@@ -327,6 +338,15 @@ fn a_category_needs_its_own_fixed_account() {
         (Category::Spoilage, Spoilage),
         (Category::Conversion, Issue),
         (Category::Sale, Outside),
+        (Category::Rent, Outside),
+        (Category::Levy, Outside),
+        (Category::Carriage, Outside),
+    ];
+    let between_holders = [
+        Category::Sale,
+        Category::Rent,
+        Category::Levy,
+        Category::Carriage,
     ];
     let holds = |kind| matches!(kind, Household | Fund | Establishment | RuralUnit);
     for category in Category::ALL {
@@ -334,7 +354,8 @@ fn a_category_needs_its_own_fixed_account() {
             for to in AccountKind::ALL {
                 let expected = either_way.contains(&(category, from)) && holds(to)
                     || either_way.contains(&(category, to)) && holds(from)
-                    || category == Category::Sale && holds(from) && holds(to)
+                    || between_holders.contains(&category) && holds(from) && holds(to)
+                    || category == Category::Wage && holds(from) && to == Household
                     || (category, from, to) == (Category::Opening, Production, Issue);
                 assert_eq!(
                     category.allows(from, to),

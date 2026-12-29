@@ -19,7 +19,7 @@ use tenure_core::table::Handle;
 use crate::accounts::Accounts;
 use crate::actors::Actors;
 use crate::command::{CommandQueue, CommandSink};
-use crate::debts::Debts;
+use crate::debts::{self, Debts};
 use crate::digest::Digest;
 use crate::establishments::Establishments;
 use crate::events::EventQueue;
@@ -84,6 +84,7 @@ const PASSES: &[(System, Pass)] = &[
     (System::Monthly, herds::gather),
     (System::Weekly, do_weekly_work),
     (System::Production, do_production),
+    (System::Payments, debts::pay),
 ];
 
 /// Does the weekly work of `day`: gives out the facilities whose day it is, and allots the hours of the

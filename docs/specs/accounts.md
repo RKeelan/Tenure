@@ -43,16 +43,23 @@ A transfer moves an amount of money, or of one good, from one account to another
 - 2, consumption: goods eaten, burnt, worn out or otherwise used. It uses consumption;
 - 3, spoilage: goods lost in store, on the way or in a disaster. It uses spoilage;
 - 4, conversion: the money good turned into money at par, or money into it. It uses issue;
-- 5, sale: goods sold, and the money paid for them. It uses the outside world.
+- 5, sale: goods sold, and the money paid for them. It uses the outside world;
+- 7, wages: what is paid for work, in money or a good. It uses no fixed account;
+- 9, rent: the rents and dues on holdings. It uses the outside world;
+- 10, levy: the levies that are not dues. It uses the outside world;
+- 11, carriage: what is paid for carrying goods. It uses the outside world.
 
-A transfer has its category's fixed account on one side and a holder's account on the other, with two exceptions:
+The numbers between are those of [categories that the economy is to add](economy.md#the-categories).
 
-- a sale may also be between two holders;
+A transfer has its category's fixed account on one side and a holder's account on the other, with three exceptions:
+
+- a sale, a rent, a levy and carriage may also be between two holders;
+- wages are always between two holders, of whom the second is a household;
 - in opening, production gives issue the stock of the money good that it starts with.
 
 This finds mistakes that would leave the sums at nothing, such as a wage paid from issue, which would create money, and goods that pass between two households as consumption, which would make the totals wrong.
 
-A category's number is never changed or given to another category. A new category takes the next free number.
+A category's number is never changed or given to another category. A new category takes one of the numbers that the economy lists, or else the next that is free after them.
 
 A transfer is refused, and leaves everything as it was, if:
 
