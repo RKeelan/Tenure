@@ -194,6 +194,17 @@
       ],
       "outputs": [{ "good": "rye-bread", "quantity": { "value": 1105, "source": "High Medieval France sketch, Consumption per head", "note": "Sketch milling and baking yields combined." } }],
       "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 68, "note": "Placeholder: active household labour for grinding, mixing and baking one batch." } }]
+    },
+    {
+      "id": "make-wheat-bread-at-home",
+      "venue": { "kind": "household" },
+      "inputs": [
+        { "good": "wheat", "quantity": 1000 },
+        { "good": "water", "quantity": { "value": 480, "note": "Placeholder: hydration for flour from one kilogram of grain." } },
+        { "good": "firewood", "quantity": { "value": 520, "note": "Placeholder: wood per kilogram of grain baked in a small batch." } }
+      ],
+      "outputs": [{ "good": "wheat-bread", "quantity": { "value": 1105, "source": "High Medieval France sketch, Consumption per head", "note": "Sketch milling and baking yields combined." } }],
+      "labour": [{ "groups": ["man", "woman"], "minutes": { "value": 68, "note": "Placeholder: active household labour for grinding, mixing and baking one batch, as for rye." } }]
     }
   ],
   "crops": [

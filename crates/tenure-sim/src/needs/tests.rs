@@ -235,7 +235,7 @@ fn the_goods_of_a_need_are_in_the_order_of_the_class_after_its_staple() {
     // Smallholders eat their own rye, and buy rye bread when they have no time to bake.
     assert_eq!(
         of(&france, "smallholders"),
-        ["rye 720", "rye-bread 796", "wheat-bread 796"]
+        ["rye 720", "rye-bread 796", "wheat 720", "wheat-bread 796"]
     );
     let rome = ruleset(ROME);
     // 650 g of wheat, 760.5 g of bread or 682.5 g of pulses.

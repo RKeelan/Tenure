@@ -208,6 +208,7 @@
       "id": "household-bread-grain",
       "members": [
         { "good": "rye", "quantity": 1000 },
+        { "good": "wheat", "quantity": 1000 },
         {
           "good": "wheat-bread",
           "quantity": { "value": 1105, "source": "High Medieval France sketch, Consumption per head", "note": "Bread mass from one kilogram of wheat at the sketch's milling and baking yields." }
