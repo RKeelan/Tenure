@@ -11,10 +11,10 @@ use crate::snapshot::{BadValue, Column, Reader, SnapshotError, Writer, position_
 use crate::span::Span;
 
 /// The name and the version of the section.
-const HERDS: (&str, u32) = ("herds", 1);
+const HERDS: (&str, u32) = ("herds", 2);
 
 impl Herds {
-    /// Writes the labour done for each herd that has had any since the last monthly work.
+    /// Writes the labour done for each herd that has had any since it last yielded.
     ///
     /// # Errors
     ///

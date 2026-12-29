@@ -484,9 +484,9 @@ fn lots_settle_who_uses_a_facility_that_is_full() {
     assert_eq!(uses(100 * TOO_LITTLE, 2).0, first);
 }
 
-/// Each unit has done its monthly work twice after day 0, the last time between days 29 and 34. The
-/// people of the units are enough for their herds. Those of the fields of the town have none, since
-/// nobody lives there.
+/// The herds of each unit have yielded twice, the last time in the evening of a day from 28 to 33.
+/// The people of the units are enough for their herds. Those of the fields of the town have none,
+/// since nobody lives there.
 #[test]
 fn the_people_of_the_country_have_what_their_herds_yield() {
     for (name, yielded) in [
@@ -520,7 +520,7 @@ fn the_people_of_the_country_have_what_their_herds_yield() {
             })
         };
         assert_eq!(held(&run), [0; 2]);
-        run_until(&mut run, 57);
+        run_until(&mut run, 56);
         assert_eq!(held(&run), yielded.map(|(_, quantity)| quantity), "{name}");
     }
 }

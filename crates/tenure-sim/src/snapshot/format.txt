@@ -25,7 +25,7 @@ travel 1: travel.west 4, travel.south 4, travel.east 4, travel.north 4, travel.c
 travel-networks 1: travel-networks.network 1, travel-networks.grouping 1, travel-networks.side 4
 facility-uses 1: household 8, kind 1, facility-uses.water 4, facility-uses.structure 4, facility-uses.metres 2
 outside-routes 1: gateway 4, market 2, inward 2, outward 2, metres 4
-herds 1: worker 8, unit 8, herd 2, herds.minutes 8
+herds 2: worker 8, unit 8, herd 2, herds.minutes 8
 work 1: work.establishment 8, work.recipe 2, work.done 4
 markets 1: markets.id 8, markets.structure 4, markets.form 2
 market-demand 1: market-demand.market 8, market-demand.good 2, market-demand.week 8, market-demand.week-1 8, market-demand.week-2 8, market-demand.week-3 8, market-demand.week-4 8

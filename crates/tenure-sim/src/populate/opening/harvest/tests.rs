@@ -4,7 +4,7 @@ use tenure_core::layers::actors::Sex;
 use tenure_core::ruleset::levies::{DueAmount, LevyBase};
 use tenure_core::ruleset::mechanisms::Declarations;
 use tenure_core::ruleset::number::Number;
-use tenure_core::ruleset::production::SecondCrop;
+use tenure_core::ruleset::production::{Course, SecondCrop};
 
 use super::*;
 use crate::fixtures::change;
@@ -101,11 +101,29 @@ fn a_rural_unit_starts_with_a_month_of_what_it_makes_and_gathers() {
 }
 
 #[test]
+fn a_rural_unit_starts_with_its_seed_still_in_the_sheaf() {
+    let mut town = Town::named("high-medieval-france");
+    // The rye yields no more than its seed.
+    change(&mut town.ruleset.mechanisms.production.crops, |crop| {
+        if crop.id.as_str() == "rye" {
+            crop.outputs[0].quantity = Number::new(Quantity(200_000));
+        }
+    });
+    let filled = town.fill(1).unwrap();
+    let men = men_fed(&town, &filled, "west-village");
+    let (_, village) = held(&town, &filled, "west-village");
+    assert_eq!(of(&village, "rye"), 0);
+    assert!(of(&village, "rye-sheaves") > 0);
+    assert_is_a_month_of(of(&village, "wheat"), 720, men);
+}
+
+#[test]
 fn a_harvest_gives_the_first_month_no_more_than_it_yields() {
     let mut town = Town::named("imperial-rome");
     let small = Quantity(500);
     change(&mut town.ruleset.mechanisms.production.crops, |crop| {
-        if crop.id.as_str() == "wheat" {
+        // They have too few pulses as well, so that they eat even the seed of the wheat.
+        if ["wheat", "pulses"].contains(&crop.id.as_str()) {
             crop.outputs[0].quantity = Number::new(small);
         }
     });

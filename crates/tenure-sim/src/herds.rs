@@ -1,8 +1,8 @@
 //! The herds that the people of the rural units keep on the land that they work.
 //!
 //! "Work on land" in `docs/specs/economy.md` specifies the rules. How many animals a herd has
-//! follows from the land. What a run keeps of it is the labour done since the last monthly work, by
-//! which the herd then yields.
+//! follows from the land. What a run keeps of it is the labour done since it last yielded. It
+//! yields by that at the end of the day before the monthly work of the unit.
 
 use tenure_core::document::Id;
 use tenure_core::fixed::Quantity;
@@ -23,6 +23,7 @@ use crate::span::Span;
 use crate::step::{Rows, Run};
 use crate::switches::is_in_force;
 
+pub(crate) mod feeding;
 mod saved;
 
 /// The quarters of a day in a year of 365¼ days.
@@ -46,7 +47,7 @@ struct HerdRow {
     herd: u16,
     /// The animals, one at least.
     head: u64,
-    /// The labour done since the last monthly work of the unit.
+    /// The labour done since it last yielded, or since the run started.
     minutes: u64,
 }
 
@@ -74,6 +75,18 @@ impl Herds {
             }
         }
         Self(rows)
+    }
+
+    /// The herds that the people of a unit keep.
+    fn of_unit(&self, unit: RuralUnitId) -> &[HerdRow] {
+        let start = self.0.partition_point(|row| row.unit < unit);
+        let herds = &self.0[start..];
+        &herds[..herds.partition_point(|row| row.unit == unit)]
+    }
+
+    /// The number of herds that the people of a unit keep.
+    pub(crate) fn number_in(&self, unit: RuralUnitId) -> usize {
+        self.of_unit(unit).len()
     }
 
     /// Makes the labour done for the first herd `minutes`.
@@ -216,7 +229,8 @@ fn days_since_work(unit: RuralUnitId, day: u32) -> u32 {
 }
 
 /// Has the people of the rural units tend their herds for a day. The labour of a year is spread
-/// evenly over its days, and what one day lacks the next does not make up.
+/// evenly over its days, and what one day lacks the next does not make up. At the end of the day
+/// the units that do their monthly work the next morning get what their herds have yielded.
 ///
 /// Animals need care every day, so no stoppage stops it.
 pub(crate) fn tend(run: &mut Run, day: u32, rows: &mut Rows) {
@@ -253,20 +267,18 @@ pub(crate) fn tend(run: &mut Run, day: u32, rows: &mut Rows) {
             }
         }
     }
+    gather(run, day);
 }
 
-/// Gives the rural units whose monthly work is due what their herds have yielded since the last.
-pub(crate) fn gather(run: &mut Run, day: u32, rows: &mut Rows) {
-    if day == 0 {
-        // No labour has been done.
-        return;
-    }
+/// Gives the rural units whose monthly work is due on the morning after `day` what their herds have
+/// yielded since the last.
+fn gather(run: &mut Run, day: u32) {
+    let morning = day + 1;
     let kinds: Vec<_> = kinds(&run.ruleset).collect();
-    rows.add(run.herds.0.len());
     let herds = run.herds.0.iter_mut();
-    for row in herds.filter(|row| Span::Month.is_due(row.unit, day)) {
+    for row in herds.filter(|row| Span::Month.is_due(row.unit, morning)) {
         let minutes = std::mem::take(&mut row.minutes);
-        let days = days_since_work(row.unit, day);
+        let days = days_since_work(row.unit, morning);
         let kind = kinds.iter().find(|kind| kind.position == row.herd);
         let kind = kind.expect("a herd that is kept is one that may be");
         let to = run.accounts.holders().handle(&Owner::RuralUnit(row.unit));

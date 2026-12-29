@@ -432,9 +432,9 @@ The economy needs this of a rural unit:
 
 - It has an account, which starts with no money, and with what is left of the last harvest of each crop: all of the grain, and of the wine, oil and other produce of the year before what lasts to the next. It has what it uses in 28 days of what its woods and its herds yield, firewood above all.
 - On day 0 every unit does its monthly work, for the days until its first monthly work after that.
-- It eats and feeds its animals once in 28 days, for the 28 days to come, from its own stock. What it lacks it goes without, unless it buys it.
+- It [eats and feeds its animals](population.md#eating-in-a-rural-unit) once in 28 days, for the 28 days to come, from its own stock. What it lacks it goes without, unless it buys it.
 - It sows in the season and harvests on the dates of each crop. Whoever has a [share](#rents-dues-and-levies) of the harvest takes it first.
-- It works its recipes, such as threshing and making wine, [as much a day](#work-at-home) as it decided at its monthly work. At its monthly work its herds give meat animals, wool and milk, 28 days' part of a year's yield.
+- It works its recipes, such as threshing and making wine, [as much a day](#work-at-home) as it decided at its monthly work. At the end of the day before its monthly work its herds give meat animals, wool and milk, the part of a year's yield for the days since the last. The unit then has them for its next 28 days, as it has what its recipes made. On day 0 they have given nothing yet.
 - It works the [sites](#sites) on its land, such as woods and quarries, as far as the city and its own people have a use for what they yield. Firewood comes from there and nowhere else in a town without woods.
 - Its own people divide their time in [one order](#work-on-land), and it hires by the day for what they cannot do on its land.
 - If its people are all under a bond, it [passes on its surplus](#the-surplus-of-an-establishment) to their masters.
@@ -529,6 +529,7 @@ Each of these stands for a rule that the ruleset or another document has, and is
 - A fair that is held at the site of another market, on days of its own, is not held in a run, since a kind of work is among the places of one form only. Such a form has no places. The site would have to be a market of both forms.
 - Within the city, goods reach a market or a store on the day they are sent, at no cost but the [levies on the way](carriage.md#levies-on-the-way). Without shipments nothing comes from the country or from outside.
 - Every harvest is the mean yield of the land. The [harvest factor](mechanisms.md#m15-harvest-variation) multiplies it.
+- Animals that get too little fodder are none the worse for it. A herd would yield less in proportion, as it does with too little labour. The animals in the account of a rural unit, such as the young that its herds have given, eat nothing.
 - A buyer goes to a daily market once a week, whatever it buys. How long goods [keep](ruleset.md#goods) limits how much is worth buying at once, and so how often to go. Nothing spoils.
 - A recipe uses no [capital](ruleset.md#recipes), and is worked whether the establishment has it or not. The capital would limit the batches of a day as the inputs do, without being used up.
 - The [cuts](ruleset.md#cuts) that limit how much of an input a venue may use in a year are not applied. They would come off the inputs that a recipe can take.
@@ -559,7 +560,7 @@ Production and work on land:
 - `crops`, one row for each crop that somebody has in the ground in a unit: `crops.worker` 8, the household or the unit that works it, `crops.unit` 8 and `crops.crop` 2, key; `crops.area` 8, the area that has been carried through the tasks whose dates have ended. It is removed at the end of the harvest;
 - `tasks`, one row for each task of such a crop whose dates have begun and not ended: `tasks.worker` 8, `tasks.unit` 8, `tasks.crop` 2 and `tasks.task` 1, key; `tasks.minutes` 8, the labour done;
 - `land-work`, one row for each recipe that somebody works on land or on its own produce: `land-work.worker` 8, the household or the unit that works it, `land-work.unit` 8, the unit that a site is in, or 0 for produce, and `land-work.recipe` 2, key; `land-work.minutes` 4, the labour a day that the worker last decided on;
-- `herds`, one row for each herd that somebody keeps in a unit: `herds.worker` 8, `herds.unit` 8 and `herds.herd` 2, key; `herds.minutes` 8, the labour done since the worker's last monthly work.
+- `herds`, one row for each herd that somebody keeps in a unit: `herds.worker` 8, `herds.unit` 8 and `herds.herd` 2, key; `herds.minutes` 8, the labour done since the herd last yielded, or since the run started.
 
 The ledger, with wages:
 

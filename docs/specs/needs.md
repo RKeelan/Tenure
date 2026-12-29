@@ -24,7 +24,7 @@ The household has a need for each rung of its ladder of wants that is for a `nee
 - A need given at two rungs is two needs.
 - A rung with marks is a need only on the days of those marks. The answer gives the marks, since it does not depend on the date.
 
-A ladder's other rungs are not needs. They are goods bought by the year, such as shoes, and dwellings, dependants, assets, gifts and dues. Fodder is a need of animals and is not among these.
+A ladder's other rungs are not needs. They are goods bought by the year, such as shoes, and dwellings, dependants, assets, gifts and dues. Fodder is a [need of animals](population.md#what-its-animals-eat) and is not among these.
 
 ## The goods that fill a need
 

@@ -27,6 +27,8 @@ use crate::id::{IdAllocator, Identified, Kind, RunId};
 use crate::population::{Household, Population};
 
 mod ages;
+pub(crate) mod crops;
+pub(crate) mod eating;
 pub mod needs;
 pub(crate) mod produce;
 mod saved;

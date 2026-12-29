@@ -27,7 +27,7 @@ The household takes its needs in their order. For each need:
 
 A need sees what the needs before it have left. So where two needs are filled by the same good, the later one goes short first.
 
-A household eats its fill for as long as it has anything. It doesn't eat less to make its stock last.
+A household eats its fill for as long as it has anything. It doesn't eat less to make its stock last. The seed of its next sowing is part of its stock, and is eaten only when nothing else fills the need. The same holds for a [rural unit](#eating-in-a-rural-unit).
 
 Some things are treated more simply than in the documents above:
 
@@ -62,9 +62,27 @@ Those who eat alike are a group. A store fills the needs of its groups for sever
 - The days are divided by which marks fall on them, since a [need or a good](needs.md) may depend on that. Each group asks for each kind of day by itself, for as many days as there are of it. A mark that is only for some [kinds of settlement](ruleset.md#marks) falls on no day in the country.
 - The first need of each group is met first, then the second of each, and so on.
 - For a need, every group asks for the good that it prefers of those in the store. If there is too little of one for all who ask for it, they get it [in proportion](claims.md) to the quantity that each asks for, and then go on to their next good. The odd thousandths go to the same groups each time, since nothing keeps count of who had them.
+- The [seed of the next sowing](#what-its-animals-eat) is kept back at first. When the rest of the store has filled what it can of every need of every group, the seed fills what is left of them, in the same order.
 - A good also counts as in the store if a household recipe in force, with no season, makes it from a good that fills the staple need of some class, as it does bread from grain. The grain is then used, at the rate of the recipe. If there is some of the good itself, that is used first. This holds for every group, whether the class has a staple or not.
 
 The code is in `crates/tenure-sim/src/needs/filling.rs`.
+
+### When a unit eats
+
+A unit eats at its [monthly work](simulation-step.md#weekly-and-monthly-work), for the 28 days from that day. On day 0 every unit eats, for the days until its first monthly work after that. It is the first thing that a unit does at its monthly work. What its herds have [yielded](economy.md#rural-units) since the last is there by then, since it comes in the evening before.
+
+What the people use, and then what the animals use, goes from the unit's account to the consumption account, as one [transfer](accounts.md#transfers) of each good. The code is in `crates/tenure-sim/src/rural/eating.rs`.
+
+### What its animals eat
+
+The [herds](run-state.md#herds-of-a-rural-unit) of a unit eat after its people:
+
+- A herd grazes on the days of the mark that its [`grazing`](ruleset.md#herds) names, and takes nothing from the store for them. It grazes all year if it has no such mark.
+- For every other day, each animal takes what its livestock's [`fodder`](ruleset.md#goods) gives. The goods that fill the need are taken in the order of its members, and nothing that is forbidden to people is forbidden to animals.
+- The herds [share](#how-a-store-is-shared) the store as groups of people do.
+- The animals leave the seed of every crop that is sown before its next harvest, on all of the land that the unit's people work. What can still be threshed from the sheaves in the store counts as part of that seed, so that much less is left of the grain itself.
+
+The people come first, and they [eat the seed](#what-is-eaten) only when nothing else fills a need.
 
 ## Going short
 

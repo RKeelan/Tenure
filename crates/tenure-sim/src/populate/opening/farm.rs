@@ -9,17 +9,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use tenure_core::document::Id;
 use tenure_core::fixed::Quantity;
 use tenure_core::ruleset::Ruleset;
-use tenure_core::ruleset::calendar::DateExpr;
 use tenure_core::ruleset::production::Crop;
 use tenure_core::table::Handle;
 
-use super::harvest::{LAND_PARTS, amount, share_of_land};
 use crate::accounts::Good;
 use crate::holdings::Holdings;
 use crate::populate::PopulateError;
 use crate::population::Household;
 use crate::rural::RuralUnits;
-use crate::switches::is_in_force;
+use crate::rural::crops::{Seeds, crops, field, last_day};
 
 /// The square metres of a hectare.
 pub(super) const HECTARE: u64 = 10_000;
@@ -52,12 +50,6 @@ fn main_crop(ruleset: &Ruleset) -> Option<&Crop> {
     main.map(|(_, crop)| crop)
 }
 
-/// The crops that are grown.
-pub(super) fn crops(ruleset: &Ruleset) -> impl Iterator<Item = &Crop> {
-    let crops = ruleset.mechanisms.production.crops.iter();
-    crops.filter(|crop| is_in_force(ruleset, crop.when.as_ref()))
-}
-
 /// Whether a crop is sown with a good. A grain is its own seed, so such a crop yields that grain,
 /// even where it is stored in the sheaf.
 fn is_sown_with(crop: &Crop, good: &Id) -> bool {
@@ -85,20 +77,12 @@ pub(super) fn last_harvested(
     })
 }
 
-/// The last day of a span of days, the first time that it ends on the day `from` or later. It is
-/// `None` if its days are not worked out.
-fn last_day(ruleset: &Ruleset, span: &DateExpr, from: i64) -> Option<i64> {
-    let mechanisms = &ruleset.mechanisms;
-    let calendar = &mechanisms.time.calendar;
-    calendar.next_last_day(span, &mechanisms.production.crops, from)
-}
-
 /// What the households that work land have for it.
 pub(super) struct Farms {
     /// The staple that each class works at home, if it is grown.
     staples: Vec<Option<Staple>>,
     teams: Vec<Team>,
-    seeds: Vec<Seed>,
+    seeds: Seeds,
     /// The square metres of each kind of land that each household works, by the position of the
     /// kind among the ruleset's.
     worked: BTreeMap<Handle<Household>, BTreeMap<u8, u64>>,
@@ -120,17 +104,6 @@ struct Team {
     area: u64,
     /// The kinds of land on which those crops are grown.
     fields: BTreeSet<u8>,
-}
-
-/// The seed of a crop that is sown before its next harvest.
-struct Seed {
-    good: Good,
-    /// How much of it a hectare of the crop takes.
-    per_hectare: u128,
-    /// The kind of land on which the crop is grown.
-    field: u8,
-    /// The share of that land which it is grown on, in [`LAND_PARTS`].
-    share: u128,
 }
 
 impl Farms {
@@ -168,7 +141,7 @@ impl Farms {
         Ok(Self {
             staples: staples.collect::<Result<_, PopulateError>>()?,
             teams: teams(ruleset),
-            seeds: seeds(ruleset, first_day),
+            seeds: Seeds::read(ruleset, first_day),
             worked,
         })
     }
@@ -207,37 +180,9 @@ impl Farms {
     /// The seed for the next sowing of the land that a household works, or `None` if it is too much
     /// to count. A good that is the seed of several crops may be there several times.
     pub(super) fn seed_of(&self, household: Handle<Household>) -> Option<Vec<(Good, Quantity)>> {
-        let Some(worked) = self.worked.get(&household) else {
-            return Some(Vec::new());
-        };
-        let sown = self.seeds.iter().filter_map(|seed| {
-            let area = worked.get(&seed.field).filter(|&&area| area > 0)?;
-            Some((seed, u128::from(*area) * seed.share))
-        });
-        let sown = sown.map(|(seed, area)| {
-            let quantity = area.checked_mul(seed.per_hectare)?;
-            let quantity = quantity.div_ceil(LAND_PARTS * u128::from(HECTARE));
-            Some((seed.good, Quantity(i64::try_from(quantity).ok()?)))
-        });
-        sown.collect()
+        let worked = self.worked.get(&household);
+        worked.map_or(Some(Vec::new()), |worked| self.seeds.on(worked))
     }
-}
-
-/// The seeds of the crops that are sown before their next harvest, in the ruleset's order. A crop
-/// whose dates are not worked out has none.
-fn seeds(ruleset: &Ruleset, first_day: i64) -> Vec<Seed> {
-    let sown = crops(ruleset).filter_map(|crop| {
-        let (seed, sowing) = crop.seed.as_ref().zip(crop.sowing.as_ref())?;
-        let sowing = last_day(ruleset, sowing, first_day)?;
-        let harvest = last_day(ruleset, &crop.harvest, first_day)?;
-        (sowing < harvest).then(|| Seed {
-            good: good(ruleset, &seed.good),
-            per_hectare: amount(seed.quantity.get()),
-            field: field(ruleset, crop),
-            share: share_of_land(ruleset, crop),
-        })
-    });
-    sown.collect()
 }
 
 /// The teams that the tasks of the crops take, in the ruleset's order. Tasks that take as much of a
@@ -266,15 +211,6 @@ fn teams(ruleset: &Ruleset) -> Vec<Team> {
         }
     }
     teams
-}
-
-/// The kind of land on which a crop is grown, as its position among the ruleset's.
-pub(super) fn field(ruleset: &Ruleset, crop: &Crop) -> u8 {
-    let land_use = ruleset.mechanisms.production.land_use.as_ref();
-    let mut kinds = land_use.into_iter().flat_map(|land_use| &land_use.kinds);
-    let kind = kinds.position(|kind| kind.id == crop.land_kind);
-    let kind = kind.and_then(|kind| u8::try_from(kind).ok());
-    kind.expect("a run has room for the ruleset's kinds of land, and loading resolves them")
 }
 
 pub(super) fn good(ruleset: &Ruleset, id: &Id) -> Good {
