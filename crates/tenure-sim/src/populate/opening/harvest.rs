@@ -8,26 +8,24 @@ use std::collections::{BTreeMap, BTreeSet};
 use tenure_core::fixed::Quantity;
 use tenure_core::layers::Layers;
 use tenure_core::ruleset::Ruleset;
-use tenure_core::ruleset::production::{Course, Crop};
+use tenure_core::ruleset::production::Crop;
 use tenure_core::table::Handle;
 
 use self::shares::{FieldDues, SHARE_PARTS};
-use super::farm::{HECTARE, crops, field, good, harvested, last_harvested};
+use super::farm::{HECTARE, good, harvested, last_harvested};
 use super::{Owners, give_goods};
 use crate::accounts::{Account, Accounts, Good, Owner};
 use crate::herds;
 use crate::needs::NeedRules;
 use crate::needs::filling::{AlikeDays, Goods, Stores};
 use crate::populate::PopulateError;
+use crate::rural::crops::{LAND_PARTS, Seeds, areas, crops, field, share_of_land};
 use crate::rural::needs::{Diets, Masters, feed};
 use crate::rural::produce::{Conversion, recipe_for};
 use crate::rural::{RuralUnit, WorkedLand, sites};
 use crate::span::Span;
 
 mod shares;
-
-/// The parts in which the share of a kind of land that a crop has is counted.
-pub(super) const LAND_PARTS: u128 = 1_000_000;
 
 /// Opens an account for each rural unit, in the order of their identifiers, with what its people
 /// have left of the last harvest of the land that they work. It has no money.
@@ -215,6 +213,7 @@ struct FirstMonth {
     stores: Stores,
     diets: Diets,
     masters: Masters,
+    seeds: Seeds,
     days: Vec<AlikeDays>,
     /// What they make of their own produce.
     conversions: Vec<Conversion>,
@@ -228,6 +227,7 @@ impl FirstMonth {
             stores: Stores::read(ruleset),
             diets: Diets::read(ruleset, &rules),
             masters: Masters::read(owners.rural, owners.holdings),
+            seeds: Seeds::read(ruleset, owners.first_day),
             days: AlikeDays::read(ruleset, None, &rules.marks(), owners.first_day, month),
             conversions: Conversion::read_all(ruleset),
             rules,
@@ -270,7 +270,16 @@ impl FirstMonth {
         let eaters = self
             .diets
             .of_unit(owners.rural, owners.population, &self.masters, unit);
-        let used = feed(&self.rules, &self.stores, &eaters, &self.days, &mut store);
+        // The store has the harvest both as it is and threshed, so none of the seed is in sheaves.
+        let seed = self.seeds.kept(&areas(land), &[], &store);
+        let used = feed(
+            &self.rules,
+            &self.stores,
+            &eaters,
+            &self.days,
+            &mut store,
+            &seed,
+        );
 
         let short = |held: &Goods, good: u8| (of(&used, good) - of(held, good)).max(0);
         for conversion in conversions {
@@ -302,31 +311,8 @@ fn add(goods: &mut Goods, good: u8, quantity: i64) {
     *held = held.saturating_add(quantity);
 }
 
-/// The share of its kind of land that a crop is grown on in a year, in [`LAND_PARTS`], as the
-/// crop of a course and as a second crop.
-pub(super) fn share_of_land(ruleset: &Ruleset, crop: &Crop) -> u128 {
-    let land_use = ruleset.mechanisms.production.land_use.as_ref();
-    let kind = land_use.and_then(|land_use| land_use.kinds.get(crop.land_kind.as_str()));
-    let courses = kind.map_or(&[][..], |kind| &kind.courses);
-    let shares = courses.iter().map(|course| {
-        let Course::Crop {
-            crop: first,
-            share,
-            second_crop,
-        } = course
-        else {
-            return 0;
-        };
-        let second = second_crop.as_ref().filter(|second| second.crop == crop.id);
-        let second = second.map_or(0, |second| second.share.get());
-        let first = if *first == crop.id { 1000 } else { 0 };
-        u128::from(share.get()) * u128::from(first + second)
-    });
-    shares.sum()
-}
-
 /// A quantity that a ruleset gives, which is above zero.
-pub(super) fn amount(quantity: Quantity) -> u128 {
+fn amount(quantity: Quantity) -> u128 {
     u128::from(quantity.0.unsigned_abs())
 }
 

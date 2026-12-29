@@ -228,7 +228,7 @@ A row of households takes 5 bytes, one of people 16, and one of a band 8. A unit
 
 ### Herds of a rural unit
 
-The people of a rural unit keep [herds](ruleset.md#herds) on the pasture that they work, as [the economy](economy.md#work-on-land) specifies. How many animals are in each follows from the land and the ruleset, and is not part of the run state. What a run keeps is the labour done for each herd since the last monthly work of whoever keeps it, in minutes, by which it then yields.
+The people of a rural unit keep [herds](ruleset.md#herds) on the pasture that they work, as [the economy](economy.md#work-on-land) specifies. How many animals are in each follows from the land and the ruleset, and is not part of the run state. What a run keeps is the labour done for each herd since it last yielded, or since the run started, in minutes. It yields by that at the end of the day before the monthly work of whoever keeps it.
 
 In the digest it is the column `herds.minutes`. The row is the identifier of whoever keeps the herd, that of the unit it is in, and the herd's position in the ruleset's list, mixed in that order into one word as a list is.
 
@@ -271,7 +271,7 @@ A run does not start, and the error says why, if:
 - the ruleset has couples join the husband's parents on marrying, or the statuses of a dimension [drawn at birth](ruleset.md#dimensions), neither of which is built;
 - the document gives a person a year of birth from which they would not be born yet on the first day of the year, or would be 110 years old or more;
 - the ruleset's year is not that of the modern calendar, or the harvest of a crop that is a class's [staple](ruleset.md#classes), or that the people of a [rural unit](#rural-units-1) grow, has a date that [is not worked out](#the-first-day);
-- a season or a stoppage of the town's [working time](ruleset.md#working-time), the season of a [recipe](ruleset.md#recipes) that an establishment works for itself, that of a rate of [pay](ruleset.md#terms-of-hire), or the days of a [form of market](ruleset.md#forms-of-market) that has places, have a mark that applies to the city and whose days [are not worked out](ruleset.md#the-marks-of-a-day);
+- a season or a stoppage of the town's [working time](ruleset.md#working-time), the season of a [recipe](ruleset.md#recipes) that an establishment works for itself, that of a rate of [pay](ruleset.md#terms-of-hire), the days of a [form of market](ruleset.md#forms-of-market) that has places, those on which a class has a [need](needs.md) or on which a good may not fill one, or the season in which a [herd](ruleset.md#herds) grazes, have a mark that applies to the city and whose days [are not worked out](ruleset.md#the-marks-of-a-day);
 - the ruleset takes [daylight](ruleset.md#working-time) from the latitude, and none is given;
 - a way to an outside market names a gateway that the city does not have, a market or a kind of leg that the ruleset does not declare, or one that is not among the first 256 of the ruleset's list, or the same market has two ways to one gateway;
 - the households, the funds, the rural units and the establishments would start with more money or goods than an account or a total can hold. The error names the class, the kind of institutional household, the fund, the rural unit, the kind of establishment or the money good at which they become too much. The same holds if more of a good would have been [sought](#what-was-sought) at a market in a week than an account can hold, and the error names the good.

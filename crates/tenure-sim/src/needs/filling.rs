@@ -118,10 +118,8 @@ pub(crate) fn all_used(met: &[Vec<Met>]) -> Goods {
 }
 
 /// A claimant who is meeting a need.
-struct Asking {
-    /// The position of the claimant.
-    claimant: usize,
-    met: Met,
+struct Asking<'a> {
+    met: &'a mut Met,
     /// The goods that may still fill the need, the preferred one first.
     sources: VecDeque<Source>,
 }
@@ -141,14 +139,52 @@ impl Stores {
     ///
     /// The first need of each is met before the second of any, and so on. Where a good is too
     /// little for those who ask for it at once, they get it in proportion to what each asks for.
-    pub(crate) fn fill(&self, store: &mut Goods, claimants: &[Claimant<'_>]) -> Vec<Vec<Met>> {
+    ///
+    /// So much of the store as `kept` says, such as seed, is kept back until the rest has filled
+    /// what it can of every need. It then fills what is left of them, in the same way.
+    pub(crate) fn fill(
+        &self,
+        store: &mut Goods,
+        kept: &Goods,
+        claimants: &[Claimant<'_>],
+    ) -> Vec<Vec<Met>> {
+        let met = claimants.iter().map(|claimant| {
+            let needs = claimant.needs.iter();
+            let met = needs.map(|need| Met {
+                used: Goods::new(),
+                left: self.wanted(claimant, need),
+            });
+            met.collect()
+        });
+        let mut met: Vec<Vec<Met>> = met.collect();
+        let mut last = Goods::new();
+        for (&good, &kept) in kept {
+            if let Some(held) = store.get_mut(&good) {
+                let part = kept.min(*held).max(0);
+                *held -= part;
+                last.insert(good, part);
+            }
+        }
+        self.fill_from(store, claimants, &mut met);
+        if !last.is_empty() {
+            for (good, part) in last {
+                *store.entry(good).or_default() += part;
+            }
+            self.fill_from(store, claimants, &mut met);
+        }
+        met
+    }
+
+    /// Takes from `store` what fills what is left of the needs of `claimants`, as far as it goes.
+    fn fill_from(&self, store: &mut Goods, claimants: &[Claimant<'_>], met: &mut [Vec<Met>]) {
         store.retain(|_, held| *held > 0);
-        let mut met: Vec<Vec<Met>> = claimants.iter().map(|_| Vec::new()).collect();
         let ranks = claimants.iter().map(|claimant| claimant.needs.len());
         for rank in 0..ranks.max().unwrap_or(0) {
-            let asking = claimants.iter().enumerate().filter_map(|(at, claimant)| {
-                let need = claimant.needs.get(rank)?;
-                Some(self.asking(at, claimant, need))
+            let asking = claimants.iter().zip(met.iter_mut());
+            let asking = asking.filter_map(|(claimant, met)| {
+                let met = met.get_mut(rank).filter(|met| met.left > Amount(0))?;
+                let sources = self.sources(claimant, &claimant.needs[rank]);
+                Some(Asking { met, sources })
             });
             let mut asking: Vec<_> = asking.collect();
             loop {
@@ -165,37 +201,35 @@ impl Stores {
                     settle(store, good, &askers, &mut asking);
                 }
             }
-            for asked in asking {
-                met[asked.claimant].push(asked.met);
-            }
         }
-        met
     }
 
-    /// What the claimant at the position `at` asks for to meet one of their needs. It is nothing if
-    /// they do not have the need on those days, or it is met by a flow good.
-    fn asking(&self, at: usize, claimant: &Claimant<'_>, need: &DailyNeed<'_>) -> Asking {
-        let is_on = |mark| claimant.days.has(mark);
-        let is_flow = |filler: &Filler| self.flows[usize::from(filler.good)];
-        let mut asking = Asking {
-            claimant: at,
-            met: Met::default(),
-            sources: VecDeque::new(),
-        };
-        if !need.applies(is_on) || need.goods.first().is_none_or(is_flow) {
-            return asking;
+    /// How much a claimant needs of one of their needs. It is nothing if they do not have the need
+    /// on those days, or it is met by a flow good.
+    fn wanted(&self, claimant: &Claimant<'_>, need: &DailyNeed<'_>) -> Amount {
+        let applies = need.applies(|mark| claimant.days.has(mark));
+        if !applies || need.goods.first().is_none_or(|filler| self.is_flow(filler)) {
+            return Amount(0);
         }
+        need.amount.for_days(claimant.days.days)
+    }
+
+    /// The goods of a store that may fill a need of a claimant, the preferred one first.
+    fn sources(&self, claimant: &Claimant<'_>, need: &DailyNeed<'_>) -> VecDeque<Source> {
+        let is_on = |mark| claimant.days.has(mark);
         let goods = need.goods.iter();
-        let goods = goods.filter(|filler| !is_flow(filler));
+        let goods = goods.filter(|filler| !self.is_flow(filler));
         let goods = goods.filter(|filler| filler.is_allowed(&claimant.head, is_on));
-        asking.met.left = need.amount.for_days(claimant.days.days);
-        asking.sources = goods.flat_map(|filler| self.sources(filler)).collect();
-        asking
+        goods.flat_map(|filler| self.standing_for(filler)).collect()
+    }
+
+    fn is_flow(&self, filler: &Filler) -> bool {
+        self.flows[usize::from(filler.good)]
     }
 
     /// The goods of a store that can stand for one that fills a need: the good itself, and then the
     /// staples that it is made from at home.
-    fn sources(&self, filler: &Filler) -> impl Iterator<Item = Source> {
+    fn standing_for(&self, filler: &Filler) -> impl Iterator<Item = Source> {
         let itself = Source {
             good: filler.good,
             per_unit: filler.per_unit,
@@ -210,7 +244,7 @@ impl Stores {
     }
 }
 
-impl Asking {
+impl Asking<'_> {
     /// The good that is asked for next: the first that the store has some of. Those before it are
     /// passed over. It is `None` if the need is met, or the store has nothing more for it.
     fn next_good(&mut self, store: &Goods) -> Option<u8> {
@@ -229,7 +263,7 @@ impl Asking {
 
 /// Divides a good of the store among those who ask for it, given as positions in `asking`, and
 /// takes it from there. Each has then had what there is of it for them.
-fn settle(store: &mut Goods, good: u8, askers: &[usize], asking: &mut [Asking]) {
+fn settle(store: &mut Goods, good: u8, askers: &[usize], asking: &mut [Asking<'_>]) {
     let held = store[&good];
     // So much that together they never ask for more than can be counted.
     let most = i64::MAX / i64::try_from(askers.len()).unwrap_or(i64::MAX);
@@ -249,7 +283,7 @@ fn settle(store: &mut Goods, good: u8, askers: &[usize], asking: &mut [Asking]) 
     let shares = share(held, &wants, 0);
     for ((&at, source), (want, share)) in askers.iter().zip(&sources).zip(wants.iter().zip(&shares))
     {
-        let Met { used, left } = &mut asking[at].met;
+        let Met { used, left } = &mut *asking[at].met;
         if *share > 0 {
             *used.entry(good).or_default() += share;
         }

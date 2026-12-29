@@ -251,7 +251,8 @@ fn a_household_has_the_seed_of_what_is_sown_before_the_next_harvest() {
 
     // In January the crops are in the ground.
     let january = first_day(&ruleset, 100).unwrap() + 200;
-    assert!(seeds(&ruleset, january).is_empty());
+    let fields = &farms.worked[&household];
+    assert_eq!(Seeds::read(&ruleset, january).on(fields), Some(Vec::new()));
 }
 
 #[test]

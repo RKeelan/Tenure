@@ -320,8 +320,8 @@ pub enum PopulateError {
         /// The crop.
         crop: Id,
     },
-    /// A season, a stoppage of working time or a market falls on the days of a mark that are not
-    /// worked out.
+    /// Something that a run goes by, such as a season, a stoppage of working time, a market or a
+    /// fast, falls on the days of a mark that are not worked out.
     UndatedMark {
         /// The mark.
         mark: Id,

@@ -26,6 +26,7 @@ use crate::outside::OutsideRoutes;
 use crate::population::Population;
 use crate::production::Batches;
 use crate::rural::RuralUnits;
+use crate::rural::eating::Tillage;
 use crate::step::Run;
 use crate::travel::{FacilityUses, TravelState};
 
@@ -144,8 +145,9 @@ impl Run {
             ruleset_hash: _,
             ruleset: _,
             need_rules: _,
-            // It is worked out from the rest.
+            // These are worked out from the rest.
             selling: _,
+            tillage: _,
             // There are none.
             commands: _,
         } = self;
@@ -264,6 +266,7 @@ impl Run {
             &establishments,
         )?;
         Ok(Self {
+            tillage: Tillage::read(&rural, &holdings),
             population,
             actors,
             holdings,

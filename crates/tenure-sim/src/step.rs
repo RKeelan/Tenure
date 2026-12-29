@@ -36,6 +36,7 @@ use crate::populate::Populated;
 use crate::population::{Household, HouseholdId, Population};
 use crate::production::{self, Batches, Selling};
 use crate::rural::RuralUnits;
+use crate::rural::eating::{self, Tillage};
 use crate::snapshot;
 use crate::span::Span;
 use crate::travel::{FacilityUses, StartError, TravelHost, TravelState};
@@ -81,7 +82,7 @@ type Pass = fn(&mut Run, u32, &mut Rows);
 
 /// The systems after [`System::Travel`] that have work to do, in order.
 const PASSES: &[(System, Pass)] = &[
-    (System::Monthly, herds::gather),
+    (System::Monthly, eating::eat),
     (System::Weekly, do_weekly_work),
     (System::Production, do_production),
     (System::Payments, debts::pay),
@@ -155,6 +156,9 @@ pub struct Run {
     /// The herds that the people of the rural units keep. They follow from the land, but for the
     /// labour done for them.
     pub(crate) herds: Herds,
+    /// The masters of the people under a bond in the rural units, and the land that the people of
+    /// each unit work. They follow from the holdings, and are not saved.
+    pub(crate) tillage: Tillage,
     /// The accounts of money and goods. Each household, each fund, each rural unit and each
     /// establishment has one, which is opened by whatever adds the owner to the run and closed by
     /// whatever removes it.
@@ -228,6 +232,7 @@ impl Run {
             selling: None,
             rural: RuralUnits::default(),
             herds: Herds::default(),
+            tillage: Tillage::default(),
             accounts: Accounts::new(ruleset.mechanisms.goods.goods.len()),
             debts: Debts::default(),
             first_day: 0,
@@ -290,6 +295,7 @@ impl Run {
         } = populated;
         Ok(Self {
             herds: Herds::read(&ruleset, &rural, &holdings),
+            tillage: Tillage::read(&rural, &holdings),
             population,
             actors,
             holdings,

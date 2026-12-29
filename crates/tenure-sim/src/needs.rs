@@ -548,8 +548,21 @@ fn in_order<'a>(need: &'a Need, class: &Class) -> Vec<&'a Member> {
     members
 }
 
+/// The goods that fill the need `id` of animals, in the order of its members. What is forbidden to
+/// people is not forbidden to them.
+pub(crate) fn fodder(ruleset: &Ruleset, id: &Id) -> Vec<Filler> {
+    let need = ruleset.mechanisms.goods.needs.get(id.as_str());
+    let need = need.expect("loading a ruleset resolves its references");
+    let goods = need.members.iter().map(|member| Filler {
+        good: good_position(ruleset, &member.good),
+        per_unit: member.quantity.get(),
+        forbidden: Vec::new(),
+    });
+    goods.collect()
+}
+
 /// The position of the declaration `id` in its list.
-fn position<T: Declared>(declarations: &Declarations<T>, id: &Id) -> usize {
+pub(crate) fn position<T: Declared>(declarations: &Declarations<T>, id: &Id) -> usize {
     let position = declarations.iter().position(|one| one.id() == id);
     position.expect("loading a ruleset resolves its references")
 }

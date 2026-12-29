@@ -230,6 +230,39 @@ fn the_days_of_a_market_have_to_be_known_if_a_run_holds_it() {
 }
 
 #[test]
+fn the_days_of_fasts_and_of_grazing_have_to_be_known() {
+    let mut ruleset = ruleset();
+    for name in ["grazing", "ash-wednesday"] {
+        change(&mut ruleset.mechanisms.time.calendar.marks, |mark| {
+            if mark.id.as_str() == name {
+                mark.date = DateExpr::Anchor {
+                    anchor: Anchor::WinterSolstice,
+                };
+            }
+        });
+        let undated = undated_mark(&ruleset, &id("town")).map(Id::as_str);
+        assert_eq!(undated, Some(name));
+    }
+    change(&mut ruleset.mechanisms.goods.needs, |need| {
+        for member in &mut need.members {
+            member.forbidden.clear();
+        }
+    });
+    let undated = undated_mark(&ruleset, &id("town")).map(Id::as_str);
+    assert_eq!(undated, Some("grazing"));
+    // The days on which a class has a need have to be known too.
+    change(&mut ruleset.mechanisms.society.classes, |class| {
+        if let Some(ladder) = &mut class.ladder {
+            change(&mut ladder.rungs, |rung| {
+                rung.marks = vec![id("ash-wednesday")];
+            });
+        }
+    });
+    let undated = undated_mark(&ruleset, &id("town")).map(Id::as_str);
+    assert_eq!(undated, Some("ash-wednesday"));
+}
+
+#[test]
 fn a_household_allots_its_hours_once_a_week() {
     let mut run = full_run();
     // Winter ends with 31 January in the Julian calendar, which is day 1.

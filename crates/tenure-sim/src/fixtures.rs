@@ -13,8 +13,9 @@ use tenure_core::random::Seed;
 use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::mechanisms::{Declarations, Declared};
 use tenure_core::ruleset::working_time::Latitude;
+use tenure_core::table::Handle;
 
-use crate::accounts::{Account, Amount, Asset, Category, Good, owners};
+use crate::accounts::{Account, Amount, Asset, Category, Good, Owner, owners};
 use crate::debts::{Cause, Debt, DebtKey, Party};
 use crate::establishments::EstablishmentRow;
 use crate::events::{EventKind, EventNumber};
@@ -25,8 +26,9 @@ use crate::markets::MarketRow;
 use crate::markets::demand::Sought;
 use crate::outside::OutsideRoute;
 use crate::population::{Household, Person, PersonRow, Position, Relation, Standing};
+use crate::rural::eating::Tillage;
 use crate::rural::{
-    AgeBands, BandRow, ClassRow, LandHolder, LandHoldingRow, LandRow, LandSuperior,
+    AgeBands, BandRow, ClassRow, LandHolder, LandHoldingRow, LandRow, LandSuperior, RuralUnit,
 };
 use crate::snapshot::features_in_order;
 use crate::step::Run;
@@ -52,6 +54,23 @@ pub(crate) fn empty_run() -> Run {
 /// A run in the small town, with nobody in it.
 pub(crate) fn town_run() -> Run {
     run(ParsedDocument::read_dir(&Path::new(FIXTURES).join("city"), &LAYERS).unwrap())
+}
+
+/// Adds a rural unit with `land` that does its monthly work on the days with the remainder `turn`
+/// from 28, and gives it the first account. The units before it, which make it the one with that
+/// turn, have nothing.
+pub(crate) fn add_unit_of_turn(run: &mut Run, turn: u64, land: Vec<LandRow>) -> Handle<RuralUnit> {
+    let feature = features_in_order(&run.place.region.rural_units)[0];
+    let before = (0..(turn + 27) % 28).map(|_| run.rural.add(feature, Vec::new()));
+    let before: Vec<_> = before.collect();
+    let unit = run.rural.add(feature, land);
+    let id = *run.rural.units().id(unit).unwrap();
+    assert_eq!(id.get() % 28, turn);
+    for unit in std::iter::once(unit).chain(before) {
+        let id = *run.rural.units().id(unit).unwrap();
+        run.accounts.open(Owner::RuralUnit(id)).unwrap();
+    }
+    unit
 }
 
 /// A run in the small town with a few rows in every table of a snapshot, which it can be saved to.
@@ -258,6 +277,7 @@ fn add_land(run: &mut Run) {
     run.rural.add_holdings(hamlet, vec![tenants]);
     run.herds = Herds::read(&run.ruleset, &run.rural, &run.holdings);
     run.herds.set_first_minutes(20);
+    run.tillage = Tillage::read(&run.rural, &run.holdings);
 }
 
 /// Opens an account for everyone who has one, with money and goods in the first and a payment to

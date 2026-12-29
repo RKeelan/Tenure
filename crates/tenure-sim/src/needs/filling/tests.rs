@@ -54,6 +54,18 @@ impl Rules {
 
     /// What is taken from `store` for those with these needs in all of `days`, and what is left.
     fn fill(&self, needs: &[Vec<DailyNeed<'_>>], days: &[AlikeDays], store: Goods) -> [Goods; 2] {
+        self.fill_keeping(&Goods::new(), needs, days, store)
+    }
+
+    /// What is [taken](Self::fill) if so much of the store is `kept` until nothing else fills a
+    /// need.
+    fn fill_keeping(
+        &self,
+        kept: &Goods,
+        needs: &[Vec<DailyNeed<'_>>],
+        days: &[AlikeDays],
+        store: Goods,
+    ) -> [Goods; 2] {
         let mut store = store;
         let claimants = needs.iter().flat_map(|needs| {
             days.iter().map(|days| Claimant {
@@ -63,7 +75,7 @@ impl Rules {
             })
         });
         let claimants: Vec<_> = claimants.collect();
-        let used = all_used(&self.stores.fill(&mut store, &claimants));
+        let used = all_used(&self.stores.fill(&mut store, kept, &claimants));
         [used, store]
     }
 }
@@ -205,7 +217,7 @@ fn each_need_says_what_was_used_for_it_and_what_is_left_of_it() {
         days: &days,
     };
     let mut store = france.goods(&[("rye", 300_000)]);
-    let met = france.stores.fill(&mut store, &[claimant]);
+    let met = france.stores.fill(&mut store, &Goods::new(), &[claimant]);
     let of = |used, left| Met {
         used: france.goods(&[("rye", used)]),
         left: Amount(left),
@@ -213,6 +225,51 @@ fn each_need_says_what_was_used_for_it_and_what_is_left_of_it() {
     let expected = [of(201_600, 0), of(98_400, 103_200_000), Met::default()];
     assert_eq!(met, [expected]);
     assert!(store.is_empty());
+}
+
+#[test]
+fn what_is_kept_back_fills_a_need_that_nothing_else_does() {
+    let france = Rules::read(FRANCE);
+    let needs = [france.needs_of("smallholders", TEN_MEN)];
+    let seed = france.goods(&[("rye", 290_000)]);
+    // They need 201.6 kg of grain, and rye is what they prefer.
+    let used = |goods: &[(&str, i64)]| {
+        let [used, _] = france.fill_keeping(&seed, &needs, &month(), france.goods(goods));
+        used
+    };
+    assert_eq!(
+        used(&[("rye", 300_000), ("wheat", 500_000)]),
+        france.goods(&[("rye", 10_000), ("wheat", 191_600)])
+    );
+    assert_eq!(
+        used(&[("rye", 300_000), ("wheat", 40_000)]),
+        france.goods(&[("rye", 161_600), ("wheat", 40_000)])
+    );
+    // There is less than would be kept.
+    let rye = [("rye", 5000)];
+    assert_eq!(used(&rye), france.goods(&rye));
+}
+
+#[test]
+fn what_is_kept_back_waits_for_every_need() {
+    let france = Rules::read(FRANCE);
+    let grain = france.needs_of("smallholders", TEN_MEN)[0];
+    let [days] = month();
+    let claimant = Claimant {
+        needs: &[grain, grain],
+        head: [0; MAX_DIMENSIONS],
+        days: &days,
+    };
+    let mut store = france.goods(&[("rye", 300_000), ("wheat", 300_000)]);
+    let seed = france.goods(&[("rye", 290_000)]);
+    let met = france.stores.fill(&mut store, &seed, &[claimant]);
+    let of = |rye, wheat| Met {
+        used: france.goods(&[("rye", rye), ("wheat", wheat)]),
+        left: Amount(0),
+    };
+    // The first need leaves 108.4 kg of the wheat for the second.
+    assert_eq!(met, [[of(10_000, 191_600), of(93_200, 108_400)]]);
+    assert_eq!(store, france.goods(&[("rye", 300_000 - 103_200)]));
 }
 
 #[test]

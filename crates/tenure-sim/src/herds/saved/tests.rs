@@ -16,7 +16,7 @@ type Row = (u64, u64, u16, u64);
 const ROW: Row = (UNIT + 1, UNIT + 1, 1, 20);
 
 fn write(rows: &[Row], writer: &mut Writer<Vec<u8>>) {
-    let mut section = writer.section("herds", 1).unwrap();
+    let mut section = writer.section("herds", 2).unwrap();
     section.table(row_count(rows.len()), 4).unwrap();
     let workers = rows.iter().map(|row| row.0);
     section.column("worker", workers).unwrap();

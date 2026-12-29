@@ -8,6 +8,7 @@ use tenure_core::document::Id;
 use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::calendar::Mark;
 use tenure_core::ruleset::number::Number;
+use tenure_core::ruleset::society::Want;
 use tenure_core::ruleset::switch::Switched;
 use tenure_core::ruleset::working_time::{Area, Latitude, Stoppage};
 use tenure_core::table::Handle;
@@ -182,7 +183,8 @@ fn applies(ruleset: &Ruleset, settlement_kind: Option<&Id>, mark: &Mark) -> bool
 }
 
 /// The first mark of a season or a stoppage of the town, of a recipe that its establishments work,
-/// of a rate of pay or of a form of market that a run holds, whose days are not worked out.
+/// of a rate of pay, of a form of market that a run holds, of a need or a good that is forbidden,
+/// or of the grazing of a herd, whose days are not worked out.
 pub(crate) fn undated_mark<'a>(ruleset: &'a Ruleset, settlement_kind: &Id) -> Option<&'a Id> {
     let (time, production) = (&ruleset.mechanisms.time, &ruleset.mechanisms.production);
     let seasons = &time.working_time.seasons;
@@ -199,7 +201,23 @@ pub(crate) fn undated_mark<'a>(ruleset: &'a Ruleset, settlement_kind: &Id) -> Op
     let marks = marks.chain(rates.filter_map(|rate| rate.season.as_ref()));
     let forms = ruleset.mechanisms.markets.forms.iter();
     let held = forms.filter(|form| form.places.is_some());
-    let mut marks = marks.chain(held.filter_map(|form| form.days.as_ref()));
+    let marks = marks.chain(held.filter_map(|form| form.days.as_ref()));
+    let classes = ruleset.mechanisms.society.classes.iter();
+    let ladders = classes.flat_map(|class| {
+        let grades = class.grades.iter();
+        let of_grades = grades.filter_map(|grade| grade.ladder.as_ref());
+        class.ladder.iter().chain(of_grades)
+    });
+    let rungs = ladders.flat_map(|ladder| &ladder.rungs);
+    let needs = rungs.filter(|rung| matches!(rung.want, Want::Need { .. }));
+    let marks = marks.chain(needs.flat_map(|rung| rung.marks.iter()));
+    let needs = ruleset.mechanisms.goods.needs.iter();
+    let members = needs.flat_map(|need| &need.members);
+    let forbidden = members.flat_map(|member| &member.forbidden);
+    let marks = marks.chain(forbidden.map(|forbidden| &forbidden.mark));
+    let herds = production.herds.iter();
+    let herds = herds.filter(|herd| is_in_force(ruleset, herd.when.as_ref()));
+    let mut marks = marks.chain(herds.filter_map(|herd| herd.grazing.as_ref()));
     marks.find(|mark| {
         let mark = time.calendar.marks.get(mark.as_str());
         let mark = mark.filter(|mark| applies(ruleset, Some(settlement_kind), mark));

@@ -212,13 +212,14 @@ impl Diets {
 }
 
 /// Takes from the store of a unit what its people eat and burn on some days, as far as it goes, and
-/// returns what it took.
+/// returns what it took. They leave the `seed` in it until nothing else fills a need.
 pub(crate) fn feed(
     rules: &NeedRules,
     stores: &Stores,
     eaters: &[Eaters],
     days: &[AlikeDays],
     store: &mut Goods,
+    seed: &Goods,
 ) -> Goods {
     let needs = eaters.iter().map(|eaters| {
         let mut needs = Vec::new();
@@ -234,7 +235,7 @@ pub(crate) fn feed(
         })
     });
     let claimants: Vec<_> = claimants.collect();
-    all_used(&stores.fill(store, &claimants))
+    all_used(&stores.fill(store, seed, &claimants))
 }
 
 #[cfg(test)]

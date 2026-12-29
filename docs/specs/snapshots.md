@@ -38,7 +38,7 @@ The file is, in this order:
 A section has:
 
 - its name;
-- its version, in 4 bytes, which is 3 for `header` and `jobs`, 2 for `accounts`, and 1 for every other section below;
+- its version, in 4 bytes, which is 3 for `header` and `jobs`, 2 for `identifiers`, `accounts` and `herds`, and 1 for every other section below;
 - its body, cut into blocks. A block is its length in 4 bytes, and so many bytes. Every block has 65,536 bytes but the last, which has from 1 to 65,536. A length of 0 then ends the body, and is all there is of an empty one. The writer therefore need not know how long a section will be, and the reader never makes room for more than it has been sent;
 - its hash: 32 bytes, the BLAKE3 hash of every byte of the section before it, from the length of its name to the 0 that ends its body.
 
@@ -121,7 +121,7 @@ The sections, in order, are:
 - `travel-networks`, one row for each network that has a grouping: `travel-networks.network` 1, `travel-networks.grouping` 1, `travel-networks.side` 4. The numbers are those of the digest.
 - `facility-uses`, one row for each kind of [facility](travel.md#what-is-kept) and household that uses one of the kind: `household` 8, `kind` 1, `facility-uses.water` 4, `facility-uses.structure` 4, `facility-uses.metres` 2. The kind is its number itself. The facility is a water feature or a building of the place, and is a well of the household's own if it is neither. The distance is in metres itself, so 0 is a distance.
 - `outside-routes`, the [ways to the outside markets](run-state.md#filling-a-run): `gateway` 4, `market` 2, `inward` 2 and `outward` 2, which are kinds of leg, and `metres` 4. The digest does not have it.
-- `herds`, one row for each [herd](run-state.md#herds-of-a-rural-unit) for which labour has been done since the last monthly work: `worker` 8, `unit` 8, `herd` 2, `herds.minutes` 8. The worker is whoever keeps the herd, which is the unit itself.
+- `herds`, one row for each [herd](run-state.md#herds-of-a-rural-unit) for which labour has been done since it last yielded: `worker` 8, `unit` 8, `herd` 2, `herds.minutes` 8. The worker is whoever keeps the herd, which is the unit itself.
 - `work`, one row for each [batch in hand](run-state.md#batches-in-hand): `work.establishment` 8, `work.recipe` 2, `work.done` 4.
 - `markets`: `markets.id` 8, `markets.structure` 4, `markets.form` 2.
 - `market-demand`, one row for each good that was [sought at a market](run-state.md#what-was-sought): `market-demand.market` 8, `market-demand.good` 2, and `market-demand.week` 8 and `market-demand.week-1` to `market-demand.week-4`, 8 each, all signed.
@@ -146,6 +146,7 @@ These are made again on loading, from what is saved:
 - the groups, from the column that names the owner;
 - the list of each actor's funds, in the order of their identifiers;
 - the bands with nobody in them, of people of a rural unit who have somebody in another. People of some statuses and bond with nobody in any band are not kept, so no system may give a meaning to there being such a row;
+- the land that the people of each rural unit work, and the masters of its people under a bond, which follow from the holdings;
 - the [height grid](terrain.md), which is baked from the place, on the plane that follows from the bounds;
 - the [travel tables](travel.md#snapshots), which are made again from the place and the groupings, with the facilities nearest to each street node;
 - the lists of the [facilities](travel.md#what-is-a-facility) of each kind, which are read from the place.
