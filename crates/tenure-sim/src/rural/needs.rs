@@ -14,6 +14,7 @@ use tenure_core::table::Handle;
 
 use super::{AgeBands, LandHolder, RuralUnit, RuralUnits};
 use crate::holdings::{Holder, Holdings, Object};
+use crate::needs::filling::{AlikeDays, Claimant, Goods, Stores, all_used};
 use crate::needs::{Diet, NeedRules, default_statuses};
 use crate::population::{Population, Standing};
 
@@ -208,6 +209,32 @@ impl Diets {
             _ => self.of_class(self.last),
         }
     }
+}
+
+/// Takes from the store of a unit what its people eat and burn on some days, as far as it goes, and
+/// returns what it took.
+pub(crate) fn feed(
+    rules: &NeedRules,
+    stores: &Stores,
+    eaters: &[Eaters],
+    days: &[AlikeDays],
+    store: &mut Goods,
+) -> Goods {
+    let needs = eaters.iter().map(|eaters| {
+        let mut needs = Vec::new();
+        rules.of_diet(&eaters.diet, eaters.equivalents, &mut needs);
+        (eaters.diet.head, needs)
+    });
+    let needs: Vec<_> = needs.collect();
+    let claimants = needs.iter().flat_map(|(head, needs)| {
+        days.iter().map(|days| Claimant {
+            needs,
+            head: *head,
+            days,
+        })
+    });
+    let claimants: Vec<_> = claimants.collect();
+    all_used(&stores.fill(store, &claimants))
 }
 
 #[cfg(test)]

@@ -748,8 +748,18 @@ Each crop counts that has no switch condition, or one that holds while each swit
 
 If the last harvest ended on the day before the first day of the run, it has just come in. All of it is left, as it was reaped, such as grain in the sheaf. Otherwise only part is left, and the rest of the year's work on it is done. It has gone through the first [recipe](ruleset.md#recipes) in the ruleset's order that is worked in a rural unit or a household, in no season, with that good as its only input, and with no switch condition or one that holds by default. So the must of the last vintage is wine. A good with no such recipe stays as it is.
 
+The people of a unit also start with what they use in the first 28 days, as if they had worked in the 28 days before the run as they do in it. What they use is what they would [eat and burn](population.md#eating-in-a-rural-unit) from a store with all of these:
+
+- what is left of the harvests;
+- what the recipes above would make of the whole of a harvest that has just come in, such as the grain of its sheaves;
+- what the sites on the land that they work yield in 28 days at their capacity. Land has as many sites as whole ones fit on all its area of the kind, and the recipe is the first in the ruleset's order for the kind of site that takes no input, has no season and is in force;
+- what their herds yield in 28 days with all the labour that they take, each good rounded down.
+
+A unit has as much of each good as they use of it. What the harvests do not already give of it comes from a harvest that has just come in, as far as that goes, and otherwise from the sites and the herds. A harvest gives up what the recipe takes for it, so the grain that is threshed is no longer in the sheaf. If they use less than there is, nothing more is made or gathered.
+
 These are assumptions:
 
+- No fodder is threshed for the herds. In both rulesets they graze at the time when the main harvest ends.
 - The yield is the crop's mean one. Grades of land and the variation of harvests are not considered.
 - The harvest is used evenly over the year. What a unit has sold of it, or owes to anyone but by a share, is not considered.
 - Seed that has been sown since the harvest is not taken off what is left of it.

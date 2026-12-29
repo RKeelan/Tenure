@@ -499,7 +499,13 @@ fn the_people_of_the_country_have_what_their_herds_yield() {
             [("wool", 121_194), ("milk-and-eggs", 6_088_808)],
         ),
     ] {
-        let mut run = Town::named(name).run(1);
+        let mut town = Town::named(name);
+        // Nobody has a use for the milk, so all of it stays there.
+        let [_, (milk, _)] = yielded;
+        change(&mut town.ruleset.mechanisms.goods.needs, |need| {
+            need.members.retain(|member| member.good.as_str() != milk);
+        });
+        let mut run = town.run(1);
         let goods = &run.ruleset().mechanisms.goods.goods;
         let goods = yielded.map(|(name, _)| {
             let at = goods.iter().position(|good| good.id.as_str() == name);
@@ -593,7 +599,7 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
             [
                 11_608_380_000_688_075_104,
                 12_278_115_937_028_798_886,
-                2_392_261_713_597_861_111,
+                18_203_742_286_892_084_426,
             ],
         ),
         (
@@ -601,7 +607,7 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
             [
                 374_277_968_827_640_646,
                 12_343_908_546_656_974_795,
-                12_410_822_209_932_187_552,
+                4_127_744_272_234_833_634,
             ],
         ),
         (
@@ -609,7 +615,7 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
             [
                 18_022_342_983_345_865_873,
                 15_748_381_420_663_587_375,
-                3_885_319_147_199_852_094,
+                12_682_699_870_654_441_133,
             ],
         ),
         (
@@ -617,7 +623,7 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
             [
                 14_215_052_216_386_661_855,
                 15_020_385_629_860_479_745,
-                17_671_821_048_086_783_204,
+                13_794_666_439_476_290_627,
             ],
         ),
     ];
@@ -637,7 +643,7 @@ fn a_reference_town_starts_with_the_state_on_record() {
             [
                 3_453_677_619_365_840_025,
                 13_673_595_885_573_263_558,
-                13_550_108_800_251_380_165,
+                9_377_482_858_671_921_152,
             ],
         ),
         (
@@ -645,7 +651,7 @@ fn a_reference_town_starts_with_the_state_on_record() {
             [
                 14_248_722_854_039_864_508,
                 10_614_195_113_446_371_614,
-                5_014_014_231_995_276_417,
+                10_571_648_409_109_782_120,
             ],
         ),
         (
@@ -653,7 +659,7 @@ fn a_reference_town_starts_with_the_state_on_record() {
             [
                 17_949_421_331_860_658_487,
                 2_645_321_273_517_241_891,
-                2_363_274_577_141_816_952,
+                10_484_187_257_743_653_303,
             ],
         ),
         (
@@ -661,7 +667,7 @@ fn a_reference_town_starts_with_the_state_on_record() {
             [
                 10_665_318_461_567_650_425,
                 11_939_791_090_892_890_911,
-                4_296_783_070_443_010_825,
+                636_337_865_807_629_041,
             ],
         ),
     ];

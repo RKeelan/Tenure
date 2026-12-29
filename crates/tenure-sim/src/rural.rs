@@ -28,7 +28,9 @@ use crate::population::{Household, Population};
 
 mod ages;
 pub mod needs;
+pub(crate) mod produce;
 mod saved;
+pub(crate) mod sites;
 
 pub use ages::AgeBands;
 

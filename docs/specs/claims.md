@@ -19,7 +19,8 @@ This rule divides:
 - the stock of a short market among its buyers, and a day's sales of a good among the owners who have it there, by their stock ([M17](mechanisms.md#m17-market));
 - the people without a job among those who call hands for the day, for each occupation ([The economy](economy.md#who-is-called));
 - the capacity of a full leg among shipments, where its kind serves them in proportion ([M22](mechanisms.md#m22-route-leg));
-- the area of land that changes hands in a rural unit, by sale ([M40](mechanisms.md#m40-transfer-of-a-holding)) or because it is open to any taker ([M38](mechanisms.md#m38-tenure)). A row of a rural unit stands for many households, so what it seeks is an area and not one holding.
+- the area of land that changes hands in a rural unit, by sale ([M40](mechanisms.md#m40-transfer-of-a-holding)) or because it is open to any taker ([M38](mechanisms.md#m38-tenure)). A row of a rural unit stands for many households, so what it seeks is an area and not one holding;
+- a good in the store of a rural unit among those who eat from it ([Population](population.md#how-a-store-is-shared)). It starts with no remainder and not a random one, since a run does not keep who had which part.
 
 Where some claims come before others, as those with first refusal do, the quantity is divided one rank at a time. Each rank shares what the ranks before it have left.
 

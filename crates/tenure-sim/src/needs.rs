@@ -8,6 +8,7 @@
 //! Which of the goods a household takes, and how many of its needs it can meet, depends on its
 //! stores, its money and the day's prices, and is not decided here.
 
+use std::collections::BTreeSet;
 use std::ops::Range;
 
 use tenure_core::document::Id;
@@ -22,6 +23,8 @@ use tenure_core::ruleset::society::{
 use tenure_core::ruleset::work::{InstitutionKind, Ration};
 
 use crate::population::{PersonRow, Standing};
+
+pub(crate) mod filling;
 
 /// An amount of a need, in millionths of its unit.
 ///
@@ -78,15 +81,14 @@ impl Filler {
     /// The least quantity of the good that fills `amount` of the need.
     #[must_use]
     pub fn to_fill(&self, amount: Amount) -> Quantity {
-        let quantity = self.millionths_to_fill(amount).div_ceil(1_000_000);
-        Quantity(i64::try_from(quantity).unwrap_or(i64::MAX))
+        quantity_for(self.per_unit, amount)
     }
 
     /// Exactly the quantity of the good that fills `amount` of the need, in millionths of a
     /// thousandth of a unit or of an item.
     #[must_use]
     pub fn millionths_to_fill(&self, amount: Amount) -> u128 {
-        u128::from(amount.0) * u128::from(self.per_unit.0.unsigned_abs())
+        millionths_for(self.per_unit, amount)
     }
 
     /// Whether a household may fill the need with the good on a day. `head` are the statuses of
@@ -321,6 +323,22 @@ impl NeedRules {
         }
     }
 
+    /// The marks on whose days a class has a need or may not fill one with some good, as positions
+    /// among the calendar's.
+    pub(crate) fn marks(&self) -> BTreeSet<usize> {
+        let ladders = self.classes.iter().flat_map(|class| {
+            let grades = class.grades.iter().flatten();
+            grades.chain([&class.class])
+        });
+        let mut marks = BTreeSet::new();
+        for need in ladders.flat_map(|wants| &wants.needs) {
+            marks.extend(&need.marks);
+            let bans = need.goods.iter().flat_map(|filler| &filler.forbidden);
+            marks.extend(bans.map(|ban| ban.mark));
+        }
+        marks
+    }
+
     /// What a person of a sex and an age in years consumes, in thousandths of what a man does.
     #[must_use]
     pub fn equivalent(&self, sex: Sex, age: u32) -> u64 {
@@ -480,6 +498,17 @@ impl Rations {
     }
 }
 
+/// The least quantity of a good that fills `amount` of a need, where `per_unit` fills one unit.
+fn quantity_for(per_unit: Quantity, amount: Amount) -> Quantity {
+    let quantity = millionths_for(per_unit, amount).div_ceil(1_000_000);
+    Quantity(i64::try_from(quantity).unwrap_or(i64::MAX))
+}
+
+/// Exactly that quantity, in millionths of a thousandth of a unit or of an item.
+fn millionths_for(per_unit: Quantity, amount: Amount) -> u128 {
+    u128::from(amount.0) * u128::from(per_unit.0.unsigned_abs())
+}
+
 /// The goods that a ladder gives by the year, lowest first, but for the flow goods.
 fn yearly_goods(ruleset: &Ruleset, ladder: &Ladder) -> Vec<(u8, Quantity)> {
     let goods = &ruleset.mechanisms.goods.goods;
@@ -526,7 +555,7 @@ fn position<T: Declared>(declarations: &Declarations<T>, id: &Id) -> usize {
 }
 
 /// The position of the good `id` among the ruleset's goods.
-fn good_position(ruleset: &Ruleset, id: &Id) -> u8 {
+pub(crate) fn good_position(ruleset: &Ruleset, id: &Id) -> u8 {
     let position = position(&ruleset.mechanisms.goods.goods, id);
     u8::try_from(position).expect("a ruleset has at most 100 goods")
 }

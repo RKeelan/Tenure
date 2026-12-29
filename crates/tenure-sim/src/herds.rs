@@ -15,8 +15,10 @@ use crate::digest::{Digest, list_word};
 use crate::holdings::Holdings;
 use crate::hours::working_day;
 use crate::labour::{Hands, LabourGroups};
+use crate::needs::filling::Goods;
+use crate::needs::good_position;
 use crate::purpose::HERD_YIELD;
-use crate::rural::{RuralUnitId, RuralUnits};
+use crate::rural::{RuralUnitId, RuralUnits, WorkedLand};
 use crate::span::Span;
 use crate::step::{Rows, Run};
 use crate::switches::is_in_force;
@@ -60,8 +62,7 @@ impl Herds {
                 .id(unit)
                 .expect("the unit is one of the run's");
             for kind in &kinds {
-                let land = land.iter().filter(|land| land.kind == kind.field);
-                let head = kind.head_on(land.map(|land| u128::from(land.area)).sum());
+                let head = kind.kept_on(&land);
                 if head > 0 {
                     rows.push(HerdRow {
                         unit,
@@ -130,7 +131,30 @@ fn kinds(ruleset: &Ruleset) -> impl Iterator<Item = HerdKind<'_>> {
     })
 }
 
+/// What the herds that `land` carries yield in so many days with all the labour that they take,
+/// each output rounded down.
+pub(crate) fn yield_on(ruleset: &Ruleset, land: &[WorkedLand], days: u32) -> Goods {
+    let mut goods = Goods::new();
+    for kind in kinds(ruleset) {
+        let head = kind.kept_on(land);
+        for output in &kind.herd.outputs {
+            let (yielded, parts) = kind.yielded(output.quantity.get(), head, days, u64::MAX);
+            let yielded = i64::try_from(yielded / parts).unwrap_or(i64::MAX);
+            let sum = goods.entry(good_position(ruleset, &output.good));
+            let sum: &mut i64 = sum.or_default();
+            *sum = sum.saturating_add(yielded);
+        }
+    }
+    goods
+}
+
 impl HerdKind<'_> {
+    /// The animals that some land carries, counting what of it is of the kind.
+    fn kept_on(&self, land: &[WorkedLand]) -> u64 {
+        let land = land.iter().filter(|land| land.kind == self.field);
+        self.head_on(land.map(|land| u128::from(land.area)).sum())
+    }
+
     /// The animals that so many square metres of the kind of land carry, rounded down.
     fn head_on(&self, area: u128) -> u64 {
         let stocking = &self.herd.stocking;
