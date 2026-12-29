@@ -128,6 +128,8 @@ pub struct DailyNeed<'a> {
     /// The marks on whose days the household has the need, as positions among the calendar's. It
     /// has it every day if there are none.
     pub marks: &'a [usize],
+    /// Whether it is on a rung up to which the household's ladder protects consumption.
+    pub is_protected: bool,
 }
 
 impl DailyNeed<'_> {
@@ -172,6 +174,8 @@ struct Wants {
     needs: Vec<LadderNeed>,
     /// The goods that it gives by the year, each with the quantity a year.
     yearly: Vec<(u8, Quantity)>,
+    /// Whether it protects consumption up to some rung.
+    protects: bool,
 }
 
 /// A rung of a ladder of wants that is for a need.
@@ -183,6 +187,8 @@ struct LadderNeed {
     obliged: Vec<Obligation>,
     marks: Vec<usize>,
     goods: Vec<Filler>,
+    /// Whether it is the rung up to which the ladder protects consumption, or one below it.
+    is_protected: bool,
 }
 
 /// What puts a household under an obligation to meet a rung before any other.
@@ -263,6 +269,7 @@ impl NeedRules {
                     amount: Amount(0),
                     goods: good,
                     marks: &[],
+                    is_protected: false,
                 }));
                 for eater in eaters {
                     let age = eater.age_on(day);
@@ -301,6 +308,7 @@ impl NeedRules {
                 amount: Amount(rung.quantity.saturating_mul(equivalents)),
                 goods: &rung.goods,
                 marks: &rung.marks,
+                is_protected: rung.is_protected,
             }));
         }
         needs.retain(|need| need.amount > Amount(0));
@@ -320,6 +328,22 @@ impl NeedRules {
                 &self.classes[usize::from(class)].of_grade(grade).yearly
             }
             Standing::Institution { .. } => &[],
+        }
+    }
+
+    /// Whether the ladder of a household protects its consumption up to some rung before its rents, dues
+    /// and levies are paid. An institutional household has no ladder.
+    ///
+    /// # Panics
+    ///
+    /// If the ruleset has no such class.
+    #[must_use]
+    pub fn protects(&self, standing: Standing) -> bool {
+        match standing {
+            Standing::Ordinary { class, grade } => {
+                self.classes[usize::from(class)].of_grade(grade).protects
+            }
+            Standing::Institution { .. } => false,
         }
     }
 
@@ -371,6 +395,7 @@ impl ClassNeeds {
         let read = |ladder: &Ladder| Wants {
             needs: LadderNeed::read_all(ruleset, class, ladder),
             yearly: yearly_goods(ruleset, ladder),
+            protects: ladder.protected.is_some(),
         };
         let grades = class.grades.iter().map(|grade| grade.ladder.as_ref());
         let grades: Vec<_> = grades.collect();
@@ -400,8 +425,10 @@ impl LadderNeed {
     /// The needs on the rungs of a ladder of the class `class` or of a grade of it, lowest first.
     fn read_all(ruleset: &Ruleset, class: &Class, ladder: &Ladder) -> Vec<Self> {
         let mechanisms = &ruleset.mechanisms;
+        let protected = ladder.protected.as_ref();
+        let protected = protected.map(|rung| position(&ladder.rungs, rung));
         let mut needs = Vec::new();
-        for rung in &ladder.rungs {
+        for (place, rung) in ladder.rungs.iter().enumerate() {
             let Want::Need { need, quantity, .. } = &rung.want else {
                 continue;
             };
@@ -431,6 +458,7 @@ impl LadderNeed {
                     .into_iter()
                     .map(|member| Filler::read(ruleset, member))
                     .collect(),
+                is_protected: protected.is_some_and(|protected| place <= protected),
             });
         }
         needs

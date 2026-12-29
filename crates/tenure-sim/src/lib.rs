@@ -49,6 +49,7 @@ pub mod hours;
 pub mod id;
 pub mod jobs;
 mod labour;
+pub mod living;
 pub mod markets;
 pub mod needs;
 pub mod outside;

@@ -9,12 +9,15 @@ use tenure_core::fixed::Quantity;
 use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::calendar::DateExpr;
 use tenure_core::ruleset::production::{Course, Crop};
+use tenure_core::table::Handle;
 
-use super::WorkedLand;
 use super::produce::Conversion;
+use super::{RuralUnits, WorkedLand};
 use crate::accounts::Good;
+use crate::holdings::Holdings;
 use crate::needs::filling::Goods;
 use crate::needs::good_position;
+use crate::population::Household;
 use crate::switches::is_in_force;
 
 /// The parts in which the share of a kind of land that a crop has is counted.
@@ -77,6 +80,20 @@ pub(crate) fn areas(land: &[WorkedLand]) -> BTreeMap<u8, u64> {
         *areas.entry(land.kind).or_default() += land.area;
     }
     areas
+}
+
+/// The square metres of each kind of land that each household of the city works, by the position of the
+/// kind among the ruleset's. Those that work none are left out.
+pub(crate) fn worked_by_city(
+    rural: &RuralUnits,
+    holdings: &Holdings,
+) -> BTreeMap<Handle<Household>, BTreeMap<u8, u64>> {
+    let mut worked: BTreeMap<_, BTreeMap<_, _>> = BTreeMap::new();
+    for (household, holding) in rural.worked_by_city(holdings) {
+        let of_household = worked.entry(household).or_default();
+        *of_household.entry(holding.kind).or_default() += u64::from(holding.area);
+    }
+    worked
 }
 
 /// The seed of each crop that is sown before its next harvest, in the ruleset's order.

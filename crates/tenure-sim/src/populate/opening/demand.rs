@@ -5,18 +5,15 @@ use std::collections::BTreeMap;
 
 use tenure_core::fixed::Quantity;
 use tenure_core::layers::Layers;
-use tenure_core::layers::establishments::Premises;
 use tenure_core::ruleset::Ruleset;
-use tenure_core::table::Handle;
 
 use super::capital::Bought;
 use super::{Owners, Supply};
 use crate::accounts::Good;
 use crate::markets::demand::{MarketDemand, Sought};
-use crate::markets::{MarketFinder, MarketId, Site};
+use crate::markets::{MarketFinder, MarketId};
 use crate::needs::{Amount, Filler, NeedRules};
 use crate::populate::PopulateError;
-use crate::population::{Household, Population};
 use crate::production::capital::{BATCH, DAYS_IN_WEEK};
 
 /// The days of a year over which what a ladder gives by the year is spread.
@@ -88,7 +85,7 @@ pub(super) fn opening_demand(
 ) -> Result<MarketDemand, PopulateError> {
     let finder = MarketFinder::new(ruleset, layers, owners.actors, owners.markets);
     let mut rates = BTreeMap::new();
-    add_households(layers, ruleset, owners, &finder, &mut rates)?;
+    add_households(ruleset, owners, &finder, &mut rates)?;
     let establishments = owners.establishments.establishments();
     for input in inputs {
         let row = establishments.handle(&input.establishment);
@@ -113,7 +110,6 @@ pub(super) fn opening_demand(
 /// Adds what the households seek: the good that each prefers for each of its needs, and the goods
 /// that its ladder gives by the year.
 fn add_households(
-    layers: &Layers,
     ruleset: &Ruleset,
     owners: &Owners<'_>,
     finder: &MarketFinder<'_>,
@@ -127,7 +123,7 @@ fn add_households(
         let Some(row) = supply.needs_of(&rules, population, household, &mut needs) else {
             continue;
         };
-        let site = site_of(layers, population, household, finder);
+        let site = finder.home(population, household);
         let market = |good| match site {
             Some(site) => finder.buys_at(site, good),
             None => finder.first_with(good),
@@ -150,19 +146,6 @@ fn add_households(
         }
     }
     Ok(())
-}
-
-/// Where a household lives, or `None` if it has no home.
-fn site_of(
-    layers: &Layers,
-    population: &Population,
-    household: Handle<Household>,
-    finder: &MarketFinder<'_>,
-) -> Option<Site> {
-    let home = population.households().table().get(household)?.home?;
-    let home = population.dwellings().table().get(home)?;
-    let (_, home) = layers.dwellings.get(home.feature)?;
-    finder.site(Premises::Structure(home.structure))
 }
 
 /// The error for a good of which more is needed or sought than a run can count.

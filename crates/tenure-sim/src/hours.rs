@@ -175,6 +175,12 @@ pub(crate) fn falls_on(
     })
 }
 
+/// Whether a settlement of this kind has a mark. One that it does not have falls on no date.
+pub(crate) fn has_mark(ruleset: &Ruleset, settlement_kind: Option<&Id>, mark: &Id) -> bool {
+    let mark = ruleset.mechanisms.time.calendar.marks.get(mark.as_str());
+    mark.is_some_and(|mark| applies(ruleset, settlement_kind, mark))
+}
+
 /// Whether a mark is one of those that a settlement of this kind has.
 fn applies(ruleset: &Ruleset, settlement_kind: Option<&Id>, mark: &Mark) -> bool {
     let kinds = &mark.settlement_kinds;

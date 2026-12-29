@@ -42,4 +42,14 @@ impl Span {
         let left = (row.get() % days + days - 1 - u64::from(day) % days) % days;
         day.saturating_add(u32::try_from(left).expect("it is less than the days of the span"))
     }
+
+    /// The last day, up to `day`, on which the row with the identifier `row` did the work of the
+    /// span, or day 0 if that day has not come.
+    #[must_use]
+    pub fn latest_day<T>(self, row: RunId<T>, day: u32) -> u32 {
+        let days = self.days();
+        let turn = u32::try_from(row.get() % u64::from(days));
+        let turn = turn.expect("it is less than the days of the span");
+        day.saturating_sub((day % days + days - turn) % days)
+    }
 }
