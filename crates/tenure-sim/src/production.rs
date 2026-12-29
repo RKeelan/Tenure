@@ -17,6 +17,7 @@ use crate::establishments::EstablishmentId;
 use crate::step::{Rows, Run};
 
 mod asked;
+pub mod capital;
 mod day;
 pub mod plan;
 mod saved;
@@ -46,8 +47,7 @@ pub(crate) fn maker_kind(recipe: &Recipe) -> Option<&Id> {
 pub(crate) fn work(run: &mut Run, day: u32, rows: &mut Rows) {
     let ruleset = Arc::clone(&run.ruleset);
     let plan = plan_of(run, &ruleset, day, &reference_prices(&ruleset));
-    let selling = run.selling.take().filter(|selling| selling.is_of(run));
-    let selling = selling.unwrap_or_else(|| Selling::read(run));
+    let selling = Selling::of_run(run);
     let asked = asked::Asked::read(run, &selling, &plan, day, rows);
     let wanted = |establishment, good| asked.of(establishment, good);
     let calls = day::make_goods(run, day, &plan, wanted, rows);

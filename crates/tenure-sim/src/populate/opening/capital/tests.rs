@@ -1,7 +1,9 @@
 use tenure_core::layers::Layers;
 use tenure_core::ruleset::mechanisms::Declarations;
 use tenure_core::ruleset::number::Number;
+use tenure_core::ruleset::obligation::Denomination;
 use tenure_core::ruleset::switch::{BySwitch, SwitchCondition, Switched};
+use tenure_core::ruleset::work::Period;
 
 use super::*;
 use crate::establishments::Establishments;
@@ -487,9 +489,11 @@ fn a_wage_is_the_first_rate_for_the_settlement_that_is_for_no_season() {
         Some(Wage::Day(1200))
     );
     assert_eq!(
-        wage_in_commune(&town, "resident-service"),
-        Some(Wage::Day(49))
+        wage_in_commune(&town, "watchman-by-year"),
+        Some(Wage::Day(330))
     );
+    // One who lives in is not paid what the term gives, and an apprentice's gives nothing.
+    assert_eq!(wage_in_commune(&town, "resident-service"), None);
     assert_eq!(wage_in_commune(&town, "baker-apprenticeship"), None);
     change(
         &mut town.ruleset.mechanisms.work.terms_of_hire,

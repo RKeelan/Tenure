@@ -9,7 +9,7 @@ use tenure_core::layers::establishments::Premises;
 use tenure_core::ruleset::Ruleset;
 use tenure_core::table::Handle;
 
-use super::capital::{BATCH, Bought, DAYS_IN_WEEK};
+use super::capital::Bought;
 use super::{Owners, Supply};
 use crate::accounts::Good;
 use crate::markets::demand::{MarketDemand, Sought};
@@ -17,6 +17,7 @@ use crate::markets::{MarketFinder, MarketId, Site};
 use crate::needs::{Amount, Filler, NeedRules};
 use crate::populate::PopulateError;
 use crate::population::{Household, Population};
+use crate::production::capital::{BATCH, DAYS_IN_WEEK};
 
 /// The days of a year over which what a ladder gives by the year is spread.
 const DAYS_IN_YEAR: u128 = 365;
