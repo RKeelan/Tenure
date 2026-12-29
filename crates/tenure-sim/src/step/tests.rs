@@ -327,6 +327,7 @@ fn the_digest_covers_every_table_of_the_run_and_what_every_account_holds() {
             term,
             minutes: 0,
             called: 0,
+            household: IdAllocator::default().next_id(),
         },
     );
     assert_eq!(

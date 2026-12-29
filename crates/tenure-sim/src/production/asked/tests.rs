@@ -76,12 +76,14 @@ impl Town {
             operator: is_run.then_some(Holder::Household(household)),
         });
         if has_baker {
+            let household = *run.population.households().id(household).unwrap();
             let job = JobRow {
                 person: self.people.next_id(),
                 post: 0,
                 term: None,
                 minutes: 600,
                 called: 0,
+                household,
             };
             run.jobs.add(bakery, job);
         }
@@ -187,6 +189,7 @@ fn a_place_with_nobody_but_people_on_a_retainer_has_no_share() {
             term: Position::new(SERVANT_BY_YEAR),
             minutes: 600,
             called: 0,
+            household: IdAllocator::default().next_id(),
         };
         let last = establishments.iter().last().unwrap();
         town.run.jobs.add(last, hired);

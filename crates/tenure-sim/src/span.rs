@@ -33,4 +33,13 @@ impl Span {
     pub fn is_due<T>(self, row: RunId<T>, day: u32) -> bool {
         row.get() % u64::from(self.days()) == u64::from(day % self.days())
     }
+
+    /// The first day, from `day` on, that is the last before the row with the identifier `row` does
+    /// the work of the span again.
+    #[must_use]
+    pub fn last_day<T>(self, row: RunId<T>, day: u32) -> u32 {
+        let days = u64::from(self.days());
+        let left = (row.get() % days + days - 1 - u64::from(day) % days) % days;
+        day.saturating_add(u32::try_from(left).expect("it is less than the days of the span"))
+    }
 }

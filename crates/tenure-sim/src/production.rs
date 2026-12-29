@@ -20,6 +20,7 @@ mod asked;
 mod day;
 pub mod plan;
 mod saved;
+pub(crate) mod wages;
 
 use plan::Plan;
 
@@ -41,7 +42,7 @@ pub(crate) fn maker_kind(recipe: &Recipe) -> Option<&Id> {
 }
 
 /// Has the establishments make on `day` what the markets lack of their level, as far as the hands
-/// and the inputs go.
+/// and the inputs go, and enters what they owe for the work.
 pub(crate) fn work(run: &mut Run, day: u32, rows: &mut Rows) {
     let ruleset = Arc::clone(&run.ruleset);
     let plan = plan_of(run, &ruleset, day, &reference_prices(&ruleset));
@@ -49,7 +50,8 @@ pub(crate) fn work(run: &mut Run, day: u32, rows: &mut Rows) {
     let selling = selling.unwrap_or_else(|| Selling::read(run));
     let asked = asked::Asked::read(run, &selling, &plan, day, rows);
     let wanted = |establishment, good| asked.of(establishment, good);
-    day::make_goods(run, day, &plan, wanted, rows);
+    let calls = day::make_goods(run, day, &plan, wanted, rows);
+    wages::enter(run, day, &plan, &calls, rows);
     run.selling = Some(selling);
 }
 

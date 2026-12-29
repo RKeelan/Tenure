@@ -102,6 +102,7 @@ fn some_jobs() -> Run {
     ];
     for (establishment, person, post, term, minutes, called) in jobs {
         let person = people[person];
+        let household = run.population.household_of(person).unwrap();
         run.jobs.add(
             establishment,
             JobRow {
@@ -110,6 +111,7 @@ fn some_jobs() -> Run {
                 term,
                 minutes,
                 called,
+                household,
             },
         );
     }

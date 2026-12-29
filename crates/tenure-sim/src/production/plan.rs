@@ -8,11 +8,11 @@ use tenure_core::fixed::{Money, Price, Quantity};
 use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::obligation::Denomination;
 use tenure_core::ruleset::production;
-use tenure_core::ruleset::work::{EstablishmentKind, Period, TermOfHire};
+use tenure_core::ruleset::work::{EstablishmentKind, Keep, Period, TermOfHire};
 use tenure_core::ruleset::working_time::Latitude;
 
 use super::maker_kind;
-use crate::accounts::Good;
+use crate::accounts::{Asset, Good};
 use crate::hours::{WorkingDay, falls_on};
 use crate::switches::is_in_force;
 
@@ -23,6 +23,9 @@ pub struct Plan<'a> {
     /// The terms on which people are hired, in the order of their positions in a run, in which
     /// those of the bonds come first. A bond is not a term of hire.
     pub hires: Vec<Option<Hire>>,
+    /// What a day or a batch earns on each of those terms, by the same positions. It is `None` for a
+    /// bond, and for a term whose pay is not entered in the ledger.
+    pub pays: Vec<Option<Pay>>,
     /// How long it is worked, and the stoppages.
     pub working_day: WorkingDay<'a>,
 }
@@ -49,6 +52,7 @@ impl<'a> Plan<'a> {
         Self {
             kinds: kinds_of_day(ruleset, settlement_kind, date, prices),
             hires: hires(ruleset, settlement_kind, date, prices),
+            pays: pays(ruleset, settlement_kind, date),
             working_day: WorkingDay::read(ruleset, settlement_kind, latitude, date),
         }
     }
@@ -93,6 +97,14 @@ pub enum Hire {
     Day(i64),
     /// When called, for so much a batch.
     Piece(i64),
+}
+
+/// What somebody who is hired earns by a day or a batch, in what they are paid in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Pay {
+    pub asset: Asset,
+    /// Base units of money, or the good's [`Quantity`].
+    pub amount: i64,
 }
 
 /// Reads the kinds of establishment, with the recipes that each works on a date.
@@ -248,6 +260,22 @@ fn waits_for(recipe: usize, makers: &[Vec<usize>], left: &BTreeSet<usize>) -> BT
     found
 }
 
+/// How much a term of hire pays, by its first rate for the kind of settlement that is for no season
+/// or for one that `falls`. It is `None` if the term has no pay or no such rate.
+pub(super) fn rate_of(
+    term: &TermOfHire,
+    settlement_kind: Option<&Id>,
+    falls: impl Fn(&Id) -> bool,
+) -> Option<i64> {
+    let mut rates = term.pay.as_ref()?.rates.iter();
+    let rate = rates.find(|rate| {
+        let kinds = &rate.settlement_kinds;
+        rate.season.as_ref().is_none_or(&falls)
+            && (kinds.is_empty() || settlement_kind.is_some_and(|kind| kinds.contains(kind)))
+    });
+    Some(rate?.amount.get())
+}
+
 /// Reads the terms on which people are hired on a date.
 fn hires(
     ruleset: &Ruleset,
@@ -259,13 +287,7 @@ fn hires(
     let hire = |term: &TermOfHire| {
         let pay = || {
             let pay = term.pay.as_ref()?;
-            let rate = pay.rates.iter().find(|rate| {
-                let kinds = &rate.settlement_kinds;
-                rate.season.as_ref().is_none_or(falls)
-                    && (kinds.is_empty()
-                        || settlement_kind.is_some_and(|kind| kinds.contains(kind)))
-            });
-            let amount = rate?.amount.get();
+            let amount = rate_of(term, settlement_kind, falls)?;
             match &pay.terms.denomination {
                 Denomination::Money {} => Some(amount),
                 Denomination::Good { good } => {
@@ -286,6 +308,29 @@ fn hires(
     let bonds = mechanisms.society.bonds.iter().map(|_| None);
     let terms = mechanisms.work.terms_of_hire.iter();
     bonds.chain(terms.map(|term| Some(hire(term)))).collect()
+}
+
+/// Reads what a day or a batch earns on each term of hire on a date.
+fn pays(ruleset: &Ruleset, settlement_kind: Option<&Id>, date: i64) -> Vec<Option<Pay>> {
+    let falls = |mark: &Id| falls_on(ruleset, settlement_kind, mark, date) == Some(true);
+    let pay = |term: &TermOfHire| {
+        // Nobody knows which household of their own the pay of a resident would go to.
+        if term.keep == Some(Keep::Resident) {
+            return None;
+        }
+        let asset = match &term.pay.as_ref()?.terms.denomination {
+            Denomination::Money {} => Asset::Money,
+            Denomination::Good { good } => Asset::Good(stored_good(ruleset, good)?),
+            Denomination::ReckoningUnit { .. } | Denomination::Labour { .. } => return None,
+        };
+        let amount = rate_of(term, settlement_kind, falls)?;
+        Some(Pay { asset, amount })
+    };
+    let mechanisms = &ruleset.mechanisms;
+    let bonds = mechanisms.society.bonds.iter().map(|_| None);
+    bonds
+        .chain(mechanisms.work.terms_of_hire.iter().map(pay))
+        .collect()
 }
 
 #[cfg(test)]

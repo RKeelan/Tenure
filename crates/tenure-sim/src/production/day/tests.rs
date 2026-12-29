@@ -22,24 +22,24 @@ use crate::holdings::Holder as Operator;
 use crate::id::IdAllocator;
 use crate::jobs::JobRow;
 use crate::populate::{Start, populate};
-use crate::population::{Person, Position, Standing};
+use crate::population::{HouseholdId, Person, Position, Standing};
 use crate::production::asked::{Asked, Selling};
 use crate::production::plan::tests::{bake_and_mill, bakes, put_recipes, retain};
-use crate::production::{Batch, plan_of, reference_prices};
+use crate::production::{Batch, plan_of, reference_prices, wages};
 use crate::snapshot::features_in_order;
 
 /// The kinds of establishment of the fixtures' ruleset that the tests use.
 const BAKERY: u8 = 0;
 const BATHHOUSE: u8 = 1;
 const BREWHOUSE: u8 = 2;
-const SMITHY: u8 = 9;
+pub(in crate::production) const SMITHY: u8 = 9;
 
 /// Its goods.
 const WHEAT: u8 = 0;
 const OATS: u8 = 2;
 const ALE: u8 = 5;
 const BACON: u8 = 7;
-const PLOUGH: u8 = 10;
+pub(in crate::production) const PLOUGH: u8 = 10;
 const STRAW: u8 = 12;
 const BATH: u8 = 18;
 const FLOUR: u8 = 19;
@@ -48,20 +48,34 @@ const BREAD: u8 = 20;
 /// Its terms of hire, after its one bond.
 const BAKER_BY_THE_DAY: usize = 2;
 const BREWER_BY_THE_DAY: usize = 4;
-const SERVANT_BY_YEAR: usize = 7;
-const SMITH_BY_THE_DAY: usize = 8;
-const WEAVING: usize = 9;
+pub(in crate::production) const SERVANT_BY_YEAR: usize = 7;
+pub(in crate::production) const SMITH_BY_THE_DAY: usize = 8;
+pub(in crate::production) const WEAVING: usize = 9;
 
 /// A day in January and one in June, counted from the first day of the runs.
 const WINTER: i64 = 0;
 const SUMMER: i64 = 180;
 
+/// The standing of the households.
+const ORDINARY: Standing = Standing::Ordinary {
+    class: 0,
+    grade: None,
+};
+
+/// Adds a household.
+fn add_home(run: &mut Run) -> HouseholdId {
+    let household = run.population.add_household(ORDINARY);
+    *run.population.households().id(household).unwrap()
+}
+
 /// An establishment by itself, in the small town of the fixtures. Its day 3 is a Sunday, on which
 /// nobody works.
-struct Works {
-    run: Run,
-    id: EstablishmentId,
-    account: Handle<Holder>,
+pub(in crate::production) struct Works {
+    pub(in crate::production) run: Run,
+    pub(in crate::production) id: EstablishmentId,
+    pub(in crate::production) account: Handle<Holder>,
+    /// The home of each of the people. Everybody who is hired has their own.
+    pub(in crate::production) homes: Vec<HouseholdId>,
     prices: Vec<Price>,
     people: IdAllocator<Person>,
 }
@@ -69,27 +83,38 @@ struct Works {
 impl Works {
     /// One of a kind, with people in its first post, each on a term of hire or on none and with so
     /// many minutes a day.
-    fn new(kind: u8, hands: &[(Option<usize>, u16)]) -> Self {
+    pub(in crate::production) fn new(kind: u8, hands: &[(Option<usize>, u16)]) -> Self {
+        Self::with_operator(kind, hands, true)
+    }
+
+    /// One as [`new`](Self::new) gives, which somebody runs or nobody does.
+    pub(in crate::production) fn with_operator(
+        kind: u8,
+        hands: &[(Option<usize>, u16)],
+        is_run: bool,
+    ) -> Self {
         let mut run = town_run();
-        let household = run.population.add_household(Standing::Ordinary {
-            class: 0,
-            grade: None,
-        });
+        let household = run.population.add_household(ORDINARY);
         let ground = features_in_order(&run.place.physical.cadastre.parcels)[0];
         let establishment = run.establishments.add(EstablishmentRow {
             feature: None,
             kind,
             premises: Premises::Parcel(ground),
-            operator: Some(Operator::Household(household)),
+            operator: is_run.then_some(Operator::Household(household)),
         });
+        let household = *run.population.households().id(household).unwrap();
         let mut people = IdAllocator::default();
+        let mut homes = Vec::new();
         for &(term, minutes) in hands {
+            let home = term.map_or(household, |_| add_home(&mut run));
+            homes.push(home);
             let job = JobRow {
                 person: people.next_id(),
                 post: 0,
                 term: term.and_then(Position::new),
                 minutes,
                 called: 0,
+                household: home,
             };
             run.jobs.add(establishment, job);
         }
@@ -104,12 +129,13 @@ impl Works {
             run,
             id,
             account,
+            homes,
             prices,
             people,
         }
     }
 
-    fn ruleset(&mut self) -> &mut Ruleset {
+    pub(in crate::production) fn ruleset(&mut self) -> &mut Ruleset {
         Arc::make_mut(&mut self.run.ruleset)
     }
 
@@ -124,12 +150,15 @@ impl Works {
         let establishments = self.run.establishments.establishments();
         let establishment = establishments.handle(&self.id).unwrap();
         for &(term, minutes) in hands {
+            let home = add_home(&mut self.run);
+            self.homes.push(home);
             let job = JobRow {
                 person: self.people.next_id(),
                 post: 1,
                 term: term.and_then(Position::new),
                 minutes,
                 called: 0,
+                household: home,
             };
             self.run.jobs.add(establishment, job);
         }
@@ -141,7 +170,7 @@ impl Works {
         self
     }
 
-    fn with_stock(mut self, good: u8, quantity: i64) -> Self {
+    pub(in crate::production) fn with_stock(mut self, good: u8, quantity: i64) -> Self {
         let amount = Amount::Goods(Good(good), Quantity(quantity));
         let store = Account::Holder(self.account);
         let given =
@@ -150,13 +179,25 @@ impl Works {
         self
     }
 
-    fn with_price(mut self, good: u8, money: i64) -> Self {
+    pub(in crate::production) fn with_price(mut self, good: u8, money: i64) -> Self {
         self.prices[usize::from(good)] = Price::from_money(Money(money)).unwrap();
         self
     }
 
     /// Has a day's work done, for so much of each good to be in the store.
-    fn day(&mut self, day: u32, wanted: &[(u8, i64)]) {
+    pub(in crate::production) fn day(&mut self, day: u32, wanted: &[(u8, i64)]) {
+        self.calls(day, wanted);
+    }
+
+    /// Has a day's work done as [`day`](Self::day) does, and its wages entered.
+    pub(in crate::production) fn paid_day(&mut self, day: u32, wanted: &[(u8, i64)]) {
+        let calls = self.calls(day, wanted);
+        let ruleset = Arc::clone(&self.run.ruleset);
+        let plan = plan_of(&self.run, &ruleset, day, &self.prices);
+        wages::enter(&mut self.run, day, &plan, &calls, &mut Rows::default());
+    }
+
+    fn calls(&mut self, day: u32, wanted: &[(u8, i64)]) -> Vec<Call> {
         let establishments = self.run.establishments.establishments();
         let own = establishments.handle(&self.id);
         let wanted = |establishment, good: Good| {
@@ -170,13 +211,19 @@ impl Works {
         };
         let ruleset = Arc::clone(&self.run.ruleset);
         let plan = plan_of(&self.run, &ruleset, day, &self.prices);
-        make_goods(&mut self.run, day, &plan, wanted, &mut Rows::default());
-        let owner = Owner::Establishment(self.id);
-        self.run.accounts.check([owner]).unwrap();
+        let calls = make_goods(&mut self.run, day, &plan, wanted, &mut Rows::default());
+        self.run.accounts.check(self.owners()).unwrap();
+        calls
+    }
+
+    /// Everybody who has an account.
+    fn owners(&self) -> Vec<Owner> {
+        let accounts = self.run.accounts.holders().index().iter();
+        accounts.map(|(&owner, _)| owner).collect()
     }
 
     /// How much there is of each of these goods.
-    fn stock<const N: usize>(&self, goods: [u8; N]) -> [i64; N] {
+    pub(in crate::production) fn stock<const N: usize>(&self, goods: [u8; N]) -> [i64; N] {
         let store = Account::Holder(self.account);
         goods.map(|good| self.run.accounts.stock(store, Good(good)).unwrap().0)
     }
@@ -651,6 +698,9 @@ fn reference_towns_make_goods_the_same_way_every_time_and_after_loading() {
         let file = run.save(Vec::new(), "1").unwrap();
         let mut loaded = Run::load(&file[..], file.len() as u64).unwrap();
         assert_eq!(loaded.digest(), made);
+        for run in [&run, &loaded] {
+            run.jobs.check_households(&run.population);
+        }
         let [more, more_at_work] = work(&mut run, 1..9);
         kinds.extend(more);
         at_work.extend(more_at_work);
@@ -663,5 +713,6 @@ fn reference_towns_make_goods_the_same_way_every_time_and_after_loading() {
         work(&mut loaded, 1..9);
         assert_eq!(loaded.digest(), run.digest());
         assert_ne!(run.digest(), made);
+        assert_eq!(run.debts.arrears(9), BTreeMap::new(), "{name}");
     }
 }

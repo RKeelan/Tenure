@@ -149,8 +149,15 @@ fn a_hand_costs_the_rate_of_the_day() {
             term.pay.as_mut().unwrap().rates[0].season = Some(Id::new("winter").unwrap());
         }
     });
-    let winter = plan(&ruleset, WINTER).hires;
-    assert_eq!(winter[0], None);
+    let winter = plan(&ruleset, WINTER);
+    assert_eq!((winter.hires[0], winter.pays[0]), (None, None));
+    let asset = Asset::Money;
+    let pay = |amount| Some(Pay { asset, amount });
+    assert_eq!(winter.pays[PORTERAGE], pay(3000));
+    assert_eq!(winter.pays[WEAVING], pay(12_000));
+    // The servant lives with the employer.
+    assert_eq!(winter.pays[SERVANT_BY_YEAR], None);
+    let winter = winter.hires;
     assert_eq!(winter[PORTERAGE], Some(Hire::Day(3000)));
     assert_eq!(winter[SERVANT_BY_YEAR], Some(Hire::Term));
     assert_eq!(winter[WEAVING], Some(Hire::Piece(12_000)));

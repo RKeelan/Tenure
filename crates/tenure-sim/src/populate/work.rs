@@ -425,6 +425,8 @@ fn posts(
             let own = operator.filter(|_| first == Some(&Source::Household));
             let mut left = number;
             if let Some(household) = own {
+                let id = population.households().id(household);
+                let id = *id.expect("whoever runs an establishment is in the table");
                 let followed = rules.occupation(&post.occupation)?;
                 let able = workers(rules, population, household, at == 0, followed, jobs);
                 for (person, _) in able.into_iter().zip(0..number) {
@@ -438,6 +440,7 @@ fn posts(
                             term,
                             minutes: 0,
                             called: 0,
+                            household: id,
                         },
                     );
                     left -= 1;
@@ -551,6 +554,8 @@ fn hire(
             let opening = &mut openings[at];
             for (_, person) in hired.by_ref().take(opening.positions as usize) {
                 give(population, person, trade.at);
+                let household = population.household_of(person);
+                let household = household.expect("an applicant lives somewhere");
                 let (post, term) = (opening.post, Some(trade.term));
                 jobs.add(
                     opening.establishment,
@@ -560,6 +565,7 @@ fn hire(
                         term,
                         minutes: 0,
                         called: 0,
+                        household,
                     },
                 );
                 opening.positions -= 1;
