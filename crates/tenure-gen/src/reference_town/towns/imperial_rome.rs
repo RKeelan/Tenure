@@ -26,27 +26,31 @@ const DOMUS: u32 = 200;
 ///
 /// # People
 ///
-/// It has 107 dwellings, each of one household: 4 of notables, 3 of rich traders, 17 of
-/// shopkeepers, 66 of smallholders, 13 of labourers and 4 of the destitute. Most households farm, as
+/// It has 100 dwellings, each of one household: 4 of notables, 3 of rich traders, 17 of
+/// shopkeepers, 59 of smallholders, 13 of labourers and 4 of the destitute. Most households farm, as
 /// in the sketch's villages, since the town is hardly larger than one. At the start of a run its
 /// households average the sketch's mean of 4 people, slaves included. With 4 slaves of the town, that
-/// is 428 + 4, or 432 people, about 130 a hectare on the 3.4 ha inside the wall. A fifth of them, 86,
-/// are slaves: 40 in the 7 households of the notables and rich traders, 42 in the 83 of the
+/// is 401 + 4, or 405 people, about 120 a hectare on the 3.4 ha inside the wall. A fifth of them, 81,
+/// are slaves: 39 in the 7 households of the notables and rich traders, 38 in the 76 of the
 /// shopkeepers and smallholders, and the town's 4. Only the two magistrates', a merchant's and the
 /// town slaves' households, and from one to three persons of each, are in the document.
 ///
 /// A household holds the lot it lives on, or, if it is a tenant, the dwelling. A lot let whole or
 /// in parts is held by a landlord, who lives elsewhere in the town.
 ///
-/// Of the smallholders, 29 rent shops, flats and rooms in the five insulae. The sketch has
-/// smallholders live in houses and a country town have few insulae, so that is a guess: that tenants
-/// who can't pay the rent of a house live in part of a building.
+/// Of the smallholders, 20 live in houses of the first magistrate, who lets a house with a farm and
+/// keeps it up. No money is paid for the house, only the third of the harvest that is the rent of
+/// the farm. This is a simplification: nothing in a run ties a house to a farm, so a household may
+/// have one of these houses and farm other land. That there are 20 is a guess.
+///
+/// There are two insulae, since the sketch gives a country town few of them. They are let to
+/// labourers and shopkeepers, and to two smallholders.
 ///
 /// # Food and water
 ///
 /// The sums of the grain, wine and wool its region can send it are in the documentation of the
 /// function `region`. A grown man drinks, cooks and washes with 10.5 L of water a day, so at the
-/// equivalent of three-quarters of a man to each of its people, the town needs about 3,400 L a
+/// equivalent of three-quarters of a man to each of its people, the town needs about 3,200 L a
 /// day. The ruleset gives an aqueduct, a fountain and a well no yield to set against that. The
 /// three fountains and two public wells leave no house more than 80 m from one of them, the
 /// sketch's limit.
@@ -160,7 +164,7 @@ fn blocks() -> Vec<Block> {
                 [
                     home(),
                     rented_shop(Some("weaving-shop")),
-                    farmers_insula(Some("tavern"), 3),
+                    farmers_insula(),
                     rented_shop(Some("smithy")),
                     shop_house(Some("carpenter-shop")),
                     shop(
@@ -183,7 +187,11 @@ fn blocks() -> Vec<Block> {
                     piped(domus(owned_by("first-magistrate-household"))),
                     rented_home(),
                     rented_shop(Some("pottery")),
-                    farmers_insula(Some("tavern"), 3),
+                    with_trade(
+                        insula(Some("tavern")),
+                        Some("weaving-shop"),
+                        "dwelling-lease",
+                    ),
                 ],
             ),
             vec![home(); 5],
@@ -192,9 +200,10 @@ fn blocks() -> Vec<Block> {
             ("south-east", 2, 0),
             (Face::North, FRONT),
             widths(
-                [120, 90, 145, 80, 75, 75],
+                [60, 60, 90, 145, 80, 75, 75],
                 [
-                    farmers_insula(None, 3),
+                    farm_home(),
+                    farm_home(),
                     rented_home(),
                     shop(domus(owned("rich-traders")), "bank", banker),
                     shop_house(Some("weaving-shop")),
@@ -211,14 +220,15 @@ fn blocks() -> Vec<Block> {
             ("forum-west", 0, 1),
             (Face::South, FRONT),
             widths(
-                [80, 85, 150, 75, 85, 120],
+                [80, 85, 150, 75, 85, 60, 60],
                 [
                     home(),
                     rented_home(),
                     piped(domus(owned_by("second-magistrate-household"))),
                     rented_home(),
                     shop_house(Some("salt-shop")),
-                    farmers_insula(None, 2),
+                    farm_home(),
+                    farm_home(),
                 ],
             ),
             widths(
@@ -248,7 +258,17 @@ fn blocks() -> Vec<Block> {
                     home(),
                 ],
             ),
-            widths([120, 115, 180, 180], [home(), home(), garden(), garden()]),
+            widths(
+                [120, 115, 90, 90, 90, 90],
+                [
+                    home(),
+                    home(),
+                    farm_home(),
+                    farm_home(),
+                    farm_home(),
+                    farm_home(),
+                ],
+            ),
         ),
         block(
             ("north-middle", 1, 2),
@@ -263,14 +283,24 @@ fn blocks() -> Vec<Block> {
                     home(),
                 ],
             ),
-            widths([190, 200, 200], [garden(), garden(), garden()]),
+            widths(
+                [85, 84, 84, 84, 84, 84, 85],
+                std::array::from_fn(|_| farm_home()),
+            ),
         ),
         block(
             ("north-east", 2, 2),
             (Face::South, FRONT),
             widths(
-                [85, 120, 125, 125, 130],
-                [rented_home(), home(), home(), garden(), garden()],
+                [85, 120, 125, 85, 85, 85],
+                [
+                    rented_home(),
+                    home(),
+                    home(),
+                    farm_home(),
+                    farm_home(),
+                    farm_home(),
+                ],
             ),
             vec![garden(); 3],
         ),
@@ -326,9 +356,10 @@ fn baths_block() -> Block {
         ("baths-block", 2, 1),
         (Face::South, FRONT),
         widths(
-            [120, 80, 150, 150, 85],
+            [60, 60, 80, 150, 150, 85],
             [
-                farmers_insula(Some("weaving-shop"), 2),
+                farm_home(),
+                farm_home(),
                 shop_house(Some("tavern")),
                 domus(owned("notables")),
                 domus(owned("rich-traders")),
@@ -442,18 +473,17 @@ fn insula_of<const N: usize>(homes: [(&str, u32, &str, usize); N], kind: Option<
     with_trade(let_out(building), kind, "dwelling-lease")
 }
 
-/// An insula like [`insula`], but let mostly to smallholders, who walk out to their fields: a shop
-/// with no establishment, the flats, and all but `labourers` of its five rooms.
-fn farmers_insula(kind: Option<&str>, labourers: usize) -> Lot {
-    let shopkeepers = usize::from(kind.is_some());
+/// An insula like [`insula`], with a tavern, that lets its second shop and one of its flats to
+/// smallholders, who walk out to their fields.
+fn farmers_insula() -> Lot {
     let homes = [
-        ("shop", 60, "shopkeepers", shopkeepers),
-        ("shop", 60, "smallholders", 2 - shopkeepers),
-        ("upper-floor", 70, "smallholders", 2),
-        ("room", 30, "labourers", labourers),
-        ("room", 30, "smallholders", 5 - labourers),
+        ("shop", 60, "shopkeepers", 1),
+        ("shop", 60, "smallholders", 1),
+        ("upper-floor", 70, "smallholders", 1),
+        ("upper-floor", 70, "labourers", 1),
+        ("room", 30, "labourers", 5),
     ];
-    insula_of(homes, kind)
+    insula_of(homes, Some("tavern"))
 }
 
 /// The lodging house by the South Gate, which lets four beds by the night.
@@ -481,6 +511,13 @@ fn rented_home() -> Lot {
     let_out(house().dwelling(dwelling))
 }
 
+/// The house of a smallholder who has it with a farm of the first magistrate. No rent is paid for the
+/// house, only the share of the harvest that is the rent of the farm.
+fn farm_home() -> Lot {
+    let dwelling = whole().held(tenant("farm-home-lease", "smallholders"));
+    held_by("first-magistrate-household").building(house().dwelling(dwelling))
+}
+
 /// A garden or small vineyard of the townspeople inside the wall.
 pub(super) fn garden() -> Lot {
     Lot::new().held(Tenancy::new("urban-ownership", Holder::open(OCCUPIER)))
@@ -493,6 +530,7 @@ fn actors() -> Vec<Authored<ActorRecord>> {
     let everywhere = [
         "town",
         "town-fields",
+        "north-farms",
         "west-village",
         "south-village",
         "east-village",
@@ -570,16 +608,17 @@ pub(super) fn persons() -> Vec<Authored<PersonRecord>> {
     ]
 }
 
-/// The region: three villages with 150 households between them, an estate, and the fields the
-/// townspeople work. Its gateways are of the kind `road-gate`, which brings migrants from outside
-/// the map in proportion to the town's size, besides those who come from its villages. The slaves
-/// it buys may come through a gateway of any kind.
+/// The region: three villages with 150 households between them, an estate, seven farms whose tenants
+/// live on them, and the fields the townspeople work. Its gateways are of the kind `road-gate`, which
+/// brings migrants from outside the map in proportion to the town's size, besides those who come from
+/// its villages. The slaves it buys may come through a gateway of any kind.
 ///
 /// # The estate's slaves
 ///
 /// The first magistrate lets most of the estate's wheat land, vines and olives, beside the town's
-/// fields, to 37 smallholders of the town. Slaves work the rest, since the estate has no
-/// households. By the ruleset's labour, in days of eight hours, a year of it takes:
+/// fields, to 30 smallholders of the town and the 7 of North Farms. Slaves work the rest,
+/// since the estate has no households. By the ruleset's labour, in days of eight hours, a year of it
+/// takes:
 ///
 /// - 403 days for the wheat, pulses, coarse grain and hay, threshing included;
 /// - 155 for a hectare of vines and its wine;
@@ -594,15 +633,22 @@ pub(super) fn persons() -> Vec<Authored<PersonRecord>> {
 /// bread baked at home by the country and the town's smallholders, and 13 t for the kiln, the
 /// smithy and the carpenter.
 ///
+/// Woods yield firewood by the site, which takes 12 ha and gives up to 98 t a year. North Farms have
+/// one, of which their people burn about 9 t with the baking. The four in the town's fields give up
+/// to 394 t, more than the town and country burn together.
+///
 /// The 3,280 days are the work of 13 people at 250 days a year. Taking three in five of the slaves
 /// to be grown and fit for work, and the rest children, the old and the sick, the estate has 22.
 ///
 /// # The town's farms
 ///
-/// The town's 66 households of smallholders work 175 ha of wheat land, 39 ha of vines and 18.5 ha
-/// of olives. Of these, 85, 29 and 10.5 ha are the first magistrate's, let to 37 households for a
-/// third of the harvest. That is 2.3 ha of wheat land, 0.8 of vines and 0.3 of olives to each,
-/// which takes about 200 days of work a year with the baking.
+/// The town's 59 households of smallholders work 159 ha of wheat land, 33.5 ha of vines and 16.5 ha
+/// of olives. Of these, 69, 23.5 and 8.5 ha are the first magistrate's, let to 30 households for a
+/// third of the harvest. North Farms have 16, 5.5 and 2 ha, let to 7 households in the same way. That
+/// is 2.3 ha of wheat land, 0.8 of vines and 0.3 of olives to each, which takes about 200 days of
+/// work a year with the baking. The households of North Farms also own a garden of 0.7 ha, as much to
+/// each as in the villages, which leaves 4.3 ha of garden in the town's fields. Of their wood, they
+/// rent two fifths from the town and own the rest. They keep no animals.
 ///
 /// # The town's bread
 ///
@@ -615,10 +661,12 @@ pub(super) fn persons() -> Vec<Authored<PersonRecord>> {
 ///   leaves 77 t.
 /// - The estate's 15 ha give 4.9 t, or 4.4 t after losses, which its 22 slaves eat. It sends no wheat
 ///   to its owner, but its wine, oil, pulses, coarse grain, cheese, wool and stone.
-/// - The town's own 175 ha give 57 t, or 51 t after losses.
+/// - The 16 ha of North Farms give 5.2 t, or 4.7 t after losses. Their 28 people eat 5.6 t, so they buy
+///   about 1 t.
+/// - The town's own 159 ha give 52 t, or 47 t after losses.
 ///
-/// The 128 t covers the 86 t the town's 430 people eat, with 42 t to spare against a poor harvest.
-/// The pulses, 425 kg a hectare after seed, are not counted.
+/// The 123 t that is left covers the 81 t the town's 405 people eat, with 42 t to spare against a poor
+/// harvest. The pulses, 425 kg a hectare after seed, are not counted.
 ///
 /// # Its drink and cloth
 ///
@@ -647,8 +695,8 @@ pub(super) fn persons() -> Vec<Authored<PersonRecord>> {
 /// # Its trades
 ///
 /// The sketch gives a few dozen shops and workshops for every 1,000 people, beside bakeries and
-/// bars. The town has 14, or 32 for every 1,000, and three bars, where the sketch gives over ten for
-/// every 1,000 people. If every household of the town, and each of the 150 in the villages as a
+/// bars. The town has 14, or 35 for every 1,000, and three bars, where the sketch gives over ten for
+/// every 1,000 people. If every household of the town, and each of the 157 in the country as a
 /// smallholder's, buys what its ladder of wants gives in a year, the work at 250 days a year to a
 /// worker is:
 ///
@@ -662,7 +710,7 @@ pub(super) fn persons() -> Vec<Authored<PersonRecord>> {
 /// So these workshops are at or below the least of the sketch's sizes, which suit a larger town.
 /// The shoes take 625 kg of leather. That is 63 days' work, too little for a tanner, so the town
 /// has no tannery and buys its leather from outside. The upkeep of the town's buildings and works
-/// takes about 2,300 days of builders a year, within the 2,500 of the yard's ten, and 770 of
+/// takes about 2,000 days of builders a year, within the 2,500 of the yard's ten, and 670 of
 /// labourers who fetch and carry for them.
 ///
 /// The town has no butchery, so nobody in it buys the region's meat animals. By the ruleset, a
@@ -737,16 +785,30 @@ fn region() -> Region {
             ("coarse-arable", 100_000),
             ("vineyard", 100_000 + u64::from(vines)),
             ("olive-grove", 80_000 + u64::from(olives)),
-            ("garden", 50_000),
+            ("garden", 43_000),
             ("meadow", 100_000),
             ("pasture", 500_000),
-            ("woodland", 600_000),
+            ("woodland", 480_000),
         ],
         gateway: south,
         legs: &["field-road"],
     };
+    let crops = ["wheat-arable", "vineyard", "olive-grove"];
+    // What the first magistrate lets to those who live on their farms.
+    let farm_land = [160_000, 55_000, 20_000];
+    let farmland = crops.into_iter().zip(farm_land.map(u64::from));
+    let garden = ("garden", 7_000);
+    let north_farms = Village {
+        id: "north-farms",
+        name: "North Farms",
+        households: 7,
+        slaves: 0,
+        land: farmland.chain([garden, ("woodland", 120_000)]).collect(),
+        gateway: north,
+        legs: &["farm-road"],
+    };
     // What the first magistrate lets there, and the fields without it.
-    let let_land = [850_000, 290_000, 105_000];
+    let let_land = [690_000, 235_000, 85_000];
     let (own_fields, fields) = (fields([0; 3]), fields(let_land));
     let (first, second) = ("first-magistrate-household", "second-magistrate-household");
     // Of every 10 households of a village, 4 own land and 4 are tenants of a rich household of the
@@ -767,37 +829,43 @@ fn region() -> Region {
         holdings.extend(farms(village, farmers, tens * 250_000, landlord, lease));
         holdings.extend(common_land(village, farmers));
     }
-    // Of the town's 66 smallholders, 19 own land, 10 are tenants of the second magistrate and 37 of
+    // Of the town's 59 smallholders, 19 own land, 10 are tenants of the second magistrate and 30 of
     // the first.
     let farmers = (19, 10);
     holdings.extend(farms(&own_fields, farmers, 300_000, second, "share-lease"));
     holdings.extend(common_land(&fields, farmers));
-    for (kind, area) in ["wheat-arable", "vineyard", "olive-grove"]
-        .into_iter()
-        .zip(let_land)
-    {
-        let estate = format!("town-fields-hill-farms-{kind}");
-        let tenants = LandHolder::Class("smallholders", 37);
-        let leases = land_holding(
-            format!("{estate}-leases"),
-            fields.id,
-            (kind, area),
-            "share-lease",
-            Some(&estate),
-            tenants,
-        );
-        let landlord = LandHolder::Party(first);
-        let own = land_holding(
-            estate,
-            fields.id,
-            (kind, area),
-            "private-land",
-            None,
-            landlord,
-        );
-        holdings.extend([own, leases]);
-    }
-    let places = || villages.iter().chain([&estate, &fields]);
+    let let_in = |place: &Village<'_>, estates: &str, land: [u32; 3], tenants| {
+        let of_kind = |(kind, area)| {
+            let estate = format!("{estates}-{kind}");
+            let land = (kind, area);
+            let leases = land_holding(
+                format!("{estate}-leases"),
+                place.id,
+                land,
+                "share-lease",
+                Some(&estate),
+                LandHolder::Class("smallholders", tenants),
+            );
+            let landlord = LandHolder::Party(first);
+            let own = land_holding(estate, place.id, land, "private-land", None, landlord);
+            [own, leases]
+        };
+        let holdings = crops.into_iter().zip(land).flat_map(of_kind);
+        holdings.collect::<Vec<_>>()
+    };
+    holdings.extend(let_in(&fields, "town-fields-hill-farms", let_land, 30));
+    holdings.extend(let_in(&north_farms, "north-farms", farm_land, 7));
+    // Nobody there owns fields, so the tenants own the garden and the rest of the wood.
+    holdings.push(land_holding(
+        "north-farms-garden".into(),
+        north_farms.id,
+        ("garden", area(&north_farms, "garden")),
+        "private-land",
+        None,
+        LandHolder::Class("smallholders", 7),
+    ));
+    holdings.extend(common_land(&north_farms, (7, 7)));
+    let places = || villages.iter().chain([&estate, &fields, &north_farms]);
     let gateway = |street: &str, side| Gateway::new(street, side, "road-gate");
     Region {
         rural_units: places().map(Village::unit).collect(),
@@ -813,6 +881,7 @@ fn region() -> Region {
             road("east-road", 2500),
             road("hill-road", 4000),
             road("field-road", 700),
+            road("farm-road", 1500),
         ],
         routes: places().map(Village::route).collect(),
         channels: vec![

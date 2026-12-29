@@ -60,7 +60,7 @@ fn a_reference_town_has_families_of_the_mean_size() {
     let on_record = [
         ("high-medieval-france", 1401),
         ("high-medieval-france-large", 1446),
-        ("imperial-rome", 1441),
+        ("imperial-rome", 1519),
         ("imperial-rome-large", 1495),
     ];
     assert_eq!(births.collect::<Vec<_>>(), on_record);
@@ -276,15 +276,15 @@ fn the_dependants_of_a_reference_town_are_those_its_classes_keep() {
             .iter()
             .map(|count| count.wanted)
             .sum::<u64>(),
-        160
+        153
     );
     for count in &town.dependants {
-        let part = count.wanted as f64 * kept as f64 / 160.0;
+        let part = count.wanted as f64 * kept as f64 / 153.0;
         assert!((count.kept as f64 - part).abs() <= 1.0, "{count:?}");
     }
     // The mean that is reported is the mean that there is.
     let ordinary = people - 4;
-    assert_eq!(town.size.mean, (1000 * ordinary + 53) / 107);
+    assert_eq!(town.size.mean, (1000 * ordinary + 50) / 100);
 }
 
 #[test]

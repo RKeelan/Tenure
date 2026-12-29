@@ -122,7 +122,7 @@ fn every_peasant_household_of_a_reference_town_has_fields() {
         let expected: &[(&str, usize)] = match checked_in.name {
             "high-medieval-france" => &[("smallholders", 15), ("substantial-peasants", 5)],
             "high-medieval-france-large" => &[("smallholders", 105), ("substantial-peasants", 35)],
-            "imperial-rome" => &[("smallholders", 66)],
+            "imperial-rome" => &[("smallholders", 59)],
             "imperial-rome-large" => &[("smallholders", 580)],
             name => panic!("nothing says how many households of `{name}` have fields"),
         };
@@ -228,12 +228,12 @@ fn a_share_of_the_harvest_is_due_from_the_fields_that_are_let_alone() {
     let expected = [
         (
             ("south-middle-3-building-dwelling-1", "olive-grove"),
-            105_000,
+            85_000,
         ),
-        (("south-middle-3-building-dwelling-1", "vineyard"), 290_000),
+        (("south-middle-3-building-dwelling-1", "vineyard"), 235_000),
         (
             ("south-middle-3-building-dwelling-1", "wheat-arable"),
-            850_000,
+            690_000,
         ),
         (
             ("forum-west-3-building-dwelling-1", "wheat-arable"),
@@ -261,10 +261,10 @@ fn households_have_several_holdings_where_there_are_too_few_of_them() {
     let more = CASH_TENANCIES.replace(r#""number":10"#, r#""number":75"#);
     let town = with("imperial-rome", TENANCIES, &more);
     let tenants = in_fields(&town, "wheat-arable", "cash-lease");
-    // The 9 holdings beyond one for each of the 66 households go to those with the least land.
-    assert_eq!(tenants.len(), 66);
+    // The 16 holdings beyond one for each of the 59 households go to those with the least land.
+    assert_eq!(tenants.len(), 59);
     for (at, (_, number, area)) in tenants.iter().enumerate() {
-        let number_wanted = if at < 9 { 2 } else { 1 };
+        let number_wanted = if at < 16 { 2 } else { 1 };
         assert_eq!((*number, *area), (number_wanted, 4_000 * number_wanted));
     }
 }

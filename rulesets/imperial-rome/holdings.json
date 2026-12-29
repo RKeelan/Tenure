@@ -51,6 +51,15 @@
       "superior": { "kind": "any" },
       "term": { "kind": "years", "years": { "value": 5, "source": "Imperial Rome sketch, Collection: farming and direct" } },
       "regrant": { "kind": "bid" }
+    },
+    {
+      "id": "farm-home-lease",
+      "objects": ["dwelling"],
+      "superior": { "kind": "any" },
+      "term": { "kind": "years", "years": { "value": 5, "note": "Placeholder: as long as the lease of the farm that the home comes with. No levy is due on it, since the share of the harvest pays for both." } },
+      "rights": { "surrender": true },
+      "statuses": { "open": ["citizen", "freedman", "junian-latin", "peregrine", "auxiliary-soldier"] },
+      "upkeep": "superior"
     }
   ],
   "owner_kinds": [

@@ -213,7 +213,7 @@ fn expected(town: &str) -> Expected {
             [19, 0],
             [32, 9],
             &[("baker", 1), ("clerk", 2)],
-            75,
+            68,
             [
                 ("rich-traders", &[1, 1, 0, 0]),
                 (
@@ -548,9 +548,9 @@ fn an_establishment_where_nobody_lives_is_run_from_the_lot_or_by_its_holder() {
             status.occupations = Some(Access::Closed(closed.to_vec()));
         });
         let on = |lot: &str| {
-            format!(r#""id":"forum-west-10-building","status":"canon","parcel":"{lot}""#)
+            format!(r#""id":"forum-west-11-building","status":"canon","parcel":"{lot}""#)
         };
-        town.replace("structures", &on("forum-west-10"), &on("south-west-3"));
+        town.replace("structures", &on("forum-west-11"), &on("south-west-3"));
         let shop = |kind: &str, building: &str, tenure: &str| {
             format!(r#""kind":"{kind}","structure":"{building}","tenure":"{tenure}""#)
         };
@@ -558,7 +558,7 @@ fn an_establishment_where_nobody_lives_is_run_from_the_lot_or_by_its_holder() {
         town.replace(
             "establishments",
             &old,
-            &shop(kind, "forum-west-10-building", tenure),
+            &shop(kind, "forum-west-11-building", tenure),
         );
         town.fill(1).unwrap()
     };
@@ -992,7 +992,7 @@ fn a_head_who_may_not_fill_the_first_post_leaves_it_to_another() {
     // The head of the town's bank is one or the other, and may not be a banker if the other sex
     // is alone in following it. The household still runs the bank, and its head has no share.
     let mut town = Town::named("imperial-rome");
-    let bank = "south-east-3-establishment-1";
+    let bank = "south-east-4-establishment-1";
     let household = operator(&town.fill(1).unwrap(), bank).unwrap();
     let head = people(&town, &town.fill(1).unwrap().populated, household);
     let others = match head[0].0.sex {

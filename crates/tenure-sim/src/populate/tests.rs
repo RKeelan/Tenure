@@ -496,7 +496,7 @@ fn the_people_of_the_country_have_what_their_herds_yield() {
         ),
         (
             "imperial-rome",
-            [("wool", 121_194), ("milk-and-eggs", 6_088_808)],
+            [("wool", 123_724), ("milk-and-eggs", 6_215_900)],
         ),
     ] {
         let mut town = Town::named(name);
@@ -613,9 +613,9 @@ fn classes_that_the_document_leaves_out_follow_the_homes_and_the_seed() {
         (
             "imperial-rome",
             [
-                18_022_342_983_345_865_873,
-                15_748_381_420_663_587_375,
-                12_682_699_870_654_441_133,
+                17_441_370_211_577_114_663,
+                7_544_894_471_805_342_695,
+                9_914_164_997_122_518_081,
             ],
         ),
         (
@@ -657,9 +657,9 @@ fn a_reference_town_starts_with_the_state_on_record() {
         (
             "imperial-rome",
             [
-                17_949_421_331_860_658_487,
-                2_645_321_273_517_241_891,
-                10_484_187_257_743_653_303,
+                7_708_960_097_508_272_428,
+                5_652_118_662_622_107_559,
+                13_739_095_422_159_031_646,
             ],
         ),
         (

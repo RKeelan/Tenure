@@ -1,4 +1,5 @@
 {"id":"east-road","status":"canon","kind":"road","length":2500}
+{"id":"farm-road","status":"canon","kind":"road","length":1500}
 {"id":"field-road","status":"canon","kind":"road","length":700}
 {"id":"hill-road","status":"canon","kind":"road","length":4000}
 {"id":"south-road","status":"canon","kind":"road","length":3500}
