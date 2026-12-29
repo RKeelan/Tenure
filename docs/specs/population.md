@@ -35,6 +35,26 @@ Some things are treated more simply than in the documents above:
 - A staple that the household works at home, such as grain, is used as it is. Milling and baking take no time and no firewood beyond the household's need for fuel.
 - Nothing spoils.
 
+## Eating in a rural unit
+
+The people of a [rural unit](run-state.md#people-of-a-rural-unit) are numbers, and all of them eat from the one store of the unit. The code that says who eats alike there is in `crates/tenure-sim/src/rural/needs.rs`.
+
+### Who eats alike
+
+What the people consume follows from their sex and their [band of age](run-state.md#people-of-a-rural-unit), by the [scale](needs.md#who-eats).
+
+The people of the unit's households eat by the ladder of their class. Nothing says who is of which class, so the classes share what they all consume in proportion to the number of households of each. Such a household has no grade, and its head has the default statuses.
+
+The people under a bond eat [as their masters say](upper-layers.md#rural-units). Several masters share what they all consume in proportion to the area of the land that each of them holds with nothing held of it. By the kind of master:
+
+- those of a household of the city eat by its ladder, with its grade and the statuses of its head, and by every rung of the ladder that is for a need;
+- those of a class of the unit's own households eat as that class does;
+- all others eat by the ladder of the class that is last in precedence.
+
+Parts are rounded so that they sum to exactly what is shared. If a unit has people and nothing to share them by, they eat by the ladder of the class that is last in precedence.
+
+An actor's rations, and those of an institutional household, are not used for the people under its bond in a rural unit. They would take the place of that last ladder.
+
 ## Going short
 
 A run keeps two records of shortfall for each household, hunger and cold.

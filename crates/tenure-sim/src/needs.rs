@@ -102,6 +102,17 @@ impl Filler {
     }
 }
 
+/// Whose ladder of wants people eat by, and whose statuses decide what is forbidden to them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Diet {
+    /// The class, as a position among the ruleset's, from 0.
+    pub class: u8,
+    /// The grade within the class, as a position among the class's, if there is one.
+    pub grade: Option<u8>,
+    /// The statuses of the head of the household, in each of the ruleset's dimensions.
+    pub head: [u8; MAX_DIMENSIONS],
+}
+
 /// Something that a household needs in a day.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DailyNeed<'a> {
@@ -235,20 +246,13 @@ impl NeedRules {
         match standing {
             Standing::Ordinary { class, grade } => {
                 let eaters = eaters.into_iter();
-                let equivalents: u64 = eaters.map(|eater| self.equivalent(&eater, day)).sum();
-                let class = &self.classes[usize::from(class)];
-                let wants = class.of_grade(grade);
-                let grade = class.grade(grade);
-                for obliged in [true, false] {
-                    let rungs = wants.needs.iter();
-                    let rungs = rungs.filter(|rung| rung.obliges(head, grade) == obliged);
-                    needs.extend(rungs.map(|rung| DailyNeed {
-                        need: Some(rung.need),
-                        amount: Amount(rung.quantity.saturating_mul(equivalents)),
-                        goods: &rung.goods,
-                        marks: &rung.marks,
-                    }));
-                }
+                let each = eaters.map(|eater| self.equivalent(eater.sex, eater.age_on(day)));
+                let diet = Diet {
+                    class,
+                    grade,
+                    head: *head,
+                };
+                self.of_diet(&diet, each.sum(), needs);
             }
             Standing::Institution { kind } => {
                 let rations = &self.institutions[usize::from(kind)];
@@ -275,6 +279,31 @@ impl NeedRules {
         needs.retain(|need| need.amount > Amount(0));
     }
 
+    /// Puts in `needs`, in place of what it held, what people who eat by one ladder need in a day,
+    /// in the order that [`of_household`](Self::of_household) gives. `equivalents` is what they
+    /// all consume, in thousandths of what a man does.
+    ///
+    /// # Panics
+    ///
+    /// If the ruleset has no such class.
+    pub fn of_diet<'a>(&'a self, diet: &Diet, equivalents: u64, needs: &mut Vec<DailyNeed<'a>>) {
+        needs.clear();
+        let class = &self.classes[usize::from(diet.class)];
+        let wants = class.of_grade(diet.grade);
+        let grade = class.grade(diet.grade);
+        for obliged in [true, false] {
+            let rungs = wants.needs.iter();
+            let rungs = rungs.filter(|rung| rung.obliges(&diet.head, grade) == obliged);
+            needs.extend(rungs.map(|rung| DailyNeed {
+                need: Some(rung.need),
+                amount: Amount(rung.quantity.saturating_mul(equivalents)),
+                goods: &rung.goods,
+                marks: &rung.marks,
+            }));
+        }
+        needs.retain(|need| need.amount > Amount(0));
+    }
+
     /// The goods that the ladder of a household gives by the year, such as shoes, with the quantity
     /// of each a year, in the order of the ladder. An institutional household has none. A flow good
     /// is not among them.
@@ -292,11 +321,11 @@ impl NeedRules {
         }
     }
 
-    /// What a person consumes in a day, in thousandths of what a man does.
-    fn equivalent(&self, eater: &PersonRow, day: u32) -> u64 {
-        let age = eater.age_on(day);
+    /// What a person of a sex and an age in years consumes, in thousandths of what a man does.
+    #[must_use]
+    pub fn equivalent(&self, sex: Sex, age: u32) -> u64 {
         let mut bands = self.scale.iter();
-        let band = bands.find(|(people, _)| people.include(eater.sex, age));
+        let band = bands.find(|(people, _)| people.include(sex, age));
         band.map_or(1000, |&(_, share)| u64::from(share))
     }
 }
@@ -500,6 +529,21 @@ fn position<T: Declared>(declarations: &Declarations<T>, id: &Id) -> usize {
 fn good_position(ruleset: &Ruleset, id: &Id) -> u8 {
     let position = position(&ruleset.mechanisms.goods.goods, id);
     u8::try_from(position).expect("a ruleset has at most 100 goods")
+}
+
+/// The default status in each dimension, as a [person's](PersonRow) statuses are held.
+///
+/// # Panics
+///
+/// If a dimension has more statuses than a run has room for.
+pub(crate) fn default_statuses(ruleset: &Ruleset) -> [u8; MAX_DIMENSIONS] {
+    let society = &ruleset.mechanisms.society;
+    let mut defaults = [0; MAX_DIMENSIONS];
+    for (default, dimension) in defaults.iter_mut().zip(&society.dimensions) {
+        let status = held(society, &dimension.default).status;
+        *default = u8::try_from(status).expect("a run has room for the statuses of a dimension");
+    }
+    defaults
 }
 
 /// The status `id`, by its positions.
