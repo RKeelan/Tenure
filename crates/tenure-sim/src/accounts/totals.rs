@@ -3,6 +3,9 @@
 use super::{AccountKind, Asset, Category};
 use crate::digest::Digest;
 
+/// One more than the number of the last category, which is the greatest.
+const CATEGORIES: usize = Category::ALL[Category::ALL.len() - 1] as usize + 1;
+
 /// How much of each asset the accounts of each kind paid out and received in a period, by category.
 ///
 /// A transfer between two accounts of one kind is in both what the kind paid and what it received.
@@ -10,7 +13,7 @@ use crate::digest::Digest;
 pub struct Totals {
     /// How many assets there are: money and each good.
     assets: usize,
-    /// By category, then kind of account, then asset.
+    /// By the number of the category, then kind of account, then asset.
     paid: Vec<i64>,
     /// In the same order.
     received: Vec<i64>,
@@ -33,7 +36,7 @@ pub(super) struct Entry {
 
 impl Totals {
     pub(super) fn new(assets: usize) -> Self {
-        let cells = Category::ALL.len() * AccountKind::ALL.len() * assets;
+        let cells = CATEGORIES * AccountKind::ALL.len() * assets;
         Self {
             assets,
             paid: vec![0; cells],

@@ -58,6 +58,14 @@ impl Asset {
             _ => Self::Good(Good((index - 1) as u8)),
         }
     }
+
+    /// So much of the asset: base units of money, or the good's [`Quantity`].
+    pub(crate) const fn amount(self, amount: i64) -> Amount {
+        match self {
+            Self::Money => Amount::Money(Money(amount)),
+            Self::Good(good) => Amount::Goods(good, Quantity(amount)),
+        }
+    }
 }
 
 impl fmt::Display for Asset {
@@ -106,23 +114,36 @@ pub enum Category {
     Conversion = 4,
     /// Goods sold, and the money paid for them.
     Sale = 5,
+    /// Pay for work.
+    Wage = 7,
+    /// Rents and dues on holdings.
+    Rent = 9,
+    /// Levies that are not dues.
+    Levy = 10,
+    /// The carriage of goods.
+    Carriage = 11,
 }
 
 impl Category {
-    /// Every category, by number.
-    pub const ALL: [Self; 6] = [
+    /// Every category, in the order of their numbers. Some numbers have no category yet.
+    pub const ALL: [Self; 10] = [
         Self::Opening,
         Self::Production,
         Self::Consumption,
         Self::Spoilage,
         Self::Conversion,
         Self::Sale,
+        Self::Wage,
+        Self::Rent,
+        Self::Levy,
+        Self::Carriage,
     ];
 
     /// Whether a transfer between accounts of these kinds can be in this category. One side is the
-    /// category's own fixed account and the other a holder's, except that a sale can be between
-    /// two holders, and that issue is given its opening stock of the money good by production.
-    const fn allows(self, from: AccountKind, to: AccountKind) -> bool {
+    /// category's own fixed account and the other a holder's, except that a sale, a rent, a levy and
+    /// carriage can be between two holders, that a wage always is, and goes to a household, and that
+    /// issue is given its opening stock of the money good by production.
+    pub(crate) const fn allows(self, from: AccountKind, to: AccountKind) -> bool {
         let fixed = match (from.is_fixed(), to.is_fixed()) {
             (true, true) => {
                 return matches!(
@@ -132,7 +153,13 @@ impl Category {
             }
             (true, false) => from,
             (false, true) => to,
-            (false, false) => return matches!(self, Self::Sale),
+            (false, false) => {
+                return match self {
+                    Self::Sale | Self::Rent | Self::Levy | Self::Carriage => true,
+                    Self::Wage => matches!(to, AccountKind::Household),
+                    _ => false,
+                };
+            }
         };
         matches!(
             (self, fixed),
@@ -141,7 +168,10 @@ impl Category {
                 | (Self::Consumption, AccountKind::Consumption)
                 | (Self::Spoilage, AccountKind::Spoilage)
                 | (Self::Conversion, AccountKind::Issue)
-                | (Self::Sale, AccountKind::Outside)
+                | (
+                    Self::Sale | Self::Rent | Self::Levy | Self::Carriage,
+                    AccountKind::Outside
+                )
         )
     }
 }

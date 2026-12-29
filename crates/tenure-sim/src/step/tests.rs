@@ -8,7 +8,7 @@ use tenure_core::layers::establishments::Premises;
 use tenure_core::random::{Purpose, Seed, random};
 
 use super::*;
-use crate::accounts::{Account, Amount, Asset, Category, Good, Owner, Sale, owners};
+use crate::accounts::{Account, AccountKind, Amount, Asset, Category, Good, Owner, Sale, owners};
 use crate::debts::{Cause, Debt, DebtKey, Party};
 use crate::establishments::EstablishmentRow;
 use crate::events::{EventKind, EventNumber};
@@ -416,8 +416,35 @@ fn the_accounts_balance_after_every_day_as_owners_come_and_trade() {
     assert_eq!(made, Some(Quantity(-100)));
 }
 
-/// A run in which people are born, die on days that are known beforehand, and trade, is saved on day
-/// 30. The rows of the loaded run are in other slots, since households had ended before.
+/// Each holder of an account comes to owe a rent to another drawn at random, due on one of the next
+/// three days.
+fn owe(run: &mut Run, day: u32, rows: &mut Rows) {
+    let index = run.accounts.holders().index();
+    let holders: Vec<_> = index
+        .iter()
+        .map(|(&owner, _)| Party::Holder(owner))
+        .collect();
+    rows.add(holders.len());
+    let debts = (0..).zip(&holders).map(|(key, &debtor)| {
+        let drawn = random(Seed(1), key, day, Purpose(1), 0) % holders.len() as u64;
+        let creditor = holders[drawn as usize];
+        let key = DebtKey {
+            debtor,
+            creditor,
+            cause: Cause::Rent,
+            instance: 0,
+            asset: Asset::Money,
+            due: day + (key % 3) as u32,
+        };
+        Debt { key, amount: 2 }
+    });
+    let debts = debts.filter(|debt| debt.key.debtor != debt.key.creditor);
+    run.debts.enter(debts);
+}
+
+/// A run in which people are born, die on days that are known beforehand, trade and owe one another,
+/// is saved on day 30. The rows of the loaded run are in other slots, since households had ended
+/// before.
 #[test]
 fn a_run_saved_on_day_30_has_the_same_day_60() {
     let mut run = town_run();
@@ -437,14 +464,20 @@ fn a_run_saved_on_day_30_has_the_same_day_60() {
         let given = run.accounts.transfer(from, fund, amount, Category::Opening);
         given.unwrap();
     }
-    let passes: [(System, Pass); 3] = [
+    let passes: [(System, Pass); 5] = [
         (System::Calendar, births),
+        (System::Production, owe),
         (System::Buying, trade),
         (System::Health, deaths),
+        (System::Payments, debts::pay),
     ];
     for _ in 0..30 {
         run_day(&mut run, &passes, &mut ());
     }
+    // Some have paid, and others are in arrears.
+    let paid = run.accounts.totals();
+    assert!(paid.paid(Category::Rent, AccountKind::Fund, Asset::Money) > 0);
+    assert!(!run.debts.arrears(30).is_empty());
     let file = run.save(Vec::new(), "1").unwrap();
     let mut loaded = Run::load(&file[..], u64::MAX).unwrap();
     assert_eq!(loaded.digest(), run.digest());

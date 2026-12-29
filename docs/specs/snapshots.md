@@ -184,7 +184,7 @@ The sections are read in order, and each is checked against those before it. The
 - The term of a job is a term of hire and not a bond, though its position is in the list of both.
 - A [post](ruleset.md#kinds-of-establishment) has no more jobs than its `count` if its number is fixed, or than its `most` if the number goes by output and has one. The number that the output gives is not checked, since it can fall while people have the jobs. The minutes of a job are no more than the 1,440 of a day, and the day on which its person was last called has begun.
 - A batch in hand is of a recipe that an establishment of the kind works for itself. A `work.done` of 0, or of 1,000,000 or more, is refused.
-- Nobody owes a debt to themselves, the outside world included, and nobody owes a flow good. The cause of a debt is one that there is. The instance of a wage is a term of hire and not a bond. The amount is above zero.
+- Nobody owes a debt to themselves, the outside world included, and nobody owes a flow good. The cause of a debt is one that there is. The instance of a wage is a term of hire and not a bond. A wage is owed by a holder to a household. The amount is above zero.
 - No holding, and no holding of land, is its own superior. Several may be held of one another in a circle, since a document may have them so and a run keeps them, so none is looked for.
 - The herds are among those that the units keep. The minutes are above 0, and no more than the herd takes in 28 days.
 - The accounts pass [their check](accounts.md#the-check), so money and goods still come to nothing over all of them. Saving accounts that do not pass it is an error.
