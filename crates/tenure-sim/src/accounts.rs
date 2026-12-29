@@ -34,7 +34,7 @@ pub use totals::Totals;
 pub struct Good(pub u8);
 
 /// What an account holds an amount of.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Asset {
     /// Money.
     Money,
@@ -44,7 +44,7 @@ pub enum Asset {
 
 impl Asset {
     /// Its place in a list of money and then each good.
-    const fn index(self) -> usize {
+    pub(crate) const fn index(self) -> usize {
         match self {
             Self::Money => 0,
             Self::Good(good) => good.0 as usize + 1,
@@ -52,7 +52,7 @@ impl Asset {
     }
 
     /// The asset at a place in that list.
-    const fn at(index: usize) -> Self {
+    pub(crate) const fn at(index: usize) -> Self {
         match index {
             0 => Self::Money,
             _ => Self::Good(Good((index - 1) as u8)),
@@ -150,7 +150,7 @@ impl Category {
 ///
 /// A kind's number is stored in saved runs, so it never changes and is never given to another
 /// kind.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u8)]
 pub enum AccountKind {
     /// The issue account.

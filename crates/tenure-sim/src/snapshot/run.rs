@@ -13,6 +13,7 @@ use super::{
 use crate::accounts::Accounts;
 use crate::actors::Actors;
 use crate::command::CommandQueue;
+use crate::debts::Debts;
 use crate::establishments::Establishments;
 use crate::events::EventQueue;
 use crate::herds::Herds;
@@ -128,6 +129,7 @@ impl Run {
             rural,
             herds,
             accounts,
+            debts,
             events,
             travel,
             facility_uses,
@@ -166,6 +168,7 @@ impl Run {
         batches.save(writer)?;
         markets.save(&place.physical.structures, writer)?;
         market_demand.save(writer)?;
+        debts.save(writer)?;
         stream.finish()
     }
 
@@ -252,6 +255,14 @@ impl Run {
         let markets = Markets::load(reader, &ids, &ruleset, &place.physical.structures)?;
         let goods = ruleset.mechanisms.goods.goods.len();
         let market_demand = MarketDemand::load(reader, goods, &markets)?;
+        let debts = Debts::load(
+            reader,
+            &ruleset,
+            &population,
+            &actors,
+            &rural,
+            &establishments,
+        )?;
         Ok(Self {
             population,
             actors,
@@ -264,6 +275,7 @@ impl Run {
             rural,
             herds,
             accounts,
+            debts,
             first_day,
             settlement_kind,
             latitude,

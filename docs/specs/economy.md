@@ -346,14 +346,16 @@ So wine beyond what the city drinks is sold outside, at a lower price than in th
 
 The ledger has a row for each debt ([M7](mechanisms.md#m7-obligation)):
 
-- the debtor and the creditor, each a holder or the outside world;
+- the debtor and the creditor, each the holder of an [account](accounts.md#the-accounts) or the outside world;
 - the cause: a wage, a rent, a levy, the rest of a price in outside trade, or carriage;
 - which wage, rent, levy, outside market or mode of carriage of the ruleset it is;
-- money or the good in which it is owed;
+- money or the good in which it is owed, which is not a [flow good](ruleset.md#flow-goods);
 - the day on which it falls due;
 - the amount left to pay.
 
 Debts that are the same in all but the amount are one row. A row has no identifier, since the rest of it tells it apart from every other. One whose amount comes to nothing is removed. The ledger is no part of the [accounts](accounts.md#debts), and entering a debt moves nothing.
+
+An actor owes and is owed through its [funds](ruleset.md#funds). The fund is chosen when the debt is entered: the one with the revenue or the charge, or the first if none has it. An actor without funds is the outside world, as in the [accounts](accounts.md#the-accounts).
 
 A wage is entered as it is earned. A rent, due or levy is entered on its date, with the holder of that day as the debtor. The rest of an outside price is entered on the day of the trade.
 
@@ -368,7 +370,7 @@ A debt is paid in the payments of the day on which it falls due. What is left ov
 
 If that is not enough for all the debts that are due, those of one cause are paid before those of the next: levies on events and carriage first, then wages, and then the others in the opposite order to that in which the household's [recourse list](ruleset.md#recourse) lets them go unpaid. If no list says, the order is rents, levies and then trade. Within a cause, the debts that fell due first are paid first, and those of the same day in proportion to their amounts.
 
-A creditor receives the payment in its own account. An actor receives it in the fund that has the [revenue](ruleset.md#funds).
+A creditor receives the payment in its own account.
 
 ### What is not paid
 
@@ -601,7 +603,7 @@ These are worked out again and not saved: what a market is short of, the shares 
 
 At the ceiling of 60,000 households, 20,000 establishments and 100 goods:
 
-- `debts` has about one row for each hired person and one for each debt in arrears. With 60,000 workers, a row of 33 bytes and an index of about 50, that is about 5 MB.
+- `debts` has about one row for each hired person and one for each debt in arrears. With 60,000 workers and 56 bytes for a row, that is about 3.4 MB.
 - `placed-stocks` has a row for each good that an owner sells. With two for each establishment and four for each rural unit it is 80,000 rows, or about 7 MB with their accounts and index.
 - `market-demand` has at most 100 rows for a market.
 

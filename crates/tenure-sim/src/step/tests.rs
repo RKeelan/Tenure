@@ -8,7 +8,8 @@ use tenure_core::layers::establishments::Premises;
 use tenure_core::random::{Purpose, Seed, random};
 
 use super::*;
-use crate::accounts::{Account, Amount, Category, Good, Owner, Sale, owners};
+use crate::accounts::{Account, Amount, Asset, Category, Good, Owner, Sale, owners};
+use crate::debts::{Cause, Debt, DebtKey, Party};
 use crate::establishments::EstablishmentRow;
 use crate::events::{EventKind, EventNumber};
 use crate::fixtures::{empty_run, town_run};
@@ -262,6 +263,19 @@ fn the_digest_covers_every_table_of_the_run_and_what_every_account_holds() {
             "accounts.received",
         ]
     );
+
+    let (mut run, _) = start();
+    let (&owner, _) = run.accounts.holders().index().iter().next().unwrap();
+    let key = DebtKey {
+        debtor: Party::Outside,
+        creditor: Party::Holder(owner),
+        cause: Cause::Levy,
+        instance: 0,
+        asset: Asset::Money,
+        due: 0,
+    };
+    run.debts.enter([Debt { key, amount: 5 }]);
+    assert_eq!(differing(&run, &start().0), ["debts.amount"]);
 
     let (mut run, _) = start();
     let parcels = &run.place.physical.cadastre.parcels;

@@ -1,4 +1,4 @@
-format 8
+format 9
 header 3
 ruleset 1
 place 1
@@ -29,4 +29,5 @@ herds 1: worker 8, unit 8, herd 2, herds.minutes 8
 work 1: work.establishment 8, work.recipe 2, work.done 4
 markets 1: markets.id 8, markets.structure 4, markets.form 2
 market-demand 1: market-demand.market 8, market-demand.good 2, market-demand.week 8, market-demand.week-1 8, market-demand.week-2 8, market-demand.week-3 8, market-demand.week-4 8
+debts 1: debts.debtor 8, debts.creditor 8, debts.cause 1, debts.instance 2, debts.asset 2, debts.due 4, debts.amount 8
 end 1

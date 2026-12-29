@@ -291,7 +291,7 @@ impl Accounts {
 impl Owner {
     /// The owner that the value in a row of `column` refers to, or `None` if it is 0. The other
     /// arguments are the run's.
-    fn saved(
+    pub(crate) fn saved(
         column: &Column<u64>,
         row: usize,
         population: &Population,

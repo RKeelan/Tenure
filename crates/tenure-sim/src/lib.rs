@@ -15,6 +15,7 @@
 //! - [`rural`]: the rural units, their land and who holds it, and their households and people;
 //! - [`populate`]: the run state that a run starts with, made from the city, the ruleset and a seed;
 //! - [`accounts`]: all the money and goods, and what moves them;
+//! - [`debts`]: what each holder is to pay another, and when;
 //! - [`events`]: what is to happen on a day that is already known;
 //! - [`digest`]: a number that stands for the whole of a run state, for comparing two.
 //!
@@ -35,6 +36,7 @@ pub mod accounts;
 pub mod actors;
 pub mod claims;
 pub mod command;
+pub mod debts;
 pub mod digest;
 pub mod establishments;
 pub mod events;
