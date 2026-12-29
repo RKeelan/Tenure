@@ -4,6 +4,7 @@
 //! than a day, so [`Batches`] keeps how much is done of those that are begun.
 
 use std::num::NonZeroU32;
+use std::sync::Arc;
 
 use tenure_core::document::Id;
 use tenure_core::fixed::Price;
@@ -13,15 +14,16 @@ use tenure_core::ruleset::production::{Recipe, Venue};
 
 use crate::digest::Digest;
 use crate::establishments::EstablishmentId;
-use crate::step::Run;
+use crate::step::{Rows, Run};
 
+mod asked;
 mod day;
 pub mod plan;
 mod saved;
 
 use plan::Plan;
 
-pub use day::make_goods;
+pub(crate) use asked::Selling;
 
 /// The parts in which the work of a batch is counted.
 pub const WHOLE_BATCH: u32 = 1_000_000;
@@ -36,6 +38,19 @@ pub(crate) fn maker_kind(recipe: &Recipe) -> Option<&Id> {
         Venue::Establishment { establishment_kind } if !recipe.custom => Some(establishment_kind),
         _ => None,
     }
+}
+
+/// Has the establishments make on `day` what the markets lack of their level, as far as the hands
+/// and the inputs go.
+pub(crate) fn work(run: &mut Run, day: u32, rows: &mut Rows) {
+    let ruleset = Arc::clone(&run.ruleset);
+    let plan = plan_of(run, &ruleset, day, &reference_prices(&ruleset));
+    let selling = run.selling.take().filter(|selling| selling.is_of(run));
+    let selling = selling.unwrap_or_else(|| Selling::read(run));
+    let asked = asked::Asked::read(run, &selling, &plan, day, rows);
+    let wanted = |establishment, good| asked.of(establishment, good);
+    day::make_goods(run, day, &plan, wanted, rows);
+    run.selling = Some(selling);
 }
 
 /// The plan of a day of the run, whose ruleset is `ruleset`. `prices` has the price of each of its
@@ -60,7 +75,7 @@ fn settlement_kind(ruleset: &Ruleset, position: Option<u32>) -> Option<&Id> {
 /// The reference price of each of the ruleset's goods, which is nothing for one that has none, such
 /// as a flow good.
 #[must_use]
-pub fn reference_prices(ruleset: &Ruleset) -> Vec<Price> {
+pub(crate) fn reference_prices(ruleset: &Ruleset) -> Vec<Price> {
     let goods = ruleset.mechanisms.goods.goods.iter();
     let prices = goods.map(|good| reference_price(ruleset, good).unwrap_or(Price::ZERO));
     prices.collect()

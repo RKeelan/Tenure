@@ -3,13 +3,13 @@
 //! Each establishment does its work by itself, in the order of their identifiers, by the
 //! [`Plan`] of the day.
 
-use tenure_core::fixed::{Price, Quantity};
+use tenure_core::fixed::Quantity;
 use tenure_core::table::Handle;
 
 use super::plan::{Hire, KindOfDay, Plan, Recipe};
-use super::{Batches, WHOLE_BATCH, plan_of};
+use super::{Batches, WHOLE_BATCH};
 use crate::accounts::{Account, Accounts, Amount, Category, Good, Holder, Owner};
-use crate::establishments::EstablishmentId;
+use crate::establishments::{Establishment, EstablishmentId};
 use crate::groups::Group;
 use crate::jobs::Jobs;
 use crate::population::PersonId;
@@ -18,24 +18,19 @@ use crate::step::{Rows, Run};
 /// The millionths of a batch, by which work is multiplied so that none of it is rounded.
 const WHOLE: i128 = WHOLE_BATCH as i128;
 
-/// Has every establishment that somebody runs call its hands for `day` and work its recipes.
+/// Has every establishment that somebody runs call its hands for `day` and work its recipes, by the
+/// `plan` of that day.
 ///
 /// `wanted` says how much of a good an establishment is to have in its store at the end of the day
-/// for others than itself, and `prices` has the price of each of the ruleset's goods, by which it
-/// is worked out whether a hand is worth their pay. A sum that does not fit in 128 bits is taken as
-/// the largest that does.
-///
-/// # Panics
-///
-/// If `prices` has fewer goods than the ruleset.
-pub fn make_goods(
+/// for others than itself. A sum that does not fit in 128 bits is taken as the largest that does.
+pub(super) fn make_goods(
     run: &mut Run,
     day: u32,
-    wanted: impl Fn(EstablishmentId, Good) -> Quantity,
-    prices: &[Price],
+    plan: &Plan<'_>,
+    wanted: impl Fn(Handle<Establishment>, Good) -> Quantity,
     rows: &mut Rows,
 ) {
-    let plan = plan_of(run, &run.ruleset, day, prices);
+    let goods = run.ruleset.mechanisms.goods.goods.len();
     let establishments = run.establishments.establishments();
     let columns = establishments.table().columns();
     let owners = run.accounts.holders().index().iter();
@@ -47,7 +42,7 @@ pub fn make_goods(
     let mut accounts = accounts.into_iter().peekable();
     let before = std::mem::take(&mut run.batches.batches);
     let mut before = before.into_iter().peekable();
-    let mut shop = Shop::new(prices.len());
+    let mut shop = Shop::new(goods);
     for (&id, establishment) in establishments.index().iter() {
         rows.add(1);
         shop.in_hand.batches.clear();
@@ -63,10 +58,10 @@ pub fn make_goods(
             && !kind.recipes.is_empty()
         {
             let group = run.jobs.group(establishment);
-            shop.gather(&plan, kind, &run.jobs, group);
+            shop.gather(plan, kind, &run.jobs, group);
             let stocked = shop.look_in_store(&run.accounts, account);
             rows.add(group.len() + stocked + shop.in_hand.batches.len());
-            if let Some(pace) = shop.settle(kind, id, |good| wanted(id, good)) {
+            if let Some(pace) = shop.settle(kind, id, |good| wanted(establishment, good)) {
                 shop.call(pace, |position| {
                     run.jobs.set_called(group, position, day + 1);
                     rows.add(1);

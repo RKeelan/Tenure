@@ -17,6 +17,7 @@ use crate::id::{IdAllocator, Identified, Kind, RunId};
 
 pub mod demand;
 mod finder;
+pub mod level;
 mod saved;
 
 pub use finder::{MarketFinder, Site};

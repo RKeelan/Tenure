@@ -190,7 +190,7 @@ impl Recipe {
 }
 
 /// The position of a good that is kept in stores, or `None` for a flow good.
-fn stored_good(ruleset: &Ruleset, good: &Id) -> Option<Good> {
+pub(super) fn stored_good(ruleset: &Ruleset, good: &Id) -> Option<Good> {
     let mut goods = ruleset.mechanisms.goods.goods.iter().zip(0..);
     let good = goods.find(|(declared, _)| declared.id == *good);
     let (good, at) = good.expect("loading a ruleset resolves its references");

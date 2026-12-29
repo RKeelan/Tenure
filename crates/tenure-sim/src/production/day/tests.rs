@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 use tenure_core::document::{Id, ParsedDocument};
-use tenure_core::fixed::Money;
+use tenure_core::fixed::{Money, Price};
 use tenure_core::layers::establishments::Premises;
 use tenure_core::layers::{LAYERS, Layers};
 use tenure_core::random::Seed;
@@ -16,15 +16,16 @@ use tenure_gen::reference_town::towns::CHECKED_IN;
 
 use super::*;
 use crate::accounts::owners;
-use crate::establishments::{Establishment, EstablishmentRow, Establishments};
+use crate::establishments::{EstablishmentRow, Establishments};
 use crate::fixtures::{change, town_run};
 use crate::holdings::Holder as Operator;
 use crate::id::IdAllocator;
 use crate::jobs::JobRow;
 use crate::populate::{Start, populate};
 use crate::population::{Person, Position, Standing};
+use crate::production::asked::{Asked, Selling};
 use crate::production::plan::tests::{bake_and_mill, bakes, put_recipes, retain};
-use crate::production::{Batch, reference_prices};
+use crate::production::{Batch, plan_of, reference_prices};
 use crate::snapshot::features_in_order;
 
 /// The kinds of establishment of the fixtures' ruleset that the tests use.
@@ -156,8 +157,10 @@ impl Works {
 
     /// Has a day's work done, for so much of each good to be in the store.
     fn day(&mut self, day: u32, wanted: &[(u8, i64)]) {
-        let wanted = |id, good: Good| {
-            assert_eq!(id, self.id);
+        let establishments = self.run.establishments.establishments();
+        let own = establishments.handle(&self.id);
+        let wanted = |establishment, good: Good| {
+            assert_eq!(Some(establishment), own);
             let mut wanted = wanted.iter();
             Quantity(
                 wanted
@@ -165,13 +168,9 @@ impl Works {
                     .map_or(0, |found| found.1),
             )
         };
-        make_goods(
-            &mut self.run,
-            day,
-            wanted,
-            &self.prices,
-            &mut Rows::default(),
-        );
+        let ruleset = Arc::clone(&self.run.ruleset);
+        let plan = plan_of(&self.run, &ruleset, day, &self.prices);
+        make_goods(&mut self.run, day, &plan, wanted, &mut Rows::default());
         let owner = Owner::Establishment(self.id);
         self.run.accounts.check([owner]).unwrap();
     }
@@ -516,15 +515,12 @@ fn stores(run: &Run) -> Stores {
 }
 
 /// The kinds of establishment of which one made nothing on `day`, though it lacked something
-/// `wanted` of it, had the inputs of a recipe for it and had people with time. `before` is what
+/// asked of it, had the inputs of a recipe for it and had people with time. `before` is what
 /// each had when the day began.
-fn idle_kinds(
-    run: &Run,
-    before: &Stores,
-    day: u32,
-    wanted: impl Fn(Handle<Establishment>, Good) -> Quantity,
-) -> BTreeSet<String> {
+fn idle_kinds(run: &Run, before: &Stores, day: u32) -> BTreeSet<String> {
     let plan = plan_of(run, &run.ruleset, day, &reference_prices(&run.ruleset));
+    let selling = Selling::read(run);
+    let asked = Asked::read(run, &selling, &plan, day, &mut Rows::default());
     let after = stores(run);
     let establishments = run.establishments.establishments();
     let columns = establishments.table().columns();
@@ -553,7 +549,7 @@ fn idle_kinds(
             let could_work = kind.recipes.iter().any(|recipe| {
                 let good = recipe.product.0;
                 let mut inputs = recipe.inputs.iter();
-                stock(good) < wanted(establishment, good).0
+                stock(good) < asked.of(establishment, good).0
                     && recipe.labour.iter().all(has_time)
                     && (batches.iter().any(|batch| batch.recipe == recipe.number)
                         || inputs.all(|&(good, quantity)| stock(good) >= quantity))
@@ -622,15 +618,12 @@ fn reference_runs() -> impl Iterator<Item = (&'static str, Run)> {
 #[test]
 fn reference_towns_make_goods_the_same_way_every_time_and_after_loading() {
     for (name, mut run) in reference_runs() {
-        let prices = reference_prices(&run.ruleset);
         let work = |run: &mut Run, days: std::ops::Range<u32>| {
             let mut kinds = [BTreeSet::new(), BTreeSet::new()];
             for day in days {
                 let before = stores(run);
                 run.step(&mut (), &mut ());
-                let wanted = Quantity(2_000_000);
-                make_goods(run, day, |_, _| wanted, &prices, &mut Rows::default());
-                let idle = idle_kinds(run, &before, day, |_, _| wanted);
+                let idle = idle_kinds(run, &before, day);
                 assert_eq!(idle, BTreeSet::new(), "{name}, day {day}");
                 for (kinds, of_day) in kinds.iter_mut().zip(kinds_at_work(run, &before, day)) {
                     kinds.extend(of_day);
@@ -661,6 +654,11 @@ fn reference_towns_make_goods_the_same_way_every_time_and_after_loading() {
         let [more, more_at_work] = work(&mut run, 1..9);
         kinds.extend(more);
         at_work.extend(more_at_work);
+        // Every household of the French town prefers wine to ale, which nobody seeks until the wine of a
+        // market runs out. So its brewery has nothing to do.
+        if name == "high-medieval-france" {
+            assert!(kinds.remove("brewery"));
+        }
         assert_eq!(at_work, kinds, "{name}");
         work(&mut loaded, 1..9);
         assert_eq!(loaded.digest(), run.digest());
