@@ -234,11 +234,13 @@ A day's work adds to the wage that the establishment owes the worker's household
 - hired by the piece, the pay for a batch for each batch finished, divided among those of the occupation who worked that day;
 - hired for a term, a day's pay for each day of the term, called or not.
 
-What is owed for work by the day or the piece falls due on the last day of the establishment's week, which begins with its weekly work. For work on land it is that of the household or the unit, counted from its weekly or monthly work. It is therefore paid before the surplus is reckoned. What is owed for a term falls due on the next day that the term gives. Pay in a good is owed and paid in that good.
+What is owed for work by the day or the piece falls due on the last day of the establishment's week, which begins with its weekly work. For work on land it is that of the household or the unit, counted from its weekly or monthly work. It is therefore paid before the surplus is reckoned. What is owed for a term falls due on the next day of pay that the term gives after the day worked, or at the end of the term if it gives none. Pay in a good is owed and paid in that good. The base units left when the pay for a batch is divided go one each to the first of those who worked. An establishment that nobody runs owes no wages.
 
 - An advance, a premium, deductions, the share paid short and a legal maximum are not applied.
+- The whole pay is owed in what its terms are stated in, whatever parts they divide it into. Pay stated in a reckoning unit is not paid.
+- Pay that the employer holds until the worker leaves is paid as it would be if they did not.
 - The pay of a servant or an apprentice who lives in the employer's household is not paid, since the household of their own that it would go to is not known. Their keep is what they eat there.
-- The pay of a person under a bond who is hired out goes to the master's household, which is where they live or the one that the bond names.
+- The pay of a person under a bond who is hired out goes to the household where they live. A run keeps no other master.
 
 ## The surplus of an establishment
 
@@ -534,6 +536,7 @@ Each of these stands for a rule that the ruleset or another document has, and is
 - A recipe uses no [capital](ruleset.md#recipes), and is worked whether the establishment has it or not. The capital would limit the batches of a day as the inputs do, without being used up.
 - The [cuts](ruleset.md#cuts) that limit how much of an input a venue may use in a year are not applied. They would come off the inputs that a recipe can take.
 - The [days off](ruleset.md#terms-of-hire) of a term of hire are not applied, so whoever is hired for one works every day of it. They would take the person's minutes on those days, as a stoppage does.
+- A job does not keep when it began. So if a term of hire gives neither days of pay nor a mark on which it ends, its terms follow one another from day 0, and a term of office is taken to last a year.
 - A recipe that is left out while the work of a day is settled is not taken up again that day, so a hand may have a little time over. Two recipes that share an input that is not made here are each planned as if they had all of it, so a little more may be made for them than they use that day. It is there for the next.
 - What an establishment earns by upkeep, beyond the pay of its people for the work, is the day in ten of whoever runs it, whatever else it could ask for.
 - Masters don't hire out their slaves by the day, which Romans did. So nobody under a bond is [called](#who-is-called).

@@ -1032,6 +1032,22 @@ fn a_start_that_does_not_fit_is_refused() {
     });
     assert_eq!(error, PopulateError::UndatedMark { mark: id("winter") });
     assert!(text.contains("depends on the mark `winter`"), "{text}");
+    // So do the days on which a term of hire is paid.
+    let (text, error) = refusal(&|town| {
+        let work = &mut town.ruleset.mechanisms.work;
+        let mut terms: Vec<_> = work.terms_of_hire.iter().cloned().collect();
+        let term = terms
+            .iter_mut()
+            .find(|term| term.id == id("ploughman-by-year"));
+        let pay = term.unwrap().pay.as_mut().unwrap();
+        pay.paid = Some(DateExpr::Anchor {
+            anchor: Anchor::WinterSolstice,
+        });
+        work.terms_of_hire = Declarations::new(terms).unwrap();
+    });
+    let term = id("ploughman-by-year");
+    assert_eq!(error, PopulateError::UndatedPay { term });
+    assert!(text.contains("term of hire `ploughman-by-year`"), "{text}");
     let (text, error) = refusal(&|town| town.latitude = None);
     assert_eq!(error, PopulateError::NoLatitude);
     assert!(text.contains("daylight from the latitude"), "{text}");

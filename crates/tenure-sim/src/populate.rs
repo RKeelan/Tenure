@@ -43,6 +43,7 @@ use crate::markets::Markets;
 use crate::markets::demand::MarketDemand;
 use crate::outside::{OutsideRoute, OutsideRoutes};
 use crate::population::{Population, Position, Standing};
+use crate::production::wages::undated_term;
 use crate::purpose::CLASS_TURN;
 use crate::rural::{MOST_BAND_ROWS, RuralUnits};
 use crate::snapshot::{self, RULESET_LIMIT};
@@ -326,6 +327,12 @@ pub enum PopulateError {
         /// The mark.
         mark: Id,
     },
+    /// A term of hire is paid on days that are not worked out, or that can be more than eight years
+    /// apart.
+    UndatedPay {
+        /// The term of hire.
+        term: Id,
+    },
     /// The ruleset takes daylight from the latitude of the city, and the start gives none.
     NoLatitude,
     /// The start gives a way to a gateway that the city does not have.
@@ -417,6 +424,12 @@ impl fmt::Display for PopulateError {
                 "the run depends on the mark `{mark}`, which is not given by dates of the modern or \
                  the Julian calendar, which is not built"
             ),
+            Self::UndatedPay { term } => write!(
+                f,
+                "the days on which the term of hire `{term}` is paid are not given by dates of the \
+                 modern or the Julian calendar, or can be more than eight years apart, which is not \
+                 built"
+            ),
             Self::NoLatitude => f.write_str(
                 "the ruleset takes daylight from the latitude of the city, and none is given",
             ),
@@ -456,7 +469,8 @@ impl std::error::Error for PopulateError {}
 /// couples join the husband's parents, or a status drawn at birth; if its year is not the modern
 /// calendar's, or the harvest of a crop that households eat or that the people of a rural unit grow
 /// has a date that is not worked out; if a season or a stoppage of its working time has such a mark;
-/// if it takes daylight from the latitude and `start` gives none; if `start` gives a way to a
+/// if it pays a term of hire on such days, or on days that can be more than eight years apart; if it
+/// takes daylight from the latitude and `start` gives none; if `start` gives a way to a
 /// gateway that the city lacks, from an outside market or of a kind of leg that the ruleset does not
 /// declare or that is past the most a run has room for, or two ways from one market to one gateway;
 /// or if the households, the funds, the rural units and the establishments would start with more money
@@ -576,6 +590,9 @@ pub fn populate(start: Start<'_>) -> Result<Populated, PopulateError> {
 fn working_day(start: Start<'_>, first_day: i64) -> Result<hours::WorkingDay<'_>, PopulateError> {
     if let Some(mark) = hours::undated_mark(start.ruleset, start.settlement_kind) {
         return Err(PopulateError::UndatedMark { mark: mark.clone() });
+    }
+    if let Some(term) = undated_term(start.ruleset, first_day) {
+        return Err(PopulateError::UndatedPay { term: term.clone() });
     }
     let time = &start.ruleset.mechanisms.time;
     let light = time

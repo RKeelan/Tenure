@@ -193,12 +193,14 @@ fn add_work(run: &mut Run) {
         (bathhouse, people[2], Position::new(5), 0),
     ];
     for (establishment, person, term, minutes) in jobs {
+        let household = run.population.household_of(person).unwrap();
         let job = JobRow {
             person,
             post: 0,
             term,
             minutes,
             called: 0,
+            household,
         };
         run.jobs.add(establishment, job);
     }

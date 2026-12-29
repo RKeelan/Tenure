@@ -45,6 +45,8 @@ impl Jobs {
             term,
             minutes,
             called,
+            // Loading finds it with the people.
+            household: _,
         } = jobs.columns();
         let mut rows = Vec::with_capacity(self.len());
         for (&establishment, group) in of_establishments {
@@ -147,12 +149,14 @@ impl Jobs {
                 let message = format!("day {} has not begun", called - 1);
                 return Err(saved.called.bad(row, message));
             }
+            let household = population.household_of(person);
             let job = JobRow {
                 person,
                 post,
                 term,
                 minutes,
                 called,
+                household: household.expect("a person who has a row lives somewhere"),
             };
             self.add(establishment, job);
         }

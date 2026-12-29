@@ -7,12 +7,14 @@ use tenure_core::fixed::Quantity;
 use tenure_core::table::Handle;
 
 use super::plan::{Hire, KindOfDay, Plan, Recipe};
+use super::wages::{Call, Work};
 use super::{Batches, WHOLE_BATCH};
 use crate::accounts::{Account, Accounts, Amount, Category, Good, Holder, Owner};
+use crate::debts::Party;
 use crate::establishments::{Establishment, EstablishmentId};
 use crate::groups::Group;
 use crate::jobs::Jobs;
-use crate::population::PersonId;
+use crate::population::{HouseholdId, PersonId, Position};
 use crate::step::{Rows, Run};
 
 /// The millionths of a batch, by which work is multiplied so that none of it is rounded.
@@ -23,13 +25,15 @@ const WHOLE: i128 = WHOLE_BATCH as i128;
 ///
 /// `wanted` says how much of a good an establishment is to have in its store at the end of the day
 /// for others than itself. A sum that does not fit in 128 bits is taken as the largest that does.
+///
+/// An establishment whose wages are in arrears calls nobody. Gives everybody who was called.
 pub(super) fn make_goods(
     run: &mut Run,
     day: u32,
     plan: &Plan<'_>,
     wanted: impl Fn(Handle<Establishment>, Good) -> Quantity,
     rows: &mut Rows,
-) {
+) -> Vec<Call> {
     let goods = run.ruleset.mechanisms.goods.goods.len();
     let establishments = run.establishments.establishments();
     let columns = establishments.table().columns();
@@ -42,6 +46,7 @@ pub(super) fn make_goods(
     let mut accounts = accounts.into_iter().peekable();
     let before = std::mem::take(&mut run.batches.batches);
     let mut before = before.into_iter().peekable();
+    let mut calls = Vec::new();
     let mut shop = Shop::new(goods);
     for (&id, establishment) in establishments.index().iter() {
         rows.add(1);
@@ -58,19 +63,24 @@ pub(super) fn make_goods(
             && !kind.recipes.is_empty()
         {
             let group = run.jobs.group(establishment);
-            shop.gather(plan, kind, &run.jobs, group);
+            let debtor = Party::Holder(Owner::Establishment(id));
+            let may_call = !run.debts.has_wages_in_arrears(debtor, day);
+            shop.gather(plan, kind, &run.jobs, group, may_call);
             let stocked = shop.look_in_store(&run.accounts, account);
             rows.add(group.len() + stocked + shop.in_hand.batches.len());
             if let Some(pace) = shop.settle(kind, id, |good| wanted(establishment, good)) {
-                shop.call(pace, |position| {
-                    run.jobs.set_called(group, position, day + 1);
+                shop.call(pace);
+                for hand in shop.at_work.iter().filter(|hand| hand.rank == CALLED) {
+                    run.jobs.set_called(group, hand.position, day + 1);
                     rows.add(1);
-                });
+                }
                 shop.work(kind, id, account, pace, &mut run.accounts, rows);
+                calls.extend(shop.calls(kind, id));
             }
         }
         run.batches.batches.append(&mut shop.in_hand.batches);
     }
+    calls
 }
 
 /// An establishment on a day. One is used for all of them in turn, so that its lists keep their
@@ -80,6 +90,8 @@ struct Shop {
     in_hand: Batches,
     /// Its people, by their occupation and then in the order in which they work.
     hands: Vec<Hand>,
+    /// Those of them who work that day, in the same order.
+    at_work: Vec<Hand>,
     /// Its goods, by their positions.
     goods: Vec<Stock>,
     /// The work planned by each recipe of its kind.
@@ -88,13 +100,16 @@ struct Shop {
     tasks: Vec<Task>,
 }
 
+/// The rank of a [`Hand`] who is hired by the day or the piece.
+const CALLED: u8 = 2;
+
 /// Somebody who works at the establishment. They are in the order of the fields.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct Hand {
     /// Their occupation, as a position among those of the kind.
     occupation: usize,
-    /// 0 for one who is not hired, 1 for one hired for a term, and 2 for one hired by the day or
-    /// the piece, who has to be called.
+    /// 0 for one who is not hired, 1 for one hired for a term, and [`CALLED`] for one hired by the
+    /// day or the piece, who has to be called.
     rank: u8,
     /// When one who has to be called last was.
     called: u32,
@@ -105,6 +120,10 @@ struct Hand {
     minutes: u16,
     /// What a batch or a day of theirs costs.
     pay: Pay,
+    /// The term on which they are hired.
+    term: Option<Position>,
+    /// The household that is paid for their work.
+    household: HouseholdId,
 }
 
 /// What calling a hand costs.
@@ -138,6 +157,8 @@ struct Order {
     done: u32,
     /// The batches to finish, with the one in hand.
     batches: i128,
+    /// Those that were finished that day.
+    finished: i128,
 }
 
 impl Order {
@@ -264,14 +285,23 @@ impl Shop {
         Self {
             in_hand: Batches::default(),
             hands: Vec::new(),
+            at_work: Vec::new(),
             goods: vec![Stock::default(); goods],
             orders: Vec::new(),
             tasks: Vec::new(),
         }
     }
 
-    /// Finds the people who work at an establishment of this kind, whose jobs are in `group`.
-    fn gather(&mut self, plan: &Plan<'_>, kind: &KindOfDay<'_>, jobs: &Jobs, group: Group) {
+    /// Finds the people who can work at an establishment of this kind, whose jobs are in `group`.
+    /// Those who would have to be called are left out unless it `may_call` them.
+    fn gather(
+        &mut self,
+        plan: &Plan<'_>,
+        kind: &KindOfDay<'_>,
+        jobs: &Jobs,
+        group: Group,
+        may_call: bool,
+    ) {
         self.tasks.clear();
         self.tasks.resize(kind.occupations.len(), Task::default());
         self.hands.clear();
@@ -281,8 +311,9 @@ impl Shop {
                 None => (0, 0, Pay::Day(0)),
                 Some(Hire::Term) => (1, 0, Pay::Day(0)),
                 Some(Hire::Retained) => continue,
-                Some(Hire::Day(pay)) => (2, job.called, Pay::Day(pay)),
-                Some(Hire::Piece(pay)) => (2, job.called, Pay::Piece(pay)),
+                Some(Hire::Day(_) | Hire::Piece(_)) if !may_call => continue,
+                Some(Hire::Day(pay)) => (CALLED, job.called, Pay::Day(pay)),
+                Some(Hire::Piece(pay)) => (CALLED, job.called, Pay::Piece(pay)),
             };
             let occupation = kind.posts[usize::from(job.post)];
             self.tasks[occupation].has_hands = true;
@@ -297,6 +328,8 @@ impl Shop {
                 position,
                 minutes,
                 pay,
+                term: job.term,
+                household: job.household,
             });
         }
         self.hands.sort_unstable();
@@ -498,12 +531,45 @@ impl Shop {
         }
     }
 
-    /// Gives `call` the position of the job of each who is hired by the day or the piece and is
-    /// called for the planned work at a pace.
-    fn call(&self, pace: Pace, mut call: impl FnMut(usize)) {
+    /// Puts everybody to work who is needed for the planned work at a pace.
+    fn call(&mut self, pace: Pace) {
+        let mut at_work = std::mem::take(&mut self.at_work);
+        at_work.clear();
         for (occupation, task) in self.tasks.iter().enumerate() {
-            task.cover(self.hands_of(occupation), pace, &mut call);
+            task.cover(self.hands_of(occupation), pace, |hand| at_work.push(*hand));
         }
+        self.at_work = at_work;
+    }
+
+    /// What each who was called has done that day at the establishment `id`.
+    fn calls(&self, kind: &KindOfDay<'_>, id: EstablishmentId) -> impl Iterator<Item = Call> {
+        let alike = |a: &Hand, b: &Hand| a.occupation == b.occupation;
+        self.at_work.chunk_by(alike).flat_map(move |hands| {
+            let recipes = kind.recipes.iter().zip(&self.orders).filter(|(recipe, _)| {
+                let mut labour = recipe.labour.iter();
+                labour.any(|&(occupation, _)| occupation == hands[0].occupation)
+            });
+            let finished = recipes.map(|(_, order)| order.finished);
+            let finished = finished.fold(0, i128::saturating_add);
+            let called = hands.iter().enumerate();
+            let called = called.filter(|(_, hand)| hand.rank == CALLED);
+            called.filter_map(move |(place, hand)| {
+                let work = match hand.pay {
+                    Pay::Day(_) => Work::Day,
+                    Pay::Piece(_) => Work::Batches {
+                        finished,
+                        place,
+                        among: hands.len(),
+                    },
+                };
+                Some(Call {
+                    establishment: id,
+                    household: hand.household,
+                    term: hand.term?,
+                    work,
+                })
+            })
+        })
     }
 
     /// The people with an occupation, in the order in which they work.
@@ -523,7 +589,7 @@ impl Shop {
         rows: &mut Rows,
     ) {
         let account = Account::Holder(account);
-        for (recipe, order) in kind.recipes.iter().zip(&self.orders) {
+        for (recipe, order) in kind.recipes.iter().zip(&mut self.orders) {
             if order.batches == 0 {
                 continue;
             }
@@ -534,6 +600,7 @@ impl Shop {
                 finished,
                 rest,
             } = order.progress(pace, most);
+            order.finished = finished;
             // The accounts refuse no more than a sum that does not fit in 64 bits.
             for &(good, quantity) in &recipe.inputs {
                 let used = i64::try_from(begun * i128::from(quantity));
@@ -564,13 +631,13 @@ impl Shop {
 
 impl Task {
     /// Has the `hands`, in their order, cover the part of the task that is worked at `pace`, and
-    /// gives `call` the position of the job of each who is called for it. Gives the pace of the
-    /// whole task at which they work.
+    /// gives each of those who work on it to `put_to_work`. Gives the pace of the whole task at
+    /// which they work.
     fn cover<'a>(
         &self,
         hands: impl Iterator<Item = &'a Hand>,
         pace: Pace,
-        mut call: impl FnMut(usize),
+        mut put_to_work: impl FnMut(&Hand),
     ) -> Pace {
         let needed = pace.of(self.time);
         let mut time = 0;
@@ -582,12 +649,10 @@ impl Task {
             if minutes == 0 {
                 continue;
             }
-            if hand.rank == 2 {
-                if !self.is_worth(hand.pay, minutes.min(needed - time)) {
-                    continue;
-                }
-                call(hand.position);
+            if hand.rank == CALLED && !self.is_worth(hand.pay, minutes.min(needed - time)) {
+                continue;
             }
+            put_to_work(hand);
             time += minutes;
         }
         if time >= self.time {
@@ -613,4 +678,4 @@ impl Task {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

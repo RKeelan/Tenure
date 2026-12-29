@@ -372,6 +372,13 @@ impl Population {
         self.addresses.get(&person).copied()
     }
 
+    /// The household in which a person lives, or `None` if they are gone.
+    #[must_use]
+    pub fn household_of(&self, person: PersonId) -> Option<HouseholdId> {
+        let household = self.address(person)?.household;
+        self.households.id(household).copied()
+    }
+
     /// What is known of a person, or `None` if they are gone.
     #[must_use]
     pub fn person(&self, person: PersonId) -> Option<PersonRow> {
