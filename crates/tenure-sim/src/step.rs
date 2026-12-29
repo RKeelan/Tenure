@@ -19,6 +19,7 @@ use tenure_core::table::Handle;
 use crate::accounts::Accounts;
 use crate::actors::Actors;
 use crate::command::{CommandQueue, CommandSink};
+use crate::debts::Debts;
 use crate::digest::Digest;
 use crate::establishments::Establishments;
 use crate::events::EventQueue;
@@ -157,6 +158,8 @@ pub struct Run {
     /// establishment has one, which is opened by whatever adds the owner to the run and closed by
     /// whatever removes it.
     pub accounts: Accounts,
+    /// What the holders of accounts and the outside world owe one another.
+    pub debts: Debts,
     /// The date of day 0, as a number of days from 1 January 1970 in the modern calendar, negative
     /// before it. The date of any other day of the run is as many days from it. A run that
     /// [`populate`](crate::populate::populate) has not filled starts on 1 January 1970.
@@ -225,6 +228,7 @@ impl Run {
             rural: RuralUnits::default(),
             herds: Herds::default(),
             accounts: Accounts::new(ruleset.mechanisms.goods.goods.len()),
+            debts: Debts::default(),
             first_day: 0,
             settlement_kind: None,
             latitude: None,
@@ -453,6 +457,7 @@ impl Run {
         );
         self.herds.add_to_digest(&mut digest);
         self.accounts.add_to_digest(&mut digest);
+        self.debts.add_to_digest(&mut digest);
         self.events.add_to_digest(&mut digest);
         self.travel.add_to_digest(&mut digest);
         self.facility_uses.add_to_digest(

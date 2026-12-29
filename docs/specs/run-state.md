@@ -234,6 +234,21 @@ In the digest it is the column `herds.minutes`. The row is the identifier of who
 
 A herd takes 32 bytes. The 10,000 rural units of the ceiling, with three herds each, take about 1 MB of the 16 MB that the design allots to their land.
 
+## Debts
+
+The ledger has what the holders of [accounts](accounts.md#the-accounts) and the outside world owe one another, as [the economy](economy.md#debts) specifies. A debt has:
+
+- its debtor and its creditor, each a household, a fund, a rural unit, an establishment or the outside world, and not the same;
+- its cause, by number: 1 a wage, 2 a rent, 3 a levy, 4 outside trade, 5 carriage;
+- which wage, rent, levy, outside market or mode of carriage it is, as a position in one of the ruleset's lists. For a wage it is the [term of hire](ruleset.md#terms-of-hire), as a position in the list of its bonds and then its terms of hire, as for a [job](#jobs). For a rent and for a levy it is one of the [levies](ruleset.md#levies);
+- money or the good in which it is owed;
+- the day on which it falls due;
+- the amount left to pay, which is above zero.
+
+A debt has no identifier, and no two are alike in all but the amount. A debt takes 56 bytes. In the digest it is the column `debts.amount`. The row is the identifiers of the debtor and the creditor, with 0 for the outside world, the number of the cause, the position plus one, the number of the money or the good in [the accounts' digest](accounts.md#the-digest), and the day, mixed in that order into one word as a list is.
+
+A run starts with no debts.
+
 ## Filling a run
 
 A run starts from the city document, its ruleset, the kind of settlement that the city is, its latitude, the ways to its outside markets, a year, and a seed. [The first day](#the-first-day) is a date in that year or soon after it. The document gives neither the kind of settlement, nor the latitude, nor those ways, nor the year, so whoever starts the run does. Every ordinary household is made here, since the document holds only the exceptional ones.

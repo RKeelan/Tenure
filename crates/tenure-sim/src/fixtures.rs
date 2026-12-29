@@ -14,7 +14,8 @@ use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::mechanisms::{Declarations, Declared};
 use tenure_core::ruleset::working_time::Latitude;
 
-use crate::accounts::{Account, Amount, Category, Good, owners};
+use crate::accounts::{Account, Amount, Asset, Category, Good, owners};
+use crate::debts::{Cause, Debt, DebtKey, Party};
 use crate::establishments::EstablishmentRow;
 use crate::events::{EventKind, EventNumber};
 use crate::herds::Herds;
@@ -62,6 +63,7 @@ pub(crate) fn full_run() -> Run {
     add_work(&mut run);
     add_land(&mut run);
     add_accounts(&mut run);
+    add_debts(&mut run);
     run.travel.set_groupings(Groupings {
         foot: Some(Grouping::Cells(8)),
         cart: Some(Grouping::Nodes),
@@ -290,6 +292,33 @@ fn add_accounts(run: &mut Run) {
         let given = run.accounts.transfer(from, to, amount, category);
         given.unwrap();
     }
+}
+
+/// Adds a wage and a levy in grain, both owed to the first holder of an account by the last, and what
+/// the outside world owes that holder for goods.
+fn add_debts(run: &mut Run) {
+    let holders = run.accounts.holders().index();
+    let mut holders = holders.iter().map(|(&owner, _)| Party::Holder(owner));
+    let first = holders.next().unwrap();
+    let last = holders.last().unwrap();
+    let grain = Asset::Good(Good(0));
+    let owed = [
+        (last, Cause::Wage, 5, Asset::Money),
+        (last, Cause::Levy, 1, grain),
+        (Party::Outside, Cause::OutsideTrade, 1, Asset::Money),
+    ];
+    let debts = owed.map(|(debtor, cause, instance, asset)| {
+        let key = DebtKey {
+            debtor,
+            creditor: first,
+            cause,
+            instance,
+            asset,
+            due: 6,
+        };
+        Debt { key, amount: 40 }
+    });
+    run.debts.enter(debts);
 }
 
 /// Changes the declarations of a ruleset one by one.
