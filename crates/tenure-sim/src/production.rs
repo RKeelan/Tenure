@@ -68,7 +68,7 @@ fn plan_of<'a>(run: &Run, ruleset: &'a Ruleset, day: u32, prices: &[Price]) -> P
 }
 
 /// The kind of settlement at a position among the ruleset's.
-fn settlement_kind(ruleset: &Ruleset, position: Option<u32>) -> Option<&Id> {
+pub(crate) fn settlement_kind(ruleset: &Ruleset, position: Option<u32>) -> Option<&Id> {
     let mut kinds = ruleset.mechanisms.settlements.settlement_kinds.iter();
     let kind = kinds.nth(position? as usize);
     kind.map(|kind| &kind.id)

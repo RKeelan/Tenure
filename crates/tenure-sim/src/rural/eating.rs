@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use tenure_core::fixed::Quantity;
 use tenure_core::table::Handle;
 
-use super::crops::{Seeds, areas};
+use super::crops::{Seeds, areas, worked_by_city};
 use super::needs::{Diets, Masters, feed};
 use super::produce::Conversion;
 use super::{RuralUnit, RuralUnitId, RuralUnits};
@@ -15,6 +15,7 @@ use crate::accounts::{Account, AccountError, Amount, Category, Good, Owner};
 use crate::herds::feeding::Fodder;
 use crate::holdings::Holdings;
 use crate::needs::filling::{AlikeDays, Goods, Stores};
+use crate::population::Household;
 use crate::span::Span;
 use crate::step::{Rows, Run};
 
@@ -26,6 +27,8 @@ pub(crate) struct Tillage {
     /// The square metres of each kind of land that the people of each unit work, by the position
     /// of the kind among the ruleset's.
     fields: BTreeMap<Handle<RuralUnit>, BTreeMap<u8, u64>>,
+    /// The same for each household of the city that works land.
+    own_fields: BTreeMap<Handle<Household>, BTreeMap<u8, u64>>,
 }
 
 impl Tillage {
@@ -36,7 +39,14 @@ impl Tillage {
         Self {
             masters: Masters::read(rural, holdings),
             fields: fields.collect(),
+            own_fields: worked_by_city(rural, holdings),
         }
+    }
+
+    /// The square metres of each kind of land that a household of the city works, or `None` if it
+    /// works none.
+    pub(crate) fn of_household(&self, household: Handle<Household>) -> Option<&BTreeMap<u8, u64>> {
+        self.own_fields.get(&household)
     }
 }
 

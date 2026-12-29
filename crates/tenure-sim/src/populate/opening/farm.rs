@@ -17,7 +17,7 @@ use crate::holdings::Holdings;
 use crate::populate::PopulateError;
 use crate::population::Household;
 use crate::rural::RuralUnits;
-use crate::rural::crops::{Seeds, crops, field, last_day};
+use crate::rural::crops::{Seeds, crops, field, last_day, worked_by_city};
 
 /// The square metres of a hectare.
 pub(super) const HECTARE: u64 = 10_000;
@@ -114,11 +114,6 @@ impl Farms {
         holdings: &Holdings,
         first_day: i64,
     ) -> Result<Self, PopulateError> {
-        let mut worked: BTreeMap<_, BTreeMap<_, _>> = BTreeMap::new();
-        for (household, holding) in rural.worked_by_city(holdings) {
-            let of_household = worked.entry(household).or_default();
-            *of_household.entry(holding.kind).or_default() += u64::from(holding.area);
-        }
         let classes = ruleset.mechanisms.society.classes.iter();
         let staples = classes.map(|class| {
             let Some(staple) = &class.staple else {
@@ -142,7 +137,7 @@ impl Farms {
             staples: staples.collect::<Result<_, PopulateError>>()?,
             teams: teams(ruleset),
             seeds: Seeds::read(ruleset, first_day),
-            worked,
+            worked: worked_by_city(rural, holdings),
         })
     }
 

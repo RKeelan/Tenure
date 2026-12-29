@@ -321,6 +321,7 @@ fn a_grade_with_a_ladder_needs_what_it_gives_in_place_of_the_class() {
         let rungs = Declarations::new(rungs.cloned().collect()).unwrap();
         Some(Ladder {
             rungs,
+            protected: None,
             ..ladder.clone()
         })
     };

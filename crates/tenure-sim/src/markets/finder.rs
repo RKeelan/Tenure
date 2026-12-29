@@ -13,6 +13,7 @@ use tenure_core::table::Handle;
 use super::{MarketId, Markets};
 use crate::accounts::Good;
 use crate::actors::Actors;
+use crate::population::{Household, Population};
 use crate::travel::middle_of;
 
 /// Where in the city somebody is who buys or sells.
@@ -160,6 +161,15 @@ impl<'a> MarketFinder<'a> {
                 })
             }
         }
+    }
+
+    /// Where a household lives, or `None` if it has no home. `population` is that of the run.
+    #[must_use]
+    pub fn home(&self, population: &Population, household: Handle<Household>) -> Option<Site> {
+        let home = population.households().table().get(household)?.home?;
+        let home = population.dwellings().table().get(home)?;
+        let (_, home) = self.layers.dwellings.get(home.feature)?;
+        self.site(Premises::Structure(home.structure))
     }
 
     /// The market at which somebody at `site` buys the good `good`, or `None` if none in the city

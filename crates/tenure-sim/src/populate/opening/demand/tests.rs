@@ -4,6 +4,8 @@ use std::collections::BTreeSet;
 
 use tenure_core::document::Id;
 use tenure_core::layers::actors::Sex;
+use tenure_core::layers::establishments::Premises;
+use tenure_core::table::Handle;
 use tenure_gen::reference_town::towns::CHECKED_IN;
 
 use super::*;

@@ -10,7 +10,7 @@ use crate::accounts::Good;
 use crate::hours::falls_on;
 
 /// The days before and after a date in which the openings of a market are looked for.
-const A_YEAR: i64 = 366;
+pub(crate) const A_YEAR: u32 = 366;
 
 /// The days of usual demand that the markets should have on a date.
 pub struct Levels {
@@ -69,10 +69,23 @@ fn between_openings(
         return 1;
     };
     let is_open = |date| falls_on(ruleset, settlement_kind, mark, date) == Some(true);
-    let last = (0..=A_YEAR).find(|days| is_open(date - days));
-    let next = (1..=A_YEAR).find(|days| is_open(date + days));
+    let last = (0..=i64::from(A_YEAR)).find(|days| is_open(date - days));
+    let next = next_opening(ruleset, settlement_kind, mark, date + 1);
+    let next = next.map(|next| next - date);
     let days = last.zip(next).map_or(0, |(last, next)| last + next);
     u32::try_from(days).expect("it is two years at most")
+}
+
+/// The first date from `from` on which a market is open that opens on the days of a mark, or `None` if
+/// there is none among the [`A_YEAR`] dates from there.
+pub(crate) fn next_opening(
+    ruleset: &Ruleset,
+    settlement_kind: Option<&Id>,
+    mark: &Id,
+    from: i64,
+) -> Option<i64> {
+    let mut dates = from..from + i64::from(A_YEAR);
+    dates.find(|&date| falls_on(ruleset, settlement_kind, mark, date) == Some(true))
 }
 
 #[cfg(test)]

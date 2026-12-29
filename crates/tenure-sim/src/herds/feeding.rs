@@ -57,6 +57,7 @@ impl Fodder {
                 amount: Amount(herd.each.0.saturating_mul(row.head)),
                 goods: &herd.goods,
                 marks: &[],
+                is_protected: false,
             };
             Some((herd.grazing?, [need]))
         });

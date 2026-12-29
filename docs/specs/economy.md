@@ -266,9 +266,18 @@ A rural unit whose people are all under a bond, such as an estate that slaves wo
 What a household can spare is its money less two things:
 
 - what it [sets aside](#what-a-household-asks-for) for debts, up to the end of the next 28 days;
-- the cost of its needs for 28 days at the day's prices, less what it has in store, up to the rung to which its ladder protects consumption, or of all its needs if the ladder protects none.
+- the [cost](#the-cost-of-needs) of its needs for 28 days from the day itself, up to the rung to which its ladder protects consumption, or of all its needs if the ladder protects none. What its ladder gives by the year is not among them.
 
 A fund can spare what it has beyond what it owes. A rural unit can spare what it has beyond what it owes and beyond the cost of what its people must buy for 28 days. An establishment has nothing to spare for others.
+
+### The cost of needs
+
+What a household's needs cost for a number of days is worked out in this way:
+
+- What its store holds fills them first, in the way in which it is [eaten](population.md#what-is-eaten). It fills all of the needs in their order, even if only the cost of the protected ones is asked for, so one that is not protected can leave less for those after it. The seed of its next sowing doesn't count, since a household eats that only when it can get nothing else.
+- What the household owes in goods, due or not, doesn't count as in its store when it works out what it can spare. When it pays debts, what it pays in goods is settled first, and only that comes off its store.
+- What is left of a need is priced as the good that the household prefers, of those that some market in the city sells and that are not forbidden to it on the day. The quantity of each good is rounded up once, and costs the price of the day. A need for which there is no such good costs nothing.
+- If the cost is for the time to a visit to its market, and the markets that sell what it prefers have different days, the visit that comes last counts. The next day on which a market opens is looked for on 366 days. If there is none among them, the visit is taken to be on the day after them, and no later one is looked for.
 
 ## Buying
 
@@ -367,7 +376,7 @@ A wage is entered as it is earned. A rent, due or levy is entered on its date, w
 A debt is paid in the payments of the day on which it falls due. What is left over then is tried again on each day of the debtor's weekly work, or for a rural unit once a week, on the day whose remainder by 7 is that of its identifier. A debtor pays what it can, up to this:
 
 - an establishment, a fund or a rural unit, all that it has;
-- a household whose ladder protects consumption, what it has beyond the cost of the protected needs until its next visit to its market;
+- a household whose ladder protects consumption, what it has beyond the [cost](#the-cost-of-needs) of the protected needs from the next day to the day before the visit to its market after the next one, since what it buys at the next visit has to last until then;
 - any other household, all that it has;
 - a debt in a good, what the debtor has of the good in its own store.
 
@@ -534,6 +543,8 @@ Each of these stands for a rule that the ruleset or another document has, and is
 - Every harvest is the mean yield of the land. The [harvest factor](mechanisms.md#m15-harvest-variation) multiplies it.
 - Animals that get too little fodder are none the worse for it. A herd would yield less in proportion, as it does with too little labour. The animals in the account of a rural unit, such as the young that its herds have given, eat nothing.
 - Until buying is built, every input that some market of the city sells counts towards [working capital](#the-surplus-of-an-establishment), whether the market has any or not. Until upkeep and trade with the outside world are built, an establishment that does either keeps money only for its wages.
+- Until rents and dues are entered in the [ledger](#debts), what a household sets aside is only what it owes there already.
+- The time for which a household [keeps the cost of its needs](#when-a-debt-is-paid) depends on the market of the good that it prefers for each need. On days on which that good is forbidden to it, the market of the good that takes its place, which may have other days, would count too.
 - A buyer goes to a daily market once a week, whatever it buys. How long goods [keep](ruleset.md#goods) limits how much is worth buying at once, and so how often to go. Nothing spoils.
 - A recipe uses no [capital](ruleset.md#recipes), and is worked whether the establishment has it or not. The capital would limit the batches of a day as the inputs do, without being used up.
 - The [cuts](ruleset.md#cuts) that limit how much of an input a venue may use in a year are not applied. They would come off the inputs that a recipe can take.
@@ -546,7 +557,6 @@ Each of these stands for a rule that the ruleset or another document has, and is
 - An establishment that has lost its money, and whose operator has none to spare, stays idle. A loan would start it again.
 - Loans, pledges, sales of claims, and labour that is owed are not in the ledger. They are further causes.
 - A debt is settled only in what it is owed in. The media that its [terms](ruleset.md#obligation-terms) allow would be tried in their order at the same point.
-- A household that pays its debts keeps back nothing for its [protected needs](#when-a-debt-is-paid), whatever its ladder protects. Their cost would come off what it can pay.
 - Rents are paid before levies that are not on events, and both before trade, whatever a household's [recourse list](ruleset.md#recourse) says. The list would put them in order.
 
 ## The run state

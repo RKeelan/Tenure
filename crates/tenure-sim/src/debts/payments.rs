@@ -1,17 +1,17 @@
 //! Paying debts on the day on which they fall due, and what is in arrears once a week, as
 //! `docs/specs/economy.md` specifies under "When a debt is paid".
 //!
-//! Two of its rules are not applied. A household whose ladder protects consumption pays all that it
-//! has, and not only what is beyond the cost of its protected needs. And the rents, the other levies
-//! and the trade of every debtor are paid in that order, also where the recourse list of a household
-//! has another.
+//! One of its rules is not applied. The rents, the other levies and the trade of every debtor are paid
+//! in that order, also where the recourse list of a household has another.
 
 use tenure_core::fixed::Money;
 use tenure_core::ruleset::Ruleset;
 use tenure_core::ruleset::levies::LevyBase;
 
 use super::{Cause, Debt, DebtKey, Debts, Party};
-use crate::accounts::{Account, AccountError, Accounts, Asset};
+use crate::accounts::{Account, AccountError, Accounts, Asset, Owner};
+use crate::living::Living;
+use crate::needs::filling::Goods;
 use crate::span::Span;
 use crate::step::{Rows, Run};
 
@@ -19,16 +19,14 @@ use crate::step::{Rows, Run};
 /// is on that day, as far as the debtor has the money or the good. What is left of a debt is then
 /// joined to the arrears.
 pub(crate) fn pay(run: &mut Run, day: u32, rows: &mut Rows) {
-    let Run {
-        debts,
-        accounts,
-        ruleset,
-        ..
-    } = run;
-    rows.add(debts.debts.len());
+    rows.add(run.debts.debts.len());
     // What everybody has is read before anything is paid, so that nobody pays with what they are
     // paid on the same day.
-    for payment in payments(&debts.debts, accounts, &Ranks::read(ruleset), day) {
+    let payments = payments(run, day);
+    let Run {
+        debts, accounts, ..
+    } = run;
+    for payment in payments {
         let debt = &mut debts.debts[payment.debt];
         let DebtKey {
             debtor,
@@ -77,8 +75,12 @@ struct Payment {
     amount: i64,
 }
 
-/// What is paid of each debt on `day`. A debtor pays with what it has in `accounts`.
-fn payments(debts: &[Debt], accounts: &Accounts, ranks: &Ranks, day: u32) -> Vec<Payment> {
+/// What is paid of each debt on `day`.
+fn payments(run: &Run, day: u32) -> Vec<Payment> {
+    let (debts, accounts) = (&run.debts.debts, &run.accounts);
+    let ranks = Ranks::read(&run.ruleset);
+    // It is read once a household has something to pay.
+    let mut living = None;
     let days = Span::Week.days();
     let mut payments = Vec::new();
     let mut due = Vec::new();
@@ -103,9 +105,23 @@ fn payments(debts: &[Debt], accounts: &Accounts, ranks: &Ranks, day: u32) -> Vec
         );
         from += owed.len();
         due.sort_unstable();
-        for due in due.chunk_by(|a, b| a.asset == b.asset) {
-            let held = held(accounts, debtor, due[0].asset);
+        let mut given = Goods::new();
+        // Money comes before the goods in the order of assets, but is paid after them, since what a
+        // household gives of its store is no longer there to live on.
+        for due in due.chunk_by(|a, b| a.asset == b.asset).rev() {
+            let asset = due[0].asset;
+            let mut held = held(accounts, debtor, asset);
+            let before = payments.len();
+            if let (Party::Holder(Owner::Household(id)), Asset::Money) = (debtor, asset) {
+                let living = living.get_or_insert_with(|| Living::read(run, day));
+                held = (held - i128::from(living.kept_from_creditors(id, &given).0)).max(0);
+            }
             pay_in_order(due, held, &mut payments);
+            if let (Party::Holder(_), Asset::Good(good)) = (debtor, asset) {
+                // It is no more than the holder has.
+                let paid = payments[before..].iter().map(|payment| payment.amount);
+                given.insert(good.0, paid.sum());
+            }
         }
     }
     payments

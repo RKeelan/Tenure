@@ -530,6 +530,10 @@ fn a_household_does_the_work_of_a_span_once_in_any_span_and_evenly() {
                     None => assert!(day < span.days()),
                 }
             }
+            for (&id, _) in run.population.households().index().iter() {
+                let last = last_done.get(&id).copied().unwrap_or(0);
+                assert_eq!(span.latest_day(id, day), last);
+            }
         }
         assert_eq!(last_done.len(), count);
     }
