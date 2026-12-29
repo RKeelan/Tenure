@@ -20,9 +20,9 @@ use crate::production::work;
 use crate::snapshot::features_in_order;
 
 /// The kind of establishment and the goods of the fixtures' ruleset that the tests use.
-const BAKERY: u8 = 0;
+pub(in crate::production) const BAKERY: u8 = 0;
 const FLOUR: Good = Good(19);
-const BREAD: Good = Good(20);
+pub(in crate::production) const BREAD: Good = Good(20);
 
 /// Its term of hire for a servant by the year.
 const SERVANT_BY_YEAR: usize = 7;
@@ -32,19 +32,19 @@ const SHOP: u8 = 1;
 
 /// The buildings of the small town, by the order of their identifiers. The first two are near each
 /// other, and the last is far from both.
-const GUILDHALL: usize = 0;
-const HOUSE: usize = 1;
-const WEST_HOUSE: usize = 3;
+pub(in crate::production) const GUILDHALL: usize = 0;
+pub(in crate::production) const HOUSE: usize = 1;
+pub(in crate::production) const WEST_HOUSE: usize = 3;
 
 /// The small town with a shop in the guildhall and one in the west, and bakeries that mill what
 /// they bake.
-struct Town {
-    run: Run,
-    people: IdAllocator<Person>,
+pub(in crate::production) struct Town {
+    pub(in crate::production) run: Run,
+    pub(in crate::production) people: IdAllocator<Person>,
 }
 
 impl Town {
-    fn new() -> Self {
+    pub(in crate::production) fn new() -> Self {
         let mut run = town_run();
         put_recipes(Arc::make_mut(&mut run.ruleset), bake_and_mill());
         let structures = features_in_order(&run.place.physical.structures);
@@ -62,7 +62,12 @@ impl Town {
     }
 
     /// Adds a bakery in a building, with flour for ten batches, and gives its account.
-    fn add_bakery(&mut self, building: usize, is_run: bool, has_baker: bool) -> Account {
+    pub(in crate::production) fn add_bakery(
+        &mut self,
+        building: usize,
+        is_run: bool,
+        has_baker: bool,
+    ) -> Account {
         let run = &mut self.run;
         let household = run.population.add_household(Standing::Ordinary {
             class: 0,
@@ -100,7 +105,7 @@ impl Town {
 
     /// Records that so much bread was sought at the market with this place among them, in each of
     /// the weeks before.
-    fn seek(&mut self, market: usize, before: [i64; 4]) {
+    pub(in crate::production) fn seek(&mut self, market: usize, before: [i64; 4]) {
         let markets = self.run.markets.markets().index();
         let (&market, _) = markets.iter().nth(market).unwrap();
         let sought = Sought {

@@ -9,9 +9,8 @@ use std::collections::BTreeMap;
 use tenure_core::document::Id;
 use tenure_core::fixed::{Money, Quantity};
 use tenure_core::ruleset::Ruleset;
-use tenure_core::ruleset::obligation::Denomination;
 use tenure_core::ruleset::production;
-use tenure_core::ruleset::work::{EstablishmentKind, Period};
+use tenure_core::ruleset::work::EstablishmentKind;
 
 use super::demand::{Rate, too_much_of};
 use super::{Owners, Share, Supply, give_share};
@@ -21,15 +20,9 @@ use crate::hours::usual_minutes;
 use crate::needs::NeedRules;
 use crate::populate::PopulateError;
 use crate::population::Position;
+use crate::production::capital::{BATCH, DAYS_IN_WEEK, Scale, Wage, Week};
 use crate::production::maker_kind;
 use crate::switches::is_in_force;
-
-/// The days of a week. All of them are worked.
-pub(super) const DAYS_IN_WEEK: u32 = 7;
-
-/// The parts of a batch in which the work of a week is counted until it comes to whole batches.
-/// Every amount that is not whole is rounded up.
-pub(super) const BATCH: u128 = 1_000_000;
 
 /// What an establishment uses in a week of a good that it does not make.
 pub(super) struct Bought {
@@ -211,32 +204,6 @@ struct Work {
     share: u128,
 }
 
-/// The part of its share that an establishment has time to make: the time that there is, over the
-/// time that the share would take, or 1 if there is enough.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Scale {
-    time: u128,
-    wanted: u128,
-}
-
-impl Scale {
-    const FULL: Self = Self { time: 1, wanted: 1 };
-
-    /// This part of so many parts of a batch, rounded up, or `None` if it is too much to count.
-    fn of(self, parts: u128) -> Option<u128> {
-        Some(parts.checked_mul(self.time)?.div_ceil(self.wanted))
-    }
-}
-
-/// What a term of hire pays, in base units.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Wage {
-    /// For each day.
-    Day(u128),
-    /// For each batch.
-    Batch(u128),
-}
-
 /// The establishments, in the order of their identifiers, with nothing to make yet. One that
 /// nobody runs has no hands and no recipes.
 fn makers<'a>(ruleset: &'a Ruleset, owners: &Owners<'_>, recipes: &[Recipe<'_>]) -> Vec<Maker<'a>> {
@@ -283,19 +250,7 @@ fn wage(ruleset: &Ruleset, settlement_kind: &Id, term: Position) -> Option<Wage>
     let mechanisms = &ruleset.mechanisms;
     let term = term.get().checked_sub(mechanisms.society.bonds.len())?;
     let term = mechanisms.work.terms_of_hire.iter().nth(term)?;
-    let pay = term.pay.as_ref()?;
-    if pay.terms.denomination != (Denomination::Money {}) {
-        return None;
-    }
-    let rate = pay.rates.iter().find(|rate| {
-        let kinds = &rate.settlement_kinds;
-        rate.season.is_none() && (kinds.is_empty() || kinds.contains(settlement_kind))
-    });
-    let amount = rate?.amount.get().unsigned_abs().into();
-    Some(match term.period {
-        Period::Piece {} => Wage::Batch(amount),
-        Period::Day {} | Period::Term { .. } | Period::Retained { .. } => Wage::Day(amount),
-    })
+    Wage::read(term, Some(settlement_kind), |_| false)
 }
 
 /// Settles what each establishment makes in a week, where the households need `needed` of each good
@@ -395,6 +350,11 @@ fn needed(
     needed.collect()
 }
 
+/// The good at a position among the ruleset's.
+fn good_at(position: usize) -> Good {
+    Good(u8::try_from(position).expect("a ruleset has at most 100 goods"))
+}
+
 /// The minutes that one person works in a week.
 fn minutes_in_week(ruleset: &Ruleset) -> u128 {
     u128::from(u32::from(usual_minutes(ruleset)) * DAYS_IN_WEEK)
@@ -468,9 +428,7 @@ impl Maker<'_> {
                     }
                 }
             }
-            if time.checked_mul(scale.wanted)? < scale.time.checked_mul(wanted)? {
-                scale = Scale { time, wanted };
-            }
+            scale = scale.within(time, wanted)?;
         }
         Some(scale)
     }
@@ -490,7 +448,7 @@ impl Maker<'_> {
         }
         let inputs = inputs.into_iter().map(|(good, parts)| Bought {
             establishment: self.id,
-            good: Good(u8::try_from(good).expect("a ruleset has at most 100 goods")),
+            good: good_at(good),
             parts,
         });
         Some(inputs.collect())
@@ -505,48 +463,35 @@ impl Maker<'_> {
             Some((&recipes[work.recipe], parts.div_ceil(BATCH)))
         });
         let work: Vec<_> = work.collect::<Option<_>>()?;
-        let weeks = u128::from(self.kind.working_capital.get());
-        let mut inputs: BTreeMap<usize, u128> = BTreeMap::new();
+        let mut week = Week::default();
         for (recipe, batches) in &work {
             for input in &recipe.inputs {
-                if input.followed && self.makes(input.good, recipes) {
-                    continue;
+                if !(input.followed && self.makes(input.good, recipes)) {
+                    week.add_input(good_at(input.good), input.quantity, *batches)?;
                 }
-                let sum = inputs.entry(input.good).or_default();
-                *sum = sum.checked_add(batches.checked_mul(input.quantity)?)?;
             }
         }
-        let mut share = Share::default();
-        let mut money = 0_u128;
-        for (good, quantity) in inputs {
-            if quantity == 0 {
-                continue;
-            }
-            let quantity = Quantity(i64::try_from(quantity).ok()?);
-            let rule = supply.goods[good].as_ref();
-            let rule = rule.expect("the inputs leave out the flow goods");
-            let cost = rule.price.checked_cost(quantity)?.0.unsigned_abs();
-            money = money.checked_add(u128::from(cost).checked_mul(weeks - 1)?)?;
-            let good = u8::try_from(good).expect("a ruleset has at most 100 goods");
-            share.goods.push((Good(good), quantity));
+        for &(occupation, wage) in &self.wages {
+            let work = work.iter().filter(|(recipe, _)| {
+                let mut labour = recipe.labour.iter();
+                labour.any(|&(of, _)| of == occupation)
+            });
+            let batches = work.map(|(_, batches)| batches).sum();
+            week.add_wage(wage, batches, self.hands[occupation])?;
         }
-        for (occupation, wage) in &self.wages {
-            let weekly = match wage {
-                Wage::Day(wage) => wage * u128::from(DAYS_IN_WEEK),
-                Wage::Batch(wage) => {
-                    let work = work.iter().filter(|(recipe, _)| {
-                        let mut labour = recipe.labour.iter();
-                        labour.any(|(of, _)| of == occupation)
-                    });
-                    let batches: u128 = work.map(|(_, batches)| batches).sum();
-                    let hands = u128::from(self.hands[occupation]);
-                    batches.checked_mul(*wage)?.div_ceil(hands)
-                }
-            };
-            money = money.checked_add(weekly.checked_mul(weeks)?)?;
-        }
-        share.money = Money(i64::try_from(money).ok()?);
-        Some(share)
+        let price = |good: Good| {
+            let rule = supply.goods[usize::from(good.0)].as_ref();
+            rule.expect("the inputs leave out the flow goods").price
+        };
+        let inputs: BTreeMap<_, _> = week.inputs().filter(|&(_, used)| used > 0).collect();
+        let stored = |good| inputs.get(&good).copied().unwrap_or(0);
+        let money = week.money(self.kind.working_capital.get(), price, stored)?;
+        let goods = inputs.iter();
+        let goods = goods.map(|(&good, &used)| Some((good, Quantity(i64::try_from(used).ok()?))));
+        Some(Share {
+            goods: goods.collect::<Option<_>>()?,
+            money: Money(i64::try_from(money).ok()?),
+        })
     }
 
     /// The error for an establishment of its kind.

@@ -637,7 +637,7 @@ fn kinds_at_work(run: &Run, before: &Stores, day: u32) -> [BTreeSet<String>; 2] 
 }
 
 /// The reference towns, with a run of each on its first day.
-fn reference_runs() -> impl Iterator<Item = (&'static str, Run)> {
+pub(in crate::production) fn reference_runs() -> impl Iterator<Item = (&'static str, Run)> {
     let small = [
         ("high-medieval-france", "commune", 489),
         ("imperial-rome", "other-settlement", 407),
