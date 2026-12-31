@@ -46,7 +46,6 @@ import {
   move,
   on,
   overlap,
-  Rejection,
   rectangle,
   sample,
   simple,
@@ -59,6 +58,7 @@ import {
   word,
 } from "./geometry";
 import { resolveRows } from "./library";
+import { attempt, footprints } from "./record-footprints";
 import type {
   Catalogue,
   Dimension,
@@ -94,14 +94,6 @@ function json(value: unknown): string {
 function write(name: string, value: object) {
   mkdirSync(folder, { recursive: true });
   writeFileSync(`${folder}/${name}.json`, `${json(value)}\n`);
-}
-
-function attempt<T>(f: () => T) {
-  try {
-    return { result: f() };
-  } catch (e) {
-    return { error: (e as Error).message, rejected: e instanceof Rejection };
-  }
 }
 
 /** A repeatable number from 0 up to 1. */
@@ -945,3 +937,4 @@ geometry();
 draws();
 finishes();
 catalogues();
+write("footprints", footprints(drawn));

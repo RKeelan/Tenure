@@ -2,6 +2,10 @@
 //!
 //! Coordinates and distances are in metres. An interval runs along an edge of the footprint, from
 //! one distance to another from the edge's first corner.
+//!
+//! The whole numbers in the JSON of a site need to be written without a point or an exponent, as
+//! `JSON.stringify` and serde write them. A catalogue can be written by hand, so its whole numbers
+//! can take any form.
 
 use serde::Deserialize;
 

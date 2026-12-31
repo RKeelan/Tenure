@@ -8,6 +8,8 @@
 //! corner, and give NaN or an infinity where the numbers have no answer. [`simple`] takes any ring,
 //! so a ring from a city or a tileset has to pass it first.
 
+use std::cmp::Ordering;
+
 use crate::earcut;
 
 /// A place or a direction: east, then north
@@ -17,6 +19,11 @@ pub type Point = [f64; 2];
 pub fn at<T>(items: &[T], i: usize) -> &T {
     assert!(!items.is_empty(), "empty sequence");
     &items[i % items.len()]
+}
+
+/// The item before a place, which for the first is the last. The place has to be in the list.
+pub fn before<T>(items: &[T], i: usize) -> &T {
+    at(items, i + items.len() - 1)
 }
 
 /// The length of a vector, as `Math.hypot` works it out in V8. It scales by the largest part, so
@@ -42,8 +49,13 @@ pub fn hypot<const N: usize>(parts: [f64; N]) -> f64 {
     sum.sqrt() * largest
 }
 
+/// The order of two numbers. -0 and 0 are equal, and so are two infinities.
+pub fn order(a: f64, b: f64) -> Ordering {
+    (a + 0.0).total_cmp(&(b + 0.0)) // -0 becomes 0
+}
+
 /// The lesser of two numbers, as `Math.min` has it: NaN if either is, and -0 before 0
-fn least(a: f64, b: f64) -> f64 {
+pub fn least(a: f64, b: f64) -> f64 {
     if a.is_nan() || a < b || a == b && a.is_sign_negative() {
         a
     } else {
@@ -52,7 +64,7 @@ fn least(a: f64, b: f64) -> f64 {
 }
 
 /// The greater of two numbers, as `Math.max` has it: NaN if either is, and 0 before -0
-fn greatest(a: f64, b: f64) -> f64 {
+pub fn greatest(a: f64, b: f64) -> f64 {
     -least(-a, -b)
 }
 
@@ -60,6 +72,11 @@ fn greatest(a: f64, b: f64) -> f64 {
 /// round
 pub fn clamp(n: f64, low: f64, high: f64) -> f64 {
     greatest(low, least(n, high))
+}
+
+/// The number that is part of the way between two, where 0 is the first and 1 is the second
+pub fn between([a, b]: [f64; 2], t: f64) -> f64 {
+    a + (b - a) * t
 }
 
 /// A length in whole micrometres
@@ -97,6 +114,11 @@ pub fn cross(a: Point, b: Point) -> f64 {
 /// The direction a quarter turn anticlockwise
 pub fn left(a: Point) -> Point {
     [-a[1], a[0]]
+}
+
+/// The direction a quarter turn clockwise
+pub fn right(a: Point) -> Point {
+    [a[1], -a[0]]
 }
 
 pub fn length(v: Point) -> f64 {
@@ -341,6 +363,13 @@ impl Frame {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zeros_are_equal_and_so_are_infinities() {
+        assert_eq!(order(-0.0, 0.0), Ordering::Equal);
+        assert_eq!(order(f64::INFINITY, f64::INFINITY), Ordering::Equal);
+        assert_eq!(order(-1.0, 0.5), Ordering::Less);
+    }
 
     #[test]
     fn a_ring_with_a_number_that_is_not_finite_is_not_simple() {
