@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
+import { cache } from "./build-paths";
 import { pack, unpack, type Drawing } from "./wasm-town";
 
-const module = join(import.meta.dir, "../dist/wasm/tenure_town_wasm");
+const module = join(cache, "tenure_town_wasm");
 const recordings = "../../crates/tenure-town/tests/recordings/towns.json";
 const built = await Bun.file(`${module}_bg.wasm`).exists();
-if (!built && process.env.TENURE_WASM)
-  throw Error("Run `bun run build:wasm` first");
+if (!built && process.env.TENURE_WASM) throw Error("Run `bun run build` first");
 
 const numbers = (...list: number[]) => new Float64Array(list),
   narrow = (...list: number[]) => new Float32Array(list);

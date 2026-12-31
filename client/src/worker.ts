@@ -1,49 +1,33 @@
 /** Draws a town in a worker, so that the page stays responsive. */
-import type { Drawn } from "./geometry";
-import type { Package, Town } from "./town";
+import { LoadingError } from "./loading";
 import { unpack, type Message, type Reply, type Texts } from "./wasm-town";
 
-function inTypeScript(pkg: Package, town: Town) {
-  const worker = new Worker("./town-worker.js", { type: "module" });
-  return new Promise<Drawn>((resolve, reject) => {
-    worker.onmessage = (e) => resolve(e.data);
-    worker.onerror = (e) => reject(Error(e.message));
-    worker.onmessageerror = () => reject(Error("Invalid town geometry"));
-    worker.postMessage({ pkg, town });
-  }).finally(() => worker.terminate());
-}
-/** The longest wait for the module to load, in milliseconds */
-const loadingLimit = 10_000;
-/** Give nothing if the browser can't load the module. */
-function inWasm(texts: Texts) {
-  const worker = new Worker("./wasm-worker.js", { type: "module" });
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  return new Promise<Reply | undefined>((resolve, reject) => {
-    let ready = false;
-    const unavailable = (reason: string) => {
-      console.warn("Drawing without WebAssembly:", reason);
-      resolve(undefined);
-    };
-    // Drawing has no limit, because a large town can take long on a slow device.
-    timer = setTimeout(() => unavailable("Loading timed out"), loadingLimit);
-    worker.onmessage = ({ data }: { data: Message }) => {
-      if ("unavailable" in data) unavailable(data.unavailable);
-      else if ("ready" in data) {
-        ready = true;
-        clearTimeout(timer);
+/** The address of the worker, which the build fills in */
+declare const TOWN_WORKER: string;
+
+/** Draw the town in the texts of its two files. */
+export async function generate(texts: Texts) {
+  const worker = new Worker(TOWN_WORKER, { type: "module" });
+  const reply = await new Promise<Reply>((resolve, reject) => {
+    const send = () => {
+      // The texts are copied, which can take more memory than there is.
+      try {
         worker.postMessage(texts);
-      } else resolve(data);
+      } catch (error) {
+        reject(error);
+      }
     };
+    worker.onmessage = ({ data }: { data: Message }) => {
+      if ("ready" in data) send();
+      else if (!("details" in data)) resolve(data);
+      else if (data.failed)
+        reject(new LoadingError(data.failed, { cause: data.details }));
+      else reject(Error(data.details));
+    };
+    // The browser gives no message if it can't load the worker itself.
     worker.onerror = ({ message }) =>
-      ready ? reject(Error(message)) : unavailable(message);
+      reject(Error(message ?? `${TOWN_WORKER} failed to load`));
     worker.onmessageerror = () => reject(Error("Invalid town geometry"));
-  }).finally(() => {
-    clearTimeout(timer);
-    worker.terminate();
-  });
-}
-/** Draw a town in a worker, in WebAssembly if it is given the files' texts. */
-export async function generate(pkg: Package, town: Town, texts?: Texts) {
-  const reply = texts && (await inWasm(texts));
-  return reply ? unpack(reply) : inTypeScript(pkg, town);
+  }).finally(() => worker.terminate());
+  return unpack(reply);
 }

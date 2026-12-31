@@ -42,14 +42,14 @@
 //! - [`works`] places the landmarks and the works.
 //! - [`ground`] says where the banks and the water of rivers are.
 //!
-//! # The client's drawing
+//! # The TypeScript
 //!
-//! This is a port of what the client runs in `client/src/town-worker.ts`, and gives the same
-//! results in the same order as it does in Node 22.22, to the last bit. A browser can differ from both
-//! in the last bits of a coordinate. Three other things differ:
+//! This is a port of `drawTown` in `client/src/geometry.ts`, and gives the same results in the same
+//! order as it does in Node 22.22, to the last bit. A browser can differ from both in the last bits of a
+//! coordinate. Three other things differ:
 //!
-//! - A town past a limit is refused, where the client tries to draw it and can run for ever or out
-//!   of memory. The [limits of a building](tenure_buildings#the-clients-generator) apply, and a
+//! - A town past a limit is refused, where `drawTown` tries to draw it and can run for ever or
+//!   out of memory. The [limits of a building](tenure_buildings#the-clients-generator) apply, and a
 //!   town can have at most:
 //!     - 4,000,000 corners in its faces
 //!     - 1,000,000 meshes, counting both levels of detail
@@ -62,9 +62,9 @@
 //! - A file is checked when it is read. The rows that a package names have to be there, even if no
 //!   building uses them. A field that a town isn't known to have is refused, and so is a factor
 //!   above 1,000 among its finishes, although `prepare.ts` writes one.
-//! - The client tells rivers apart by the identity of their rings in memory. Here each is its own.
+//! - `drawTown` tells rivers apart by the identity of their rings in memory. Here each is its own.
 //!
-//! `bun run record:town`, in `client/`, records what the client draws, and the tests compare the
+//! `bun run record:town`, in `client/`, records what `drawTown` draws, and the tests compare the
 //! crate with it.
 
 mod canvas;

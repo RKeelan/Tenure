@@ -45,15 +45,6 @@ async function exportFixture(landmarks: string): Promise<Fixture> {
 
 export async function prepare(folder: string, fixture?: Fixture) {
   const output = join(root, "dist");
-  const worker = await Bun.build({
-    entrypoints: ["town-worker", "wasm-worker"].map((name) =>
-      join(root, `src/${name}.ts`),
-    ),
-    outdir: output,
-    target: "browser",
-  });
-  if (!worker.success)
-    throw new AggregateError(worker.logs, "Worker build failed");
   const ruleset = fixture?.ruleset ?? france;
   const { pkg, landmarks } = await readTileset(folder, ruleset);
   const town = project(
