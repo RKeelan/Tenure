@@ -30,6 +30,16 @@ pub struct Location {
 }
 
 impl Location {
+    /// Its numbers, to name a choice or a feature by
+    pub fn place(&self) -> Place {
+        Place {
+            range: Some(self.range),
+            edge: self.edge,
+            storey: Some(self.level),
+            bay: self.bay,
+        }
+    }
+
     fn is_beside(&self, other: &Self) -> bool {
         self.range == other.range && self.side == other.side
     }
@@ -666,10 +676,8 @@ pub fn plan_openings<'a>(
         }
         let random = |purpose: &str| {
             let place = Place {
-                range: Some(location.range),
-                edge: location.edge,
-                storey: Some(location.level),
                 bay: None,
+                ..location.place()
             };
             draw(site.seed, &format!("row.{}.{purpose}", target.index), place)
         };

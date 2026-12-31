@@ -24,6 +24,28 @@ pub enum Role {
     At(Anchor),
 }
 
+impl Role {
+    /// Its name in the keys of features
+    pub fn name(self) -> &'static str {
+        match self {
+            Role::Entrance => "entrance",
+            Role::Surround => "surround",
+            Role::At(anchor) => match anchor {
+                Anchor::Edge => "edge",
+                Anchor::Bay => "bay",
+                Anchor::BayBoundary => "bay-boundary",
+                Anchor::Opening => "opening",
+                Anchor::Storey => "storey",
+                Anchor::Eave => "eave",
+                Anchor::Ridge => "ridge",
+                Anchor::Ground => "ground",
+                Anchor::Roof => "roof",
+                Anchor::Shop => "shop",
+            },
+        }
+    }
+}
+
 /// A part in its place
 #[derive(Clone, Debug, PartialEq)]
 pub struct Attachment<'a> {

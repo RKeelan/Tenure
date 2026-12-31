@@ -57,6 +57,7 @@ macro_rules! recording {
     };
 }
 
+mod drawings;
 mod footprints;
 mod openings;
 mod ranges;

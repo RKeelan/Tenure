@@ -274,7 +274,7 @@ pub fn roof_plan<'a>(
     let ring = overhang(f.site, &base, top, spec.overhang.unwrap_or(0.0))?;
     if ring.is_empty() {
         // The plan's limits for a split put the cut outside the footprint.
-        return Err(Failure::Faulty("Empty sequence".to_owned()));
+        return Err(Failure::empty());
     }
     let axis = ridge_axis(&top.ring, f.front, spec.ridge.unwrap_or(Ridge::Long));
     let frame = frame(&ring, axis);

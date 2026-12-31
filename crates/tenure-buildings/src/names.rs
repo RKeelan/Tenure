@@ -66,7 +66,7 @@ impl<T> Names<T> {
     }
 
     /// The same names with other items
-    pub fn map<U>(&self, mut f: impl FnMut(&str, &T) -> U) -> Names<U> {
+    pub fn map<'a, U>(&'a self, mut f: impl FnMut(&'a str, &'a T) -> U) -> Names<U> {
         let entries = self
             .iter()
             .map(|(name, item)| (name.to_owned(), f(name, item)));
