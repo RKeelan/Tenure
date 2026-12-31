@@ -4,6 +4,7 @@ use std::fmt::Write;
 
 use crate::catalogue::Dimension;
 use crate::failure::Rejection;
+use crate::geometry::between;
 
 /// The part of a building that a choice is for. A place that doesn't apply is `None`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -67,8 +68,7 @@ impl Dimension {
 
     /// The dimension that a number from 0 up to 1 stands for
     pub(crate) fn sample(self, u: f64) -> f64 {
-        let [a, b] = self.bounds();
-        a + (b - a) * u
+        between(self.bounds(), u)
     }
 }
 

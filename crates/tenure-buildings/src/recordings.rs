@@ -43,10 +43,18 @@ macro_rules! recording {
     ($name:literal) => {
         read(
             $name,
-            include_str!(concat!("../tests/recordings/", $name, ".json")),
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/recordings/",
+                $name,
+                ".json"
+            )),
         )
     };
 }
+
+mod footprints;
+mod written;
 
 /// A recorded number. One that isn't finite is written as its name in a string.
 #[derive(Clone, Copy, Debug, Deserialize)]
