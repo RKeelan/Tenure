@@ -58,10 +58,23 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@wasm-pack
-      - run: cargo check -p tenure-core -p tenure-sim -p tenure-buildings -p tenure-town --target wasm32-unknown-unknown
+      - run: cargo check -p tenure-core -p tenure-sim -p tenure-buildings -p tenure-town -p tenure-town-wasm --target wasm32-unknown-unknown
       - run: wasm-pack test --node crates/tenure-buildings --lib
       - run: wasm-pack test --node crates/tenure-town --lib
+      - run: wasm-pack test --node crates/tenure-town-wasm --lib
       - run: scripts/check-lint-fixture.sh
+      # The client's tests compare the module with the recordings only where it has been built.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+        working-directory: client
+      - run: bun run build:wasm --dev
+        working-directory: client
+      - run: bun test
+        working-directory: client
+        env:
+          TENURE_WASM: 1
 
   client:
     runs-on: ubuntu-latest

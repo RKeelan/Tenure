@@ -1,8 +1,7 @@
 import {
-  BufferGeometry,
   DynamicDrawUsage,
+  type BufferGeometry,
   type PerspectiveCamera,
-  Float32BufferAttribute,
   Group,
   Matrix3,
   Mesh,
@@ -12,10 +11,13 @@ import {
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Mesh as Model, Detail } from "./buildings";
-import { appendMesh, empty, type VertexData, type drawTown } from "./geometry";
+import { assemble, type Models } from "./assemble";
+import { empty, type Placement, type VertexData } from "./geometry";
 import { selectDetail, selectIndices, type Mode } from "./detail";
 import { Surfaces } from "./materials";
 import type { Package, Town } from "./town";
+import type { Texts } from "./wasm-town";
+import { generate } from "./worker";
 
 export async function decode(model: Model, bytes: ArrayBuffer) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -61,22 +63,6 @@ export async function decode(model: Model, bytes: ArrayBuffer) {
     throw Error(`Incorrect triangle count ${model.path}`);
   return primitives;
 }
-export function geometry(b: VertexData) {
-  const g = new BufferGeometry();
-  const set = (name: string, size: number, values?: number[]) => {
-    const array = values ?? new Float32Array((b.position.length / 3) * size);
-    g.setAttribute(name, new Float32BufferAttribute(array, size));
-  };
-  set("position", 3, b.position);
-  set("normal", 3, b.normal);
-  set("uv", 2, b.uv);
-  set("color", 3, b.colour);
-  set("band", 3, b.band);
-  set("opening", 4, b.opening);
-  set("lining", 3, b.lining);
-  g.setIndex(b.index);
-  return g;
-}
 export async function read(name: string) {
   if (!/^[\w-]+\.(json|glb)$/.test(name))
     throw Error(`Invalid package path ${name}`);
@@ -84,43 +70,39 @@ export async function read(name: string) {
   if (!response.ok) throw Error(`${name} (${response.status})`);
   return response;
 }
-function generate(pkg: Package, town: Town) {
-  const worker = new Worker("./town-worker.js", { type: "module" });
-  return new Promise<ReturnType<typeof drawTown>>((resolve, reject) => {
-    worker.onmessage = (e) => resolve(e.data);
-    worker.onerror = (e) => reject(Error(e.message));
-    worker.onmessageerror = () => reject(Error("Invalid town geometry"));
-    worker.postMessage({ pkg, town });
-  }).finally(() => worker.terminate());
+export async function load(
+  instances: Placement[],
+  read: (mesh: Model) => Promise<ArrayBuffer>,
+): Promise<Models> {
+  const meshes = new Map<string, Model>();
+  for (const { mesh } of instances)
+    if (!meshes.has(mesh.path)) meshes.set(mesh.path, mesh);
+  return new Map(
+    await Promise.all(
+      Array.from(
+        meshes,
+        async ([path, mesh]) =>
+          [path, await decode(mesh, await read(mesh))] as const,
+      ),
+    ),
+  );
 }
 export async function renderTown(
   renderer: WebGLRenderer,
   pkg: Package,
   town: Town,
+  texts?: Texts,
 ) {
   if (pkg.id !== town.ruleset) throw Error(`Wrong tileset for ${town.city}`);
-  const { buffers, instances, failures, subjects } = await generate(pkg, town);
-  const models = new Map<string, ReturnType<typeof decode>>();
-  for (const { mesh } of instances) {
-    if (!models.has(mesh.path))
-      models.set(
-        mesh.path,
-        read(mesh.path).then(async (r) => decode(mesh, await r.arrayBuffer())),
-      );
-  }
-  await Promise.all(models.values());
-  for (const instance of instances) {
-    const { mesh } = instance;
-    const parts = await models.get(mesh.path);
-    if (!parts) throw Error(`Missing model ${mesh.path}`);
-    for (const { material, vertices } of parts) {
-      const surface = mesh.bindings[material];
-      if (!surface) throw Error(`Missing binding ${material}`);
-      const b = buffers.get(surface) ?? empty();
-      buffers.set(surface, b);
-      appendMesh(b, vertices, instance);
-    }
-  }
+  const { buffers, instances, failures, subjects } = await generate(
+    pkg,
+    town,
+    texts,
+  );
+  const models = await load(instances, async (mesh) =>
+    (await read(mesh.path)).arrayBuffer(),
+  );
+  const drawn = assemble(buffers, instances, models);
   const surfaces = new Surfaces(renderer);
   const group = new Group();
   let levels: (Detail | undefined)[] = [];
@@ -141,12 +123,11 @@ export async function renderTown(
   }
   try {
     await Promise.all(
-      Array.from(buffers, async ([id, b]) => {
+      Array.from(drawn, async ([id, { geometry, spans }]) => {
         const finish = pkg.materials.surfaces[id];
         if (!finish) throw Error(`Missing surface ${id}`);
-        const mesh = new Mesh(geometry(b), await surfaces.load(finish));
-        const spans = b.spans,
-          index = mesh.geometry.index;
+        const mesh = new Mesh(geometry, await surfaces.load(finish));
+        const index = mesh.geometry.index;
         if (spans && index) {
           const source = index.array;
           if (!(source instanceof Uint16Array || source instanceof Uint32Array))

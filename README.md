@@ -12,6 +12,7 @@ Tenure is a city builder and simulator for pre-modern settlements.
 * `crates/tenure-draw` draws the flat maps as SVG.
 * `crates/tenure-buildings` is the Rust port of the client's [building generator](#building-generator). It plans and draws a building from its site and a tileset's building, part and material catalogues.
 * `crates/tenure-town` draws a prepared town from its `city.json` and `package.json`, with the buildings of `tenure-buildings`. It is the Rust port of `drawTown` in `client/src/geometry.ts`.
+* `crates/tenure-town-wasm` is the WebAssembly module through which the client can [draw a town with that crate](#drawing-in-webassembly).
 * `crates/tenure-server` holds a city in memory, runs the simulation and serves the client.
 * `crates/tenure` is the command-line program.
 * `client/` is the web client, in TypeScript with Three.js, built with Bun.
@@ -35,6 +36,16 @@ Open [the town](http://127.0.0.1:8000/). Choose a location, drag to orbit, right
 Preparation validates the catalogues, builds and validates the city layers, and checks every ordinary building at both levels. It writes a static [presentation](docs/specs/presentation.md) snapshot to `dist/town/city.json` alongside the package data and assets. Rebuild and prepare again after changing the client, fixture or tileset. Keep the generated files local.
 
 The fixture covers a rectangular street grid with flush rows of houses, a market, a river crossing, fortifications and two reserved sites. The [projection](client/src/project.ts) matches entrances to street edges, clips party walls and orients towers to their wall walks. The [client](client/src/render.ts) draws a static snapshot. The French preview supplies the yard layouts, paths, planting, market stalls, mill levels and river banks. When the fixture omits the establishments layer, the block at the Shopfront and Yard cameras includes five example businesses. These placements have no effect on the simulation.
+
+### Drawing in WebAssembly
+
+The client draws a town in a worker, from the TypeScript in `client/src/`. To have the Rust crate `tenure-town` draw it instead, build the module from `client/` with Rust and [wasm-pack](https://github.com/wasm-bindgen/wasm-pack), before or after preparing the town:
+
+```sh
+bun run build:wasm
+```
+
+This writes `dist/wasm/`. Then add `?worker=wasm` to the address. The town looks the same, and a large one appears sooner. If the module is missing, takes more than 10 seconds to load or can't be run by the browser, the page draws the town with the TypeScript worker and says why in the console. Nothing else needs the module.
 
 ### Other town layouts
 
@@ -102,6 +113,7 @@ From the repository root, for the Rust workspace:
 - `cargo llvm-cov --all-targets --all-features --fail-under-lines 75`—run the tests with coverage
 - `wasm-pack test --node crates/tenure-buildings --lib`—run the building generator's comparisons in WebAssembly, with [wasm-pack](https://github.com/wasm-bindgen/wasm-pack)
 - `wasm-pack test --node crates/tenure-town --lib`—run the town's comparisons in WebAssembly
+- `wasm-pack test --node crates/tenure-town-wasm --lib`—run the tests of the client's module
 - `cargo fmt --all`—format
 - `cargo clippy --all-targets --all-features -- -D warnings`—lint
 - `cargo deny check`—check dependencies for advisories, licences and wildcard versions
@@ -111,8 +123,9 @@ From `client/`, for the web client:
 - `bun install`—install dependencies
 - `bun ./index.html`—serve the client with Bun's dev server
 - `bun run build`—bundle into `dist/`
+- `bun run build:wasm`—build the WebAssembly module into `dist/wasm/`; add `--dev` for a quicker build that runs slower
 - `bun run record`—record the building generator's results for the Rust port's tests
-- `bun test`—run the tests with coverage
+- `bun test`—run the tests with coverage; those of the WebAssembly module are skipped until it is built
 - `bun run lint`, `bun run lint:pkg`—lint the code and `package.json`
 - `bun fmt`—format; `bun fmt --check` checks without writing
 - `bun check`—type check

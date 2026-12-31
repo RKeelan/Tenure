@@ -13,7 +13,8 @@ import {
 import { orient } from "./footprint";
 import { resolveRows } from "./library";
 import { planRanges } from "./ranges";
-import { digest, DRAWN, drawing, SURFACES } from "./record-drawings";
+import { DRAWN, drawing, SURFACES } from "./record-drawings";
+import { digest } from "./record-json";
 import { attempt, box, type Rings } from "./record-footprints";
 import {
   attachment,

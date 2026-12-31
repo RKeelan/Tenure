@@ -46,7 +46,9 @@ async function exportFixture(landmarks: string): Promise<Fixture> {
 export async function prepare(folder: string, fixture?: Fixture) {
   const output = join(root, "dist");
   const worker = await Bun.build({
-    entrypoints: [join(root, "src/town-worker.ts")],
+    entrypoints: ["town-worker", "wasm-worker"].map((name) =>
+      join(root, `src/${name}.ts`),
+    ),
     outdir: output,
     target: "browser",
   });

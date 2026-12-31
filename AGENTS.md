@@ -35,6 +35,7 @@ Client, from `client/`:
 - `bun check`—type check
 - `bun test`—run the tests, failing below 75% coverage
 - `bun run build`—bundle into `client/dist/`
+- `bun run build:wasm`—build the WebAssembly module of `crates/tenure-town-wasm` into `client/dist/wasm/`, which its tests in `client/` need; run it and `bun test` after changing that crate or `client/src/wasm-town.ts`
 - `bun run record`—record what `client/src/buildings/` returns, for the tests of `tenure-buildings`; run it after changing that folder, and commit what it writes
 - `bun run record:town`—record what `client/src/geometry.ts` draws, for the tests of `tenure-town`; run it after changing that file, `ground.ts`, `town.ts` or `client/src/buildings/`, and commit what it writes
 
