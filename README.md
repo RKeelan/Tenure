@@ -59,6 +59,12 @@ Preparation [lays out the lots](client/src/land.ts) in six steps:
 
 Paths are 1.14 m wide, and stay clear along with the approach to each street door and the last step to a well. Preparation prints a message for each surveyed object it leaves out because it blocks a path, for each stretch of fence it leaves out beside one, for each surveyed object that overlaps a fence, for each lot that has no path to its shared well, and for each building with no room for a court door at the end of its path. The snapshot records paths and gate positions in metres.
 
+## Roman reference town
+
+Run `bun src/prepare.ts <tileset> rome` with an Imperial Rome tileset to prepare the [small Roman town](cities/imperial-rome) from its [checked-in layers](docs/specs/reference-towns.md#the-towns-checked-in). Build, serve and open it in the same way as the [French town](#french-reference-town). It doesn't need Rust. Preparation stops with an error if the tileset is for another ruleset.
+
+The [fixture](client/src/towns/rome.ts) shows the streets, buildings, walls and waterworks. The lots are bare earth, without paths, fences or planting. The kinds of building in its `plain` list are drawn as plain blocks where no design in the tileset fits them, and preparation prints how many there are of each and why. Any other building without a design is an error. Walls, towers, gates and waterworks are always [plain blocks](client/src/city.ts). The town's layers don't give their heights, so the client uses the same height for each of a kind. A fountain or water tower recorded against a building is drawn in the street beside it. The market hall and palaestra are each drawn as two ranges with a court between them.
+
 ## Building generator
 
 The [building generator](client/src/buildings/index.ts) is available to TypeScript consumers as `tenure-client/buildings` from a local dependency on `client/`. It works in a worker or in Bun without a renderer.

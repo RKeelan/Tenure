@@ -150,7 +150,10 @@ function massing(
   const { site, outline } = f;
   const b = new Builder(site, catalogue, []);
   const wall = catalogue.materials.wall[site.wall] ?? catalogue.fallback.wall;
-  const roof = catalogue.materials.roof[site.roof] ?? catalogue.fallback.roof;
+  // A structure without a roof, such as a town wall, has a top like its walls.
+  const roof = site.roof
+    ? (catalogue.materials.roof[site.roof] ?? catalogue.fallback.roof)
+    : wall;
   const top = site.floor + site.height;
   const walls = sides(f, [outline], 0);
   for (const s of walls) {

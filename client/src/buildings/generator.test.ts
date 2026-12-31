@@ -1163,3 +1163,27 @@ test("a side door leaves the yard on the rear wall", () => {
     2,
   ]);
 });
+test("the top of a plain block is like its walls only if it has no roof", () => {
+  const c = catalogue({});
+  for (const [roof, stage, surfaces] of [
+    ["", undefined, ["stone"]],
+    ["thatch", undefined, ["stone", "straw"]],
+    ["slate", undefined, ["stone", "tile"]],
+    ["thatch", "ruin", ["stone"]],
+  ] as const) {
+    const s = { ...site(box(6, 4), 6, 1, "stone"), roof, stage };
+    const { mode, near, middle } = generateBuilding(c, s);
+    expect(mode).toBe("massing");
+    expect(middle).toBe(near);
+    const used = near?.batches.map((b) => b.surface).sort();
+    expect(used, `${roof} ${stage}`).toEqual([...surfaces]);
+    // The top is drawn at the full height whatever its surface is.
+    const caps = near?.batches.flatMap(({ features, indices, position }) =>
+      features
+        .filter((f) => f.key.includes("/cap/"))
+        .flatMap((f) => indices.slice(f.start, f.start + f.count))
+        .map((i) => position[3 * i + 2]),
+    );
+    expect(new Set(caps)).toEqual(new Set([6]));
+  }
+});

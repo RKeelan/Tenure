@@ -34,6 +34,7 @@ export interface Site {
   height: number;
   /** Elevation at each vertex, defaulting to floor. */
   terrain?: number[];
+  /** The roof material, or an empty string for a structure without a roof. */
   roof: string;
   wall: string;
   storeys?: number;

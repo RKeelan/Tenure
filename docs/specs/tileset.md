@@ -49,7 +49,7 @@ Use the actual storey count when supplied, including a deliberate breach. Otherw
 
 ### Fallback
 
-On failure report the structure, rejected candidates and reasons. Extrude the actual simple ring to the effective height above its fixed floor. Close the base to terrain, triangulate even a concave top, use the resolved surfaces and mark representable doors. Use the same massing at both detail levels. An unmatched entrance forces this fallback. An invalid ring or a building overlapping an open court needs a diagnostic and no building. Keep courts outside member rings at every distance. A decorative atrium opening may close in the fallback and distant cap.
+On failure report the structure, rejected candidates and reasons. Extrude the actual simple ring to the effective height above its fixed floor. Close the base to terrain, triangulate even a concave top, use the resolved surfaces and mark representable doors. Use the same massing at both detail levels. The top has the roof's surface, or that of the walls if the structure has no roof material, as a town wall has none. An unmatched entrance forces this fallback. An invalid ring or a building overlapping an open court needs a diagnostic and no building. Keep courts outside member rings at every distance. A decorative atrium opening may close in the fallback and distant cap.
 
 ## Building plans
 

@@ -22,7 +22,32 @@ import { homes } from "./lots";
 import type { Report } from "./routes";
 import type { Interval, Point, Site, Street, Vector } from "./buildings";
 import type { Reservation, Town, Work, Package } from "./town";
-import settlement from "../../rulesets/high-medieval-france/settlements.json";
+import settlements from "../../rulesets/high-medieval-france/settlements.json";
+import society from "../../rulesets/high-medieval-france/society.json";
+
+/** A number of a ruleset, alone or with a note of its source. */
+type Quantity = number | { value: number };
+const amount = (n: Quantity) => (typeof n === "number" ? n : n.value);
+/** What preparation reads of a ruleset. */
+export interface Ruleset {
+  id: string;
+  settlements: {
+    works: {
+      id: string;
+      form?: {
+        storeys?: { least: Quantity; most: Quantity };
+        roof?: { default: string };
+        wall?: { default: string };
+      };
+    }[];
+  };
+  society: { wealth_bands: { id: string }[] };
+}
+export const france: Ruleset = {
+  id: "high-medieval-france",
+  settlements,
+  society,
+};
 
 type Stop = { along: string; offset: number; side: Street["side"] | "centre" };
 interface Structure {
@@ -50,9 +75,21 @@ type Gate = {
   on: { along: string; side: "centre"; offset: number };
 };
 type Tower = { id: string; kind: "tower"; at: Point };
-export interface Fixture extends Pick<Town, "views" | "terrain" | "markets"> {
+export interface Fixture extends Pick<
+  Town,
+  "views" | "terrain" | "markets" | "plain" | "surfaces"
+> {
   works?: Work[];
   walkStairs?: boolean;
+  /** High Medieval France unless given. */
+  ruleset?: Ruleset;
+  /** Works to draw as plain blocks without a roof, in metres. */
+  blocks?: Pick<Site, "id" | "kind" | "ring" | "height">[];
+  /**
+   * Cover the lots with earth, without the paving of a market hall or any
+   * paths, fences, planting and outdoor objects.
+   */
+  undressed?: boolean;
 
   city: string;
   seeds: Record<string, number>;
@@ -112,7 +149,8 @@ export interface Fixture extends Pick<Town, "views" | "terrain" | "markets"> {
     )[];
   };
 }
-const metres = ([x, y]: Point): Point => [x / 10, y / 10];
+/** A point in metres from one in decimetres. */
+export const metres = ([x, y]: Point): Point => [x / 10, y / 10];
 function byId<T extends { id: string }>(items: T[]) {
   const map = new Map(items.map((i) => [i.id, i]));
   return (id: string) => {
@@ -727,7 +765,8 @@ export function project(
   parts?: Package["parts"],
   report?: Report,
 ): Town {
-  const { city, seeds, reservations, bands } = fixture;
+  const { city, seeds, reservations, bands, blocks = [] } = fixture;
+  const { ruleset = france, undressed } = fixture;
   const { layers, held } = align(fixture.layers);
   const node = byId(layers["street-nodes"]),
     segment = byId(layers["street-segments"]),
@@ -757,9 +796,9 @@ export function project(
       cover(id, kind, ring, 0.012);
       continue;
     }
-    const form = settlement.works.find((w) => w.id === kind)?.form;
+    const form = ruleset.settlements.works.find((w) => w.id === kind)?.form;
     const seed = seeds[id];
-    if (!form?.wall || !form.roof || seed === undefined)
+    if (!form?.wall || !form.roof || !form.storeys || seed === undefined)
       throw Error(`Missing design ${id}`);
     const m = member.get(id);
     const site: Site = {
@@ -779,9 +818,9 @@ export function project(
       continue;
     }
     const lot = parcel(s.parcel);
-    if (kind === "market-hall")
+    if (kind === "market-hall" && !undressed)
       cover(`${id}-paving`, "market-place", lot.ring.map(metres), 0.012);
-    site.permitted = [form.storeys.least, form.storeys.most.value];
+    site.permitted = [amount(form.storeys.least), amount(form.storeys.most)];
     const box = bounds(s.footprint);
     const neighbours = boxes
       .filter(
@@ -1016,19 +1055,31 @@ export function project(
     }
     stretch(total);
   }
+  for (const block of blocks)
+    sites.push({ ...block, seed: 0, floor: 0, wall: "stone", roof: "" });
+  if (undressed)
+    for (const lot of layers.parcels)
+      cover(`${lot.id}-ground`, "earth", lot.ring.map(metres), -0.01);
+  const kinds = new Set([
+    ...(fixture.plain ?? []),
+    ...blocks.map((b) => b.kind),
+  ]);
   const town: Town = {
     city,
-    ruleset: "high-medieval-france",
+    ruleset: ruleset.id,
     sites,
     works: [...works, ...(fixture.works ?? [])],
     views,
     markets: fixture.markets,
+    plain: kinds.size ? [...kinds] : undefined,
+    surfaces: fixture.surfaces,
     finishes:
       layers.finishes &&
       Object.fromEntries(layers.finishes.map((f) => [f.finish, f.factor])),
     terrain,
     reservations,
   };
-  dressTown(town, layers, fixture.walkStairs, parts, report, held);
+  if (!undressed)
+    dressTown(town, layers, fixture.walkStairs, parts, report, held);
   return town;
 }
