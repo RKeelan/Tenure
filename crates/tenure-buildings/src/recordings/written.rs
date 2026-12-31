@@ -118,3 +118,30 @@ pub fn outcome<T: Written>(
         }
     }
 }
+
+/// A hash of a value, which the recorder works out in the same way
+pub fn digest(value: &Value) -> String {
+    let mut hash = 0xcbf2_9ce4_8422_2325;
+    mix(&mut hash, value);
+    format!("{hash:x}")
+}
+
+fn mix(hash: &mut u64, value: &Value) {
+    let mut add = |n: f64| {
+        *hash = (*hash ^ n.to_bits()).wrapping_mul(0x0100_0000_01b3);
+        *hash ^= *hash >> 32;
+    };
+    match value {
+        Value::Null => add(-1.0),
+        Value::Number(n) => add(n.as_f64().expect("a number that JavaScript has")),
+        Value::String(text) => {
+            add(text.len() as f64);
+            text.bytes().for_each(|byte| add(f64::from(byte)));
+        }
+        Value::Array(items) => {
+            add(items.len() as f64);
+            items.iter().for_each(|item| mix(hash, item));
+        }
+        Value::Bool(_) | Value::Object(_) => panic!("a value that isn't recorded"),
+    }
+}

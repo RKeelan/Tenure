@@ -24,6 +24,13 @@ pub enum Failure {
     Faulty(String),
 }
 
+impl Failure {
+    /// For a list in a package that has to have an item
+    pub(crate) fn empty() -> Self {
+        Failure::Faulty("Empty sequence".to_owned())
+    }
+}
+
 impl fmt::Display for Rejection {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         f.write_str(&self.0)

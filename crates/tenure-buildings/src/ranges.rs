@@ -61,7 +61,7 @@ pub fn plan_ranges<'a, R>(
 ) -> Result<Vec<Range<'a>>, Failure> {
     let storeys = &rule.storeys;
     let Some(last) = storeys.last() else {
-        return Err(Failure::Faulty("Empty sequence".to_owned()));
+        return Err(Failure::empty());
     };
     require_fit(
         count == storeys.len() || count > storeys.len() && last.repeat,

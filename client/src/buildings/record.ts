@@ -58,6 +58,7 @@ import {
   word,
 } from "./geometry";
 import { resolveRows } from "./library";
+import { drawings } from "./record-drawings";
 import { attempt, footprints } from "./record-footprints";
 import { openings, type Packaged } from "./record-openings";
 import { ranges } from "./record-ranges";
@@ -952,6 +953,7 @@ function planned(): Packaged[] {
     );
     return plans.map((rule) => ({
       parts: catalogue.parts,
+      surfaces: catalogue.materials.surfaces,
       rule,
       swaps: (site) => {
         const chosen = attempt(() => chooseFinish(catalogue, site, rule));
@@ -994,3 +996,4 @@ const packaged = planned();
 const rules = packaged.map((p) => p.rule);
 write("ranges", ranges(drawn, rules, packages.length ? rules : undefined));
 write("openings", openings(drawn, packaged, packages.length > 0));
+write("drawings", drawings(drawn, packaged, packages.length > 0));

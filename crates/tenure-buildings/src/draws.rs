@@ -1,6 +1,6 @@
 //! Choices that depend only on a building's seed and on what each is for.
 
-use std::fmt::Write;
+use std::fmt;
 
 use crate::catalogue::Dimension;
 use crate::failure::Rejection;
@@ -19,17 +19,27 @@ pub struct Place {
     pub bay: Option<usize>,
 }
 
+/// Its numbers as `range/edge/storey/bay`, with `-` for any that is absent
+impl fmt::Display for Place {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        for (i, number) in [self.range, self.edge, self.storey, self.bay]
+            .iter()
+            .enumerate()
+        {
+            f.write_str(if i > 0 { "/" } else { "" })?;
+            match number {
+                Some(number) => number.fmt(f)?,
+                None => f.write_str("-")?,
+            }
+        }
+        Ok(())
+    }
+}
+
 /// The number that a building's seed gives for a purpose. It is the low half of
 /// `tenure_core::random::text_key` for the text `seed/range/edge/storey/bay/purpose`.
 pub fn word(seed: u32, purpose: &str, place: Place) -> u32 {
-    let mut key = format!("{seed}/");
-    for number in [place.range, place.edge, place.storey, place.bay] {
-        match number {
-            Some(number) => write!(key, "{number}/").expect("text takes any number"),
-            None => key.push_str("-/"),
-        }
-    }
-    key.push_str(purpose);
+    let key = format!("{seed}/{place}/{purpose}");
     // 64-bit FNV-1a, whose bits are then mixed as SplitMix64 does
     let mut hash = 0xcbf2_9ce4_8422_2325_u64;
     for byte in key.bytes() {

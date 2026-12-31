@@ -1,6 +1,6 @@
 [package]
 name = "tenure-buildings"
-description = "Tenure's building generator: the catalogues of a tileset, finishes, footprints, ranges, roofs, openings and parts"
+description = "Tenure's building generator: the catalogues of a tileset, finishes, footprints, ranges, roofs, openings, parts and drawings"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true

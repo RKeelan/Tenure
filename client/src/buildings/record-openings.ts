@@ -30,9 +30,10 @@ import type {
   Vector,
 } from "./types";
 
-/** A package's parts and one of its plans */
+/** A package's parts and surfaces, and one of its plans */
 export interface Packaged {
   parts: Catalogue["parts"];
+  surfaces: Catalogue["materials"]["surfaces"];
   rule: Rule;
   swaps: (site: Site) => Swaps;
 }
@@ -67,7 +68,7 @@ function attachment(a: Attachment, openings: Opening[]) {
   ];
 }
 
-function part(
+export function part(
   size: Vector,
   stretch: Part["stretch"],
   [low, high]: Part["clearance"] = [
@@ -89,7 +90,7 @@ const ROD: Part["clearance"] = [
   [0, 0, 0],
   [0, 2.5, 0],
 ];
-const PARTS: Record<string, Part> = {
+export const PARTS: Record<string, Part> = {
   window: part([1, 1.2, 0.1], ["x", "y"]),
   casement: part([0.8, 1.2, 0.1], []),
   lancet: part([0.6, 1, 0.1], ["y"]),
@@ -126,7 +127,7 @@ const PARTS: Record<string, Part> = {
   // The client takes a width of 0 for none.
   nil: part([0, 2.4, 0.1], [], ROD),
 };
-const row = (fields: Partial<Row>): Row => ({
+export const row = (fields: Partial<Row>): Row => ({
   edge: "principal",
   storey: 1,
   spacing: 2.2,
@@ -146,10 +147,14 @@ const stall = row({
   shop: true,
 });
 const reserve = { at: "entrance", width: 1, part: "door" } as const;
-const shop: Row = { ...stall, reserve };
-const upper = row({ edge: "open", storey: "upper", spacing: [1.4, 2.6] });
+export const shop: Row = { ...stall, reserve };
+export const upper = row({
+  edge: "open",
+  storey: "upper",
+  spacing: [1.4, 2.6],
+});
 const court = row({ edge: "court", sill: 0, head: 2, part: "oak" });
-const gallery = (fields: Partial<Gallery>): Row => ({
+export const gallery = (fields: Partial<Gallery>): Row => ({
   ...upper,
   edge: "street",
   part: "lancet",
@@ -171,7 +176,7 @@ const gallery = (fields: Partial<Gallery>): Row => ({
 const half: Partial<Gallery> = {
   choices: [{ weight: 1, form: "partial", position: "left", fraction: 0.5 }],
 };
-const partial = (
+export const partial = (
   position?: "left" | "centre" | "right",
   fraction?: number,
 ): Row =>
@@ -189,7 +194,7 @@ const floors: Storey = {
   surface: "brick",
   repeat: true,
 };
-const plan = (
+export const plan = (
   rows: Row[],
   placements: Placement[] = [],
   rest: Partial<Rule> = {},
@@ -518,7 +523,21 @@ const PLACEMENTS: Trial[] = [
 ];
 
 /** Lots with doors, shops and neighbours on a ring's edges, by name */
-function lots(rings: Rings) {
+export function furnished(drawn: Rings) {
+  // At an angle, a long way from the origin
+  const [x, y] = unit([3, 1]);
+  const turned = (ring: Point[]) =>
+    ring.map(([a, b]): Point => [700 + x * a - y * b, y * a + x * b - 90]);
+  const sides: Point[] = [
+    [14, 0],
+    [14, 9],
+    [0, 9],
+  ];
+  const rings: Rings = {
+    ...drawn,
+    wide: turned([[0, 0], ...sides]),
+    beaded: turned([[0, 0], [5, 0], ...sides]),
+  };
   // Part of an edge, from one share of its length to another
   const on = (ring: Point[], i: number, from = 0, to = 1) => {
     const total = length(edge(ring, i));
@@ -652,18 +671,7 @@ function lots(rings: Rings) {
  * the ones made here.
  */
 export function openings(rings: Rings, packaged: Packaged[], alone: boolean) {
-  // At an angle, a long way from the origin
-  const [x, y] = unit([3, 1]);
-  const turned = (ring: Point[]) =>
-    ring.map(([a, b]): Point => [700 + x * a - y * b, y * a + x * b - 90]);
-  const sides: Point[] = [
-    [14, 0],
-    [14, 9],
-    [0, 9],
-  ];
-  const wide = turned([[0, 0], ...sides]);
-  const beaded = turned([[0, 0], [5, 0], ...sides]);
-  const sites = lots({ ...rings, wide, beaded });
+  const sites = furnished(rings);
   const own = [...ROWS, ...GALLERIES, ...PLACEMENTS].map(
     ([rule, storeys, names, parts = []]) => ({
       parts: PARTS,
