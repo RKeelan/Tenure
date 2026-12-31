@@ -7,12 +7,14 @@ pub fn round(n: f64) -> f64 {
     nearest.copysign(n) // -0.2 becomes -0
 }
 
-/// The tangent of an angle in radians, as `Math.tan` works it out in V8
+/// The tangent of an angle in radians, as `Math.tan` works it out in Node 22.22. Other
+/// JavaScript engines, and other versions of V8, can differ in the last bit.
 pub(crate) fn tan(angle: f64) -> f64 {
     libm::tan(angle)
 }
 
-/// The angle in radians that has a tangent, as `Math.atan` works it out in V8
+/// The angle in radians that has a tangent, as `Math.atan` works it out in Node 22.22. Others
+/// can differ, as with [`tan`].
 pub(crate) fn atan(tangent: f64) -> f64 {
     libm::atan(tangent)
 }

@@ -64,7 +64,8 @@
 //! # The client's generator
 //!
 //! This is a port of the client's building generator, `client/src/buildings/`, and gives the same
-//! results to the last bit. Only numbers that no real site has, such as coordinates past 1e10 m, can
+//! results as it does in Node 22.22, to the last bit. A browser can differ from both in the last bits
+//! of a coordinate. Only numbers that no real site has, such as coordinates past 1e10 m, can
 //! give other results, and they can't make it panic. It refuses a building of more than 1,000
 //! storeys, 100,000 openings or 100,000 parts, a hall of more than 10,000 bays, more than 1,000
 //! openings or parts along one line, and faces with more than 1,000,000 corners in all. It refuses a

@@ -10,7 +10,7 @@ publish.workspace = true
 
 [dependencies]
 # The standard library's `tan` and `atan` are the platform's, which can differ in the last bit from one
-# system to another. These give what V8 gives on every system.
+# system to another. These give what Node 22.22 gives on every system.
 libm = "0.2.16"
 serde = { version = "1.0.230", features = ["derive"] }
 # `float_roundtrip` reads each number as the nearest one, as JavaScript does.

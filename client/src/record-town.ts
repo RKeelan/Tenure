@@ -1,6 +1,7 @@
 /**
  * Writes what `drawTown` returns, for the tests of the Rust crate `tenure-town` to compare with.
- * `bun run record:town` bundles it and runs it in Node, whose arithmetic is that of Chromium.
+ * `bun run record:town` bundles it and runs it in Node, the engine that the crate matches
+ * to the last bit.
  *
  * The first argument is the folder to write to. The rest are folders of prepared towns, such as
  * `dist/town`, to record instead of the ones made here. A list stands for the fields of a Rust

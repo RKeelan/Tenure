@@ -11,6 +11,7 @@ Tenure is a city builder and simulator for pre-modern settlements.
 * `crates/tenure-gen` generates filler for the parts of a city nobody authored.
 * `crates/tenure-draw` draws the flat maps as SVG.
 * `crates/tenure-buildings` is the Rust port of the client's [building generator](#building-generator). It plans and draws a building from its site and a tileset's building, part and material catalogues.
+* `crates/tenure-prepare` has the first steps from a town's layers to a prepared town: it aligns buildings with their lots and fits paths. It is the Rust port of `align.ts`, `access.ts`, `infer.ts` and `outdoors.ts` in `client/src/`.
 * `crates/tenure-town` draws a prepared town from its `city.json` and `package.json`, with the buildings of `tenure-buildings`. It is the Rust port of `drawTown` in `client/src/geometry.ts`.
 * `crates/tenure-town-wasm` is the WebAssembly module through which the client can [draw a town with that crate](#drawing-in-webassembly).
 * `crates/tenure-server` holds a city in memory, runs the simulation and serves the client.
@@ -100,9 +101,11 @@ The result is structured-cloneable. A planned building has one plan and two draw
 
 Each drawing groups indexed triangles by surface. Add `origin` to batch positions to recover east, north and elevation. Feature ranges index the batch's index array. For a mesh instance, apply `part.scale` in local space, then use `part.axis` for right, elevation for up and the right-hand normal of the axis in plan for out. The pivot `part.position` is absolute. The consumer supplies decoded meshes, restores `colourScale` once on vertex RGB and binds the named surfaces. Triangle totals include instances. The [generator tests](client/src/buildings/generator.test.ts) show complete inputs for the five example plans.
 
-The Rust crate `tenure-buildings` has to give the same results to the last bit, and `cargo doc -p tenure-buildings --open` shows how to call it. Its tests compare it with recordings of what the TypeScript returns, both natively and in WebAssembly. Run `bun run record` after changing `client/src/buildings/`, and commit the recordings that it writes to `crates/tenure-buildings/tests/recordings/`. It needs [Node](https://nodejs.org/), whose arithmetic is Chromium's. To record and compare other tilesets, name a folder for the recordings and the folders of the tilesets, as in `bun run record <folder> <tileset>`, then run the tests with `TENURE_RECORDINGS` set to the first. A folder of a prepared town, `dist/town`, records the buildings of its sites.
+The Rust crate `tenure-buildings` has to give the same results as the TypeScript does in [Node](https://nodejs.org/), to the last bit, and `cargo doc -p tenure-buildings --open` shows how to call it. Its tests compare it with recordings of what the TypeScript returns, both natively and in WebAssembly. Run `bun run record` after changing `client/src/buildings/`, and commit the recordings that it writes to `crates/tenure-buildings/tests/recordings/`. It needs Node 22, because other versions, browsers and Bun can differ in the last bits. To record and compare other tilesets, name a folder for the recordings and the folders of the tilesets, as in `bun run record <folder> <tileset>`, then run the tests with `TENURE_RECORDINGS` set to the first. A folder of a prepared town, `dist/town`, records the buildings of its sites.
 
 The Rust crate `tenure-town` has to give the same results as `drawTown` in the same way. Run `bun run record:town` after changing how the client draws a town. To compare prepared towns, name a folder for the recordings and the towns' folders, as in `bun run record:town <folder> dist/town`, then run the tests with `TENURE_TOWNS` set to the first.
+
+The Rust crate `tenure-prepare` is compared in the same way. Run `bun run record:prepare` after changing one of the files that it ports. To compare how the buildings of other cities are aligned, name a folder for the recordings and JSON files with the cities' `layers`, as in `bun run record:prepare <folder> <city>`, then run the tests with `TENURE_PREPARED` set to the first.
 
 ## Commands
 
@@ -113,6 +116,7 @@ From the repository root, for the Rust workspace:
 - `cargo llvm-cov --all-targets --all-features --fail-under-lines 75`—run the tests with coverage
 - `wasm-pack test --node crates/tenure-buildings --lib`—run the building generator's comparisons in WebAssembly, with [wasm-pack](https://github.com/wasm-bindgen/wasm-pack)
 - `wasm-pack test --node crates/tenure-town --lib`—run the town's comparisons in WebAssembly
+- `wasm-pack test --node crates/tenure-prepare --lib`—run the comparisons of a town's preparation in WebAssembly
 - `wasm-pack test --node crates/tenure-town-wasm --lib`—run the tests of the client's module
 - `cargo fmt --all`—format
 - `cargo clippy --all-targets --all-features -- -D warnings`—lint
