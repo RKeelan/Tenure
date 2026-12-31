@@ -2,7 +2,7 @@
 //! flashings of those that go through a roof.
 
 use crate::catalogue::{Arch, Backing, Drawing, Part, Reduction, Vector};
-use crate::drawing::{Builder, Detail, Recess, Vertex, region, vertex};
+use crate::drawing::{Builder, Detail, Pose, Recess, Vertex, region, vertex};
 use crate::failure::Failure;
 use crate::geometry::{Point, at, greatest, right, shift};
 use crate::names::Names;
@@ -25,8 +25,8 @@ pub fn draw_parts<'a>(
     openings: &[Opening<'a>],
     detail: Detail,
 ) -> Result<(), Failure> {
-    for (i, attached) in parts.iter().enumerate() {
-        draw_part(b, known, i, attached, openings, detail)?;
+    for attached in parts {
+        draw_part(b, known, attached, openings, detail)?;
     }
     Ok(())
 }
@@ -34,7 +34,6 @@ pub fn draw_parts<'a>(
 fn draw_part<'a>(
     b: &mut Builder<'a>,
     known: &'a Names<Part>,
-    index: usize,
     attached: &Attachment<'a>,
     openings: &[Opening<'a>],
     detail: Detail,
@@ -119,7 +118,13 @@ fn draw_part<'a>(
                 Some(_) => [x - out[0] * depth, y - out[1] * depth, z],
                 None => attached.position,
             };
-            b.instance(key, index, position, mesh, recess);
+            let pose = Pose {
+                position,
+                axis: attached.axis,
+                scale: attached.scale,
+            };
+            let size = opening.map(|o| [o.width, o.head - o.sill]);
+            b.instance(key, pose, size, mesh, recess);
             return Ok(());
         }
     };

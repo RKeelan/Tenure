@@ -48,8 +48,12 @@ pub struct Hall {
 
 /// The most storeys that a building can have, and the most bays that a hall can. Real ones have far
 /// fewer, and a faulty site or plan could ask for enough to use up the memory.
-const MOST_STOREYS: usize = 1000;
+pub(crate) const MOST_STOREYS: usize = 1000;
 const MOST_BAYS: f64 = 10_000.0;
+
+pub(crate) fn too_many_storeys() -> Failure {
+    Failure::Faulty("Too many storeys".to_owned())
+}
 
 /// Works out the ranges of a building with a number of storeys. The first is at the front. If
 /// `nominal`, each size is half way between its limits, and the building can miss its site's height.
@@ -68,7 +72,7 @@ pub fn plan_ranges<'a, R>(
         "Storey sequence does not fit",
     )?;
     if count > MOST_STOREYS {
-        return Err(Failure::Faulty("Too many storeys".to_owned()));
+        return Err(too_many_storeys());
     }
     let rings = split(f, rule)?;
     let ranges = (0..rings.len()).map(|index| plan_range(f, rule, &rings, index, count, nominal));

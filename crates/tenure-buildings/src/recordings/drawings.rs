@@ -65,14 +65,16 @@ impl Written for Instance<'_> {
     fn written(&self) -> Value {
         json!([
             &*self.key,
-            self.part,
-            self.position.written(),
+            self.pose.position.written(),
+            self.pose.axis.written(),
+            self.pose.scale.written(),
+            self.opening.written(),
             [
-                json!(self.mesh.path),
-                json!(self.mesh.triangles.get()),
+                json!(self.path),
+                json!(self.triangles),
                 json!(self.bindings.iter().collect::<Vec<_>>()),
-                self.mesh.colour_scale.written(),
-                self.mesh.attributes.written(),
+                self.colour_scale.written(),
+                self.attributes.written(),
             ],
             self.recess.written(),
         ])
@@ -183,7 +185,8 @@ fn drawings_match() {
         let f = orient(site).expect("a sound footprint");
         let ranges = plan_ranges(&f, rule, case.storeys, true).expect("ranges that fit");
         let (openings, galleries) =
-            plan_openings(parts, site, rule, &ranges, &swaps).expect("openings that fit");
+            plan_openings(parts, site, site.court_door, rule, &ranges, &swaps)
+                .expect("openings that fit");
         let attached =
             plan_parts(parts, &f, rule, &ranges, &openings, &swaps).expect("parts that fit");
         for level in &case.drawings {

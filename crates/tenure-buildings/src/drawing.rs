@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::catalogue::{Mesh, Reduction, Surface, Vector};
+use crate::catalogue::{Attribute, Mesh, Reduction, Surface, Vector};
 use crate::draws::Place;
 use crate::failure::{Failure, Rejection};
 use crate::finishes::swap;
@@ -30,7 +30,7 @@ pub struct Recess {
 
 /// A corner of a face
 #[derive(Clone, Copy, Debug, Default)]
-pub struct Vertex {
+pub(crate) struct Vertex {
     pub p: Vector,
     /// If this is absent, the surface's images repeat over the face in metres.
     pub uv: Option<Point>,
@@ -42,7 +42,7 @@ pub struct Vertex {
     pub tint: Option<Vector>,
 }
 
-pub fn vertex([x, y]: Point, z: f64) -> Vertex {
+pub(crate) fn vertex([x, y]: Point, z: f64) -> Vertex {
     Vertex {
         p: [x, y, z],
         ..Vertex::default()
@@ -77,17 +77,34 @@ pub struct Batch<'a> {
     pub features: Vec<Feature>,
 }
 
+/// Where a mesh or a panel goes
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Pose {
+    pub position: Vector,
+    /// The direction that its right is in
+    pub axis: Point,
+    /// How many times its own size it is to its right, upwards and outwards
+    pub scale: Vector,
+}
+
 /// A part that is drawn as a mesh
 #[derive(Clone, Debug, PartialEq)]
 pub struct Instance<'a> {
     pub key: Arc<str>,
-    /// Its place in the building's parts
-    pub part: usize,
     /// That of the part, but further back if the drawing has the sides of the opening it is in
-    pub position: Vector,
-    pub mesh: &'a Mesh,
-    /// The mesh's surfaces once their replacements have applied, which its instances share
+    pub pose: Pose,
+    /// The width and height of the opening that it fills or surrounds
+    pub opening: Option<Point>,
+    /// The file of its mesh
+    pub path: &'a str,
+    /// How many triangles the mesh has
+    pub triangles: u64,
+    /// The surface for each of the mesh's materials, after the plan's replacements. The instances of
+    /// a mesh share them.
     pub bindings: Arc<Names<&'a str>>,
+    /// What the mesh's colours have to be multiplied by
+    pub colour_scale: f64,
+    pub attributes: &'a [Attribute],
     pub recess: Option<Recess>,
 }
 
@@ -105,14 +122,18 @@ pub struct Drawing<'a> {
 
 /// A region of a surface's image, in shares of the image from its bottom left
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Patch {
+pub(crate) struct Patch {
     pub origin: Point,
     pub size: Point,
     /// What one repeat of it covers, in metres
     pub repeat: Option<[f64; 2]>,
 }
 
-pub fn region(surfaces: &Names<Surface>, surface: &str, id: &str) -> Result<Patch, Rejection> {
+pub(crate) fn region(
+    surfaces: &Names<Surface>,
+    surface: &str,
+    id: &str,
+) -> Result<Patch, Rejection> {
     let sheet = surfaces.get(surface);
     let known = sheet.and_then(|sheet| sheet.regions.get(id).zip(sheet.base_colour));
     let (region, image) =
@@ -133,7 +154,7 @@ pub fn region(surfaces: &Names<Surface>, surface: &str, id: &str) -> Result<Patc
 const MOST_CORNERS: usize = 1_000_000;
 
 /// Collects a building's faces and meshes
-pub struct Builder<'a> {
+pub(crate) struct Builder<'a> {
     pub site: &'a Site,
     pub surfaces: &'a Names<Surface>,
     reductions: Vec<Reduction>,
@@ -218,8 +239,8 @@ impl<'a> Builder<'a> {
     pub fn instance(
         &mut self,
         key: Arc<str>,
-        part: usize,
-        position: Vector,
+        pose: Pose,
+        opening: Option<Point>,
         mesh: &'a Mesh,
         recess: Option<Recess>,
     ) {
@@ -238,10 +259,13 @@ impl<'a> Builder<'a> {
         self.triangles = self.triangles.saturating_add(mesh.triangles.get());
         self.instances.push(Instance {
             key,
-            part,
-            position,
-            mesh,
+            pose,
+            opening,
+            path: &mesh.path,
+            triangles: mesh.triangles.get(),
             bindings,
+            colour_scale: mesh.colour_scale,
+            attributes: &mesh.attributes,
             recess,
         });
     }
@@ -404,9 +428,9 @@ mod tests {
         }))
         .unwrap();
         let mut b = Builder::new(&site, &surfaces, &[], &[]);
-        for part in 0..2 {
+        for _ in 0..2 {
             let key = b.key("entrance", Place::default());
-            b.instance(key, part, [0.0; 3], &mesh, None);
+            b.instance(key, Pose::default(), None, &mesh, None);
         }
         let instances = b.finish().instances;
         assert!(Arc::ptr_eq(&instances[0].bindings, &instances[1].bindings));

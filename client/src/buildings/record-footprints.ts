@@ -34,6 +34,14 @@ export function attempt<T>(f: () => T) {
 }
 
 export type Rings = Record<string, Point[]>;
+export function box(w: number, d: number): Point[] {
+  return [
+    [0, 0],
+    [w, 0],
+    [w, d],
+    [0, d],
+  ];
+}
 /** Whether something is true, as 1 or 0 */
 const flag = (b: unknown) => Number(!!b);
 const span = (s: Span) => [

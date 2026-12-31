@@ -67,11 +67,10 @@ pub(crate) fn choose_finish<'a, R>(
         if !suits(&entry.wall, &site.wall) || !suits(&entry.roof, &site.roof) {
             continue;
         }
-        let band = site
-            .wealth_band
-            .as_deref()
-            .and_then(|band| entry.weights.get(band));
-        let weight = band.or(entry.weight.as_ref()).map_or(1, |w| w.get());
+        // A site without a band has the weight for an empty name, if there is one.
+        let band = site.wealth_band.as_deref().unwrap_or("");
+        let weight = entry.weights.get(band).or(entry.weight.as_ref());
+        let weight = weight.map_or(1, |w| w.get());
         let factor = factors.get(name).map_or(100, |f| f.get());
         entries.push((name, weight, factor));
     }
@@ -208,7 +207,8 @@ fn check_plans<'a, R>(
         let (path, when) = (&plan.path, plan.when);
         let rear: Option<&Roof> = plan.plan.ranges.as_ref().and_then(|r| r.rear_roof.as_ref());
         for roof in [Some(&plan.plan.roof), rear].into_iter().flatten() {
-            if let Some(band) = &roof.band {
+            // An empty name is no band.
+            if let Some(band) = roof.band.as_ref().filter(|band| !band.is_empty()) {
                 note(regions, &roof.surface, band);
             }
         }

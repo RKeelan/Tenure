@@ -7,7 +7,7 @@ import { type Batch, Builder, type Drawing } from "./drawing";
 import { orient } from "./footprint";
 import { at } from "./geometry";
 import { planOpenings } from "./openings";
-import { type Attachment, planParts } from "./parts";
+import { planParts } from "./parts";
 import { planRanges } from "./ranges";
 import {
   attempt,
@@ -65,28 +65,27 @@ function batch(b: Batch) {
     b.features.map((f) => [f.key, f.start, f.count]),
   ];
 }
-function drawing(d: Drawing, parts: Attachment[]) {
-  // Every part with the same name is a mesh if one is, so they are in the same order.
-  let place = -1;
-  const next = ({ id }: Attachment) => {
-    place = parts.findIndex((p, i) => i > place && p.id === id);
-    return place;
-  };
+export function drawing(d: Drawing) {
   return [
     d.origin,
     d.batches.map(batch),
-    d.instances.map((i) => [
-      i.key,
-      next(i.part),
-      i.part.position,
-      [
-        i.mesh.path,
-        i.mesh.triangles,
-        Object.entries(i.mesh.bindings),
-        i.mesh.colourScale,
-        i.mesh.attributes,
+    d.instances.map(({ key, part, mesh, reveal }) => [
+      key,
+      part.position,
+      part.axis,
+      part.scale,
+      part.opening && [
+        part.opening.width,
+        part.opening.head - part.opening.sill,
       ],
-      i.reveal && [i.reveal.depth, i.reveal.lining],
+      [
+        mesh.path,
+        mesh.triangles,
+        Object.entries(mesh.bindings),
+        mesh.colourScale,
+        mesh.attributes,
+      ],
+      reveal && [reveal.depth, reveal.lining],
     ]),
     d.triangles,
     d.materials,
@@ -95,7 +94,7 @@ function drawing(d: Drawing, parts: Attachment[]) {
 
 const bits = new DataView(new ArrayBuffer(8));
 /** A hash of a list as it would be written. The tests work it out in the same way. */
-function digest(list: unknown[]) {
+export function digest(list: unknown[]) {
   let hash = 0xcbf29ce484222325n;
   const add = (n: number) => {
     bits.setFloat64(0, n);
@@ -127,7 +126,7 @@ const region = (
   size: [w, h] as [number, number],
   repeat,
 });
-const SURFACES = {
+export const SURFACES = {
   brick: { repeat: [2, 3] },
   // Nothing says how large the images of stone are.
   stone: {},
@@ -177,7 +176,7 @@ const { window, casement, door, sign, chimney, lancet } = PARTS as Record<
 >;
 const panel = sprite([0.9, 1.1], [0.45, 0.1]);
 /** The parts of the openings' recordings, with other drawings */
-const DRAWN: Record<string, Part> = {
+export const DRAWN: Record<string, Part> = {
   ...PARTS,
   window: {
     ...window,
@@ -676,7 +675,7 @@ export function drawings(rings: Rings, packaged: Packaged[], alone: boolean) {
           return b.finish();
         });
         if (!drawn.result) return { level: text, ...drawn };
-        const list = drawing(drawn.result, attached);
+        const list = drawing(drawn.result);
         const result = p.whole && !j && !k ? list : digest(list);
         return { level: text, result };
       });
