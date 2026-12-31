@@ -8,11 +8,11 @@ pub fn round(n: f64) -> f64 {
 }
 
 /// The tangent of an angle in radians, as `Math.tan` works it out in V8
-pub fn tan(angle: f64) -> f64 {
+pub(crate) fn tan(angle: f64) -> f64 {
     libm::tan(angle)
 }
 
 /// The angle in radians that has a tangent, as `Math.atan` works it out in V8
-pub fn atan(tangent: f64) -> f64 {
+pub(crate) fn atan(tangent: f64) -> f64 {
     libm::atan(tangent)
 }

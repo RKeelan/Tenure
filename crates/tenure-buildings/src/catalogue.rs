@@ -25,7 +25,8 @@ pub type Buildings<R = NamedRow> = Names<Vec<Candidate<R>>>;
 /// map in JavaScript's order. Converting the text to another form first can lose either.
 ///
 /// The format has no `null`. Here, a field that is `None` when it is absent is also `None` when it is
-/// `null`, and in any other field a `null` is refused. The client can take a `null` for 0 or for a number that is given.
+/// `null`, and in any other field a `null` is refused. The client can take a `null` for 0 or for a
+/// number that is given.
 pub fn read<T: DeserializeOwned>(text: &str) -> Result<T, Failure> {
     serde_json::from_str(text).map_err(|e| Failure::Faulty(e.to_string()))
 }

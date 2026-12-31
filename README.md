@@ -11,6 +11,7 @@ Tenure is a city builder and simulator for pre-modern settlements.
 * `crates/tenure-gen` generates filler for the parts of a city nobody authored.
 * `crates/tenure-draw` draws the flat maps as SVG.
 * `crates/tenure-buildings` is the Rust port of the client's [building generator](#building-generator). It plans and draws a building from its site and a tileset's building, part and material catalogues.
+* `crates/tenure-town` draws a prepared town from its `city.json` and `package.json`, with the buildings of `tenure-buildings`. It is the Rust port of `drawTown` in `client/src/geometry.ts`.
 * `crates/tenure-server` holds a city in memory, runs the simulation and serves the client.
 * `crates/tenure` is the command-line program.
 * `client/` is the web client, in TypeScript with Three.js, built with Bun.
@@ -90,6 +91,8 @@ Each drawing groups indexed triangles by surface. Add `origin` to batch position
 
 The Rust crate `tenure-buildings` has to give the same results to the last bit, and `cargo doc -p tenure-buildings --open` shows how to call it. Its tests compare it with recordings of what the TypeScript returns, both natively and in WebAssembly. Run `bun run record` after changing `client/src/buildings/`, and commit the recordings that it writes to `crates/tenure-buildings/tests/recordings/`. It needs [Node](https://nodejs.org/), whose arithmetic is Chromium's. To record and compare other tilesets, name a folder for the recordings and the folders of the tilesets, as in `bun run record <folder> <tileset>`, then run the tests with `TENURE_RECORDINGS` set to the first. A folder of a prepared town, `dist/town`, records the buildings of its sites.
 
+The Rust crate `tenure-town` has to give the same results as `drawTown` in the same way. Run `bun run record:town` after changing how the client draws a town. To compare prepared towns, name a folder for the recordings and the towns' folders, as in `bun run record:town <folder> dist/town`, then run the tests with `TENURE_TOWNS` set to the first.
+
 ## Commands
 
 From the repository root, for the Rust workspace:
@@ -98,6 +101,7 @@ From the repository root, for the Rust workspace:
 - `cargo test --all-features`—run the tests
 - `cargo llvm-cov --all-targets --all-features --fail-under-lines 75`—run the tests with coverage
 - `wasm-pack test --node crates/tenure-buildings --lib`—run the building generator's comparisons in WebAssembly, with [wasm-pack](https://github.com/wasm-bindgen/wasm-pack)
+- `wasm-pack test --node crates/tenure-town --lib`—run the town's comparisons in WebAssembly
 - `cargo fmt --all`—format
 - `cargo clippy --all-targets --all-features -- -D warnings`—lint
 - `cargo deny check`—check dependencies for advisories, licences and wildcard versions
