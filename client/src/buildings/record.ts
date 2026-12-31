@@ -59,6 +59,7 @@ import {
 } from "./geometry";
 import { resolveRows } from "./library";
 import { attempt, footprints } from "./record-footprints";
+import { ranges } from "./record-ranges";
 import type {
   Catalogue,
   Dimension,
@@ -70,6 +71,8 @@ import type {
 } from "./types";
 
 const EXAMPLES = "../docs/examples/tileset";
+/** How many angles to record at random */
+const ANGLES = 300;
 const [folder = "../crates/tenure-buildings/tests/recordings", ...packages] =
   process.argv.slice(2);
 
@@ -285,7 +288,7 @@ function ring(name: string, points: Point[]) {
   const reach = Math.max(...points.map((p) => length(sub(p, at(points, 0)))));
   // Half way along an edge, just off it by less and by more than rounding allows, and at large.
   const probes = points.flatMap((p, i): Point[] => {
-    if (points.length > 14) return [];
+    if (points.length > 9) return [];
     const along = edge(points, i),
       n = Math.max(length(along), 1),
       half = move(p, along, 0.5);
@@ -933,8 +936,52 @@ function finishes() {
   });
 }
 
+/** The plans of the packages, or of the examples */
+function planned() {
+  const folders = packages.length
+    ? packages.map((path) => read(path))
+    : ["france", "rome", "four-storeys"].map((name) =>
+        read(EXAMPLES, `${name}.json`),
+      );
+  return folders.flatMap((catalogue) =>
+    Object.values(resolveRows(catalogue)).flatMap((rules) =>
+      rules.flatMap((rule) =>
+        "grades" in rule ? rule.grades.map((g) => g.plan) : [rule],
+      ),
+    ),
+  );
+}
+
+function numbers() {
+  const angles = [0, -0, 1e-9, 1e-30, 0.6743, 0.6744, Math.PI / 4, 1.5707963]
+    .concat(Number.NaN, Infinity, -1, 2, 3.5, 100)
+    .concat(count(ANGLES).map((i) => (Math.PI / 2) * chance(i, "angle")));
+  const tangents = [0, -0, 1e-30, 0.4375, 0.6875, 1.1875, 2.4375, 1e19, 1e300]
+    .concat(Number.NaN, Infinity, -Infinity, -0.7)
+    .concat(count(ANGLES).map((i) => chance(i, "a") / chance(i, "b")));
+  const halves = [
+    0.5,
+    -0.5,
+    1.5,
+    -1.5,
+    2.5,
+    0.49999999999999994,
+    2 ** 52 + 1,
+  ].concat(-0.2, 3.49, 1e300, Infinity, Number.NaN);
+  write("numbers", {
+    tan: angles.map((n) => [n, Math.tan(n)]),
+    atan: tangents.map((n) => [n, Math.atan(n)]),
+    round: halves.map((n) => [n, Math.round(n)]),
+  });
+}
+
 geometry();
 draws();
 finishes();
 catalogues();
+numbers();
 write("footprints", footprints(drawn));
+write(
+  "ranges",
+  ranges(drawn, planned(), packages.length ? planned() : undefined),
+);

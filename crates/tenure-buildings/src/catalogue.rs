@@ -185,7 +185,8 @@ pub enum Layout {
     Hall,
 }
 
-/// A size, or the least and the greatest that it can be
+/// A size, or the least and the greatest that it can be. The format has no size of 0, which the client
+/// would take for one that is absent.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(untagged, expecting = "expected a number or a pair of numbers")]
 pub enum Dimension {

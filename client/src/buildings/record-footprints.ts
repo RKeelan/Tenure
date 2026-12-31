@@ -33,7 +33,7 @@ export function attempt<T>(f: () => T) {
   }
 }
 
-type Rings = Record<string, Point[]>;
+export type Rings = Record<string, Point[]>;
 /** Whether something is true, as 1 or 0 */
 const flag = (b: unknown) => Number(!!b);
 const span = (s: Span) => [
@@ -49,7 +49,7 @@ const span = (s: Span) => [
   flag(s.court),
   flag(s.doorOnly),
 ];
-const side = (s: Side) => [
+export const side = (s: Side) => [
   s.a,
   s.b,
   s.axis,
@@ -58,10 +58,10 @@ const side = (s: Side) => [
   s.spans.map(span),
 ];
 type Box = Omit<Footprint["box"], "point" | "u" | "v">;
-const frame = (b: Box) => [b.x, b.y, b.origin, b.along, b.across];
+export const frame = (b: Box) => [b.x, b.y, b.origin, b.along, b.across];
 
 /** Rings that are awkward to divide or to roof */
-const AWKWARD: Rings = {
+export const AWKWARD: Rings = {
   // The cuts from its inner corner leave slivers.
   pinched: [
     [2, 0.0002],
@@ -103,7 +103,7 @@ const AWKWARD: Rings = {
 };
 
 /** What a lot has round it. The edges are those of a ring with four corners or more. */
-const SURROUNDINGS = [
+export const SURROUNDINGS = [
   "open",
   "street",
   "corner",
@@ -222,7 +222,7 @@ function surround(
   }
 }
 
-function lots(rings: Rings, some: (i: number) => boolean) {
+export function lots(rings: Rings, some: (i: number) => boolean) {
   return Object.entries(rings).flatMap(([name, points], i) =>
     SURROUNDINGS.flatMap((around, j): Site[] => {
       const k = i * SURROUNDINGS.length + j;
@@ -251,16 +251,16 @@ function lots(rings: Rings, some: (i: number) => boolean) {
   );
 }
 
-const roof: Roof = { family: "flat", surface: "tile" };
-const storey: Storey = {
+export const roof: Roof = { family: "flat", surface: "tile" };
+export const storey: Storey = {
   height: [2.4, 3.4],
   support: "wall",
   surface: "stone",
   repeat: true,
 };
-const single: Rule = { layout: "single", storeys: [storey], roof };
-const ranged: Rule = { ...single, layout: "ranges" };
-const divided = (split: object): Rule => ({
+export const single: Rule = { layout: "single", storeys: [storey], roof };
+export const ranged: Rule = { ...single, layout: "ranges" };
+export const divided = (split: object): Rule => ({
   ...ranged,
   ranges: {
     rearStoreys: 1,
