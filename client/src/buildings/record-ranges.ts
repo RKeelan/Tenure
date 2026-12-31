@@ -22,7 +22,8 @@ import {
 } from "./record-footprints";
 import type { Point, Roof, Rule, Storey } from "./types";
 
-function range({ index, floors, roof, hall }: Range) {
+/** `all` writes the walls of a storey even if they are the same as those of the storey below. */
+export function range({ index, floors, roof, hall }: Range, all = false) {
   const walls = floors.map((f) => f.sides.map(side));
   return [
     index,
@@ -34,7 +35,7 @@ function range({ index, floors, roof, hall }: Range) {
       f.height,
       f.ring,
       // Nothing for walls that are the same as those of the storey below
-      i && isDeepStrictEqual(walls[i], walls[i - 1]) ? null : walls[i],
+      !all && i && isDeepStrictEqual(walls[i], walls[i - 1]) ? null : walls[i],
     ]),
     [
       roof.spec.surface,
@@ -203,7 +204,7 @@ export function ranges(rings: Rings, examples: Rule[], packaged?: Rule[]) {
         const planned = attempt(() =>
           planRanges({ ...f, site }, rule, storeys, nominal),
         );
-        const result = planned.result?.map(range);
+        const result = planned.result?.map((r) => range(r));
         const above = planned.result?.map(({ floors, roof }) => ({
           heights: roof.ring.map((p, k) =>
             roofHeight(roof, move(p, edge(roof.ring, k), 0.3)),

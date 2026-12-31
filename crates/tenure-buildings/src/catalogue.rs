@@ -23,6 +23,9 @@ pub type Buildings<R = NamedRow> = Names<Vec<Candidate<R>>>;
 ///
 /// Read them all with this. It keeps every number as JavaScript has it, to the last bit, and every
 /// map in JavaScript's order. Converting the text to another form first can lose either.
+///
+/// The format has no `null`. Here, a field that is `None` when it is absent is also `None` when it is
+/// `null`, and in any other field a `null` is refused. The client can take a `null` for 0 or for a number that is given.
 pub fn read<T: DeserializeOwned>(text: &str) -> Result<T, Failure> {
     serde_json::from_str(text).map_err(|e| Failure::Faulty(e.to_string()))
 }
@@ -107,6 +110,15 @@ pub struct GradedRule<R = NamedRow> {
     /// Weights for the grades by band of wealth, each list in place of the grades' own
     #[serde(default)]
     pub weights: Names<Vec<Count>>,
+}
+
+impl<R> GradedRule<R> {
+    /// The grade for a place that was drawn among the weights, or `None` if there are no grades.
+    /// Places past the last grade start again from the first, because a list of `weights` can be
+    /// longer than that of the grades.
+    pub fn grade(&self, drawn: usize) -> Option<&Grade<R>> {
+        self.grades.get(drawn.checked_rem(self.grades.len())?)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -729,6 +741,41 @@ mod tests {
             let error = rule(fields).unwrap_err().to_string();
             assert!(error.starts_with(expected), "{fields}: {error}");
         }
+    }
+
+    #[test]
+    fn a_null_is_an_absent_field_or_is_refused() {
+        let Candidate::Plain(rule) = rule(r#""limits": { "near": null }"#).unwrap() else {
+            panic!("expected a rule without grades");
+        };
+        assert_eq!(rule.limits, PlanLimits::default());
+        for text in [
+            r#"{ "wall": null, "height": null }"#,
+            r#"{ "party": null }"#,
+        ] {
+            assert_eq!(read(text), Ok(When::default()));
+        }
+        for text in [r#"{ "rows": null }"#, r#"{ "finishes": null }"#] {
+            assert!(read::<Library>(text).is_err(), "{text}");
+        }
+    }
+
+    #[test]
+    fn grades_start_again_after_the_last() {
+        let graded = |grades: &str| {
+            let text = format!(r#"{{ "grades": [{grades}] }}"#);
+            read::<GradedRule>(&text).unwrap()
+        };
+        let grade = |weight| {
+            format!(
+                r#"{{ "weight": {weight}, "plan": {{ "layout": "single", "storeys": [],
+                    "roof": {{ "family": "flat", "surface": "tile" }} }} }}"#
+            )
+        };
+        let rule = graded(&[grade(5), grade(7)].join(","));
+        let weights = [0, 1, 2, 5].map(|i| rule.grade(i).unwrap().weight.get());
+        assert_eq!(weights, [5, 7, 5, 7]);
+        assert_eq!(graded("").grade(0), None);
     }
 
     #[test]

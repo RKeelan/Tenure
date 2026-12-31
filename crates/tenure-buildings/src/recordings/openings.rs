@@ -52,7 +52,15 @@ impl Written for Opening<'_> {
 }
 
 /// A gallery, with the place of the first row that has one like it
-struct Planned<'a>(usize, Balcony<'a>);
+pub struct Planned<'a>(usize, Balcony<'a>);
+
+impl<'a> Planned<'a> {
+    pub fn new(gallery: Balcony<'a>, rule: &Rule<Row>) -> Self {
+        let mut rows = rule.rows.iter();
+        let row = rows.position(|row| row.gallery.as_ref() == Some(gallery.spec));
+        Self(row.expect("the row of a gallery"), gallery)
+    }
+}
 
 impl Written for Planned<'_> {
     fn written(&self) -> Value {
@@ -126,15 +134,12 @@ fn openings_and_parts_match() {
             parts: case.swaps.iter().collect(),
             surfaces: Vec::new(),
         };
-        let found =
-            plan_openings(parts, site, rule, &ranges, &swaps).map(|(openings, galleries)| {
-                let planned = galleries.into_iter().map(|gallery| {
-                    let mut rows = rule.rows.iter();
-                    let row = rows.position(|row| row.gallery.as_ref() == Some(gallery.spec));
-                    Planned(row.expect("the row of a gallery"), gallery)
-                });
+        let found = plan_openings(parts, site, site.court_door, rule, &ranges, &swaps).map(
+            |(openings, galleries)| {
+                let planned = galleries.into_iter().map(|g| Planned::new(g, rule));
                 (openings, planned.collect::<Vec<_>>())
-            });
+            },
+        );
         let Some((openings, galleries)) = outcome(found, &case.openings, &what) else {
             assert!(case.parts.is_none(), "{what}");
             continue;
@@ -193,7 +198,7 @@ fn wall(rule: Value) -> Result<[usize; 2], Failure> {
     let (f, swaps) = (orient(&site).unwrap(), Swaps::default());
     let storeys = if rule.rows.len() > 1 { 1000 } else { 1 };
     let ranges = plan_ranges(&f, &rule, storeys, true)?;
-    let (openings, _) = plan_openings(&parts, &site, &rule, &ranges, &swaps)?;
+    let (openings, _) = plan_openings(&parts, &site, None, &rule, &ranges, &swaps)?;
     let parts = plan_parts(&parts, &f, &rule, &ranges, &openings, &swaps)?;
     Ok([openings.len(), parts.len()])
 }

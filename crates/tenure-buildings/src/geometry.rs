@@ -85,6 +85,7 @@ pub fn micro(n: f64) -> f64 {
 }
 
 /// A length rounded to a micrometre, so that a limit gives the same answer at any angle
+#[cfg_attr(not(test), expect(dead_code, reason = "for the layout of a town"))]
 pub fn snap(n: f64) -> f64 {
     micro(n) / 1e6
 }
@@ -283,6 +284,7 @@ pub fn anticlockwise(ring: &[Point]) -> Vec<Point> {
 
 /// Removes a hole from pieces of a surface. The hole and the pieces are convex and anticlockwise,
 /// and so are the pieces that are left.
+#[cfg_attr(not(test), expect(dead_code, reason = "for the layout of a town"))]
 pub fn cut(pieces: &[Vec<Point>], hole: &[Point]) -> Vec<Vec<Point>> {
     pieces
         .iter()

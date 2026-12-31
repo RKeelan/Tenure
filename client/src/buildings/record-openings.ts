@@ -6,7 +6,12 @@ import { isDeepStrictEqual } from "node:util";
 import type { Swaps } from "./finishes";
 import { orient } from "./footprint";
 import { at, edge, length, move, unit, word } from "./geometry";
-import { type Location, type Opening, planOpenings } from "./openings";
+import {
+  type Balcony,
+  type Location,
+  type Opening,
+  planOpenings,
+} from "./openings";
 import { type Attachment, planParts } from "./parts";
 import { planRanges } from "./ranges";
 import {
@@ -39,7 +44,7 @@ export interface Packaged {
 }
 
 const location = (o: Location) => [o.range, o.side, o.edge, o.level, o.bay];
-function opening(o: Opening, rule: Rule) {
+export function opening(o: Opening, rule: Rule) {
   return [
     location(o),
     rule.rows?.indexOf(o.row),
@@ -54,7 +59,15 @@ function opening(o: Opening, rule: Rule) {
     o.establishment || undefined,
   ];
 }
-function attachment(a: Attachment, openings: Opening[]) {
+export const balcony = (g: Balcony, rule: Rule) => [
+  location(g),
+  // The first row that has a gallery like it
+  rule.rows?.findIndex((r) => isDeepStrictEqual(r.gallery, g.spec)),
+  g.bays,
+  g.runs.map((r) => [r.start, r.end, r.out]),
+];
+
+export function attachment(a: Attachment, openings: Opening[]) {
   const place = a.opening && openings.indexOf(a.opening);
   return [
     location(a),
@@ -717,15 +730,7 @@ export function openings(rings: Rings, packaged: Packaged[], alone: boolean) {
             ? {
                 result: [
                   openings?.map((o) => opening(o, rule)),
-                  galleries.map((g) => [
-                    location(g),
-                    // The first row that has a gallery like it
-                    rule.rows?.findIndex((r) =>
-                      isDeepStrictEqual(r.gallery, g.spec),
-                    ),
-                    g.bays,
-                    g.runs.map((r) => [r.start, r.end, r.out]),
-                  ]),
+                  galleries.map((g) => balcony(g, rule)),
                 ],
               }
             : planned,

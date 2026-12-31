@@ -9,7 +9,7 @@ use crate::draws::{Place, draw, weighted};
 use crate::failure::{Failure, Rejection, require_fit};
 use crate::finishes::{Swaps, swap};
 use crate::footprint::{Side, Span, Stretch, allowance, selects};
-use crate::geometry::{clamp, dot, greatest, least, micro, order, sub};
+use crate::geometry::{Point, clamp, dot, greatest, least, micro, order, sub};
 use crate::names::Names;
 use crate::numbers::round;
 use crate::ranges::{Floor, Range};
@@ -86,14 +86,14 @@ pub struct Balcony<'a> {
 }
 
 /// A stretch of a wall that a row of openings is for
-struct Target<'a> {
+struct Target<'a, 'b> {
     location: Location,
     row: &'a Row,
     index: usize,
-    wall: &'a Side,
-    floor: &'a Floor<'a>,
+    wall: &'b Side,
+    floor: &'b Floor<'a>,
     /// The same wall on the ground floor
-    original: &'a Side,
+    original: &'b Side,
     start: f64,
     end: f64,
 }
@@ -190,7 +190,10 @@ impl Level {
     }
 }
 
-fn targets<'a>(ranges: &'a [Range<'a>], rule: &'a Rule<Row>) -> Result<Vec<Target<'a>>, Failure> {
+fn targets<'a, 'b>(
+    ranges: &'b [Range<'a>],
+    rule: &'a Rule<Row>,
+) -> Result<Vec<Target<'a, 'b>>, Failure> {
     let mut found = Vec::new();
     for range in ranges {
         for floor in &range.floors {
@@ -231,7 +234,7 @@ fn targets<'a>(ranges: &'a [Range<'a>], rule: &'a Rule<Row>) -> Result<Vec<Targe
     Ok(found)
 }
 
-impl<'a> Target<'a> {
+impl<'a> Target<'a, '_> {
     fn is_overlapped_by(&self, opening: &Opening) -> bool {
         opening.location.is_beside(&self.location)
             && opening.location.level == self.location.level
@@ -273,6 +276,7 @@ impl<'a> Target<'a> {
 struct Openings<'a, 'b> {
     parts: &'a Names<Part>,
     site: &'a Site,
+    court_door: Option<Point>,
     swaps: &'b Swaps<'a>,
 }
 
@@ -288,9 +292,9 @@ impl<'a> Openings<'a, '_> {
     }
 
     /// The doors that the site requires
-    fn reserve(&self, targets: &[Target<'a>]) -> Result<Vec<Opening<'a>>, Rejection> {
+    fn reserve(&self, targets: &[Target<'a, '_>]) -> Result<Vec<Opening<'a>>, Rejection> {
         let mut doors = Vec::new();
-        if let Some(place) = self.site.court_door {
+        if let Some(place) = self.court_door {
             let mut courts = targets.iter().filter(|target| target.has_court_door());
             courts.try_for_each(|target| self.court_door(target, place, &mut doors))?;
             require_fit(!doors.is_empty(), "Missing court door")?;
@@ -315,7 +319,7 @@ impl<'a> Openings<'a, '_> {
     /// Adds the door onto a court if it is on this wall.
     fn court_door(
         &self,
-        target: &Target<'a>,
+        target: &Target<'a, '_>,
         place: [f64; 2],
         doors: &mut Vec<Opening<'a>>,
     ) -> Result<(), Rejection> {
@@ -341,7 +345,11 @@ impl<'a> Openings<'a, '_> {
     }
 
     /// The door of one of the site's entrances
-    fn entrance(&self, targets: &[Target<'a>], entrance: usize) -> Result<Opening<'a>, Rejection> {
+    fn entrance(
+        &self,
+        targets: &[Target<'a, '_>],
+        entrance: usize,
+    ) -> Result<Opening<'a>, Rejection> {
         let door = self.site.entrances[entrance].door;
         let door = door.ok_or_else(|| Rejection("Unmatched entrance".to_owned()))?;
         let mut found = Vec::new();
@@ -391,7 +399,7 @@ impl<'a> Openings<'a, '_> {
     /// The gallery of a row, over the shops of the storeys below. `u` chooses its form.
     fn gallery(
         &self,
-        target: &Target<'a>,
+        target: &Target<'a, '_>,
         spec: &'a Gallery,
         below: &[Opening],
         u: f64,
@@ -484,7 +492,7 @@ impl<'a> Openings<'a, '_> {
     /// are tried again with one fewer.
     fn fill(
         &self,
-        target: &Target<'a>,
+        target: &Target<'a, '_>,
         run: Run,
         blocked: &[Opening],
         below: &[Opening],
@@ -657,21 +665,28 @@ fn allocate(free: &[Free], count: usize, total: f64) -> Result<Vec<usize>, Failu
     Ok(counts)
 }
 
-/// Works out the openings and the galleries of a building's ranges.
+/// Works out the openings and the galleries of a building's ranges. `court_door` is the door that the
+/// site requires onto a court, or `None` to leave it out.
 pub fn plan_openings<'a>(
     parts: &'a Names<Part>,
     site: &'a Site,
+    court_door: Option<Point>,
     rule: &'a Rule<Row>,
-    ranges: &'a [Range<'a>],
+    ranges: &[Range<'a>],
     swaps: &Swaps<'a>,
 ) -> Result<(Vec<Opening<'a>>, Vec<Balcony<'a>>), Failure> {
-    let plan = Openings { parts, site, swaps };
+    let plan = Openings {
+        parts,
+        site,
+        court_door,
+        swaps,
+    };
     let targets = targets(ranges, rule)?;
     let mut openings = plan.reserve(&targets)?;
     let mut galleries = Vec::new();
     for target in &targets {
         let (row, location) = (target.row, target.location);
-        if site.court_door.is_some() && target.has_court_door() {
+        if court_door.is_some() && target.has_court_door() {
             continue;
         }
         let random = |purpose: &str| {

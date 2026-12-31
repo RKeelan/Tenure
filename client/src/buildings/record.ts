@@ -4,10 +4,12 @@
  * Chromium. Bun's differs in the last bit of some lengths.
  *
  * The first argument is the folder to write to. The rest are folders of packages to record instead
- * of the examples in `docs/examples/tileset`.
+ * of the examples in `docs/examples/tileset`. `dist/town`, which `src/prepare.ts` makes, also has a
+ * town, and gives the buildings of its sites.
  */
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -59,7 +61,8 @@ import {
 } from "./geometry";
 import { resolveRows } from "./library";
 import { drawings } from "./record-drawings";
-import { attempt, footprints } from "./record-footprints";
+import { buildings, type Settled } from "./record-buildings";
+import { attempt, box, footprints } from "./record-footprints";
 import { openings, type Packaged } from "./record-openings";
 import { ranges } from "./record-ranges";
 import type {
@@ -75,8 +78,11 @@ import type {
 const EXAMPLES = "../docs/examples/tileset";
 /** How many angles to record at random */
 const ANGLES = 300;
-const [folder = "../crates/tenure-buildings/tests/recordings", ...packages] =
+const [folder = "../crates/tenure-buildings/tests/recordings", ...folders] =
   process.argv.slice(2);
+const isTown = (path: string) => existsSync(`${path}/city.json`);
+const packages = folders.filter((path) => !isTown(path));
+const towns = folders.filter(isTown);
 
 /**
  * JSON that loses nothing of a number. A number that isn't finite is written as its name in a
@@ -245,14 +251,7 @@ const drawn: Record<string, Point[]> = {
     [6, 8],
   ],
 };
-function box(w: number, d: number): Point[] {
-  return [
-    [0, 0],
-    [w, 0],
-    [w, d],
-    [0, d],
-  ];
-}
+
 /** A ring round a centre, which turns inwards at many of its corners. */
 function star(seed: number, corners: number): Point[] {
   const middle: Point = [
@@ -634,6 +633,28 @@ function read(folder: string, file?: string): Catalogue {
   };
 }
 
+/** The package and the sites of a town that has been prepared */
+function settled(path: string): Settled {
+  const json = (name: string) =>
+    JSON.parse(readFileSync(`${path}/${name}`, "utf8"));
+  const { buildings, library, parts, materials, fallback, limits } =
+    json("package.json");
+  const town = json("city.json");
+  return {
+    catalogue: { buildings, library, parts, materials, fallback, limits },
+    town,
+  };
+}
+
+/** The packages, or the examples */
+function catalogued() {
+  return packages.length
+    ? packages.map((path) => read(path))
+    : ["france", "rome", "four-storeys"].map((name) =>
+        read(EXAMPLES, `${name}.json`),
+      );
+}
+
 /** The examples as a package that has no library. */
 function unfurnished() {
   const copy = mkdtempSync(join(tmpdir(), "tileset-"));
@@ -784,7 +805,12 @@ function made(): [string, Catalogue][] {
           layout: "ranges",
           ranges: { rearStoreys: 1, rearRoof: { ...roof, band: "ridge" } },
         },
-        { ...finished({ finish: "pink", wall }), when: { wall } },
+        {
+          ...finished({ finish: "pink", wall }),
+          when: { wall },
+          // No band
+          roof: { ...plan.roof, band: "" },
+        },
       ],
     },
     library: { finishes: { pink: { surfaces: { tile: "pink" } } } },
@@ -940,12 +966,7 @@ function finishes() {
 
 /** The plans of the packages, or of the examples */
 function planned(): Packaged[] {
-  const folders = packages.length
-    ? packages.map((path) => read(path))
-    : ["france", "rome", "four-storeys"].map((name) =>
-        read(EXAMPLES, `${name}.json`),
-      );
-  return folders.flatMap((catalogue) => {
+  return catalogued().flatMap((catalogue) => {
     const plans = Object.values(resolveRows(catalogue)).flatMap((rules) =>
       rules.flatMap((rule) =>
         "grades" in rule ? rule.grades.map((g) => g.plan) : [rule],
@@ -997,3 +1018,11 @@ const rules = packaged.map((p) => p.rule);
 write("ranges", ranges(drawn, rules, packages.length ? rules : undefined));
 write("openings", openings(drawn, packaged, packages.length > 0));
 write("drawings", drawings(drawn, packaged, packages.length > 0));
+const given = [
+  ...packages.map((path) => ({ catalogue: read(path) })),
+  ...towns.map(settled),
+];
+const all = given.length
+  ? given
+  : catalogued().map((catalogue) => ({ catalogue }));
+write("buildings", buildings(drawn, all, given.length > 0));
