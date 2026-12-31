@@ -1,7 +1,7 @@
 /**
  * Writes what this folder's functions return, for the tests of the Rust crate `tenure-buildings` to
- * compare with. `bun run record` bundles it and runs it in Node, whose arithmetic is that of
- * Chromium. Bun's differs in the last bit of some lengths.
+ * compare with. `bun run record` bundles it and runs it in Node, the engine that the crate
+ * matches to the last bit. Bun and browsers can differ from it in the last bits.
  *
  * The first argument is the folder to write to. The rest are folders of packages to record instead
  * of the examples in `docs/examples/tileset`. `dist/town`, which `src/prepare.ts` makes, also has a

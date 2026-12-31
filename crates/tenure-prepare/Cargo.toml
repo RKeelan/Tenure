@@ -1,0 +1,20 @@
+[package]
+name = "tenure-prepare"
+description = "Lays out what a town needs before it can be drawn: the walls of its buildings, paths and outdoor works"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+tenure-buildings = { path = "../tenure-buildings" }
+tenure-town = { path = "../tenure-town" }
+
+[dev-dependencies]
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = "0.3.81"

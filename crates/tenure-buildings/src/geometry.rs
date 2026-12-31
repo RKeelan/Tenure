@@ -5,7 +5,8 @@
 //! at any angle.
 //!
 //! These functions check nothing. They give NaN or an infinity where the numbers have no answer.
-//! [`at`], [`area`] and [`edge`] panic if a list or a ring is empty. The others take any ring.
+//! [`at`], [`before`], [`edge`], [`area`], [`anticlockwise`] and [`frame`] panic if a list or a ring is
+//! empty. The others take any ring.
 
 use std::cmp::Ordering;
 
@@ -21,13 +22,14 @@ pub fn at<T>(items: &[T], i: usize) -> &T {
 }
 
 /// The item before a place, which for the first is the last. The place has to be in the list.
-pub(crate) fn before<T>(items: &[T], i: usize) -> &T {
+pub fn before<T>(items: &[T], i: usize) -> &T {
     at(items, i + items.len() - 1)
 }
 
-/// The length of a vector, as `Math.hypot` works it out in V8. It scales by the largest part, so
-/// that no square overflows, and carries the rounding error of each sum over to the next. The
-/// square root of the sum of the squares can differ from it in the last bit.
+/// The length of a vector, as `Math.hypot` works it out in Node 22.22. It scales by the largest
+/// part, so that no square overflows, and carries the rounding error of each sum over to the next.
+/// Other JavaScript engines, and the square root of the sum of the squares, can differ from it in the
+/// last bits.
 pub fn hypot<const N: usize>(parts: [f64; N]) -> f64 {
     let parts = parts.map(f64::abs);
     let largest = parts.into_iter().fold(0.0, f64::max);
@@ -84,8 +86,7 @@ pub(crate) fn micro(n: f64) -> f64 {
 }
 
 /// A length rounded to a micrometre, so that a limit gives the same answer at any angle
-#[cfg_attr(not(test), expect(dead_code, reason = "for the layout of a town"))]
-pub(crate) fn snap(n: f64) -> f64 {
+pub fn snap(n: f64) -> f64 {
     micro(n) / 1e6
 }
 
@@ -112,7 +113,7 @@ pub fn cross(a: Point, b: Point) -> f64 {
 }
 
 /// The direction a quarter turn anticlockwise
-pub(crate) fn left(a: Point) -> Point {
+pub fn left(a: Point) -> Point {
     [-a[1], a[0]]
 }
 
@@ -175,7 +176,7 @@ pub(crate) fn centre(ring: &[Point]) -> Point {
 }
 
 /// Whether `p` is on the segment from `a` to `b`, to a micrometre
-pub(crate) fn on(a: Point, b: Point, p: Point) -> bool {
+pub fn on(a: Point, b: Point, p: Point) -> bool {
     let (delta, v) = (sub(b, a), sub(p, a));
     if micro(length(delta)) == 0.0 {
         return micro(length(v)) == 0.0;
@@ -194,12 +195,12 @@ fn side(a: Point, b: Point, p: Point) -> i32 {
 }
 
 /// Whether the segment from `a` to `b` crosses the one from `c` to `d`, and more than touches it
-pub(crate) fn crosses(a: Point, b: Point, c: Point, d: Point) -> bool {
+pub fn crosses(a: Point, b: Point, c: Point, d: Point) -> bool {
     side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0
 }
 
 /// Whether a ring has an area and doesn't touch or cross itself, for any list of points
-pub(crate) fn simple(ring: &[Point]) -> bool {
+pub fn simple(ring: &[Point]) -> bool {
     let n = ring.len();
     let sound =
         |i: usize| ring[i].iter().all(|n| n.is_finite()) && micro(length(edge(ring, i))) != 0.0;
@@ -216,7 +217,7 @@ pub(crate) fn simple(ring: &[Point]) -> bool {
 }
 
 /// Whether a point is inside a ring. `boundary` is the answer for a point on one of its edges.
-pub(crate) fn inside(ring: &[Point], p: Point, boundary: bool) -> bool {
+pub fn inside(ring: &[Point], p: Point, boundary: bool) -> bool {
     let mut hit = false;
     for (i, &a) in ring.iter().enumerate() {
         let b = *at(ring, i + 1);
@@ -239,7 +240,7 @@ pub fn triangles(ring: &[Point]) -> Vec<[usize; 3]> {
 }
 
 /// Whether two rings share more than a boundary. An empty ring shares nothing.
-pub(crate) fn overlap(a: &[Point], b: &[Point]) -> bool {
+pub fn overlap(a: &[Point], b: &[Point]) -> bool {
     let crossing = a.iter().enumerate().any(|(i, &p)| {
         let q = *at(a, i + 1);
         let mut edges = b.iter().enumerate();
@@ -273,7 +274,7 @@ pub fn clip(ring: &[Point], f: impl Fn(Point) -> f64) -> Vec<Point> {
 }
 
 /// The ring, turned round if it is clockwise
-pub(crate) fn anticlockwise(ring: &[Point]) -> Vec<Point> {
+pub fn anticlockwise(ring: &[Point]) -> Vec<Point> {
     let mut ring = ring.to_vec();
     if area(&ring) < 0.0 {
         ring.reverse();
@@ -310,7 +311,7 @@ fn around(piece: &[Point], hole: &[Point]) -> Vec<Vec<Point>> {
 
 /// The box round a ring that is square to a direction
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Frame {
+pub struct Frame {
     /// The direction
     pub x: Point,
     /// The direction to its left
@@ -324,7 +325,7 @@ pub(crate) struct Frame {
 }
 
 /// The box round a ring that is square to a direction, which has to be one long
-pub(crate) fn frame(ring: &[Point], x: Point) -> Frame {
+pub fn frame(ring: &[Point], x: Point) -> Frame {
     let (y, o) = (left(x), *at(ring, 0));
     let bounds = |axis: Point| {
         let start = (f64::INFINITY, f64::NEG_INFINITY);

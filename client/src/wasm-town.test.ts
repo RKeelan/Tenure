@@ -102,8 +102,8 @@ test("a drawing takes the form of what drawTown returns", () => {
   ]);
 });
 
-// The recordings are of `drawTown` in Node. Its arithmetic is Chromium's, and
-// Bun's isn't.
+// The recordings are of `drawTown` in Node 22.22. Bun's arithmetic can differ
+// in the last bit.
 test.skipIf(!built)("the module draws what was recorded", async () => {
   const { json } = await import("./buildings/record-json");
   const { drawing } = await import("./record-drawn");

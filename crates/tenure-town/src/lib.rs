@@ -45,7 +45,8 @@
 //! # The client's drawing
 //!
 //! This is a port of what the client runs in `client/src/town-worker.ts`, and gives the same
-//! results in the same order, to the last bit. Three things differ:
+//! results in the same order as it does in Node 22.22, to the last bit. A browser can differ from both
+//! in the last bits of a coordinate. Three other things differ:
 //!
 //! - A town past a limit is refused, where the client tries to draw it and can run for ever or out
 //!   of memory. The [limits of a building](tenure_buildings#the-clients-generator) apply, and a

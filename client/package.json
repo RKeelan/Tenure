@@ -13,7 +13,8 @@
     "build": "bun build ./index.html --outdir dist",
     "build:wasm": "wasm-pack build ../crates/tenure-town-wasm --target web --no-pack --no-typescript --out-dir ../../client/dist/wasm",
     "record": "bun build ./src/buildings/record.ts --target=node --outfile node_modules/.cache/record.mjs && node node_modules/.cache/record.mjs",
-    "record:town": "bun build ./src/record-town.ts --target=node --outfile node_modules/.cache/record-town.mjs && node node_modules/.cache/record-town.mjs"
+    "record:town": "bun build ./src/record-town.ts --target=node --outfile node_modules/.cache/record-town.mjs && node node_modules/.cache/record-town.mjs",
+    "record:prepare": "bun build ./src/record-prepare.ts --target=node --outfile node_modules/.cache/record-prepare.mjs && node node_modules/.cache/record-prepare.mjs"
   },
   "dependencies": {
     "three": "0.188.0"
