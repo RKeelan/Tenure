@@ -9,14 +9,14 @@
 import { readFileSync } from "node:fs";
 import type { Detail, Part, Point, Site, Vector } from "./buildings";
 import { draw, move } from "./buildings/geometry";
-import { digest, DRAWN, SURFACES } from "./buildings/record-drawings";
+import { DRAWN, SURFACES } from "./buildings/record-drawings";
 import { attempt, box } from "./buildings/record-footprints";
 import { write } from "./buildings/record-json";
 import { part, plan, row } from "./buildings/record-openings";
 import type { Storey } from "./buildings/types";
-import { drawTown, type Placement, type VertexData } from "./geometry";
+import { drawTown } from "./geometry";
 import { type Channel, endWalls } from "./ground";
-import type { Subject } from "./detail";
+import { drawing, whole } from "./record-drawn";
 import type { Package, Reservation, Town, Work } from "./town";
 
 const [folder = "../crates/tenure-town/tests/recordings", ...folders] =
@@ -30,51 +30,6 @@ interface Case {
   /** Whether to record the drawing in full, and not only hashes of it */
   whole?: boolean;
 }
-
-/** A buffer in 64 bits, or as the client gives it to the graphics card */
-const buffer = (b: VertexData, narrow?: boolean) => [
-  ...[b.position, b.normal, b.uv, b.colour, b.band, b.opening, b.lining].map(
-    (list = []) => (narrow ? Array.from(new Float32Array(list)) : list),
-  ),
-  b.index,
-  (b.spans ?? []).map((s) => [s.start, s.end, s.subject, s.detail]),
-];
-const placement = ({ part, mesh, selection, reveal }: Placement) => [
-  part.position,
-  part.axis,
-  part.scale,
-  part.opening && [part.opening.width, part.opening.head - part.opening.sill],
-  reveal && [reveal.depth, reveal.lining],
-  mesh.path,
-  mesh.triangles,
-  Object.entries(mesh.bindings),
-  mesh.colourScale,
-  mesh.attributes,
-  selection && [selection.subject, selection.detail],
-];
-const subject = (s: Subject) => [s.min, s.max, s.height, s.market];
-
-function drawing({ buffers, instances, failures, subjects }: Drawn) {
-  const placed = instances.map(placement);
-  const seen = subjects.map(subject);
-  return {
-    buffers: Array.from(buffers, ([surface, b]) => ({
-      surface,
-      corners: b.position.length / 3,
-      hash: digest(buffer(b)),
-      narrow: digest(buffer(b, true)),
-    })),
-    placements: [placed.length, digest(placed)],
-    failures,
-    subjects: [seen.length, digest(seen)],
-  };
-}
-type Drawn = ReturnType<typeof drawTown>;
-const whole = ({ buffers, instances, subjects }: Drawn) => [
-  Array.from(buffers.values(), (b) => buffer(b)),
-  instances.map(placement),
-  subjects.map(subject),
-];
 
 const mesh = (path: string, bindings: Record<string, string>) => ({
   path,

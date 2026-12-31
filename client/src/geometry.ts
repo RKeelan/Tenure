@@ -32,7 +32,12 @@ import {
 } from "./town";
 
 export type Placement = {
-  part: Positioned & Pick<Instance["part"], "opening">;
+  part: Positioned & {
+    opening?: Pick<
+      NonNullable<Instance["part"]["opening"]>,
+      "width" | "sill" | "head"
+    >;
+  };
   mesh: Mesh;
   selection?: Pick<Span, "subject" | "detail">;
   reveal?: Instance["reveal"];
@@ -47,6 +52,17 @@ export interface VertexData {
   band?: number[];
   opening?: number[];
   lining?: number[];
+}
+/** Finished vertices, as lists or typed arrays */
+export type Faces = Pick<VertexData, "spans"> & {
+  [K in keyof Omit<VertexData, "spans">]: ArrayLike<number>;
+};
+/** What a town is drawn from, apart from the models of its meshes */
+export interface Drawn {
+  buffers: Map<string, Faces>;
+  instances: Placement[];
+  failures: string[];
+  subjects: Subject[];
 }
 export function empty(): VertexData {
   return { position: [], normal: [], uv: [], colour: [], index: [] };

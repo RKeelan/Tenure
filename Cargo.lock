@@ -699,6 +699,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "tenure-town-wasm"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tenure-buildings",
+ "tenure-town",
+ "wasm-bindgen",
+ "wasm-bindgen-test",
+]
+
+[[package]]
 name = "tokio"
 version = "1.55.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

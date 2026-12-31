@@ -16,6 +16,7 @@ import {
   type Rings,
   roof,
 } from "./record-footprints";
+import { digest } from "./record-json";
 import {
   furnished,
   gallery,
@@ -90,31 +91,6 @@ export function drawing(d: Drawing) {
     d.triangles,
     d.materials,
   ];
-}
-
-const bits = new DataView(new ArrayBuffer(8));
-/** A hash of a list as it would be written. The tests work it out in the same way. */
-export function digest(list: unknown[]) {
-  let hash = 0xcbf29ce484222325n;
-  const add = (n: number) => {
-    bits.setFloat64(0, n);
-    hash = BigInt.asUintN(64, (hash ^ bits.getBigUint64(0)) * 0x100000001b3n);
-    hash ^= hash >> 32n;
-  };
-  const visit = (value: unknown) => {
-    if (typeof value === "number" && Number.isFinite(value)) add(value);
-    else if (Array.isArray(value)) {
-      add(value.length);
-      value.forEach(visit);
-    } else if (value === undefined || value === null) add(-1);
-    else {
-      const text = new TextEncoder().encode(String(value));
-      add(text.length);
-      text.forEach(add);
-    }
-  };
-  visit(list);
-  return hash.toString(16);
 }
 
 const image = { width: 256, height: 512 };

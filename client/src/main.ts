@@ -26,6 +26,9 @@ controls.minDistance = 4;
 controls.maxDistance = 900;
 controls.screenSpacePanning = false;
 
+// The address can ask for the worker that draws in WebAssembly.
+const wasm =
+  new URLSearchParams(window.location.search).get("worker") === "wasm";
 const status = document.createElement("output");
 const bar = document.createElement("nav");
 bar.setAttribute("aria-label", "Town view");
@@ -108,7 +111,8 @@ async function start() {
     return;
   }
   if (!response.ok) throw Error(response.statusText);
-  const town: Town = await response.json();
+  const city = await response.text();
+  const town: Town = JSON.parse(city);
   views = town.views ?? {};
   for (const name of Object.keys(views)) view.add(new Option(name));
   days = town.markets ?? [];
@@ -120,8 +124,10 @@ async function start() {
     ...Object.values(views).map((v) => 2 * Math.hypot(...v.slice(3))),
   );
   move();
-  const pkg: Package = await (await read("package.json")).json();
-  drawing = await renderTown(renderer, pkg, town);
+  const text = await (await read("package.json")).text();
+  const pkg: Package = JSON.parse(text);
+  const texts = wasm ? { pkg: text, town: city } : undefined;
+  drawing = await renderTown(renderer, pkg, town, texts);
   scene.add(drawing.group);
   draw();
   detail.disabled = false;
