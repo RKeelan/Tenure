@@ -10,7 +10,8 @@
   "scripts": {
     "lint": "biome lint .",
     "lint:pkg": "npmPkgJsonLint .",
-    "build": "bun build ./index.html --outdir dist"
+    "build": "bun build ./index.html --outdir dist",
+    "record": "bun build ./src/buildings/record.ts --target=node --outfile node_modules/.cache/record.mjs && node node_modules/.cache/record.mjs"
   },
   "dependencies": {
     "three": "0.188.0"

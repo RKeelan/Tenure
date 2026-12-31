@@ -35,6 +35,7 @@ Client, from `client/`:
 - `bun check`—type check
 - `bun test`—run the tests, failing below 75% coverage
 - `bun run build`—bundle into `client/dist/`
+- `bun run record`—record what `client/src/buildings/` returns, for the tests of `tenure-buildings`; run it after changing that folder, and commit what it writes
 
 ## Presenting visual changes
 
