@@ -23,14 +23,18 @@ use crate::geometry::{
     triangles, turn, unit,
 };
 use crate::names::{Names, Swap};
+use crate::numbers::{atan, round, tan};
 use crate::rows::resolve_rows;
 use crate::site::Site;
 
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
+/// The variable that names a folder of other recordings
+const FOLDER: &str = "TENURE_RECORDINGS";
+
 fn read<T: DeserializeOwned>(name: &str, recorded: &str) -> T {
-    let folder = std::env::var("TENURE_RECORDINGS");
+    let folder = std::env::var(FOLDER);
     let other = folder.map(|folder| {
         let path = format!("{folder}/{name}.json");
         std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
@@ -54,6 +58,7 @@ macro_rules! recording {
 }
 
 mod footprints;
+mod ranges;
 mod written;
 
 /// A recorded number. One that isn't finite is written as its name in a string.
@@ -393,6 +398,29 @@ fn draws_match() {
     for Samples { dimension, values } in recorded.samples {
         for [u, expected] in values {
             same(dimension.sample(u), expected, (dimension, u));
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct Numbers {
+    tan: Vec<[Number; 2]>,
+    atan: Vec<[Number; 2]>,
+    round: Vec<[Number; 2]>,
+}
+
+#[test]
+fn numbers_match() {
+    let recorded: Numbers = recording!("numbers");
+    let functions = [
+        (tan as fn(f64) -> f64, recorded.tan),
+        (atan, recorded.atan),
+        (round, recorded.round),
+    ];
+    for (function, values) in functions {
+        assert!(!values.is_empty());
+        for [Number(n), expected] in values {
+            same(function(n), expected, n);
         }
     }
 }

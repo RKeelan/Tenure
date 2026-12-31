@@ -48,6 +48,13 @@ pub struct Side {
     pub spans: Vec<Span>,
 }
 
+impl Side {
+    /// How far a point is outside the wall
+    pub fn reach(&self, p: Point) -> f64 {
+        dot(sub(p, self.a), self.out)
+    }
+}
+
 /// Distances along an edge at which something changes, without repeats
 struct Cuts(Vec<f64>);
 

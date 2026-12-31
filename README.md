@@ -10,7 +10,7 @@ Tenure is a city builder and simulator for pre-modern settlements.
 * `crates/tenure-sim` is the simulation, which advances a city a day at a time.
 * `crates/tenure-gen` generates filler for the parts of a city nobody authored.
 * `crates/tenure-draw` draws the flat maps as SVG.
-* `crates/tenure-buildings` is the Rust port of the client's [building generator](#building-generator). It reads a tileset's building, part and material catalogues, chooses finishes, and divides footprints into ranges.
+* `crates/tenure-buildings` is the Rust port of the client's [building generator](#building-generator). It reads a tileset's building, part and material catalogues, chooses finishes, and works out a building's ranges, storeys and roofs.
 * `crates/tenure-server` holds a city in memory, runs the simulation and serves the client.
 * `crates/tenure` is the command-line program.
 * `client/` is the web client, in TypeScript with Three.js, built with Bun.
