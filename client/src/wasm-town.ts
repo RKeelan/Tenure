@@ -27,8 +27,12 @@ export interface Drawing {
 /** The texts of a prepared town's `package.json` and `city.json` */
 export type Texts = { pkg: string; town: string };
 export type Reply = ReturnType<typeof pack>["reply"];
-/** What the worker posts: first whether it can draw, then the town. */
-export type Message = { ready: true } | { unavailable: string } | Reply;
+/**
+ * What the worker posts: first whether it can draw, then the town. `failed` is
+ * the cause to show to the user, if it is known.
+ */
+export type Message =
+  { ready: true } | { failed?: string; details: string } | Reply;
 
 /**
  * Take a drawing out of WebAssembly's memory. The buffers in `transfer` can

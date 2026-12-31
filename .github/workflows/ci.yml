@@ -64,18 +64,6 @@ jobs:
       - run: wasm-pack test --node crates/tenure-prepare --lib
       - run: wasm-pack test --node crates/tenure-town-wasm --lib
       - run: scripts/check-lint-fixture.sh
-      # The client's tests compare the module with the recordings only where it has been built.
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.5.0
-      - run: bun install --frozen-lockfile
-        working-directory: client
-      - run: bun run build:wasm --dev
-        working-directory: client
-      - run: bun test
-        working-directory: client
-        env:
-          TENURE_WASM: 1
 
   client:
     runs-on: ubuntu-latest
@@ -84,6 +72,11 @@ jobs:
         working-directory: client
     steps:
       - uses: actions/checkout@v7
+      - run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: taiki-e/install-action@wasm-pack
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.5.0
@@ -92,7 +85,11 @@ jobs:
       - run: bun run lint:pkg
       - run: bun fmt --check
       - run: bun check
+      # The tests compare the WebAssembly module with the recordings only where it has been built.
+      - run: bun run build
       - run: bun test
+        env:
+          TENURE_WASM: 1
       # The recordings that the tests of tenure-buildings, tenure-town and tenure-prepare compare with
       # must be up to date.
       - uses: actions/setup-node@v7
@@ -102,4 +99,3 @@ jobs:
       - run: bun run record:town
       - run: bun run record:prepare
       - run: git diff --exit-code ../crates/tenure-buildings/tests/recordings ../crates/tenure-town/tests/recordings ../crates/tenure-prepare/tests/recordings
-      - run: bun run build

@@ -14,6 +14,7 @@ import type { Mesh as Model, Detail } from "./buildings";
 import { assemble, type Models } from "./assemble";
 import { empty, type Placement, type VertexData } from "./geometry";
 import { selectDetail, selectIndices, type Mode } from "./detail";
+import { download } from "./loading";
 import { Surfaces } from "./materials";
 import type { Package, Town } from "./town";
 import type { Texts } from "./wasm-town";
@@ -66,9 +67,7 @@ export async function decode(model: Model, bytes: ArrayBuffer) {
 export async function read(name: string) {
   if (!/^[\w-]+\.(json|glb)$/.test(name))
     throw Error(`Invalid package path ${name}`);
-  const response = await fetch(`town/${name}`);
-  if (!response.ok) throw Error(`${name} (${response.status})`);
-  return response;
+  return download(`town/${name}`);
 }
 export async function load(
   instances: Placement[],
@@ -87,18 +86,15 @@ export async function load(
     ),
   );
 }
+/** Draw a town. `texts` are those that `pkg` and `town` were read from. */
 export async function renderTown(
   renderer: WebGLRenderer,
   pkg: Package,
   town: Town,
-  texts?: Texts,
+  texts: Texts,
 ) {
   if (pkg.id !== town.ruleset) throw Error(`Wrong tileset for ${town.city}`);
-  const { buffers, instances, failures, subjects } = await generate(
-    pkg,
-    town,
-    texts,
-  );
+  const { buffers, instances, failures, subjects } = await generate(texts);
   const models = await load(instances, async (mesh) =>
     (await read(mesh.path)).arrayBuffer(),
   );

@@ -7,6 +7,7 @@ import {
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { createView, followSun } from "./scene.ts";
+import { find, LoadingError } from "./loading";
 import { read, renderTown } from "./render";
 import type { Package, Town } from "./town";
 
@@ -26,9 +27,6 @@ controls.minDistance = 4;
 controls.maxDistance = 900;
 controls.screenSpacePanning = false;
 
-// The address can ask for the worker that draws in WebAssembly.
-const wasm =
-  new URLSearchParams(window.location.search).get("worker") === "wasm";
 const status = document.createElement("output");
 const bar = document.createElement("nav");
 bar.setAttribute("aria-label", "Town view");
@@ -96,21 +94,20 @@ view.onchange = move;
 
 function failed(error: unknown) {
   console.error(error);
-  status.textContent = "Town loading failed";
+  status.textContent =
+    error instanceof LoadingError
+      ? `Town loading failed: ${error.message}`
+      : "Town loading failed";
 }
 async function start() {
   status.textContent = "Loading town…";
   detail.disabled = true;
-  const response = await fetch("town/city.json");
-  if (
-    response.status === 404 ||
-    response.headers.get("content-type")?.includes("text/html")
-  ) {
+  const response = await find("town/city.json");
+  if (!response) {
     bar.replaceChildren(status);
     status.textContent = "No town loaded";
     return;
   }
-  if (!response.ok) throw Error(response.statusText);
   const city = await response.text();
   const town: Town = JSON.parse(city);
   views = town.views ?? {};
@@ -126,8 +123,7 @@ async function start() {
   move();
   const text = await (await read("package.json")).text();
   const pkg: Package = JSON.parse(text);
-  const texts = wasm ? { pkg: text, town: city } : undefined;
-  drawing = await renderTown(renderer, pkg, town, texts);
+  drawing = await renderTown(renderer, pkg, town, { pkg: text, town: city });
   scene.add(drawing.group);
   draw();
   detail.disabled = false;

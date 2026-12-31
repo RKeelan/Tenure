@@ -13,7 +13,7 @@ Tenure is a city builder and simulator for pre-modern settlements.
 * `crates/tenure-buildings` is the Rust port of the client's [building generator](#building-generator). It plans and draws a building from its site and a tileset's building, part and material catalogues.
 * `crates/tenure-prepare` has the first steps from a town's layers to a prepared town: it aligns buildings with their lots and fits paths. It is the Rust port of `align.ts`, `access.ts`, `infer.ts` and `outdoors.ts` in `client/src/`.
 * `crates/tenure-town` draws a prepared town from its `city.json` and `package.json`, with the buildings of `tenure-buildings`. It is the Rust port of `drawTown` in `client/src/geometry.ts`.
-* `crates/tenure-town-wasm` is the WebAssembly module through which the client can [draw a town with that crate](#drawing-in-webassembly).
+* `crates/tenure-town-wasm` is the WebAssembly module through which the client [draws a town with that crate](#drawing-in-webassembly).
 * `crates/tenure-server` holds a city in memory, runs the simulation and serves the client.
 * `crates/tenure` is the command-line program.
 * `client/` is the web client, in TypeScript with Three.js, built with Bun.
@@ -23,7 +23,7 @@ Tenure is a city builder and simulator for pre-modern settlements.
 
 The [market town fixture](crates/tenure-gen/examples/french-town.rs) uses the [reference town builder](docs/specs/reference-towns.md) and the High Medieval France ruleset. It needs a local [format 1 tileset](docs/specs/tileset.md) with the French building and work catalogues, parish church, priory and outdoor parts used by the [parcel layouts](client/src/land.ts) and [river survey](client/src/towns/french.ts). The artwork is supplied separately.
 
-From `client/`, with Rust, Bun and a local HTTP server installed, run the following commands. Replace `<tileset>` with the directory containing `tileset.json`.
+From `client/`, with Rust, [wasm-pack](https://github.com/wasm-bindgen/wasm-pack), Bun and a local HTTP server installed, run the following commands. Replace `<tileset>` with the directory containing `tileset.json`.
 
 ```sh
 bun install --frozen-lockfile
@@ -40,13 +40,13 @@ The fixture covers a rectangular street grid with flush rows of houses, a market
 
 ### Drawing in WebAssembly
 
-The client draws a town in a worker, from the TypeScript in `client/src/`. To have the Rust crate `tenure-town` draw it instead, build the module from `client/` with Rust and [wasm-pack](https://github.com/wasm-bindgen/wasm-pack), before or after preparing the town:
+The client draws a town in a worker, with the Rust crate `tenure-town` as a WebAssembly module. `bun run build` makes the page, the worker and the module. When only the TypeScript has changed, `bun run build:page` is quicker: it uses the module of the last build.
 
-```sh
-bun run build:wasm
-```
+The worker and the module go in a folder of `dist/` named after a hash of their contents, and the page's script holds the folder's name, so a browser never uses a new page with an old module from its cache. A build removes the folders of earlier ones once its page is finished.
 
-This writes `dist/wasm/`. Then add `?worker=wasm` to the address. The town looks the same, and a large one appears sooner. If the module is missing, takes more than 10 seconds to load or can't be run by the browser, the page draws the town with the TypeScript worker and says why in the console. Nothing else needs the module.
+The build gives the module neutral names for the folders that it was built from, because Rust's error messages contain the paths of source files. It fails if the module still holds the path of a home folder, of the repository or of Cargo's registry.
+
+The crate is a port of `drawTown` in `client/src/geometry.ts`, and its tests [compare the two](#building-generator). Preparing a town uses the TypeScript building generator and `locateWorks`.
 
 ### Other town layouts
 
@@ -74,7 +74,7 @@ Paths are 1.14 m wide, and stay clear along with the approach to each street doo
 
 ## Roman reference town
 
-Run `bun src/prepare.ts <tileset> rome` with an Imperial Rome tileset to prepare the [small Roman town](cities/imperial-rome) from its [checked-in layers](docs/specs/reference-towns.md#the-towns-checked-in). Build, serve and open it in the same way as the [French town](#french-reference-town). It doesn't need Rust. Preparation stops with an error if the tileset is for another ruleset.
+Run `bun src/prepare.ts <tileset> rome` with an Imperial Rome tileset to prepare the [small Roman town](cities/imperial-rome) from its [checked-in layers](docs/specs/reference-towns.md#the-towns-checked-in). Build, serve and open it in the same way as the [French town](#french-reference-town). Preparing it doesn't need Rust, but building the client does. Preparation stops with an error if the tileset is for another ruleset.
 
 The [fixture](client/src/towns/rome.ts) shows the streets, buildings, walls and waterworks. The lots are bare earth, without paths, fences or planting. The kinds of building in its `plain` list are drawn as plain blocks where no design in the tileset fits them, and preparation prints how many there are of each and why. Any other building without a design is an error. Walls, towers, gates and waterworks are always [plain blocks](client/src/city.ts). The town's layers don't give their heights, so the client uses the same height for each of a kind. A fountain or water tower recorded against a building is drawn in the street beside it. The market hall and palaestra are each drawn as two ranges with a court between them.
 
@@ -103,7 +103,7 @@ Each drawing groups indexed triangles by surface. Add `origin` to batch position
 
 The Rust crate `tenure-buildings` has to give the same results as the TypeScript does in [Node](https://nodejs.org/), to the last bit, and `cargo doc -p tenure-buildings --open` shows how to call it. Its tests compare it with recordings of what the TypeScript returns, both natively and in WebAssembly. Run `bun run record` after changing `client/src/buildings/`, and commit the recordings that it writes to `crates/tenure-buildings/tests/recordings/`. It needs Node 22, because other versions, browsers and Bun can differ in the last bits. To record and compare other tilesets, name a folder for the recordings and the folders of the tilesets, as in `bun run record <folder> <tileset>`, then run the tests with `TENURE_RECORDINGS` set to the first. A folder of a prepared town, `dist/town`, records the buildings of its sites.
 
-The Rust crate `tenure-town` has to give the same results as `drawTown` in the same way. Run `bun run record:town` after changing how the client draws a town. To compare prepared towns, name a folder for the recordings and the towns' folders, as in `bun run record:town <folder> dist/town`, then run the tests with `TENURE_TOWNS` set to the first.
+The Rust crate `tenure-town` has to give the same results as `drawTown` in the same way. Run `bun run record:town` after changing `drawTown`. To compare prepared towns, name a folder for the recordings and the towns' folders, as in `bun run record:town <folder> dist/town`, then run the tests with `TENURE_TOWNS` set to the first.
 
 The Rust crate `tenure-prepare` is compared in the same way. Run `bun run record:prepare` after changing one of the files that it ports. To compare how the buildings of other cities are aligned, name a folder for the recordings and JSON files with the cities' `layers`, as in `bun run record:prepare <folder> <city>`, then run the tests with `TENURE_PREPARED` set to the first.
 
@@ -125,11 +125,11 @@ From the repository root, for the Rust workspace:
 From `client/`, for the web client:
 
 - `bun install`—install dependencies
-- `bun ./index.html`—serve the client with Bun's dev server
-- `bun run build`—bundle into `dist/`
-- `bun run build:wasm`—build the WebAssembly module into `dist/wasm/`; add `--dev` for a quicker build that runs slower
+- `bun ./index.html`—serve the page without a town with Bun's dev server; a town needs the page in `dist/`
+- `bun run build`—build the page and the WebAssembly module into `dist/`; add `--dev` to build a module that takes less time to build and more to run
+- `bun run build:page`—build the page into `dist/` with the last module
 - `bun run record`—record the building generator's results for the Rust port's tests
-- `bun test`—run the tests with coverage; those of the WebAssembly module are skipped until it is built
+- `bun test`—run the tests with coverage; the comparison of the WebAssembly module with the recordings is skipped until it is built
 - `bun run lint`, `bun run lint:pkg`—lint the code and `package.json`
 - `bun fmt`—format; `bun fmt --check` checks without writing
 - `bun check`—type check
