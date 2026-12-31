@@ -1,6 +1,6 @@
-//! One use of every path disallowed by `crates/tenure-core/clippy.toml` and
-//! `crates/tenure-sim/clippy.toml`. `scripts/check-lint-fixture.sh` runs clippy on this crate with
-//! each of those files and requires a report for every entry, so that a moved file or a renamed
+//! One use of every path disallowed by the `clippy.toml` files of `tenure-core`, `tenure-sim` and
+//! `tenure-buildings`. `scripts/check-lint-fixture.sh` runs clippy on this crate with each of those
+//! files and requires a report for every entry, so that a moved file or a renamed
 //! key cannot switch the lints off unnoticed.
 //!
 //! None of this code is run.

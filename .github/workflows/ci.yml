@@ -57,7 +57,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo check -p tenure-core -p tenure-sim --target wasm32-unknown-unknown
+      - uses: taiki-e/install-action@wasm-pack
+      - run: cargo check -p tenure-core -p tenure-sim -p tenure-buildings --target wasm32-unknown-unknown
+      - run: wasm-pack test --node crates/tenure-buildings --lib
       - run: scripts/check-lint-fixture.sh
 
   client:
@@ -76,4 +78,10 @@ jobs:
       - run: bun fmt --check
       - run: bun check
       - run: bun test
+      # The recordings that the tests of tenure-buildings compare with must be up to date.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.22.0
+      - run: bun run record
+      - run: git diff --exit-code ../crates/tenure-buildings/tests/recordings
       - run: bun run build

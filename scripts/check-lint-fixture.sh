@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Checks that the clippy.toml files of tenure-core and tenure-sim are in force. For each file it
-# runs clippy on lint-fixtures/disallowed, which uses every disallowed path once, with that file as
-# clippy's configuration, and requires clippy to fail and to report every path the file lists. A
-# missing file, a renamed key or a path that no longer resolves therefore fails the check, as does
-# a clippy failure for any other reason.
+# Checks that the clippy.toml files of tenure-core, tenure-sim and tenure-buildings are in force. For
+# each file it runs clippy on lint-fixtures/disallowed, which uses every disallowed path once, with
+# that file as clippy's configuration, and requires clippy to fail and to report every path the file
+# lists. A missing file, a renamed key or a path that no longer resolves therefore fails the check,
+# as does a clippy failure for any other reason.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fixture="$root/lint-fixtures/disallowed/Cargo.toml"
 status=0
 
-for crate in tenure-core tenure-sim; do
+for crate in tenure-core tenure-sim tenure-buildings; do
     conf_dir="$root/crates/$crate"
     conf="$conf_dir/clippy.toml"
     if [[ ! -f "$conf" ]]; then

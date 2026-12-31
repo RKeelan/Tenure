@@ -1,6 +1,6 @@
 [package]
 name = "tenure-lint-fixture"
-description = "One use of every path that tenure-core's and tenure-sim's clippy.toml files disallow"
+description = "One use of every path that the clippy.toml files of tenure-core, tenure-sim and tenure-buildings disallow"
 version = "0.1.0"
 edition = "2024"
 publish = false

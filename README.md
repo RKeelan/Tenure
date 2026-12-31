@@ -10,6 +10,7 @@ Tenure is a city builder and simulator for pre-modern settlements.
 * `crates/tenure-sim` is the simulation, which advances a city a day at a time.
 * `crates/tenure-gen` generates filler for the parts of a city nobody authored.
 * `crates/tenure-draw` draws the flat maps as SVG.
+* `crates/tenure-buildings` is the Rust port of the client's [building generator](#building-generator). It reads a tileset's building, part and material catalogues, works with footprints, and chooses finishes.
 * `crates/tenure-server` holds a city in memory, runs the simulation and serves the client.
 * `crates/tenure` is the command-line program.
 * `client/` is the web client, in TypeScript with Three.js, built with Bun.
@@ -81,6 +82,8 @@ The result is structured-cloneable. A planned building has one plan and two draw
 
 Each drawing groups indexed triangles by surface. Add `origin` to batch positions to recover east, north and elevation. Feature ranges index the batch's index array. For a mesh instance, apply `part.scale` in local space, then use `part.axis` for right, elevation for up and the right-hand normal of the axis in plan for out. The pivot `part.position` is absolute. The consumer supplies decoded meshes, restores `colourScale` once on vertex RGB and binds the named surfaces. Triangle totals include instances. The [generator tests](client/src/buildings/generator.test.ts) show complete inputs for the five example plans.
 
+The Rust crate `tenure-buildings` has to give the same results to the last bit. Its tests compare it with recordings of what the TypeScript returns, both natively and in WebAssembly. Run `bun run record` after changing `client/src/buildings/`, and commit the recordings that it writes to `crates/tenure-buildings/tests/recordings/`. It needs [Node](https://nodejs.org/), whose arithmetic is Chromium's. To record and compare other tilesets, name a folder for the recordings and the folders of the tilesets, as in `bun run record <folder> <tileset>`, then run the tests with `TENURE_RECORDINGS` set to the first.
+
 ## Commands
 
 From the repository root, for the Rust workspace:
@@ -88,6 +91,7 @@ From the repository root, for the Rust workspace:
 - `cargo build`—build
 - `cargo test --all-features`—run the tests
 - `cargo llvm-cov --all-targets --all-features --fail-under-lines 75`—run the tests with coverage
+- `wasm-pack test --node crates/tenure-buildings --lib`—run the building generator's comparisons in WebAssembly, with [wasm-pack](https://github.com/wasm-bindgen/wasm-pack)
 - `cargo fmt --all`—format
 - `cargo clippy --all-targets --all-features -- -D warnings`—lint
 - `cargo deny check`—check dependencies for advisories, licences and wildcard versions
@@ -97,6 +101,7 @@ From `client/`, for the web client:
 - `bun install`—install dependencies
 - `bun ./index.html`—serve the client with Bun's dev server
 - `bun run build`—bundle into `dist/`
+- `bun run record`—record the building generator's results for the Rust port's tests
 - `bun test`—run the tests with coverage
 - `bun run lint`, `bun run lint:pkg`—lint the code and `package.json`
 - `bun fmt`—format; `bun fmt --check` checks without writing
