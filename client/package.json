@@ -11,7 +11,8 @@
     "lint": "biome lint .",
     "lint:pkg": "npmPkgJsonLint .",
     "build": "bun build ./index.html --outdir dist",
-    "record": "bun build ./src/buildings/record.ts --target=node --outfile node_modules/.cache/record.mjs && node node_modules/.cache/record.mjs"
+    "record": "bun build ./src/buildings/record.ts --target=node --outfile node_modules/.cache/record.mjs && node node_modules/.cache/record.mjs",
+    "record:town": "bun build ./src/record-town.ts --target=node --outfile node_modules/.cache/record-town.mjs && node node_modules/.cache/record-town.mjs"
   },
   "dependencies": {
     "three": "0.188.0"

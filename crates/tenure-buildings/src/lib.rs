@@ -54,10 +54,12 @@
 //!   [`names`] and [`whole`] are the maps and the whole numbers in it.
 //! - [`finishes`] finds faults in a package's finishes and in its bands of wealth.
 //! - [`failure`] is what goes wrong.
+//! - [`geometry`] and [`numbers`] have the sums that whatever else draws a town needs, with the same
+//!   results as the client's.
 //!
 //! The steps are private: the choice of a finish, `footprint`, `ranges`, `roofs`, `openings`,
 //! `parts`, then `shell` and `draw_parts`, which draw them with the builder in `drawing`, and what
-//! they share in `rows`, `draws`, `geometry` and `numbers`.
+//! they share in `rows` and `draws`.
 //!
 //! # The client's generator
 //!
@@ -83,9 +85,9 @@ mod earcut;
 pub mod failure;
 pub mod finishes;
 mod footprint;
-mod geometry;
+pub mod geometry;
 pub mod names;
-mod numbers;
+pub mod numbers;
 mod openings;
 mod parts;
 mod ranges;

@@ -9,7 +9,7 @@ use serde::de::{Deserialize, Deserializer, Error, MapAccess, Visitor};
 /// first, from the least, and then the other names in the order they were written.
 ///
 /// The order matters where the generator takes the first entry, or reports one fault after another.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Names<T> {
     entries: Vec<(String, T)>,
     /// Places in `entries`, in the order of their names, to look a name up by

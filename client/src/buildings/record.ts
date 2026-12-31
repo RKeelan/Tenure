@@ -10,7 +10,6 @@
 import {
   cpSync,
   existsSync,
-  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -63,6 +62,7 @@ import { resolveRows } from "./library";
 import { drawings } from "./record-drawings";
 import { buildings, type Settled } from "./record-buildings";
 import { attempt, box, footprints } from "./record-footprints";
+import { write as writeTo } from "./record-json";
 import { openings, type Packaged } from "./record-openings";
 import { ranges } from "./record-ranges";
 import type {
@@ -84,28 +84,7 @@ const isTown = (path: string) => existsSync(`${path}/city.json`);
 const packages = folders.filter((path) => !isTown(path));
 const towns = folders.filter(isTown);
 
-/**
- * JSON that loses nothing of a number. A number that isn't finite is written as its name in a
- * string, and a negative zero as `-0.0`. Each object in a list has a line of its own.
- */
-function json(value: unknown): string {
-  if (typeof value === "number") {
-    if (Object.is(value, -0)) return "-0.0";
-    return Number.isFinite(value) ? `${value}` : `"${value}"`;
-  }
-  if (Array.isArray(value)) {
-    const objects = value.some((v) => v?.constructor === Object);
-    return `[${value.map(json).join(objects ? ",\n" : ",")}]`;
-  }
-  if (typeof value !== "object" || value === null)
-    return JSON.stringify(value ?? null);
-  const known = Object.entries(value).filter(([, v]) => v !== undefined);
-  return `{${known.map(([k, v]) => `${JSON.stringify(k)}:${json(v)}`).join(",")}}`;
-}
-function write(name: string, value: object) {
-  mkdirSync(folder, { recursive: true });
-  writeFileSync(`${folder}/${name}.json`, `${json(value)}\n`);
-}
+const write = (name: string, value: object) => writeTo(folder, name, value);
 
 /** A repeatable number from 0 up to 1. */
 const chance = (seed: number, purpose: string, i = 0) => draw(seed, purpose, i);

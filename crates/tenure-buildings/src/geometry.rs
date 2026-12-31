@@ -4,9 +4,8 @@
 //! Tests of where a point lies round distances to a micrometre, so that they give the same answer
 //! at any angle.
 //!
-//! These functions check nothing. Except where they say otherwise they need a ring with at least one
-//! corner, and give NaN or an infinity where the numbers have no answer. [`simple`] takes any ring,
-//! so a ring from a city or a tileset has to pass it first.
+//! These functions check nothing. They give NaN or an infinity where the numbers have no answer.
+//! [`at`], [`area`] and [`edge`] panic if a list or a ring is empty. The others take any ring.
 
 use std::cmp::Ordering;
 
@@ -22,7 +21,7 @@ pub fn at<T>(items: &[T], i: usize) -> &T {
 }
 
 /// The item before a place, which for the first is the last. The place has to be in the list.
-pub fn before<T>(items: &[T], i: usize) -> &T {
+pub(crate) fn before<T>(items: &[T], i: usize) -> &T {
     at(items, i + items.len() - 1)
 }
 
@@ -50,7 +49,7 @@ pub fn hypot<const N: usize>(parts: [f64; N]) -> f64 {
 }
 
 /// The order of two numbers. -0 and 0 are equal, and so are two infinities.
-pub fn order(a: f64, b: f64) -> Ordering {
+pub(crate) fn order(a: f64, b: f64) -> Ordering {
     (a + 0.0).total_cmp(&(b + 0.0)) // -0 becomes 0
 }
 
@@ -75,23 +74,23 @@ pub fn clamp(n: f64, low: f64, high: f64) -> f64 {
 }
 
 /// The number that is part of the way between two, where 0 is the first and 1 is the second
-pub fn between([a, b]: [f64; 2], t: f64) -> f64 {
+pub(crate) fn between([a, b]: [f64; 2], t: f64) -> f64 {
     a + (b - a) * t
 }
 
 /// A length in whole micrometres
-pub fn micro(n: f64) -> f64 {
+pub(crate) fn micro(n: f64) -> f64 {
     (n * 1e6 + 0.5).floor()
 }
 
 /// A length rounded to a micrometre, so that a limit gives the same answer at any angle
 #[cfg_attr(not(test), expect(dead_code, reason = "for the layout of a town"))]
-pub fn snap(n: f64) -> f64 {
+pub(crate) fn snap(n: f64) -> f64 {
     micro(n) / 1e6
 }
 
 /// A length in whole centimetres
-pub fn cm(n: f64) -> f64 {
+pub(crate) fn cm(n: f64) -> f64 {
     (n * 100.0 + 0.5).floor()
 }
 
@@ -113,12 +112,12 @@ pub fn cross(a: Point, b: Point) -> f64 {
 }
 
 /// The direction a quarter turn anticlockwise
-pub fn left(a: Point) -> Point {
+pub(crate) fn left(a: Point) -> Point {
     [-a[1], a[0]]
 }
 
 /// The direction a quarter turn clockwise
-pub fn right(a: Point) -> Point {
+pub(crate) fn right(a: Point) -> Point {
     [a[1], -a[0]]
 }
 
@@ -139,7 +138,7 @@ pub fn edge(ring: &[Point], i: usize) -> Point {
 
 /// The sine of the turn at a corner, which is positive where the ring turns left. It is NaN if
 /// either edge has no length.
-pub fn turn(ring: &[Point], i: usize) -> f64 {
+pub(crate) fn turn(ring: &[Point], i: usize) -> f64 {
     // The first corner comes after the last, and an empty ring has neither.
     let before = i.checked_sub(1).unwrap_or(ring.len().saturating_sub(1));
     cross(unit(edge(ring, before)), unit(edge(ring, i)))
@@ -150,7 +149,7 @@ pub fn convex(ring: &[Point]) -> bool {
     (0..ring.len()).all(|i| turn(ring, i) >= -1e-10)
 }
 
-pub fn rectangle(ring: &[Point]) -> bool {
+pub(crate) fn rectangle(ring: &[Point]) -> bool {
     let square = |i| dot(unit(edge(ring, i)), edge(ring, i + 1)).abs() < 5e-7;
     ring.len() == 4 && (0..4).all(square)
 }
@@ -165,7 +164,7 @@ pub fn area(ring: &[Point]) -> f64 {
 }
 
 /// The centre of mass of a ring, which isn't finite if the ring has no area
-pub fn centre(ring: &[Point]) -> Point {
+pub(crate) fn centre(ring: &[Point]) -> Point {
     let o = *at(ring, 0);
     let mut sum = [0.0, 0.0];
     for (i, &p) in ring.iter().enumerate() {
@@ -176,7 +175,7 @@ pub fn centre(ring: &[Point]) -> Point {
 }
 
 /// Whether `p` is on the segment from `a` to `b`, to a micrometre
-pub fn on(a: Point, b: Point, p: Point) -> bool {
+pub(crate) fn on(a: Point, b: Point, p: Point) -> bool {
     let (delta, v) = (sub(b, a), sub(p, a));
     if micro(length(delta)) == 0.0 {
         return micro(length(v)) == 0.0;
@@ -195,12 +194,12 @@ fn side(a: Point, b: Point, p: Point) -> i32 {
 }
 
 /// Whether the segment from `a` to `b` crosses the one from `c` to `d`, and more than touches it
-pub fn crosses(a: Point, b: Point, c: Point, d: Point) -> bool {
+pub(crate) fn crosses(a: Point, b: Point, c: Point, d: Point) -> bool {
     side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0
 }
 
 /// Whether a ring has an area and doesn't touch or cross itself, for any list of points
-pub fn simple(ring: &[Point]) -> bool {
+pub(crate) fn simple(ring: &[Point]) -> bool {
     let n = ring.len();
     let sound =
         |i: usize| ring[i].iter().all(|n| n.is_finite()) && micro(length(edge(ring, i))) != 0.0;
@@ -217,7 +216,7 @@ pub fn simple(ring: &[Point]) -> bool {
 }
 
 /// Whether a point is inside a ring. `boundary` is the answer for a point on one of its edges.
-pub fn inside(ring: &[Point], p: Point, boundary: bool) -> bool {
+pub(crate) fn inside(ring: &[Point], p: Point, boundary: bool) -> bool {
     let mut hit = false;
     for (i, &a) in ring.iter().enumerate() {
         let b = *at(ring, i + 1);
@@ -240,7 +239,7 @@ pub fn triangles(ring: &[Point]) -> Vec<[usize; 3]> {
 }
 
 /// Whether two rings share more than a boundary. An empty ring shares nothing.
-pub fn overlap(a: &[Point], b: &[Point]) -> bool {
+pub(crate) fn overlap(a: &[Point], b: &[Point]) -> bool {
     let crossing = a.iter().enumerate().any(|(i, &p)| {
         let q = *at(a, i + 1);
         let mut edges = b.iter().enumerate();
@@ -274,7 +273,7 @@ pub fn clip(ring: &[Point], f: impl Fn(Point) -> f64) -> Vec<Point> {
 }
 
 /// The ring, turned round if it is clockwise
-pub fn anticlockwise(ring: &[Point]) -> Vec<Point> {
+pub(crate) fn anticlockwise(ring: &[Point]) -> Vec<Point> {
     let mut ring = ring.to_vec();
     if area(&ring) < 0.0 {
         ring.reverse();
@@ -284,7 +283,6 @@ pub fn anticlockwise(ring: &[Point]) -> Vec<Point> {
 
 /// Removes a hole from pieces of a surface. The hole and the pieces are convex and anticlockwise,
 /// and so are the pieces that are left.
-#[cfg_attr(not(test), expect(dead_code, reason = "for the layout of a town"))]
 pub fn cut(pieces: &[Vec<Point>], hole: &[Point]) -> Vec<Vec<Point>> {
     pieces
         .iter()
@@ -312,7 +310,7 @@ fn around(piece: &[Point], hole: &[Point]) -> Vec<Vec<Point>> {
 
 /// The box round a ring that is square to a direction
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Frame {
+pub(crate) struct Frame {
     /// The direction
     pub x: Point,
     /// The direction to its left
@@ -326,7 +324,7 @@ pub struct Frame {
 }
 
 /// The box round a ring that is square to a direction, which has to be one long
-pub fn frame(ring: &[Point], x: Point) -> Frame {
+pub(crate) fn frame(ring: &[Point], x: Point) -> Frame {
     let (y, o) = (left(x), *at(ring, 0));
     let bounds = |axis: Point| {
         let start = (f64::INFINITY, f64::NEG_INFINITY);
