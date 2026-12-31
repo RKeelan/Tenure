@@ -59,6 +59,7 @@ import {
 } from "./geometry";
 import { resolveRows } from "./library";
 import { attempt, footprints } from "./record-footprints";
+import { openings, type Packaged } from "./record-openings";
 import { ranges } from "./record-ranges";
 import type {
   Catalogue,
@@ -937,19 +938,27 @@ function finishes() {
 }
 
 /** The plans of the packages, or of the examples */
-function planned() {
+function planned(): Packaged[] {
   const folders = packages.length
     ? packages.map((path) => read(path))
     : ["france", "rome", "four-storeys"].map((name) =>
         read(EXAMPLES, `${name}.json`),
       );
-  return folders.flatMap((catalogue) =>
-    Object.values(resolveRows(catalogue)).flatMap((rules) =>
+  return folders.flatMap((catalogue) => {
+    const plans = Object.values(resolveRows(catalogue)).flatMap((rules) =>
       rules.flatMap((rule) =>
         "grades" in rule ? rule.grades.map((g) => g.plan) : [rule],
       ),
-    ),
-  );
+    );
+    return plans.map((rule) => ({
+      parts: catalogue.parts,
+      rule,
+      swaps: (site) => {
+        const chosen = attempt(() => chooseFinish(catalogue, site, rule));
+        return swaps(catalogue, site, rule, chosen.result);
+      },
+    }));
+  });
 }
 
 function numbers() {
@@ -981,7 +990,7 @@ finishes();
 catalogues();
 numbers();
 write("footprints", footprints(drawn));
-write(
-  "ranges",
-  ranges(drawn, planned(), packages.length ? planned() : undefined),
-);
+const packaged = planned();
+const rules = packaged.map((p) => p.rule);
+write("ranges", ranges(drawn, rules, packages.length ? rules : undefined));
+write("openings", openings(drawn, packaged, packages.length > 0));
