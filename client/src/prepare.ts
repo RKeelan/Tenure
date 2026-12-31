@@ -1,17 +1,16 @@
 import { weavers } from "./towns/weavers";
 import { frenchTown } from "./towns/french";
+import { imperialRome } from "./towns/rome";
 import { join, resolve } from "node:path";
-import Ajv from "ajv/dist/2020";
-import schema from "../../schema/tileset-v1.json";
-import society from "../../rulesets/high-medieval-france/society.json";
 import {
   checkBands,
   checkFinishes,
   generateBuilding,
   unknownFinishes,
 } from "./buildings";
-import { project, type Fixture } from "./project";
-import { locateWorks, type Package } from "./town";
+import { france, project, type Fixture } from "./project";
+import { readTileset } from "./tileset";
+import { locateWorks } from "./town";
 
 const root = resolve(import.meta.dir, "..");
 async function exportFixture(landmarks: string): Promise<Fixture> {
@@ -53,36 +52,14 @@ export async function prepare(folder: string, fixture?: Fixture) {
   });
   if (!worker.success)
     throw new AggregateError(worker.logs, "Worker build failed");
-  const read = (name: string) => Bun.file(join(folder, name)).json();
-  const ajv = new Ajv().addSchema(schema, "tileset");
-  const manifest = await read("tileset.json");
-  if (!ajv.validate(schema, manifest)) throw Error(ajv.errorsText());
-  const data = { ...manifest };
-  for (const name of [
-    "Buildings",
-    "Materials",
-    "Parts",
-    "Works",
-    "Landmarks",
-    "Far",
-    "Library",
-  ]) {
-    const key = name.toLowerCase();
-    if (key === "library" && !manifest.library) continue;
-    data[key] = await read(manifest[key]);
-    const validate = ajv.compile({ $ref: `tileset#/$defs/${name}` });
-    if (!validate(data[key]))
-      throw Error(`${key}: ${ajv.errorsText(validate.errors)}`);
-  }
-  const pkg: Package = data;
-  if (pkg.id !== "high-medieval-france")
-    throw Error("Expected the French tileset");
+  const ruleset = fixture?.ruleset ?? france;
+  const { pkg, landmarks } = await readTileset(folder, ruleset);
   const town = project(
-    fixture ?? (await exportFixture(join(folder, manifest.landmarks))),
+    fixture ?? (await exportFixture(landmarks)),
     pkg.parts,
     (owner, message) => console.warn(`${owner}: ${message}`),
   );
-  const bands = society.wealth_bands.map((band) => band.id);
+  const bands = ruleset.society.wealth_bands.map((band) => band.id);
   const faults = [...checkFinishes(pkg), ...checkBands(pkg, bands)];
   if (faults.length) throw Error(faults.join("\n"));
   for (const name of unknownFinishes(pkg, town.finishes))
@@ -99,6 +76,7 @@ export async function prepare(folder: string, fixture?: Fixture) {
   }
   const { reserved } = locateWorks(pkg, town, "near");
   const rejected = new Map<string, string>();
+  const plain = new Map<string, number>();
   const kinds = new Set<string>();
   for (const site of town.sites) {
     if (reserved.has(site.id)) continue;
@@ -106,16 +84,16 @@ export async function prepare(folder: string, fixture?: Fixture) {
     const b = generateBuilding(pkg, site, town.finishes);
     if (b.plan && "courtDoorOmitted" in b.plan)
       console.warn(`${site.id}: No room for a door at the end of its path`);
-    if (b.mode !== "planned" || !b.near || !b.middle) {
-      if (!rejected.has(site.kind))
-        rejected.set(
-          site.kind,
-          site.id +
-            " " +
-            [...new Set(b.diagnostics.map((d) => d.reason))].join(", "),
-        );
-    }
+    if (b.mode === "planned" && b.near && b.middle) continue;
+    const reasons = [...new Set(b.diagnostics.map((d) => d.reason))].join(", ");
+    if (b.mode === "massing" && town.plain?.includes(site.kind)) {
+      const key = `${site.kind}: ${reasons}`;
+      plain.set(key, (plain.get(key) ?? 0) + 1);
+    } else if (!rejected.has(site.kind))
+      rejected.set(site.kind, `${site.id} ${reasons}`);
   }
+  for (const [key, count] of plain)
+    console.warn(`${count} plain ${count > 1 ? "blocks" : "block"} for ${key}`);
   if (rejected.size)
     throw Error(
       `Unplanned buildings: ${JSON.stringify(Object.fromEntries(rejected))}`,
@@ -150,10 +128,11 @@ export async function prepare(folder: string, fixture?: Fixture) {
 }
 
 if (import.meta.main) {
-  const folder = Bun.argv[2];
+  const [folder, example] = Bun.argv.slice(2);
   if (!folder)
-    throw Error("Usage: bun src/prepare.ts <tileset directory> [weavers]");
-  const example = Bun.argv[3];
-  if (example && example !== "weavers") throw Error("Unknown example");
-  await prepare(resolve(folder), example ? weavers : undefined);
+    throw Error("Usage: bun src/prepare.ts <tileset directory> [weavers|rome]");
+  if (example && example !== "weavers" && example !== "rome")
+    throw Error("Unknown example");
+  const fixture = example === "rome" ? await imperialRome() : weavers;
+  await prepare(resolve(folder), example ? fixture : undefined);
 }

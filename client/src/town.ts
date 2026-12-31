@@ -83,6 +83,10 @@ export interface Town {
   views?: Record<string, [number, number, number, number, number, number]>;
   markets?: { label: string; groups: string[] }[];
   finishes?: Factors;
+  /** Kinds of structure to draw as plain blocks where no design fits them. */
+  plain?: string[];
+  /** Surfaces for the kinds of work that the tileset has no drawing for. */
+  surfaces?: Record<string, string>;
 
   city: string;
   ruleset: string;
@@ -159,7 +163,10 @@ export function locateWorks(pkg: Package, town: Town, detail: Detail) {
         ? { operation: "place" as const, part: item.part }
         : pkg.works[item.kind]?.draw;
     if ("ring" in item) {
-      const surface = draw?.operation === "cover" ? draw.surface : item.kind;
+      const surface =
+        draw?.operation === "cover"
+          ? draw.surface
+          : (town.surfaces?.[item.kind] ?? item.kind);
       if (!pkg.materials.surfaces[surface])
         throw Error(`Missing surface ${surface}`);
       covers.push({

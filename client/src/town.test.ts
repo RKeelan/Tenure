@@ -27,7 +27,7 @@ import { test, expect } from "bun:test";
 import { unknownFinishes } from "./buildings";
 import type { Interval, Mesh, Part, Point, Site } from "./buildings";
 import { project, type Fixture } from "./project";
-import { locateWorks, type Town, type Package } from "./town";
+import { locateWorks, type Finish, type Town, type Package } from "./town";
 import { appendMesh, drawTown, empty, pool, river } from "./geometry";
 
 function fixture(): Fixture {
@@ -346,6 +346,61 @@ test("an unsurveyed river follows its centreline in either direction", () => {
   expect(water.position.slice(0, 6)).toEqual([28, -1, -10, 28, -1, 20]);
   expect(water.position.slice(-6)).toEqual([32, -1, 20, 32, -1, -10]);
   expect(ground.position[3]).toBeLessThan(30);
+});
+
+test("an undressed town covers its lots with earth and lays nothing out on them", () => {
+  const f = fixture();
+  at(f.layers.structures, 0).kind = "market-hall";
+  const dressed = project(f);
+  const town = project({ ...f, undressed: true });
+  expect(town.sites.map((s) => [s.id, s.ring])).toEqual(
+    dressed.sites.map((s) => [s.id, s.ring]),
+  );
+  expect(town.parcels).toBeUndefined();
+  expect(town.works.map((w) => [w.id, w.kind])).toEqual([
+    ["road", "paving"],
+    ["wall-0", "town-wall"],
+    ["gate", "gate"],
+    ["wall-2586", "town-wall"],
+    ["left-ground", "earth"],
+    ["right-ground", "earth"],
+  ]);
+  // The earth is above the ground and below the street.
+  expect(town.works.at(-1)).toMatchObject({ height: -0.01 });
+  expect(dressed.works.some((w) => w.kind === "market-place")).toBe(true);
+});
+
+test("a town names the kinds that can be plain blocks and the surfaces of works without a drawing", () => {
+  const f = fixture();
+  f.layers.fortifications = [];
+  f.undressed = true;
+  const ring: Point[] = [
+    [20, 5],
+    [25, 5],
+    [25, 10],
+    [20, 10],
+  ];
+  f.blocks = [{ id: "keep", kind: "tower", ring, height: 9 }];
+  f.surfaces = { paving: "street" };
+  const pkg = catalogue();
+  for (const name of ["street", "stone", "tile", "ground", "earth"])
+    pkg.materials.surfaces[name] = {} as Finish;
+  const town = project(f);
+  expect(town.plain).toEqual(["tower"]);
+  expect(town.sites.at(-1)).toMatchObject({ id: "keep", roof: "", height: 9 });
+  const surfaces = (t: Town) =>
+    locateWorks(pkg, t, "near").covers.map((c) => c.surface);
+  expect(surfaces(town)).toEqual(["street", "earth", "earth"]);
+  // A drawing in the tileset comes first.
+  pkg.works.paving = { draw: { operation: "cover", surface: "stone" } };
+  expect(surfaces(town)[0]).toBe("stone");
+  expect(drawTown(pkg, town, "near").failures).toEqual(["a", "b"]);
+  f.plain = ["house"];
+  expect(drawTown(pkg, project(f), "near").failures).toEqual([]);
+  expect(project(fixture())).toMatchObject({
+    ruleset: "high-medieval-france",
+    plain: undefined,
+  });
 });
 
 test("fallback drawings preserve world coordinates alongside paving and river surfaces", () => {

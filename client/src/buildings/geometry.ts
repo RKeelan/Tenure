@@ -15,6 +15,15 @@ export function at<T>(items: readonly T[], i: number): T {
   return item;
 }
 
+/** The low 32 bits of `random::text_key`, the Rust code's key of a text. */
+export function textWord(text: string) {
+  let hash = 0xcbf29ce484222325n;
+  for (const byte of new TextEncoder().encode(text))
+    hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+  hash = BigInt.asUintN(64, (hash ^ (hash >> 30n)) * 0xbf58476d1ce4e5b9n);
+  hash = BigInt.asUintN(64, (hash ^ (hash >> 27n)) * 0x94d049bb133111ebn);
+  return Number(BigInt.asUintN(32, hash ^ (hash >> 31n)));
+}
 export function word(
   seed: number,
   purpose: string,
@@ -23,15 +32,9 @@ export function word(
   storey?: number,
   bay?: number,
 ) {
-  const key = [seed, range, edge, storey, bay, purpose]
-    .map((v) => v ?? "-")
-    .join("/");
-  let hash = 0xcbf29ce484222325n;
-  for (const byte of new TextEncoder().encode(key))
-    hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
-  hash = BigInt.asUintN(64, (hash ^ (hash >> 30n)) * 0xbf58476d1ce4e5b9n);
-  hash = BigInt.asUintN(64, (hash ^ (hash >> 27n)) * 0x94d049bb133111ebn);
-  return Number(BigInt.asUintN(32, hash ^ (hash >> 31n)));
+  return textWord(
+    [seed, range, edge, storey, bay, purpose].map((v) => v ?? "-").join("/"),
+  );
 }
 export function draw(...key: Parameters<typeof word>) {
   return word(...key) / 2 ** 32;
