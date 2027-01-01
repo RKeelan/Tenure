@@ -7,19 +7,25 @@ use tenure_buildings::geometry::{
 };
 use tenure_town::town::{Area, Object, Work};
 
+use crate::access::bounds;
+use crate::effort::Effort;
+use crate::tree::Tree;
 use crate::{MOST_CORNERS, check_outline, faulty};
 
 /// The most pieces that ponds can cut a patch into
 const MOST_PIECES: usize = 10_000;
+/// The most works that the list grows by at once. Doubling a long list would take more memory than
+/// WebAssembly has.
+const MOST_ADDED: usize = 2_000_000;
 
 /// Adds outdoor works to a list.
-#[derive(Debug)]
 pub struct Outdoors<'a> {
     works: &'a mut Vec<Work>,
     /// The number of works that come before those in the list, whose numbers follow it
     count: usize,
     /// Patches of ground have openings for these.
     ponds: &'a [Vec<Point>],
+    by_pond: Tree,
 }
 
 /// How an object stands
@@ -51,17 +57,27 @@ impl<'a> Outdoors<'a> {
             works,
             count,
             ponds,
+            by_pond: Tree::new(ponds.iter().map(|pond| bounds(pond, 1e-3))),
         }
     }
 
+    fn push(&mut self, work: Work) {
+        if self.works.len() == self.works.capacity() {
+            let more = self.works.len().clamp(64, MOST_ADDED);
+            self.works.reserve_exact(more);
+        }
+        self.works.push(work);
+    }
+
     fn id(&self, name: &str) -> String {
-        format!("{name}-{}", self.count + self.works.len())
+        format!("{name}-{}", self.count as u64 + self.works.len() as u64)
     }
 
     /// Adds a part of the tileset.
     pub fn place(&mut self, part: &str, at: Point, stance: Stance) {
-        self.works.push(Work::Object(Object {
-            id: self.id(part),
+        let id = self.id(part);
+        self.push(Work::Object(Object {
+            id,
             kind: "decoration".to_owned(),
             position: [at[0], at[1], stance.height],
             axis: stance.axis,
@@ -73,31 +89,54 @@ impl<'a> Outdoors<'a> {
         }));
     }
 
-    /// Adds a patch of ground, in pieces if there are ponds in it.
-    pub fn patch(&mut self, kind: &str, ring: &[Point], height: f64) -> Result<(), Failure> {
-        for piece in self.dry(ring)? {
-            self.works.push(Work::Area(Area {
-                id: self.id(kind),
+    /// Adds a patch of ground in the same way as [`patch`](Self::patch), and counts the work.
+    pub(crate) fn cover(
+        &mut self,
+        kind: &str,
+        ring: &[Point],
+        height: f64,
+        effort: &mut Effort,
+    ) -> Result<usize, Failure> {
+        check_outline(ring)?;
+        let near = effort.about(&self.by_pond, &bounds(ring, 0.0))?;
+        let corners = near.iter().map(|&i| self.ponds[i].len() as u64).sum();
+        effort.compare(1, corners)?;
+        let pieces = self.dry(ring, &near)?;
+        let count = pieces.len();
+        effort.compare(count as u64, corners)?;
+        effort.add(count as u64)?;
+        let points = pieces.iter().map(|piece| piece.len() as u64).sum();
+        effort.hold(size_of::<Point>() as u64, points)?;
+        for piece in pieces {
+            let id = self.id(kind);
+            self.push(Work::Area(Area {
+                id,
                 kind: kind.to_owned(),
                 ring: piece,
                 height,
                 banks: false,
             }));
         }
-        Ok(())
+        Ok(count)
+    }
+
+    /// Adds a patch of ground, in pieces if there are ponds in it, and gives how many there are.
+    pub fn patch(&mut self, kind: &str, ring: &[Point], height: f64) -> Result<usize, Failure> {
+        self.cover(kind, ring, height, &mut Effort::default())
     }
 
     /// Adds a strip of bare earth between two points.
     pub fn strip(&mut self, a: Point, b: Point, width: f64, height: f64) -> Result<(), Failure> {
-        self.patch("earth", &corridor(a, b, width), height)
+        self.patch("earth", &corridor(a, b, width), height)?;
+        Ok(())
     }
 
     /// The pieces of a ring that aren't in a pond
-    fn dry(&self, ring: &[Point]) -> Result<Vec<Vec<Point>>, Failure> {
-        check_outline(ring)?;
+    fn dry(&self, ring: &[Point], near: &[usize]) -> Result<Vec<Vec<Point>>, Failure> {
         let mut holes = Vec::new();
         let mut corners = 0;
-        for pond in self.ponds {
+        for &i in near {
+            let pond = &self.ponds[i];
             check_outline(pond)?;
             if overlap(pond, ring) {
                 corners += pond.len();

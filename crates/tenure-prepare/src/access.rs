@@ -247,6 +247,29 @@ pub fn fit_route(
     wells: &[Well],
     lane: Option<&[Point]>,
 ) -> Result<Fit, Reason> {
+    let goal = route.well.as_ref();
+    let goal = goal.and_then(|id| wells.iter().find(|well| well.id == *id));
+    fit_among(
+        lot,
+        sites,
+        route,
+        &wells.iter().collect::<Vec<_>>(),
+        goal,
+        lane,
+    )
+    .map(|(_, fit)| fit)
+}
+
+/// Fits a route in the same way, given the well that it leads to and the wells that could be in its way.
+/// Also gives the place in `sites` of the building whose face it fits.
+pub(crate) fn fit_among(
+    lot: &[Point],
+    sites: &[&Site],
+    route: &Route,
+    wells: &[&Well],
+    goal: Option<&Well>,
+    lane: Option<&[Point]>,
+) -> Result<(usize, Fit), Reason> {
     let path = &route.path;
     let site = sites.iter().position(|site| site.id == route.structure);
     let (Some(home), Some(&door)) = (site, path.first()) else {
@@ -270,31 +293,26 @@ pub fn fit_route(
         if !contains(&ring, shape) && !lane.is_some_and(|lane| contains(lane, shape)) {
             return Err("Path leaves parcel");
         }
-        clear(shape, sites.iter().copied(), wells)?;
+        clear(shape, sites.iter().copied(), wells.iter().copied())?;
     }
-    let Some(well) = route.well.as_ref().filter(|id| !id.is_empty()) else {
-        return Ok(Fit { strips, face });
-    };
+    if route.well.as_ref().is_none_or(String::is_empty) {
+        return Ok((home, Fit { strips, face }));
+    }
     // The route ends on the apron. The last step to the rim has to be clear too. It can start beside
     // the house if the door is within reach.
     let end = *at(path, path.len() - 1);
-    let goal = wells
-        .iter()
-        .position(|w| w.id == *well)
-        .filter(|&i| length(sub(end, wells[i].point)) <= REACH)
+    let goal = goal
+        .filter(|well| length(sub(end, well.point)) <= REACH)
         .ok_or("Unreachable well")?;
-    if let Some(step) = approach(end, &wells[goal]) {
+    if let Some(step) = approach(end, goal) {
         let sites = sites.iter().enumerate();
         let sites = sites.filter(|&(i, _)| path.len() > 1 || i != home);
-        let wells = wells.iter().enumerate().filter(|&(i, _)| i != goal);
-        clear(
-            &step.shape,
-            sites.map(|(_, &site)| site),
-            wells.map(|(_, well)| well),
-        )?;
+        let wells = wells.iter().copied();
+        let wells = wells.filter(|&well| !std::ptr::eq(well, goal));
+        clear(&step.shape, sites.map(|(_, &site)| site), wells)?;
         strips.push(step);
     }
-    Ok(Fit { strips, face })
+    Ok((home, Fit { strips, face }))
 }
 
 /// The strips of a path and of its bends
@@ -344,16 +362,26 @@ fn clear<'s, 'w>(
     obstruction(shape, sites, wells).map_or(Ok(()), Err)
 }
 
+/// A box that holds everything that could block a path
+pub(crate) fn reach(path: &[Point]) -> Bounds {
+    bounds(path, WELL_STEP + 1e-3)
+}
+
 /// What a path is blocked by, if it is
 pub fn obstruction<'s, 'w>(
     shape: &[Point],
     sites: impl IntoIterator<Item = &'s Site>,
     wells: impl IntoIterator<Item = &'w Well>,
 ) -> Option<Reason> {
-    if sites.into_iter().any(|site| overlap(shape, &site.ring)) {
+    let reach = reach(shape);
+    let near = |site: &&Site| !bounds(&site.ring, 0.0).apart(&reach);
+    let mut sites = sites.into_iter().filter(near);
+    if sites.any(|site| overlap(shape, &site.ring)) {
         return Some("Path crosses building");
     }
-    let mut wells = wells.into_iter();
+    let mut wells = wells
+        .into_iter()
+        .filter(|well| !bounds(&[well.point], 0.0).apart(&reach));
     wells
         .any(|well| overlaps_well(shape, well.point))
         .then_some("Path crosses well")
@@ -434,6 +462,22 @@ pub fn bounds(shape: &[Point], margin: f64) -> Bounds {
 }
 
 impl Bounds {
+    /// Whether a point is in the box and not on its sides
+    pub(crate) fn holds(&self, [x, y]: Point) -> bool {
+        self.west < x && x < self.east && self.south < y && y < self.north
+    }
+
+    /// Whether nothing in the box can touch anything in another. Too little is known of a box that isn't
+    /// finite to say so.
+    pub(crate) fn apart(&self, other: &Self) -> bool {
+        self.is_finite() && other.is_finite() && !self.meet(other)
+    }
+
+    pub(crate) fn is_finite(&self) -> bool {
+        let sides = [self.west, self.east, self.south, self.north];
+        sides.into_iter().all(f64::is_finite)
+    }
+
     /// Whether two boxes share more than a side
     pub fn meet(&self, other: &Self) -> bool {
         self.west < other.east

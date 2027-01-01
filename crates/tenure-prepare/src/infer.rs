@@ -4,7 +4,7 @@
 //! out if none does.
 
 use tenure_buildings::geometry::{
-    Frame, Point, clip, dot, greatest, hypot, inside, least, left, length, shift, snap, sub,
+    Point, clip, dot, greatest, hypot, inside, least, left, length, shift, snap, sub,
 };
 use tenure_buildings::site::Site;
 use tenure_town::town::Route;
@@ -12,6 +12,7 @@ use tenure_town::town::Route;
 use crate::access::{
     Gate, PANEL, POST, REACH, Segment, WALK, WELL_STEP, Well, exit, fit_gate, hit,
 };
+use crate::plot::Plot;
 
 /// A path, and the gates that it needs
 #[derive(Clone, Debug, PartialEq)]
@@ -38,15 +39,15 @@ fn to_well(structure: &str, path: Vec<Point>, well: &Well) -> Candidate {
 }
 
 /// The ways from a door to the wells straight behind it, from the nearest
-pub fn well_routes(
+pub fn well_routes<'w>(
     lot: &[Point],
     structure: &str,
     door: Point,
     out: Point,
-    wells: &[Well],
+    wells: impl IntoIterator<Item = &'w Well>,
 ) -> Vec<Candidate> {
     let mut found: Vec<_> = wells
-        .iter()
+        .into_iter()
         .map(|well| {
             let d = sub(well.point, door);
             (well, dot(d, out), dot(d, left(out)))
@@ -68,10 +69,19 @@ pub fn well_routes(
     routes.collect()
 }
 
+/// The distance from the middle of a lane to a well that it passes
+pub(crate) const LANE_ASIDE: f64 = WELL_STEP + WALK / 2.0 + 0.01;
+
 /// The distances from the rear boundary at which a lane can pass the wells, from the best. The lane
 /// runs from one distance to another along the boundary, which is the first side of the box.
-pub fn lane_depths(yard: &Frame, from: f64, to: f64, depth: f64, wells: &[Well]) -> Vec<f64> {
-    let aside = WELL_STEP + WALK / 2.0 + 0.01;
+pub fn lane_depths<'w>(
+    yard: &Plot,
+    from: f64,
+    to: f64,
+    depth: f64,
+    wells: impl IntoIterator<Item = &'w Well>,
+) -> Vec<f64> {
+    let aside = LANE_ASIDE;
     let mut depths = vec![2.0];
     for well in wells {
         let (u, v) = (yard.u(well.point), yard.v(well.point));
@@ -113,27 +123,23 @@ pub fn lane_routes(
 pub struct Surroundings<'a> {
     pub lot: &'a [Point],
     pub sites: &'a [&'a Site],
-    pub wells: &'a [Well],
+    pub wells: &'a [&'a Well],
     pub fences: &'a [Segment],
 }
 
-/// The ways straight out of the doors of the site at a place in the list. If `gated` is set, a door
-/// comes first whose path has room for a gate in each fence that it crosses. A path without gates ends
-/// at the boundary, or short of the first building, well or fence.
-///
-/// # Panics
-///
-/// If `site` isn't a place in the list.
+/// The ways straight out of the doors of a site, which is one of the surrounding ones itself. If `gated`
+/// is set, a door comes first whose path has room for a gate in each fence that it crosses. A path
+/// without gates ends at the boundary, or short of the first building, well or fence.
 pub fn straight_routes(
     around: &Surroundings,
-    site: usize,
+    site: &Site,
     doors: &[Point],
     out: Point,
     gated: bool,
 ) -> Vec<Candidate> {
     let candidate = |path, gates: Vec<Gate>| Candidate {
         route: Route {
-            structure: around.sites[site].id.clone(),
+            structure: site.id.clone(),
             path,
             gate: gates.last().map(|gate| gate.at),
             well: None,
@@ -179,15 +185,15 @@ pub fn straight_routes(
 
 /// The distance from a door to the first building in the way. It is measured over the whole width of
 /// the path, because a building can project into it without reaching the middle line.
-fn building_distance(sites: &[&Site], own: usize, door: Point, out: Point) -> f64 {
+fn building_distance(sites: &[&Site], own: &Site, door: Point, out: Point) -> f64 {
     let (side, half) = (left(out), WALK / 2.0 - 1e-3);
     let across = |p: Point| dot(sub(p, door), side);
     let mut depth = f64::INFINITY;
-    for (i, site) in sites.iter().enumerate() {
+    for &site in sites {
         let strip = clip(&site.ring, |p| half + across(p));
         let strip = clip(&strip, |p| half - across(p));
         // The wall around the door is at 0.
-        let nearest = if i == own { 1e-6 } else { -1e-6 };
+        let nearest = if std::ptr::eq(site, own) { 1e-6 } else { -1e-6 };
         for p in strip {
             let h = dot(sub(p, door), out);
             if h > nearest {
@@ -199,7 +205,7 @@ fn building_distance(sites: &[&Site], own: usize, door: Point, out: Point) -> f6
 }
 
 /// The distance from a door to the step of the first well in the way
-fn well_distance(wells: &[Well], door: Point, out: Point) -> f64 {
+fn well_distance(wells: &[&Well], door: Point, out: Point) -> f64 {
     let mut depth = f64::INFINITY;
     for well in wells {
         let d = sub(well.point, door);

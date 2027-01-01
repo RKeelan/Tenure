@@ -4,16 +4,24 @@
 
 use serde::Deserialize;
 use tenure_buildings::failure::Failure;
-use tenure_buildings::geometry::Point;
+use tenure_buildings::geometry::{Point, length, sub};
 
+use crate::access::Segment;
 use crate::{check_outline, faulty};
 
 /// The most lots, which is as many as the largest city that Tenure supports has
-const MOST_LOTS: usize = 400_000;
+pub(crate) const MOST_LOTS: usize = 400_000;
 /// The most buildings, in the same way
-const MOST_BUILDINGS: usize = 240_000;
+pub(crate) const MOST_BUILDINGS: usize = 240_000;
 /// The most points in the surveyed paths and fences of a lot
 const MOST_SURVEYED: usize = 10_000;
+/// The most in all the lots together
+pub(crate) const MOST_SURVEYED_IN_ALL: usize = 4_000_000;
+
+/// A point in metres from one in decimetres
+pub(crate) fn metres(p: Point) -> Point {
+    p.map(|n| n / 10.0)
+}
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,6 +36,9 @@ pub struct Layers {
 pub struct Parcel {
     pub id: String,
     pub ring: Vec<Point>,
+    /// What the lot is for, if that is on record
+    #[serde(rename = "use")]
+    pub purpose: Option<String>,
     #[serde(default)]
     pub routes: Vec<Route>,
     #[serde(default)]
@@ -38,7 +49,14 @@ pub struct Parcel {
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Route {
+    /// The building that the door is in
+    pub structure: String,
     pub path: Vec<Point>,
+    /// Whether there is a gate where it ends
+    #[serde(default)]
+    pub gate: bool,
+    /// The well that it leads to
+    pub well: Option<String>,
 }
 
 /// A building
@@ -59,20 +77,39 @@ impl Parcel {
     }
 }
 
+/// Refuses lots past a limit.
+pub(crate) fn check_parcels(parcels: &[Parcel]) -> Result<(), Failure> {
+    if parcels.len() > MOST_LOTS {
+        return Err(faulty("Too many lots"));
+    }
+    let mut surveyed = 0;
+    for parcel in parcels {
+        check_outline(&parcel.ring)?;
+        let points = parcel.surveyed().count();
+        if points > MOST_SURVEYED {
+            return Err(faulty("Too many surveyed points in a lot"));
+        }
+        surveyed += points as u64;
+    }
+    if surveyed > MOST_SURVEYED_IN_ALL as u64 {
+        return Err(faulty("Too many surveyed points"));
+    }
+    Ok(())
+}
+
 impl Layers {
+    /// The surveyed fences of all the lots, in metres and without any that have no length
+    pub fn surveyed_fences(&self) -> Vec<Segment> {
+        let fences = self.parcels.iter().flat_map(|parcel| &parcel.fences);
+        let fences = fences.map(|line| line.map(metres));
+        fences.filter(|&[a, b]| length(sub(b, a)) > 1e-6).collect()
+    }
+
     /// Refuses layers past a limit.
     pub(crate) fn check(&self) -> Result<(), Failure> {
-        if self.parcels.len() > MOST_LOTS {
-            return Err(faulty("Too many lots"));
-        }
+        check_parcels(&self.parcels)?;
         if self.structures.len() > MOST_BUILDINGS {
             return Err(faulty("Too many buildings"));
-        }
-        for parcel in &self.parcels {
-            check_outline(&parcel.ring)?;
-            if parcel.surveyed().count() > MOST_SURVEYED {
-                return Err(faulty("Too many surveyed points in a lot"));
-            }
         }
         let mut structures = self.structures.iter();
         structures.try_for_each(|structure| check_outline(&structure.footprint))

@@ -23,7 +23,7 @@ use crate::geometry::{
     triangles, turn, unit,
 };
 use crate::names::{Names, Swap};
-use crate::numbers::{atan, round, tan};
+use crate::numbers::{asin, atan, atan2, round, tan};
 use crate::rows::resolve_rows;
 use crate::site::Site;
 
@@ -409,6 +409,8 @@ fn draws_match() {
 struct Numbers {
     tan: Vec<[Number; 2]>,
     atan: Vec<[Number; 2]>,
+    asin: Vec<[Number; 2]>,
+    atan2: Vec<[Number; 3]>,
     round: Vec<[Number; 2]>,
 }
 
@@ -418,6 +420,7 @@ fn numbers_match() {
     let functions = [
         (tan as fn(f64) -> f64, recorded.tan),
         (atan, recorded.atan),
+        (asin, recorded.asin),
         (round, recorded.round),
     ];
     for (function, values) in functions {
@@ -425,6 +428,10 @@ fn numbers_match() {
         for [Number(n), expected] in values {
             same(function(n), expected, n);
         }
+    }
+    assert!(!recorded.atan2.is_empty());
+    for [Number(y), Number(x), expected] in recorded.atan2 {
+        same(atan2(y, x), expected, (y, x));
     }
 }
 

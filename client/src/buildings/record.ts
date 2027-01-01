@@ -970,6 +970,15 @@ function numbers() {
   const tangents = [0, -0, 1e-30, 0.4375, 0.6875, 1.1875, 2.4375, 1e19, 1e300]
     .concat(Number.NaN, Infinity, -Infinity, -0.7)
     .concat(count(ANGLES).map((i) => chance(i, "a") / chance(i, "b")));
+  const sines = [0, -0, 1e-30, 0.5, 0.975, 1, -1, 1.1, Number.NaN].concat(
+    count(ANGLES).map((i) => 2 * chance(i, "sine") - 1),
+  );
+  const ends = [0, -0, 1, -1, Infinity, Number.NaN];
+  const points = ends
+    .flatMap((y) => ends.map((x) => [y, x]))
+    .concat(
+      count(ANGLES).map((i) => [chance(i, "y") - 0.5, chance(i, "x") - 0.5]),
+    );
   const halves = [
     0.5,
     -0.5,
@@ -982,6 +991,8 @@ function numbers() {
   write("numbers", {
     tan: angles.map((n) => [n, Math.tan(n)]),
     atan: tangents.map((n) => [n, Math.atan(n)]),
+    asin: sines.map((n) => [n, Math.asin(n)]),
+    atan2: points.map(([y = 0, x = 0]) => [y, x, Math.atan2(y, x)]),
     round: halves.map((n) => [n, Math.round(n)]),
   });
 }
