@@ -81,6 +81,12 @@ impl Effort {
         Ok(())
     }
 
+    /// Counts back the bytes of things that aren't stored any more.
+    pub(crate) fn release(&mut self, bytes: u64, things: u64) {
+        let bytes = bytes.saturating_mul(things);
+        self.room = self.room.saturating_sub(bytes);
+    }
+
     /// Counts the steps and the bytes of some works.
     pub(crate) fn add(&mut self, works: u64) -> Result<(), Failure> {
         self.spend(WORK, works)?;

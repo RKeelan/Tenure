@@ -50,10 +50,10 @@ struct Town {
 }
 
 /// A hash of a value, which the recorder works out in the same way
-struct Hash(u64);
+pub(crate) struct Hash(u64);
 
 impl Hash {
-    fn of(value: &Value) -> Value {
+    pub(crate) fn of(value: &Value) -> Value {
         let mut hash = Self(0xcbf2_9ce4_8422_2325);
         hash.visit(value);
         format!("{:x}", hash.0).into()
@@ -143,7 +143,7 @@ fn some<T: serde::Serialize>(list: &[T]) -> Value {
     }
 }
 
-fn site(site: &Site) -> Value {
+pub(crate) fn site(site: &Site) -> Value {
     let faces = site.court_faces.iter();
     let faces = faces.map(|f| json!([f.edge, f.start, f.end, f.door_only]));
     let projections = site.projections.iter();

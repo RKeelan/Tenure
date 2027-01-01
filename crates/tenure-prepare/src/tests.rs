@@ -56,6 +56,7 @@ fn fault(parcels: Vec<Parcel>, structures: Vec<Structure>) -> Option<String> {
     let mut layers = Layers {
         parcels,
         structures,
+        ..Layers::default()
     };
     align(&mut layers).err().map(|failure| failure.to_string())
 }
@@ -351,6 +352,30 @@ fn a_patch_has_limits() {
     );
 }
 
+#[test]
+fn cuts_count_even_if_a_later_pond_covers_the_patch() {
+    let patch = [[0.0, 0.0], [100.0, 0.0], [100.0, 100.0], [0.0, 100.0]];
+    let mut ponds: Vec<_> = (1..=20)
+        .map(|i| {
+            let x = f64::from(i) * 4.0;
+            vec![[x, 1.0], [x + 1.0, 1.0], [x, 2.0]]
+        })
+        .collect();
+    ponds.push(vec![[-1.0, -1.0], [210.0, -1.0], [-1.0, 210.0]]);
+    let cover = |ponds: &[Vec<Point>]| {
+        Outdoors::new(&mut Vec::new(), 0, ponds)
+            .cover("earth", &patch, 0.0, &mut Effort::left(50_000))
+            .map_err(|e| e.to_string())
+    };
+    assert_eq!(
+        cover(&ponds),
+        Err("Too much in the town to lay out".to_owned())
+    );
+    // When the large pond comes first, no small pond has anything left to cut.
+    ponds.reverse();
+    assert_eq!(cover(&ponds), Ok(0));
+}
+
 /// Lays out the lots of a town in metres, given what is on record of them, and counts the works.
 fn lay_out(surveys: &[Parcel], sites: Vec<Site>, wells: &[Well]) -> Result<usize, Failure> {
     lay_out_within(&mut Effort::default(), surveys, sites, wells)
@@ -550,7 +575,7 @@ fn a_route_leads_to_the_first_well_with_its_name() {
     assert_eq!(message, "/house: Unreachable well");
 }
 
-/// What the lots keep of what is around them, and the wells behind their doors, take room and time.
+/// What the lots keep of what is around them takes room, and the wells behind their doors take time.
 #[test]
 fn the_surroundings_of_lots_are_limited() {
     let square = |size: f64| vec![[0.0, 0.0], [size, 0.0], [size, size], [0.0, size]];

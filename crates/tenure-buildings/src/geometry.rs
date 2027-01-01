@@ -166,7 +166,7 @@ pub fn area(ring: &[Point]) -> f64 {
 }
 
 /// The centre of mass of a ring, which isn't finite if the ring has no area
-pub(crate) fn centre(ring: &[Point]) -> Point {
+pub fn centre(ring: &[Point]) -> Point {
     let o = *at(ring, 0);
     let mut sum = [0.0, 0.0];
     for (i, &p) in ring.iter().enumerate() {

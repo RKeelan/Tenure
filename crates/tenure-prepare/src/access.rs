@@ -153,7 +153,7 @@ pub fn hit(origin: Point, out: Point, [a, b]: Segment) -> Option<f64> {
     ((-1e-6..=1.0 + 1e-6).contains(&t) && h > 1e-6).then_some(h)
 }
 
-fn contains(ring: &[Point], shape: &[Point]) -> bool {
+pub(crate) fn contains(ring: &[Point], shape: &[Point]) -> bool {
     let crossed = |p: Point, q: Point| {
         let mut sides = shape.iter().enumerate();
         sides.any(|(j, &a)| crosses(a, *at(shape, j + 1), p, q))
@@ -471,6 +471,16 @@ impl Bounds {
     /// finite to say so.
     pub(crate) fn apart(&self, other: &Self) -> bool {
         self.is_finite() && other.is_finite() && !self.meet(other)
+    }
+
+    /// A box round two others. A side that isn't a number is left out, because its box meets no other.
+    pub(crate) fn with(&self, other: &Self) -> Self {
+        Self {
+            west: self.west.min(other.west),
+            east: self.east.max(other.east),
+            south: self.south.min(other.south),
+            north: self.north.max(other.north),
+        }
     }
 
     pub(crate) fn is_finite(&self) -> bool {
