@@ -39,7 +39,11 @@ impl fmt::Display for Place {
 /// The number that a building's seed gives for a purpose. It is the low half of
 /// `tenure_core::random::text_key` for the text `seed/range/edge/storey/bay/purpose`.
 pub fn word(seed: u32, purpose: &str, place: Place) -> u32 {
-    let key = format!("{seed}/{place}/{purpose}");
+    text_word(&format!("{seed}/{place}/{purpose}"))
+}
+
+/// The low 32 bits of `tenure_core::random::text_key`, for example for a city's visual seeds.
+pub fn text_word(key: &str) -> u32 {
     // 64-bit FNV-1a, whose bits are then mixed as SplitMix64 does
     let mut hash = 0xcbf2_9ce4_8422_2325_u64;
     for byte in key.bytes() {

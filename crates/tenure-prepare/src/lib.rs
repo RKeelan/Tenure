@@ -4,6 +4,7 @@
 //! them. These are the first steps from there to the [`Town`](tenure_town::town::Town) that
 //! `tenure-town` draws:
 //!
+//! - [`city`] reads the authored layers of a city. [`towns`] builds the reference towns.
 //! - [`align`] puts the walls of buildings back on the sides of their lots, which are recorded to a
 //!   decimetre. [`layers`] is what it reads.
 //! - [`access`] fits a path from a door to a well or a gate, and says why one doesn't fit.
@@ -48,7 +49,8 @@
 //! # The client's preparation
 //!
 //! This is a port of `align.ts`, `access.ts`, `infer.ts`, `outdoors.ts`, `lots.ts`, `routes.ts`,
-//! `fences.ts`, `land.ts` and `project.ts` in `client/src/`, and gives the same results as they do in Node 22.22, to
+//! `fences.ts`, `land.ts`, `project.ts`, `city.ts` and the examples in `client/src/towns/`.
+//! The results agree with Node 22.22 to
 //! the last bit. A browser can differ from both in the last bits of a coordinate.
 //!
 //! A town past a limit is refused, where the client tries to prepare it and can run for a very long
@@ -75,6 +77,7 @@
 
 pub mod access;
 pub mod align;
+pub mod city;
 mod crowd;
 pub mod effort;
 pub mod fences;
@@ -100,6 +103,7 @@ mod recordings;
 pub mod routes;
 #[cfg(test)]
 mod tests;
+pub mod towns;
 mod tree;
 
 use tenure_buildings::failure::Failure;

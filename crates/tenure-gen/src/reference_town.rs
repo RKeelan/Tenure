@@ -47,6 +47,7 @@
 //! assert!(files.contains_key("authored/parcels.jsonl"));
 //! ```
 
+pub mod french;
 mod layout;
 mod plots;
 mod quarters;

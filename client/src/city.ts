@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { distance } from "./access";
 import type { Point } from "./buildings";
@@ -25,13 +26,16 @@ export interface Water {
   at?: Point;
 }
 
-const cities = resolve(import.meta.dir, "../../cities");
-
 /** Read the authored layers of a checked-in city that a view of it needs. */
-export async function readCity(name: string) {
+export async function readCity(
+  name: string,
+  cities = resolve(import.meta.dir, "../../cities"),
+) {
   async function layer<T>(layer: string): Promise<T[]> {
-    const file = Bun.file(join(cities, name, "authored", `${layer}.jsonl`));
-    const lines = (await file.text()).split("\n").filter((l) => l.trim());
+    const file = join(cities, name, "authored", `${layer}.jsonl`);
+    const lines = (await readFile(file, "utf8"))
+      .split("\n")
+      .filter((l) => l.trim());
     return lines.map((l) => JSON.parse(l));
   }
   return {
