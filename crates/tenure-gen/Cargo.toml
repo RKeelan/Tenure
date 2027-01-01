@@ -17,7 +17,7 @@ tenure-core = { path = "../tenure-core" }
 # simulation.
 synthetic = ["dep:serde_json"]
 # Exposes the reference-town builder, so that other crates' tests can build reference towns.
-test-support = []
+test-support = ["dep:serde_json"]
 
 [dev-dependencies]
 serde_json = "1.0.157"

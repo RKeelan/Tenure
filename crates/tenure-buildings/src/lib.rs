@@ -82,6 +82,7 @@ pub mod catalogue;
 mod draw_parts;
 pub mod drawing;
 mod draws;
+pub use draws::text_word;
 mod earcut;
 pub mod failure;
 pub mod finishes;

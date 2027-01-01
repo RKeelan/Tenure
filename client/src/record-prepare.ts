@@ -42,6 +42,7 @@ import {
 import { corridor, outdoors } from "./outdoors";
 import type { Fixture } from "./project";
 import { between, chance, count, pick, turned, turns } from "./record-chance";
+import { examples } from "./record-cities";
 import { land } from "./record-land";
 import { layouts } from "./record-layouts";
 import { projects } from "./record-project";
@@ -872,6 +873,7 @@ if (!cities.length) {
   access();
   paths();
   works();
+  write("cities", await examples());
 }
 alignments();
 write("layouts", layouts(cities));

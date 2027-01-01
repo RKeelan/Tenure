@@ -57,9 +57,9 @@ function arrange(s: Structure): Structure[] {
 }
 
 /** The small Roman reference town. */
-export async function imperialRome(): Promise<Fixture> {
+export async function imperialRome(cities?: string): Promise<Fixture> {
   const city = "imperial-rome";
-  const { fortifications, water, ...layers } = await readCity(city);
+  const { fortifications, water, ...layers } = await readCity(city, cities);
   const structures = layers.structures.flatMap(arrange);
   return {
     city,

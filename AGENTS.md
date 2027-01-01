@@ -38,7 +38,7 @@ Client, from `client/`:
 - `bun run build:page`—build only the page, with the last module
 - `bun run record`—record what `client/src/buildings/` returns, for the tests of `tenure-buildings`; run it after changing that folder, and commit what it writes
 - `bun run record:town`—record what `client/src/geometry.ts` draws, for the tests of `tenure-town`; run it after changing that file, `ground.ts`, `town.ts` or `client/src/buildings/`, and commit what it writes
-- `bun run record:prepare`—record what `align.ts`, `access.ts`, `infer.ts`, `outdoors.ts`, `lots.ts`, `routes.ts`, `fences.ts`, `land.ts` and `project.ts` in `client/src/` return, for the tests of `tenure-prepare`; run it after changing one of them, and commit what it writes
+- `bun run record:prepare`—record what `align.ts`, `access.ts`, `infer.ts`, `outdoors.ts`, `lots.ts`, `routes.ts`, `fences.ts`, `land.ts`, `project.ts`, `city.ts` and the examples in `client/src/towns/` return, for the tests of `tenure-prepare`; run it after changing one of them, and commit what it writes
 
 ## Presenting visual changes
 

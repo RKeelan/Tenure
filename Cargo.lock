@@ -680,6 +680,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tenure-buildings",
+ "tenure-gen",
  "tenure-town",
  "wasm-bindgen-test",
 ]
