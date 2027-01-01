@@ -44,6 +44,7 @@ import type { Fixture } from "./project";
 import { between, chance, count, pick, turned, turns } from "./record-chance";
 import { land } from "./record-land";
 import { layouts } from "./record-layouts";
+import { projects } from "./record-project";
 import type { Work } from "./town";
 
 const [folder = "../crates/tenure-prepare/tests/recordings", ...cities] =
@@ -875,3 +876,4 @@ if (!cities.length) {
 alignments();
 write("layouts", layouts(cities));
 write("land", land(cities));
+write("project", projects(cities));

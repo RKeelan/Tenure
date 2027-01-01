@@ -14,7 +14,7 @@ use crate::tree::Tree;
 use crate::{check_outline, faulty};
 
 /// The most wells, which is one for each building
-const MOST_WELLS: usize = MOST_BUILDINGS;
+pub(crate) const MOST_WELLS: usize = MOST_BUILDINGS;
 /// More than rounding can hide in a distance
 const SLACK: f64 = 1e-3;
 

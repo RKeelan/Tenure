@@ -124,6 +124,18 @@ impl Effort {
         self.found(tree.near(near), TEST)
     }
 
+    /// Includes boxes that just touch. Far from the origin, even a box with a small margin can
+    /// round to a single point on the edge of another box.
+    pub(crate) fn touching(&mut self, tree: &Tree, near: &Bounds) -> Result<Vec<usize>, Failure> {
+        let found = tree.matching(&|b| {
+            b.east >= near.west
+                && b.west <= near.east
+                && b.north >= near.south
+                && b.south <= near.north
+        });
+        self.found(found, TEST)
+    }
+
     /// Finds the boxes that aren't apart from one, and counts the work.
     pub(crate) fn about(&mut self, tree: &Tree, near: &Bounds) -> Result<Vec<usize>, Failure> {
         self.found(tree.about(near), TEST)

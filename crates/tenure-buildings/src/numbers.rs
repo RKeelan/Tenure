@@ -30,3 +30,13 @@ pub fn asin(sine: f64) -> f64 {
 pub fn atan2(y: f64, x: f64) -> f64 {
     libm::atan2(y, x)
 }
+
+/// The sine of an angle in radians. Checked against Node 22.22 at street junctions.
+pub fn sin(angle: f64) -> f64 {
+    libm::sin(angle)
+}
+
+/// The cosine of an angle in radians. Checked at the same angles as [`sin`].
+pub fn cos(angle: f64) -> f64 {
+    libm::cos(angle)
+}

@@ -11,7 +11,7 @@ Tenure is a city builder and simulator for pre-modern settlements.
 * `crates/tenure-gen` generates filler for the parts of a city nobody authored.
 * `crates/tenure-draw` draws the flat maps as SVG.
 * `crates/tenure-buildings` is the Rust port of the client's [building generator](#building-generator). It plans and draws a building from its site and a tileset's building, part and material catalogues.
-* `crates/tenure-prepare` has the first steps from a town's layers to a prepared town: it aligns buildings with their lots, and lays out the paths, lanes and fences of the yards. It is the Rust port of `align.ts`, `access.ts`, `infer.ts`, `outdoors.ts`, `lots.ts`, `routes.ts` and `fences.ts` in `client/src/`.
+* `crates/tenure-prepare` projects a town's survey into the sites, works and terrain that `tenure-town` draws. It aligns buildings with their lots, finds their street and court faces, lays out roads and yards, and places plants and outdoor objects. It is the Rust port of `project.ts`, `align.ts`, `access.ts`, `infer.ts`, `outdoors.ts`, `lots.ts`, `routes.ts`, `fences.ts` and `land.ts` in `client/src/`.
 * `crates/tenure-town` draws a prepared town from its `city.json` and `package.json`, with the buildings of `tenure-buildings`. It is the Rust port of `drawTown` in `client/src/geometry.ts`.
 * `crates/tenure-town-wasm` is the WebAssembly module through which the client [draws a town with that crate](#drawing-in-webassembly).
 * `crates/tenure-server` holds a city in memory, runs the simulation and serves the client.

@@ -1,10 +1,15 @@
 //! The layers of a city's record that preparation reads.
 //!
 //! Coordinates are in decimetres, east and north. The layers have other fields, which are ignored.
+//! A caller using only an earlier step can omit the fields that it doesn't need. For example, alignment
+//! needs the footprint and lot of a structure, but no height or entrances. In Rust, fill these in with
+//! `..Structure::default()`. The whole survey is needed for [`project`](crate::project::project).
 
 use serde::Deserialize;
 use tenure_buildings::failure::Failure;
 use tenure_buildings::geometry::{Point, length, sub};
+use tenure_buildings::site::{Frontage, StopSide};
+use tenure_buildings::whole::Whole;
 
 use crate::access::Segment;
 use crate::{check_outline, faulty};
@@ -30,6 +35,14 @@ pub struct Layers {
     pub structures: Vec<Structure>,
     #[serde(default)]
     pub establishments: Vec<Establishment>,
+    #[serde(default, rename = "street-nodes")]
+    pub street_nodes: Vec<Node>,
+    #[serde(default, rename = "street-segments")]
+    pub street_segments: Vec<Road>,
+    #[serde(default)]
+    pub fortifications: Vec<Fortification>,
+    #[serde(default)]
+    pub finishes: Vec<Finish>,
     /// The rivers and the wells
     #[serde(default)]
     pub water: Vec<Water>,
@@ -51,6 +64,9 @@ pub struct Parcel {
     /// Trees, tools and other things in the yard
     #[serde(default)]
     pub points: Vec<Fixture>,
+    /// The stretches of street on the boundaries of the lot
+    #[serde(default)]
+    pub frontage: Vec<Span>,
 }
 
 /// Something that the survey found on a lot
@@ -83,12 +99,29 @@ pub struct Structure {
     /// The lot that it stands on
     pub parcel: String,
     pub footprint: Vec<Point>,
+    #[serde(default)]
+    pub kind: String,
+    /// Height in centimetres
+    #[serde(default)]
+    pub height: f64,
+    /// Elevation in metres
+    pub floor: Option<f64>,
+    /// The lowest projection above the floor on a court face, in metres
+    pub court_level: Option<f64>,
+    #[serde(default)]
+    pub entrances: Vec<Stop>,
+    pub wall: Option<String>,
+    pub roof: Option<String>,
 }
 
 /// A business or an institution
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 pub struct Establishment {
     pub id: String,
+    #[serde(default)]
+    pub kind: String,
+    pub structure: Option<String>,
+    pub frontage: Option<Frontage>,
     /// The lot that it is on, if it has one
     pub parcel: Option<String>,
 }
@@ -97,6 +130,87 @@ pub struct Establishment {
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 pub struct Water {
     pub id: String,
+    /// Dressing a town needs only the id. Projecting one needs the survey too.
+    #[serde(flatten)]
+    pub survey: Option<Survey>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum Survey {
+    Well {
+        at: Point,
+    },
+    River {
+        line: Segment,
+        width: f64,
+        level: Option<f64>,
+    },
+}
+
+/// Where a street starts or ends
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Node {
+    pub id: String,
+    pub at: Point,
+}
+
+/// A run of a street between nodes
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Road {
+    pub id: String,
+    pub from: String,
+    pub to: String,
+    pub width: f64,
+    /// A surveyed street has its own paving.
+    #[serde(default)]
+    pub surveyed: bool,
+    #[serde(default)]
+    pub via: Vec<Point>,
+    #[serde(default)]
+    pub works: Vec<String>,
+}
+
+/// A run along a street
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Span {
+    pub along: String,
+    pub from: f64,
+    pub to: f64,
+    pub side: StopSide,
+}
+
+/// A place on a street or a wall
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Stop {
+    pub along: String,
+    pub offset: f64,
+    pub side: StopSide,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum Fortification {
+    TownWall {
+        id: String,
+        line: Segment,
+        width: f64,
+    },
+    Gate {
+        id: String,
+        on: Stop,
+    },
+    Tower {
+        id: String,
+        at: Point,
+    },
+}
+
+/// The town's preference for a finish, as a percentage
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Finish {
+    pub finish: String,
+    pub factor: Whole<0, 1000>,
 }
 
 impl Parcel {
