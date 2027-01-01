@@ -11,7 +11,7 @@ Tenure is a city builder and simulator for pre-modern settlements.
 * `crates/tenure-gen` generates filler for the parts of a city nobody authored.
 * `crates/tenure-draw` draws the flat maps as SVG.
 * `crates/tenure-buildings` is the Rust port of the client's [building generator](#building-generator). It plans and draws a building from its site and a tileset's building, part and material catalogues.
-* `crates/tenure-prepare` projects a town's survey into the sites, works and terrain that `tenure-town` draws. It aligns buildings with their lots, finds their street and court faces, lays out roads and yards, and places plants and outdoor objects. It is the Rust port of `project.ts`, `align.ts`, `access.ts`, `infer.ts`, `outdoors.ts`, `lots.ts`, `routes.ts`, `fences.ts` and `land.ts` in `client/src/`.
+* `crates/tenure-prepare` reads a city or builds a reference town and projects its survey into the sites, works and terrain that `tenure-town` draws. It aligns buildings with their lots, finds their street and court faces, lays out roads and yards, and places plants and outdoor objects. It is the Rust port of `city.ts`, `towns/`, `project.ts`, `align.ts`, `access.ts`, `infer.ts`, `outdoors.ts`, `lots.ts`, `routes.ts`, `fences.ts` and `land.ts` in `client/src/`.
 * `crates/tenure-town` draws a prepared town from its `city.json` and `package.json`, with the buildings of `tenure-buildings`. It is the Rust port of `drawTown` in `client/src/geometry.ts`.
 * `crates/tenure-town-wasm` is the WebAssembly module through which the client [draws a town with that crate](#drawing-in-webassembly).
 * `crates/tenure-server` holds a city in memory, runs the simulation and serves the client.
@@ -38,6 +38,20 @@ Preparation validates the catalogues, builds and validates the city layers, and 
 
 The fixture covers a rectangular street grid with flush rows of houses, a market, a river crossing, fortifications and two reserved sites. The [projection](client/src/project.ts) matches entrances to street edges, clips party walls and orients towers to their wall walks. The [client](client/src/render.ts) draws a static snapshot. The French preview supplies the yard layouts, paths, planting, market stalls, mill levels and river banks. When the fixture omits the establishments layer, the block at the Shopfront and Yard cameras includes five example businesses. These placements have no effect on the simulation.
 
+### Preparing a town with Rust
+
+The `tenure prepare` command runs the same preparation in Rust. After installing the client dependencies, run one of these commands from the repository root. Use a French tileset for the first two and an Imperial Rome tileset for the third.
+
+```sh
+cargo run -p tenure -- prepare <tileset>
+cargo run -p tenure -- prepare <tileset> weavers
+cargo run -p tenure -- prepare <tileset> rome
+```
+
+The output goes to `client/dist/town`. Use `--output <directory>` to write the files elsewhere. The command replaces the files it supplies and leaves other files in place. It copies the Basis texture decoder from `client/node_modules/three/examples/jsm/libs/basis` and reads the Roman town from `cities/imperial-rome`. Use `--basis <directory>` and `--rome <directory>` to supply these inputs from elsewhere. The command prints the counts and warnings as JSON. Add `--format text` to read them as text.
+
+To compare the two commands, prepare the same town with the same tileset in two empty directories. Set `TENURE_BUN_TOWN` and `TENURE_RUST_TOWN` to their absolute paths and run `cargo test -p tenure --test prepared`. The test compares the catalogues, the town and every asset. It allows a difference of 10⁻⁹ m in coordinates because Bun and Rust can round trigonometric functions differently.
+
 ### Drawing in WebAssembly
 
 The client draws a town in a worker, with the Rust crate `tenure-town` as a WebAssembly module. `bun run build` makes the page, the worker and the module. When only the TypeScript has changed, `bun run build:page` is quicker: it uses the module of the last build.
@@ -46,7 +60,7 @@ The worker and the module go in a folder of `dist/` named after a hash of their 
 
 The build gives the module neutral names for the folders that it was built from, because Rust's error messages contain the paths of source files. It fails if the module still holds the path of a home folder, of the repository or of Cargo's registry.
 
-The crate is a port of `drawTown` in `client/src/geometry.ts`, and its tests [compare the two](#building-generator). Preparing a town uses the TypeScript building generator and `locateWorks`.
+The crate is a port of `drawTown` in `client/src/geometry.ts`, and its tests [compare the two](#building-generator). The Bun preparation script uses the TypeScript building generator and `locateWorks`. The Rust command uses `tenure-buildings` and `tenure-town`.
 
 ### Other town layouts
 

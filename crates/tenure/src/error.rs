@@ -15,6 +15,8 @@ pub enum ErrorKind {
     InvalidCity,
     /// The ruleset directory could not be read or loaded.
     InvalidRuleset,
+    /// The tileset couldn't be read, or can't draw the town.
+    InvalidTileset,
     /// An argument names something that is not in the city.
     UnknownFeature,
     /// An argument is of the right form but cannot be used, such as a feature of the wrong layer

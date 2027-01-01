@@ -11,6 +11,7 @@ mod city;
 mod commands;
 mod error;
 mod output;
+mod tileset;
 
 use std::process::ExitCode;
 
@@ -43,6 +44,8 @@ enum Command {
     Query(commands::query::Args),
     /// Draw the review sheet or the map of a city as SVG.
     Draw(commands::draw::Args),
+    /// Prepare a reference town and its assets for the web client.
+    Prepare(commands::prepare::Args),
     /// Print the JSON Schema of the ruleset format.
     Schema(commands::schema::Args),
     /// Validate a city and print the findings.
@@ -55,6 +58,7 @@ fn main() -> ExitCode {
         Command::Version(args) => commands::version::run(args),
         Command::Query(args) => commands::query::run(args),
         Command::Draw(args) => commands::draw::run(args),
+        Command::Prepare(args) => commands::prepare::run(args),
         Command::Schema(args) => commands::schema::run(args),
         Command::Validate(args) => commands::validate::run(args),
     };

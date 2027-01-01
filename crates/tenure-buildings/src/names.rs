@@ -101,6 +101,12 @@ impl fmt::Display for Repeated {
 
 impl std::error::Error for Repeated {}
 
+impl<T: serde::Serialize> serde::Serialize for Names<T> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_map(self.iter())
+    }
+}
+
 impl<'de, T: Deserialize<'de>> Deserialize<'de> for Names<T> {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         struct Entries<T>(PhantomData<T>);
@@ -142,6 +148,10 @@ mod tests {
         assert_eq!(found, [Some(1), Some(2), Some(3), Some(4), None]);
         assert_eq!((names.len(), names.is_empty()), (4, false));
         assert_eq!(names.map(|_, n| n * 2).get("beam"), Some(&6));
+        assert_eq!(
+            serde_json::to_string(&names).unwrap(),
+            r#"{"9":4,"10":2,"post":1,"beam":3}"#
+        );
     }
 
     #[test]
