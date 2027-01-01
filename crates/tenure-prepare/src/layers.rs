@@ -28,6 +28,11 @@ pub(crate) fn metres(p: Point) -> Point {
 pub struct Layers {
     pub parcels: Vec<Parcel>,
     pub structures: Vec<Structure>,
+    #[serde(default)]
+    pub establishments: Vec<Establishment>,
+    /// The rivers and the wells
+    #[serde(default)]
+    pub water: Vec<Water>,
 }
 
 /// A lot
@@ -43,6 +48,17 @@ pub struct Parcel {
     pub routes: Vec<Route>,
     #[serde(default)]
     pub fences: Vec<[Point; 2]>,
+    /// Trees, tools and other things in the yard
+    #[serde(default)]
+    pub points: Vec<Fixture>,
+}
+
+/// Something that the survey found on a lot
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+pub struct Fixture {
+    /// The part that is drawn for it
+    pub kind: String,
+    pub at: Point,
 }
 
 /// A surveyed path, from a door onto the court to a boundary or the apron of a well
@@ -67,6 +83,20 @@ pub struct Structure {
     /// The lot that it stands on
     pub parcel: String,
     pub footprint: Vec<Point>,
+}
+
+/// A business or an institution
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+pub struct Establishment {
+    pub id: String,
+    /// The lot that it is on, if it has one
+    pub parcel: Option<String>,
+}
+
+/// A river or a well
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+pub struct Water {
+    pub id: String,
 }
 
 impl Parcel {

@@ -14,9 +14,11 @@
 //! - [`routes`] lays the paths on record, then finds one for each house without one.
 //! - [`fences`] lays the fences, with openings where the paths go through.
 //! - [`outdoors`] adds objects and patches of ground to a town's works.
+//! - [`land`] does all of that but the alignment for a whole town, then adds what stands and grows on its
+//!   lots.
 //!
-//! [`index`] finds what is near a place in the town. The last four steps use it, and count their work in
-//! one [`Effort`](effort::Effort).
+//! [`index`] finds what is near a place in the town. Every step from [`lots`] on uses it, and counts its
+//! work and memory in one [`Effort`](effort::Effort).
 //!
 //! ```
 //! use tenure_buildings::site::Site;
@@ -43,9 +45,9 @@
 //!
 //! # The client's preparation
 //!
-//! This is a port of `align.ts`, `access.ts`, `infer.ts`, `outdoors.ts`, `lots.ts`, `routes.ts` and
-//! `fences.ts` in `client/src/`, and gives the same results as they do in Node 22.22, to the last bit.
-//! A browser can differ from both in the last bits of a coordinate.
+//! This is a port of `align.ts`, `access.ts`, `infer.ts`, `outdoors.ts`, `lots.ts`, `routes.ts`,
+//! `fences.ts` and `land.ts` in `client/src/`, and gives the same results as they do in Node 22.22, to
+//! the last bit. A browser can differ from both in the last bits of a coordinate.
 //!
 //! A town past a limit is refused, where the client tries to prepare it and can run for a very long
 //! time or out of memory. It can have at most:
@@ -55,9 +57,11 @@
 //!   ponds that one patch meets
 //! - 10,000 points in the surveyed paths and fences of one lot, and 4,000,000 in those of all its lots
 //! - 500,000,000 comparisons to align its buildings, including the boxes tested to find nearby lots
-//! - 60,000,000,000 steps to lay out its lanes, paths and fences, of up to about a nanosecond each
+//! - 60,000,000,000 steps to lay out and plant its lots, of up to about a nanosecond each. This limits
+//!   the paths of a lot, the points of a path, the panels of a fence and the plants in a garden.
 //! - 2,800,000,000 bytes for the layout, estimated at 64-bit sizes. This allows at most about
-//!   9,000,000 objects such as fence panels and posts.
+//!   9,000,000 objects such as fence panels and plants.
+//! - 200 bytes in the id of a lot, a building or a well
 //! - 10,000 pieces of one patch of ground that has ponds in it
 //!
 //! [`fit_route`](access::fit_route) has no limit of its own. It compares each point of a path with every
@@ -68,16 +72,21 @@
 
 pub mod access;
 pub mod align;
+mod crowd;
 pub mod effort;
 pub mod fences;
 pub mod index;
 pub mod infer;
+pub mod land;
+#[cfg(test)]
+mod lands;
 pub mod lanes;
 pub mod layers;
 #[cfg(test)]
 mod layouts;
 pub mod lots;
 pub mod outdoors;
+mod planting;
 pub mod plot;
 #[cfg(test)]
 mod recordings;

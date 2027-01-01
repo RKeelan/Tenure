@@ -33,13 +33,13 @@ const seeds = [
 ];
 /**
  * What a town can have that others don't: surveyed paths with a bend, or slanted rows of plain yards
- * round a well. Both have exact lots beside rounded ones.
+ * round a well. Both have exact lots beside rounded ones. A town with deep lots has room to plant.
  */
-type Style = "paths" | "rows";
+type Style = "paths" | "rows" | "deep";
 /** What differs between the plain yards of a row */
 const sizes = ["width", "depth", "rear"];
 /** The seeds of such towns to record, chosen in the same way */
-const styled: Record<Style, number[]> = {
+const styled: Record<"paths" | "rows", number[]> = {
   paths: [262, 490, 919, 3642],
   rows: [2, 21, 167, 298, 722, 957, 971, 1028],
 };
@@ -87,7 +87,7 @@ const faults = [
 ];
 
 /** Two rows of lots that are back to back between two streets, in decimetres */
-function village(seed: number, fault?: string, style?: Style): Fixture {
+export function village(seed: number, fault?: string, style?: Style): Fixture {
   const slant = pick(seed, "slant", [
     ...turns,
     [1, 0] as Point,
@@ -106,7 +106,11 @@ function village(seed: number, fault?: string, style?: Style): Fixture {
     structures: Structure[] = [];
   const wells: { id: string; kind: "well"; at: Point }[] = [];
   const odd = oddities.some(([name]) => name === fault);
-  const deepest = pick(seed, "rear", [180, 200, 220]);
+  const deepest = pick(
+    seed,
+    "rear",
+    style === "deep" ? [200, 340, 360] : [180, 200, 220],
+  );
   const far = 2 * deepest;
   const lots = fault === undefined ? 4 : fault === "along a lane" ? 2 : 1;
   let end = 0;
@@ -116,7 +120,9 @@ function village(seed: number, fault?: string, style?: Style): Fixture {
     for (const i of count(lots)) {
       const name = `${row}-${i}`;
       const unrounded =
-        !!style && pick(seed, `unrounded ${row}`, [false, false, true], i);
+        !!style &&
+        style !== "deep" &&
+        pick(seed, `unrounded ${row}`, [false, false, true], i);
       const p = (u: number, v: number) =>
         place(row ? [end - u, far - v] : [u, v], exact || unrounded);
       const ring = (corners: [number, number][]) =>
@@ -127,7 +133,12 @@ function village(seed: number, fault?: string, style?: Style): Fixture {
           : (list[0] as T);
       const [none, wide] = [
         undefined,
-        60 + 5 * random("width", [4, 0, 2, 6, 8, 10]),
+        60 +
+          5 *
+            random(
+              "width",
+              style === "deep" ? [4, -4, 0, 2, 6, 10] : [4, 0, 2, 6, 8, 10],
+            ),
       ];
       const use =
         fault === "small garden"
@@ -571,6 +582,32 @@ function described(lots: Lot[], sites: Site[], wells: Well[]) {
   ]);
 }
 
+export const listed = (works: Town["works"]) =>
+  works.map((w) =>
+    "ring" in w
+      ? [w.id, w.kind, w.ring, w.height, !!w.banks]
+      : [
+          ...[w.id, w.kind, w.position, w.axis, w.part],
+          ...[w.market, w.scale, w.length ?? 0, w.width ?? 0],
+        ],
+  );
+
+/** What laying the paths can change about the buildings */
+export const doors = (sites: Site[]) =>
+  sites.map((s) => [
+    s.courtDoor,
+    !!s.courtDoorOptional,
+    s.courtFaces?.map((f) => [f.edge, f.start, f.end, !!f.doorOnly]),
+    s.projections?.map((p) => [
+      p.edge,
+      p.start,
+      p.end,
+      p.distance,
+      p.above,
+      p.ground,
+    ]),
+  ]);
+
 /** Lay out the yards of a town in the order of `dressTown`. */
 function layout(town: ReturnType<typeof given>) {
   const { parcels, surveys, sites, wells, ponds, works, held } =
@@ -606,33 +643,14 @@ function layout(town: ReturnType<typeof given>) {
       lot.routes?.map((r) => [r.structure, r.path, r.gate, r.well]),
       reason,
     ]),
-    sites.map((s) => [
-      s.courtDoor,
-      !!s.courtDoorOptional,
-      s.courtFaces?.map((f) => [f.edge, f.start, f.end, !!f.doorOnly]),
-      s.projections?.map((p) => [
-        p.edge,
-        p.start,
-        p.end,
-        p.distance,
-        p.above,
-        p.ground,
-      ]),
-    ]),
+    doors(sites),
   ];
   layFences(lots, sites, wells, reserved, gates, place, report);
   return {
     lanes: strips(lanes),
     yards,
     routes,
-    works: list.map((w) =>
-      "ring" in w
-        ? [w.id, w.kind, w.ring, w.height, !!w.banks]
-        : [
-            ...[w.id, w.kind, w.position, w.axis, w.part],
-            ...[w.market, w.scale, w.length ?? 0, w.width ?? 0],
-          ],
-    ),
+    works: listed(list),
     notices,
   };
 }

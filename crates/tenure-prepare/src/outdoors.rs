@@ -7,7 +7,7 @@ use tenure_buildings::geometry::{
 };
 use tenure_town::town::{Area, Object, Work};
 
-use crate::access::bounds;
+use crate::access::{Bounds, bounds};
 use crate::effort::Effort;
 use crate::tree::Tree;
 use crate::{MOST_CORNERS, check_outline, faulty};
@@ -61,12 +61,39 @@ impl<'a> Outdoors<'a> {
         }
     }
 
+    /// The works in the list so far
+    pub(crate) fn works(&self) -> &[Work] {
+        self.works
+    }
+
+    /// Removes some of the first works in the list. The numbers of later works don't change.
+    pub(crate) fn remove(&mut self, places: &[usize]) {
+        let mut next = places.iter().peekable();
+        let mut place = 0;
+        self.works.retain(|_| {
+            let removed = next.next_if_eq(&&place).is_some();
+            place += 1;
+            !removed
+        });
+        self.count += places.len();
+    }
+
     fn push(&mut self, work: Work) {
         if self.works.len() == self.works.capacity() {
             let more = self.works.len().clamp(64, MOST_ADDED);
             self.works.reserve_exact(more);
         }
         self.works.push(work);
+    }
+
+    /// The ponds that aren't apart from a box
+    pub(crate) fn ponds_about(
+        &self,
+        area: &Bounds,
+        effort: &mut Effort,
+    ) -> Result<Vec<&'a [Point]>, Failure> {
+        let near = effort.about(&self.by_pond, area)?.into_iter();
+        Ok(near.map(|i| self.ponds[i].as_slice()).collect())
     }
 
     fn id(&self, name: &str) -> String {
@@ -100,10 +127,11 @@ impl<'a> Outdoors<'a> {
         check_outline(ring)?;
         let near = effort.about(&self.by_pond, &bounds(ring, 0.0))?;
         let corners = near.iter().map(|&i| self.ponds[i].len() as u64).sum();
-        effort.compare(1, corners)?;
-        let pieces = self.dry(ring, &near)?;
+        // Comparing a pond with the patch visits both outlines, even if no piece is cut.
+        // A strip has four corners. A lot can take many strips' worth of comparisons.
+        effort.compare(ring.len().div_ceil(4) as u64, corners)?;
+        let pieces = self.dry(ring, &near, effort)?;
         let count = pieces.len();
-        effort.compare(count as u64, corners)?;
         effort.add(count as u64)?;
         let points = pieces.iter().map(|piece| piece.len() as u64).sum();
         effort.hold(size_of::<Point>() as u64, points)?;
@@ -132,7 +160,12 @@ impl<'a> Outdoors<'a> {
     }
 
     /// The pieces of a ring that aren't in a pond
-    fn dry(&self, ring: &[Point], near: &[usize]) -> Result<Vec<Vec<Point>>, Failure> {
+    fn dry(
+        &self,
+        ring: &[Point],
+        near: &[usize],
+        effort: &mut Effort,
+    ) -> Result<Vec<Vec<Point>>, Failure> {
         let mut holes = Vec::new();
         let mut corners = 0;
         for &i in near {
@@ -151,6 +184,9 @@ impl<'a> Outdoors<'a> {
         }
         let mut pieces = divide(ring);
         for hole in &holes {
+            // A later pond may cover every piece left by the earlier cuts.
+            let strips = pieces.iter().map(|p| p.len().div_ceil(4) as u64).sum();
+            effort.compare(strips, 1)?;
             let mut next = Vec::new();
             for piece in pieces {
                 next.extend(cut(&[piece], hole));
