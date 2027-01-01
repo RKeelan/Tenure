@@ -2,7 +2,7 @@
 //! records it. Every number has to be the same to the last bit.
 //!
 //! Set `TENURE_PREPARED` to a folder to compare with the recordings there instead. It needs only
-//! those of whole towns, `align`, `layouts` and `land`.
+//! those of whole towns, `align`, `layouts`, `land` and `project`.
 
 use std::collections::BTreeMap;
 

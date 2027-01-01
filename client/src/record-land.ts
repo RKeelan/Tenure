@@ -27,7 +27,7 @@ const mesh = {
   attributes: [],
 };
 /** Parts that take more or less space than the client allows for one that it doesn't know */
-const parts = Object.fromEntries(
+export const parts = Object.fromEntries(
   (
     [
       ["well", [-1.3, -1.5], [1.3, 1.5]],

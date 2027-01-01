@@ -16,6 +16,8 @@
 //! - [`outdoors`] adds objects and patches of ground to a town's works.
 //! - [`land`] does all of that but the alignment for a whole town, then adds what stands and grows on its
 //!   lots.
+//! - [`project`] starts with a survey. It aligns the buildings, finds their street and court faces, adds
+//!   roads, ground, water and fortifications, then lays out the lots.
 //!
 //! [`index`] finds what is near a place in the town. Every step from [`lots`] on uses it, and counts its
 //! work and memory in one [`Effort`](effort::Effort).
@@ -46,7 +48,7 @@
 //! # The client's preparation
 //!
 //! This is a port of `align.ts`, `access.ts`, `infer.ts`, `outdoors.ts`, `lots.ts`, `routes.ts`,
-//! `fences.ts` and `land.ts` in `client/src/`, and gives the same results as they do in Node 22.22, to
+//! `fences.ts`, `land.ts` and `project.ts` in `client/src/`, and gives the same results as they do in Node 22.22, to
 //! the last bit. A browser can differ from both in the last bits of a coordinate.
 //!
 //! A town past a limit is refused, where the client tries to prepare it and can run for a very long
@@ -57,11 +59,12 @@
 //!   ponds that one patch meets
 //! - 10,000 points in the surveyed paths and fences of one lot, and 4,000,000 in those of all its lots
 //! - 500,000,000 comparisons to align its buildings, including the boxes tested to find nearby lots
-//! - 60,000,000,000 steps to lay out and plant its lots, of up to about a nanosecond each. This limits
-//!   the paths of a lot, the points of a path, the panels of a fence and the plants in a garden.
+//! - 60,000,000,000 steps to project the town and lay out and plant its lots, of up to about a nanosecond
+//!   each. These include comparisons of walls, frontages, paths and the shapes of nearby objects.
 //! - 2,800,000,000 bytes for the layout, estimated at 64-bit sizes. This allows at most about
 //!   9,000,000 objects such as fence panels and plants.
-//! - 200 bytes in the id of a lot, a building or a well
+//! - 200 bytes in the id of a lot, building, well, river, street, street node or fortification
+//! - 200 rivers to cut out of the ground, and 10,000 pieces of the sheet of ground
 //! - 10,000 pieces of one patch of ground that has ponds in it
 //!
 //! [`fit_route`](access::fit_route) has no limit of its own. It compares each point of a path with every
@@ -75,6 +78,7 @@ pub mod align;
 mod crowd;
 pub mod effort;
 pub mod fences;
+mod frontage;
 pub mod index;
 pub mod infer;
 pub mod land;
@@ -88,6 +92,9 @@ pub mod lots;
 pub mod outdoors;
 mod planting;
 pub mod plot;
+pub mod project;
+#[cfg(test)]
+mod projects;
 #[cfg(test)]
 mod recordings;
 pub mod routes;

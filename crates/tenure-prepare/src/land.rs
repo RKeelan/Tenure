@@ -23,7 +23,7 @@ use crate::tree::Tree;
 use crate::{check_outline, faulty};
 
 /// The most bytes in the id of a lot, a building or a well. Many things can have a copy of one.
-const MOST_NAME: usize = 200;
+pub(crate) const MOST_NAME: usize = 200;
 /// The bytes of a well
 const WELL: u64 = 200;
 
@@ -63,13 +63,25 @@ pub(crate) fn dress(
     town: &mut Town,
     layers: &Layers,
     held: &BTreeMap<String, Vec<bool>>,
+    options: Options,
+    most_around: usize,
+    effort: &mut Effort,
+) -> Result<Vec<Notice>, Failure> {
+    effort.add(town.works.len() as u64)?;
+    dress_counted(town, layers, held, options, most_around, effort)
+}
+
+/// Dresses a town whose existing works are already counted by the caller.
+pub(crate) fn dress_counted(
+    town: &mut Town,
+    layers: &Layers,
+    held: &BTreeMap<String, Vec<bool>>,
     Options { parts, walk_stairs }: Options,
     most_around: usize,
     effort: &mut Effort,
 ) -> Result<Vec<Notice>, Failure> {
     layers.check()?;
     check_names(town, layers)?;
-    effort.add(town.works.len() as u64)?;
     let parcels = lots_of(layers, effort)?;
     let wells = turn_wells(&mut town.works, &parcels, layers, effort)?;
     let fences = layers.surveyed_fences();
