@@ -52,9 +52,23 @@ fn help_lists_every_subcommand() {
     let output = tenure(&["--help"]);
     assert!(output.status.success());
     let help = stdout(&output);
-    for subcommand in ["version", "query", "draw", "schema", "validate"] {
+    for subcommand in ["version", "query", "draw", "prepare", "schema", "validate"] {
         assert!(help.contains(subcommand), "help does not list {subcommand}");
     }
+}
+
+#[test]
+fn prepare_reports_an_unreadable_tileset() {
+    let output = tenure(&["prepare", "no-such-tileset"]);
+    assert_eq!(error_of(&output)["error"]["kind"], "invalid-tileset");
+}
+
+#[test]
+fn prepare_takes_only_known_examples() {
+    let output = tenure(&["prepare", "tileset", "village"]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(stderr(&output).contains("weavers"));
+    assert!(stderr(&output).contains("rome"));
 }
 
 #[test]

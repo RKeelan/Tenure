@@ -2,6 +2,7 @@
 //! function, which returns the command's output or error.
 
 pub mod draw;
+pub mod prepare;
 pub mod query;
 pub mod schema;
 pub mod validate;

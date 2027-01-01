@@ -7,12 +7,12 @@
 //! `JSON.stringify` and serde write them. A catalogue can be written by hand, so its whole numbers
 //! can take any form.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::geometry::Point;
 
 /// An ordinary structure, after the site and entrance calculations of `docs/specs/presentation.md`
-#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Site {
     pub id: String,
@@ -24,49 +24,55 @@ pub struct Site {
     pub floor: f64,
     pub height: f64,
     /// The elevation of the ground at each corner, or that of the floor if this is absent
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub terrain: Option<Vec<f64>>,
     pub roof: String,
     pub wall: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub storeys: Option<u32>,
     /// The least and the most storeys allowed
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub permitted: Option<[u32; 2]>,
     /// The band of wealth it was built for, which weights its grades and finishes. It never
     /// changes.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub wealth_band: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub streets: Vec<Street>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub entrances: Vec<Entrance>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shared: Vec<Shared>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub courts: Vec<Vec<Point>>,
     /// A door that is required on the ground floor of a court face
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub court_door: Option<Point>,
     /// Whether a plan that `court_door` doesn't fit can have ordinary doors onto the court. The
     /// plan is then marked as leaving the door out.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub court_door_optional: bool,
     /// The walls that face a court
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub court_faces: Vec<CourtFace>,
     /// How far the building can project
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub projections: Vec<Projection>,
     /// A standing structure if this is absent
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub stage: Option<Stage>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub vacant: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub derelict: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub fire: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub establishments: Vec<Establishment>,
 }
 
 /// A stretch of an edge along a street
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Street {
     pub edge: usize,
@@ -76,27 +82,29 @@ pub struct Street {
     pub side: StreetSide,
     pub piece: u32,
     pub margins: [f64; 2],
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub paving: Option<[f64; 2]>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum StreetSide {
     Left,
     Right,
 }
 
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Entrance {
     pub stop: Stop,
     /// The door, or `None` if no street interval matches the stop
     #[serde(rename = "match")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub door: Option<Door>,
 }
 
 /// A place on a street
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Stop {
     pub segment: String,
@@ -104,7 +112,7 @@ pub struct Stop {
     pub offset: f64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum StopSide {
     Left,
@@ -112,7 +120,7 @@ pub enum StopSide {
     Centre,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Door {
     /// Its place in the site's streets
@@ -122,28 +130,29 @@ pub struct Door {
 }
 
 /// A stretch of an edge that touches another building
-#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Shared {
     pub edge: usize,
     pub start: f64,
     pub end: f64,
     /// The elevation that the other building reaches
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub top: Option<f64>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CourtFace {
     pub edge: usize,
     pub start: f64,
     pub end: f64,
     /// Whether it has doors and windows but no other parts
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub door_only: bool,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Projection {
     pub edge: usize,
@@ -153,10 +162,11 @@ pub struct Projection {
     pub distance: [f64; 2],
     /// The elevation from which it is allowed
     pub above: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub ground: Option<f64>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Stage {
     Unstarted,
@@ -166,16 +176,17 @@ pub enum Stage {
     Removed,
 }
 
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Establishment {
     pub id: String,
     pub kind: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub frontage: Option<Frontage>,
 }
 
 /// The bay of an edge that an establishment has
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Frontage {
     pub edge: usize,

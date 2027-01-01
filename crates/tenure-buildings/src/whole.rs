@@ -9,7 +9,7 @@ pub const SAFE: u64 = (1 << 53) - 1;
 
 /// A whole number from `LEAST` to `MOST`. JSON can write it as any number with the same value, such
 /// as `1`, `1.0` or `1e0`, because JavaScript doesn't tell these apart.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
 pub struct Whole<const LEAST: u64 = 0, const MOST: u64 = SAFE>(u64);
 
 /// A whole number above 0
