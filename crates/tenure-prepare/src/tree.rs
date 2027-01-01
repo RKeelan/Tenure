@@ -5,12 +5,21 @@ use crate::access::Bounds;
 /// The most boxes that aren't divided further
 const FEW: usize = 8;
 
+/// The places found, and the number of boxes tested, including the boxes around divisions.
+#[derive(Default)]
+pub(crate) struct Search {
+    pub places: Vec<usize>,
+    pub tested: u64,
+}
+
 /// The boxes of some things, divided in two again and again by where they are
 pub(crate) struct Tree {
     /// Each box with its place in the list that the tree was made from
     items: Vec<(usize, Bounds)>,
     /// The box round each division. The halves of the one at `i` are at `2 * i + 1` and `2 * i + 2`.
     around: Vec<Bounds>,
+    /// The places of the boxes that aren't finite
+    odd: Vec<usize>,
 }
 
 impl Tree {
@@ -18,31 +27,65 @@ impl Tree {
         let mut tree = Self {
             items: boxes.into_iter().enumerate().collect(),
             around: Vec::new(),
+            odd: Vec::new(),
         };
+        let odd = tree.items.iter().filter(|(_, bounds)| !bounds.is_finite());
+        tree.odd = odd.map(|&(place, _)| place).collect();
         divide(&mut tree.items, 0, &mut tree.around);
         tree
     }
 
     /// The places of the boxes that meet one, in the order of the list
-    pub(crate) fn near(&self, bounds: &Bounds) -> Vec<usize> {
-        let mut found = Vec::new();
-        self.search(&self.items, 0, bounds, &mut found);
-        found.sort_unstable();
+    pub(crate) fn near(&self, bounds: &Bounds) -> Search {
+        self.matching(&|other| other.meet(bounds))
+    }
+
+    /// The places of the boxes that aren't apart from one, in the order of the list
+    pub(crate) fn about(&self, bounds: &Bounds) -> Search {
+        if !bounds.is_finite() {
+            return Search {
+                places: (0..self.items.len()).collect(),
+                tested: 0,
+            };
+        }
+        let mut found = self.near(bounds);
+        if !self.odd.is_empty() {
+            found.places.extend(&self.odd);
+            found.places.sort_unstable();
+            found.places.dedup();
+        }
         found
     }
 
-    fn search(&self, items: &[(usize, Bounds)], i: usize, near: &Bounds, found: &mut Vec<usize>) {
-        if !self.around[i].meet(near) {
+    /// The places of the boxes that pass a test, in the order of the list. A box has to pass if any part
+    /// of it would.
+    pub(crate) fn matching(&self, test: &impl Fn(&Bounds) -> bool) -> Search {
+        let mut found = Search::default();
+        self.search(&self.items, 0, test, &mut found);
+        found.places.sort_unstable();
+        found
+    }
+
+    fn search(
+        &self,
+        items: &[(usize, Bounds)],
+        i: usize,
+        test: &impl Fn(&Bounds) -> bool,
+        found: &mut Search,
+    ) {
+        found.tested += 1;
+        if !test(&self.around[i]) {
             return;
         }
         if items.len() <= FEW {
-            let items = items.iter().filter(|(_, bounds)| bounds.meet(near));
-            found.extend(items.map(|&(place, _)| place));
+            found.tested += items.len() as u64;
+            let items = items.iter().filter(|(_, bounds)| test(bounds));
+            found.places.extend(items.map(|&(place, _)| place));
             return;
         }
         let (first, second) = items.split_at(items.len() / 2);
-        self.search(first, 2 * i + 1, near, found);
-        self.search(second, 2 * i + 2, near, found);
+        self.search(first, 2 * i + 1, test, found);
+        self.search(second, 2 * i + 2, test, found);
     }
 }
 

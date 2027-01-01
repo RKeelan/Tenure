@@ -11,7 +11,7 @@ Tenure is a city builder and simulator for pre-modern settlements.
 * `crates/tenure-gen` generates filler for the parts of a city nobody authored.
 * `crates/tenure-draw` draws the flat maps as SVG.
 * `crates/tenure-buildings` is the Rust port of the client's [building generator](#building-generator). It plans and draws a building from its site and a tileset's building, part and material catalogues.
-* `crates/tenure-prepare` has the first steps from a town's layers to a prepared town: it aligns buildings with their lots and fits paths. It is the Rust port of `align.ts`, `access.ts`, `infer.ts` and `outdoors.ts` in `client/src/`.
+* `crates/tenure-prepare` has the first steps from a town's layers to a prepared town: it aligns buildings with their lots, and lays out the paths, lanes and fences of the yards. It is the Rust port of `align.ts`, `access.ts`, `infer.ts`, `outdoors.ts`, `lots.ts`, `routes.ts` and `fences.ts` in `client/src/`.
 * `crates/tenure-town` draws a prepared town from its `city.json` and `package.json`, with the buildings of `tenure-buildings`. It is the Rust port of `drawTown` in `client/src/geometry.ts`.
 * `crates/tenure-town-wasm` is the WebAssembly module through which the client [draws a town with that crate](#drawing-in-webassembly).
 * `crates/tenure-server` holds a city in memory, runs the simulation and serves the client.
@@ -105,7 +105,7 @@ The Rust crate `tenure-buildings` has to give the same results as the TypeScript
 
 The Rust crate `tenure-town` has to give the same results as `drawTown` in the same way. Run `bun run record:town` after changing `drawTown`. To compare prepared towns, name a folder for the recordings and the towns' folders, as in `bun run record:town <folder> dist/town`, then run the tests with `TENURE_TOWNS` set to the first.
 
-The Rust crate `tenure-prepare` is compared in the same way. Run `bun run record:prepare` after changing one of the files that it ports. To compare how the buildings of other cities are aligned, name a folder for the recordings and JSON files with the cities' `layers`, as in `bun run record:prepare <folder> <city>`, then run the tests with `TENURE_PREPARED` set to the first.
+The Rust crate `tenure-prepare` is compared in the same way. Run `bun run record:prepare` after changing one of the files that it ports. To compare how other towns are aligned and laid out, name a folder for the recordings and JSON files that each hold a `Fixture`, as in `bun run record:prepare <folder> <fixture>`, then run the tests with `TENURE_PREPARED` set to the first.
 
 ## Commands
 

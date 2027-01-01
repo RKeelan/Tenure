@@ -21,7 +21,7 @@ use crate::tree::Tree;
 const MOST_SHIFT: f64 = 2.9;
 /// The most times that the walls of a town's buildings can be compared with the sides of lots, with
 /// each other and with surveyed points
-const MOST_COMPARISONS: usize = 500_000_000;
+const MOST_COMPARISONS: u64 = 500_000_000;
 
 /// How far rounding to decimetres can move a point from a line in a direction, in decimetres. Points
 /// and lines along the axes are exact.
@@ -222,12 +222,11 @@ pub fn align(layers: &mut Layers) -> Result<BTreeMap<String, Vec<bool>>, Failure
 
 /// How many times walls have been compared with something in a town
 #[derive(Default)]
-pub(crate) struct Comparisons(usize);
+pub(crate) struct Comparisons(u64);
 
 impl Comparisons {
     /// Counts the comparison of each of some walls with each of some others.
-    pub(crate) fn count(&mut self, walls: usize, others: usize) -> Result<(), Failure> {
-        // In WebAssembly the numbers have 32 bits.
+    pub(crate) fn count(&mut self, walls: u64, others: u64) -> Result<(), Failure> {
         self.0 = self.0.saturating_add(walls.saturating_mul(others));
         if self.0 > MOST_COMPARISONS {
             return Err(faulty("Too many walls to align"));
@@ -268,7 +267,7 @@ impl Lot {
         if walls.len() != footprint.len() {
             return Ok(None);
         }
-        comparisons.count(walls.len(), sides.len())?;
+        comparisons.count(walls.len() as u64, sides.len() as u64)?;
         let on: Vec<_> = walls
             .iter()
             .enumerate()
@@ -283,10 +282,13 @@ impl Lot {
             return Ok(None);
         }
         // The first of two sides that are as good is the one whose lot comes first in the record.
-        let around = tree.near(&self.bounds).into_iter();
-        let around: Vec<_> = around.flat_map(|i| &lots[i].sides).collect();
-        let others = around.len() + walls.len() + self.surveyed.len();
-        comparisons.count(walls.len(), others)?;
+        let around = tree.near(&self.bounds);
+        comparisons.count(1, around.tested)?;
+        let neighbours = around.places.iter().map(|&i| &lots[i].sides);
+        let nearby: u64 = neighbours.clone().map(|sides| sides.len() as u64).sum();
+        let others = nearby + walls.len() as u64 + self.surveyed.len() as u64;
+        comparisons.count(walls.len() as u64, others)?;
+        let around: Vec<_> = neighbours.flatten().collect();
         let lines: Vec<_> = walls
             .iter()
             .zip(&on)

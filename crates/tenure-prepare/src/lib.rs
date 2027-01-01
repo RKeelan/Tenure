@@ -8,7 +8,15 @@
 //!   decimetre. [`layers`] is what it reads.
 //! - [`access`] fits a path from a door to a well or a gate, and says why one doesn't fit.
 //! - [`infer`] proposes paths for a house whose lot has none on record.
+//! - [`lots`] works out what a lot is used for, which well its houses share and where it has to be
+//!   fenced. [`plot`] is a lot that is a rectangle but for the rounding of its corners.
+//! - [`lanes`] joins a row of yards that share a well by a lane behind the houses.
+//! - [`routes`] lays the paths on record, then finds one for each house without one.
+//! - [`fences`] lays the fences, with openings where the paths go through.
 //! - [`outdoors`] adds objects and patches of ground to a town's works.
+//!
+//! [`index`] finds what is near a place in the town. The last four steps use it, and count their work in
+//! one [`Effort`](effort::Effort).
 //!
 //! ```
 //! use tenure_buildings::site::Site;
@@ -35,34 +43,45 @@
 //!
 //! # The client's preparation
 //!
-//! This is a port of `align.ts`, `access.ts`, `infer.ts` and `outdoors.ts` in `client/src/`, and gives
-//! the same results as they do in Node 22.22, to the last bit. A browser can differ from both in the
-//! last bits of a coordinate.
+//! This is a port of `align.ts`, `access.ts`, `infer.ts`, `outdoors.ts`, `lots.ts`, `routes.ts` and
+//! `fences.ts` in `client/src/`, and gives the same results as they do in Node 22.22, to the last bit.
+//! A browser can differ from both in the last bits of a coordinate.
 //!
 //! A town past a limit is refused, where the client tries to prepare it and can run for a very long
 //! time or out of memory. It can have at most:
 //!
-//! - 400,000 lots and 240,000 buildings
+//! - 400,000 lots, 240,000 buildings and 240,000 wells
 //! - 1,000 corners in the outline of a lot, a building, a pond or a patch of ground, and in all the
 //!   ponds that one patch meets
-//! - 10,000 points in the surveyed paths and fences of one lot
-//! - 500,000,000 comparisons to align its buildings, of a wall with the side of a lot, another wall or a
-//!   surveyed point
+//! - 10,000 points in the surveyed paths and fences of one lot, and 4,000,000 in those of all its lots
+//! - 500,000,000 comparisons to align its buildings, including the boxes tested to find nearby lots
+//! - 60,000,000,000 steps to lay out its lanes, paths and fences, of up to about a nanosecond each
+//! - 2,800,000,000 bytes for the layout, estimated at 64-bit sizes. This allows at most about
+//!   9,000,000 objects such as fence panels and posts.
 //! - 10,000 pieces of one patch of ground that has ponds in it
 //!
 //! [`fit_route`](access::fit_route) has no limit of its own. It compares each point of a path with every
-//! corner of the buildings that it is given, so its caller has to limit the two together.
+//! corner of the buildings that it is given, so its caller has to limit the two together, as [`routes`] does.
 //!
 //! `bun run record:prepare`, in `client/`, records what the client's functions return, and the tests
 //! compare the crate with it.
 
 pub mod access;
 pub mod align;
+pub mod effort;
+pub mod fences;
+pub mod index;
 pub mod infer;
+pub mod lanes;
 pub mod layers;
+#[cfg(test)]
+mod layouts;
+pub mod lots;
 pub mod outdoors;
+pub mod plot;
 #[cfg(test)]
 mod recordings;
+pub mod routes;
 #[cfg(test)]
 mod tests;
 mod tree;

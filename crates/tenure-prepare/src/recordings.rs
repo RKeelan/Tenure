@@ -2,7 +2,7 @@
 //! records it. Every number has to be the same to the last bit.
 //!
 //! Set `TENURE_PREPARED` to a folder to compare with the recordings there instead. It needs only
-//! those of `align`.
+//! those of whole towns, `align` and `layouts`.
 
 use std::collections::BTreeMap;
 
@@ -36,8 +36,17 @@ fn parse<T: DeserializeOwned>(text: &str) -> T {
     read(text).unwrap_or_else(|e| panic!("{e}"))
 }
 
+/// Reads a recording from the folder that is named, or the crate's own.
+pub(crate) fn chosen<T: DeserializeOwned>(name: &str, own: &str) -> T {
+    let other = std::env::var(FOLDER).map(|folder| {
+        let path = format!("{folder}/{name}.json");
+        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
+    });
+    parse(other.as_deref().unwrap_or(own))
+}
+
 /// The first place where two values differ. Numbers have to be the same to the last bit.
-fn difference(found: &Value, recorded: &Value, place: &str) -> Option<String> {
+pub(crate) fn difference(found: &Value, recorded: &Value, place: &str) -> Option<String> {
     match (found, recorded) {
         (Value::Array(a), Value::Array(b)) if a.len() == b.len() => {
             let mut pairs = a.iter().zip(b).enumerate();
@@ -52,12 +61,12 @@ fn difference(found: &Value, recorded: &Value, place: &str) -> Option<String> {
 }
 
 #[track_caller]
-fn same(found: Value, recorded: &Value, place: impl std::fmt::Display) {
+pub(crate) fn same(found: Value, recorded: &Value, place: impl std::fmt::Display) {
     assert_eq!(difference(&found, recorded, ""), None, "{place}");
 }
 
 /// A number, or its name in JavaScript if it isn't finite
-fn number(n: f64) -> Value {
+pub(crate) fn number(n: f64) -> Value {
     if n.is_nan() {
         "NaN".into()
     } else if n.is_infinite() {
@@ -67,19 +76,19 @@ fn number(n: f64) -> Value {
     }
 }
 
-fn numbers(list: &[f64]) -> Value {
+pub(crate) fn numbers(list: &[f64]) -> Value {
     list.iter().copied().map(number).collect()
 }
 
-fn strip(Strip { shape, line }: Strip) -> Value {
+pub(crate) fn strip(Strip { shape, line }: Strip) -> Value {
     json!([shape, line])
 }
 
-fn gate(Gate { at, axis }: &Gate) -> Value {
+pub(crate) fn gate(Gate { at, axis }: &Gate) -> Value {
     json!([at, axis])
 }
 
-fn sides(b: Bounds) -> Value {
+pub(crate) fn sides(b: Bounds) -> Value {
     numbers(&[b.west, b.east, b.south, b.north])
 }
 
@@ -93,7 +102,7 @@ fn candidates(list: &[Candidate]) -> Value {
 
 /// A well as it is recorded
 #[derive(Deserialize)]
-struct Spring {
+pub(crate) struct Spring {
     id: String,
     point: Point,
     axis: Point,
@@ -214,11 +223,11 @@ fn paths_match() {
         let around = Surroundings {
             lot: &yard.lot,
             sites: &sites,
-            wells: &wells,
+            wells: &wells.iter().collect::<Vec<_>>(),
             fences: &yard.fences,
         };
         for (gated, expected) in [true, false].into_iter().zip(&yard.straight) {
-            let found = straight_routes(&around, 1, &yard.doors, yard.out, gated);
+            let found = straight_routes(&around, sites[1], &yard.doors, yard.out, gated);
             same(candidates(&found), expected, format!("yard {i}, straight"));
         }
         let found = well_routes(&yard.lot, "house", yard.doors[0], yard.out, &wells);
@@ -228,7 +237,7 @@ fn paths_match() {
             format!("yard {i}, wells"),
         );
         let (from, to, depth, depths, end, routes) = yard.lane;
-        let base = frame(&yard.lot, yard.back);
+        let base = frame(&yard.lot, yard.back).into();
         let found = lane_depths(&base, from, to, depth, &wells);
         same(json!(found), &depths, format!("yard {i}, depths"));
         if let Some(well) = wells.first() {
@@ -360,12 +369,7 @@ struct Alignment {
 
 #[test]
 fn alignments_match() {
-    let other = std::env::var(FOLDER).map(|folder| {
-        let path = format!("{folder}/align.json");
-        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
-    });
-    let own = include_str!("../tests/recordings/align.json");
-    let recorded: Alignments = parse(other.as_deref().unwrap_or(own));
+    let recorded: Alignments = chosen("align", include_str!("../tests/recordings/align.json"));
     for (i, town) in recorded.towns.into_iter().enumerate() {
         let mut layers = town.layers.clone();
         let held = align(&mut layers).unwrap();
@@ -416,7 +420,7 @@ fn works_match() {
     }
 }
 
-fn listed(works: &[Work]) -> Value {
+pub(crate) fn listed(works: &[Work]) -> Value {
     let work = |work: &Work| match work {
         Work::Area(a) => json!([a.id, a.kind, a.ring, a.height, a.banks]),
         Work::Object(o) => json!([

@@ -18,3 +18,15 @@ pub(crate) fn tan(angle: f64) -> f64 {
 pub(crate) fn atan(tangent: f64) -> f64 {
     libm::atan(tangent)
 }
+
+/// The angle in radians that has a sine, as `Math.asin` works it out in Node 22.22. Others can
+/// differ, as with `tan`.
+pub fn asin(sine: f64) -> f64 {
+    libm::asin(sine)
+}
+
+/// The angle in radians from the first axis to a point, as `Math.atan2` works it out in Node 22.22.
+/// Others can differ, as with `tan`.
+pub fn atan2(y: f64, x: f64) -> f64 {
+    libm::atan2(y, x)
+}

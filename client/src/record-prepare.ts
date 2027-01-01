@@ -3,8 +3,8 @@
  * `tenure-prepare` to compare with. `bun run record:prepare` bundles it and runs it in Node, the
  * engine that the crate matches to the last bit.
  *
- * The first argument is the folder to write to. The rest are files with the layers of a city, whose
- * buildings are aligned instead of those made here.
+ * The first argument is the folder to write to. The rest are JSON files, each with a `Fixture` that
+ * is recorded instead of the towns made here.
  */
 import { readFileSync } from "node:fs";
 import {
@@ -29,16 +29,7 @@ import {
 } from "./access";
 import { align, roundingOf } from "./align";
 import type { Interval, Part, Point, Site, Vector } from "./buildings";
-import {
-  at,
-  draw,
-  frame,
-  left,
-  length,
-  move,
-  sub,
-  unit,
-} from "./buildings/geometry";
+import { at, frame, left, length, move, sub, unit } from "./buildings/geometry";
 import { box } from "./buildings/record-footprints";
 import { write as writeTo } from "./buildings/record-json";
 import {
@@ -50,34 +41,13 @@ import {
 } from "./infer";
 import { corridor, outdoors } from "./outdoors";
 import type { Fixture } from "./project";
+import { between, chance, count, pick, turned, turns } from "./record-chance";
+import { layouts } from "./record-layouts";
 import type { Work } from "./town";
 
 const [folder = "../crates/tenure-prepare/tests/recordings", ...cities] =
   process.argv.slice(2);
 const write = (name: string, value: object) => writeTo(folder, name, value);
-const count = (n: number) => Array.from({ length: n }, (_, i) => i);
-/** A repeatable number from 0 up to 1. */
-const chance = (seed: number, purpose: string, i = 0) => draw(seed, purpose, i);
-/** One of a list, which can have `undefined` in it. */
-const pick = <T>(seed: number, purpose: string, list: T[], i = 0): T =>
-  list[Math.floor(chance(seed, purpose, i) * list.length)] as T;
-/** A whole number of steps from one number up to another. */
-const between = (
-  seed: number,
-  purpose: string,
-  low: number,
-  high: number,
-  step = 0.25,
-) => low + step * Math.floor((chance(seed, purpose) * (high - low)) / step);
-
-/** Directions to turn everything to. The first two leave whole numbers whole. */
-const turns: Point[] = [[1, 0], [0, 1], [0.6, 0.8], unit([5, -2])];
-/** Turn and move a point, or a direction if it isn't moved. */
-const turned =
-  (axis: Point, by: Point = [0, 0]) =>
-  ([x, y]: Point): Point =>
-    move(move(by, axis, x), left(axis), y);
-
 const lots: Record<string, Point[]> = {
   plain: box(12, 30),
   oblique: [
@@ -795,8 +765,7 @@ function joints(): Layers[] {
 function alignments() {
   const layers = cities.length
     ? cities.map((path): Layers => {
-        const file = JSON.parse(readFileSync(path, "utf8"));
-        return file.layers ?? file;
+        return JSON.parse(readFileSync(path, "utf8")).layers;
       })
     : [
         ...joints(),
@@ -821,7 +790,7 @@ function alignments() {
           parcels: parcels.map(({ id, ring, routes, fences }) => ({
             id,
             ring,
-            routes: routes?.map(({ path }) => ({ path })),
+            routes: routes?.map(({ structure, path }) => ({ structure, path })),
             fences,
           })),
           structures: structures.map(({ id, parcel, footprint }) => ({
@@ -903,3 +872,4 @@ if (!cities.length) {
   works();
 }
 alignments();
+write("layouts", layouts(cities));

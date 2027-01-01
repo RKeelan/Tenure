@@ -51,7 +51,7 @@ pub fn hypot<const N: usize>(parts: [f64; N]) -> f64 {
 }
 
 /// The order of two numbers. -0 and 0 are equal, and so are two infinities.
-pub(crate) fn order(a: f64, b: f64) -> Ordering {
+pub fn order(a: f64, b: f64) -> Ordering {
     (a + 0.0).total_cmp(&(b + 0.0)) // -0 becomes 0
 }
 
@@ -118,7 +118,7 @@ pub fn left(a: Point) -> Point {
 }
 
 /// The direction a quarter turn clockwise
-pub(crate) fn right(a: Point) -> Point {
+pub fn right(a: Point) -> Point {
     [a[1], -a[0]]
 }
 
@@ -150,7 +150,8 @@ pub fn convex(ring: &[Point]) -> bool {
     (0..ring.len()).all(|i| turn(ring, i) >= -1e-10)
 }
 
-pub(crate) fn rectangle(ring: &[Point]) -> bool {
+/// Whether a ring has four corners, all of them square
+pub fn rectangle(ring: &[Point]) -> bool {
     let square = |i| dot(unit(edge(ring, i)), edge(ring, i + 1)).abs() < 5e-7;
     ring.len() == 4 && (0..4).all(square)
 }
